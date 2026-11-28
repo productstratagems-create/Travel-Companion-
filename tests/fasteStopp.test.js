@@ -36,7 +36,8 @@ describe('posisjonen forklares før nettleseren spør', () => {
     expect(trengerPosForklaring('granted', false)).toBe(false);
     expect(trengerPosForklaring('denied', false)).toBe(false);
     expect(trengerPosForklaring('prompt', true)).toBe(false);
-    expect(trengerPosForklaring(undefined, false)).toBe(false);   // uten API: som før
+    expect(trengerPosForklaring(undefined, false)).toBe(true);    // uten Permissions API: forklar likevel først (v1.218.334; før: som før = popup uten forklaring)
+    expect(trengerPosForklaring(undefined, true)).toBe(false);    // men bare én gang
   });
 });
 

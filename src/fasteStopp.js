@@ -57,10 +57,11 @@ export function tilbyFasteStopp({ sagt, avvist, tavleVist }) {
 
 /**
  * FØRSTE ÅPNING: forklar før nettleseren spør om posisjon. Bare når
- * nettleseren ennå ikke har spurt («prompt») og forklaringen ikke er vist.
+ * nettleseren ennå ikke har spurt («prompt») — eller ikke kan si det (uten Permissions API) — og forklaringen ikke er vist.
  */
 export function trengerPosForklaring(tillatelse, forklart) {
-  return tillatelse === 'prompt' && !forklart;
+  // `undefined` = nettleseren kan ikke si det (eldre iOS uten Permissions API): forklar likevel først (v1.218.334).
+  return (tillatelse === 'prompt' || tillatelse === undefined) && !forklart;
 }
 
 /** Så mange forslag i kortet. */

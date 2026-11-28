@@ -93,7 +93,8 @@ import { depUses, usesOf, loadFreq, glemSted } from '../api/usage.js';
 import { normMode } from '../api/stopCats.js';
 import { loadAutoSort, saveAutoSort, NEAR_STOP_MAX_M, walkMinsTo, gangTil, userLL, minsToLeave, reachCls, posState, posNå, fartNå, loadWalkBuffer, saveWalkFrom, loadWalkFrom, clearWalkFrom, findNearestStation } from '../geo.js';
 import { posBekreftelse } from '../position.js';
-import { herLinjeHtml, stedPanelHtml, MANUELL_FLYTT_M, posForklaringHtml } from '../ui/stedVelger.js';
+import { herLinjeHtml, stedPanelHtml, MANUELL_FLYTT_M, posForklaringHtml, velkommenHtml } from '../ui/stedVelger.js';
+import { plattform, stedstjenesteSteg, VELKOMMEN_KEY, erNyBruker } from '../onboarding.js';
 import { stedNavn, stedMåling, målingLinje } from '../api/stedNavn.js';
 import { åpneStedKart } from '../ui/stedKart.js';
 import { bindPlaceInput } from '../ui/suggest.js';
@@ -855,7 +856,7 @@ function _el(id) { return document.getElementById(id); }
  *   'nostops' when the position is known but nothing is within the radius
  * @returns {{where: string, body: string, cta: string}}
  */
-export function noPosText(gpsError) {
+export function noPosText(gpsError, ua = (typeof navigator !== 'undefined' ? navigator.userAgent : ''), berøring = (typeof navigator !== 'undefined' ? navigator.maxTouchPoints : 0)) {
   // Position fine, nothing within the search radius. Not the same fact as
   // "no position", and saying the second when the first is true is a lie the
   // reader cannot see through: they are looking straight at a bus stop while
@@ -868,7 +869,7 @@ export function noPosText(gpsError) {
       // sentence that says "en kilometer" while the code says 850 is a lie
       // nobody notices until they count.
       body: 'Vi fant posisjonen din, men ingen holdeplass innenfor '
-        + NEAR_STOP_MAX_M + ' meter. Sett stoppet selv hvis du vet hva det heter.',
+        + NEAR_STOP_MAX_M + ' meter. Sett stoppet selv hvis du vet hva det heter. Entur dekker kollektivtrafikk i hele Norge, så prøv et annet sted.',
       cta: 'sett hvor du er →',
     };
   }
@@ -881,7 +882,7 @@ export function noPosText(gpsError) {
     return {
       where: 'Stedstjenester er avslått.',
       body: 'Uten posisjon vet ikke appen hvilket stopp du står ved. '
-        + 'Slå på stedstjenester for denne siden, eller sett stoppet selv.',
+        + 'Slå på stedstjenester for denne siden, eller sett stoppet selv. ' + stedstjenesteSteg(plattform(ua, berøring)),
       cta: CTA,
     };
   }
@@ -2733,7 +2734,15 @@ function _renderHer() {
   // «ca.» bare fra hysteresen (v1.218.221): den rå 100 m-terskelen blafret.
   const ca = !manuell && _usikkerRo.usikker;
   // FØRSTE ÅPNING (v1.218.251): forklaringen før nettleserens spørsmål.
-  const html = state.posVenter ? posForklaringHtml() : (_herKartVelg ? '<div class="her-linje her-spørsmål"><span class="her-tekst">Trykk i kartet der du er</span><button type="button" class="her-knapp her-stille" data-her="lukk">avbryt</button></div>' : herLinjeHtml({ kind, navn, acc: ps && ps.acc, flyttet, ca }));
+  // VELKOMSTLINJEN (v1.218.334): én gang, for den som alt har gitt tillatelse og derfor ikke fikk forklaringskortet.
+  if (state.velkomst === undefined) {
+    let sett = true; try { sett = storage.get(VELKOMMEN_KEY) === '1' || !erNyBruker(k => storage.get(k)); } catch { /* */ }
+    state.velkomst = !sett && !state.posVenter;
+    if (!sett) { try { storage.set(VELKOMMEN_KEY, '1'); } catch { /* */ } }
+  }
+  const velk = state.velkomst && !state.posVenter && !_herKartVelg ? velkommenHtml() : '';
+  const herVist = herVises({ manuell, kind, usikker: ca, kartVelg: _herKartVelg });
+  const html = state.posVenter ? posForklaringHtml() : (_herKartVelg ? '<div class="her-linje her-spørsmål"><span class="her-tekst">Trykk i kartet der du er</span><button type="button" class="her-knapp her-stille" data-her="lukk">avbryt</button></div>' : velk + (!velk || herVist ? herLinjeHtml({ kind, navn, acc: ps && ps.acc, flyttet, ca }) : ''));
   // KNAPPENE SVARER (v1.218.218). Rapportert: «knappene responderer ofte
   // ikke». innerHTML ble byttet hver gang _herSist ble nullet — også med lik
   // html — og en knapp byttet mellom finger ned og opp gir aldri et klikk.
@@ -2748,7 +2757,7 @@ function _renderHer() {
   // SKJULT NÅR SIKKER NOK (v1.218.221). Bestilt: «Når du er sikker nok på
   // posisjon så kan du skjule denne linjen.» Prikken sier det samme; rett
   // stedet med et trykk på prikken (userDot påTrykk).
-  const vis = !!state.posVenter || herVises({ manuell, kind, usikker: ca, kartVelg: _herKartVelg });
+  const vis = !!state.posVenter || !!velk || herVist;
   el.hidden = !vis;
   if (!vis) { _herSist = null; _herVist = null; if (el.firstChild) el.innerHTML = ''; _herNode = null; return; }
   _herSist = html;
@@ -2767,6 +2776,7 @@ function _renderHer() {
 function _bindHer(el) {
   el.querySelectorAll('[data-her]').forEach(b => b.addEventListener('click', () => {
     const v = b.dataset.her;
+    if (v === 'velkommen-ok') { state.velkomst = false; _herSist = null; _renderHer(); return; }
     if (v === 'pos') { if (window.__startPos) window.__startPos(); _herSist = null; _renderHer(); return; }
     if (v === 'ja') { _herJa = state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon } : null; _lagreHerJa(_herJa); _herSist = null; _renderHer(); }
     else if (v === 'gps') { clearWalkFrom(); _herAnker = null; _herÅpen = false; _herSist = null; if (state.homeLL) _hentStoppVed(state.homeLL); _renderHer(); }
@@ -2803,7 +2813,7 @@ function _åpneStedListe(el) {
 function _settSted(label, ll) {
   if (!ll || !Number.isFinite(ll.lat)) return;
   // Stedet er valgt: forklaringen har fått sitt svar (v1.218.251).
-  if (state.posVenter) { state.posVenter = false; try { storage.set('t.posForklart', '1'); } catch { /* */ } }
+  if (state.posVenter) { state.posVenter = false; state.velkomst = false; try { storage.set('t.posForklart', '1'); storage.set(VELKOMMEN_KEY, '1'); } catch { /* */ } }
   state.walkFromLL = { lat: ll.lat, lon: ll.lon };
   saveWalkFrom({ label, lat: ll.lat, lon: ll.lon });
   _herAnker = state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon } : null;

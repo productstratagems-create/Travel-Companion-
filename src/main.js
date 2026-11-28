@@ -267,7 +267,7 @@ const _startPos = () => locateUser(() => {
   // posisjonen din ennå" forever, which reads as still-looking.
   if (loadAutoMode()) renderAuto();
 });
-window.__startPos = () => { try { storage.set(POS_FORKLART_KEY, '1'); } catch { /* */ } state.posVenter = false; _startPos(); };
+window.__startPos = () => { try { storage.set(POS_FORKLART_KEY, '1'); storage.set('t.velkommenSett', '1'); } catch { /* */ } state.posVenter = false; state.velkomst = false; _startPos(); };
 (navigator.permissions && navigator.permissions.query
   ? navigator.permissions.query({ name: 'geolocation' }).then(r => r.state, () => undefined)
   : Promise.resolve(undefined))

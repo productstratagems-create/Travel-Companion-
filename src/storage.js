@@ -45,6 +45,8 @@ const ALL_KEYS = [
   't.opplevelseKategorier',
   // GPS-fikstakt, diagnostisk måling (v1.218.333): tellere per døgn, 7 døgn, bak samtykket. Nivå 3.
   't.fikstakt',
+  // Velkomstlinjen i Auto-tavla er vist (v1.218.334). Nivå 1.
+  't.velkommenSett',
   // Kartets fokus per kart, og Rutes linjefilter per rute (v1.218.187). Nivå 1.
   't.kartFokus',
   't.ruteLinjer',

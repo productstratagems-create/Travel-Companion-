@@ -63,10 +63,16 @@ export function stedPanelHtml(nære, manuell) {
 /** Har du flyttet deg langt fra der du valgte stedet? Da spør vi om GPS igjen. */
 export const MANUELL_FLYTT_M = 300;
 
-/** Første åpning (v1.218.251): hvorfor appen vil vite hvor du er — før nettleseren spør. Ren. */
+/** Første åpning (v1.218.251, utvidet v1.218.334): hva appen er og hvorfor den vil vite hvor du er — før nettleseren spør. Ren. */
 export function posForklaringHtml() {
-  return '<div class="her-linje her-forklar"><span class="her-tekst">Appen viser avgangene der du står — nærmeste stopp, og når du må gå.</span>'
+  return '<div class="her-linje her-forklar"><span class="her-tekst">Appen viser <strong>når du må gå</strong> — ikke bare når bussen eller banen går.</span>'
+    + '<ul class="her-intro"><li>hvilket stopp du skal til, og hvordan du kommer deg dit</li><li>når du må gå hjemmefra for å rekke den</li><li>og hva som venter framme</li></ul>'
     + '<span class="her-valg"><button type="button" class="her-knapp" data-her="pos">📍 Bruk posisjonen min</button>'
     + '<button type="button" class="her-knapp her-stille" data-her="velg">velg sted i stedet</button></span>'
     + '<small class="her-merk">Posisjonen blir på telefonen.</small></div>';
+}
+/** Velkomstlinjen (v1.218.334): vises én gang for den som alt har gitt tillatelse (ingen forklaringskort), og kan lukkes. Ren. */
+export function velkommenHtml() {
+  return '<div class="her-linje her-velkommen"><span class="her-tekst"><strong>Slik leser du tavla:</strong> øverst står stoppet du er ved. Under står avgangene, med hvor lenge du har før du må gå. Trykk på en avgang for å se hele turen.</span>'
+    + '<button type="button" class="her-knapp her-stille" data-her="velkommen-ok">ok</button></div>';
 }

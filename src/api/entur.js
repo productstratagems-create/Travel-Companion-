@@ -380,6 +380,24 @@ export function _tripFlagg() {
     !_bytteRejected, !_iderRejected];
 }
 
+/** Entur svarte ikke-ok: les kroppen (JSON eller tekst) og bygg en feil med `.status` og `.melding`. Meldingen er fortsatt «HTTP <status>» (board.js leser den). */
+export async function enturFeil(r) {
+  let tekst = '';
+  try { tekst = typeof r.text === 'function' ? await r.text() : (typeof r.json === 'function' ? JSON.stringify(await r.json()) : ''); } catch { tekst = ''; }
+  let melding = tekst;
+  try { const j = JSON.parse(tekst); melding = (j.errors && j.errors[0] && j.errors[0].message) || j.message || j.error || tekst; } catch { /* ikke JSON */ }
+  const e = new Error('HTTP ' + r.status);
+  e.status = r.status; e.melding = String(melding || '').replace(/\s+/g, ' ').slice(0, 200);
+  return e;
+}
+/** Via-søk Entur avviser som for tungt/ugyldig (400, 413, 422) får ett lettere forsøk; 429 og nettverksfeil gjør ikke. */
+export const erViaAvvist = e => !!e && [400, 413, 422].includes(e.status);
+const venter = (ms, signal) => new Promise((ok, no) => {
+  const t = setTimeout(ok, ms);
+  if (signal) signal.addEventListener('abort', () => { clearTimeout(t); no(Object.assign(new Error('aborted'), { name: 'AbortError' })); }, { once: true });
+});
+export const RETRY_429_MS = 1500;
+
 export function fetchTrip(dir, onSuccess, onError, atMs) {
   if (tripController) tripController.abort();
   if (boardController) boardController.abort();
@@ -393,6 +411,7 @@ export function fetchTrip(dir, onSuccess, onError, atMs) {
   // the first callback only. Missing them threw a ReferenceError that .catch
   // swallowed into onError — the board simply never arrived.
   let namedFrom = null, namedTo = null;
+  const mitt = { viaFeilet: null };   // satt når via-søket ble avvist og reisene vises uten via
   Promise.all([resolveStop(dir, signal), resolveToPlace(dir, signal), resolveViaStop(dir, signal)])
     .then(([fromId, toId, viaId]) => {
       if (signal.aborted) return;
@@ -425,7 +444,7 @@ export function fetchTrip(dir, onSuccess, onError, atMs) {
         .then(r => {
           if (!r || signal.aborted) return null;
           logMsg('← ' + r.status);
-          if (!r.ok) throw new Error('HTTP ' + r.status);
+          if (!r.ok) return enturFeil(r).then(f => { logMsg('← ' + f.status + (f.melding ? ' — ' + f.melding : ''), 'err'); throw f; });
           return r.json();
         })
         .then(j => {
@@ -503,7 +522,35 @@ export function fetchTrip(dir, onSuccess, onError, atMs) {
        * → 2 → Tveita → 69 kom aldri fram, fordi Entur foretrekker reisen med
        * færre bytter når ankomsten er lik. Spurt via Hellerud finnes den.
        * Med `dir.viaOgså` spørres begge, og svarene slås sammen. */
-      const spørModi = (v) => medModusSøk(m => spør(v, m), logMsg);
+      // 429: ett nytt forsøk etter en kort pause (ikke via-fallback).
+      const medRetry429 = fn => fn().catch(e => (e && e.status === 429
+        ? (logMsg('429: for mange forsøk mot Entur — venter og prøver én gang til', 'err'), venter(RETRY_429_MS, signal).then(fn))
+        : Promise.reject(e)));
+      const spørModi = (v) => medModusSøk(m => medRetry429(() => spør(v, m)), logMsg);
+      /* LETT VIA-SØK (v1.218.338). Entur svarer 422 på via-søket med full last (målt: ~15 s, så 422). Ett nytt forsøk med tung last
+       * skrellet bort: minimal (uten pointsOnLink/steps/situasjoner), 5 reiser, uten searchWindow og de valgfrie feltene. */
+      const spørLett = (v, mod) => enturFetch(config.api.journeyPlanner, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
+        body: JSON.stringify({ query: tripGQL(fromId, toId, v, 5, walkSpeedMs, atMs == null ? null : atMs, true, atMs != null, false, false, false, false, false, false, mod) }),
+      }).then(r => {
+        if (!r || signal.aborted) return null;
+        logMsg('← ' + r.status + ' (lett via-søk)');
+        if (!r.ok) return enturFeil(r).then(f => { logMsg('← ' + f.status + (f.melding ? ' — ' + f.melding : '') + ' (lett via-søk)', 'err'); throw f; });
+        return r.json().then(j => {
+          if (j && !j.data && j.errors) { const f = new Error('Entur: ' + String((j.errors[0] && j.errors[0].message) || '').slice(0, 160)); f.status = 200; throw f; }
+          return j;
+        });
+      });
+      const viaTrapp = (v) => spørModi(v).catch(e => {
+        if (!v || !erViaAvvist(e)) throw e;                      // uten via, 429, nettverk, avbrudd: som før
+        logMsg('via-søket avvist (HTTP ' + e.status + (e.melding ? ': ' + e.melding : '') + ') — prøver et lettere søk', 'err');
+        return medModusSøk(m => spørLett(v, m), logMsg).catch(e2 => {
+          if (e2 && e2.name === 'AbortError') throw e2;
+          logMsg('lett via-søk feilet også — viser reiser uten via', 'err');
+          mitt.viaFeilet = { via: dir.via || String(v), status: (e2 && e2.status) || e.status };
+          return spørModi(null);
+        });
+      });
       const vias = (dir.viaOgså && viaId) ? [viaId, null] : [viaId];
       /* VIA-HALVDELEN ER ET TILLEGG, og den kan ikke ta tavla med seg.
        * Målt i nettleseren kl. 23: Entur svarte 422 på via-spørringen (for
@@ -514,7 +561,7 @@ export function fetchTrip(dir, onSuccess, onError, atMs) {
         logMsg('også via: via-spørringen feilet, viser reisene uten via — ' + (e && e.message), 'err');
         return null;
       });
-      return Promise.all(vias.map((v, i) => (vias.length > 1 && i === 0 ? tillegg(v) : spørModi(v))))
+      return Promise.all(vias.map((v, i) => (vias.length > 1 && i === 0 ? tillegg(v) : viaTrapp(v))))
         .then(js => slåSammenSvar(js, vias, dir.via || null));
     })
     .then(j => {
@@ -547,7 +594,7 @@ export function fetchTrip(dir, onSuccess, onError, atMs) {
         if (sj) addSits(sj.situations, from);
       }));
       setDot('ok');
-      onSuccess(patterns, Array.from(sitMap.values()));
+      onSuccess(patterns, Array.from(sitMap.values()), mitt.viaFeilet ? { viaFeilet: mitt.viaFeilet } : null);
     })
     .catch(err => {
       if (err.name === 'AbortError') return;

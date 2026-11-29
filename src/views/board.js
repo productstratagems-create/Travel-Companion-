@@ -3903,6 +3903,15 @@ export function stopBoard() {
   closeSpectatePanel();
 }
 
+/** Via-søket ble avvist av Entur og reisene vises uten via (v1.218.338): én dempet linje, borte når via-søket lykkes. */
+export function viaMerknadTekst(info) {
+  return info && info.viaFeilet ? 'Entur klarte ikke via ' + info.viaFeilet.via + ' akkurat nå (HTTP ' + info.viaFeilet.status + ') — viser reiser uten via.' : '';
+}
+function _visViaMerknad(info) {
+  const n = document.getElementById('board-notice'); if (!n) return;
+  const t = viaMerknadTekst(info); n.textContent = t; n.style.display = t ? 'block' : 'none';
+}
+
 // Raw thrower messages ("HTTP 503", "Failed to fetch") tell the user nothing
 // they can act on. Translate, and always offer a way to try again.
 function _showBoardError(msg) {
@@ -3916,7 +3925,8 @@ function _showBoardError(msg) {
   let human;
   if (offline) human = 'Ingen nettforbindelse.';
   else if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) human = 'Fikk ikke kontakt med Entur \u2014 kan v\u00e6re dekningen.';
-  else if (/HTTP 4\d\d/.test(msg)) human = 'Ruta kunne ikke hentes. Sjekk avreise og destinasjon.';
+  else if (/HTTP 429/.test(msg)) human = 'For mange forsøk mot Entur. Vent litt og prøv igjen.';
+  else if (/HTTP 4\d\d/.test(msg)) human = 'Entur avviste søket (' + msg + '). Sjekk avreise og destinasjon, og prøv igjen.';
   else if (/HTTP 5\d\d|^\d{3}$/.test(msg)) human = 'Entur svarer ikke akkurat n\u00e5.';
   else if (/Fant ikke/i.test(msg)) human = msg + '. Pr\u00f8v et annet s\u00f8keord.';
   else human = msg;
@@ -4082,7 +4092,7 @@ function _fetchBoard() {
   _diag.askedFuture = at != null && at > Date.now();
 
   if (dir.toGeo || dir.toStopId || (dir._toLat && dir._toLon)) {
-    fetchTrip(dir, (patterns, situations) => {
+    fetchTrip(dir, (patterns, situations, info) => {
       if (dir._fromLat && dir._fromLon) {
         state.statLL[dir.key] = { lat: dir._fromLat, lon: dir._fromLon };
         window._updateWalkDbg && window._updateWalkDbg();
@@ -4124,6 +4134,7 @@ function _fetchBoard() {
       state.lastFetch = Date.now();
       saveBoardSnapshot(dir, state.deps, state.lastFetch);
       document.getElementById('board-error').style.display = 'none';
+      _visViaMerknad(info);
       _åpneBestiltFav(dir);
     }, _showBoardError, at);
     return;

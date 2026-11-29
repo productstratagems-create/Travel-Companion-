@@ -13,6 +13,7 @@ import { loadReturn, returnDir, returnWindow, shouldSwitch, skipToday, loadSkip 
 import { routeShareUrl, canShare } from './shareRoute.js';
 import { confirmTap } from './confirm.js';
 import { stopSelRefresh } from '../views/selected.js';
+import { plasserMeny, MENY_GAP } from './menyPlass.js';
 import { toggleSpectatePanel, closeSpectatePanel } from '../views/spectate.js';
 
 /** Every ⋮ on the page, on whichever screen is showing. */
@@ -67,11 +68,17 @@ export function toggleBoardMenu(knapp) {
   const el = knapp && knapp.getBoundingClientRect ? knapp : null;
   if (open && el) {
     const r = el.getBoundingClientRect();
-    menu.style.top = Math.round(r.bottom + 6) + 'px';
+    menu.style.top = Math.round(r.bottom + MENY_GAP) + 'px'; menu.style.bottom = 'auto'; menu.style.maxHeight = '';
     menu.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
   }
   if (open) { _åpnetAv = el; _meldPåLyttere(); }
   menu.style.display = open ? 'flex' : 'none';
+  // Når menyen ikke får plass under knappen (kartet øverst gir ⋮ en lav plassering): over knappen, ellers rulles den (v1.218.340).
+  if (open && el) {
+    const r = el.getBoundingClientRect(), p = plasserMeny(r, menu.scrollHeight, window.innerHeight);
+    if (p.maxHøyde != null) menu.style.maxHeight = p.maxHøyde + 'px';
+    if (p.side === 'over') { menu.style.top = 'auto'; menu.style.bottom = Math.round(window.innerHeight - r.top + MENY_GAP) + 'px'; }
+  }
   _moreBtns().forEach(b => b.setAttribute('aria-expanded', open ? 'true' : 'false'));
   // Chipen styrer samme meny, så den bærer samme tilstand.
   const chip = document.getElementById('header-profile-chip');

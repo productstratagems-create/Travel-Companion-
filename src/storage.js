@@ -47,6 +47,8 @@ const ALL_KEYS = [
   't.fikstakt',
   // Velkomstlinjen i Auto-tavla er vist (v1.218.334). Nivå 1.
   't.velkommenSett',
+  // Når «legg til på hjemskjermen» sist ble avvist (v1.218.335). Nivå 1.
+  't.installHint',
   // Kartets fokus per kart, og Rutes linjefilter per rute (v1.218.187). Nivå 1.
   't.kartFokus',
   't.ruteLinjer',

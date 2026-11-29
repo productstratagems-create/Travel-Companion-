@@ -95,6 +95,7 @@ import { loadAutoSort, saveAutoSort, NEAR_STOP_MAX_M, walkMinsTo, gangTil, userL
 import { posBekreftelse } from '../position.js';
 import { herLinjeHtml, stedPanelHtml, MANUELL_FLYTT_M, posForklaringHtml, velkommenHtml } from '../ui/stedVelger.js';
 import { plattform, stedstjenesteSteg, VELKOMMEN_KEY, erNyBruker } from '../onboarding.js';
+import { INSTALL_KEY, erInstallert, installPlattform, skalViseInstallHint, installHintHtml, installEvent, fangInstallEvent } from '../installHint.js';
 import { stedNavn, stedMåling, målingLinje } from '../api/stedNavn.js';
 import { åpneStedKart } from '../ui/stedKart.js';
 import { bindPlaceInput } from '../ui/suggest.js';
@@ -1607,6 +1608,7 @@ let _gjettGrunn = '';
 let _sisteRang = null;
 // Turopptaket skrives samlet; det som står i minnet lagres når fanen skjules.
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) lagreTuropptak(); });
+if (typeof window !== 'undefined') fangInstallEvent(window);
 let _feilÅpen = false;
 
 /** Hvor mange ganger hver linje er reist med den siste uka (reiseloggen). */
@@ -2460,6 +2462,28 @@ function _tegnFasteStopp(el) {
   const f = el.querySelector('[data-fast-ferdig]'); if (f) f.addEventListener('click', ferdig);
   return true;
 }
+let _tavleSett = null;   // første gang en ekte tavle sto på skjermen (økta)
+/** Hjemskjerm-hintet i profil-containeren. Returnerer om det er tegnet. Ro: html byttes bare når den er en annen. */
+function _tegnInstallHint(el, nå) {
+  if (!_tavleSett && !!(_dirs && _dirs.length) && _autoTavle) _tavleSett = nå;
+  let avvist = null; try { const v = storage.get(INSTALL_KEY); avvist = v ? Number(v) : null; } catch { /* */ }
+  const p = installPlattform({ ua: navigator.userAgent, berøring: navigator.maxTouchPoints, harEvent: !!installEvent.e });
+  const vis = skalViseInstallHint({ installert: erInstallert(window, navigator), plattform: p, tavleSidenMs: _tavleSett ? nå - _tavleSett : 0, avvistMs: avvist, nå });
+  const html = vis ? installHintHtml(p) : '';
+  if (!html) return false;
+  el.style.display = '';
+  if (el._installHtml !== html) { el._installHtml = html; el.innerHTML = html; }
+  if (!el._installBundet) {
+    el._installBundet = true;
+    el.addEventListener('click', ev => {
+      const b = ev.target && ev.target.closest && ev.target.closest('[data-install]'); if (!b) return;
+      const lukk = () => { try { storage.set(INSTALL_KEY, String(Date.now())); } catch { /* */ } el._installHtml = null; el.innerHTML = ''; el.style.display = 'none'; };
+      if (b.dataset.install === 'installer' && installEvent.e) { const e = installEvent.e; installEvent.e = null; try { e.prompt(); } catch { /* */ } lukk(); }
+      else if (b.dataset.install === 'avvis') lukk();
+    });
+  }
+  return true;
+}
 function _renderProfilQ(nå) {
   const el = _el('auto-profil');
   if (!el) return;
@@ -2471,7 +2495,9 @@ function _renderProfilQ(nå) {
   const valgt = _spørsmålNå(nå);
   if (valgt === 'faste' && _tegnFasteStopp(el)) return;
   if (valgt === 'hjemover' && _tegnHjemover(el)) return;
-  if (valgt !== 'avstigning' && valgt !== 'profil') { el.style.display = 'none'; if (el.innerHTML) el.innerHTML = ''; return; }
+  // «Legg til på hjemskjermen» (v1.218.334 del B): bare når ingen spørsmål står, aldri i første øyeblikk.
+  if (!valgt && _tegnInstallHint(el, nå)) return;
+  if (valgt !== 'avstigning' && valgt !== 'profil') { el.style.display = 'none'; el._installHtml = null; if (el.innerHTML) el.innerHTML = ''; return; }
   const { p, m } = _profilNå();
   // VED UJEVNE MELLOMROM (v1.218.100, src/intervju.js): profilen først, så
   // reisene i innstillinger du ikke har svart på.

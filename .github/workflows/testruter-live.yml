@@ -1,0 +1,44 @@
+name: Testruter live (diagnose mot Entur)
+
+# Kjører testrutene mot EKTE Entur og leverer HTTP-status, Enturs feilmelding og antall reiser per spørsmål.
+# Brukes for å få fasit når noe feiler som sandkassen ikke kan nå (f.eks. «Ruta kunne ikke hentes» = HTTP 4xx).
+# Committer ingenting: resultatet ligger i jobbsammendraget og som artefakt.
+on:
+  workflow_dispatch:
+    inputs:
+      ruter:
+        description: 'Rute-id-er, kommaskilt (tom = alle diagnoseruter for Mortensrud → Tveita)'
+        required: false
+        default: 'diag-mortensrud-tveita-navn,diag-mortensrud-tveita-id,diag-mortensrud-tveita-via,diag-mortensrud-tveita-via-ogsa'
+
+permissions:
+  contents: read
+
+jobs:
+  testruter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Kjør testrutene live
+        env:
+          TESTRUTER_LIVE: '1'
+          TESTRUTER_ID: ${{ inputs.ruter }}
+        run: npx vitest run tests/testruter.test.js || true
+      - name: Sammendrag
+        run: |
+          echo '## Testruter live' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f docs/testruter-diagnose.json ]; then
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"; cat docs/testruter-diagnose.json >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'Ingen diagnoserute kjørt (sjekk rute-id-ene).' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: testruter-diagnose
+          path: |
+            docs/testruter-diagnose.json
+            docs/testruter.md
+          if-no-files-found: ignore

@@ -48,7 +48,7 @@ export const FIKSTAKT_FELT = Object.freeze({
 });
 
 const nyHist = kanter => new Array(kanter.length + 1).fill(0);
-const bøtte = (kanter, v) => { let i = 0; while (i < kanter.length && v >= kanter[i]) i++; return i; };
+export const bøtte = (kanter, v) => { let i = 0; while (i < kanter.length && v >= kanter[i]) i++; return i; };
 const nyDag = dag => ({ dag, n: 0, cb: nyHist(KANTER_S), gps: nyHist(KANTER_S), alder: nyHist(KANTER_S), dekk12: nyHist(KANTER_S), ant60: nyHist(KANTER_ANTALL),
   likTs: 0, baklengs: 0, fremtid: 0, avbrudd: 0, gap5: 0, gap10: 0, gap30: 0, sum: 0, min: null, maks: null });
 
@@ -82,6 +82,7 @@ function bind() {
   try { window.addEventListener('pagehide', () => { nullstillUtgangspunkt(); skriv(); }); } catch { /* */ }
 }
 /** Samtykke og testposisjon, bufret noen sekunder så GPS-callbacken ikke leser lageret hver gang. */
+export function maalingAktiv(nå) { return aktiv(nå); }
 function aktiv(nå) {
   if (nå >= _samtykke.til) { let ok = false; try { ok = loadConsent() && !testPosPå(); } catch { ok = false; } _samtykke = { ok, til: nå + SAMTYKKE_TTL_MS }; }
   return _samtykke.ok;

@@ -17,6 +17,7 @@ const WALK_FROM_KEY   = 't.walkFrom';
 const HOME_LL_KEY     = 't.homeLL';
 import { hentTestPos, settTestPos, slettTestPos } from './api/testPos.js';
 import { registrerFiks } from './api/fikstakt.js';
+import { driftRå, driftAkseptert, driftHendelse } from './api/driftmaling.js';
 // Ganghastigheten bor i sin egen bladmodul (se walkSpeed.js) og
 // re-eksporteres her under navnet kallestedene alt kjenner.
 export { SPEED_MPN, SPEED_DEFAULT } from './walkSpeed.js';
@@ -843,6 +844,7 @@ function _handleFix(pos) {
   const { latitude, longitude, accuracy, speed, heading } = pos.coords;
   // DIAGNOSTISK MÅLING AV FIKSTAKT (#809): leser bare `pos.timestamp`, returnerer ingenting, aldri synkron lagring, svelger alle feil.
   try { registrerFiks(pos, Date.now()); } catch { /* målingen må aldri påvirke GPS-behandlingen */ }
+  try { driftRå(pos.coords, Date.now()); } catch { /* diagnostikk (drift, #809): aldri påvirke GPS-behandlingen */ }
   state.gpsError = null;
   const at = pos.timestamp || Date.now();
   const here = { lat: latitude, lon: longitude, at, acc: accuracy, speed, heading };
@@ -855,6 +857,7 @@ function _handleFix(pos) {
     _pending = _pending.filter(p => haver(p.lat, p.lon, latitude, longitude) <= JUMP_AGREE_M);
     _pending.push(here);
     if (_pending.length < JUMP_CONFIRM) {
+      try { driftHendelse('hopp'); } catch { /* diagnostikk */ }
       state.posJumpAt = at;
       state.posJumpM = Math.round(fixJump(last, here).metres);
       logMsg('posisjon holdt tilbake: ' + state.posJumpM + ' m på ett sprang', 'err');
@@ -898,12 +901,14 @@ function _handleFix(pos) {
     // geo.js has described this discard as silent in its own comment since
     // the gate was added.
     state.posRejAt = at;
+    try { driftHendelse('forkastet'); } catch { /* diagnostikk */ }
   }
 
   if (!gated) {
     // Filterets estimat, ikke den rå fiksen: det er her utjevningen bor nå.
     const a = anslag(_filter);
     state.homeLL = a ? { lat: a.lat, lon: a.lon } : { lat: latitude, lon: longitude };
+    try { driftAkseptert(state.homeLL.lat, state.homeLL.lon, Date.now()); } catch { /* diagnostikk */ }
     // Kept so staleness can be told. ACC_GATE silently discards anything worse
     // than ±40m once a fix exists — routine indoors, in a tunnel or in an
     // urban canyon — and without a timestamp the dot simply froze and nothing
@@ -952,6 +957,7 @@ function _handleFix(pos) {
   if (drift <= STATION_REFRESH_M) return;
 
   const first = !_stationAnchor;
+  try { driftHendelse('stopp'); } catch { /* diagnostikk */ }
   _stationAnchor = { lat: accepted.lat, lon: accepted.lon };
   // Stoppene finnes rundt STEDET DITT (v1.218.197): har du valgt stedet selv
   // («ikke riktig?»), søkes det der, ikke der GPS-en tror du er.

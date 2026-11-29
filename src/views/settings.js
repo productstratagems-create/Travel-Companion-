@@ -16,6 +16,7 @@ import { rangering, rangeringTekst, glemKnappebruk } from '../api/knappebruk.js'
 import { clearRecentDests } from '../api/recentDests.js';
 import { loadConsent, saveConsent } from '../api/consent.js';
 import { fikstaktRader, fikstaktStatistikk, slettFikstakt, oppdaterFikstaktSamtykke } from '../api/fikstakt.js';
+import { driftRader, driftStatistikk, slettDrift, oppdaterDrift } from '../api/driftmaling.js';
 import L from 'leaflet';
 import { createMap } from '../ui/map.js';
 import { tokens } from '../ui/themeTokens.js';
@@ -939,6 +940,16 @@ function _renderFikstakt() {
   if (sl) sl.onclick = () => { slettFikstakt(); _renderFikstakt(); };
 }
 
+/** Geografisk drift, diagnostisk måling (v1.218.336): ALT som lagres vises som en rad; kopier som JSON (uten posisjoner) og slett. */
+function _renderDrift() {
+  const el = document.getElementById('mem-drift');
+  if (!el) return;
+  el.innerHTML = fikstaktHtml(driftRader(Date.now()));
+  const k = document.getElementById('drift-kopier'), sl = document.getElementById('drift-slett');
+  if (k) k.onclick = () => { try { navigator.clipboard.writeText(JSON.stringify(driftStatistikk(Date.now()), null, 1)).then(() => { k.textContent = 'kopiert'; setTimeout(() => { k.textContent = 'kopier måling'; }, 1500); }, () => {}); } catch { /* ingen utklippstavle */ } };
+  if (sl) sl.onclick = () => { slettDrift(); _renderDrift(); };
+}
+
 /* Linjene du har bekreftet eller rettet i auto-reise (v1.218.19). Nivå 1, «det
  * du har sagt»: vises alltid, uavhengig av samtykkebryteren. */
 function _renderLinjeSvar() {
@@ -1033,7 +1044,7 @@ export function renderMemory() {
   if (!box || !cb) return;
   const on = loadConsent();
   // GPS-takt-målingen følger samme samtykke (v1.218.333): tilbaketrekking stopper den og sletter dataene (renderMemory kjøres ved hver endring).
-  oppdaterFikstaktSamtykke(); if (!on) slettFikstakt();
+  oppdaterFikstaktSamtykke(); if (!on) slettFikstakt(); oppdaterDrift(); if (!on) slettDrift();
   cb.checked = on;
   box.hidden = !on;
   if (!on) { _destroyMemMap(); return; }
@@ -1063,6 +1074,7 @@ export function renderMemory() {
   // whatever order the caller used, rather than depending on it.
   _renderTurer();
   _renderFikstakt();
+  _renderDrift();
   _renderKnappebruk();
   const pts = events.filter(e => e.pos);
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => _renderMemMap(pts));
@@ -1150,7 +1162,7 @@ export function initMemory() {
     // Og linjene du har bekreftet (v1.218.19).
     glemLinjeSvar();
     glemNesteSvar();
-    glemProfil(); slettFikstakt();
+    glemProfil(); slettFikstakt(); slettDrift();
     // Og turopptakene (v1.218.20).
     glemTuropptak();
     renderMemory();

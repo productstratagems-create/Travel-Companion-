@@ -45,6 +45,8 @@ const ALL_KEYS = [
   't.opplevelseKategorier',
   // GPS-fikstakt, diagnostisk måling (v1.218.333): tellere per døgn, 7 døgn, bak samtykket. Nivå 3.
   't.fikstakt',
+  // Geografisk drift, diagnostisk måling (v1.218.336): tellere/histogrammer per døgn, 7 døgn, bak samtykket. Nivå 3.
+  't.driftmaling',
   // Velkomstlinjen i Auto-tavla er vist (v1.218.334). Nivå 1.
   't.velkommenSett',
   // Når «legg til på hjemskjermen» sist ble avvist (v1.218.335). Nivå 1.

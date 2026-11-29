@@ -29,6 +29,7 @@ import { approachRoute } from './walkApproach.js';
 import { fetchFootRouteEntur } from './route.js';
 import { enturFetch } from './http.js';
 import { logMsg } from '../ui/log.js';
+import { driftHendelse } from './driftmaling.js';
 
 /**
  * Close enough that you are already there.
@@ -61,6 +62,7 @@ export function ensureApproach(fromLL, stopLL) {
 
   const key = walkKey(fromLL, stopLL);
   if (_key === key) return;
+  try { driftHendelse('walkKey'); } catch { /* diagnostikk (drift, #809) */ }
   _key = key;
   _pts = null;
 

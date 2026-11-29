@@ -143,11 +143,11 @@ describe('synlig i innstillinger: alt som lagres vises', () => {
 });
 
 describe('isolasjon', () => {
-  it('fikstakt.js importerer bare storage, consent og testPos; bare geo.js og settings.js importerer den', () => {
+  it('fikstakt.js importerer bare storage, consent og testPos; bare geo.js, settings.js og driftmaling.js (delt port) importerer den', () => {
     const kilde = fs.readFileSync('src/api/fikstakt.js', 'utf8');
     expect([...kilde.matchAll(/^import .* from '([^']+)'/gm)].map(m => m[1]).sort()).toEqual(['../storage.js', './consent.js', './testPos.js']);
     const ALLE = fs.readdirSync('src', { recursive: true }).filter(f => String(f).endsWith('.js')).map(f => 'src/' + f);
-    expect(ALLE.filter(f => f !== 'src/api/fikstakt.js' && /fikstakt\.js/.test(fs.readFileSync(f, 'utf8'))).sort()).toEqual(['src/geo.js', 'src/views/settings.js']);
+    expect(ALLE.filter(f => f !== 'src/api/fikstakt.js' && /fikstakt\.js/.test(fs.readFileSync(f, 'utf8'))).sort()).toEqual(['src/api/driftmaling.js', 'src/geo.js', 'src/views/settings.js']);   // driftmaling.js deler porten (maalingAktiv)
   });
 });
 

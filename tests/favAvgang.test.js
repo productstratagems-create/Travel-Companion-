@@ -62,6 +62,6 @@ describe('koblingen', () => {
     expect(s).toContain('window._åpneFavAvgang = { fav, målMs };');
   });
   it('tavla leser den når reisesvaret er tegnet', () => {
-    expect(readFileSync('src/views/board.js', 'utf8')).toMatch(/document\.getElementById\('board-error'\)\.style\.display = 'none';\s*_åpneBestiltFav\(dir\);/);
+    expect(readFileSync('src/views/board.js', 'utf8')).toMatch(/document\.getElementById\('board-error'\)\.style\.display = 'none';\s*_visViaMerknad\(info\);\s*_åpneBestiltFav\(dir\);/);
   });
 });

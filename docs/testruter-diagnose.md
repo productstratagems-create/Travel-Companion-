@@ -18,3 +18,15 @@ Bakgrunn: «Ruta kunne ikke hentes. Sjekk avreise og destinasjon.» (`views/boar
 | `medVia: true` feiler, uten via går | via-søket er for tungt; hovedsøket er uskadd |
 
 **Ikke kjørt ennå:** Action er ikke kjørt (sandkassen når ikke Entur); selve rapportformatet er verifisert mot en stubbet 422-respons.
+
+## Fasit fra brukerens logg (2026-11-29, Rute-fanen) og rettelse i v1.218.338
+```
+trip → NSR:StopPlace:58228 via NSR:StopPlace:58198 → NSR:StopPlace:59517
+← 422
+✗ trip HTTP 422
+```
+- Stoppløsningen er riktig (Mortensrud T = 58228, Hellerud = 58198, Tveita T = 59517): feilen er **ikke** navn/geokoder.
+- **Via-søket får HTTP 422** fra Entur, ~15 s etter at det ble sendt (målt fra loggtidene): Entur gir opp på via-søket med full last (samme 422 som tidligere målt, `entur.js`). Stegene etterpå viste bare «Ruta kunne ikke hentes. Sjekk avreise og destinasjon.»
+- Før v1.218.338 kastet `fetchTrip` `HTTP 422` før svarkroppen ble lest, prøvde ingenting annet, og viste en melding som pekte på feil sted.
+- **Fra v1.218.338:** kroppen leses og logges (`← 422 — <Enturs melding>`); et via-søk med 400/413/422 får **ett lettere via-søk** (minimal, 5 reiser, uten `searchWindow` og valgfrie felt); feiler det også, vises **reisene uten via** med linjen «Entur klarte ikke via Hellerud akkurat nå (HTTP 422) — viser reiser uten via.»; 429 gir ett nytt forsøk etter 1,5 s (ikke via-fallback).
+- **Ikke verifisert:** at det lette via-søket lykkes mot ekte Entur (stubbede svar i testene). Kjør Action «Testruter live» for fasit. Sidelasting av via-reiser (`fetchTripPage`) er ikke endret.

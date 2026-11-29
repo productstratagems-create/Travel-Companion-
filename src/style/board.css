@@ -6,6 +6,8 @@
   margin-bottom:.3rem;
   gap:.5rem;
 }
+/* Kart først (v1.218.339): tittelen står under kartet, uten skillelinje mot stripen. */
+.map-wrap ~ .board-header-slim{border-bottom:none;padding-top:.2rem;padding-bottom:.4rem}
 #via-label{
   font-size:9px;text-transform:uppercase;letter-spacing:.12em;
   color:rgba(var(--accent-rgb),.8);line-height:1;

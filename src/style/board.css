@@ -196,6 +196,8 @@
   min-width:13rem;max-width:calc(100vw - 2rem);
   box-shadow:0 8px 28px rgba(0,0,0,.35);
   display:flex;flex-direction:column;gap:.3rem;
+  /* Rulles når den ikke får plass (nav.js plasserMeny setter max-height). */
+  overflow-y:auto;overscroll-behavior:contain;
   padding:.4rem;
   border:1px solid rgba(var(--border-rgb),.15);border-radius:8px;
   /* OPAQUE, now that it floats. In the flow the old rgba(...,.03) sat on the
@@ -216,6 +218,8 @@
 .board-more-item .bmi-ic{font-size:1.1rem;line-height:1;width:1.4rem;text-align:center;flex-shrink:0}
 .board-more-item:active{color:var(--accent);background:rgba(var(--accent-rgb),.06)}
 .bab-leisure{color:rgba(var(--accent-rgb),.55)}
+/* «innstillinger» står alltid synlig nederst, også når menyen rulles (v1.218.340). */
+.board-more-menu #prefs-btn{position:sticky;bottom:0;background:var(--bg);border-top:1px solid rgba(var(--border-rgb),.12);border-radius:0 0 6px 6px}
 .bab-leisure:active{color:var(--accent)}
 .board-more-version{
   font-size:10px;color:rgba(var(--text-muted-rgb),.45);letter-spacing:.06em;

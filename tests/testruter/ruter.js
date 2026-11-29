@@ -16,6 +16,9 @@
 export const HVERDAG = Date.parse('2026-11-04T07:00:00Z');   // onsdag 08:00
 export const LØRDAG = Date.parse('2026-11-07T21:00:00Z');    // lørdag 22:00
 
+/** Diagnoseruter måles på flere tidspunkt (torsdag 08:05 slik via-ruta ble målt, søndag 22:00 og onsdag 08:00). */
+const DIAG_TIDER = [['torsdag', Date.parse('2026-11-05T07:05:00Z')], ['søndag kveld', Date.parse('2026-11-08T21:00:00Z')], ['onsdag', HVERDAG]];
+
 export const RUTER = [
   /* Buss 71 er raskere enn T-banen om morgenen (21 mot 25 min, målt mot
    * Entur 2026-11-03). Den raskeste er det riktige svaret, så begge
@@ -69,4 +72,16 @@ export const RUTER = [
     tider: [['torsdag', Date.parse('2026-11-05T07:05:00Z')]],
     forventer: ['metro', 'bus'], maxBytter: 2, maxGangM: 800,
     måHa: ['metro:3>metro:2>bus:69'] },
+  /* DIAGNOSE (v1.218.337): «Ruta kunne ikke hentes. Sjekk avreise og destinasjon.» på Mortensrud T → (via Hellerud, bane 2) → Tveita T.
+   * Den teksten betyr HTTP 4xx fra Entur. `diagnose: true` = ingen regler måles; bare HTTP-status, Enturs feilmelding og antall reiser
+   * per spørsmål skrives til docs/testruter-diagnose.json (kjør Action «testruter-live» eller TESTRUTER_LIVE=1 med nett).
+   * Navnevarianten bruker geokoderen slik Rute-fanen gjør («Mortensrud T» / «Tveita T»); id-varianten gjør ikke. */
+  { id: 'diag-mortensrud-tveita-navn', navn: 'DIAGNOSE Mortensrud T → Tveita T (navn, uten via)', tester: 'stoppløsning på «… T»-navn', diagnose: true,
+    fra: { geo: 'Mortensrud T' }, til: { toGeo: 'Tveita T' }, tider: DIAG_TIDER },
+  { id: 'diag-mortensrud-tveita-id', navn: 'DIAGNOSE Mortensrud (id) → Tveita (navn, uten via)', tester: 'bare målet løses av geokoderen', diagnose: true,
+    fra: { stopId: 'NSR:StopPlace:58228' }, til: { toGeo: 'Tveita' }, tider: DIAG_TIDER },
+  { id: 'diag-mortensrud-tveita-via', navn: 'DIAGNOSE Mortensrud T → Tveita T via Hellerud (navn)', tester: 'via-søk med navn', diagnose: true,
+    fra: { geo: 'Mortensrud T' }, til: { toGeo: 'Tveita T' }, ekstra: { via: 'Hellerud', viaGeo: 'Hellerud' }, tider: DIAG_TIDER },
+  { id: 'diag-mortensrud-tveita-via-ogsa', navn: 'DIAGNOSE Mortensrud T → Tveita T også via Hellerud (id)', tester: '«også via» med stopp-id', diagnose: true,
+    fra: { stopId: 'NSR:StopPlace:58228' }, til: { toGeo: 'Tveita T' }, ekstra: { via: 'Hellerud', viaStopId: 'NSR:StopPlace:58198', viaOgså: true }, tider: DIAG_TIDER },
 ];

@@ -14,6 +14,9 @@ import { RUTER, HVERDAG, LØRDAG } from './testruter/ruter.js';
 const LIVE = process.env.TESTRUTER_LIVE === '1';
 const DIR = 'tests/fixtures/testruter';
 const TIDER = [['hverdag', HVERDAG], ['lørdag', LØRDAG]];
+/** TESTRUTER_ID=a,b kjører bare disse rutene (diagnostikk uten å ta opp alle på nytt). */
+const VALGT = process.env.TESTRUTER_ID ? RUTER.filter(r => process.env.TESTRUTER_ID.split(',').includes(r.id)) : RUTER;
+const diagnose = [];
 
 vi.mock('leaflet', () => ({ default: {} }));
 vi.mock('../src/ui/mapCompass.js', () => ({ addCompass: vi.fn() }));
@@ -37,8 +40,9 @@ vi.mock('../src/api/http.js', async (orig) => {
       return { ok: true, status: 200, json: async () => neste.svar };
     }
     const r = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), 'ET-Client-Name': ekte.ET_CLIENT_NAME } });
-    const svar = await r.json();
-    opptak.push({ query, svar });
+    const tekst = await r.text();
+    let svar; try { svar = JSON.parse(tekst); } catch { svar = { _ikkeJson: tekst.slice(0, 300) }; }   // 4xx kan komme uten JSON
+    opptak.push({ query, svar, status: r.status, slag: query ? 'reise' : 'geokoder' });
     return { ok: r.ok, status: r.status, json: async () => svar };
   } };
 });
@@ -55,7 +59,7 @@ async function kjør(rute, tid) {
   avspilling = LIVE ? null : JSON.parse(readFileSync(fil, 'utf8'));
   const rå = await new Promise((ok, feil) =>
     entur.fetchTrip({ key: rute.id, ...rute.fra, ...rute.til, ...(rute.ekstra || {}) }, p => ok(p), e => feil(new Error(e)), tid[1]));
-  if (LIVE) { mkdirSync(DIR, { recursive: true }); writeFileSync(fil, JSON.stringify(opptak)); }
+  if (LIVE && !rute.diagnose) { mkdirSync(DIR, { recursive: true }); writeFileSync(fil, JSON.stringify(opptak)); }   // diagnoseruter tas ikke opp som fasit
   const spurt = (LIVE ? opptak : JSON.parse(readFileSync(fil, 'utf8'))).map(o => o.query);
   takeDropReasons();
   const adaptert = rå.map(adaptTripPattern).filter(Boolean);
@@ -90,15 +94,33 @@ describe('trappen i fetchTrip', () => {
   });
 });
 const resultater = [];
+/** Én rad per diagnosekjøring: HTTP-status, Enturs feilmelding og antall reiser per spørsmål — ingen posisjonsdata. */
+function diagnoseRad(rute, tid, opp, feil, antallReiser) {
+  return { rute: rute.id, tid, feil, antallReiser, spørsmål: opp.map(o => {
+    const svar = o.svar || {};
+    return { slag: o.slag || 'reise', status: o.status,
+      treff: o.slag === 'geokoder' ? ((svar.features || []).slice(0, 6).map(f => ({ label: f.properties && f.properties.label, id: f.properties && f.properties.id, kategori: f.properties && f.properties.category }))) : undefined,
+      harData: !!svar.data, feilmeldinger: ((svar.errors || []).map(e => String(e.message).slice(0, 200))).slice(0, 3), ikkeJson: svar._ikkeJson || null,
+      reiser: svar.data && svar.data.trip && svar.data.trip.tripPatterns ? svar.data.trip.tripPatterns.length : null,
+      medVia: /via:\[/.test(o.query || ''), felt: ['searchWindow', 'includeRealtimeCancellations', 'interchangeTo', 'quay{id', 'affects{', 'transportMode:coach', 'dateTime'].filter(f => (o.query || '').includes(f)) };
+  }) };
+}
 
-describe.each(RUTER)('$navn ($tester)', (rute) => {
+describe.each(VALGT)('$navn ($tester)', (rute) => {
   describe.each(rute.tider || TIDER)('%s', (navn, tid) => {
     let res;
     beforeAll(async () => {
-      if (!LIVE && !existsSync(DIR + '/' + rute.id + '-' + navn + '.json')) return;
-      const k = await kjør(rute, [navn, tid]);
-      res = { k, regler: vurder(rute, k.rå, k.adaptert.length, k.rader, k.grunner) };
-      resultater.push({ rute, navn, ...res });
+      if (!LIVE && (rute.diagnose || !existsSync(DIR + '/' + rute.id + '-' + navn + '.json'))) return;   // diagnoseruter bare live
+      try {
+        const k = await kjør(rute, [navn, tid]);
+        res = { k, regler: vurder(rute, k.rå, k.adaptert.length, k.rader, k.grunner) };
+        if (!rute.diagnose) resultater.push({ rute, navn, ...res });
+        if (rute.diagnose && LIVE) diagnose.push(diagnoseRad(rute, navn, opptak, null, k.rå.length));
+      } catch (e) {
+        // En diagnoserute skal RAPPORTERE feilen (status og Enturs melding), ikke velte kjøringen.
+        if (!(rute.diagnose && LIVE)) throw e;
+        diagnose.push(diagnoseRad(rute, navn, opptak, String(e && e.message), 0));
+      }
     }, 60000);
     // Reiser som MÅ være blant radene, som linjekjeder («metro:3>metro:2>bus:69»).
     it.each(rute.måHa || [])('har %s', (kjede) => {
@@ -114,7 +136,7 @@ describe.each(RUTER)('$navn ($tester)', (rute) => {
     });
     it.each(['svar', 'ingen stille tap', 'riktig transportmiddel', 'ikke dårligere enn Entur',
       'bytter', 'gange', 'stigende avganger'])('%s', (regel) => {
-      if (!res) return;                    // ikke tatt opp ennå
+      if (!res || rute.diagnose) return;   // ikke tatt opp ennå, eller diagnoserute (ingen regler)
       const r = res.regler.find(x => x.regel === regel);
       if (!r) return;                      // ingen rader å måle
       expect(r.ok, r.detalj).toBe(true);
@@ -125,7 +147,11 @@ describe.each(RUTER)('$navn ($tester)', (rute) => {
 if (LIVE) {
   // Rapporten, skrevet når alle rutene er kjørt.
   describe('rapport', () => {
+    it('skriver docs/testruter-diagnose.json når diagnoseruter er kjørt', () => {
+      if (diagnose.length) writeFileSync('docs/testruter-diagnose.json', JSON.stringify({ kjørt: new Date().toISOString(), rader: diagnose }, null, 1) + '\n');
+    });
     it('skrives til docs/testruter.md', () => {
+      if (!resultater.length) return;   // bare diagnoseruter kjørt: ikke overskriv rapporten
       const linjer = ['# Testruter', '', 'Kjørt mot Entur ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC.', '',
         '| rute | når | rader | beste reise | brudd |', '|---|---|---|---|---|'];
       resultater.forEach(({ rute, navn, regler, k }) => {

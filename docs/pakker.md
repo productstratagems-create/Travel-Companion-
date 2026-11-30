@@ -66,7 +66,7 @@ Tittelen avledes av de faktisk valgte opplevelsenes grunnlag (`opplevelseGrunnla
 ## 8. Kjøring og rapportering (mock og live holdes adskilt)
 
 - **Mock** (`--mock`, og alle tester): konstruerte kilder — ikke innspilt, ikke live. Beviser logikken. Skal aldri presenteres som reelle API-kjøringer.
-- **Live** (`--live`): ekte Entur, Valhalla, Overpass (+ Geoapify når nøkkelen finnes), Wikidata, Kartverket og Miljødirektoratet. Sandkassen når ingen av dem, så live kjøres i CI: `.github/workflows/pakker-live.yml` (`workflow_dispatch`, `contents: read`, committer ingenting; resultatet ligger i jobbsammendraget og som artefakt). Under B0-gjennomgangen kjøres den også på PR-grenen (`push`-trigger, fjernes før merge).
+- **Live** (`--live`): ekte Entur, Valhalla, Overpass (+ Geoapify når nøkkelen finnes), Wikidata, Kartverket og Miljødirektoratet. Sandkassen når ingen av dem, så live kjøres i CI: `.github/workflows/pakker-live.yml` (`workflow_dispatch`, `contents: read`, committer ingenting; resultatet ligger i jobbsammendraget og som artefakt). Under B0-gjennomgangen kjørte den også på PR-grenen (midlertidig `push`-trigger, nå fjernet): bare manuell start gjenstår.
 - Lokalt: `TZ=Europe/Oslo npx vite-node scratchpad/tracerPakker.mjs --mock --start mortensrud --ut /tmp/pakker`.
 
 Startpunkt: Mortensrud, Nesttun, Ranheim, Tretten (samme som de innspilte Entur-scenariene). Ramme: neste lørdag, 10:00–20:00, maks gange 15 min, gangbuffer 2 min, middels gangtempo.
@@ -81,6 +81,34 @@ Startpunkt: Mortensrud, Nesttun, Ranheim, Tretten (samme som de innspilte Entur-
 - Strategien er avgrenset: én retning, A og B ved ulike stopp, lunsj nær A. Ingen generell optimalisering, ingen personalisering, ingen lagring.
 - Geoapify-nøkkelen finnes bare i CI/produksjon; uten den bruker lunsjsøket bare Overpass.
 
-## 10. Resultater fra live-kjøringen
+## 10. Resultater fra live-kjøringen (rapportert separat fra mock-testene)
 
-_Fylles inn etter at `pakker-live.yml` har kjørt mot ekte API-er (se PR-beskrivelsen)._
+Kjørt i GitHub Actions mot **ekte** Entur, Valhalla, Overpass/Geoapify (nøkkel til stede), Wikidata, Kartverket og Miljødirektoratet. Første kjøring: run `46527309962` (viste to feil i tracerens egen tolking og et krasj i sammendraget, alle rettet og testet). **Endelig kjøring: run `46528272126`** (30.11.2026 kl. 23:33 Oslo, søkt for lørdag 5.12. 10:00–20:00, 4 startpunkter × 3 pakker). Rådata: artefakt `pakker-resultat`, innspilt kopi `tests/fixtures/pakker/live-2026-11-30.json.gz`, lesbart sammendrag `docs/pakker-live-resultat.md`.
+
+| mål | utfall |
+|---|---|
+| Pakker forsøkt | 12 (Mortensrud 3, Nesttun 3, Ranheim 3, Tretten 3) |
+| **GJENNOMFØRBAR** | **0** |
+| USIKKER | 10 |
+| IKKE GJENNOMFØRBAR | 2 |
+| KREVER NY KONTROLL | 0 |
+| Etapper totalt | 87: **79 ok, 8 tom, 0 feil, 0 ukjent** |
+| Komplette kjeder (alle 11 etapper dokumentert) | 3: Mortensrud sørøst, Nesttun nordvest ×2 (376–391 min totalt) |
+
+Årsakskoder på tvers av pakkene: `TOMT_INGEN_LUNSJSTEDER` 5 · `ÅPNINGSTID_UKJENT_MÅLTID` 2 · `ÅPNINGSTID_IKKE_TOLKBAR_MÅLTID` 1 · `TOMT_RESULTAT_ENTUR` 2 · `TOMT_INGEN_AVGANG_ETTER_KLAR_TID` 1 · `BRUDD_MAKS_GANGTID` 2 (én pakke) · `BRUDD_FOR_SENT_FØR_RETUR` 1 · `API_FEIL_*` **0**.
+
+**Hva det betyr (ærlig):**
+1. **Kjeden finnes og lar seg bygge med ekte data.** Tre av tolv forsøk ga en komplett dag med alle elleve etapper dokumentert av ekte Entur-reiser og ekte Valhalla-gangruter (f.eks. Mortensrud → Tømmerbråten → turrute → Larsbraaten (lunsj) → Furuberget → Østmarka → hjem, 391 min, 2 bytter, 81 min samlet venting).
+2. **Ingen pakke er GJENNOMFØRBAR, og det er riktig.** De tre komplette stoppes bare av lunsjens åpningstid: to steder uten åpningstid i dataene, ett med månedsområde («Jan-Apr Sa-Su …») som parseren ikke tolker. Alle andre ledd var dokumentert.
+3. **Fem av tolv har ingen lunsjsted innen 600 m fra opplevelse A** (A ligger ofte i utmark). Det er tomt, ikke feil og ikke bevis på at lunsj ikke finnes: B1 bør søke rundt stoppene og med større radius.
+4. **Retur kan være tom uten å være umulig:** Tretten (ingen avgang etter 19:20) og Ranheim (ingenting fra Otta kl. 04:12) ga `tom`, behandlet som USIKKER. B1 bør utvide søkevinduet for å kunne bevise «ingen retur i dag» som brudd.
+5. **Bevist brudd:** Nesttun nord (17 min gange > maks 15) og Ranheim sør (utreisen ender 03:00, 1068 min; returen kan ikke begynne før seneste hjemkomst).
+6. **Realismegrenser mangler i B0 (tallene viser det):** «Ranheim sør» gikk til Oslo, «Tretten sør» ventet 119 min på E2. Ett bytte-retningene er nasjonale; B1 trenger tak på utreisetid, ventetid og total varighet.
+7. **Alle Entur-tider er rutetid** (`sanntid: false`): søket er fem dager fram.
+8. **API-feil-grenen er ikke observert live** (0 av 87 etapper feilet). Den er bare dekket av mock-testene, og sies slik her.
+9. **Gjenstår å bekrefte:** hvor mange av pakkene som faktisk er turer en bruker vil ta (B0 vurderer gjennomførbarhet, ikke kvalitet), og hvordan resultatene ser ut en vanlig lørdag med sanntid.
+
+Innspilt live-resultat brukes i tester (`tests/tracerPakker.test.js`): valideringen kjørt på nytt mot de innspilte ekte etappene gir samme status og samme årsakskoder som CI-kjøringen.
+
+## 11. Anbefalt neste steg (B1, etter din godkjenning)
+Rene moduler (`tidsplan`, `validering`, `sammensetning`) flyttet fra tracer til `src/pakker/*` med de samme testene, pluss: tak på utreisetid/ventetid/varighet, lunsjsøk rundt stoppene, utvidet retursøk for å bevise «ingen retur», og en åpningstidstolker som håndterer månedsområder (eller ukjent-som-nå). Ingen UI før B1 er sett.

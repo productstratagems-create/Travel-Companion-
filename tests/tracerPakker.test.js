@@ -6,6 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { kjørStart, planlegg, valider, nøkkeltall, kombinasjoner, velgMåltid, åpningVedAnkomst, oppholdFor, erInnendørs, mønsterTider, osloDate, osloMs, nesteLørdag, osloKlokke,
   ANTAKELSER, RETURSØK, KJEDE, MIN, SØK_GYLDIG_MS, sammendragMd, normaliserÅpning } from '../scratchpad/tracerPakker.mjs';
 import { konstruerteKilder, mønster, RAMME, START, KONSTRUERT_NÅ } from './fixtures/pakker/konstruerteKilder.js';
@@ -312,6 +313,39 @@ describe('nøkkeltall og resultatdata', () => {
     for (const k of ['brudd', 'feil', 'tomt', 'ukjent']) expect(Array.isArray(json.startpunkter[0].pakker[0].kontroll[k])).toBe(true);
     const md = sammendragMd(res);
     expect(md).toMatch(/scenarioantakelser — ikke målt eller bekreftet/); expect(md).toMatch(/arriveBy/); expect(md).toMatch(/opphold 60 min scenarioantakelse/);
+  });
+});
+
+describe('innspilt LIVE-resultat (CI-kjøring 30.11., rapportert separat fra mock)', () => {
+  const live = JSON.parse(gunzipSync(fs.readFileSync('tests/fixtures/pakker/live-2026-11-30.json.gz')));
+  it('er en ekte kjøring: modus live, fire startpunkter, tolv pakker, og ingen konstruerte kilder', () => {
+    expect(live.modus).toBe('live');
+    expect(live.startpunkter.map(s => s.navn)).toEqual(['mortensrud', 'nesttun', 'ranheim', 'tretten']);
+    expect(live.startpunkter.flatMap(s => s.pakker)).toHaveLength(12);
+    expect(live.miljø.tz).toBe('Europe/Oslo');
+  });
+  it('valideringen kjørt på nytt mot de innspilte ekte etappene gir samme status og samme årsakskoder som CI-kjøringen', () => {
+    const t = Date.parse(live.kjørt);
+    for (const s of live.startpunkter) for (const p of s.pakker) {
+      const k = valider(p.etapper, { nå: t, søkt: t, senest: s.ramme.senest, maksGangMin: s.ramme.maksGangMin });
+      expect(k.ord, s.navn + ' ' + p.id).toBe(p.kontroll.ord);
+      for (const kl of ['brudd', 'feil', 'tomt', 'ukjent']) expect(k[kl].map(x => x.kode).sort(), s.navn + ' ' + kl).toEqual(p.kontroll[kl].map(x => x.kode).sort());
+    }
+  });
+  it('tallene dokumentasjonen oppgir stemmer med opptaket (12 pakker: 0/10/2, 87 etapper: 79 ok, 8 tom, 0 feil)', () => {
+    const pakker = live.startpunkter.flatMap(s => s.pakker), etapper = pakker.flatMap(p => p.etapper);
+    const ord = o => pakker.filter(p => p.kontroll.ord === o).length;
+    expect([ord('GJENNOMFØRBAR'), ord('USIKKER'), ord('IKKE GJENNOMFØRBAR'), ord('KREVER NY KONTROLL')]).toEqual([0, 10, 2, 0]);
+    expect(etapper).toHaveLength(87);
+    expect(['ok', 'tom', 'feil', 'ukjent'].map(x => etapper.filter(e => e.status === x).length)).toEqual([79, 8, 0, 0]);
+    const d = fs.readFileSync('docs/pakker.md', 'utf8');
+    expect(d).toMatch(/\*\*79 ok, 8 tom, 0 feil, 0 ukjent\*\*/);
+  });
+  it('hvert opphold i det ekte resultatet bærer scenarioantakelsen, og returen bærer begrensningen', () => {
+    for (const p of live.startpunkter.flatMap(s => s.pakker)) {
+      for (const e of p.etapper.filter(x => x.detalj && x.detalj.opphold)) expect(e.detalj.opphold.kilde).toBe('scenarioantakelse');
+      expect(p.kontroll.retursøk).toMatchObject({ arriveBy: false, uttømmende: false });
+    }
   });
 });
 

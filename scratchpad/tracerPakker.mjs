@@ -452,9 +452,12 @@ async function liveKilder() {
 /* ── Hovedprogram ─────────────────────────────────────────────────────── */
 const STARTPUNKT = { mortensrud: 'mortensrud_dag', nesttun: 'nesttun_dag', ranheim: 'ranheim_dag', tretten: 'tretten_dag' };
 export async function main(argv = process.argv.slice(2)) {
+  // --sammendrag fil.json: skriv markdown-sammendraget av et tidligere resultat (uten nett).
+  const si = argv.indexOf('--sammendrag');
+  if (si >= 0) { console.log(sammendragMd(JSON.parse(fs.readFileSync(argv[si + 1], 'utf8')))); return null; }
   const arg = (k, std) => { const i = argv.indexOf('--' + k); return i >= 0 ? (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true) : std; };
   const live = argv.includes('--live'), mock = argv.includes('--mock');
-  if (!live && !mock) { console.error('Bruk --live eller --mock'); process.exit(2); }
+  if (!live && !mock) { console.error('Bruk --live, --mock eller --sammendrag fil.json'); process.exit(2); }
   const valgte = String(arg('start', Object.keys(STARTPUNKT).join(','))).split(',').map(s => s.trim()).filter(Boolean);
   const ut = String(arg('ut', 'scratchpad/data'));
   const { lastOpptak } = await import('../tests/fixtures/entur/avspilling.js');
@@ -478,6 +481,6 @@ export async function main(argv = process.argv.slice(2)) {
 }
 
 // Under vite-node er argv[1] vite-node selv (skriptet er fjernet fra argv), så hovedprogrammet kjennes på flaggene. Aldri under vitest.
-const _erHovedprogram = !process.env.VITEST && (process.argv.includes('--live') || process.argv.includes('--mock')
+const _erHovedprogram = !process.env.VITEST && (process.argv.includes('--live') || process.argv.includes('--mock') || process.argv.includes('--sammendrag')
   || (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])));
 if (_erHovedprogram) main().catch(e => { console.error(e); process.exit(1); });

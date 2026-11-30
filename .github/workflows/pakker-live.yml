@@ -11,12 +11,6 @@ on:
         description: 'Startpunkter, kommaskilt (mortensrud, nesttun, ranheim, tretten)'
         required: false
         default: 'mortensrud,nesttun,ranheim,tretten'
-  # MIDLERTIDIG under B0-gjennomgangen: kjør også når traceren endres på PR-grenen. Fjernes før merge.
-  push:
-    branches: [claude/hopeful-pasteur-c5yplf]
-    paths:
-      - 'scratchpad/tracerPakker.mjs'
-      - '.github/workflows/pakker-live.yml'
 
 permissions:
   contents: read

@@ -1,51 +1,44 @@
 /**
- * Kan siden skrolles — altså kan toppen gli bort?
+ * Auto-tavle til fots, steg 2 (v1.218.172).
  *
- * WHAT ONLY A BROWSER CAN SETTLE: «same place» is a pixel claim. The three
- * header idioms have different padding (.6rem on the board, .75rem on the
- * rest), and «Utforsk» builds its own in JS — so the only way to know is to
- * navigate to every screen and read the button's centre in viewport
- * coordinates.
- *
- * It also measures the two things that would quietly undo the change: that
- * opening the menu does not push the page down (it used to, inside the
- * board), and that «del denne tavla» is on the board and nowhere else.
+ * HVA BARE EN NETTLESER KAN AVGJØRE: at rader fra et nabostopp du går BORT fra
+ * får «bak deg» og havner under, at trykk på en slik rad tegner gangen dit på
+ * kartet, og at tavla ikke viser «sitter du på …» mens du går.
+ * Sporet bygges ved å flytte GPS-en sørover mens klokka går.
  */
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import pw from '/opt/node22/lib/node_modules/playwright/index.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = path.join(ROOT, 'dist'); const PORT = 4579;
-const NOW = Date.parse('2026-09-21T08:00:00+02:00');
-const HERE = { id: 'NSR:StopPlace:6021', name: 'Ryen', lat: 59.8944, lon: 10.8133 };
-
-/* TWELVE departures. With an empty board nothing can overflow, and the first
-   cut of this probe reported «0 px» on every screen — a fixture measuring its
-   own absence, which is the instrument error this codebase has made six
-   times. */
-const DEST = { name: 'Oslo S', lat: 59.9106, lon: 10.7527 };
-const TRIPS = Array.from({ length: 12 }, (_, n) => {
-  const start = NOW + (5 + n * 9) * 60000, end = start + 14 * 60000;
-  const t = ms => new Date(ms).toISOString();
-  return { duration: 840, legs: [{
-    mode: 'metro',
-    aimedStartTime: t(start), expectedStartTime: t(start),
-    aimedEndTime: t(end), expectedEndTime: t(end),
-    fromPlace: { name: HERE.name, latitude: HERE.lat, longitude: HERE.lon },
-    toPlace: { name: DEST.name, latitude: DEST.lat, longitude: DEST.lon },
-    fromEstimatedCall: { expectedDepartureTime: t(start), aimedDepartureTime: t(start),
-      realtime: true, cancellation: false, quay: { publicCode: '1' },
-      destinationDisplay: { frontText: 'Oslo S' } },
-    toEstimatedCall: { expectedArrivalTime: t(end), aimedArrivalTime: t(end), quay: { publicCode: '2' } },
-    serviceJourney: { id: 'sj' + n, situations: [],
-      line: { id: 'RUT:Line:3', publicCode: '3', presentation: { colour: 'e60000' } },
-      estimatedCalls: [] },
-    situations: [] }] };
+const DIST = path.join(ROOT, 'dist'); const PORT = 4641;
+const NOW = Date.parse('2026-09-08T07:41:00+02:00');
+const iso = ms => new Date(ms).toISOString();
+const HERE = { lat: 59.8300, lon: 10.8050 };
+const stop = (name, m) => ({
+  properties: { id: 'NSR:StopPlace:' + name, name, label: name, category: ['onstreetBus'] },
+  geometry: { coordinates: [HERE.lon, HERE.lat + m / 111320] },
 });
-
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-  '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+// Hauketo litt SØR (foran deg), Lofsrud nord (bak deg — du går sørover).
+const NEARBY = [stop('Hauketo', -60), stop('Lofsrud', 250)];
+const call = (stopName, line, front, mins) => ({
+  realtime: true, cancellation: false, situations: [],
+  aimedDepartureTime: iso(NOW + mins * 60000), expectedDepartureTime: iso(NOW + mins * 60000),
+  destinationDisplay: { frontText: front },
+  quay: { id: 'NSR:Quay:' + stopName + line, publicCode: '1', name: '1' },
+  serviceJourney: { id: 'sj:' + stopName + line + mins, situations: [],
+    line: { id: 'RUT:Line:' + line, publicCode: line, transportMode: 'bus', presentation: { colour: 'e60000' } },
+    estimatedCalls: [
+      { quay: { stopPlace: { id: 'NSR:StopPlace:' + stopName, name: stopName, latitude: HERE.lat, longitude: HERE.lon } }, expectedArrivalTime: iso(NOW + mins * 60000), expectedDepartureTime: iso(NOW + mins * 60000) },
+      { quay: { stopPlace: { id: 'NSR:StopPlace:Bøler', name: 'Bøler', latitude: 59.88, longitude: 10.84 } }, expectedArrivalTime: iso(NOW + (mins + 6) * 60000), expectedDepartureTime: iso(NOW + (mins + 6) * 60000) },
+      { quay: { stopPlace: { id: 'NSR:StopPlace:' + front, name: front, latitude: 59.91, longitude: 10.75 } }, expectedArrivalTime: iso(NOW + (mins + 17) * 60000), expectedDepartureTime: iso(NOW + (mins + 17) * 60000) },
+    ] },
+});
+const CALLS = {
+  Hauketo: [call('Hauketo', '73', 'Brenna', 9), call('Hauketo', '81', 'Fornebu', 15)],
+  Lofsrud: [call('Lofsrud', '76', 'Jernbanetorget', 6), call('Lofsrud', '79', 'Grorud', 12)],
+};
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((req, res) => {
   const rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html';
   const f = path.join(DIST, rel);
@@ -56,98 +49,47 @@ const server = http.createServer((req, res) => {
 await new Promise(r => server.listen(PORT, r));
 const browser = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 
-async function open(dark) {
-  const ctx = await browser.newContext({
-    viewport: { width: 390, height: 600 }, deviceScaleFactor: 2,
-    colorScheme: dark ? 'dark' : 'light', hasTouch: true, isMobile: true,
-    timezoneId: 'Europe/Oslo', locale: 'nb-NO',
-    geolocation: { latitude: HERE.lat, longitude: HERE.lon }, permissions: ['geolocation'],
-  });
+const W = +process.env.W || 390, H = +process.env.H || 844;
+async function run(scheme) {
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, colorScheme: scheme,
+    hasTouch: true, isMobile: true, timezoneId: 'Europe/Oslo', locale: 'nb-NO',
+    geolocation: { latitude: HERE.lat, longitude: HERE.lon, accuracy: 5 }, permissions: ['geolocation'] });
   const page = await ctx.newPage();
-  await page.addInitScript(({ now, here }) => {
-    const Real = Date;
-    class Pinned extends Real {
-      constructor(...a) { super(...(a.length ? a : [now])); }
-      static now() { return now; }
-    }
+  await page.addInitScript(({ now, scheme }) => {
+    const Real = Date, t0 = Real.now();
+    const nå = () => now + (Real.now() - t0) * 20;   // klokka går 20× fort, så sporet får fart
+    class Pinned extends Real { constructor(...a) { super(...(a.length ? a : [nå()])); } static now() { return nå(); } }
     globalThis.Date = Pinned;
     localStorage.setItem('__activeProfile', 'default');
-    localStorage.setItem('default::t.theme', 'system');
-    localStorage.setItem('default::t.autoMode', '0');
-    localStorage.setItem('default::t.homeLL', JSON.stringify({ lat: here.lat, lon: here.lon }));
-    localStorage.setItem('default::t.route', JSON.stringify({
-      key: 'custom-out', from: 'Ryen', to: 'Oslo S',
-      stopId: here.id, toStopId: 'NSR:StopPlace:337', geo: 'Ryen', toGeo: 'Oslo S',
-    }));
-    localStorage.setItem('default::t.dir', '2');
-  }, { now: NOW, here: HERE });
-
-  await page.route('**/journey-planner/**', r => r.fulfill({ status: 200,
-    contentType: 'application/json',
-    body: JSON.stringify({ data: { stopPlace: { situations: [] }, dest: { situations: [] },
-      trip: { tripPatterns: [] } } }) }));
-  await page.route('**/geocoder/**', r => r.fulfill({ status: 200, contentType: 'application/json',
-    body: JSON.stringify({ features: [{ properties: { id: HERE.id, label: HERE.name, name: HERE.name,
-      category: ['metroStation'] }, geometry: { coordinates: [HERE.lon, HERE.lat] } }] }) }));
-  await page.route(/tiles\.stadiamaps|tile\.openstreetmap|open-meteo|overpass|valhalla|geoapify|mobility|realtime/,
-    r => r.abort());
+    localStorage.setItem('default::t.theme', scheme);
+    localStorage.setItem('default::t.autoMode', '1');
+    localStorage.setItem('default::t.freqArr', JSON.stringify([{ name: 'Brenna', stopId: 'NSR:StopPlace:Brenna', count: 4, lastUsed: now }]));
+  }, { now: NOW, scheme });
+  await page.route('**/geocoder/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ features: NEARBY }) }));
+  await page.route('**/journey-planner/**', route => {
+    const body = route.request().postData() || '';
+    const navn = /Lofsrud/.test(body) ? 'Lofsrud' : 'Hauketo';
+    if (body.includes('trip(')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { trip: { tripPatterns: [] } } }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { stopPlace: {
+      id: 'NSR:StopPlace:' + navn, name: navn, situations: [], estimatedCalls: CALLS[navn] } } }) });
+  });
+  await page.route(/tiles|open-meteo|overpass|valhalla|geoapify|mobility|realtime/, r => r.abort());
   page.on('pageerror', e => console.log('  ! sidefeil:', e.message));
   await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'load' });
-  await page.waitForTimeout(900);
-  return { ctx, page };
-}
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => window._settAutoTavle && window._settAutoTavle(true));
 
-/**
- * WHAT CAN ACTUALLY BE MEASURED HERE. Playwright has no collapsing address
- * bar, so `dvh` and `vh` are the same number in this browser — the reported
- * symptom cannot be reproduced. What CAN be answered is the thing underneath
- * it: is the document taller than the visible area, so that the top can
- * slide away the moment real chrome takes its share?
- *
- * The viewport is deliberately short (600 px), so a screen that can overflow
- * does.
- */
-const scrollable = page => page.evaluate(() => {
-  const d = document.documentElement;
-  const over = d.scrollHeight - d.clientHeight;
-  // Try to scroll, then read where the first heading ended up.
-  window.scrollTo(0, 400);
-  const y = window.scrollY;
-  const hdr = document.querySelector(
-    '#v-board:not([style*="display: none"]) .board-header-slim,'
-    + ' #v-auto:not([style*="display: none"]) .screen-header,'
-    + ' #v-saved:not([style*="display: none"]) .screen-header,'
-    + ' #v-leisure:not([style*="display: none"]) .lei-header');
-  const top = hdr ? Math.round(hdr.getBoundingClientRect().top) : null;
-  window.scrollTo(0, 0);
-  return { over: Math.max(0, over), scrolled: Math.round(y), top };
-});
-
-const SCREENS = [
-  ['tavla', 'v-board'], ['auto-reise', 'v-auto'],
-  ['lagret', 'v-saved'], ['utforsk', 'v-leisure'],
-];
-const goTo = (p, view) => p.click(`.app-nav-btn[data-view="${view}"]`);
-
-for (const dark of [true]) {
-  const { ctx, page } = await open(dark);
-  console.log('\n══ 390x600 ══');
-  console.log('   NB: denne prøven KAN IKKE verifisere rettelsen. Playwright har');
-  console.log('   ingen adressefelt som folder seg sammen, så 100vh og 100dvh er');
-  console.log('   samme tall her. Den viser bare at ingen skjerm overflyter av seg');
-  console.log('   selv — det egentlige beviset er kildevakten og telefonen din.');
-  for (const [navn, view] of SCREENS) {
-    try { await goTo(page, view); } catch { continue; }
-    await page.waitForTimeout(450);
-    const r = await scrollable(page);
-    console.log(`   ${navn.padEnd(12)} kan skrolle ${String(r.over).padStart(4)} px`
-      + `  · skrollet ${String(r.scrolled).padStart(4)} px`
-      + `  · overskrift havnet på y=${r.top}`
-      + (r.top !== null && r.top < 0 ? '  ⚠ UNDER TOPPEN' : ''));
-  }
-  await page.screenshot({ path: 'scratchpad/topp-auto.png' });
+  await page.waitForTimeout(4000);
+  await page.evaluate(() => { document.body.style.paddingBottom = '1600px'; });
+  const m = async (label) => { await page.waitForTimeout(450); const r = await page.evaluate(() => { const g = id => { const e = document.querySelector(id); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; };
+    return { y: Math.round(scrollY), topp: g('#auto-topp'), map: g('#auto-map'), navn: g('#auto-where .auto-stop-label') || g('#auto-where'), knapp: g('#auto-refresh'), rad: g('#auto-body .at-rad'), sw: document.documentElement.scrollWidth, vw: innerWidth }; });
+    console.log(label, JSON.stringify(r)); };
+  await m('y=0   ');
+  for (const y of [40, 100, 175, 300, 600]) { await page.evaluate(v => window.scrollTo(0, v), y); await m('y=' + String(y).padEnd(4)); }
+  await page.evaluate(() => window.scrollTo(0, 0)); await m('tilbake');
+  await page.evaluate(() => window.scrollTo(0, 300)); await page.waitForTimeout(500);
+  await page.screenshot({ path: 'scratchpad/shots/topp-' + W + '.png' });
   await ctx.close();
 }
-
-await browser.close();
-server.close();
+await run('dark');
+await browser.close(); server.close();

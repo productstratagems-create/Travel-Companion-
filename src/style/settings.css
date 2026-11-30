@@ -814,36 +814,35 @@
    er en id-selektor, og en bar klasse taper for den uansett hvor sent den
    kommer i fila. Den tapte stille sist — knappen hang 26 px utenfor
    høyrekanten, målt, ikke sett. */
-/* RAMMA, ikke kortet, er flex-raden. `.auto-dest` ER en `<button>`, og en
-   knapp inni en knapp er ugyldig HTML — `track.js:1450` skrev ned det samme
-   for chipsene. Her er rammen en `<span>` rundt kortet og slettekappen. */
-#v-auto .auto-dest-rad{
-  display:flex; align-items:stretch; gap:0;
-  border-radius:8px; overflow:hidden;
+/* SVEIP VENSTRE FOR Å FJERNE (v1.218.349). RAMMA er en `<span>` rundt kortet og «Fjern»-flaten (`.auto-dest`
+   ER en `<button>`; en knapp inni en knapp er ugyldig HTML). «Fjern» ligger BAK kortet, til høyre; kortet glir
+   FJERN_PX (88) til venstre og avslører den. Kortet beholder bredden, så teksten ikke flytter seg (flex-krymping
+   var det wonky ved den gamle ×-en). Nettleseren eier loddrett skroll, vi eier vannrett (`touch-action:pan-y`). */
+#v-auto .auto-dest-rad{ position:relative; display:block; border-radius:8px; overflow:hidden; }
+#v-auto .auto-dest-rad .auto-dest{
+  position:relative; z-index:1; width:100%; border-radius:8px;
+  /* Dekkende: den røde flaten bak skal ikke skimte gjennom mens kortet dras. */
+  background:linear-gradient(rgba(var(--accent-rgb),.06),rgba(var(--accent-rgb),.06)),var(--bg);
+  touch-action:pan-y; transition:transform .16s ease;
 }
-#v-auto .auto-dest-rad .auto-dest{ flex:1 1 auto; min-width:0; border-radius:8px; }
-
-/* SLETTEKAPPEN. Skjult til et langtrykk åpner den — eller til den får fokus,
-   som er tastaturets vei inn. En gest har ingen vei inn for tastatur eller
-   skjermleser; en knapp som alltid står der, har det.
-
-   `flex-basis: 0` når den er skjult, så kortet beholder hele bredden og
-   teksten ikke hopper når ×-en kommer fram. */
+/* «Fjern»: rød flate på høyre kant, full kortehøyde, 88 px bred (≥ 44 px fingerflate). Usynlig til raden er åpen
+   eller dras (kortet kan være gjennomsiktig), men en ekte knapp hele tiden: tastatur og skjermleser når den uten
+   å kjenne gesten. */
 #v-auto .auto-dest-del{
-  flex:0 0 0; width:0; padding:0; overflow:hidden;
+  position:absolute; top:0; right:0; bottom:0; width:88px; z-index:0; padding:0;
   display:flex; align-items:center; justify-content:center;
-  background:none; border:none; font-family:inherit; font-size:20px;
-  color:var(--text-muted); cursor:pointer;
+  background:#b91c1c; /* fast rød med hvit tekst i begge temaer: --err er lys rosa i mørk modus (kontrast) */ border:none; border-radius:0 8px 8px 0; color:#fff;
+  font-family:inherit; font-size:14px; font-weight:600; cursor:pointer;
   -webkit-tap-highlight-color:transparent; touch-action:manipulation;
-  opacity:0; transition:flex-basis .12s ease, opacity .12s ease;
+  opacity:0; transition:opacity .12s ease;
 }
-/* 44 px er gulvet kortet selv har, og `track.css:233` er et målt bevis på
-   hva som skjer når en trykkflate er mindre enn den ser ut. */
+#v-auto .auto-dest-rad.vis-slett .auto-dest,
+#v-auto .auto-dest-rad:has(.auto-dest-del:focus-visible) .auto-dest{ transform:translateX(-88px); }
 #v-auto .auto-dest-rad.vis-slett .auto-dest-del,
-#v-auto .auto-dest-del:focus-visible{
-  flex:0 0 44px; width:44px; opacity:1;
-}
-#v-auto .auto-dest-del:active{ color:var(--err); }
+#v-auto .auto-dest-rad.sveiper .auto-dest-del,
+#v-auto .auto-dest-del:focus-visible{ opacity:1; }
+#v-auto .auto-dest-del:active{ filter:brightness(.9); }
+@media (prefers-reduced-motion:reduce){ #v-auto .auto-dest-rad .auto-dest,#v-auto .auto-dest-del{ transition:none; } }
 
 #v-auto .auto-dest{
   min-height:44px;
@@ -930,6 +929,16 @@
 .auto-tittel{padding:.2rem 0 .5rem;text-align:left}
 .auto-tittel .screen-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-soft)}
 .auto-knapper{float:right;display:flex;gap:.5rem;position:relative;z-index:2;margin:.1rem 0 0 .5rem}
+/* FAST TOPP (v1.218.348). Sticky: tittel + kart + ↻ ⋮ + stoppnavnet står fast, lista ruller under. Dekkende bakgrunn som #s-ctas
+   (sidens egen gradient, festet til skjermen). Under menyene (1100) og statusstripa (1050). Taket hindrer at åpne «alts» spiser skjermen.
+   Fullskjermkartet (.expanded) er ikke sticky. Kartets høyde følger --auto-kart-h (ui/autoTopp.js), ellers 4:3 / 16:9 som før. */
+#v-auto{overflow-anchor:none}   /* ellers «holder» nettleseren lista på plass når kartet krymper, trekker rullingen tilbake og kartet vokser igjen (sett i proben) */
+#v-auto #auto-topp{position:sticky;top:env(safe-area-inset-top,0px);z-index:60;margin:0 -1rem;padding:.2rem 1rem .4rem;
+  background:var(--bg-gradient);background-attachment:fixed;
+  max-height:calc(100dvh - var(--app-nav-h,64px) - env(safe-area-inset-top,0px) - 2rem);overflow-y:auto;overscroll-behavior:contain}
+#v-auto:has(#auto-map.expanded) #auto-topp{position:static;max-height:none;overflow:visible}
+/* Høyden settes bare når JS har satt --auto-kart-h; da må bredden holdes (aspect-ratio ville ellers regnet bredden ut fra høyden). */
+#v-auto #auto-topp[style*="--auto-kart-h"] #auto-map:not(.expanded){aspect-ratio:auto;width:100%;height:var(--auto-kart-h)}
 /* v1.218.346: «kart» på kartet (øverst til venstre; ⤢ og kartets knapper står til høyre), sorteringen på listeoverskriften. */
 .auto-kart-chip{position:absolute;top:6px;left:6px;z-index:500;min-height:44px;padding:0 .75rem;border-radius:999px;border:1px solid rgba(var(--border-rgb),.35);background:rgba(var(--bg-rgb),.72);backdrop-filter:blur(4px);color:var(--accent);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 #v-auto .auto-where-rad{display:flex;align-items:center;justify-content:space-between;gap:.5rem}

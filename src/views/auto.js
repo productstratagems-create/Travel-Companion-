@@ -2136,7 +2136,7 @@ function _bliSittendeKort(x, n) {
     + '</button>'
     + '<button class="auto-dest-del" type="button" data-glem="' + esc(x.name) + '"'
     + (x.id ? ' data-glem-id="' + esc(x.id) + '"' : '')
-    + ' aria-label="' + esc('Glem ' + x.name) + '">\u00d7</button>'
+    + ' aria-label="' + esc('Fjern ' + x.name) + '">Fjern</button>'
     + '</span>';
 }
 
@@ -4189,6 +4189,7 @@ function _renderMap() {
   // Leaflet measures the container when it is created; created while the
   // screen was hidden, that measurement is zero and the tiles never fill.
   _aMap.invalidateSize();
+  window._invalidateAutoMap = () => { try { if (_aMap) { _aMap.invalidateSize(); _aFitKey = ''; _renderMap(); } } catch { /* */ } };   // ny størrelse = ny innramming, som ved «vis kart»   // ui/autoTopp.js, når rullingen har stoppet
   // AND THE FRAME HAS TO BE RECOMPUTED WHEN THAT MEASUREMENT CHANGES.
   // Measured in the browser: the first fitBounds ran against a 0-height
   // container, so the map settled centred on the reader at max zoom with the
@@ -7095,24 +7096,36 @@ let _slettbarNavn = null;
 /** For prøvene og for renderen. */
 export function _slettbar() { return _slettbarNavn; }
 export function _settSlettbar(navn) { _slettbarNavn = navn || null; }
+/** For prøvene: stoppet «herfra» som kortene navigerer fra (ellers null, og et trykk gjør ingenting). */
+export function _settStoppForProve(s) { _stop = s || null; }
 
 /**
- * Hvor lenge et trykk må holdes.
+ * SVEIP VENSTRE FOR Å FJERNE (v1.218.349), erstatter langtrykket.
  *
- * 500 ms er iOS' egen terskel for et langtrykk, så gesten kjennes som
- * systemets. VALGT, IKKE MÅLT — sandkassen har ingen finger, og dette er
- * tallet som må flyttes om holdet kjennes tregt eller for lett å utløse.
+ * Langtrykket (hold 0,5 s) var en skjult gest som kolliderte med iOS' tekstvalg
+ * og kontekstmeny, og kortet krympet når × kom inn. Proven (iOS Mail/Meldinger/Kart):
+ * sveip venstre avslører en rød handling bak raden; trykk på den bekrefter; trykk
+ * et annet sted eller sveip tilbake lukker. To trinn, ingen utilsiktet sletting.
+ *
+ * Nettleseren eier loddrett skroll (`touch-action:pan-y`); vi eier vannrett. Retningen
+ * låses etter SVEIP_LÅS_PX: vannrett → sveip, loddrett → skroll (vi gir oss).
  */
-export const HOLD_MS = 500;
+export const SVEIP_LÅS_PX = 10;
+/** Bredden på «Fjern»-flaten bak kortet, også hvor langt kortet glir. */
+export const FJERN_PX = 88;
 
-/**
- * Hvor mye fingeren får flytte seg før holdet er en skrolling.
- *
- * Lista er høyere enn skjermen. Uten dette ville hver dragning som startet
- * på et kort åpnet en ×, og det er den slags som gjør at en skjerm føles
- * urolig uten at man klarer å si hvorfor.
- */
-export const HOLD_SLARK_PX = 10;
+/** Ren: hva en bevegelse fra start er, før retningen er låst. 'vent' | 'vannrett' | 'loddrett'. */
+export function sveipRetning(dx, dy) {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return 'vent';
+  if (Math.hypot(dx, dy) <= SVEIP_LÅS_PX) return 'vent';
+  return Math.abs(dx) > Math.abs(dy) ? 'vannrett' : 'loddrett';
+}
+/** Ren: kortets forskyvning (−FJERN_PX…0) fra der det sto (0 lukket, −FJERN_PX åpent) og fingerens dx. */
+export function sveipForskyvning(start, dx) {
+  return Math.max(-FJERN_PX, Math.min(0, (Number.isFinite(start) ? start : 0) + (Number.isFinite(dx) ? dx : 0)));
+}
+/** Ren: åpent hvis kortet er dratt minst halvveis. */
+export function sveipÅpent(forskyvning) { return Number.isFinite(forskyvning) && forskyvning <= -FJERN_PX / 2; }
 
 /**
  * Legg klassen tilbake på det åpnede kortet etter en tegning.
@@ -7139,12 +7152,11 @@ export function _gjenopprettSlett(destBody) {
 }
 
 /**
- * Trykk, hold og slett på kortene.
+ * Sveip, «Fjern» og trykk på kortene.
  *
- * Egen funksjon av samme grunn som `_gjenopprettSlett`: en gest er
- * oppførsel, og oppførsel kan bare bindes ved å kjøres. Mutanten som fjernet
- * avbruddet ved bevegelse overlevde en test som bare krevde at ordet
- * `pointermove` fantes i fila.
+ * Egen funksjon fordi en gest er oppførsel, og oppførsel kan bare bindes ved å kjøres:
+ * mutanten som fjernet retningslåsen overlevde så lenge testen bare lette etter ordet
+ * `pointermove` i fila.
  */
 export function _bindKort(destBody, dests) {
   if (!destBody) return;
@@ -7156,48 +7168,61 @@ export function _bindKort(destBody, dests) {
   };
 
   destBody.querySelectorAll('.auto-dest:not(.auto-gaa)').forEach(b => {   // gå-hit-kortene har sin egen (v1.218.143)
-    /* LANGTRYKK: hold et halvt sekund for å avsløre ×-en.
-     *
-     * `pointer`-hendelser og ikke `touch`: de dekker finger, mus og penn med
-     * ett sett, og dette er det ene stedet i appen som trenger dem. */
-    let holdTimer = null;
-    let start = null;
-    let holdt = false;
-    const avbryt = () => {
-      if (holdTimer) clearTimeout(holdTimer);
-      holdTimer = null; start = null;
+    const rad = b.closest('.auto-dest-rad');
+    let start = null;        // { x, y, fra } fra=0 lukket, −FJERN_PX åpent
+    let sveiper = false;
+    let svepet = false;      // et sveip svelger klikket som følger
+
+    const slipp = (pe) => {
+      if (!start) return;
+      if (sveiper) {
+        const slutt = parseFloat(b.dataset.sveip || '0');
+        b.style.transform = ''; b.style.transition = '';
+        delete b.dataset.sveip;
+        if (rad) {
+          rad.classList.remove('sveiper');
+          if (sveipÅpent(slutt)) {
+            lukkAlle(); _slettbarNavn = rad.dataset.rad || null;   // ett kort av gangen
+            rad.classList.add('vis-slett');
+          } else { lukkAlle(); }
+        }
+        svepet = true;
+      }
+      try { if (pe && b.releasePointerCapture) b.releasePointerCapture(pe.pointerId); } catch { /* */ }
+      start = null; sveiper = false;
     };
 
     b.addEventListener('pointerdown', (e) => {
-      holdt = false;
-      start = { x: e.clientX, y: e.clientY };
-      holdTimer = setTimeout(() => {
-        holdTimer = null;
-        holdt = true;
-        const rad = b.closest('.auto-dest-rad');
-        const navn = rad && rad.dataset.rad;
-        if (!navn) return;
-        lukkAlle();                       // ett kort av gangen
-        _slettbarNavn = navn;
-        rad.classList.add('vis-slett');
-      }, HOLD_MS);
+      svepet = false;
+      start = { x: e.clientX, y: e.clientY, fra: rad && rad.classList.contains('vis-slett') ? -FJERN_PX : 0 };
+      sveiper = false;
     });
 
-    /* EN SKROLLING ER IKKE ET HOLD. Lista er høyere enn skjermen, og uten
-     * dette ville hver dragning som startet på et kort åpnet en ×. */
+    /* EN LODDRETT DRAGNING ER SKROLL, ikke et sveip: lista er høyere enn skjermen, og
+     * uten låsen ville hver dragning som startet på et kort åpnet «Fjern». */
     b.addEventListener('pointermove', (e) => {
       if (!start) return;
-      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > HOLD_SLARK_PX) avbryt();
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!sveiper) {
+        const r = sveipRetning(dx, dy);
+        if (r === 'vent') return;
+        if (r === 'loddrett') { start = null; return; }
+        sveiper = true;
+        if (rad) rad.classList.add('sveiper');
+        b.style.transition = 'none';
+        try { if (b.setPointerCapture) b.setPointerCapture(e.pointerId); } catch { /* */ }
+      }
+      const f = sveipForskyvning(start.fra, dx);
+      b.dataset.sveip = String(f);
+      b.style.transform = 'translateX(' + f + 'px)';
     });
-    b.addEventListener('pointerup', avbryt);
-    b.addEventListener('pointercancel', () => { avbryt(); holdt = false; });
+    b.addEventListener('pointerup', slipp);
+    b.addEventListener('pointercancel', (e) => { if (sveiper) slipp(e); else start = null; });
 
     b.addEventListener('click', () => {
-      /* HOLDET SVELGER KLIKKET. Uten dette navigerer et langtrykk deg til
-       * tavla i stedet for å avsløre ×-en — altså gjør gesten det motsatte
-       * av det den lover. */
-      if (holdt) { holdt = false; return; }
-      // Et trykk et annet sted lukker en åpen ×.
+      /* SVEIPET SVELGER KLIKKET: uten dette navigerer slippet til tavla. */
+      if (svepet) { svepet = false; return; }
+      // Et trykk på kortet mens «Fjern» står åpent lukker det, i stedet for å navigere.
       if (_slettbarNavn) { lukkAlle(); return; }
       const x = dests && dests[Number(b.dataset.d)];
       const dir = x && autoRoute(_stop, { name: x.name, id: x.id });
@@ -7205,10 +7230,9 @@ export function _bindKort(destBody, dests) {
     });
   });
 
-  /* OG SELVE SLETTINGEN. Bare raden fjernes fra DOM-en, ikke hele seksjonen:
-   * `track.js:1551` gjorde det samme valget for chipsene, med samme
-   * begrunnelse — «ro er regelen». Neste sekundtegning bygger lista uten
-   * stedet uansett, fordi `glemSted` har skrevet den. */
+  /* OG SELVE SLETTINGEN, «Fjern» bak kortet (samme knapp som tastatur og skjermleser når).
+   * Bare raden fjernes fra DOM-en, ikke hele seksjonen: «ro er regelen». Neste
+   * sekundtegning bygger lista uten stedet uansett, fordi `glemSted` har skrevet den. */
   destBody.querySelectorAll('.auto-dest-del').forEach(d => {
     d.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -7283,7 +7307,7 @@ export function kortHtml(x, n) {
      * uansett hva den heter. */
     + '<button class="auto-dest-del" type="button" data-glem="' + esc(x.name) + '"'
     + (x.id ? ' data-glem-id="' + esc(x.id) + '"' : '')
-    + ' aria-label="' + esc('Glem ' + x.name) + '">\u00d7</button>'
+    + ' aria-label="' + esc('Fjern ' + x.name) + '">Fjern</button>'
     + '</span>'
     // GÅ HIT NÅR DU BER OM DET (v1.218.149): ett søk for dette målet.
     // UTENFOR raden (v1.218.157): inni den brøt raden til to linjer, og

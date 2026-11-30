@@ -34,8 +34,8 @@ vi.mock('../src/ui/mapCompass.js', () => ({ addCompass: vi.fn() }));
 vi.mock('../src/views/spectate.js', () => ({ closeSpectatePanel: vi.fn() }));
 vi.mock('../src/ui/log.js', () => ({ logMsg: vi.fn(), setDot: vi.fn() }));
 
-import { kortHtml, HOLD_MS, HOLD_SLARK_PX, _slettbar, _settSlettbar,
-  _gjenopprettSlett, _bindKort } from '../src/views/auto.js';
+import { kortHtml, SVEIP_LÅS_PX, FJERN_PX, sveipRetning, sveipForskyvning, sveipÅpent, _slettbar, _settSlettbar,
+  _gjenopprettSlett, _bindKort, _settStoppForProve } from '../src/views/auto.js';
 import { loadFreq, saveFreq } from '../src/api/usage.js';
 
 const T = (hh, mm) => new Date(2026, 9, 30, hh, mm, 0).getTime();
@@ -55,7 +55,6 @@ const css = () => fs.readFileSync('src/style/settings.css', 'utf8');
 describe('fiksturen selv', () => {
   it('har et kort å bygge', () => {
     expect(kortHtml(KORT, 0)).toMatch(/Ekeberg camping/);
-    expect(HOLD_MS).toBeGreaterThan(200);
   });
 });
 
@@ -85,7 +84,7 @@ describe('kortet er en ramme med to knapper', () => {
     document.body.innerHTML = kortHtml(KORT, 0);
     const x = document.querySelector('.auto-dest-del');
     expect(x.getAttribute('aria-label')).toMatch(/Ekeberg camping/);
-    expect(x.getAttribute('aria-label')).toMatch(/[Gg]lem/);
+    expect(x.getAttribute('aria-label')).toMatch(/Fjern/);
   });
 
   // Navnet må følge med til handleren uten at den må lete i teksten.
@@ -169,7 +168,7 @@ describe('tilstanden overlever at skjermen tegnes på nytt', () => {
  * `HOLD_SLARK_PX` fantes i fila, og mutanten som FJERNET avbruddet overlevde
  * dem — ordene sto der fortsatt, i lytteren og i konstanten.
  */
-describe('gesten', () => {
+describe('gesten: sveip venstre (v1.218.349)', () => {
   const sett = (navn) => {
     document.body.innerHTML = '<div id="b">'
       + kortHtml({ name: navn || 'Ekeberg camping', options: KORT.options }, 0) + '</div>';
@@ -177,125 +176,154 @@ describe('gesten', () => {
   };
   const peker = (el, type, x, y) => el.dispatchEvent(new (window.PointerEvent
     || window.MouseEvent)(type, { bubbles: true, clientX: x || 0, clientY: y || 0 }));
+  const sveip = (kort, fra, til, y = 100) => {
+    peker(kort, 'pointerdown', fra, y);
+    for (let x = fra; x >= til; x -= 10) peker(kort, 'pointermove', x, y);
+    peker(kort, 'pointerup', til, y);
+  };
+  const åpen = (b, navn) => b.querySelector('[data-rad="' + (navn || 'Ekeberg camping') + '"]').classList.contains('vis-slett');
 
-  beforeEach(() => { _settSlettbar(null); vi.useFakeTimers(); });
-  afterEach(() => vi.useRealTimers());
+  beforeEach(() => { _settSlettbar(null); _settStoppForProve({ name: 'Mortensrud', id: 'NSR:StopPlace:1' }); });
+  afterEach(() => _settStoppForProve(null));
 
-  it('et hold avslører ×-en', () => {
+  it('ren: retningen låses først etter terskelen, og vannrett vinner når |dx| > |dy|', () => {
+    expect(sveipRetning(3, 2)).toBe('vent');
+    expect(sveipRetning(-SVEIP_LÅS_PX - 1, 2)).toBe('vannrett');
+    expect(sveipRetning(2, SVEIP_LÅS_PX + 1)).toBe('loddrett');
+    expect(sveipRetning(-20, 20)).toBe('loddrett');          // likt: skroll vinner
+    expect(sveipRetning(NaN, 5)).toBe('vent');
+  });
+  it('ren: forskyvningen følger fingeren, men aldri utenfor 0…−FJERN_PX; halvveis åpner', () => {
+    expect(sveipForskyvning(0, -30)).toBe(-30);
+    expect(sveipForskyvning(0, -500)).toBe(-FJERN_PX);
+    expect(sveipForskyvning(0, 40)).toBe(0);
+    expect(sveipForskyvning(-FJERN_PX, 30)).toBe(-FJERN_PX + 30);   // fra åpent, tilbake
+    expect(sveipÅpent(-FJERN_PX / 2)).toBe(true);
+    expect(sveipÅpent(-FJERN_PX / 2 + 1)).toBe(false);
+  });
+
+  it('et sveip venstre langt nok åpner «Fjern»', () => {
     const b = sett();
     _bindKort(b, []);
-    peker(b.querySelector('.auto-dest'), 'pointerdown', 10, 10);
-    vi.advanceTimersByTime(HOLD_MS + 50);
-    expect(b.querySelector('.auto-dest-rad').classList.contains('vis-slett')).toBe(true);
+    sveip(b.querySelector('.auto-dest'), 300, 200);
+    expect(åpen(b)).toBe(true);
     expect(_slettbar()).toBe('Ekeberg camping');
   });
-
-  it('og et vanlig trykk gjør det ikke', () => {
+  it('et kort sveip (under halvveis) snapper tilbake', () => {
+    const b = sett();
+    _bindKort(b, []);
+    sveip(b.querySelector('.auto-dest'), 300, 300 - FJERN_PX / 2 + 8);
+    expect(åpen(b)).toBe(false);
+  });
+  it('en loddrett dragning er skroll: åpner ikke', () => {
     const b = sett();
     _bindKort(b, []);
     const kort = b.querySelector('.auto-dest');
-    peker(kort, 'pointerdown', 10, 10);
-    vi.advanceTimersByTime(HOLD_MS - 100);
-    peker(kort, 'pointerup', 10, 10);
-    vi.advanceTimersByTime(500);
-    expect(b.querySelector('.auto-dest-rad').classList.contains('vis-slett')).toBe(false);
+    peker(kort, 'pointerdown', 300, 100);
+    for (let y = 100; y <= 220; y += 10) peker(kort, 'pointermove', 300 - 2, y);
+    peker(kort, 'pointerup', 298, 220);
+    expect(åpen(b)).toBe(false);
   });
-
-  /* EN SKROLLING SLETTER IKKE. Lista er høyere enn skjermen. */
-  it('og en dragning avbryter holdet', () => {
+  it('en skråstrek som starter loddrett og ender vannrett åpner heller ikke (retningen er låst)', () => {
     const b = sett();
     _bindKort(b, []);
     const kort = b.querySelector('.auto-dest');
-    peker(kort, 'pointerdown', 10, 10);
-    peker(kort, 'pointermove', 10, 10 + HOLD_SLARK_PX + 5);
-    vi.advanceTimersByTime(HOLD_MS + 50);
-    expect(b.querySelector('.auto-dest-rad').classList.contains('vis-slett')).toBe(false);
+    peker(kort, 'pointerdown', 300, 100);
+    peker(kort, 'pointermove', 299, 120);     // låst: loddrett
+    for (let x = 290; x >= 150; x -= 10) peker(kort, 'pointermove', x, 120);
+    peker(kort, 'pointerup', 150, 120);
+    expect(åpen(b)).toBe(false);
   });
-
-  // Men en finger som skjelver er ikke en dragning.
-  it('men ikke en liten skjelving', () => {
+  it('et vanlig trykk åpner ikke, og navigerer', () => {
+    const b = sett();
+    const reiser = [];
+    window._useRouteDir = (d) => reiser.push(d);
+    _bindKort(b, [{ name: 'Ekeberg camping', id: null, options: KORT.options }]);
+    const kort = b.querySelector('.auto-dest');
+    peker(kort, 'pointerdown', 10, 10); peker(kort, 'pointerup', 10, 10);
+    kort.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    expect(åpen(b)).toBe(false);
+    expect(reiser).toHaveLength(1);   // trykket navigerer (stoppet er satt i fikstur)
+    delete window._useRouteDir;
+  });
+  it('sveipet navigerer ikke (slippet svelges)', () => {
+    const b = sett();
+    const reiser = [];
+    window._useRouteDir = (d) => reiser.push(d);
+    _bindKort(b, [{ name: 'Ekeberg camping', id: null, options: KORT.options }]);
+    const kort = b.querySelector('.auto-dest');
+    sveip(kort, 300, 200);
+    kort.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    expect(reiser).toHaveLength(0);
+    delete window._useRouteDir;
+  });
+  it('trykk på kortet mens «Fjern» står åpent lukker det, uten å navigere', () => {
+    const b = sett();
+    const reiser = [];
+    window._useRouteDir = (d) => reiser.push(d);
+    _bindKort(b, [{ name: 'Ekeberg camping', id: null, options: KORT.options }]);
+    const kort = b.querySelector('.auto-dest');
+    sveip(kort, 300, 200);
+    kort.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));   // slippet
+    kort.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));   // et ekte trykk
+    expect(åpen(b)).toBe(false);
+    expect(_slettbar()).toBeNull();
+    expect(reiser).toHaveLength(0);
+    delete window._useRouteDir;
+  });
+  it('sveip tilbake (høyre) fra åpent lukker', () => {
     const b = sett();
     _bindKort(b, []);
     const kort = b.querySelector('.auto-dest');
-    peker(kort, 'pointerdown', 10, 10);
-    peker(kort, 'pointermove', 11, 12);
-    vi.advanceTimersByTime(HOLD_MS + 50);
-    expect(b.querySelector('.auto-dest-rad').classList.contains('vis-slett')).toBe(true);
+    sveip(kort, 300, 200);
+    expect(åpen(b)).toBe(true);
+    peker(kort, 'pointerdown', 200, 100);
+    for (let x = 200; x <= 320; x += 10) peker(kort, 'pointermove', x, 100);
+    peker(kort, 'pointerup', 320, 100);
+    expect(åpen(b)).toBe(false);
   });
 
-  /* ETT KORT AV GANGEN. To åpne ×-er er to spørsmål stilt samtidig — og
-   * mutanten som fjernet lukkingen OVERLEVDE, fordi hver gest-test til da
-   * hadde bare ett kort på skjermen. En fikstur med ett element kan ikke se
-   * en regel om to. */
-  it('og et nytt hold lukker det forrige', () => {
+  /* ETT KORT AV GANGEN. En fikstur med ett element kan ikke se en regel om to. */
+  it('og et nytt sveip lukker det forrige', () => {
     document.body.innerHTML = '<div id="b">'
       + kortHtml({ name: 'A', options: KORT.options }, 0)
       + kortHtml({ name: 'B', options: KORT.options }, 1) + '</div>';
     const b = document.getElementById('b');
     _bindKort(b, []);
     const kort = b.querySelectorAll('.auto-dest');
-    peker(kort[0], 'pointerdown', 10, 10);
-    vi.advanceTimersByTime(HOLD_MS + 50);
-    expect(b.querySelector('[data-rad="A"]').classList.contains('vis-slett')).toBe(true);
-    peker(kort[1], 'pointerdown', 10, 10);
-    vi.advanceTimersByTime(HOLD_MS + 50);
-    expect(b.querySelector('[data-rad="A"]').classList.contains('vis-slett')).toBe(false);
-    expect(b.querySelector('[data-rad="B"]').classList.contains('vis-slett')).toBe(true);
+    sveip(kort[0], 300, 200);
+    expect(åpen(b, 'A')).toBe(true);
+    sveip(kort[1], 300, 200);
+    expect(åpen(b, 'A')).toBe(false);
+    expect(åpen(b, 'B')).toBe(true);
   });
 
-  /* HOLDET SVELGER KLIKKET. Uten dette navigerer et langtrykk deg til tavla
-   * i stedet for å avsløre ×-en. */
-  it('og holdet navigerer ikke', () => {
-    const b = sett();
-    const reiser = [];
-    window._useRouteDir = (d) => reiser.push(d);
-    _bindKort(b, [{ name: 'Ekeberg camping', id: null, options: KORT.options }]);
-    const kort = b.querySelector('.auto-dest');
-    peker(kort, 'pointerdown', 10, 10);
-    vi.advanceTimersByTime(HOLD_MS + 50);
-    kort.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-    expect(reiser).toHaveLength(0);
-    delete window._useRouteDir;
-  });
-
-  /* OG ×-EN GLEMMER STEDET. Hele veien: historikken skrives, og raden
+  /* OG «FJERN» GLEMMER STEDET. Hele veien: historikken skrives, og raden
    * forsvinner uten at resten av skjermen tegnes om — «ro er regelen». */
-  it('og ×-en glemmer stedet', () => {
+  it('og «Fjern» glemmer stedet', () => {
     localStorage.clear();
-    /* SKRIVEMÅTEN ER ULIK MED VILJE. Historikken har «Ekeberg camping,
-     * Oslo», kortet heter «Ekeberg camping» — det rapporterte tilfellet.
-     * Med samme skrivemåte begge steder ser testen ingenting. */
+    /* SKRIVEMÅTEN ER ULIK MED VILJE: historikken har «Ekeberg camping, Oslo», kortet heter «Ekeberg camping». */
     saveFreq('arr', [{ name: 'Ekeberg camping, Oslo', count: 3, lastUsed: Date.now() },
       { name: 'Jernbanetorget', count: 9, lastUsed: Date.now() }]);
     const b = sett();
     _bindKort(b, []);
-    b.querySelector('.auto-dest-del').dispatchEvent(
-      new window.MouseEvent('click', { bubbles: true }));
+    const knapp = b.querySelector('.auto-dest-del');
+    expect(knapp.textContent).toBe('Fjern');
+    knapp.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     expect(loadFreq('arr').map(p => p.name)).toEqual(['Jernbanetorget']);
     expect(b.querySelector('.auto-dest-rad')).toBeNull();
     expect(_slettbar()).toBeNull();
   });
 
-  /* OG ID-EN NÅR HELE VEIEN FRAM.
-   *
-   * Mutanten som droppet id-en i handleren OVERLEVDE, fordi fiksturen over
-   * ikke har noen id — og uten id er navnet den eneste veien, så begge
-   * utgaver virker. En fikstur uten id kan ikke se en regel om id, på samme
-   * måte som en fikstur med ett kort ikke kunne se en regel om to.
-   *
-   * Her heter oppføringen noe helt annet enn kortet, så id-en er det ENESTE
-   * som kan finne den. */
+  /* OG ID-EN NÅR HELE VEIEN FRAM: oppføringen heter noe helt annet enn kortet, så id-en er det eneste som finner den. */
   it('og id-en når hele veien fram til glemSted', () => {
     localStorage.clear();
-    saveFreq('arr', [{ name: 'Et helt annet navn', count: 3, lastUsed: Date.now(),
-      stopId: 'NSR:StopPlace:58' }]);
+    saveFreq('arr', [{ name: 'Et helt annet navn', count: 3, lastUsed: Date.now(), stopId: 'NSR:StopPlace:58' }]);
     document.body.innerHTML = '<div id="b">'
-      + kortHtml({ name: 'Ryen T', id: 'NSR:StopPlace:58', options: KORT.options }, 0)
-      + '</div>';
+      + kortHtml({ name: 'Ryen T', id: 'NSR:StopPlace:58', options: KORT.options }, 0) + '</div>';
     const b = document.getElementById('b');
     _bindKort(b, []);
-    b.querySelector('.auto-dest-del').dispatchEvent(
-      new window.MouseEvent('click', { bubbles: true }));
+    b.querySelector('.auto-dest-del').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     expect(loadFreq('arr')).toHaveLength(0);
   });
 });
@@ -314,13 +342,16 @@ describe('og iOS åpner ikke sin egen meny midt i gesten', () => {
   /* Og ×-en er stor nok til en finger. 44 px er gulvet kortet selv har
    * (`settings.css:710`), og `track.css:233` er et målt bevis på hva som
    * skjer når trykkflater er mindre enn de ser ut. */
-  it('og slettekappen har en fingerstor flate', () => {
-    // 44 px står i den ÅPNE tilstanden — skjult er den null bred med vilje,
-    // så kortets tekst ikke hopper når den kommer fram.
+  it('og «Fjern»-flaten er fingerstor og ligger bak kortet, uten å krympe det', () => {
     const c = css();
-    const i = c.indexOf('.vis-slett .auto-dest-del');
+    const i = c.indexOf('#v-auto .auto-dest-del{');
     expect(i).toBeGreaterThan(-1);
-    expect(c.slice(i, c.indexOf('}', i))).toMatch(/44px/);
+    const r = c.slice(i, c.indexOf('}', i));
+    expect(r).toMatch(/position:absolute;[^}]*width:88px/);
+    expect(r).toMatch(/opacity:0/);
+    expect(c).toMatch(/\.vis-slett \.auto-dest,[\s\S]*?transform:translateX\(-88px\)/);
+    expect(c).toMatch(/touch-action:pan-y/);
+    expect(c).not.toMatch(/\.auto-dest-del\{\s*flex:0 0 0/);
   });
 
   /* TASTATUR NÅR DEN UTEN Å VITE OM NOE LANGTRYKK. Det er hele grunnen til

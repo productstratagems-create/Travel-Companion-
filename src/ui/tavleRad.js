@@ -1,3 +1,4 @@
+import { reisetidMin, reisetidTekst } from './reisetid.js';
 import { rekkTekst, rekkLinje } from '../rekkLengerNed.js';
 /**
  * TAVLERADEN for Auto-tavle (v1.218.107). Bestilt: «Lag en testside som
@@ -60,7 +61,7 @@ export function tavleRadHtml(x, nå, i, meldinger = () => []) {
   const medAnk = !!(x.ank && Number.isFinite(x.ank.ms) && !x.innstilt);
   return '<button type="button" class="at-rad' + (x.rekker ? '' : ' at-rekker-ikke') + (x.best ? ' at-best' : '') + (x.innstilt ? ' at-innstilt' : '') + '" data-i="' + i + '"'
     + ' aria-label="' + esc((l.code || '') + ' mot ' + (x.d.frontText || '') + ', ' + (min < 1 ? 'nå' : min >= NEDTELLING_MAKS_MIN ? 'kl. ' + clk(x.ms) : 'om ' + min + ' min')
-      + (medAnk ? ', framme ' + clk(x.ank.ms) : '')
+      + (medAnk ? ', framme ' + clk(x.ank.ms) + (reisetidMin(x.ms, x.ank.ms) ? ', reisetid ' + reisetidTekst(reisetidMin(x.ms, x.ank.ms)) : '') : '')
       + (spor ? ', spor ' + spor : '') + (x.innstilt ? ', innstilt' : x.rekker ? '' : ', rekker ikke')
       + (rutetid ? ', etter rutetid' : '') + (tittel ? ', avvik: ' + tittel : '')) + '"'
     + (tittel ? ' title="' + esc(tittel) + '"' : '') + '>'
@@ -105,6 +106,7 @@ export function tavleRadHtml(x, nå, i, meldinger = () => []) {
     + (medAnk
       ? '<span class="at-klokke at-klokke-ank"><small class="at-klokke-ord">framme</small>' + esc(clk(x.ank.ms))
         + '<small class="at-klokke-gaar">går ' + esc(clk(x.ms)) + '</small>'
+        + (reisetidMin(x.ms, x.ank.ms) ? '<small class="at-klokke-reise">' + esc(reisetidTekst(reisetidMin(x.ms, x.ank.ms))) + '</small>' : '')
         + (rutetid ? '<small class="at-rutetid">rutetid</small>' : '') + '</span>'
       // I en liste der andre rader viser «framme», sier denne «går» (v1.218.286).
       : '<span class="at-klokke">' + (x.klokkeOrd && min < NEDTELLING_MAKS_MIN ? '<small class="at-klokke-ord">går</small>' : '') + (min >= NEDTELLING_MAKS_MIN ? '' : esc(clk(x.ms)))

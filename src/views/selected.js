@@ -26,6 +26,7 @@ import { shareLegCalendar, canOfferCalendar } from '../api/calShare.js';
 import { updatePlanCtx } from './plan.js';
 import { logMsg } from '../ui/log.js';
 import { esc } from '../ui/fmt.js';
+import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { reiselop, kartPunkter, kartUtsnitt } from '../ui/reiselop.js';
 import { visStopp } from '../stopId.js';
 import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
@@ -969,7 +970,7 @@ export function renderSelected() {
   const sjc = c.serviceJourney && c.serviceJourney.estimatedCalls;
   const arr = findArr(sjc, dir.to, { etter: dir.from });
   const arrT = (arr && (arr.expectedArrivalTime || arr.aimedArrivalTime)) || c._finalArrival || null;
-  const tmin = arrT ? Math.round((new Date(arrT).getTime() - depTs) / 60000) : null;
+  const tmin = arrT ? reisetidMin(depTs, arrT) : null;   // én definisjon (ui/reisetid.js)
   const delayed = c.realtime && depTs - new Date(c.aimedDepartureTime).getTime() > 60000;
   const wk = _selGang(dir);
   // ÉN DEFINISJON AV «REKKER» (v1.218.176): rekkeFor, som raden og stripa.
@@ -1027,7 +1028,7 @@ export function renderSelected() {
         if (k === undefined) { hentStoppested(id); return null; }
         return k && k.tilgang && k.tilgang.kind !== 'vet-ikke' ? k.tilgang.kind : null;
       },
-    }) + (tmin ? '<div class="itin-total">' + tmin + ' min reise' + (c._via ? ' · via ' + esc(c._via) : '') + '</div>' : '');
+    }) + (tmin ? '<div class="itin-total">' + reisetidTekst(tmin) + ' reise' + (c._via ? ' · via ' + esc(c._via) : '') + '</div>' : '');
   } else {
     // Gangen til stoppet du faktisk går på (v1.218.17), samme tekst som Tavla.
     journeyDetail = (gåTilTekst(c) ? '<div class="jd-gaa">' + esc(gåTilTekst(c)) + '</div>' : '')
@@ -1046,7 +1047,7 @@ export function renderSelected() {
           + '<div class="jd-label">ankommer ' + esc(jdEtikett(jdDag(depTs, arrT, now).ank, visStopp(cleanName(dir.to)))) + '</div>'
           + '<div class="jd-val arrival">' + clk(arrT) + '</div>'
           + '<div class="jd-sub">'
-          + (tmin ? tmin + ' min reise' : '')
+          + (tmin ? reisetidTekst(tmin) + ' reise' : '')
           + (plattformTekst(c._arrQuay, depMode(c)) ? (tmin ? ' · ' : '') + esc(plattformTekst(c._arrQuay, depMode(c))) : '')
           + '</div>'
           + '</div>'

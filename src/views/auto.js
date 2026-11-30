@@ -22,6 +22,7 @@ import { metresBetween } from '../haversine.js';
 import { linjemerke, modusOrd } from '../ui/linjemerke.js';
 import { lappMedLogo } from '../ui/tilbyderlogo.js';
 import { esc, clk, clkDay } from '../ui/fmt.js';
+import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { stoppLinjerLapp } from '../ui/stoppLapp.js';
 import { stopKey } from '../stopId.js';
 import { stopsAhead, arriveText, kjentMål, radAnkomst } from '../ui/stoppVelger.js';
@@ -7255,12 +7256,13 @@ export function kortHtml(x, n) {
    * Langtrykket er en snarvei til den, ikke den eneste veien. */
   return '<span class="auto-dest-rad" data-rad="' + esc(x.name) + '">'
     + '<button class="nearby-btn auto-dest" type="button" data-d="' + n + '"'
-    + ' aria-label="' + esc('reis til ' + x.name + ', framme ' + clk(o.at) + ', ' + sagt
+    + ' aria-label="' + esc('reis til ' + x.name + ', framme ' + clk(o.at) + (reisetidMin(o.ms, o.at) ? ', reisetid ' + reisetidTekst(reisetidMin(o.ms, o.at)) : '') + ', ' + sagt
       + (annet ? ' · ' + annet : '')
       + (x.også && x.også.length ? ' · også ' + x.også.map(y => y.name + ' ' + clk(y.at)).join(', ') : '')) + '">'
     + '<span class="auto-dest-top">'
     + '<span class="auto-dest-name">' + esc(x.name) + '</span>'
-    + '<span class="auto-dest-at">' + esc('framme ' + clk(o.at)) + '</span>'
+    + '<span class="auto-dest-at">' + esc('framme ' + clk(o.at))
+    + (reisetidMin(o.ms, o.at) ? '<small class="auto-dest-reise">' + esc(reisetidTekst(reisetidMin(o.ms, o.at))) + '</small>' : '') + '</span>'
     + '</span>'
     // Hvorfor dette står her (src/maalModell.js), når det er noe å si.
     // Hvorfor kortet står her. Uten en grunn fra konteksten er det et vanemål

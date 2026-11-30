@@ -866,6 +866,7 @@
   font-size:1rem; font-weight:600; color:var(--text);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
+#v-auto .auto-dest-at .auto-dest-reise{display:block;text-align:right;font-size:.65rem;font-weight:400;color:var(--text-muted)}
 #v-auto .auto-dest-at{
   flex-shrink:0; color:var(--accent); font-weight:600;
   font-family:'JetBrains Mono', ui-monospace, monospace;
@@ -1104,7 +1105,7 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 #v-auto .at-ank{display:block;font-size:.78rem;color:var(--text-soft)}
 /* Ankomsten til høyre (v1.218.286): stort tall, «framme» over, avgangen under. */
 .at-klokke-ank{text-align:right;line-height:1.1}
-.at-klokke-ank .at-klokke-ord,.at-klokke-ank .at-klokke-gaar{display:block;font-size:.6rem;letter-spacing:.08em;color:var(--text-muted)}
+.at-klokke-ank .at-klokke-ord,.at-klokke-ank .at-klokke-gaar,.at-klokke-ank .at-klokke-reise{display:block;font-size:.6rem;letter-spacing:.08em;color:var(--text-muted)}
 .at-klokke-ank .at-klokke-ord{text-transform:uppercase}
 .at-klokke .at-klokke-ord{display:block;font-size:.6rem;letter-spacing:.08em;color:var(--text-muted);text-transform:uppercase;text-align:right}
 #auto-her{margin:.2rem 0 .4rem}

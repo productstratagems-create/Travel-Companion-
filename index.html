@@ -526,6 +526,30 @@
 <!-- ══ AUTO-REISE ══ Position first: your stop, what leaves it, and where
      those go. A mode, not a button — see src/views/auto.js. -->
 <div id="v-auto" tabindex="-1" style="display:none">
+  <!-- Sitter du på noe? Et tilbud, aldri en handling (api/ombord.js).
+       Over «du er ved», fordi det er det første spørsmålet når svaret er ja. -->
+  <div id="auto-ombord" class="set-section" style="display:none"></div>
+  <!-- KART FØRST (v1.218.341), som på Rute: kartet svarer på «hvor er jeg, hvor er stoppet, hvordan kommer jeg dit» (rettesnor 3); toppbaren (tittel, ↻, ⋮)
+       og «du er ved» står rett under det. «Sitter du på noe?» og meldinger blir stående over kartet. -->
+  <!-- The orientation map, and it is OUTSIDE #auto-where and #auto-body for
+       the same reason everything else here is: both have their innerHTML
+       replaced once a second, and a Leaflet map drawn inside one of them
+       would be torn down and rebuilt at 1 Hz. Created once, updated after.
+
+       «Hvor er jeg, hvor er stoppet, hvordan kommer jeg dit» was the one
+       question this screen could not answer — it had no map at all, and the
+       walking time it already computed went to the debug log. -->
+  <div id="auto-map-wrap" class="set-section" style="display:none">
+    <!-- v1.218.4: kvadratisk, kan blåses opp (⤢) og skjules. -->
+    <div class="map-wrap" style="position:relative">
+      <div id="auto-map" class="map-expandable"></div>
+      <button class="map-expand-btn" id="auto-map-expand" type="button" aria-label="Utvid kart" title="Utvid kart">⤢</button>
+    </div>
+    <p id="auto-map-bein-mangler" class="auto-kart-bryter auto-kart-flere" hidden></p>
+    <button type="button" id="auto-map-flere" class="auto-kart-bryter auto-kart-flere" hidden></button>
+    <button type="button" id="auto-map-skjul" class="auto-kart-bryter">skjul kart</button>
+  </div>
+  <button type="button" id="auto-map-vis" class="auto-kart-bryter" hidden>▸ vis kart</button>
   <!-- No back button: the fixed menu below carries «tavla», and no ⚡ either
        — turning auto-reise off is a preference, and it lives in innstillinger
        under «appen åpner på». A mode switch sitting where a reader expects
@@ -535,9 +559,6 @@
     <button class="nav-plan-btn" id="auto-refresh" aria-label="Hent posisjon og avganger på nytt">↻</button>
       <button class="hdr-more-btn" data-more type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mer">⋮</button>
   </div>
-  <!-- Sitter du på noe? Et tilbud, aldri en handling (api/ombord.js).
-       Over «du er ved», fordi det er det første spørsmålet når svaret er ja. -->
-  <div id="auto-ombord" class="set-section" style="display:none"></div>
   <!-- v1.218.28: kart og sortering på linja med «du er ved», ikke i en egen
        blokk over lista. Utenfor #auto-where fordi den tegnes på nytt hvert
        sekund; knappene bindes én gang. -->
@@ -559,25 +580,6 @@
        have their innerHTML replaced once a second. -->
   <div id="auto-alerts" style="display:none"
     role="region" aria-label="Servicevarsler" aria-live="polite"></div>
-  <!-- The orientation map, and it is OUTSIDE #auto-where and #auto-body for
-       the same reason everything else here is: both have their innerHTML
-       replaced once a second, and a Leaflet map drawn inside one of them
-       would be torn down and rebuilt at 1 Hz. Created once, updated after.
-
-       «Hvor er jeg, hvor er stoppet, hvordan kommer jeg dit» was the one
-       question this screen could not answer — it had no map at all, and the
-       walking time it already computed went to the debug log. -->
-  <div id="auto-map-wrap" class="set-section" style="display:none">
-    <!-- v1.218.4: kvadratisk, kan blåses opp (⤢) og skjules. -->
-    <div class="map-wrap" style="position:relative">
-      <div id="auto-map" class="map-expandable"></div>
-      <button class="map-expand-btn" id="auto-map-expand" type="button" aria-label="Utvid kart" title="Utvid kart">⤢</button>
-    </div>
-    <p id="auto-map-bein-mangler" class="auto-kart-bryter auto-kart-flere" hidden></p>
-    <button type="button" id="auto-map-flere" class="auto-kart-bryter auto-kart-flere" hidden></button>
-    <button type="button" id="auto-map-skjul" class="auto-kart-bryter">skjul kart</button>
-  </div>
-  <button type="button" id="auto-map-vis" class="auto-kart-bryter" hidden>▸ vis kart</button>
   <!-- «Dit du skal» — kortene. Egen container, fordi sorteringsbryteren står
        MELLOM dem og lista under, og en statisk bryter kan bare stå mellom to
        elementer som faktisk er to. -->

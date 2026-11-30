@@ -1,4 +1,4 @@
-/* BESTE OPPLEVELSE PÅ KORTET (v1.218.318): hvert «ett bytte»-kort viser sin beste opplevelse. */
+/* OPPLEVELSE PÅ KORTET (v1.218.318): hvert «ett bytte»-kort viser en opplevelse øverst. Fra v1.218.350 med grunnlaget, ikke «beste». */
 import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import { lastOpptak, avspiller } from './fixtures/entur/avspilling.js';
@@ -14,14 +14,15 @@ const O = lastOpptak('mortensrud_dag'), pos = O.scenario.posisjon, nå = Date.pa
 const hent = av.hent;
 const vent = ms => new Promise(r => setTimeout(r, ms));
 
-describe('beste opplevelse på kortet', () => {
+describe('opplevelse på kortet', () => {
   beforeEach(() => _nullstillEttBytte());
-  it('kortene viser sin beste opplevelse (navn, hva, ved hvilket stopp), og stoppene står under', async () => {
+  it('kortene viser en opplevelse med grunnlag (navn, hva, ved hvilket stopp), og stoppene står under', async () => {
     _settOpplevelseKilder(async () => data, async () => null, async () => null);
     ettBytteHtml(pos, { esc, hent, nå, hentKommuner: null, rerender: () => {} }); await vent(120);
     ettBytteHtml(pos, { esc, hent, nå, hentKommuner: null, rerender: () => {} }); await vent(200);
     const html = ettBytteHtml(pos, { esc, hent, nå, hentKommuner: null, rerender: () => {} });
-    expect(html).toMatch(/class="eb-forh-merke">beste opplevelse i [a-zæøå ]+</);
+    expect(html).toMatch(/class="eb-forh-merke">(nasjonal turrute|regional turrute|utfartsområde|omtalt sted|turrute|friluftsområde|kirke eller kulturminne|sted ved stoppet|spisested) i [a-zæøå ]+</);
+    expect(html).not.toMatch(/beste/i);                           // ingen påstand om «best»: vi har ingen vurderingskilde
     // Opplevelsen henger UNDER kortets overskrift (nærhet + felles ramme), og etiketten bærer kortets eget navn.
     const rad = html.slice(html.indexOf('class="eb-rad"'), html.indexOf('</button>', html.indexOf('class="eb-rad"')));
     expect(rad.indexOf('class="eb-topp"')).toBeGreaterThan(-1);

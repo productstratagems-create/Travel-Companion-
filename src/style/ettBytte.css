@@ -116,6 +116,8 @@
 #v-auto .eb-forh-navn{font-weight:700;font-size:.98rem;color:var(--text)}
 #v-auto .eb-forh-hva{font-size:.74rem;color:var(--text-muted)}
 #v-auto .eb-forh{cursor:pointer}
+#v-auto .eb-forh-grunnlag,#v-auto .eb-forh-miks{font-size:.72rem;color:var(--text-muted)}
+#v-auto .eb-forh-miks{margin-top:.15rem}
 #v-auto .eb-forh-stopp{font-size:.78rem;color:var(--text);margin-top:.15rem}
 #v-auto .eb-forh-reise{font-size:.76rem;color:var(--text-muted)}
 #v-auto .eb-forh-besk{font-size:.8rem;color:var(--text);margin-top:.2rem}

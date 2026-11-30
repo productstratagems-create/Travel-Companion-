@@ -24,6 +24,7 @@ import { metresBetween } from '../haversine.js';
 import { hentOpplevelser, hentGang, hentBerikelse, gangHeleVeienGql, parseGangHeleVeien } from '../api/opplevelserKilder.js';
 import { velgVisning, grunnlag, gangFraStopp, kortData, søkTekst, INNGANGER, unikeBeste, tilgang, erSynlig, lesKategorier, skrivKategorier, KATEGORI_STANDARD } from '../opplevelser.js';
 import { smilefjesTekst } from '../api/smilefjesData.js';
+import { opplevelseGrunnlag, utenMat, miksTekst } from '../opplevelserScore.js';
 import { storage } from '../storage.js';
 import '../style/ettBytte.css';
 
@@ -234,7 +235,7 @@ function forhåndHent(p) {
 }
 /** Kortets beste opplevelse blant de forhåndsvalgte stedene: { o, sted } eller null. Ren mot tilstanden. */
 /** Alle kandidatene et kort har (de forhåndshentede stedene), hver med stedet den ligger ved. */
-function kandidaterFor(r) {
+function alleFor(r) {
   const alle = [];
   for (const p of spredt((r.punkter || []).filter(x => x.id && Number.isFinite(x.lat)), FORHÅND_STEDER)) {
     const e = _oppl.get(p.id);
@@ -242,11 +243,13 @@ function kandidaterFor(r) {
   }
   return alle;
 }
+/** Kandidatene til kortets hodeopplevelse: aldri et spisested når noe annet finnes (v1.218.350). */
+function kandidaterFor(r) { return utenMat(alleFor(r)); }
 /** Beste for ETT kort. Med `tildelt` (fra `tildelUnike`): det kortet fikk uten gjentak på tvers av kortene. */
 export function besteForKort(r, tildelt = null) {
-  const alle = kandidaterFor(r);
-  const best = tildelt ? tildelt.get(r) : velgVisning(alle, 1, OPPLEVELSE_SCORE ? LETT_KONTEKST : null)[0];
-  return best ? { o: best, sted: best._sted, av: alle.length } : null;
+  const alle = alleFor(r);
+  const best = tildelt ? tildelt.get(r) : velgVisning(utenMat(alle), 1, OPPLEVELSE_SCORE ? LETT_KONTEKST : null)[0];
+  return best ? { o: best, sted: best._sted, av: alle.length, alle } : null;
 }
 let _tildelt = null;
 /** Kortene i visningsrekkefølge velger i tur og orden, uten gjentak (v1.218.323). */
@@ -255,23 +258,27 @@ export function forhåndFor(r) {
   for (const p of spredt((r.punkter || []).filter(x => x.id && Number.isFinite(x.lat)), FORHÅND_STEDER)) hentOpplevelserFor(p, { lett: true });
 }
 const _forhBerik = new Map();
-/** Beste opplevelse øverst på kortet. Ingen funn: ingenting (kortet står som før). */
+/** Opplevelse øverst på kortet, med grunnlaget for hvorfor den står der (ikke «beste»). Ingen funn: ingenting (kortet står som før). */
 export function forhåndHtml(r, esc, nå = Date.now()) {
   const gruppe = r.retningNavn || r.knuteNavn || '';
   const b = besteForKort(r, _tildelt);
   if (!b) return '';
-  const { o, sted } = b;
+  const { o, sted, alle } = b;
+  const grunn = opplevelseGrunnlag(o), miks = miksTekst(alle), antStopp = new Set(alle.map(x => x._sted.id)).size;
   if (!_forhBerik.has(o.navn)) { _forhBerik.set(o.navn, null); Promise.resolve(_hentBerik(o)).then(x => { _forhBerik.set(o.navn, x || null); if (_rerender) _rerender(); }).catch(() => {}); }
   const be = _forhBerik.get(o.navn), k = kortData(o, null, [], be), hvorfor = k.hvorfor;
   const avst = k.gang.type === 'målt' ? k.gang.tekst + ' å gå' : k.gang.tekst === 'ved stoppet' ? 'opplevelsen ligger ved stoppet' : k.gang.tekst + ' i luftlinje';
   const plan = sjekkReise(sted.id, nå);
   const reise = plan ? plan.linjer.map(l => l.kode).join(' → ') + (plan.fra ? ' fra ' + plan.fra : '') + ' · ' + (plan.gåOm <= 0 ? 'går nå' : 'gå om ' + plan.gåOm + ' min') : 'trykk for å se reisen dit';
-  return '<div class="eb-forh" role="button" tabindex="0" data-eb-forh="' + esc(r.retning + '|' + sted.id + '|' + o.navn) + '"><div class="eb-forh-tekst"><div class="eb-forh-merke">beste opplevelse i ' + esc(gruppe.toLowerCase()) + '</div>'
+  return '<div class="eb-forh" role="button" tabindex="0" data-eb-forh="' + esc(r.retning + '|' + sted.id + '|' + o.navn) + '"><div class="eb-forh-tekst"><div class="eb-forh-merke">' + esc(grunn.etikett) + (gruppe ? ' i ' + esc(gruppe.toLowerCase()) : '') + '</div>'
     + '<div class="eb-forh-navn">' + esc(o.navn) + '</div>'
     + '<div class="eb-forh-hva">' + esc(k.hva) + '</div>'
+    + (grunn.fakta.length ? '<div class="eb-forh-grunnlag">' + esc(grunn.fakta.join(' · ')) + '</div>' : '')
     // Hvilket stopp, og hvor langt (luftlinje sies som luftlinje): v1.218.327.
     + '<div class="eb-forh-stopp">nærmeste stopp: <b>' + esc(sted.navn) + '</b> · ' + esc(avst) + ((r.punkter || []).length > 1 ? ' · ett av ' + Math.min(FORHÅND_STEDER, r.punkter.length) + ' steder kortet dekker' : '') + '</div>'
     + '<div class="eb-forh-reise">' + esc(reise) + '</div>'
+    // OVERSIKT, IKKE KÅRING (v1.218.350): hva som finnes ved stoppene, uten å si hva som er best.
+    + (miks ? '<div class="eb-forh-miks">' + esc(miks + ' ved ' + antStopp + ' stopp') + '</div>' : '')
     + (hvorfor ? '<div class="eb-forh-besk">' + esc(hvorfor.tekst) + '</div>' : '') + '</div>'
     + (k.bilde ? '<img class="eb-forh-bilde" src="' + esc(k.bilde.url) + '" alt="" decoding="sync">' : '') + '</div>';
 }

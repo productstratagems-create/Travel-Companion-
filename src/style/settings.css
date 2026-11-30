@@ -823,8 +823,12 @@
   position:relative; z-index:1; width:100%; border-radius:8px;
   /* Dekkende: den røde flaten bak skal ikke skimte gjennom mens kortet dras. */
   background:linear-gradient(rgba(var(--accent-rgb),.06),rgba(var(--accent-rgb),.06)),var(--bg);
-  touch-action:pan-y; transition:transform .16s ease;
+  touch-action:pan-y;
 }
+/* Overgangen BARE når brukeren åpner/lukker (`.animer`, satt kort av koden): hver 1 Hz-tegning bygger kortet på nytt, og en
+   overgang som alltid står på animerte det tilbake til lukket og opp igjen hvert sekund. */
+#v-auto .auto-dest-rad.animer .auto-dest{ transition:transform .16s ease; }
+#v-auto .auto-dest-rad.animer .auto-dest-del{ transition:opacity .12s ease; }
 /* «Fjern»: rød flate på høyre kant, full kortehøyde, 88 px bred (≥ 44 px fingerflate). Usynlig til raden er åpen
    eller dras (kortet kan være gjennomsiktig), men en ekte knapp hele tiden: tastatur og skjermleser når den uten
    å kjenne gesten. */
@@ -834,7 +838,7 @@
   background:#b91c1c; /* fast rød med hvit tekst i begge temaer: --err er lys rosa i mørk modus (kontrast) */ border:none; border-radius:0 8px 8px 0; color:#fff;
   font-family:inherit; font-size:14px; font-weight:600; cursor:pointer;
   -webkit-tap-highlight-color:transparent; touch-action:manipulation;
-  opacity:0; transition:opacity .12s ease;
+  opacity:0;
 }
 #v-auto .auto-dest-rad.vis-slett .auto-dest,
 #v-auto .auto-dest-rad:has(.auto-dest-del:focus-visible) .auto-dest{ transform:translateX(-88px); }
@@ -842,7 +846,7 @@
 #v-auto .auto-dest-rad.sveiper .auto-dest-del,
 #v-auto .auto-dest-del:focus-visible{ opacity:1; }
 #v-auto .auto-dest-del:active{ filter:brightness(.9); }
-@media (prefers-reduced-motion:reduce){ #v-auto .auto-dest-rad .auto-dest,#v-auto .auto-dest-del{ transition:none; } }
+@media (prefers-reduced-motion:reduce){ #v-auto .auto-dest-rad.animer .auto-dest,#v-auto .auto-dest-rad.animer .auto-dest-del{ transition:none; } }
 
 #v-auto .auto-dest{
   min-height:44px;

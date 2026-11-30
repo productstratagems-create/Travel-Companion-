@@ -21,7 +21,7 @@
    It used to be at right:0 with top:50% — the same corner as ⋮ and half a
    button lower, so the two overlapped and looked stacked. The override lived
    in board.css for one build and lost: this file loads after it. */
-.screen-header-solo > .nav-plan-btn{ position:absolute; right:36px; top:0 }
+.screen-header-solo > .board-refresh-btn{ position:absolute; right:calc(36px + .5rem); top:0 }
 
 /* Train summary chip */
 .train-chip{

@@ -47,16 +47,19 @@ export function konstruerteKilder(o = {}) {
       const p = off(stopp, 0.002, 0.002);
       return { status: 'ok', liste: [{ navn: 'Turrute ved ' + stopp.navn, ...p, luft: 300, rute: { type: 'Fotrute', betydning: '2' }, kat: [], hoved: ['friluftsliv'], under: ['turrute'], kilder: [{ kilde: 'turrute' }], sitelinks: 0 }] };
     },
-    async steder(sted) {
-      kall.steder.push(sted.navn);
+    /** Lunsjsøk per søkeområde (A, P1, P2). `o.stederVed` = { A:[…], P1:[…], P2:[…] } eller fn(område); standard: tre kafeer ved A, ingenting ved stoppene. */
+    async steder(område, radius) {
+      kall.steder.push({ id: område.id, radius });
       if (o.steder === 'feil') return { status: 'feil', feil: 'begge stedskildene feilet (konstruert)', steder: [] };
       if (o.steder === 'tom') return { status: 'tom', steder: [] };
-      if (Array.isArray(o.steder)) return { status: 'ok', steder: o.steder };
-      const p = off(sted, 0.001, 0.001);
+      if (typeof o.stederVed === 'function') return o.stederVed(område, radius);
+      if (o.stederVed) { const l = o.stederVed[område.id]; if (l === 'feil') return { status: 'feil', feil: 'feil ved ' + område.id + ' (konstruert)', steder: [] }; return l && l.length ? { status: 'ok', steder: l } : { status: 'tom', steder: [] }; }
+      if (område.id !== 'A') return { status: 'tom', steder: [] };
+      const p = off(område, 0.001, 0.001);
       return { status: 'ok', steder: [
-        { name: 'Kafé Ukjent', ...p, dist: 80 },                                                // ingen åpningstid i dataene
-        { name: 'Restaurant Stengt', ...off(sted, 0.0012, 0), dist: 100, rawHours: 'Mo-Su 18:00-23:00' },
-        { name: 'Kafé Åpen', ...off(sted, 0, 0.0014), dist: 150, rawHours: 'Mo-Su 08:00-22:00' } ] };
+        { name: 'Kafé Ukjent', ...p, dist: 80, osmId: 'n/1' },                                                // ingen åpningstid i dataene
+        { name: 'Restaurant Stengt', ...off(område, 0.0012, 0), dist: 100, rawHours: 'Mo-Su 18:00-23:00', osmId: 'n/2' },
+        { name: 'Kafé Åpen', ...off(område, 0, 0.0014), dist: 150, rawHours: 'Mo-Su 08:00-22:00', osmId: 'n/3' } ] };
     },
     async gå(fra, til) {
       kall.gå.push([fra.navn || fra.name, til.navn || til.name]);
@@ -80,6 +83,6 @@ export function konstruerteKilder(o = {}) {
 }
 
 /** En fast ramme: lørdag 5.12.2026, tidligst 10:00, senest 20:00 (Oslo). */
-export const RAMME = Object.freeze({ dato: '2026-12-05', tidligst: Date.parse('2026-12-05T09:00:00Z'), senest: Date.parse('2026-12-05T19:00:00Z'),
-  maksGangMin: 15, gangbufferMin: 2, gangtempo: 'middels', antallOpplevelser: 2, måltid: 'lunsj' });
 export const START = Object.freeze({ navn: 'Teststart', lat: 59.88, lon: 10.86 });
+/** Scenarioverdier som overstyres per test; bygges med lagScenario({ start: START, ...RAMME_VERDIER, ...overstyring }). */
+export const RAMME_VERDIER = Object.freeze({ dato: '2026-12-05', tidligst: Date.parse('2026-12-05T09:00:00Z'), senest: Date.parse('2026-12-05T19:00:00Z') });

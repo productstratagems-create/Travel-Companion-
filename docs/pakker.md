@@ -1,4 +1,4 @@
-# Opplevelsespakker — B0: kjeden, begrensningene og tracerresultatene
+# Opplevelsespakker — B0 (kjeden, begrensningene, tracerresultatene) og B1 (realismegrenser, lunsjområder, retursøk, åpningstid)
 
 **Status:** B0 (tracer og dokumentasjon). Ingen UI, ingen endring i eksisterende funksjonalitet, ingenting i appen importerer noe herfra.
 **Filer:** `scratchpad/tracerPakker.mjs` (kjernen + live-adaptere), `tests/tracerPakker.test.js` (mock-tester), `tests/fixtures/pakker/konstruerteKilder.js` (konstruerte kilder), `.github/workflows/pakker-live.yml` (live-kjøring i CI).
@@ -110,5 +110,88 @@ Kjørt i GitHub Actions mot **ekte** Entur, Valhalla, Overpass/Geoapify (nøkkel
 
 Innspilt live-resultat brukes i tester (`tests/tracerPakker.test.js`): valideringen kjørt på nytt mot de innspilte ekte etappene gir samme status og samme årsakskoder som CI-kjøringen.
 
-## 11. Anbefalt neste steg (B1, etter din godkjenning)
-Rene moduler (`tidsplan`, `validering`, `sammensetning`) flyttet fra tracer til `src/pakker/*` med de samme testene, pluss: tak på utreisetid/ventetid/varighet, lunsjsøk rundt stoppene, utvidet retursøk for å bevise «ingen retur», og en åpningstidstolker som håndterer månedsområder (eller ukjent-som-nå). Ingen UI før B1 er sett.
+## 11. B1 — fra tracer til rene moduler under `src/pakker/*`
+
+B1 flytter og utvider tracerlogikken til isolerte moduler (ingenting i appen importerer dem; de importerer bare hverandre og de eksisterende rene modulene `reiseberegning.js` (`canCatch`), `walkSpeed.js`, `haversine.js`, `opplevelser.js` og `opplevelserScore.js`). Nettverk kommer **bare** inn gjennom injiserte `kilder` (live-adapterne ligger i `scratchpad/tracerPakker.mjs` og bruker eksisterende `tripGQL`/`enturFetch`, `fetchWalkRoute`, `fetchNearbyPlaces`, `utforsk`/`ettByttePer`, `hentOpplevelser`). Ingen eksisterende fil er endret.
+
+| modul | ansvar |
+|---|---|
+| `konstanter.js` | antakelser, standardgrenser med begrunnelse, returbegrensningen, kjedevariantene |
+| `scenario.js` | `lagScenario`: frosset, validert scenario (grenser, lunsjområder, retursøk) med proveniens |
+| `grenser.js` | realismegrenser: `vurderGrenser` |
+| `apning.js` | åpningstidstolker for pakker (isolert utvidelse; `parseOpeningHours` er uendret) |
+| `lunsj.js` | sammenslåing og deduplisering av lunsjkandidater fra flere søkeområder |
+| `retur.js` | returalternativer fra flere søkevinduer, med proveniens |
+| `planlegg.js` | planlegging framover (kjedevariant V1/V3, gangruter, lunsjkontroll, tidlig avbrudd) |
+| `valider.js` | validering og statusavledning (én funksjon) |
+| `sammensetning.js`, `pakke.js`, `opphold.js`, `monster.js`, `tid.js` | A/B-valg, orkestrering, opphold, Entur-mønstre, Europe/Oslo |
+
+### 11.1 Realismegrenser (konfigurerbare per scenario, håndhevet i valideringen)
+Standardverdier valgt fra B0-kjøringen (run `46528272126`, 12 pakker). Observert — **brukbare kjeder:** utreise 53–74 min, ventetid 4–52 min per etappe, total 376–402 min; **urealistiske:** utreise 116 og 500, ventetid 77 og 119, total 501 og 1068.
+
+| grense | standard | begrunnelse | bruddkode |
+|---|---|---|---|
+| `maksUtreiseMin` (E1: hjemmefra → stopp 1) | **90** | margin over 74 (brukbar), avviser 116 | `BRUDD_UTREISE_FOR_LANG` |
+| `maksVentMin` (per kollektivetappe, inkl. retur) | **60** | margin over 52 (brukbar), avviser 77 | `BRUDD_VENTETID_FOR_LANG` |
+| `maksTotalMin` (første start → siste slutt) | **480** (8 t) | margin over 402 (brukbar), avviser 501 | `BRUDD_TOTALVARIGHET_FOR_LANG` |
+
+Standardene er **valgt, ikke målt**; de overstyres per scenario (`lagScenario({ grenser: { maksUtreiseMin: 120 } })`) og overstyringen står i `scenario.provenanse.overstyrt`. På grensen er innenfor, én minutt over er brudd (testet 89/90/91, 59/60/61, 479/480/481). Hver grense får et av tre utfall i `kontroll.grenser`: **overskredet** (bekreftet → bruddkode), **innenfor**, eller **ikke_vurdert** (informasjonen mangler: etappen er feil/tom/ikke beregnet — API-feil og tomt står på etappen, ikke som grensebrudd). En delvis kjede kan likevel bevise overskridelse (det som er beregnet er alt for langt). Planleggingen avbrytes ved bekreftet overskridelse for å spare kall (`avbrutt`), men bruddet avgjøres av valideringen.
+
+### 11.2 Lunsjsøk fra flere områder
+B0 søkte bare innen 600 m fra opplevelse A, og fant ingenting i 5 av 12 tilfeller (utmark). B1 søker i scenarioets `lunsj.områder`: **rundt A** (`opplevelse`), **rundt stopp 1** (`holdeplass1`) og **rundt stopp 2** (`holdeplass2`, tilgjengelig etter reisen dit), radius 600 m hver, alle via `fetchNearbyPlaces` (ingen nye kilder). Kandidatene slås sammen: samme OSM-id, eller samme normaliserte navn innen 60 m, er **ett** sted (dupliserte funn telles); kildeidentitet (`osmId` per område) og åpningstid (`rawHours`) beholdes fra den kilden som har dem. Rapport per område: `{ id, type, status, funnet, nye, duplikater }`.
+
+**Luftlinje er ikke gangtilgang.** Den bestemmer bare rekkefølgen kandidatene kontrolleres i (og dermed hvor mange gangrutekall som brukes, `lunsj.maksKontroll`, standard 6). Om stedet er gangbart avgjøres av **faktiske Valhalla-ruter** med scenarioets maks gangtid, og lunsjen må passe i den kronologiske kjeden: åpningstid gjennom hele måltidet ved forventet ankomst, og gangetappene dit og videre. To kjedevarianter: **V1** (lunsj funnet rundt A/stopp 1: A → lunsj → stopp 1 → reise → B) og **V3** (lunsj funnet rundt stopp 2: A → stopp 1 → reise → lunsj → B, «reise til lunsjsted»). Hvert forsøk logges med variant, gangminutter og utfall/grunn: `STENGT_VED_ANKOMST`, `STENGER_FØR_MÅLTID_FERDIG`, `GANG_FOR_LANG`, `GANGRUTE_MANGLER`, `MAKS_KONTROLL_NÅDD`. Ingen passende lunsj: `TOMT_INGEN_LUNSJSTEDER` / `TOMT_INGEN_LUNSJ_SOM_PASSER` (tomt), `GANGRUTE_MANGLER_LUNSJ` (ukjent) eller `API_FEIL_STEDSSØK` (feil) — aldri brudd.
+
+### 11.3 Retursøk
+`tripGQL` støtter fortsatt ikke `arriveBy`. Returen søkes nå i **flere søkevinduer** (klar tid + buffer + 0/45/90/180 min, 5 reiser per søk), alle unike alternativer vurderes (avgangen må rekkes; faktisk ankomst ≤ seneste hjemkomst), og tidligste ankomst blant dem som holder velges — så første returnerte alternativ velges ikke automatisk. Proveniens i `retur`: hva som ble **forespurt** (hvert søk: tidspunkt, status, antall), hva som ble **vurdert** (alle unike alternativer med utfall og grunn: `VALGT_TIDLIGSTE_ANKOMST_INNEN_RAMME`, `IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT`, `FORKASTET_ANKOMMER_ETTER_SENESTE`, `FORKASTET_REKKER_IKKE_AVGANGEN`) og hva som ble **valgt**, med `førsteReturnerteErValgt`. Er alle rekkbare for sent, velges den tidligste og valideringen gir `BRUDD_RETUR_FOR_SENT`. Feiler noen søk og ingenting holder, er svaret **feil** (kan ikke konkludere «for sent» uten alle søkene), ikke brudd. **Ikke uttømmende og ikke optimalisert** (`arriveBy: false, uttømmende: false, optimalisert: false` i hvert resultat): bare reisene fire små søk fikk.
+
+### 11.4 Åpningstidstolker (`src/pakker/apning.js`)
+Isolert utvidelse; `parseOpeningHours()` er uendret og brukes ikke. Støtter en avgrenset delmengde av OSM `opening_hours`: `24/7`, månedsområder (`Jan-Apr`, `Nov-Mar`, `Jun,Aug`), ukedager (`Mo-Fr`, `Sa,Su`, `Fr-Mo`), flere tidsintervaller (`08:00-12:00,13:00-18:00`), tid over midnatt (`18:00-02:00`), `off`, regler med `;` og regelgrupper med komma (`Mo-Fr 11:00-22:00, Sa-Su 13:00-23:00` normaliseres til `;`). **Senere regel overstyrer tidligere** (OSM); en dag ingen regel treffer er stengt — men bare når hele uttrykket er forstått. **Ukjent format blir aldri bekreftet åpent:** `PH`/`SH`, `sunrise`/`sunset`, ukenummer, datoer (`Dec 24`), `+` (åpen slutt), `open` uten tid, kommentarer og alt annet gir `ukjent` med `årsak: FORMAT` og `ukjentUttrykk`; manglende tekst gir `årsak: MANGLER`. Ett ukjent uttrykk gjør hele strengen ukjent. Vurderingen gjelder **hele måltidet** (ankomst → ankomst + 60 min): `åpen`, `stengt` eller `stenger-for-tidlig`. Original (`rå`) og normalisert tekst (`normalisert`) står i resultatet, sammen med vurdert tidsrom. Nye ting i B1 mot B0: månedsområder gir nå **stengt/åpen** (i B0 ukjent), og «Jan-Apr Sa-Su» i desember er derfor stengt, ikke ukjent.
+
+### 11.5 Statuskoder (nye i B1)
+brudd: `BRUDD_UTREISE_FOR_LANG`, `BRUDD_VENTETID_FOR_LANG`, `BRUDD_TOTALVARIGHET_FOR_LANG` · tomt: `TOMT_INGEN_LUNSJ_SOM_PASSER` · ukjent: `GANGRUTE_MANGLER_LUNSJ` · feil: `API_FEIL_STEDSSØK` (også som etappefeil for lunsj når et område feilet og ingenting passet). Eksisterende koder er uendret; ingen koder er slått sammen.
+
+## 12. Resultater fra B1-kjøringen og sammenligning med B0 (rapportert separat fra mock-testene)
+
+Kjørt i GitHub Actions mot **ekte** Entur, Valhalla, Overpass/Geoapify (nøkkel til stede), Wikidata, Kartverket og Miljødirektoratet: **run `46533594871`** (1.12.2026 kl. 00:07 Oslo, samme ramme som B0: lørdag 5.12. 10:00–20:00, samme 4 startpunkter × 3 pakker, standard realismegrenser). Rådata: artefakt `pakker-resultat`, innspilt kopi `tests/fixtures/pakker/live-b1-2026-11-30.json.gz`, lesbart sammendrag `docs/pakker-live-b1-resultat.md`. B0-opptaket ligger urørt ved siden av.
+
+| | B0 (run 46528272126) | **B1 (run 46533594871)** |
+|---|---|---|
+| **GJENNOMFØRBAR** | 0 | **2** |
+| USIKKER | 10 | 7 |
+| IKKE GJENNOMFØRBAR | 2 | 3 |
+| Komplette kjeder (alle 11 etapper) | 3 | **5** (2 gjennomførbare, 2 usikre på åpningstid, 1 gangbrudd) |
+| Pakker uten lunsj (M mangler) | 5 | 4 (`TOMT_INGEN_LUNSJSTEDER` 2, `TOMT_INGEN_LUNSJ_SOM_PASSER` 2) |
+| Etapper totalt | 87 (79 ok, 8 tom, 0 feil) | 74 (69 ok, 5 tom, 0 feil) — færre fordi planleggingen avbrytes ved bekreftet overskridelse |
+| Urealistiske pakker | gikk hele veien (Ranheim sør 1068 min, Tretten sør 501) | **avbrutt etter E1**: `BRUDD_UTREISE_FOR_LANG` (500 og 116 min), planleggingen brukte ingen videre kall |
+| Retursøk | 1 søk | 4 søk × 5 reiser, 19–20 unike alternativer per pakke |
+| API-feil | 0 | 0 (grenen er fortsatt bare mock-testet) |
+
+**De to gjennomførbare pakkene** (alle 11 etapper `ok`, kronologien holder, retur innenfor, lunsjen åpen gjennom hele måltidet): **Nesttun nordvest** (utfartsområde · lunsj · utfartsområde, 376 min, lunsj «Sushi NamNam» funnet **ved stopp 2**, variant V3) og **Ranheim nordvest** (utfartsområde · lunsj · nasjonal turrute, 288 min, lunsj «Sponhuset» funnet ved stopp 2, V3). Begge ble umulige i B0 fordi søket bare gikk rundt opplevelsen. Alle Entur-tider er rutetid (`sanntid: false`, søket er fem dager fram).
+
+**Lunsjsøk per område** (summert over de 12 pakkene): rundt opplevelsen A 42 funnet / 42 nye / 0 duplikater (5 pakker uten treff); rundt stopp 1: 51 funnet / 18 nye / **33 duplikater** (overlapper med A; slått sammen); rundt stopp 2: 45 funnet / 45 nye (5 uten treff). I **3 av 12** pakker ga A ingenting mens et stopp ga kandidater — det var disse B0 stoppet på. Kontrollerte kandidater: 0–6 per pakke (grensen er 6). Forkastet mot faktiske ruter og åpningstid: 10 `STENGT_VED_ANKOMST` (derav «Larsbraaten», sesongåpent «Jan-Apr», nå riktig stengt i desember i stedet for «ukjent»); ingen `GANGRUTE_MANGLER` eller `GANG_FOR_LANG` i denne kjøringen. **10 kandidater ble ikke kontrollert** fordi kontrollgrensen (6) var nådd (`MAKS_KONTROLL_NÅDD`, i én Mortensrud-pakke som hadde seks stengte og ti ukontrollerte); akseptert: 3 åpne og 5 med ukjent åpningstid (de to valgt uten kjent åpen kandidat ga USIKKER).
+
+**Retur:** i de 5 komplette pakkene ble første returnerte alternativ valgt i 3 og et annet i 2 (Nesttun V3: 15:36→16:21 valgt fra et annet søk enn første; Nesttun nord: 16:51→17:10). Alle valgte alternativer ankom innen rammen; ingen pakke fikk `BRUDD_RETUR_FOR_SENT`. «Ikke uttømmende» gjelder fortsatt: 19–20 alternativer fra fire små søk er ikke alle mulige returer.
+
+**Åpningstid:** to lunsjsteder forble ukjente — «Prego» har ingen åpningstid i dataene (`MANGLER`) og «Lade pizza & grill» har `Mo-Th 14:00-22:00; Fr,Sa 14:00-23:00; PH,Su 13:00-22:00` (helligdag `PH` kan ikke tolkes: `FORMAT`, `ukjentUttrykk: "PH,Su 13:00-22:00"`). Begge ga USIKKER, som riktig.
+
+### Nye og fortsatt uløste begrensninger
+1. **Én kjøring, 12 pakker, ett tidspunkt** (en lørdag fem dager fram, rutetid): ikke statistikk. Standardgrensene (90/60/480) er valgt fra samme 12 pakkene og er ikke validert mot andre datoer.
+2. **GJENNOMFØRBAR betyr ikke «verdt å gjøre».** Ingen vurdering av om pakken er en tur noen vil ta; to opplevelser er «utfartsområde» fra Miljødirektoratet, ikke kuraterte.
+3. **Helligdager (`PH`/`SH`) og andre OSM-konstruksjoner er fortsatt ukjent** (avgrenset delmengde, §11.4); åpningstid for opplevelser mangler fortsatt i dataene (innendørs ⇒ USIKKER).
+4. **Lunsjsøk kjøres før planleggingen**, så pakker som avbrytes etter E1 har allerede brukt tre stedssøk. Lat søk etter at grensene er passert ville spart kall (ikke gjort).
+5. **Kjedevariantene er to** (V1: lunsj rundt A/stopp 1, V3: lunsj rundt stopp 2). Lunsj mellom stopp 2 og B uten at den ligger ved stopp 2, eller et ekstra bytte for lunsj, støttes ikke.
+6. **4 pakker er fortsatt uten lunsj** (Tretten øst ×2: ingen steder i noen av de tre områdene — bygd; Mortensrud vest: seks kandidater stengt ved ankomst og ti ukontrollert fordi kontrollgrensen på 6 var nådd; Mortensrud sørøst: eneste kandidat var sesongstengt). Kontrollgrensen kan ha skjult en åpen kandidat i én pakke.
+7. **Retursøket er fortsatt ikke uttømmende og ikke optimalisert** (ingen `arriveBy`); «siste avgang hjem» er ikke bevist, bare «et alternativ innenfor rammen er funnet».
+8. **API-feil-grenen er ikke observert live** (0 feil), og Overpass/Geoapify-rate-limiting er ikke observert.
+9. **Tracerne rapporterer Entur-tider som rutetid**; på selve reisedagen ville sanntid og KREVER NY KONTROLL (søk > 10 min gammelt) gjelde.
+10. Uten relasjon til B1: `tests/opplevelseskort.test.js` feiler på uendret `main` etter midnatt Oslo-tid (datoavhengig test); ikke berørt.
+
+## 13. Anbefalt neste steg
+**B2 (fortsatt ingen UI):** (1) lat lunsjsøk etter at utreise- og totalgrensen er passert, og søkeradius/kandidatgrense som scenarioparametere vurdert mot de 4 pakkene uten lunsj; (2) kjør tracer på en vanlig hverdag og en lørdag med sanntid (to–tre datoer) for å se variansen i de to gjennomførbare pakkene og i standardgrensene før de fryses; (3) fastsette **resultatmodellen** (`Pakke`/`Etappe`/`kontroll` er allerede maskinlesbare) som kontrakt for skjermene, med eksplisitt tekstlig behandling av hver status (særlig USIKKER med årsakskode og KREVER NY KONTROLL); (4) beslutning om `PH`: behold ukjent eller støtt norske helligdager som egen, testet kalender. **C1 (UI) kan starte når B2 har bekreftet at de to gjennomførbare pakkene gjentar seg på andre datoer.**
+
+## 14. Endelig status for mutasjonstest og kjent eksisterende feil (B1, dokumentert ved merge)
+
+**Mutasjonstest (B1):** 34 mutanter i de nye kritiske reglene (åpningstid 8 · grenser 5 · retur 5 · lunsj 3 · planlegging 8 · validering 4 · scenario 2; hver mutant ødelegger én regel med vilje og krever at minst én test faller). Første kjøring: 33 fanget, **1 overlevde** (overskriving av åpningstid i `lunsj.js`). Testen ble skjerpet (`åpningstid overskrives aldri …` i `tests/pakker/lunsj.test.js`). **Endelig status ved merge (30.11.2026 kl. 23:23 UTC, hele settet kjørt på nytt): 34 av 34 fanget, 0 overlevde.**
+
+**Kjent datoavhengig test på `main` (ikke B1):** `tests/opplevelseskort.test.js › et valgt kort gir søketid med dato, opplevelseskort og prikker …` feiler på uendret `origin/main` (`e1b050e`, B0-merge, uten B1-endringer; verifisert i en egen worktree 30.11.2026 kl. 23:23 UTC). Testen leser et hardkodet søketidspunkt (24.11.) mot dagens klokke; den var grønn i de hele suitene tidligere samme dag (siste grønne 22:46 UTC) og feilet fra ca. 23:00 UTC, så en tidsavhengighet er sannsynlig men årsaken er **ikke bekreftet** og ikke undersøkt videre. Den er ikke endret av B1 eller B2.

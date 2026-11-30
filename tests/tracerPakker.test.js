@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { kjørStart, planlegg, valider, nøkkeltall, kombinasjoner, velgMåltid, åpningVedAnkomst, oppholdFor, erInnendørs, mønsterTider, osloDate, osloMs, nesteLørdag, osloKlokke,
-  ANTAKELSER, RETURSØK, KJEDE, MIN, SØK_GYLDIG_MS, sammendragMd } from '../scratchpad/tracerPakker.mjs';
+  ANTAKELSER, RETURSØK, KJEDE, MIN, SØK_GYLDIG_MS, sammendragMd, normaliserÅpning } from '../scratchpad/tracerPakker.mjs';
 import { konstruerteKilder, mønster, RAMME, START, KONSTRUERT_NÅ } from './fixtures/pakker/konstruerteKilder.js';
 
 const kjør = async (o, ramme = RAMME) => kjørStart(START, ramme, konstruerteKilder(o));
@@ -269,6 +269,29 @@ describe('tid og åpningstid i Europe/Oslo', () => {
     expect(t).toMatchObject({ avgang: KONSTRUERT_NÅ, bytter: 0, kollektiv: true, sanntid: false });
     expect(t.start).toBe(KONSTRUERT_NÅ - 5 * MIN); expect(t.slutt).toBe(KONSTRUERT_NÅ + 25 * MIN);
     expect(mønsterTider({ legs: [] })).toBeNull();
+  });
+});
+
+describe('funn fra første live-kjøring (30.11.)', () => {
+  it('komma-skilte regelgrupper tolkes (ble «ukjent» live); månedsområder forblir ukjent; originalen beholdes', () => {
+    const T = Date.parse('2026-12-05T11:00:00Z');                                 // lørdag 12:00 Oslo
+    expect(normaliserÅpning('Mo-Fr 11:00-22:00, Sa-Su 13:00-23:00')).toBe('Mo-Fr 11:00-22:00; Sa-Su 13:00-23:00');
+    expect(normaliserÅpning('Mo-Su 08:00-12:00,13:00-18:00')).toBe('Mo-Su 08:00-12:00,13:00-18:00');     // komma mellom tidsrom røres ikke
+    const a = åpningVedAnkomst('Mo-Fr 11:00-22:00, Sa-Su 13:00-23:00', T, 60, 'ÅPNINGSTID_UKJENT_MÅLTID');
+    expect(a).toMatchObject({ status: 'stengt', rå: 'Mo-Fr 11:00-22:00, Sa-Su 13:00-23:00', normalisert: 'Mo-Fr 11:00-22:00; Sa-Su 13:00-23:00' });   // lørdag åpner først 13:00
+    const m = åpningVedAnkomst('Jan-Apr Sa-Su 11:00-16:00', T, 60, 'ÅPNINGSTID_UKJENT_MÅLTID');
+    expect(m).toMatchObject({ status: 'ukjent', kode: 'ÅPNINGSTID_IKKE_TOLKBAR_MÅLTID', rå: 'Jan-Apr Sa-Su 11:00-16:00' });
+    expect(åpningVedAnkomst('Mo-Fr 11:00-22:00, Sa-Su 11:00-23:00', T, 60, 'X').status).toBe('åpen');
+  });
+  it('er du fortsatt på vei UT etter seneste hjemkomst, er returen umulig: BRUDD_FOR_SENT_FØR_RETUR (ikke USIKKER)', async () => {
+    const p = await første({}, { ...RAMME, senest: Date.parse('2026-12-05T12:00:00Z') });      // 13:00 Oslo: A og lunsj er fortsatt ikke ferdig
+    expect(p.kontroll.brudd.map(b => b.kode)).toContain('BRUDD_FOR_SENT_FØR_RETUR');
+    expect(p.kontroll.ord).toBe('IKKE GJENNOMFØRBAR');
+  });
+  it('måltid er null når lunsj ikke ble funnet (ingen halvtom {}), og sammendraget krasjer ikke', async () => {
+    const r = await kjør({ steder: 'tom' });
+    expect(r.pakker[0].måltid).toBeNull();
+    expect(() => sammendragMd({ modus: 'mock', kjørt: 'x', startpunkter: [{ navn: 'T', ...r }] })).not.toThrow();
   });
 });
 

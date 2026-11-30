@@ -34,7 +34,7 @@ Gjenbrukt uten endring: `utforsk` + `ettByttePer` (steder med ett bytte), `hentO
 | **feil** | API-feil: nettverk, HTTP, GraphQL-feil, begge stedskilder nede | `API_FEIL_ENTUR`, `API_FEIL_STEDSSØK`, `API_FEIL_OPPLEVELSESKILDER`, `API_FEIL_ETT_BYTTE` | USIKKER |
 | **tomt** | kilden svarte, men uten noe brukbart. **Ikke bevis på umulighet** | `TOMT_RESULTAT_ENTUR`, `TOMT_INGEN_AVGANG_ETTER_KLAR_TID`, `TOMT_INGEN_LUNSJSTEDER`, `TOMT_INGEN_ÅPNE_LUNSJSTEDER`, `TOMT_INGEN_RETNINGER`, `TOMT_FÅ_OPPLEVELSER_VED_ULIKE_STOPP` | USIKKER |
 | **ukjent** | data vi ikke har; beholdes som ukjent | `ÅPNINGSTID_UKJENT_MÅLTID`, `ÅPNINGSTID_IKKE_TOLKBAR_MÅLTID`, `ÅPNINGSTID_UKJENT_OPPLEVELSE`, `GANGRUTE_MANGLER`, `STOPP_ID_MANGLER`, `KJEDE_UFULLSTENDIG` | USIKKER |
-| **brudd** | **bekreftet**: leddene er dokumentert og kjeden holder ikke | `BRUDD_KRONOLOGI_OVERLAPP`, `BRUDD_KRONOLOGI_NEGATIV`, `BRUDD_OPPHOLD_FOR_KORT`, `BRUDD_REKKER_IKKE_AVGANG`, `BRUDD_MAKS_GANGTID`, `BRUDD_ÅPNINGSTID`, `BRUDD_RETUR_FOR_SENT` | IKKE GJENNOMFØRBAR |
+| **brudd** | **bekreftet**: leddene er dokumentert og kjeden holder ikke | `BRUDD_KRONOLOGI_OVERLAPP`, `BRUDD_KRONOLOGI_NEGATIV`, `BRUDD_OPPHOLD_FOR_KORT`, `BRUDD_REKKER_IKKE_AVGANG`, `BRUDD_MAKS_GANGTID`, `BRUDD_ÅPNINGSTID`, `BRUDD_RETUR_FOR_SENT`, `BRUDD_FOR_SENT_FØR_RETUR` | IKKE GJENNOMFØRBAR |
 
 Valhalla skiller ikke «ingen rute» fra «feil» (`fetchWalkRoute` returnerer `null` for begge), så manglende gangrute er **ukjent** (`GANGRUTE_MANGLER`), aldri brudd.
 
@@ -42,7 +42,7 @@ Valhalla skiller ikke «ingen rute» fra «feil» (`fetchWalkRoute` returnerer `
 
 Turrute/utsikt **60 min**, museum/kultur **90**, park **45**, annet **60**, måltid **60**. **Ikke målt, ikke bekreftet** (`ANTAKELSER.merking`). De følger hver pakke: hvert opphold bærer `detalj.opphold = { min, type, kilde: 'scenarioantakelse' }`, hver opplevelse på pakken bærer sitt opphold, og hele settet står i resultatet (`antakelser`) og i sammendraget. Valideringen krever at oppholdet varer minst så lenge det er planlagt.
 
-Åpningstid: opplevelsene har **ingen** åpningstid i dataene. Innendørs opplevelser (museum, galleri, kulturhus, teater, kirke …) blir `ÅPNINGSTID_UKJENT_OPPLEVELSE`; utendørs (turrute, utsikt, park) har ingen krav (`ikke-krevd`). Lunsjsteder har `rawHours` fra OSM og kontrolleres **ved ankomst** i Europe/Oslo (`osloDate`, fordi `parseOpeningHours` leser lokale felt og maskinen kan stå i UTC): kjent åpent foran ukjent; stengt og «stenger før ferdig» kastes.
+Åpningstid: opplevelsene har **ingen** åpningstid i dataene. Innendørs opplevelser (museum, galleri, kulturhus, teater, kirke …) blir `ÅPNINGSTID_UKJENT_OPPLEVELSE`; utendørs (turrute, utsikt, park) har ingen krav (`ikke-krevd`). Lunsjsteder har `rawHours` fra OSM og kontrolleres **ved ankomst** i Europe/Oslo (`osloDate`, fordi `parseOpeningHours` leser lokale felt og maskinen kan stå i UTC): kjent åpent foran ukjent; stengt og «stenger før ferdig» kastes. `parseOpeningHours` (uendret) kjenner bare «;» mellom regler; live ga «Mo-Fr 11:00-22:00, Sa-Su 13:00-23:00» som ukjent. Traceren skriver derfor bare om komma rett før en ny ukedagsvelger til «;» (`normaliserÅpning`); månedsområder («Jan-Apr …»), helligdager og «sunrise» forblir ukjent. Originaltekst og normalisert tekst står begge i resultatet.
 
 ## 5. Statusavledning (én funksjon: `valider`)
 

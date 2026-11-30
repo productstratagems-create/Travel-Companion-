@@ -105,13 +105,22 @@ export function oppholdFor(o) {
  * Åpningstid for et sted ved ankomst. Ukjent beholdes som ukjent, med maskinlesbar årsak.
  * @returns { status:'åpen'|'stengt'|'stenger-for-tidlig'|'ukjent', kode?, label }
  */
+/**
+ * OSM skriver ofte regelgrupper med komma: «Mo-Fr 11:00-22:00, Sa-Su 13:00-23:00». `parseOpeningHours` (places.js, uendret)
+ * kjenner bare «;» mellom regler og ga ukjent på dette i live-kjøringen. Her gjøres bare den ene, utvetydige omskrivingen:
+ * komma rett etter et klokkeslett og FØR en ny ukedagsvelger blir «;». Månedsområder («Jan-Apr …»), helligdager, «sunrise» osv.
+ * røres ikke og forblir ukjent. Originalteksten beholdes i resultatet.
+ */
+export const normaliserÅpning = raw => (raw ? String(raw).replace(/(\d{1,2}:\d{2}),\s+(?=(?:Mo|Tu|We|Th|Fr|Sa|Su)\b)/g, '$1; ') : raw);
 export function åpningVedAnkomst(rawHours, ankomstMs, trengtMin, kodeUkjent) {
   if (!rawHours) return { status: 'ukjent', kode: kodeUkjent, label: 'åpningstid ukjent' };
-  const h = parseOpeningHours(rawHours, osloDate(ankomstMs));
-  if (!h) return { status: 'ukjent', kode: kodeUkjent.replace('UKJENT', 'IKKE_TOLKBAR'), label: 'åpningstid kunne ikke tolkes: ' + rawHours };
-  if (!h.isOpen) return { status: 'stengt', label: h.label };
-  if (Number.isFinite(h.minsLeft) && h.minsLeft < trengtMin) return { status: 'stenger-for-tidlig', label: h.label + ' (' + h.minsLeft + ' min igjen, ' + trengtMin + ' trengs)' };
-  return { status: 'åpen', label: h.label };
+  const norm = normaliserÅpning(rawHours);
+  const h = parseOpeningHours(norm, osloDate(ankomstMs));
+  if (!h) return { status: 'ukjent', kode: kodeUkjent.replace('UKJENT', 'IKKE_TOLKBAR'), label: 'åpningstid kunne ikke tolkes: ' + rawHours, rå: rawHours };
+  const ekstra = { rå: rawHours, ...(norm !== rawHours ? { normalisert: norm } : {}) };
+  if (!h.isOpen) return { status: 'stengt', label: h.label, ...ekstra };
+  if (Number.isFinite(h.minsLeft) && h.minsLeft < trengtMin) return { status: 'stenger-for-tidlig', label: h.label + ' (' + h.minsLeft + ' min igjen, ' + trengtMin + ' trengs)', ...ekstra };
+  return { status: 'åpen', label: h.label, ...ekstra };
 }
 
 /** Lunsjsted blant kandidatene: kjent åpent slår ukjent; stengt/stenger for tidlig kastes; nærmest innen klassen. Ren. */
@@ -289,6 +298,9 @@ export function valider(etapper, { nå, søkt, senest, maksGangMin = ANTAKELSER.
   if (retur && retur.status === 'ok' && Number.isFinite(senest) && retur.slutt > senest) {
     b('BRUDD_RETUR_FOR_SENT', 'E3', `returen ankommer ${osloKlokke(retur.slutt)}, seneste hjemkomst ${osloKlokke(senest)} — for de ${retur.detalj.egnet} reisene søket fant (ikke uttømmende)`);
   }
+  // Er du fortsatt på vei UT etter seneste hjemkomst, er returen umulig innen rammen: bekreftet av etappene selv (ikke et søk).
+  const forSent = Number.isFinite(senest) ? es.find(e => e.id !== 'E3' && e.status === 'ok' && Number.isFinite(e.slutt) && e.slutt > senest) : null;
+  if (forSent) b('BRUDD_FOR_SENT_FØR_RETUR', forSent.id, `${forSent.id} er ferdig ${osloKlokke(forSent.slutt)}, etter seneste hjemkomst ${osloKlokke(senest)}, og returen er ikke begynt`);
   // Ufullstendig kjede er ukjent, ikke umulig.
   const ids = new Set(es.map(e => e.id));
   const manglende = KJEDE.filter(id => !ids.has(id));
@@ -354,7 +366,7 @@ export async function kjørStart(start, ramme, kilder, { maksPakker = 3, maksRet
       pakker.push({ id: `${r.navn}-${k.p1.id}-${k.p2.id}`, retning: r.navn,
         tittel: [opplevelseGrunnlag(k.A).etikett, 'lunsj', opplevelseGrunnlag(k.B).etikett].join(' · '),
         opplevelser: [k.A, k.B].map(o => ({ navn: o.navn, grunnlag: opplevelseGrunnlag(o), opphold: oppholdFor(o), innendørs: erInnendørs(o) })),
-        måltid: M ? { navn: M.detalj.navn, åpning: M.åpningstid } : null,
+        måltid: M && M.status === 'ok' ? { navn: M.detalj.navn, åpning: M.åpningstid } : null,
         stopp: { p1: geo(k.p1), p2: geo(k.p2) },
         etapper: pl.etapper.map(e => ({ ...e, detalj: { ...e.detalj, tp: undefined, polylinje: e.detalj && e.detalj.polylinje ? { punkter: e.detalj.polylinje.length } : undefined } })),
         nøkkeltall: nøkkeltall(pl.etapper), kontroll });
@@ -448,7 +460,8 @@ export async function main(argv = process.argv.slice(2)) {
   const { lastOpptak } = await import('../tests/fixtures/entur/avspilling.js');
   const kilder = live ? await liveKilder() : (await import('../tests/fixtures/pakker/konstruerteKilder.js')).konstruerteKilder();
   const nå = Date.now(), dag = nesteLørdag(nå);
-  const resultat = { kjørt: new Date(nå).toISOString(), modus: live ? 'live' : 'mock (konstruerte kilder, ingen nett)', antakelser: ANTAKELSER, retursøk: RETURSØK, startpunkter: [] };
+  const resultat = { kjørt: new Date(nå).toISOString(), modus: live ? 'live' : 'mock (konstruerte kilder, ingen nett)', antakelser: ANTAKELSER, retursøk: RETURSØK,
+    miljø: { tz: process.env.TZ || null, geoapifyNøkkelFinnes: !!process.env.VITE_GEOAPIFY_KEY, noder: process.version }, startpunkter: [] };
   for (const navn of valgte) {
     if (!STARTPUNKT[navn]) { console.error('ukjent startpunkt: ' + navn); continue; }
     const pos = lastOpptak(STARTPUNKT[navn]).scenario.posisjon;

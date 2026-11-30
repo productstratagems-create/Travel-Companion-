@@ -28,6 +28,14 @@ Eksplisitt samtykke (samme bryter som «appen husker», av som standard); testpo
 ## Atferdsnøytralitet
 Hooks er kun diagnostikk: 5 kall i `geo.js` og 1 i `api/approach.js`, alle i try/catch, ingen returverdi brukt. Ingen synkron lagring i GPS-veien (skriving på timer og ved skjult side; feil svelges). Testet i `tests/driftmalingNoytralitet.test.js`: samme lange fikssekvens (støy som krysser 11 m-celler, gange, dårlig acc, hopp) med målingen av / på / kastende gir **dypt like** `posTrail`, `posTrailLang`, `homeLL`, `posAt`, `posAcc`, `posRejAt`, hopp, nærmeste stopp, **geokodekall og gangrutekall (antall og argumenter)**, `fartNå`, `framskrevetPos`, identiske lagringskall under callbackene, uendrede `watchPosition`-alternativer.
 
+## Beslutning og måleprotokoll (2026-11-30)
+- **Fikstakt-sporet er lukket.** Tre målinger viste samme leveringsmønster (~1,4 fiks/s, også i ro). Ikke samle flere.
+- **Foreløpig konklusjon:** GPS leverer hyppig også under stillstand. Vi har ennå ikke belegg for at GPS-drift er årsaken til Auto-tavlas nervøsitet. **Steg 3b forblir urørt.**
+- **Neste:** tre drift-målinger à 10 min — innendørs stille (må gjøres på nytt i drift-formatet, ikke fikstakt), utendørs stille og normal gange. Deretter sammenlignes tilstandene for å vurdere om det finnes et reelt problem.
+- **Protokoll:** målingen lagres per døgn og sorteres etter netto forflytning per minutt, ikke etter tilstand; innendørs og utendørs stille havner begge i bøtta «under 5 m». Ta derfor **én tilstand om gangen**: `slett måling` først, 10–11 min med appen i forgrunnen og skjermen på (minutter med < 30 fikser forkastes, første og siste kan falle bort), `kopier måling`, så `slett måling` før neste økt. Skriv hvilken tilstand hver eksport er (og for innendørs: nær vindu eller midt i bygg) — eksporten sier det ikke selv.
+- **Sammenligning:** i bøtta «under 5 m»: `walkKey`-endringer og stoppoppslag per minutt, andel minutter med minst én endring, rå steg over 10/25/50 m, nøyaktighetshistogram. Skiller «driften er stor» fra «driften utløser noe nedstrøms». Ingen endring i `geo.js` før dataene er sett.
+- **Forbehold:** én enhet og én økt per tilstand gir et bilde, ikke statistikk; `pos.timestamp` og forgrunnsatferd er ikke validert på faktiske iOS-/Android-enheter.
+
 ## Begrensninger (eksplisitte)
 - **Gjelder forgrunnsbruk.** GPS-watchen stoppes i bakgrunnen. **`pos.timestamp` er ikke validert på faktiske iOS- og Android-enheter.**
 - Måler **hva appen gjorde** ved drift, ikke om endringene var riktige; «stille» skilles bare grovt via minuttets netto forflytning. Minuttoppløsning kan skjule raske svingninger.

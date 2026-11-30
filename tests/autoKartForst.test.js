@@ -21,4 +21,12 @@ describe('rekkefølgen i #v-auto', () => {
     for (const id of ['id="auto-map"', 'id="auto-map-expand"', 'id="auto-map-flere"', 'id="auto-map-skjul"', 'id="auto-map-bein-mangler"']) expect(blokk, id).toContain(id);
     expect(p('id="auto-map-wrap"')).toBeLessThan(p('id="auto-where"')); expect(p('id="auto-map-vis"')).toBeLessThan(p('id="auto-body"'));
   });
+
+  it('↻ ser ut som på Rute: samme innrammede knapp', () => {
+    const v = html.slice(html.indexOf('id="v-auto"'), html.indexOf('id="v-saved"'));
+    const m = v.match(/<button[^>]*id="auto-refresh"[^>]*>/)[0];
+    expect(m).toMatch(/class="board-more-btn board-refresh-btn"/);
+    const rute = html.match(/<button[^>]*id="board-refresh-btn"[^>]*>/)[0];
+    expect(rute).toMatch(/class="board-more-btn board-refresh-btn"/);
+  });
 });

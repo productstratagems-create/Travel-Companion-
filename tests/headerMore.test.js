@@ -80,7 +80,7 @@ describe('én knapp i hver overskrift', () => {
   // other at top:50% — so they overlapped and looked stacked.
   it('auto-reises to knapper deler ikke hjørne', () => {
     const sel = fs.readFileSync('src/style/selected.css', 'utf8');
-    expect(sel).toMatch(/\.screen-header-solo > \.nav-plan-btn\{ position:absolute; right:36px; top:0 \}/);
+    expect(sel).toMatch(/\.screen-header-solo > \.board-refresh-btn\{ position:absolute; right:calc\(36px \+ \.5rem\); top:0 \}/);
     // And the header is tall enough to hold them: absolutely positioned,
     // they add no height, and a 44px button hung below the bottom border.
     expect(sel).toMatch(/min-height:44px/);

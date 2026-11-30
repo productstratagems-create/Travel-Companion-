@@ -43,6 +43,17 @@ const liste = (tok, navn) => {
 };
 const minutter = s => { const [h, m] = s.split(':').map(Number); return m > 59 || h > 24 ? NaN : h * 60 + m; };
 
+/**
+ * Hvorfor et uttrykk ikke kan tolkes, maskinlesbart (for en senere visning): helligdagsregler (PH/SH) er egen grunn, fordi svaret er «ukjent
+ * på helligdager» og ikke «ukjent format». HELLIGDAGER BEKREFTES ALDRI: vi har ingen pålitelig kalender, så en streng med PH/SH er ukjent for
+ * HELE strengen — også på en dato som tilfeldigvis ikke er helligdag.
+ */
+export function ukjentGrunn(uttrykk) {
+  if (/\b(PH|SH)\b/.test(uttrykk || '')) return 'HELLIGDAGSREGEL';
+  if (/sunrise|sunset|dawn|dusk/i.test(uttrykk || '')) return 'SOLSTAND';
+  return 'ANNET_FORMAT';
+}
+
 /** Tolker ett uttrykk til regler, eller peker ut det som ikke kan tolkes. Ren. */
 export function tolkÅpning(raw) {
   const norm = normaliserÅpning(raw);
@@ -91,7 +102,7 @@ const slåSammen = iv => { const s = iv.slice().sort((a, b) => a.fra - b.fra), u
 export function åpningVedMåltid(raw, ankomstMs, varighetMin) {
   const a = ankomstMs, b = ankomstMs + varighetMin * MIN, vurdert = { fra: a, til: b };
   const t = tolkÅpning(raw);
-  if (!t.ok) return { status: 'ukjent', årsak: t.årsak, rå: raw ?? null, ...(t.uttrykk ? { ukjentUttrykk: t.uttrykk } : {}), ...(t.norm && t.norm !== raw ? { normalisert: t.norm } : {}),
+  if (!t.ok) return { status: 'ukjent', årsak: t.årsak, rå: raw ?? null, ...(t.uttrykk ? { ukjentUttrykk: t.uttrykk, ukjentGrunn: ukjentGrunn(t.uttrykk) } : {}), ...(t.norm && t.norm !== raw ? { normalisert: t.norm } : {}),
     label: t.årsak === 'MANGLER' ? 'åpningstid ukjent' : 'åpningstid kunne ikke tolkes: ' + raw, vurdert };
   const d = osloDeler(a), iv = [];
   for (const off of [-1, 0, 1]) {
@@ -102,8 +113,8 @@ export function åpningVedMåltid(raw, ankomstMs, varighetMin) {
   const ekstra = { rå: raw, ...(t.norm !== raw ? { normalisert: t.norm } : {}), tolket: { regler: t.regler.length }, vurdert };
   if (!omslutter) {
     const neste = m.find(x => x.fra > a && x.fra - a < 24 * 60 * MIN);
-    return { status: 'stengt', label: neste ? 'åpner ' + osloKlokke(neste.fra) : 'stengt', ...ekstra };
+    return { status: 'stengt', label: neste ? 'åpner ' + osloKlokke(neste.fra) : 'stengt', ...(neste ? { åpnerMs: neste.fra } : {}), ...ekstra };
   }
-  if (omslutter.til < b) return { status: 'stenger-for-tidlig', label: `stenger ${osloKlokke(omslutter.til)} (${Math.round((omslutter.til - a) / MIN)} min igjen, ${varighetMin} trengs)`, ...ekstra };
-  return { status: 'åpen', label: 'åpent til ' + osloKlokke(omslutter.til), ...ekstra };
+  if (omslutter.til < b) return { status: 'stenger-for-tidlig', stengerMs: omslutter.til, label: `stenger ${osloKlokke(omslutter.til)} (${Math.round((omslutter.til - a) / MIN)} min igjen, ${varighetMin} trengs)`, ...ekstra };
+  return { status: 'åpen', åpenTilMs: omslutter.til, label: 'åpent til ' + osloKlokke(omslutter.til), ...ekstra };
 }

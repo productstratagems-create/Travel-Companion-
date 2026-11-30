@@ -20,7 +20,9 @@ import { fileURLToPath } from 'node:url';
 import { lagScenario } from '../src/pakker/scenario.js';
 import { byggPakker } from '../src/pakker/pakke.js';
 import { ANTAKELSER, RETURSØK_BEGRENSNING, STANDARD_GRENSER, GRENSE_BEGRUNNELSE } from '../src/pakker/konstanter.js';
-import { nesteLørdag, osloKlokke } from '../src/pakker/tid.js';
+import { nesteLørdag, osloKlokke, osloMs } from '../src/pakker/tid.js';
+import { poster, sveipGrenser, kontrollgrenseAnalyse, repeterbarhet, verdifordeling, pakkeKlasse, startKlasse, SVEIP } from '../src/pakker/analyse.js';
+import { tilModell, validerModell } from '../src/pakker/resultatmodell.js';
 
 /* ── Sammendrag (markdown, til jobbsammendraget) ──────────────────────── */
 export function sammendragMd(res) {
@@ -101,37 +103,104 @@ async function liveKilder() {
   };
 }
 
+/* ── Måling: antall kall og responstid per kilde ─────────────────────── */
+const KILDER = ['retninger', 'opplevelser', 'steder', 'gå', 'kollektiv'];
+const RASK_MS = 15;   // under dette antas et svar å komme fra en cache (fetchNearbyPlaces har 10 min, hentOpplevelser 24 t); sies i rapporten
+/** Pakker kildene inn og teller kall, feil, responstid og antatte cachetreff. */
+export function målt(kilder) {
+  const t = Object.fromEntries(KILDER.map(k => [k, { n: 0, feil: 0, mangler: 0, ms: 0, maksMs: 0, raske: 0 }]));
+  const wrap = Object.assign({}, kilder);
+  for (const k of KILDER) wrap[k] = async (...a) => {
+    const t0 = Date.now(); let r, kastet = false;
+    try { r = await kilder[k](...a); } catch (e) { kastet = true; throw e; } finally {
+      const ms = Date.now() - t0, x = t[k]; x.n++; x.ms += ms; x.maksMs = Math.max(x.maksMs, ms); if (ms < RASK_MS) x.raske++;
+      if (kastet || (r && r.status === 'feil')) x.feil++; else if (r && r.status === 'mangler') x.mangler++;
+    }
+    return r;
+  };
+  return { kilder: wrap, øyeblikk: () => JSON.parse(JSON.stringify(t)), nullstill: () => { for (const k of KILDER) t[k] = { n: 0, feil: 0, mangler: 0, ms: 0, maksMs: 0, raske: 0 }; } };
+}
+const sumKall = lister => { const u = Object.fromEntries(KILDER.map(k => [k, { n: 0, feil: 0, mangler: 0, ms: 0, maksMs: 0, raske: 0 }])); for (const l of lister) for (const k of KILDER) for (const f of Object.keys(u[k])) u[k][f] = f === 'maksMs' ? Math.max(u[k][f], l[k][f]) : u[k][f] + l[k][f]; return u; };
+
 /* ── Hovedprogram ─────────────────────────────────────────────────────── */
 const STARTPUNKT = { mortensrud: 'mortensrud_dag', nesttun: 'nesttun_dag', ranheim: 'ranheim_dag', tretten: 'tretten_dag' };
+const UKEDAG = d => new Date(d + 'T12:00:00Z').toLocaleDateString('nb-NO', { weekday: 'long', timeZone: 'UTC' });
+/** Rammen for én dato: samme som B0/B1 (10:00–20:00 Oslo). */
+export const rammeFor = dato => { const [å, m, d] = dato.split('-').map(Number); return { dato, tidligst: osloMs(å, m, d, 10, 0), senest: osloMs(å, m, d, 20, 0) }; };
+/** Analysemodus: grensene så løse at ingen avbryter (så ALLE verdier finnes og alternative grenser kan sveipes etterpå), og høy kontrollgrense for lunsj. */
+export const ANALYSEMODUS = Object.freeze({ grenser: { maksUtreiseMin: 1e6, maksVentMin: 1e6, maksTotalMin: 1e6 }, lunsj: { maksKontroll: 20 } });
+
+export async function kjørDato({ dato, modus, startnavn, lagKilder, hentPos, nå = Date.now() }) {
+  const m = målt(await lagKilder()), ramme = rammeFor(dato), startpunkter = [], t0 = Date.now();
+  for (const navn of startnavn) {
+    const pos = hentPos(navn); m.nullstill();
+    const sc = lagScenario({ start: { navn, lat: pos.lat, lon: pos.lon }, ...ramme, ...(modus === 'analyse' ? ANALYSEMODUS : {}) });
+    console.error(`▶ ${dato} ${modus} ${navn}`);
+    const ts = Date.now(), r = await byggPakker(sc, m.kilder);
+    startpunkter.push({ navn, scenario: sc, ...r, kall: m.øyeblikk(), varighetMs: Date.now() - ts });
+  }
+  return { dato, ukedag: UKEDAG(dato), modus, kjørt: new Date(nå).toISOString(), startpunkter, kall: sumKall(startpunkter.map(s => s.kall)), varighetMs: Date.now() - t0 };
+}
+
 export async function main(argv = process.argv.slice(2)) {
   const si = argv.indexOf('--sammendrag');
   if (si >= 0) { console.log(sammendragMd(JSON.parse(fs.readFileSync(argv[si + 1], 'utf8')))); return null; }
+  const ri = argv.indexOf('--rapport');
+  if (ri >= 0) { console.log(rapportB2(JSON.parse(fs.readFileSync(argv[ri + 1], 'utf8')))); return null; }
   const arg = (k, std) => { const i = argv.indexOf('--' + k); return i >= 0 ? (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true) : std; };
   const live = argv.includes('--live'), mock = argv.includes('--mock');
-  if (!live && !mock) { console.error('Bruk --live, --mock eller --sammendrag fil.json'); process.exit(2); }
+  if (!live && !mock) { console.error('Bruk --live, --mock, --sammendrag fil.json eller --rapport fil.json'); process.exit(2); }
   const valgte = String(arg('start', Object.keys(STARTPUNKT).join(','))).split(',').map(s => s.trim()).filter(Boolean);
+  const datoer = String(arg('datoer', nesteLørdag(Date.now()).dato)).split(',').map(s => s.trim()).filter(Boolean);
+  const moduser = { standard: ['standard'], analyse: ['analyse'], begge: ['standard', 'analyse'] }[String(arg('modus', 'begge'))] || ['standard', 'analyse'];
   const ut = String(arg('ut', 'scratchpad/data'));
   const { lastOpptak } = await import('../tests/fixtures/entur/avspilling.js');
-  const kilder = live ? await liveKilder() : (await import('../tests/fixtures/pakker/konstruerteKilder.js')).konstruerteKilder();
-  const nå = Date.now(), dag = nesteLørdag(nå);
-  const resultat = { kjørt: new Date(nå).toISOString(), versjon: 'B1', modus: live ? 'live' : 'mock (konstruerte kilder, ingen nett)', antakelser: ANTAKELSER, grenser: STANDARD_GRENSER, grensebegrunnelse: GRENSE_BEGRUNNELSE, retursøk: RETURSØK_BEGRENSNING,
-    miljø: { tz: process.env.TZ || null, geoapifyNøkkelFinnes: !!process.env.VITE_GEOAPIFY_KEY, noder: process.version }, startpunkter: [] };
-  for (const navn of valgte) {
-    if (!STARTPUNKT[navn]) { console.error('ukjent startpunkt: ' + navn); continue; }
-    const pos = lastOpptak(STARTPUNKT[navn]).scenario.posisjon;
-    const scenario = lagScenario({ start: { navn, lat: pos.lat, lon: pos.lon }, ...dag });
-    console.error(`▶ ${navn} ${dag.dato}`);
-    resultat.startpunkter.push({ navn, scenario, ...(await byggPakker(scenario, kilder)) });
-  }
+  const { _tømOpplevelser } = await import('../src/api/opplevelserKilder.js');
+  const lagKilder = async () => { _tømOpplevelser(); return live ? liveKilder() : (await import('../tests/fixtures/pakker/konstruerteKilder.js')).konstruerteKilder(); };
+  const hentPos = navn => lastOpptak(STARTPUNKT[navn]).scenario.posisjon;
+  for (const n of valgte) if (!STARTPUNKT[n]) { console.error('ukjent startpunkt: ' + n); process.exit(2); }
+  const nå = Date.now();
+  const resultat = { kjørt: new Date(nå).toISOString(), versjon: 'B2', modus: live ? 'live' : 'mock (konstruerte kilder, ingen nett)', antakelser: ANTAKELSER, standardgrenser: STANDARD_GRENSER, grensebegrunnelse: GRENSE_BEGRUNNELSE, retursøk: RETURSØK_BEGRENSNING,
+    miljø: { tz: process.env.TZ || null, geoapifyNøkkelFinnes: !!process.env.VITE_GEOAPIFY_KEY, noder: process.version }, kjøringer: [] };
+  for (const dato of datoer) for (const modus of moduser) resultat.kjøringer.push(await kjørDato({ dato, modus, startnavn: valgte, lagKilder, hentPos }));
   fs.mkdirSync(ut, { recursive: true });
   fs.writeFileSync(path.join(ut, 'pakker-resultat.json'), JSON.stringify(resultat, null, 2));
-  const md = sammendragMd(resultat);
-  fs.writeFileSync(path.join(ut, 'pakker-sammendrag.md'), md);
+  const md = rapportB2(resultat);
+  fs.writeFileSync(path.join(ut, 'pakker-rapport.md'), md);
   console.log(md);
   return resultat;
 }
 
+/* ── Rapport (B2): per dato og startpunkt, repeterbarhet, grenser, lunsj, kall ─ */
+export function rapportB2(res) {
+  const L = [`# Pakker B2 — ${res.modus} (${res.kjørt})`, '', `Standardgrenser: ${JSON.stringify(res.standardgrenser)}. Analysemodus: grenser av, lunsj-kontrollgrense 20. ${res.antakelser.merking}.`, ''];
+  const std = res.kjøringer.filter(k => k.modus === 'standard'), ana = res.kjøringer.filter(k => k.modus === 'analyse');
+  const ps = poster(std), pa = poster(ana);
+  L.push('## 1. Resultat per dato og startpunkt (standardmodus)', '', '| dato | ukedag | startpunkt | utfall | pakker (GJ/US/IKKE/KNK) | klasser |', '|---|---|---|---|---|---|');
+  for (const k of std) for (const s of k.startpunkter) {
+    const c = o => s.pakker.filter(p => p.kontroll.ord === o).length;
+    L.push(`| ${k.dato} | ${k.ukedag} | ${s.navn} | ${startKlasse(s.pakker, s.forsøk)} | ${s.pakker.length} (${c('GJENNOMFØRBAR')}/${c('USIKKER')}/${c('IKKE GJENNOMFØRBAR')}/${c('KREVER NY KONTROLL')}) | ${[...new Set(s.pakker.map(pakkeKlasse))].join(', ') || '–'} |`);
+  }
+  L.push('', '## 2. Repeterbarhet (samme start · retning · stopp 1 · stopp 2 på tvers av datoer, standardmodus)', '', '| pakke | ' + std.map(k => k.dato + ' ' + k.ukedag.slice(0, 3)).join(' | ') + ' | gjennomførbar |', '|---|' + std.map(() => '---|').join('') + '---|');
+  for (const r of repeterbarhet(ps)) L.push(`| ${r.nøkkel} | ${std.map(k => (r.datoer[k.dato] || '–').replace('GJENNOMFØRBAR', '**GJ**').replace('IKKE GJENNOMFØRBAR', 'IKKE').replace('USIKKER', 'US')).join(' | ')} | ${r.gjennomførbare}/${r.antallDatoer} |`);
+  L.push('', '## 3. Realismegrenser: hvilke pakker inkluderes/ekskluderes ved alternative grenser (analysemodus, alle verdier finnes)', '', '| grense | GJ | USIKKER | IKKE | inkludert mot standard | ekskludert mot standard |', '|---|---|---|---|---|---|');
+  if (pa.length) for (const r of sveipGrenser(pa)) L.push(`| ${r.navn} | ${r.tellinger['GJENNOMFØRBAR']} | ${r.tellinger['USIKKER']} | ${r.tellinger['IKKE GJENNOMFØRBAR']} | ${r.inkludert.join(', ') || '–'} | ${r.ekskludert.join(', ') || '–'} |`);
+  L.push('', 'Verdier for komplette kjeder (analysemodus): ' + verdifordeling(pa).filter(v => v.komplett).map(v => `${v.id.split('|')[0]}@${v.id.split('@')[1]}: utreise ${v.utreiseMin}, vent ${v.ventMaksMin}, total ${v.totalMin} (${v.ord})`).join('; '));
+  const kg = pa.length ? kontrollgrenseAnalyse(pa) : null;
+  if (kg) { L.push('', '## 4. Lunsj: kontrollgrensen (analysemodus, grense 20)', '', `Pakker med lunsjsøk: ${kg.pakker}.`, '', '| kontrollgrense | åpen funnet | bare ukjent åpningstid | ingen | skjult åpen kandidat |', '|---|---|---|---|---|'); for (const g of kg.perGrense) L.push(`| ${g.grense} | ${g.åpenFunnet} | ${g.bareUkjent} | ${g.ingen} | ${g.skjultÅpen.join(', ') || '–'} |`); }
+  const lun = (k) => k.startpunkter.flatMap(s => s.pakker).filter(p => p.lunsj);
+  L.push('', '## 5. Lunsjkandidater og kandidater som ikke ble kontrollert (per kjøring)', '', '| dato | modus | pakker | lunsjsøk gjort | søk sparte (avbrutt før lunsj) | kandidater (sum) | kontrollert | ikke kontrollert |', '|---|---|---|---|---|---|---|---|');
+  for (const k of res.kjøringer) { const pk = k.startpunkter.flatMap(s => s.pakker), l = lun(k); L.push(`| ${k.dato} | ${k.modus} | ${pk.length} | ${l.filter(p => p.lunsj.søkt).length} | ${l.filter(p => !p.lunsj.søkt).length} | ${l.reduce((a, p) => a + (p.lunsj.kandidater || 0), 0)} | ${l.reduce((a, p) => a + p.lunsj.kontrollert, 0)} | ${l.reduce((a, p) => a + p.lunsj.forsøk.filter(f => f.utfall === 'ikke_kontrollert').length, 0)} |`); }
+  L.push('', '## 6. API-kall og responstid per kjøring (kall / feil / mangler / sum ms / maks ms / antatte cachetreff <' + RASK_MS + ' ms)', '', '| dato | modus | ' + KILDER.join(' | ') + ' | varighet s |', '|---|---|' + KILDER.map(() => '---|').join('') + '---|');
+  for (const k of res.kjøringer) L.push(`| ${k.dato} | ${k.modus} | ${KILDER.map(x => { const c = k.kall[x]; return `${c.n}/${c.feil}/${c.mangler}/${c.ms}/${c.maksMs}/${c.raske}`; }).join(' | ')} | ${Math.round(k.varighetMs / 1000)} |`);
+  const sum = sumKall(res.kjøringer.map(k => k.kall));
+  L.push('', 'Sum alle kjøringer: ' + KILDER.map(x => `${x} ${sum[x].n} kall (snitt ${sum[x].n ? Math.round(sum[x].ms / sum[x].n) : 0} ms, ${sum[x].feil} feil)`).join(' · '));
+  L.push('', '## 7. Pakker (standardmodus)');
+  for (const k of std) for (const s of k.startpunkter) for (const p of s.pakker) L.push(`- ${k.dato} ${s.navn} ${p.retning} ${p.variant}: **${p.kontroll.ord}** (${pakkeKlasse(p)}) ${p.nøkkeltall.totalMin ?? '–'} min${p.måltid ? ', lunsj ' + p.måltid.navn : ''}${p.avbrutt ? ', avbrutt ' + p.avbrutt.kode : ''}; ${[...['brudd', 'feil', 'tomt', 'ukjent'].flatMap(c => p.kontroll[c].map(x => x.kode))].join(', ') || 'ingen årsaker'}`);
+  return L.join('\n');
+}
+
 // Under vite-node er argv[1] vite-node selv (skriptet er fjernet fra argv), så hovedprogrammet kjennes på flaggene. Aldri under vitest.
-const _erHovedprogram = !process.env.VITEST && (process.argv.includes('--live') || process.argv.includes('--mock') || process.argv.includes('--sammendrag')
+const _erHovedprogram = !process.env.VITEST && (process.argv.includes('--live') || process.argv.includes('--mock') || process.argv.includes('--sammendrag') || process.argv.includes('--rapport')
   || (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])));
 if (_erHovedprogram) main().catch(e => { console.error(e); process.exit(1); });

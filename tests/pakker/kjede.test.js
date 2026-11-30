@@ -184,9 +184,9 @@ describe('lunsj fra flere søkeområder (B1)', () => {
     const u = await første({ stederVed: { A: [nær(STOPP[0], 'Bare ukjent', { rawHours: 'Jan-Apr "vår"' })] } });
     expect(u.kontroll.ord).toBe('USIKKER'); expect(koder(u, 'ukjent')).toEqual(['ÅPNINGSTID_IKKE_TOLKBAR_MÅLTID']); expect(u.måltid.åpning).toMatchObject({ status: 'ukjent', rå: 'Jan-Apr "vår"' });
   });
-  it('lunsjsøk der ett område feiler men andre gir sted: pakken lages; alle feiler: ingen pakke (API_FEIL_STEDSSØK); noen feiler og ingenting passer: feil, ikke tomt', async () => {
+  it('lunsjsøk der ett område feiler men andre gir sted: pakken lages; alle feiler: pakken stopper ved lunsjen med feil (API_FEIL_STEDSSØK, B2: ikke lenger «ingen pakke»); noen feiler og ingenting passer: feil, ikke tomt', async () => {
     expect((await første({ stederVed: { A: 'feil', P1: [nær(STOPP[0], 'Ok kafé')], P2: [] } })).kontroll.ord).toBe('GJENNOMFØRBAR');
-    const alle = await kjør({ steder: 'feil' }); expect(alle.pakker).toHaveLength(0); expect(alle.forsøk.map(f => f.kode)).toContain('API_FEIL_STEDSSØK');
+    const alle = (await første({ steder: 'feil' })); expect(alle.etapper.find(e => e.id === 'M')).toMatchObject({ status: 'feil', detalj: { kode: 'API_FEIL_STEDSSØK' } }); expect(koder(alle, 'feil')).toEqual(['API_FEIL_STEDSSØK']); expect(alle.kontroll.ord).toBe('USIKKER');
     const delvis = await første({ stederVed: { A: 'feil', P1: [], P2: [] } });
     expect(delvis.etapper.find(e => e.id === 'M')).toMatchObject({ status: 'feil', detalj: { kode: 'API_FEIL_STEDSSØK' } }); expect(koder(delvis, 'feil')).toEqual(['API_FEIL_STEDSSØK']); expect(delvis.kontroll.tomt).toEqual([]);
   });

@@ -8,6 +8,7 @@ export const STANDARD_LUNSJ = Object.freeze({
   radiusM: 600,                                                    // som B0 (rundt opplevelse A), nå også rundt stoppene
   områder: Object.freeze(['opplevelse', 'holdeplass1', 'holdeplass2']),
   maksKontroll: 6,                                                 // høyst så mange kandidater får gangrute-kontroll (Valhalla-kall)
+  søk: 'behovsstyrt',                                              // B2: lunsjsøket kjøres først når planleggingen når lunsjen; 'alltid' = B1 (bare til sammenligning)
 });
 export const STANDARD_RETUR = Object.freeze({ vinduerMin: Object.freeze([0, 45, 90, 180]), antallPerSøk: 5 });
 
@@ -23,6 +24,7 @@ export function lagScenario(o = {}) {
   const grenser = { ...STANDARD_GRENSER, ...(o.grenser || {}) };
   for (const k of Object.keys(STANDARD_GRENSER)) sjekk('grenser.' + k, grenser[k]);
   const lunsj = { ...STANDARD_LUNSJ, ...(o.lunsj || {}) };
+  if (!['behovsstyrt', 'alltid'].includes(lunsj.søk)) throw new RangeError('UGYLDIG_SCENARIO: lunsj.søk');
   sjekk('lunsj.radiusM', lunsj.radiusM); sjekk('lunsj.maksKontroll', lunsj.maksKontroll, { heltall: true });
   if (!Array.isArray(lunsj.områder) || !lunsj.områder.length || lunsj.områder.some(x => !STANDARD_LUNSJ.områder.includes(x))) throw new RangeError('UGYLDIG_SCENARIO: lunsj.områder');
   const retur = { ...STANDARD_RETUR, ...(o.retur || {}) };

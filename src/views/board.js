@@ -32,6 +32,7 @@ import { collectStopSituations } from '../api/situations.js';
 import { pruneHidden } from '../ui/alerts.js';
 import { loadFavs } from '../ui/favs.js';
 import { pickUsual, usualState, finnFavAvgang } from '../api/usual.js';
+import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { fmtMins, esc, clk, clkDay, dayPrefix, countdownText, NEDTELLING_MAKS_MIN } from '../ui/fmt.js';
 import L from 'leaflet';
 import { fetchBysykkel } from '../api/bysykkel.js';
@@ -3655,12 +3656,10 @@ export function renderBoard() {
     if (isRail) anslag = null;
     const belegning = belegg({ status: occ, anslag });
 
-    // Journey duration for trains (dep→arr)
-    const railDuration = (isRail && arrT)
-      ? (() => {
-          const dm = Math.round((new Date(arrT).getTime() - depTs) / 60000);
-          return dm >= 60 ? Math.floor(dm / 60) + 't' + (dm % 60 > 0 ? ' ' + (dm % 60) + 'm' : '') : dm + ' min';
-        })()
+    // Reisetid om bord (v1.218.344), alle moduser — én definisjon (ui/reisetid.js).
+    // Ikke for en reise som ikke henger sammen (strøket/innstilt) eller uten kjent ankomst.
+    const railDuration = (arrT && !erInnstilt(c) && !c._brudd)
+      ? reisetidTekst(reisetidMin(depTs, arrT)) || null
       : null;
 
     const visLegs = c._legs ? c._legs.slice(0, 3) : null;
@@ -3688,7 +3687,7 @@ export function renderBoard() {
       ? lc + destPhrase + ', gikk ' + agoMins + ' min siden'
         + (quay !== '?' ? ', spor ' + quay : '')
       : lc + destPhrase + ', avgang om ' + minsLabel + (quay !== '?' ? ', spor ' + quay : '');
-    const a11yLabel = a11yLabel0 + bruddA11y;
+    const a11yLabel = a11yLabel0 + (railDuration ? ', reisetid ' + railDuration : '') + bruddA11y;
 
     const isClock = mins >= NEDTELLING_MAKS_MIN;
     html += '<div class="' + rowCls + '"'
@@ -3724,7 +3723,7 @@ export function renderBoard() {
       + (() => { const d = radTider(depTs, arrT, now, isClock).dep;
         return d ? '<span class="dep-dep">' + d + '</span>' : ''; })()
       + ankomstHtml(arrT, now, { brudd: !erInnstilt(c) && !!c._brudd, fraStopptavle: !!c._fromStopBoard, fra: depTs })
-      + (railDuration ? '<span class="dep-arr dep-rail-dur">' + railDuration + '</span>' : '')
+      + (railDuration ? '<span class="dep-arr dep-varighet">' + railDuration + '</span>' : '')
       + '</div>'
       + '</div>'
       + '<div class="dep-info">'

@@ -526,11 +526,12 @@
 <!-- ══ AUTO-REISE ══ Position first: your stop, what leaves it, and where
      those go. A mode, not a button — see src/views/auto.js. -->
 <div id="v-auto" tabindex="-1" style="display:none">
+  <!-- TITTEL ØVERST (v1.218.343), som «sist oppdatert» på Rute: en liten linje over kartet, ikke en egen bar. -->
+  <div class="auto-tittel"><span class="screen-label" role="heading" aria-level="2">auto-reise</span></div>
   <!-- Sitter du på noe? Et tilbud, aldri en handling (api/ombord.js).
        Over «du er ved», fordi det er det første spørsmålet når svaret er ja. -->
   <div id="auto-ombord" class="set-section" style="display:none"></div>
-  <!-- KART FØRST (v1.218.341), som på Rute: kartet svarer på «hvor er jeg, hvor er stoppet, hvordan kommer jeg dit» (rettesnor 3); toppbaren (tittel, ↻, ⋮)
-       og «du er ved» står rett under det. «Sitter du på noe?» og meldinger blir stående over kartet. -->
+  <!-- KART FØRST (v1.218.341), som på Rute: kartet svarer på «hvor er jeg, hvor er stoppet, hvordan kommer jeg dit» (rettesnor 3); tittelen står over det, ↻ og ⋮ ved stoppnavnet under. «Sitter du på noe?» og meldinger blir stående over kartet. -->
   <!-- The orientation map, and it is OUTSIDE #auto-where and #auto-body for
        the same reason everything else here is: both have their innerHTML
        replaced once a second, and a Leaflet map drawn inside one of them
@@ -550,15 +551,6 @@
     <button type="button" id="auto-map-skjul" class="auto-kart-bryter">skjul kart</button>
   </div>
   <button type="button" id="auto-map-vis" class="auto-kart-bryter" hidden>▸ vis kart</button>
-  <!-- No back button: the fixed menu below carries «tavla», and no ⚡ either
-       — turning auto-reise off is a preference, and it lives in innstillinger
-       under «appen åpner på». A mode switch sitting where a reader expects
-       navigation is how it got switched off without anyone noticing. -->
-  <div class="screen-header screen-header-solo">
-    <span class="screen-label" role="heading" aria-level="2">auto-reise</span>
-    <button class="board-more-btn board-refresh-btn" id="auto-refresh" type="button" aria-label="Hent posisjon og avganger på nytt">↻</button>
-      <button class="hdr-more-btn" data-more type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mer">⋮</button>
-  </div>
   <!-- v1.218.28: kart og sortering på linja med «du er ved», ikke i en egen
        blokk over lista. Utenfor #auto-where fordi den tegnes på nytt hvert
        sekund; knappene bindes én gang. -->
@@ -567,6 +559,11 @@
     <button type="button" id="auto-sort-knapp" class="auto-ctl-btn" hidden></button>
   </div>
   <div id="auto-her"></div>
+  <!-- ↻ og ⋮ ved stoppnavnet (v1.218.343): under kart/sorter-pillene, høyrejustert. Utenfor #auto-where (tegnes på nytt hvert sekund); vises også i Auto-tavle der #auto-ctl er skjult. -->
+  <div class="auto-knapper">
+    <button class="board-more-btn board-refresh-btn" id="auto-refresh" type="button" aria-label="Hent posisjon og avganger på nytt">↻</button>
+    <button class="board-more-btn hdr-more-btn" data-more type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mer">⋮</button>
+  </div>
   <div id="auto-where" class="set-section"></div>
   <!-- Neste reise (v1.218.22): fuzzy tid og retning, og «stemmer»/«nei». -->
   <div id="auto-neste" class="set-section" style="display:none"></div>

@@ -6,23 +6,6 @@
 }
 .screen-label{font-size:10px;text-transform:uppercase;letter-spacing:.25em;color:var(--text-muted)}
 
-/* A header with no back button: the fixed menu carries «tavla», so auto-reise
-   has only a title and one action. space-between would push the title hard
-   left against the edge and leave it reading as a stray label rather than a
-   heading; this keeps it centred where every other screen has it. */
-.screen-header-solo{ justify-content:center; position:relative;
-  /* Tall enough to hold the action buttons. They are absolutely positioned
-     here, so they add no height of their own — and a 44px button in a
-     shorter header hung below the bottom border. The other screens keep
-     theirs in the flow, where the header grows to fit. */
-  min-height:44px }
-/* auto-reise centres its whole row, so its action buttons are pinned to the
-   right edge. ⋮ takes the corner; this one steps a full button's width in.
-   It used to be at right:0 with top:50% — the same corner as ⋮ and half a
-   button lower, so the two overlapped and looked stacked. The override lived
-   in board.css for one build and lost: this file loads after it. */
-.screen-header-solo > .board-refresh-btn{ position:absolute; right:calc(36px + .5rem); top:0 }
-
 /* Train summary chip */
 .train-chip{
   display:flex;align-items:center;gap:.6rem;

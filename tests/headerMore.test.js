@@ -75,15 +75,10 @@ describe('én knapp i hver overskrift', () => {
     expect(css()).toMatch(/\.board-refresh-btn,\.dir-btn\{width:36px/);
   });
 
-  // auto-reise pins both its action buttons to the right edge. They used to
-  // share the corner with different vertical anchors — ⋮ at top:0, the
-  // other at top:50% — so they overlapped and looked stacked.
-  it('auto-reises to knapper deler ikke hjørne', () => {
-    const sel = fs.readFileSync('src/style/selected.css', 'utf8');
-    expect(sel).toMatch(/\.screen-header-solo > \.board-refresh-btn\{ position:absolute; right:calc\(36px \+ \.5rem\); top:0 \}/);
-    // And the header is tall enough to hold them: absolutely positioned,
-    // they add no height, and a 44px button hung below the bottom border.
-    expect(sel).toMatch(/min-height:44px/);
+  // v1.218.343: ↻ og ⋮ står i egen container ved stoppnavnet, ikke pinnet i et hjørne.
+  it('auto-visningens to knapper ligger i en flytende container', () => {
+    const st = fs.readFileSync('src/style/settings.css', 'utf8');
+    expect(st).toMatch(/\.auto-knapper\{float:right;clear:right;display:flex;gap:\.5rem/);
   });
 
   // v1.149.0 tok tavlas banner bort, så det finnes ingen #service-alerts å
@@ -154,7 +149,6 @@ describe('én knapp i hver overskrift', () => {
   // gap; without them the probe read (357,41), (238,33), (357,38), (341,49).
   it('de tre overskriftsidiomene er brakt på linje', () => {
     expect(css()).toMatch(/#v-leisure \.lei-header\{margin-right:-1rem;padding-top:0\}/);
-    expect(css()).toMatch(/\.screen-header-solo > \.hdr-more-btn\{position:absolute/);
     expect(css()).toMatch(/\.hdr-more-btn\{align-self:flex-start\}/);
     // And the board's button row, which its taller header centred.
     expect(css()).toMatch(/\.board-header-slim > div:last-child\{align-self:flex-start\}/);

@@ -24,7 +24,7 @@ describe('score på kortene', () => {
     const html = ettBytteHtml(pos, { esc, hent, nå, hentKommuner: null, rerender: () => {}, radHtml: () => '<div class="rad"></div>' });
     const forkl = [...html.matchAll(/class="eb-okort-forkl">([^<]+)</g)].map(m => m[1]);
     expect(forkl.length).toBeGreaterThan(0);
-    for (const f of forkl) expect(f).toMatch(/^(nasjonal turrute|regional turrute|sterkt reisemål|turområde|reisemål|kirke eller kulturminne)/);
+    for (const f of forkl) expect(f).toMatch(/^(nasjonal turrute|regional turrute|utfartsområde|omtalt sted|turrute|friluftsområde|sted ved stoppet|spisested|kirke eller kulturminne)/);
     expect(html).not.toMatch(/score|"total"|faktorer/i);                  // tallet står ingen steder
   });
   it('uten score (bryteren av): samme valg som før og ingen forklaring — referanse mot velgVisning uten kontekst', () => {

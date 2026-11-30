@@ -527,6 +527,27 @@ valget på tre steder; `false` gir nøyaktig dagens valg (tilbakerullingen).
 - **Forklaringen** står som en liten linje på kortet («nasjonal turrute · mye
   omtalt · enkel tilgang · 8 min å gå»). Tallet står ingen steder.
 
+### Grunnlaget, ikke dommen — «beste opplevelse» er fjernet fra skjermen (v1.218.350)
+
+Vi har **ingen vurderingskilde** (ingen rating, ingen anmeldelser): kildene er OSM, Wikidata (antall
+Wikipedia-språk), Kartverkets turrutebase, Miljødirektoratet og Mattilsynets smilefjes. «Beste» var en påstand
+uten belegg (sett: et spisested som «beste opplevelse»), så ordet står ikke lenger noe sted i UI-et. Scoren
+under er fortsatt en intern prioritet (`velgVisning`), aldri en påstand.
+
+- **Overskriften på kortet** er grunnlaget (`opplevelseGrunnlag`, `src/opplevelserScore.js`, den ene
+  definisjonen; forklaringslinja leser den også): nasjonal turrute · regional turrute · utfartsområde
+  (Miljødirektoratet) · omtalt sted (fra 7 Wikipedia-språk, `OMTALT_MIN_SPRÅK`) · turrute · friluftsområde ·
+  kirke eller kulturminne · spisested · sted ved stoppet. Etiketten er «<grunnlag> i <retning>».
+- **Kildene står under** (`eb-forh-grunnlag`): «Kartverkets turrutebase», «Miljødirektoratet», «Wikipedia på N
+  språk». Smilefjes sies som «Mattilsynets hygienetilsyn, ikke en vurdering av maten».
+- **Spisesteder er aldri hodeopplevelsen** når noe annet finnes (`utenMat`); er det alt som finnes, står det som
+  «spisested».
+- **Oversikt i stedet for kåring** (`miksTekst`): «7 steder: 4 spisesteder, 2 turruter, 1 kirke eller kulturminne
+  ved 3 stopp».
+- Bundet av `tests/opplevelseGrunnlag.test.js` og `tests/forhandsvisning.test.js` (ingen «beste» i rendret HTML).
+- Åpent: åpningstid (OSM `opening_hours`), fredning (Riksantikvaren) og Wikivoyage er mulige signaler, ikke
+  prøvd mot ekte API.
+
 ### Transparent score for «beste opplevelse» (v1.218.324)
 
 Valgfri og **av som standard**: `velgVisning(liste, n)` uten tredje argument er

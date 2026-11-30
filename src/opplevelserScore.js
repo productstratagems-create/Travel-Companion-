@@ -1,5 +1,5 @@
 /**
- * TRANSPARENT SCORE FOR «BESTE OPPLEVELSE» (v1.218.324).
+ * TRANSPARENT SCORE FOR OPPLEVELSER (v1.218.324; «beste» er ikke lenger noe skjermen påstår, v1.218.350).
  *
  * Ren modul: ingen nettverkskall, ingen DOM, ingen HTML. Tar inn data som alt er regnet ut og gir
  * en score med forklaring — kvalitet, popularitet, tilgang, nærhet og risiko, hver 0–100 før vekting.
@@ -78,11 +78,59 @@ export function risiko(o, kontekst = {}) {
   return Math.min(100, r);
 }
 
-const KVALITETSORD = o => (erKirke(o) ? 'kirke eller kulturminne' : erTur(o) && o.rute.betydning === '1' ? 'nasjonal turrute' : erTur(o) && o.rute.betydning === '2' ? 'regional turrute'
-  : (o.kat || []).some(t => t.sterk) && !o.rute ? 'sterkt reisemål' : o.rute || (o.hoved || []).includes('friluftsliv') ? 'turområde' : 'reisemål');
+/** Fra så mange Wikipedia-språk kalles et sted «omtalt» (= wikiScore ≥ 60). */
+export const OMTALT_MIN_SPRÅK = 7;
+const _sterk = o => (o.kat || []).some(t => t.sterk);
+
+/**
+ * GRUNNLAGET, IKKE DOMMEN (v1.218.350). Hva som faktisk ligger bak at et sted vises først, avledet av feltene vi har,
+ * og aldri «beste»: vi har ingen vurderingskilde (ingen rating, ingen anmeldelser), så et superlativ ville vært en påstand
+ * uten belegg. Etiketten er en etterprøvbar type/status; `fakta` er kildene og tallene bak. Samme definisjon leses av
+ * kortets overskrift og av forklaringslinja (`forklar`), så de to ikke kan si ulikt.
+ * @returns { etikett: string, fakta: string[] }
+ */
+export function opplevelseGrunnlag(o) {
+  const språk = o.sitelinks || 0, omtalt = språk >= OMTALT_MIN_SPRÅK;
+  const miljodir = (o.kilder || []).some(c => c.kilde === 'miljodir');
+  const fakta = [];
+  let etikett;
+  if (erMat(o)) {
+    etikett = 'spisested';
+    // Smilefjes er hygienetilsyn, ikke en vurdering av maten: det sies der det vises.
+    if (o.smilefjes) fakta.push('smilefjes er Mattilsynets hygienetilsyn, ikke en vurdering av maten');
+  } else if (erTur(o) && o.rute.betydning === '1') { etikett = 'nasjonal turrute'; fakta.push('Kartverkets turrutebase'); }
+  else if (erTur(o) && o.rute.betydning === '2') { etikett = 'regional turrute'; fakta.push('Kartverkets turrutebase'); }
+  else if (!erKirke(o) && _sterk(o) && !o.rute) {
+    if (miljodir) { etikett = 'utfartsområde'; fakta.push('Miljødirektoratet'); }
+    else etikett = omtalt ? 'omtalt sted' : 'sted ved stoppet';
+  } else if (o.rute) { etikett = 'turrute'; fakta.push('Kartverkets turrutebase'); }
+  else if ((o.hoved || []).includes('friluftsliv')) etikett = 'friluftsområde';
+  else if (erKirke(o)) etikett = 'kirke eller kulturminne';
+  else etikett = omtalt ? 'omtalt sted' : 'sted ved stoppet';
+  if (omtalt && !erMat(o)) fakta.push('Wikipedia på ' + språk + ' språk');
+  return { etikett, fakta };
+}
+
+/** Er det noe annet enn spisesteder blant kandidatene, er det aldri et spisested som står først på kortet. Ren. */
+export const utenMat = liste => { const l = liste || []; return l.some(o => !erMat(o)) ? l.filter(o => !erMat(o)) : l; };
+
+const _gruppe = o => (erMat(o) ? 'mat' : o.rute ? 'tur' : (o.hoved || []).includes('friluftsliv') ? 'friluft' : erKirke(o) ? 'kirke' : 'annet');
+const _ORD = { tur: ['turrute', 'turruter'], friluft: ['friluftsområde', 'friluftsområder'], kirke: ['kirke eller kulturminne', 'kirker og kulturminner'],
+  mat: ['spisested', 'spisesteder'], annet: ['annet sted', 'andre steder'] };
+/** «7 steder: 4 spisesteder, 2 turruter, 1 kirke eller kulturminne» — oversikt i stedet for kåring. Ren. */
+export function miksTekst(liste, maksGrupper = 3) {
+  const l = liste || [];
+  if (!l.length) return '';
+  const n = {}; for (const o of l) { const g = _gruppe(o); n[g] = (n[g] || 0) + 1; }
+  const rekke = ['tur', 'friluft', 'kirke', 'annet', 'mat'];
+  const grupper = Object.keys(n).sort((a, b) => n[b] - n[a] || rekke.indexOf(a) - rekke.indexOf(b));
+  const vis = grupper.slice(0, maksGrupper).map(g => n[g] + ' ' + _ORD[g][n[g] === 1 ? 0 : 1]);
+  return l.length + (l.length === 1 ? ' sted' : ' steder') + ': ' + vis.join(', ') + (grupper.length > maksGrupper ? ' m.fl.' : '');
+}
+
 /** Korte, ærlige ord for det som faktisk bidro. Aldri et tall. */
 function forklar(o, f, kontekst) {
-  const d = [KVALITETSORD(o)];
+  const d = [opplevelseGrunnlag(o).etikett];
   if (wikiScore(o.sitelinks) >= 60) d.push('mye omtalt'); else if ((o.sitelinks || 0) === 0 && !erTur(o) && f.kvalitet >= 50) d.push('lokal favoritt');
   const g = kontekst.gang;
   if (kontekst.tilgang === 'enkel') d.push('enkel tilgang'); else if (kontekst.tilgang === 'mulig') d.push('mulig tilgang');

@@ -39,3 +39,14 @@ describe('Rute-kortet bruker den, for alle moduser', () => {
     expect(src).toMatch(/', reisetid ' \+ railDuration/);
   });
 });
+describe('steg 2 (v1.218.345): samme helper i Auto-tavle, Auto-reise-kort og avgangsdetaljer', () => {
+  const tavle = fs.readFileSync('src/ui/tavleRad.js', 'utf8');
+  const auto = fs.readFileSync('src/views/auto.js', 'utf8');
+  const sel = fs.readFileSync('src/views/selected.js', 'utf8');
+  it('ingen lokal regning av reisetid igjen', () => {
+    expect(sel).not.toMatch(/Math\.round\(\(new Date\(arrT\)\.getTime\(\) - depTs\) \/ 60000\)/);
+    expect(sel).toMatch(/reisetidMin\(depTs, arrT\)/);
+    expect(tavle).toMatch(/at-klokke-reise/); expect(tavle).toMatch(/reisetidMin\(x\.ms, x\.ank\.ms\)/);
+    expect(auto).toMatch(/auto-dest-reise/); expect(auto).toMatch(/reisetidMin\(o\.ms, o\.at\)/);
+  });
+});

@@ -14,13 +14,13 @@ const klokke = h => tekst((h.match(/<span class="at-klokke[^"]*">[\s\S]*?<\/span
 describe('ankomsten får plassen til høyre (v1.218.286)', () => {
   it('før-bildet: avgangen var det store tallet, ankomsten grå i midten; nå framme stort, går smått', () => {
     const h = tavleRadHtml(rad('11:33', '11:58', 'Jernbanetorget', '3'), t('11:14'), 0);
-    expect(klokke(h)).toBe('framme 11:58 går 11:33');
+    expect(klokke(h)).toBe('framme 11:58 går 11:33 25 min')   // + reisetid (v1.218.345);
     expect(tekst(h)).toContain('til Jernbanetorget');
     expect(tekst(h)).not.toContain('ank. Jernbanetorget');
     expect(h).toMatch(/aria-label="[^"]*framme 11:58/);
   });
   it('Trondheim: samme kolonne', () => {
-    expect(klokke(tavleRadHtml(rad('08:21', '08:52', 'Studentersamfundet', '3'), t('08:10'), 0))).toBe('framme 08:52 går 08:21');
+    expect(klokke(tavleRadHtml(rad('08:21', '08:52', 'Studentersamfundet', '3'), t('08:10'), 0))).toBe('framme 08:52 går 08:21 31 min');
   });
   it('uten kjent mål: avgangen til høyre som før', () => {
     const h = tavleRadHtml(rad('11:33', null, null, '3'), t('11:14'), 0);

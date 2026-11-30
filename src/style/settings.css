@@ -925,8 +925,10 @@
 
 /* v1.218.28: kart og sortering på linja med «du er ved». Flyter til høyre
    over overskriften, så de tar null egne linjer. 44 px trykkflate. */
-/* Kart først (v1.218.341): toppbaren står under kartet. */
-#v-auto #auto-map-wrap ~ .screen-header-solo,#v-auto #auto-map-vis ~ .screen-header-solo{margin-top:.6rem}
+/* v1.218.343: tittelen over kartet; ↻ og ⋮ under pillene, ved stoppnavnet. */
+.auto-tittel{padding:.2rem 0 .5rem;text-align:left}
+.auto-tittel .screen-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-soft)}
+.auto-knapper{float:right;clear:right;display:flex;gap:.5rem;position:relative;z-index:2;margin:.1rem 0 0 .5rem}
 .auto-ctl{float:right;display:flex;gap:.4rem;position:relative;z-index:2;margin:.1rem 0 0 .5rem}
 .auto-ctl-btn{min-height:44px;min-width:44px;padding:0 .75rem;background:none;border:1px solid rgba(var(--border-rgb),.35);border-radius:999px;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 .auto-ctl-btn.active{border-color:var(--accent)}

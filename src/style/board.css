@@ -897,7 +897,6 @@ html.din-rute-apen #dep-list{display:none}
 /* auto-reise centres its whole row, so ⋮ is pinned to the corner. The other
    action button steps aside in selected.css, where that rule already lived —
    an override here loses, because selected.css loads after this file. */
-.screen-header-solo > .hdr-more-btn{position:absolute;right:0;top:0}
 .hdr-more-btn{align-self:flex-start}
 /* And on the board the whole button row, not just the ⋮ — it is nested in a
    column wrapper that `.board-header-slim{align-items:center}` centres in a

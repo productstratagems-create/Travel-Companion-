@@ -526,11 +526,14 @@
 <!-- ══ AUTO-REISE ══ Position first: your stop, what leaves it, and where
      those go. A mode, not a button — see src/views/auto.js. -->
 <div id="v-auto" tabindex="-1" style="display:none">
-  <!-- TITTEL ØVERST (v1.218.343), som «sist oppdatert» på Rute: en liten linje over kartet, ikke en egen bar. -->
-  <div class="auto-tittel"><span class="screen-label" role="heading" aria-level="2">auto-reise</span></div>
   <!-- Sitter du på noe? Et tilbud, aldri en handling (api/ombord.js).
        Over «du er ved», fordi det er det første spørsmålet når svaret er ja. -->
   <div id="auto-ombord" class="set-section" style="display:none"></div>
+  <!-- FAST TOPP (v1.218.348): tittel, kart, ↻ ⋮ og stoppnavnet står fast mens lista under ruller. Kartet krymper med rullingen
+       (ui/autoTopp.js), stoppnavnet blir stående. #auto-her (forklaring, posisjonsmeldinger) står UNDER og ruller bort, så toppen aldri blir en høy, fast blokk. -->
+  <div id="auto-topp">
+  <!-- TITTEL ØVERST (v1.218.343), som «sist oppdatert» på Rute: en liten linje over kartet, ikke en egen bar. -->
+  <div class="auto-tittel"><span class="screen-label" role="heading" aria-level="2">auto-reise</span></div>
   <!-- KART FØRST (v1.218.341), som på Rute: kartet svarer på «hvor er jeg, hvor er stoppet, hvordan kommer jeg dit» (rettesnor 3); tittelen står over det, ↻ og ⋮ ved stoppnavnet under. «Sitter du på noe?» og meldinger blir stående over kartet. -->
   <!-- The orientation map, and it is OUTSIDE #auto-where and #auto-body for
        the same reason everything else here is: both have their innerHTML
@@ -553,13 +556,14 @@
     <button type="button" id="auto-map-skjul" class="auto-kart-bryter">skjul kart</button>
   </div>
   <button type="button" id="auto-map-vis" class="auto-kart-bryter" hidden>▸ vis kart</button>
-  <div id="auto-her"></div>
   <!-- ↻ og ⋮ ved stoppnavnet (v1.218.343): høyrejustert på stoppnavn-raden. Utenfor #auto-where (tegnes på nytt hvert sekund); vises i alle tre modusene. -->
   <div class="auto-knapper">
     <button class="board-more-btn board-refresh-btn" id="auto-refresh" type="button" aria-label="Hent posisjon og avganger på nytt">↻</button>
     <button class="board-more-btn hdr-more-btn" data-more type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mer">⋮</button>
   </div>
   <div id="auto-where" class="set-section"></div>
+  </div>
+  <div id="auto-her"></div>
   <!-- Neste reise (v1.218.22): fuzzy tid og retning, og «stemmer»/«nei». -->
   <div id="auto-neste" class="set-section" style="display:none"></div>
   <!-- BELOW the identity, not above it — the same lesson #service-alerts

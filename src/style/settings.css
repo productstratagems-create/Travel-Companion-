@@ -930,6 +930,16 @@
 .auto-tittel{padding:.2rem 0 .5rem;text-align:left}
 .auto-tittel .screen-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-soft)}
 .auto-knapper{float:right;display:flex;gap:.5rem;position:relative;z-index:2;margin:.1rem 0 0 .5rem}
+/* FAST TOPP (v1.218.348). Sticky: tittel + kart + ↻ ⋮ + stoppnavnet står fast, lista ruller under. Dekkende bakgrunn som #s-ctas
+   (sidens egen gradient, festet til skjermen). Under menyene (1100) og statusstripa (1050). Taket hindrer at åpne «alts» spiser skjermen.
+   Fullskjermkartet (.expanded) er ikke sticky. Kartets høyde følger --auto-kart-h (ui/autoTopp.js), ellers 4:3 / 16:9 som før. */
+#v-auto{overflow-anchor:none}   /* ellers «holder» nettleseren lista på plass når kartet krymper, trekker rullingen tilbake og kartet vokser igjen (sett i proben) */
+#v-auto #auto-topp{position:sticky;top:env(safe-area-inset-top,0px);z-index:60;margin:0 -1rem;padding:.2rem 1rem .4rem;
+  background:var(--bg-gradient);background-attachment:fixed;
+  max-height:calc(100dvh - var(--app-nav-h,64px) - env(safe-area-inset-top,0px) - 2rem);overflow-y:auto;overscroll-behavior:contain}
+#v-auto:has(#auto-map.expanded) #auto-topp{position:static;max-height:none;overflow:visible}
+/* Høyden settes bare når JS har satt --auto-kart-h; da må bredden holdes (aspect-ratio ville ellers regnet bredden ut fra høyden). */
+#v-auto #auto-topp[style*="--auto-kart-h"] #auto-map:not(.expanded){aspect-ratio:auto;width:100%;height:var(--auto-kart-h)}
 /* v1.218.346: «kart» på kartet (øverst til venstre; ⤢ og kartets knapper står til høyre), sorteringen på listeoverskriften. */
 .auto-kart-chip{position:absolute;top:6px;left:6px;z-index:500;min-height:44px;padding:0 .75rem;border-radius:999px;border:1px solid rgba(var(--border-rgb),.35);background:rgba(var(--bg-rgb),.72);backdrop-filter:blur(4px);color:var(--accent);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 #v-auto .auto-where-rad{display:flex;align-items:center;justify-content:space-between;gap:.5rem}

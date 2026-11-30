@@ -6,18 +6,29 @@ const html = fs.readFileSync('index.html', 'utf8');
 const v = html.slice(html.indexOf('id="v-auto"'), html.indexOf('id="v-saved"'));
 const p = k => { const i = v.indexOf(k); expect(i, k).toBeGreaterThan(-1); return i; };
 describe('rekkefølgen i #v-auto', () => {
-  it('«Sitter du på noe?» → kart → «vis kart» → toppbar → kontroller → «du er ved» → neste → meldinger → kort → liste', () => {
-    const ks = ['class="auto-tittel"', 'id="auto-ombord"', 'id="auto-map-wrap"', 'id="auto-map-vis"', 'id="auto-her"', 'class="auto-knapper"', 'id="auto-where"', 'id="auto-neste"', 'id="auto-alerts"', 'id="auto-dest-body"', 'id="auto-body"'].map(p);
+  it('«Sitter du på noe?» → fast topp (tittel → kart → «vis kart» → ↻ ⋮ → «du er ved») → forklaring → neste → meldinger → kort → liste', () => {
+    const ks = ['id="auto-ombord"', 'id="auto-topp"', 'class="auto-tittel"', 'id="auto-map-wrap"', 'id="auto-map-vis"', 'class="auto-knapper"', 'id="auto-where"', 'id="auto-her"', 'id="auto-neste"', 'id="auto-alerts"', 'id="auto-dest-body"', 'id="auto-body"'].map(p);
     for (let i = 1; i < ks.length; i++) expect(ks[i - 1], 'posisjon ' + i).toBeLessThan(ks[i]);
   });
-  it('tittelen står øverst (over kartet); ↻ og ⋮ ligger én gang i auto-knapper, under kartet; ingen toppbar', () => {
+  it('v1.218.348: den faste toppen holder tittel, kart, ↻ ⋮ og stoppnavnet — og IKKE forklaringskortet (#auto-her), som må rulle bort', () => {
+    const start = p('id="auto-topp"'), slutt = p('id="auto-her"');
+    const topp = v.slice(start, slutt);
+    for (const k of ['class="auto-tittel"', 'id="auto-map-wrap"', 'id="auto-refresh"', 'data-more', 'id="auto-where"']) expect(topp, k).toContain(k);
+    expect(topp).not.toContain('id="auto-her"');
     expect(v).not.toMatch(/screen-header-solo/);
     expect(v.match(/class="auto-tittel"/g)).toHaveLength(1);
-    expect(v.slice(p('class="auto-tittel"'), p('id="auto-ombord"'))).toMatch(/>auto-reise</);
+    expect(topp.slice(0, topp.indexOf('id="auto-map-wrap"'))).toMatch(/>auto-reise</);
     for (const k of ['id="auto-refresh"', 'data-more']) expect(v.match(new RegExp(k, 'g')), k).toHaveLength(1);
-    const kn = v.slice(p('class="auto-knapper"'), p('id="auto-where"'));
-    expect(kn).toContain('id="auto-refresh"'); expect(kn).toContain('data-more');
-    expect(p('id="auto-refresh"')).toBeGreaterThan(p('id="auto-map-wrap"'));
+  });
+  it('CSS: toppen er sticky med dekkende bakgrunn og tak; fullskjermkartet er ikke sticky; scroll-anchoring er av', () => {
+    const css = fs.readFileSync('src/style/settings.css', 'utf8');
+    const r = css.slice(css.indexOf('#v-auto #auto-topp{'), css.indexOf('}', css.indexOf('#v-auto #auto-topp{')));
+    expect(r).toMatch(/position:sticky;top:env\(safe-area-inset-top,0px\)/);
+    expect(r).toMatch(/background:var\(--bg-gradient\);background-attachment:fixed/);
+    expect(r).toMatch(/max-height:calc\(100dvh/);
+    expect(css).toMatch(/#v-auto:has\(#auto-map\.expanded\) #auto-topp\{position:static/);
+    expect(css).toMatch(/#v-auto\{overflow-anchor:none\}/);
+    expect(css).toMatch(/\[style\*="--auto-kart-h"\] #auto-map:not\(\.expanded\)\{aspect-ratio:auto;width:100%;height:var\(--auto-kart-h\)\}/);
   });
   it('kartblokka er uendret: kart, utvid, «flere», «skjul kart» — og utenfor #auto-where/#auto-body (1 Hz-tegningen berører den ikke)', () => {
     const blokk = v.slice(p('id="auto-map-wrap"'), p('id="auto-map-vis"'));

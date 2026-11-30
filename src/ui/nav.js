@@ -14,6 +14,7 @@ import { routeShareUrl, canShare } from './shareRoute.js';
 import { confirmTap } from './confirm.js';
 import { stopSelRefresh } from '../views/selected.js';
 import { plasserMeny, MENY_GAP } from './menyPlass.js';
+import { bindAutoTopp } from './autoTopp.js';
 import { toggleSpectatePanel, closeSpectatePanel } from '../views/spectate.js';
 
 /** Every ⋮ on the page, on whichever screen is showing. */
@@ -777,6 +778,7 @@ export function attachEventListeners() {
   // for the nearest stop and its departures again. The board's own ↻ is a
   // location.reload(), which here would throw away the position and wait for
   // GPS all over again.
+  bindAutoTopp();   // fast topp, kartet krymper med rullingen (v1.218.348)
   const refresh = document.getElementById('auto-refresh');
   if (refresh) refresh.addEventListener('click', () => {
     window._resetAuto && window._resetAuto();

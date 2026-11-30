@@ -4189,6 +4189,7 @@ function _renderMap() {
   // Leaflet measures the container when it is created; created while the
   // screen was hidden, that measurement is zero and the tiles never fill.
   _aMap.invalidateSize();
+  window._invalidateAutoMap = () => { try { if (_aMap) { _aMap.invalidateSize(); _aFitKey = ''; _renderMap(); } } catch { /* */ } };   // ny størrelse = ny innramming, som ved «vis kart»   // ui/autoTopp.js, når rullingen har stoppet
   // AND THE FRAME HAS TO BE RECOMPUTED WHEN THAT MEASUREMENT CHANGES.
   // Measured in the browser: the first fitBounds ran against a 0-height
   // container, so the map settled centred on the reader at max zoom with the

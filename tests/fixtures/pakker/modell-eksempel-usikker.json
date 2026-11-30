@@ -1,0 +1,887 @@
+{
+ "modell": "opplevelsespakke",
+ "modellVersjon": "1.0.0",
+ "id": "nordvest-NSR:StopPlace:30278-NSR:StopPlace:31429",
+ "variant": "V1",
+ "kontroll": {
+  "kontrollert": "2026-11-30T23:28:18.475Z",
+  "gyldigTil": "2026-11-30T23:38:18.475Z",
+  "gyldighetMin": 10
+ },
+ "scenario": {
+  "tidssone": "Europe/Oslo",
+  "startpunkt": {
+   "navn": "nesttun",
+   "lat": 60.3197,
+   "lon": 5.3537
+  },
+  "dato": "2026-12-05",
+  "tidligstAvreise": "2026-12-05T09:00:00.000Z",
+  "senestHjemkomst": "2026-12-05T19:00:00.000Z",
+  "gange": {
+   "maksMinutter": 15,
+   "bufferMinutter": 2,
+   "tempo": "middels"
+  },
+  "grenser": {
+   "maksUtreiseMin": 90,
+   "maksVentMin": 60,
+   "maksTotalMin": 480
+  },
+  "lunsj": {
+   "radiusMeter": 600,
+   "områder": [
+    "opplevelse",
+    "holdeplass1",
+    "holdeplass2"
+   ],
+   "maksKontroll": 6,
+   "søk": "behovsstyrt"
+  },
+  "retur": {
+   "vinduerMin": [
+    0,
+    45,
+    90,
+    180
+   ],
+   "antallPerSøk": 5
+  },
+  "måltidMinutter": 60,
+  "antakelser": {
+   "merking": "scenarioantakelser — ikke målt eller bekreftet",
+   "oppholdMin": {
+    "turrute/utsikt": 60,
+    "museum/kultur": 90,
+    "park": 45,
+    "annet (standard)": 60
+   },
+   "måltidMin": 60
+  },
+  "overstyrt": []
+ },
+ "startpunkt": {
+  "navn": "nesttun",
+  "lat": 60.3197,
+  "lon": 5.3537
+ },
+ "opplevelser": [
+  {
+   "rolle": "A",
+   "navn": "Midtmarka store Sotra",
+   "koordinat": {
+    "lat": 60.4048,
+    "lon": 4.9961
+   },
+   "grunnlag": {
+    "kode": "UTFARTSOMRÅDE",
+    "etikett": "utfartsområde",
+    "fakta": [
+     "Miljødirektoratet"
+    ]
+   },
+   "innendørs": false,
+   "opphold": {
+    "minutter": 60,
+    "type": "turrute/utsikt",
+    "kilde": "scenarioantakelse"
+   },
+   "åpningstid": {
+    "status": "ikke-krevd"
+   }
+  },
+  {
+   "rolle": "B",
+   "navn": "Nordåsvatnet (inklusiv øyer og holmer)",
+   "koordinat": {
+    "lat": 60.3276,
+    "lon": 5.338
+   },
+   "grunnlag": {
+    "kode": "UTFARTSOMRÅDE",
+    "etikett": "utfartsområde",
+    "fakta": [
+     "Miljødirektoratet"
+    ]
+   },
+   "innendørs": false,
+   "opphold": {
+    "minutter": 60,
+    "type": "annet (standard)",
+    "kilde": "scenarioantakelse"
+   },
+   "åpningstid": {
+    "status": "ikke-krevd"
+   }
+  }
+ ],
+ "måltid": {
+  "navn": "Prego",
+  "koordinat": {
+   "lat": 60.4027475,
+   "lon": 5.0015697
+  },
+  "osmId": "n/4352659709",
+  "opphold": {
+   "minutter": 60,
+   "type": "måltid",
+   "kilde": "scenarioantakelse"
+  },
+  "åpningstid": {
+   "status": "ukjent",
+   "kode": "ÅPNINGSTID_UKJENT_MÅLTID",
+   "årsak": "MANGLER",
+   "rå": null,
+   "vurdertFra": "2026-12-05T11:26:00.000Z",
+   "vurdertTil": "2026-12-05T12:26:00.000Z"
+  }
+ },
+ "etapper": [
+  {
+   "id": "E1",
+   "nr": 1,
+   "type": "kollektiv",
+   "fra": {
+    "navn": "nesttun",
+    "lat": 60.3197,
+    "lon": 5.3537
+   },
+   "til": {
+    "navn": "Ågotnes terminal",
+    "lat": 60.405297,
+    "lon": 4.996752,
+    "stoppId": "NSR:StopPlace:30278"
+   },
+   "start": "2026-12-05T09:05:34.000Z",
+   "slutt": "2026-12-05T10:18:00.000Z",
+   "varighetMin": 72.4,
+   "status": "ok",
+   "datagrunnlag": "bekreftet",
+   "kilde": "entur",
+   "rolle": "utreise",
+   "tidskvalitet": "rutetid",
+   "kollektiv": {
+    "avgang": "2026-12-05T09:07:51.000Z",
+    "ankomst": "2026-12-05T10:18:00.000Z",
+    "klarTid": null,
+    "bufferMin": null,
+    "ventMin": 0,
+    "bytter": 1,
+    "linjer": [
+     {
+      "kode": "1",
+      "modus": "tram",
+      "fra": "Nesttun terminal",
+      "til": "Bergen busstasjon"
+     },
+     {
+      "kode": "460",
+      "modus": "bus",
+      "fra": "Bergen busstasjon",
+      "til": "Ågotnes terminal"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G1",
+   "nr": 2,
+   "type": "gå",
+   "fra": {
+    "navn": "Ågotnes terminal",
+    "lat": 60.405297,
+    "lon": 4.996752,
+    "stoppId": "NSR:StopPlace:30278"
+   },
+   "til": {
+    "navn": "Midtmarka store Sotra",
+    "lat": 60.4048,
+    "lon": 4.9961
+   },
+   "start": "2026-12-05T10:18:00.000Z",
+   "slutt": "2026-12-05T10:20:00.000Z",
+   "varighetMin": 2,
+   "status": "ok",
+   "datagrunnlag": "bekreftet",
+   "kilde": "valhalla",
+   "gå": {
+    "meter": 155,
+    "minutter": 2,
+    "tempoMeterPerMin": 83.33
+   }
+  },
+  {
+   "id": "O1",
+   "nr": 3,
+   "type": "opphold",
+   "fra": {
+    "navn": "Midtmarka store Sotra",
+    "lat": 60.4048,
+    "lon": 4.9961
+   },
+   "til": {
+    "navn": "Midtmarka store Sotra",
+    "lat": 60.4048,
+    "lon": 4.9961
+   },
+   "start": "2026-12-05T10:20:00.000Z",
+   "slutt": "2026-12-05T11:20:00.000Z",
+   "varighetMin": 60,
+   "status": "ok",
+   "datagrunnlag": "bekreftet",
+   "kilde": "plan",
+   "opphold": {
+    "minutter": 60,
+    "type": "turrute/utsikt",
+    "kilde": "scenarioantakelse",
+    "navn": "Midtmarka store Sotra"
+   },
+   "åpningstid": {
+    "status": "ikke-krevd"
+   }
+  },
+  {
+   "id": "G2",
+   "nr": 4,
+   "type": "gå",
+   "fra": {
+    "navn": "Midtmarka store Sotra",
+    "lat": 60.4048,
+    "lon": 4.9961
+   },
+   "til": {
+    "navn": "Prego",
+    "lat": 60.4027475,
+    "lon": 5.0015697
+   },
+   "start": "2026-12-05T11:20:00.000Z",
+   "slutt": "2026-12-05T11:26:00.000Z",
+   "varighetMin": 6,
+   "status": "ok",
+   "datagrunnlag": "bekreftet",
+   "kilde": "valhalla",
+   "gå": {
+    "meter": 499,
+    "minutter": 6,
+    "tempoMeterPerMin": 83.33
+   }
+  },
+  {
+   "id": "M",
+   "nr": 5,
+   "type": "måltid",
+   "fra": {
+    "navn": "Prego",
+    "lat": 60.4027475,
+    "lon": 5.0015697
+   },
+   "til": {
+    "navn": "Prego",
+    "lat": 60.4027475,
+    "lon": 5.0015697
+   },
+   "start": "2026-12-05T11:26:00.000Z",
+   "slutt": "2026-12-05T12:26:00.000Z",
+   "varighetMin": 60,
+   "status": "ok",
+   "datagrunnlag": "bekreftet",
+   "kilde": "plan",
+   "opphold": {
+    "minutter": 60,
+    "type": "måltid",
+    "kilde": "scenarioantakelse",
+    "navn": "Prego",
+    "osmId": "n/4352659709"
+   },
+   "åpningstid": {
+    "status": "ukjent",
+    "kode": "ÅPNINGSTID_UKJENT_MÅLTID",
+    "årsak": "MANGLER",
+    "rå": null,
+    "vurdertFra": "2026-12-05T11:26:00.000Z",
+    "vurdertTil": "2026-12-05T12:26:00.000Z"
+   }
+  },
+  {
+   "id": "G3",
+   "nr": 6,
+   "type": "gå",
+   "fra": {
+    "navn": "Prego",
+    "lat": 60.4027475,
+    "lon": 5.0015697
+   },
+   "til": {
+    "navn": "Ågotnes terminal",
+    "lat": 60.405297,
+    "lon": 4.996752,
+    "stoppId": "NSR:StopPlace:30278"
+   },
+   "start": "2026-12-05T12:26:00.000Z",
+   "slutt": "2026-12-05T12:32:00.000Z",
+   "varighetMin": 6,
+   "status": "ok",
+   "datagrunnlag": "bekreftet",
+   "kilde": "valhalla",
+   "gå": {
+    "meter": 495,
+    "minutter": 6,
+    "tempoMeterPerMin": 83.33
+   }
+  },
+  {
+   "id": "E2",
+   "nr": 7,
+   "type": "kollektiv",
+   "fra": {
+    "navn": "Ågotnes terminal",
+    "lat": 60.405297,
+    "lon": 4.996752,
+    "stoppId": "NSR:StopPlace:30278"
+   },
+   "til": {
+    "navn": "Hop Sjølinjen",
+    "lat": 60.326683,
+    "lon": 5.337347,
+    "stoppId": "NSR:StopPlace:31429"
+   },
+   "start": "2026-12-05T12:32:00.000Z",
+   "slutt": "2026-12-05T14:01:00.000Z",
+   "varighetMin": 89,
+   "status": "ok",
+   "datagrunnlag": "bekreftet",
+   "kilde": "entur",
+   "rolle": "mellom",
+   "tidskvalitet": "rutetid",
+   "kollektiv": {
+    "avgang": "2026-12-05T12:48:00.000Z",
+    "ankomst": "2026-12-05T14:01:00.000Z",
+    "klarTid": "2026-12-05T12:32:00.000Z",
+    "bufferMin": 2,
+    "ventMin": 16,
+    "bytter": 1,
+    "linjer": [
+     {
+      "kode": "460",
+      "modus": "bus",
+      "fra": "Ågotnes terminal",
+      "til": "Bergen busstasjon"
+     },
+     {
+      "kode": "600",
+      "modus": "bus",
+      "fra": "Bergen busstasjon",
+      "til": "Hop Sjølinjen"
+     }
+    ]
+   }
+  },
+  {
+   "id": "G4",
+   "nr": 8,
+   "type": "gå",
+   "fra": {
+    "navn": "Hop Sjølinjen",
+    "lat": 60.326683,
+    "lon": 5.337347,
+    "stoppId": "NSR:StopPlace:31429"
+   },
+   "til": {
+    "navn": "Nordåsvatnet (inklusiv øyer og holmer)",
+    "lat": 60.3276,
+    "lon": 5.338
+   },
+   "start": "2026-12-05T14:01:00.000Z",
+   "slutt": "2026-12-05T14:03:00.000Z",
+   "varighetMin": 2,
+   "status": "ok",
+   "datagrunnlag": "bekreftet",
+   "kilde": "valhalla",
+   "gå": {
+    "meter": 87,
+    "minutter": 2,
+    "tempoMeterPerMin": 83.33
+   }
+  },
+  {
+   "id": "O2",
+   "nr": 9,
+   "type": "opphold",
+   "fra": {
+    "navn": "Nordåsvatnet (inklusiv øyer og holmer)",
+    "lat": 60.3276,
+    "lon": 5.338
+   },
+   "til": {
+    "navn": "Nordåsvatnet (inklusiv øyer og holmer)",
+    "lat": 60.3276,
+    "lon": 5.338
+   },
+   "start": "2026-12-05T14:03:00.000Z",
+   "slutt": "2026-12-05T15:03:00.000Z",
+   "varighetMin": 60,
+   "status": "ok",
+   "datagrunnlag": "bekreftet",
+   "kilde": "plan",
+   "opphold": {
+    "minutter": 60,
+    "type": "annet (standard)",
+    "kilde": "scenarioantakelse",
+    "navn": "Nordåsvatnet (inklusiv øyer og holmer)"
+   },
+   "åpningstid": {
+    "status": "ikke-krevd"
+   }
+  },
+  {
+   "id": "G5",
+   "nr": 10,
+   "type": "gå",
+   "fra": {
+    "navn": "Nordåsvatnet (inklusiv øyer og holmer)",
+    "lat": 60.3276,
+    "lon": 5.338
+   },
+   "til": {
+    "navn": "Hop Sjølinjen",
+    "lat": 60.326683,
+    "lon": 5.337347,
+    "stoppId": "NSR:StopPlace:31429"
+   },
+   "start": "2026-12-05T15:03:00.000Z",
+   "slutt": "2026-12-05T15:05:00.000Z",
+   "varighetMin": 2,
+   "status": "ok",
+   "datagrunnlag": "bekreftet",
+   "kilde": "valhalla",
+   "gå": {
+    "meter": 87,
+    "minutter": 2,
+    "tempoMeterPerMin": 83.33
+   }
+  },
+  {
+   "id": "E3",
+   "nr": 11,
+   "type": "kollektiv",
+   "fra": {
+    "navn": "Hop Sjølinjen",
+    "lat": 60.326683,
+    "lon": 5.337347,
+    "stoppId": "NSR:StopPlace:31429"
+   },
+   "til": {
+    "navn": "nesttun",
+    "lat": 60.3197,
+    "lon": 5.3537
+   },
+   "start": "2026-12-05T15:05:00.000Z",
+   "slutt": "2026-12-05T15:21:44.000Z",
+   "varighetMin": 16.7,
+   "status": "ok",
+   "datagrunnlag": "bekreftet",
+   "kilde": "entur",
+   "rolle": "retur",
+   "tidskvalitet": "rutetid",
+   "kollektiv": {
+    "avgang": "2026-12-05T15:18:00.000Z",
+    "ankomst": "2026-12-05T15:21:44.000Z",
+    "klarTid": "2026-12-05T15:05:00.000Z",
+    "bufferMin": 2,
+    "ventMin": 13,
+    "bytter": 0,
+    "linjer": [
+     {
+      "kode": "610",
+      "modus": "bus",
+      "fra": "Hopsbro",
+      "til": "Nesttun terminal"
+     }
+    ]
+   }
+  }
+ ],
+ "ikkeKontrollert": [],
+ "sammendrag": {
+  "totalMin": 376.2,
+  "kompletteKjeden": true,
+  "reiseMin": 178.2,
+  "gangMin": 18,
+  "ventMin": 29,
+  "oppholdMin": 180,
+  "bytter": 2
+ },
+ "status": {
+  "kode": "USIKKER",
+  "intern": "unknown",
+  "årsaker": [
+   {
+    "klasse": "ukjent",
+    "kode": "ÅPNINGSTID_UKJENT_MÅLTID",
+    "etappe": "M",
+    "forklaring": "åpningstid ukjent"
+   }
+  ],
+  "grenser": [
+   {
+    "navn": "utreise",
+    "maksMin": 90,
+    "verdiMin": 72.4,
+    "status": "innenfor",
+    "etappe": "E1"
+   },
+   {
+    "navn": "vent",
+    "maksMin": 60,
+    "verdiMin": 16,
+    "status": "innenfor",
+    "etappe": "E2"
+   },
+   {
+    "navn": "vent",
+    "maksMin": 60,
+    "verdiMin": 13,
+    "status": "innenfor",
+    "etappe": "E3"
+   },
+   {
+    "navn": "total",
+    "maksMin": 480,
+    "verdiMin": 376.2,
+    "status": "innenfor"
+   }
+  ],
+  "ufullstendig": false
+ },
+ "proveniens": {
+  "datakilder": {
+   "kollektiv": "Entur Journey Planner (tripGQL)",
+   "gange": "Valhalla (fetchWalkRoute)",
+   "steder": "fetchNearbyPlaces (Geoapify + Overpass)",
+   "opplevelser": "Kartverket, Miljødirektoratet, Wikidata, OSM (hentOpplevelser)"
+  },
+  "lunsj": {
+   "søkt": true,
+   "stederKall": 3,
+   "kandidatTelling": [
+    {
+     "id": "A",
+     "type": "opplevelse",
+     "status": "ok",
+     "funnet": 2,
+     "nye": 2,
+     "duplikater": 0
+    },
+    {
+     "id": "P1",
+     "type": "holdeplass1",
+     "status": "ok",
+     "funnet": 2,
+     "nye": 0,
+     "duplikater": 2
+    },
+    {
+     "id": "P2",
+     "type": "holdeplass2",
+     "status": "tom",
+     "funnet": 0,
+     "nye": 0,
+     "duplikater": 0
+    }
+   ],
+   "kandidater": 2,
+   "kontrollert": 2,
+   "forsøk": [
+    {
+     "nr": 1,
+     "navn": "Umre pizza & kebab AS",
+     "områder": [
+      "opplevelse",
+      "holdeplass1"
+     ],
+     "variant": "V1",
+     "utfall": "forkastet",
+     "grunn": "STENGT_VED_ANKOMST",
+     "gåMinutter": 6
+    },
+    {
+     "nr": 2,
+     "navn": "Prego",
+     "områder": [
+      "opplevelse",
+      "holdeplass1"
+     ],
+     "variant": "V1",
+     "utfall": "akseptert_åpningstid_ukjent",
+     "grunn": null,
+     "gåMinutter": 6
+    }
+   ],
+   "valgt": {
+    "navn": "Prego",
+    "variant": "V1",
+    "områder": [
+     {
+      "id": "A",
+      "type": "opplevelse",
+      "distM": 377
+     },
+     {
+      "id": "P1",
+      "type": "holdeplass1",
+      "distM": 388
+     }
+    ],
+    "kilder": [
+     {
+      "område": "A",
+      "osmId": "n/4352659709"
+     },
+     {
+      "område": "P1",
+      "osmId": "n/4352659709"
+     }
+    ],
+    "åpning": "ukjent",
+    "rå": null
+   }
+  },
+  "retur": {
+   "forespurt": [
+    {
+     "søkt": "2026-12-05T15:07:00.000Z",
+     "vinduMin": 0,
+     "antall": 5,
+     "status": "ok",
+     "funnet": 5
+    },
+    {
+     "søkt": "2026-12-05T15:52:00.000Z",
+     "vinduMin": 45,
+     "antall": 5,
+     "status": "ok",
+     "funnet": 5
+    },
+    {
+     "søkt": "2026-12-05T16:37:00.000Z",
+     "vinduMin": 90,
+     "antall": 5,
+     "status": "ok",
+     "funnet": 5
+    },
+    {
+     "søkt": "2026-12-05T18:07:00.000Z",
+     "vinduMin": 180,
+     "antall": 5,
+     "status": "ok",
+     "funnet": 5
+    }
+   ],
+   "antallAlternativer": 20,
+   "førsteReturnerteErValgt": true,
+   "alternativer": [
+    {
+     "avgang": "2026-12-05T15:18:00.000Z",
+     "ankomst": "2026-12-05T15:21:44.000Z",
+     "linjer": [
+      "610"
+     ],
+     "fraSøkVinduMin": 0,
+     "utfall": "VALGT_TIDLIGSTE_ANKOMST_INNEN_RAMME"
+    },
+    {
+     "avgang": "2026-12-05T15:22:29.000Z",
+     "ankomst": "2026-12-05T15:25:42.000Z",
+     "linjer": [
+      "1"
+     ],
+     "fraSøkVinduMin": 0,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T15:25:00.000Z",
+     "ankomst": "2026-12-05T15:28:44.000Z",
+     "linjer": [
+      "20"
+     ],
+     "fraSøkVinduMin": 0,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T15:08:00.000Z",
+     "ankomst": "2026-12-05T15:32:38.000Z",
+     "linjer": [
+      "67",
+      "1"
+     ],
+     "fraSøkVinduMin": 0,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T15:29:29.000Z",
+     "ankomst": "2026-12-05T15:32:42.000Z",
+     "linjer": [
+      "1"
+     ],
+     "fraSøkVinduMin": 0,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T16:07:29.000Z",
+     "ankomst": "2026-12-05T16:10:42.000Z",
+     "linjer": [
+      "1"
+     ],
+     "fraSøkVinduMin": 45,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T16:08:00.000Z",
+     "ankomst": "2026-12-05T16:11:44.000Z",
+     "linjer": [
+      "610"
+     ],
+     "fraSøkVinduMin": 45,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T16:14:29.000Z",
+     "ankomst": "2026-12-05T16:17:42.000Z",
+     "linjer": [
+      "1"
+     ],
+     "fraSøkVinduMin": 45,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T16:01:00.000Z",
+     "ankomst": "2026-12-05T16:24:38.000Z",
+     "linjer": [
+      "600",
+      "1"
+     ],
+     "fraSøkVinduMin": 45,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T16:22:29.000Z",
+     "ankomst": "2026-12-05T16:25:42.000Z",
+     "linjer": [
+      "1"
+     ],
+     "fraSøkVinduMin": 45,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T16:48:00.000Z",
+     "ankomst": "2026-12-05T16:51:44.000Z",
+     "linjer": [
+      "610"
+     ],
+     "fraSøkVinduMin": 90,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T16:52:29.000Z",
+     "ankomst": "2026-12-05T16:55:42.000Z",
+     "linjer": [
+      "1"
+     ],
+     "fraSøkVinduMin": 90,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T16:55:00.000Z",
+     "ankomst": "2026-12-05T16:58:44.000Z",
+     "linjer": [
+      "20"
+     ],
+     "fraSøkVinduMin": 90,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T16:38:00.000Z",
+     "ankomst": "2026-12-05T17:02:38.000Z",
+     "linjer": [
+      "67",
+      "1"
+     ],
+     "fraSøkVinduMin": 90,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T16:59:29.000Z",
+     "ankomst": "2026-12-05T17:02:42.000Z",
+     "linjer": [
+      "1"
+     ],
+     "fraSøkVinduMin": 90,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T18:18:00.000Z",
+     "ankomst": "2026-12-05T18:21:44.000Z",
+     "linjer": [
+      "610"
+     ],
+     "fraSøkVinduMin": 180,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T18:22:29.000Z",
+     "ankomst": "2026-12-05T18:25:42.000Z",
+     "linjer": [
+      "1"
+     ],
+     "fraSøkVinduMin": 180,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T18:25:00.000Z",
+     "ankomst": "2026-12-05T18:28:44.000Z",
+     "linjer": [
+      "20"
+     ],
+     "fraSøkVinduMin": 180,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T18:32:29.000Z",
+     "ankomst": "2026-12-05T18:35:42.000Z",
+     "linjer": [
+      "1"
+     ],
+     "fraSøkVinduMin": 180,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    },
+    {
+     "avgang": "2026-12-05T18:15:00.000Z",
+     "ankomst": "2026-12-05T18:45:42.000Z",
+     "linjer": [
+      "67",
+      "1"
+     ],
+     "fraSøkVinduMin": 180,
+     "utfall": "IKKE_VALGT_SENERE_ANKOMST_ENN_VALGT"
+    }
+   ],
+   "valgt": {
+    "avgang": "2026-12-05T15:18:00.000Z",
+    "ankomst": "2026-12-05T15:21:44.000Z",
+    "innenforRamme": true
+   }
+  },
+  "begrensninger": [
+   "TRIPGQL_STØTTER_IKKE_ARRIVEBY",
+   "RETURSØK_IKKE_UTTØMMENDE",
+   "RETURSØK_IKKE_OPTIMALISERT",
+   "OPPHOLDSTIDER_ER_SCENARIOANTAKELSER",
+   "TIDER_ER_RUTETID_IKKE_SANNTID"
+  ],
+  "returBegrensning": {
+   "arriveBy": false,
+   "uttømmende": false,
+   "optimalisert": false
+  }
+ }
+}

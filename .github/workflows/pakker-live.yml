@@ -1,0 +1,55 @@
+name: Pakker live (tracer mot ekte API-er)
+
+# Kjører pakke-traceren (scratchpad/tracerPakker.mjs, docs/pakker.md) mot ekte Entur, Valhalla, Overpass, Wikidata,
+# Kartverket og Miljødirektoratet. Sandkassen når ingen av dem, så dette er den ene veien til reelle API-resultater.
+# Leser bare repoet og committer ingenting: resultatet ligger i jobbsammendraget og som artefakt (pakker-resultat.json).
+# RAPPORTERES SEPARAT fra mock-testene (tests/tracerPakker.test.js bruker konstruerte kilder).
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: 'Startpunkter, kommaskilt (mortensrud, nesttun, ranheim, tretten)'
+        required: false
+        default: 'mortensrud,nesttun,ranheim,tretten'
+  # MIDLERTIDIG under B0-gjennomgangen: kjør også når traceren endres på PR-grenen. Fjernes før merge.
+  push:
+    branches: [claude/hopeful-pasteur-c5yplf]
+    paths:
+      - 'scratchpad/tracerPakker.mjs'
+      - '.github/workflows/pakker-live.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  pakker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: Europe/Oslo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Tracer live
+        env:
+          VITE_GEOAPIFY_KEY: ${{ secrets.VITE_GEOAPIFY_KEY }}
+          START: ${{ inputs.start || 'mortensrud,nesttun,ranheim,tretten' }}
+        run: |
+          mkdir -p /tmp/pakker
+          npx vite-node scratchpad/tracerPakker.mjs --live --start "$START" --ut /tmp/pakker | tee /tmp/pakker/stdout.md
+      - name: Sammendrag
+        if: always()
+        run: |
+          echo '## Pakker live' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f /tmp/pakker/pakker-sammendrag.md ]; then cat /tmp/pakker/pakker-sammendrag.md >> "$GITHUB_STEP_SUMMARY"; else echo 'Ingen resultatfil (kjøringen feilet før den skrev).' >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Rå JSON i loggen (for uthenting uten artefakt)
+        if: always()
+        run: |
+          if [ -f /tmp/pakker/pakker-resultat.json ]; then echo '===PAKKER-JSON-START==='; cat /tmp/pakker/pakker-resultat.json; echo; echo '===PAKKER-JSON-SLUTT==='; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pakker-resultat
+          path: /tmp/pakker/

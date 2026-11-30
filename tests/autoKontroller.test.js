@@ -13,13 +13,17 @@ describe('kart og sortering ved «du er ved»', () => {
     expect(sorterKnappTekst({ asc: 'T-bane', desc: 'Buss' }, false)).toBe('T-bane først ⇅');
     expect(sorterKnappTekst({ asc: 'T-bane', desc: 'Buss' }, true)).toBe('Buss først ⇅');
   });
-  it('kontrollene står før #auto-where, ikke over lista', () => {
-    const ctl = html.indexOf('id="auto-ctl"');
-    expect(ctl).toBeGreaterThan(-1);
-    expect(ctl).toBeLessThan(html.indexOf('id="auto-where"'));
+  it('v1.218.346: kartknappen står PÅ kartet, sorteringen på listeoverskriften; ingen #auto-ctl', () => {
+    expect(html).not.toContain('id="auto-ctl"');
+    const kartBlokk = html.slice(html.indexOf('id="auto-map-wrap"'), html.indexOf('id="auto-map-vis"'));
+    expect(kartBlokk).toContain('id="auto-kart-knapp"');
+    const hode = html.slice(html.indexOf('id="auto-where-head"'), html.indexOf('id="auto-body"'));
+    expect(hode.indexOf('id="auto-where-label"')).toBeGreaterThan(-1);
+    expect(hode.indexOf('id="auto-sort-knapp"')).toBeGreaterThan(hode.indexOf('id="auto-where-label"'));
+    for (const id of ['auto-kart-knapp', 'auto-sort-knapp']) expect(html.match(new RegExp('id="' + id + '"', 'g'))).toHaveLength(1);
   });
   it('den røde blokka er foldet bort: «vis kart», «skjul kart» og segmentbryteren', () => {
-    expect(src).toMatch(/if \(vis\) vis\.hidden = true;/);
+    expect(src).toMatch(/if \(vis\) vis\.hidden = !kartSkjult\(\);/);   // veien tilbake står der kartet var
     expect(src).toMatch(/if \(skjul\) skjul\.hidden = true;/);
     const sort = src.slice(src.indexOf('function _showSort('));
     expect(sort.slice(0, 1500)).toMatch(/el\.style\.display = 'none';/);

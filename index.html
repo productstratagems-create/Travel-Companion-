@@ -545,21 +545,16 @@
     <div class="map-wrap" style="position:relative">
       <div id="auto-map" class="map-expandable"></div>
       <button class="map-expand-btn" id="auto-map-expand" type="button" aria-label="Utvid kart" title="Utvid kart">⤢</button>
+      <!-- Vis/skjul kart PÅ kartet (v1.218.346): kartets kontroller ligger på kartet. Når kartet er skjult står «▸ vis kart» der det var. -->
+      <button type="button" id="auto-kart-knapp" class="auto-kart-chip" aria-pressed="true" aria-label="Skjul kart">▴ skjul</button>
     </div>
     <p id="auto-map-bein-mangler" class="auto-kart-bryter auto-kart-flere" hidden></p>
     <button type="button" id="auto-map-flere" class="auto-kart-bryter auto-kart-flere" hidden></button>
     <button type="button" id="auto-map-skjul" class="auto-kart-bryter">skjul kart</button>
   </div>
   <button type="button" id="auto-map-vis" class="auto-kart-bryter" hidden>▸ vis kart</button>
-  <!-- v1.218.28: kart og sortering på linja med «du er ved», ikke i en egen
-       blokk over lista. Utenfor #auto-where fordi den tegnes på nytt hvert
-       sekund; knappene bindes én gang. -->
-  <div id="auto-ctl" class="auto-ctl">
-    <button type="button" id="auto-kart-knapp" class="auto-ctl-btn" aria-pressed="false">kart</button>
-    <button type="button" id="auto-sort-knapp" class="auto-ctl-btn" hidden></button>
-  </div>
   <div id="auto-her"></div>
-  <!-- ↻ og ⋮ ved stoppnavnet (v1.218.343): under kart/sorter-pillene, høyrejustert. Utenfor #auto-where (tegnes på nytt hvert sekund); vises også i Auto-tavle der #auto-ctl er skjult. -->
+  <!-- ↻ og ⋮ ved stoppnavnet (v1.218.343): høyrejustert på stoppnavn-raden. Utenfor #auto-where (tegnes på nytt hvert sekund); vises i alle tre modusene. -->
   <div class="auto-knapper">
     <button class="board-more-btn board-refresh-btn" id="auto-refresh" type="button" aria-label="Hent posisjon og avganger på nytt">↻</button>
     <button class="board-more-btn hdr-more-btn" data-more type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mer">⋮</button>
@@ -593,7 +588,11 @@
        Det er grunnen til at rettelsen er en container til, og ikke en
        flytting inn i lista. -->
   <div id="auto-where-head" style="display:none">
-    <div class="set-label" id="auto-where-label">andre reisealternativer</div>
+    <!-- Sorteringen står på lista den styrer (v1.218.346), høyrejustert på overskriften — ikke høyt oppe ved stoppnavnet. -->
+    <div class="auto-where-rad">
+      <div class="set-label" id="auto-where-label">andre reisealternativer</div>
+      <button type="button" id="auto-sort-knapp" class="auto-ctl-btn" hidden></button>
+    </div>
     <div id="auto-sort" style="display:none">
       <span class="set-label" id="auto-sort-label">sorter</span>
       <div class="pref-group" role="group" aria-labelledby="auto-sort-label">

@@ -78,7 +78,7 @@ describe('én knapp i hver overskrift', () => {
   // v1.218.343: ↻ og ⋮ står i egen container ved stoppnavnet, ikke pinnet i et hjørne.
   it('auto-visningens to knapper ligger i en flytende container', () => {
     const st = fs.readFileSync('src/style/settings.css', 'utf8');
-    expect(st).toMatch(/\.auto-knapper\{float:right;clear:right;display:flex;gap:\.5rem/);
+    expect(st).toMatch(/\.auto-knapper\{float:right;display:flex;gap:\.5rem/);
   });
 
   // v1.149.0 tok tavlas banner bort, så det finnes ingen #service-alerts å

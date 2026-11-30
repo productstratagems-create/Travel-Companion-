@@ -2639,7 +2639,7 @@ export function tilpassNavn(lab) {
   // bred nok til hele teksten og hopper ellers ned under floaten. Bredden den
   // har, er plassen fram til knappene.
   const rad = lab.closest('.auto-stop');
-  const ctl = typeof document !== 'undefined' && document.getElementById('auto-ctl');
+  const ctl = typeof document !== 'undefined' && document.querySelector('#v-auto .auto-knapper');
   if (rad && rad.parentElement) {
     const venstre = rad.parentElement.getBoundingClientRect().left;
     const cr = ctl && ctl.offsetParent !== null ? ctl.getBoundingClientRect() : null;
@@ -4139,10 +4139,10 @@ function _renderMap() {
   }
   if (knapp) {
     knapp.setAttribute('aria-pressed', kartSkjult() ? 'false' : 'true');
-    knapp.className = 'auto-ctl-btn' + (kartSkjult() ? '' : ' active');
+    knapp.className = 'auto-kart-chip';
     knapp.setAttribute('aria-label', kartSkjult() ? 'Vis kart' : 'Skjul kart');
   }
-  if (vis) vis.hidden = true;
+  if (vis) vis.hidden = !kartSkjult();   // veien tilbake står der kartet var (v1.218.346)
   // «skjul kart» under kartet: samme knapp som over, foldet bort.
   if (skjul) skjul.hidden = true;
   if (kartSkjult()) {

@@ -7,7 +7,7 @@ const v = html.slice(html.indexOf('id="v-auto"'), html.indexOf('id="v-saved"'));
 const p = k => { const i = v.indexOf(k); expect(i, k).toBeGreaterThan(-1); return i; };
 describe('rekkefølgen i #v-auto', () => {
   it('«Sitter du på noe?» → kart → «vis kart» → toppbar → kontroller → «du er ved» → neste → meldinger → kort → liste', () => {
-    const ks = ['class="auto-tittel"', 'id="auto-ombord"', 'id="auto-map-wrap"', 'id="auto-map-vis"', 'id="auto-ctl"', 'id="auto-her"', 'class="auto-knapper"', 'id="auto-where"', 'id="auto-neste"', 'id="auto-alerts"', 'id="auto-dest-body"', 'id="auto-body"'].map(p);
+    const ks = ['class="auto-tittel"', 'id="auto-ombord"', 'id="auto-map-wrap"', 'id="auto-map-vis"', 'id="auto-her"', 'class="auto-knapper"', 'id="auto-where"', 'id="auto-neste"', 'id="auto-alerts"', 'id="auto-dest-body"', 'id="auto-body"'].map(p);
     for (let i = 1; i < ks.length; i++) expect(ks[i - 1], 'posisjon ' + i).toBeLessThan(ks[i]);
   });
   it('tittelen står øverst (over kartet); ↻ og ⋮ ligger én gang i auto-knapper, under kartet; ingen toppbar', () => {

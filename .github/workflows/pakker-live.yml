@@ -11,13 +11,6 @@ on:
         description: 'Startpunkter, kommaskilt (mortensrud, nesttun, ranheim, tretten)'
         required: false
         default: 'mortensrud,nesttun,ranheim,tretten'
-  # MIDLERTIDIG under B1-gjennomgangen (token kan ikke starte workflow_dispatch): kjør også når traceren eller modulene endres på PR-grenen. Fjernes før merge.
-  push:
-    branches: [claude/hopeful-pasteur-c5yplf]
-    paths:
-      - 'scratchpad/tracerPakker.mjs'
-      - 'src/pakker/**'
-      - '.github/workflows/pakker-live.yml'
 
 permissions:
   contents: read

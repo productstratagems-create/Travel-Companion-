@@ -114,7 +114,7 @@
 /* Brutt reise: planens ankomst strøket, med ordet i samme farge som «bytte innstilt». */
 .dep-arr-brutt{color:var(--err)}
 .dep-arr-brutt s{color:var(--text-muted)}
-.dep-rail-dur{color:var(--text-soft);font-style:italic}
+.dep-varighet{color:var(--text-muted)}
 .dep-spor-rail .sl{color:var(--accent);opacity:.7}
 .dep-spor-rail .sn{font-size:1.9rem;color:var(--accent);text-shadow:0 0 10px rgba(var(--accent-rgb),.9)}
 .dep-info{display:flex;align-items:center;gap:.35rem;margin-bottom:.1rem}

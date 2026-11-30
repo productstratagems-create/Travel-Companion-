@@ -35,7 +35,7 @@ vi.mock('../src/views/spectate.js', () => ({ closeSpectatePanel: vi.fn() }));
 vi.mock('../src/ui/log.js', () => ({ logMsg: vi.fn(), setDot: vi.fn() }));
 
 import { kortHtml, SVEIP_LÅS_PX, FJERN_PX, sveipRetning, sveipForskyvning, sveipÅpent, _slettbar, _settSlettbar,
-  _gjenopprettSlett, _bindKort, _settStoppForProve } from '../src/views/auto.js';
+  _gjenopprettSlett, _bindKort, _settStoppForProve, _sveipAktiv, _settSveipAktiv } from '../src/views/auto.js';
 import { loadFreq, saveFreq } from '../src/api/usage.js';
 
 const T = (hh, mm) => new Date(2026, 9, 30, hh, mm, 0).getTime();
@@ -325,6 +325,72 @@ describe('gesten: sveip venstre (v1.218.349)', () => {
     _bindKort(b, []);
     b.querySelector('.auto-dest-del').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     expect(loadFreq('arr')).toHaveLength(0);
+  });
+});
+
+/* v1.218.351 — SETT PÅ SKJERMOPPTAK: kortet «blafret» hvert sekund. 1 Hz-tegningen bygger kortene på nytt; det nye elementet
+ * startet i hvile (translateX 0) og en alltid-på overgang animerte det opp til åpen igjen hver gang. Og et sveip under fingeren
+ * ble revet ut av hendene når DOM-en ble byttet. */
+describe('sveipet er rolig over 1 Hz-tegningen', () => {
+  const sett = () => { document.body.innerHTML = '<div id="b">' + kortHtml(KORT, 0) + '</div>'; return document.getElementById('b'); };
+  const peker = (el, type, x, y) => el.dispatchEvent(new (window.PointerEvent || window.MouseEvent)(type, { bubbles: true, clientX: x || 0, clientY: y || 0 }));
+  beforeEach(() => { _settSlettbar(null); _settSveipAktiv(false); _settStoppForProve({ name: 'Mortensrud', id: 'NSR:StopPlace:1' }); });
+  afterEach(() => { _settStoppForProve(null); _settSveipAktiv(false); });
+
+  it('gjenopprettingen etter en tegning åpner raden UTEN overgang (ingen `animer`)', () => {
+    const b = sett();
+    _settSlettbar('Ekeberg camping');
+    _gjenopprettSlett(b);
+    const rad = b.querySelector('.auto-dest-rad');
+    expect(rad.classList.contains('vis-slett')).toBe(true);
+    expect(rad.classList.contains('animer')).toBe(false);
+  });
+  it('CSS: overgangen står bare under `.animer`, aldri på kortet i hvile', () => {
+    const c = css();
+    const hvile = c.slice(c.indexOf('#v-auto .auto-dest-rad .auto-dest{'), c.indexOf('}', c.indexOf('#v-auto .auto-dest-rad .auto-dest{')));
+    expect(hvile).not.toMatch(/transition/);
+    const del = c.slice(c.indexOf('#v-auto .auto-dest-del{'), c.indexOf('}', c.indexOf('#v-auto .auto-dest-del{')));
+    expect(del).not.toMatch(/transition/);
+    expect(c).toMatch(/\.auto-dest-rad\.animer \.auto-dest\{ transition:transform/);
+  });
+  it('sveipet er «aktivt» mens fingeren er nede etter låst retning, og ikke etterpå', () => {
+    const b = sett();
+    _bindKort(b, []);
+    const kort = b.querySelector('.auto-dest');
+    expect(_sveipAktiv()).toBe(false);
+    peker(kort, 'pointerdown', 300, 100);
+    expect(_sveipAktiv()).toBe(false);                       // ennå ikke låst som sveip
+    for (let x = 300; x >= 250; x -= 10) peker(kort, 'pointermove', x, 100);
+    expect(_sveipAktiv()).toBe(true);
+    peker(kort, 'pointerup', 250, 100);
+    expect(_sveipAktiv()).toBe(false);
+  });
+  it('en loddrett dragning gjør ikke sveipet aktivt (skroll skal ikke fryse tegningen)', () => {
+    const b = sett();
+    _bindKort(b, []);
+    const kort = b.querySelector('.auto-dest');
+    peker(kort, 'pointerdown', 300, 100);
+    for (let y = 100; y <= 160; y += 10) peker(kort, 'pointermove', 298, y);
+    expect(_sveipAktiv()).toBe(false);
+  });
+  it('sikkerhet: et glemt sveip utløper (ikke frosset for alltid)', () => {
+    vi.useFakeTimers(); _settSveipAktiv(true);
+    expect(_sveipAktiv()).toBe(true);
+    vi.advanceTimersByTime(5100);
+    expect(_sveipAktiv()).toBe(false);
+    vi.useRealTimers();
+  });
+  it('brukerens lukking animerer (`animer`), og tegningen hopper over kortene mens sveipet pågår', () => {
+    const b = sett();
+    _bindKort(b, [{ name: 'Ekeberg camping', id: null, options: KORT.options }]);
+    const kort = b.querySelector('.auto-dest'), rad = b.querySelector('.auto-dest-rad');
+    rad.classList.add('vis-slett'); _settSlettbar('Ekeberg camping');          // åpen uten sveip: bare lukkingen kan sette `animer`
+    kort.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    expect(rad.classList.contains('vis-slett')).toBe(false);
+    expect(rad.classList.contains('animer')).toBe(true);
+    const src = fs.readFileSync('src/views/auto.js', 'utf8');
+    expect(src).toMatch(/if \(destBody && !_sveipAktiv\(\)\) \{\n    destBody\.innerHTML = _reiseInfo/);
+    expect(src).toMatch(/if \(!_sveipAktiv\(\)\) \{ _gjenopprettSlett\(destBody\); _bindKort\(destBody, dests\); \}/);
   });
 });
 

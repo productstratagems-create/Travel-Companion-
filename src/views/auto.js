@@ -6704,7 +6704,8 @@ function _renderBody() {
     .map(([id, navn]) => { const v = _gåHit.get(id); return navn + ': ' + (v && v.feil ? 'fant ikke noe råd' : v && !v.henter && v.pos ? 'ingen reise funnet herfra' : 'leter etter beste holdeplass …'); });
   if (_gåHitVis && !gåKort.some(k => k.id === _gåHitVis) && !_gåHitBedt.has(_gåHitVis)) _gåHitVis = null;   // venter på svaret
   const destBody = _el('auto-dest-body');
-  if (destBody) {
+  // IKKE MIDT I ET SVEIP (v1.218.351): å bytte ut kortene under fingeren (1 Hz) river gesten ut av hendene på brukeren.
+  if (destBody && !_sveipAktiv()) {
     destBody.innerHTML = _reiseInfo
       // DIN REISE (v1.218.52): det valgte målet, ikke en gjetning; de andre
       // vanekortene foldet, ikke slettet.
@@ -6922,8 +6923,7 @@ function _renderBody() {
    * Ingen `|| body` som fallback: finnes ikke containeren, ble kortene aldri
    * tegnet, og å lete etter dem et annet sted finner ingenting uansett. En
    * fallback som aldri kan hjelpe er bare støy som ser ut som forsiktighet. */
-  _gjenopprettSlett(destBody);
-  _bindKort(destBody, dests);
+  if (!_sveipAktiv()) { _gjenopprettSlett(destBody); _bindKort(destBody, dests); }
   if (destBody) destBody.querySelectorAll('[data-gaa-be]').forEach(b => b.addEventListener('click', e => {
     e.stopPropagation();
     const id = b.dataset.gaaBe;
@@ -7114,6 +7114,11 @@ export const SVEIP_LÅS_PX = 10;
 /** Bredden på «Fjern»-flaten bak kortet, også hvor langt kortet glir. */
 export const FJERN_PX = 88;
 
+/** Pågår et sveip? Da tegnes ikke kortene på nytt (1 Hz-tegningen bytter ut hele DOM-en). Utløper etter 5 s som sikkerhet. */
+let _sveipTid = 0;
+export const _sveipAktiv = () => _sveipTid > 0 && Date.now() - _sveipTid < 5000;
+export const _settSveipAktiv = (på) => { _sveipTid = på ? Date.now() : 0; };
+
 /** Ren: hva en bevegelse fra start er, før retningen er låst. 'vent' | 'vannrett' | 'loddrett'. */
 export function sveipRetning(dx, dy) {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return 'vent';
@@ -7161,10 +7166,13 @@ export function _gjenopprettSlett(destBody) {
 export function _bindKort(destBody, dests) {
   if (!destBody) return;
 
+  /* Overgangen bare når BRUKEREN lukker/åpner (klassen `animer`, kort): ellers animerte hver 1 Hz-tegning kortet
+   * tilbake til lukket og så opp igjen (sett på skjermopptak), fordi det nye elementet starter i hvile. */
+  const animer = (r) => { r.classList.add('animer'); setTimeout(() => r.classList.remove('animer'), 260); };
   const lukkAlle = () => {
     _slettbarNavn = null;
     destBody.querySelectorAll('.auto-dest-rad.vis-slett')
-      .forEach(r => r.classList.remove('vis-slett'));
+      .forEach(r => { animer(r); r.classList.remove('vis-slett'); });
   };
 
   destBody.querySelectorAll('.auto-dest:not(.auto-gaa)').forEach(b => {   // gå-hit-kortene har sin egen (v1.218.143)
@@ -7177,6 +7185,7 @@ export function _bindKort(destBody, dests) {
       if (!start) return;
       if (sveiper) {
         const slutt = parseFloat(b.dataset.sveip || '0');
+        if (rad) animer(rad);                         // snapp til åpen/lukket med glid
         b.style.transform = ''; b.style.transition = '';
         delete b.dataset.sveip;
         if (rad) {
@@ -7189,7 +7198,7 @@ export function _bindKort(destBody, dests) {
         svepet = true;
       }
       try { if (pe && b.releasePointerCapture) b.releasePointerCapture(pe.pointerId); } catch { /* */ }
-      start = null; sveiper = false;
+      start = null; sveiper = false; _sveipTid = 0;
     };
 
     b.addEventListener('pointerdown', (e) => {
@@ -7207,7 +7216,7 @@ export function _bindKort(destBody, dests) {
         const r = sveipRetning(dx, dy);
         if (r === 'vent') return;
         if (r === 'loddrett') { start = null; return; }
-        sveiper = true;
+        sveiper = true; _sveipTid = Date.now();
         if (rad) rad.classList.add('sveiper');
         b.style.transition = 'none';
         try { if (b.setPointerCapture) b.setPointerCapture(e.pointerId); } catch { /* */ }

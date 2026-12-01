@@ -8,12 +8,6 @@ on:
         description: 'Datoer (YYYY-MM-DD), kommaskilt'
         required: false
         default: '2026-12-05,2026-12-09'
-  # MIDLERTIDIG (token kan ikke starte workflow_dispatch): kjør når diagnosen endres på grenen. Fjernes før merge.
-  push:
-    branches: [claude/hopeful-pasteur-c5yplf]
-    paths:
-      - 'scratchpad/tracerRanheim.mjs'
-      - '.github/workflows/ranheim-diagnose.yml'
 
 permissions:
   contents: read

@@ -13,6 +13,7 @@ import { valider, nøkkeltall } from './valider.js';
 import { oppholdFor, erInnendørs } from './opphold.js';
 
 const geo = p => ({ navn: p.navn || p.name, lat: p.lat, lon: p.lon, ...(p.id ? { stopId: p.id } : {}) });
+const FORSPRANG = 1;   // hvor mange ferdige pakker en retning får ligge foran den bakerste uferdige
 const KILDENAVN = ['retninger', 'opplevelser', 'steder', 'gå', 'kollektiv'];
 const nærmestFørst = (a, b) => (Number.isFinite(a.m) ? a.m : Infinity) - (Number.isFinite(b.m) ? b.m : Infinity);
 
@@ -67,7 +68,7 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true } = 
     dekning.stopp.identifisert += n; dekning.par.identifisert += n * (n - 1) + 0; dekning.omfang.identifisertMaksM = Math.max(dekning.omfang.identifisertMaksM, Math.round(maks(stopp)));
     if (ri >= B.maksRetninger) { dekning.ikkeUndersøkt.BUDSJETT_RETNING += n * (n - 1) + 0; continue; }
     dekning.ikkeUndersøkt.BUDSJETT_STOPP += n * (n - 1) - S * (S - 1) + 0;
-    aktive.push({ r, navn: r.navn, n, stopp, S, order: parRekkefølge(S), ptr: 0, opp: new Map(), avvist: new Set(), unike: new Set(), bygd: 0, rørt: false, feil: false, ved: new Map() });
+    aktive.push({ r, navn: r.navn, n, stopp, S, order: parRekkefølge(S), ptr: 0, opp: new Map(), avvist: new Set(), unike: new Set(), bygd: 0, klare: 0, rørt: false, feil: false, ved: new Map() });
   }
   yield { type: 'retninger', dekning: øyeblikk(), kostnad: kostnad(), tidMs: klokke() - t0 };
 
@@ -131,14 +132,23 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true } = 
 
   // Inntil `samtidighet` retninger arbeider samtidig; en retning som har levert en pakke settes bakerst i køen (runder). Hendelsene sendes i den rekkefølgen pakkene blir ferdige.
   const kø = aktive.slice(), underveis = new Map(), K = Math.max(1, B.samtidighet);
-  const sett = () => { while (!stoppet && underveis.size < K && kø.length) { const d = kø.shift(); underveis.set(d, tur(d).then(u => ({ d, u }))); } };
+  // Rettferdig i runder: en retning får ikke starte en ny pakke når den allerede ligger FORSLAG_FORSPRANG ferdige pakker foran den bakerste uferdige retningen. Uten dette løper en
+  // rask retning (som ofte er en dårlig: få lunsjsteder, få avganger) fra de andre, og første gjennomførbare i en treg retning kommer sent. Litt slingring (1) beholder
+  // gjennomstrømningen når én retning er treg.
+  const minKlare = () => Math.min(...[...kø, ...underveis.keys()].map(x => x.klare));
+  const sett = () => {
+    while (!stoppet && underveis.size < K && kø.length) {
+      const m = minKlare(), i = kø.findIndex(x => x.klare <= m + FORSPRANG); if (i < 0) break;
+      const [d] = kø.splice(i, 1); underveis.set(d, tur(d).then(u => ({ d, u })));
+    }
+  };
   try {
     sett();
     while (underveis.size) {
       const { d, u } = await Promise.race(underveis.values()); underveis.delete(d);
       if (u.stopp) { stoppet = stoppet || u.stopp; sett(); continue; }
       if (u.ferdig) { sett(); continue; }
-      pakker.push(u.pakke); dekning.par.undersøkt++; dekning.utfall[u.kl]++; kø.push(d); sett();
+      pakker.push(u.pakke); d.klare++; dekning.par.undersøkt++; dekning.utfall[u.kl]++; kø.push(d); sett();
       const nr = pakker.length, tidMs = klokke() - t0, gj = u.kl === 'GJENNOMFØRBAR', kost = kostnad();
       fremdrift.push({ nr, tidMs, kall: kost.kallTotalt, ord: u.pakke.kontroll.ord, retning: d.navn });
       const førsteNå = gj && !første; if (førsteNå) første = { nr, tidMs, kall: kost.kallTotalt };

@@ -106,6 +106,15 @@ describe('nærmeste-først er beholdt, også progressivt', () => {
   });
 });
 
+describe('rettferdig i runder: en rask retning løper ikke fra de andre', () => {
+  it('med en rask og en treg retning er antall ferdige pakker per retning aldri mer enn 2 fra hverandre (forsprang 1 + én i bygging), og begge får sine pakker', async () => {
+    const k = kilder([stopp(6), stopp(6, 4000)]), orig = k.kollektiv;
+    k.kollektiv = async (f, t2, ms, n) => { if (((f && f.id) || '').endsWith('r1') || ((t2 && t2.id) || '').endsWith('r1')) await new Promise(r => setTimeout(r, 8)); return orig(f, t2, ms, n); };
+    const h = (await alleHendelser(søk({ målGjennomførbarePerRetning: 100, maksParPerRetning: 6 }), k)).filter(x => x.type === 'pakke'), tell = { r0: 0, r1: 0 };
+    for (const x of h) { tell[x.pakke.retning]++; if (tell.r0 < 6 && tell.r1 < 6) expect(Math.abs(tell.r0 - tell.r1)).toBeLessThanOrEqual(2); } expect(tell).toEqual({ r0: 6, r1: 6 });
+  });
+});
+
 describe('hurtigbuffer', () => {
   it('samme spørsmål besvares én gang: treff og bom telles, og svaret er likt', async () => {
     let n = 0; const b = medHurtigbuffer({ gå: async () => { n++; return { status: 'ok', m: 100 }; }, kollektiv: async () => { n++; return { status: 'ok', mønstre: [] }; } });

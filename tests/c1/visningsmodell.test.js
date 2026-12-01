@@ -96,8 +96,8 @@ describe('RUNDE 3: gruppeteksten tilskriver ikke alle pakkene samme årsak', () 
     expect(visTilstand(S.S4.modell).tekst).toMatch(/Hva som mangler står under hvert forslag og i oversikten over søket/);
   });
   it('hver «ikke vurdert ferdig»-pakke har minst én konkret forklaring — også når verken årsak eller «Ikke beregnet» finnes (nøytral reservelinje)', () => {
-    for (const k of Object.keys(S)) for (const p of V[k].pakker.filter(x => x.gruppe === 'ikkeVurdertFerdig')) expect(p.usikkert.length + (p.ikkeBeregnetTekst ? 1 : 0), k + ' ' + p.id).toBeGreaterThan(0);
-    const v = visPakke(ufullstendigUtenFeil()); expect(v.gruppe).toBe('ikkeVurdertFerdig'); expect(v.usikkert).toEqual([{ tekst: 'Vi fikk ikke vurdert hele dagen.', konsekvens: 'Pakken er ikke fullstendig vurdert.' }]);
+    for (const k of Object.keys(S)) for (const p of V[k].pakker.filter(x => x.gruppe === 'ikkeVurdertFerdig')) expect(p.usikkert.length + (p.ikkeBeregnetTekst ? 1 : 0) + (p.ikkeVurdertForklaring ? 1 : 0), k + ' ' + p.id).toBeGreaterThan(0);
+    const v = visPakke(ufullstendigUtenFeil()); expect(v.gruppe).toBe('ikkeVurdertFerdig'); expect(v.ikkeVurdertForklaring).toBe('Vi fikk ikke vurdert hele dagen.'); expect(v.usikkert).toEqual([]);   // en ufullstendig vurdering er ikke en usikkerhet
   });
   it('gruppeteksten avhenger ikke av hvilke utfall dekningen har (API-feil, manglende data eller ingen av dem gir samme setning)', () => {
     const tekst = u => { const m = JSON.parse(JSON.stringify(S.S4.modell)); m.dekning.utfall = { ...m.dekning.utfall, ...u }; return visTilstand(m).tekst; };
@@ -105,7 +105,20 @@ describe('RUNDE 3: gruppeteksten tilskriver ikke alle pakkene samme årsak', () 
   });
   it('reservelinjen «Vi fikk ikke vurdert hele dagen» legges bare til når det ikke finnes noen annen forklaring (ikke ved siden av «Ikke beregnet»)', () => {
     const p = ufullstendigUtenFeil(); p.status.årsaker = []; const e = p.etapper.find(x => x.id === 'E3'); e.status = 'tom'; e.datagrunnlag = 'ukjent'; e.årsak = { kode: 'TOMT_RESULTAT_ENTUR' };
-    const v = visPakke(p); expect(v.ikkeBeregnetTekst).toMatch(/hjemreisen/); expect(v.usikkert).toEqual([]); expect(v.gruppe).toBe('ikkeVurdertFerdig');
+    const v = visPakke(p); expect(v.ikkeBeregnetTekst).toMatch(/hjemreisen/); expect(v.usikkert).toEqual([]); expect(v.ikkeVurdertForklaring).toBeNull(); expect(v.gruppe).toBe('ikkeVurdertFerdig');
+  });
+  it('«Vi fikk ikke vurdert hele dagen» er en forklaring, aldri en usikkerhet: ikke i `usikkert` i noe scenario, og feltet er null utenfor «ikke vurdert ferdig»', () => {
+    for (const k of Object.keys(S)) for (const p of V[k].pakker) { expect(p.usikkert.map(u => u.tekst), k).not.toContain('Vi fikk ikke vurdert hele dagen.'); if (p.gruppe !== 'ikkeVurdertFerdig') expect(p.ikkeVurdertForklaring, k + ' ' + p.gruppe).toBeNull(); }
+  });
+  it('en ikke-vurdert pakke med en konkret usikkerhet får IKKE reservelinjen i tillegg', () => {
+    const p = ufullstendigUtenFeil(); p.status.årsaker = [{ klasse: 'ukjent', kode: 'ÅPNINGSTID_UKJENT_MÅLTID', etappe: 'M', forklaring: 'x' }]; const v = visPakke(p);
+    expect(v.gruppe).toBe('ikkeVurdertFerdig'); expect(v.usikkert).toHaveLength(1); expect(v.usikkert[0].tekst).toMatch(/åpningstid/i); expect(v.ikkeVurdertForklaring).toBeNull();
+  });
+  it('ingen forklaring gjentas, og reservelinjen står bare når det ikke finnes noen annen forklaring (ikke usikkerhet, ikke «Ikke beregnet»)', () => {
+    for (const k of Object.keys(S)) for (const p of V[k].pakker.filter(x => x.gruppe === 'ikkeVurdertFerdig')) {
+      const tekster = [...p.usikkert.map(u => u.tekst), p.ikkeBeregnetTekst, p.ikkeVurdertForklaring].filter(Boolean); expect(new Set(tekster).size, k + ' ' + p.id).toBe(tekster.length);
+      if (p.ikkeVurdertForklaring) { expect(p.usikkert, k).toEqual([]); expect(p.ikkeBeregnetTekst, k).toBeNull(); }
+    }
   });
   it('påstander om manglende data eller kildefeil står bare i omfangsteksten og bare når dekningen har slike utfall', () => {
     for (const [k, x] of Object.entries(S)) { const u = x.modell.dekning.utfall, l = V[k].omfang.linjer.join(' '); expect(/manglet vi data/.test(l), k).toBe(u.MANGLENDE_DATAGRUNNLAG + (u.KREVER_NY_KONTROLL || 0) > 0); expect(/feilet en datakilde/.test(l), k).toBe(u.API_FEIL > 0); }

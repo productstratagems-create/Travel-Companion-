@@ -321,3 +321,14 @@ describe('Utflukt: variasjon (topp-N og type) er slått på, og kan overstyres',
     await skjerm({ lagKilder: lag, scenarioVerdier: { utvalg: { ...UBEGR, samtidighet: 1, variasjonVindu: 1 } } }).start(); expect(sett).toEqual([3, 1]);
   });
 });
+
+describe('Detaljark for opplevelse (leveranse 1)', () => {
+  it('opplevelsene i tidslinjen er knapper; trykk åpner arket for riktig opplevelse, berik får den, Escape lukker og tidslinjen står igjen', async () => {
+    const kall = []; const s = skjerm({ berik: async o => { kall.push(o.navn); return { ingress: { tekst: 'Om stedet.', url: 'https://no.wikipedia.org/wiki/X' }, bilde: null }; } });
+    await s.start(); const t = s.tilstand().turer.find(x => x.tidslinje.some(e => e.opplevelse)); s.åpne(t.id);
+    const knapper = [...rot.querySelectorAll('.uf-tid-rad--opplevelse button.uf-tid-tittel--knapp')]; expect(knapper.length).toBe(t.tidslinje.filter(e => e.opplevelse).length);
+    knapper[1].click(); await new Promise(r => setTimeout(r, 0));
+    expect($('uf-ark')).toBeTruthy(); expect($('uf-ark-tittel').textContent).toBe(t.tidslinje.filter(e => e.opplevelse)[1].opplevelse.navn); expect(kall).toEqual([$('uf-ark-tittel').textContent]); expect(rot.textContent).toContain('Om stedet.');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); expect($('uf-ark')).toBeNull(); expect(rot.querySelector('.uf-tid')).toBeTruthy();
+  });
+});

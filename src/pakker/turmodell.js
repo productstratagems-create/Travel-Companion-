@@ -59,7 +59,17 @@ export function turFra(p, v) {
   const unike = [...new Set(typer)], beskr = (unike.length > 1 ? stor(unike[0]) + ' og ' + unike[1] : `To opplevelser (${unike[0] || 'opplevelse'})`) + (p.måltid ? `, med lunsj på ${p.måltid.navn}` : '');
   const bildeFil = (p.opplevelser.find(o => o.bildeFil) || {}).bildeFil;
   const bilde = bildeFil ? { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(bildeFil) + '?width=800', kreditering: 'Foto: Wikimedia Commons', side: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(bildeFil.replace(/ /g, '_')) } : null;
-  const tidslinje = p.etapper.map((e, i) => ({ type: TYPE[e.type] || 'transport', klokke: v.tidslinje[i].klokke, tekst: v.tidslinje[i].tekst, bekreftet: v.tidslinje[i].bekreftet, varighetMin: Math.round(e.varighetMin || 0),
+  // Detaljark (leveranse 1): hver opplevelses-etappe bærer det appen alt vet om stedet. Ingen nye kall her; Wikipedia-ingress og kreditert bilde hentes først når arket åpnes (hentBerikelse).
+  let oi = 0;
+  const opplevelseFor = (e, i) => {
+    if (e.type !== 'opphold') return null;
+    const o = p.opplevelser[oi++]; if (!o) return null;
+    const før = p.etapper[i - 1], gå = før && før.type === 'gå' && før.status === 'ok' ? Math.round(før.varighetMin || 0) : null, å = e.åpningstid || o.åpningstid || null;
+    return { navn: o.navn, etikett: o.grunnlag.etikett, fakta: o.grunnlag.fakta || [], gåMin: gå, gåFra: gå != null && før.fra ? før.fra.navn : null, oppholdMin: Math.round(e.varighetMin || (o.opphold && o.opphold.minutter) || 0),
+      åpning: å ? { status: å.status, åpenTil: å.åpenTil || null } : null, koordinat: o.koordinat || (e.fra && Number.isFinite(e.fra.lat) ? { lat: e.fra.lat, lon: e.fra.lon } : null),
+      ...(o.wikiTittel ? { wikiTittel: o.wikiTittel } : {}), ...(o.qid ? { qid: o.qid } : {}), ...(o.bildeFil ? { bildeFil: o.bildeFil } : {}) };
+  };
+  const tidslinje = p.etapper.map((e, i) => ({ opplevelse: opplevelseFor(e, i), type: TYPE[e.type] || 'transport', klokke: v.tidslinje[i].klokke, tekst: v.tidslinje[i].tekst, bekreftet: v.tidslinje[i].bekreftet, varighetMin: Math.round(e.varighetMin || 0),
     tittel: e.type === 'opphold' ? (e.opphold && e.opphold.navn) || e.til.navn : e.type === 'måltid' ? (e.opphold && e.opphold.navn) || (p.måltid && p.måltid.navn) || 'Lunsj' : e.type === 'gå' ? 'Gange' : (((e.kollektiv && e.kollektiv.linjer) || []).map(l => `${stor(MODUS[l.modus] || 'kollektiv')} ${l.kode || ''}`.trim()).join(' → ') || 'Kollektiv') }));
   const filter = [], natur = typer.length > 0 && typer.every(x => /turrute|utfartsområde/.test(x)), kultur = typer.some(x => /museum|galleri|kirke|kultur|slott|festning|severdighet/i.test(x));
   if (natur) filter.push('natur'); if (kultur) filter.push('kultur');

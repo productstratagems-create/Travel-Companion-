@@ -15,6 +15,7 @@ import { storage } from '../storage.js';
 import { goBack, show } from '../ui/nav.js';
 import { byggOppdag, oppdaterOppdag, UF } from './utflukt/oppdag.js';
 import { byggDetaljer } from './utflukt/detaljer.js';
+import { byggOpplevelseArk } from './utflukt/opplevelseark.js';
 import { byggGjennom, oppdaterVær } from './utflukt/gjennomforbarhet.js';
 import { oppdaterSøkRammer } from './utflukt/ramme.js';
 
@@ -80,6 +81,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
       onTilbake: () => visOppdag(),
       onLagre: () => { const l = lagrede(); lagring.skriv(erLagret(tur.id) ? l.filter(t => t.id !== tur.id) : [...l, { ...tur, kanStartes: false, lagretDato: S.dato }]); detaljer(tur); },
       onSjekk: () => gjennom(tur),
+      onOpplevelse: o => { S.ark = o.navn; byggOpplevelseArk(doc, rot, o, { onLukk: () => { S.ark = null; }, berik: opt.berik || (x => import('../api/opplevelserKilder.js').then(m => m.hentBerikelse(x))) }); },
       onFane: (f, o = {}) => { S.fane = f; detaljer(tur); if (o.rull) window_rull(0); },
     }); if (S.fane === 'kart') kart(tur); void fraLagret;
   }

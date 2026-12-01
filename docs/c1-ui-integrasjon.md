@@ -106,3 +106,13 @@ Etter produkteiers ønske om «mer profesjonelt, som på bildet». **Statuslogik
 - **Også rettet:** `display`-regler overstyrte `hidden` (sorteringen vistes før det fantes turer); `.uf [hidden]{display:none!important}`.
 - **Testet:** 12 nye tester (skrevet først), mutasjonstest 14 mutanter (alle drept bortsett fra én ekvivalent: `aria-expanded` settes uansett ved hver tegning); to tester tettet etter overlevende mutanter. Kontrast 21/21, tastatur og reflow 6/6 (inkludert åpent søkepanel ved 188/320 px).
 - **Ikke verifisert / begrenset:** stedssøket (`geocodeDest` mot Enturs geokoder) er ikke kjørt mot ekte nett i testene (stub); **datoer langt fram kan mangle rutedata** (Entur har en tidshorisont), og da vil søket vise sine vanlige tilstander (feil/manglende datagrunnlag/ingen funnet i det undersøkte), ikke en egen melding om datoen; datovelgerens format følger nettleserens språk; åpningstider og vær for fjerne datoer er ikke undersøkt.
+
+## Detaljark for opplevelser (leveranse 1 av 3)
+
+Trykk på en opplevelse i tidslinjen → et ark over bunnmenyen (menyen står, så brukeren kan bytte funksjon uten å lukke).
+
+- **Kjent først, beriket etterpå.** Arket viser straks det appen alt vet: type og kilde (`opplevelseGrunnlag`), gange fra stoppet (bare når gå-etappen er beregnet), oppholdsanslag og åpningstid-status («Åpent når du kommer» / «Åpningstid ukjent – sjekk før du drar»). Bilde med fotograf og lisens og Wikipedia-ingress hentes når arket åpnes (`hentBerikelse`, eksisterende, 24 t cache).
+- **Additive felt:** `wikiTittel` og `qid` følger opplevelsen gjennom `pakke.js` og `resultatmodell.js`, som `bildeFil` — fraværende (ikke null) når kilden ikke har dem. Ingen effekt på kontroll eller status.
+- **Svikter henting** (nett, 404, tom): det kjente står, ingen bilde, teksten «Vi har ikke mer tekst om stedet.» — aldri en feilmelding. Ingen «les mer»-lenke uten sideadresse. Turruter har ikke Wikipedia-tittel og får derfor aldri ingress (det er riktig, ikke en feil).
+- **Ikke verifisert herfra:** ekte Wikipedia/Commons-svar (sandkassen når dem ikke). Skjermbildene i `docs/utflukt-ark/` bruker simulerte svar og et simulert testbilde.
+- **Tester:** `tests/c1/opplevelseark.test.js` (8) og én kontrollertest i `tests/c1/utflukt.test.js`. Sju mutanter (feil rekkefølge på opplevelse↔etappe, droppet `wikiTittel`/`qid`, ingen vakt mot sent svar, ingen `catch`, «les mer» uten adresse, gange fra ubehandlet etappe) — to overlevde først og ble skjerpet; alle dør nå.

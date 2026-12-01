@@ -249,3 +249,16 @@
 /* `hidden` skal alltid vinne over visningsregler (display:grid/flex) — ellers vises skjulte deler (sortering før søk, utdatert-melding, panel) */
 .uf [hidden]{display:none!important}
 .uf-sugg{background:var(--surface-2,var(--bg));border-radius:12px;overflow:hidden}
+
+/* Detaljark for opplevelse (leveranse 1) */
+.uf-tid-tittel--knapp{background:none;border:0;padding:.25rem 0;margin:0;font:inherit;font-weight:700;color:inherit;text-align:left;text-decoration:underline;text-decoration-color:var(--pk-dempet);text-underline-offset:3px;cursor:pointer;min-height:44px}
+.uf-ark{position:fixed;left:0;right:0;bottom:calc(var(--app-nav-h,56px) + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - var(--app-nav-h,56px) - 3rem);overflow:auto;z-index:50;background:var(--card,var(--bg));color:var(--text);border-radius:16px 16px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.28);animation:none}
+.uf-ark-bilde{position:relative;min-height:0;background:var(--pk-flate,rgba(128,128,128,.12))}
+.uf-ark-bilde[data-tilstand=laster]{min-height:120px}
+.uf-ark-bilde img{display:block;width:100%;max-height:220px;object-fit:cover}
+.uf-ark-bilde .uf-bilde-kreditt{position:absolute;left:0;right:0;bottom:0;padding:.2rem .6rem;font-size:.7rem;background:rgba(0,0,0,.72);color:#fff}
+.uf-ark-lukk{position:absolute;top:.6rem;left:.6rem}
+.uf-ark-innhold{padding:1rem 1rem 1.4rem}
+.uf-ark-tittel{margin:0 0 .5rem;font-size:1.2rem}
+.uf-ark-ingress{margin:.7rem 0;line-height:1.45}
+.uf-ark-lenker{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}

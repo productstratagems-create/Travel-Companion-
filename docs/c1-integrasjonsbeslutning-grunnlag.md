@@ -48,7 +48,8 @@ Integrasjonstracer tillates **bare hvis alt dette er oppfylt**:
 
 Hvis 2 ikke er oppfylt: revider, kjør ny begrenset runde, og lag beslutningen på nytt.
 
-## 6. Integrasjonstracer (plan på overordnet nivå — NOT started)
+## 6. Integrasjonstracer — BYGGET etter uttrykkelig ordre (se `docs/c1-tracer.md`); ikke en integrasjonsbeslutning
+*Tracer ble bygget før undersøkelsen er gjennomført, på produkteiers ordre. Kriteriene i §5 er derfor fortsatt ikke oppfylt for noen videre integrasjon. Planen under er den opprinnelige.*
 **Mål:** bevise at den godkjente tekst- og presentasjonsmodellen fungerer med *faktiske* hendelser fra `søkPakker` og `oppdaterSøkemodell`, ikke bare innspilte/konstruerte scenarier. Broen mellom isolert prototype og mulig produktfunksjon.
 
 **Avgrensning:** ingen full UI-integrasjon, ingen navigasjon/inngang («Utflukt» er ikke besluttet), ingen nye datakilder, ingen endring i søkemodell eller grenser. Tracer = tynn kjede: `søkPakker` → `oppdaterSøkemodell` → `visSøk` → minimal visning.
@@ -67,4 +68,4 @@ Hvis 2 ikke er oppfylt: revider, kjør ny begrenset runde, og lag beslutningen p
 **Evaluering (steg 6):** rapport som sier hva som er bevist for hele livsløpet og hva som ikke er det (ekte nett, ytelse på enhet, lang bruk).
 
 ## 7. Ikke gjort
-Ingen undersøkelse, ingen analyse, ingen tracer, ingen kodeendring, ingen PR/merge. Dokumentet endres først når steg 2 er levert.
+Ingen undersøkelse og ingen analyse. Tracer er bygget som testinfrastruktur (`tests/c1/tracer/`) uten endring i `src/`/`prototype/`. Ingen PR/merge. Dokumentet endres først når steg 2 er levert.

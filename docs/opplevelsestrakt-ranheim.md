@@ -10,6 +10,8 @@
 - **Selvkontroll i skriptet:** tallene må være monotone (topp-1 ≤ topp-2 ≤ … ≤ mengden) og delmengder av hverandre; ellers kaster skriptet.
 
 ## Trakten
+> **OBS (rettet):** tallene i denne tabellen er fra opptak **uten Wikidata** (CI fikk 403). Se `docs/wikidata-avklaring.md` for hva som endrer seg: B4-utvalget har 49 distinkte attraksjoner i dag, ikke 22–23.
+
 | trinn | 5. des. | 9. des. |
 |---|---|---|
 | **Alle stopp med oppslag** (136 / 236 stopp): rå treff inkl. duplikater | 429 | 588 |
@@ -26,7 +28,7 @@ Kilder i hele oppslaget: **turrute 90–96, Miljødirektoratet 38–63, begge 2.
 1. **Største tap er stoppbredden, ikke filtrene.** Filtrene (synlighet, ikke mat) fjerner ingenting. Fra 130–161 attraksjoner i oppslaget ser pakkesøket bare 22–23, fordi det bare slår opp 32 stopp. Å se flere stopp er den billigste veien til flere attraksjoner, men koster oppslag og tid (B4-grensene).
 2. **Toppvalget halverer det som er igjen** (12–13 av 22–23). Innenfor de samme stoppene gir topp-2 17, topp-3 19–20 og topp-5 22–23. Det er en bedring på 40–70 % uten flere oppslag.
 3. **Pakkene bruker 15 av 22–23** synlige attraksjoner i B4-utvalget. De 15 er 9 utfartsområder, 5 turruter og 1 nasjonal turrute. Alt er natur.
-4. **Wikidata gir null treff i opptaket.** Det forklarer hvorfor kultur og severdigheter aldri dukker opp. Vi vet **ikke** om svaret var tomt eller om kilden feilet (statusen per kilde ble ikke lagret i opptaket). Det må avklares før vi skriver at «Wikidata ikke finnes her».
+4. **Wikidata ga null treff i opptaket, men det er et målefeil, ikke virkeligheten.** Avklart i `docs/wikidata-avklaring.md`: CI (Node) får HTTP 403 fra Wikidata på standard User-Agent og feilen ble svelget; med nettleser-UA gir samme spørring 200 og 238 kandidater for de 32 B4-stoppene (kjeden totalt 49 distinkte attraksjoner mot 22–23 i opptaket). **Tallene over (22–23 → 12–13 → 15) gjelder derfor et datagrunnlag uten Wikidata, og kultur/severdigheter/parker mangler i dem av den grunnen.**
 
 ## Begrensninger (må leses sammen med tallene)
 - **Én region (Ranheim) og to datoer.** Sier ingenting om andre byer, småsteder eller bygder; slike steder har trolig færre kandidater og kan oppføre seg annerledes.
@@ -36,7 +38,7 @@ Kilder i hele oppslaget: **turrute 90–96, Miljødirektoratet 38–63, begge 2.
 - **Ikke målt:** Wikidata-status, åpningstidsdekning per type, kvaliteten på topp-N (ev. støy), og tiden/kostnaden ved å se flere stopp.
 
 ## Hva dette betyr for «flere attraksjoner»
-1. **Avklar Wikidata først** (tom eller feilet?). Hvis den kan levere kultur og severdigheter, er det den eneste veien til *andre typer* attraksjoner.
+1. **Wikidata er avklart:** den virker og leverer kirker, museer, parker og topper (se `docs/wikidata-avklaring.md`); CI-opptaket manglet den på grunn av en 403. Mål trakten på nytt med Wikidata før topp-N og stoppbredde vurderes.
 2. **Topp-N per stopp** og **variasjon i type** gir flere distinkte attraksjoner uten nye oppslag (12–13 → 17–20 i samme stopp).
 3. **Flere stopp** gir flest (22–23 → 130–161), men koster mest i oppslag og tid.
 4. Alt dette er forslag. Ingenting er endret, og hver endring bør ha sin egen reproduser-først-test og kostnadsmåling.

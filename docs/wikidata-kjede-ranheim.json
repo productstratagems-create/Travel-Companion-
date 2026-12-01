@@ -1,0 +1,83 @@
+{
+ "stopp": 32,
+ "kildestatus": {
+  "turrute": {
+   "ok": 32
+  },
+  "miljodir": {
+   "ok": 32
+  },
+  "wikidata": {
+   "ok": 32
+  }
+ },
+ "utenWikidataFilter": {
+  "distinkteIListen": 49,
+  "medWikidataSomKilde": 18,
+  "perKilde": {
+   "turrute": 14,
+   "miljodir": 17,
+   "wikidata": 15,
+   "miljodir+wikidata": 2,
+   "turrute+wikidata": 1
+  },
+  "perTrinn": {
+   "0 nasjonal turrute": 4,
+   "2 ruter og friluftsområder": 11,
+   "1 regional turrute/sterkt reisemål": 25,
+   "4 kirke/kulturminne": 9
+  }
+ },
+ "wikidataEksempler": [
+  "4 kultur/kirke,kultur/kulturminne (sitelinks 6): Charlottenlund kirke",
+  "1 friluftsliv/leke- og rekreasjonsområde,kultur/kulturminne (sitelinks 4): Leangen Gård",
+  "1 kultur/museum,kultur/kulturminne (sitelinks 12): Ringve Musikkmuseum",
+  "1 park/park (sitelinks 6): Ringve botaniske hage",
+  "4 kultur/kulturminne (sitelinks 4): Lade gård",
+  "1 kultur/museum (sitelinks 2): Adrianstua",
+  "4 kultur/kirke (sitelinks 9): Lade kirke",
+  "1 friluftsliv/leke- og rekreasjonsområde,park/park (sitelinks 6): Ringve botaniske hage",
+  "1 natur/topp,natur/topp (sitelinks 4): Kjerringberget",
+  "4 kultur/kulturminne (sitelinks 4): Leangen gård",
+  "4 kultur/kirke,kultur/kulturminne (sitelinks 6): Lademoen kirke",
+  "1 natur/topp (sitelinks 3): Ladehammeren",
+  "1 park/park (sitelinks 2): Eli plass",
+  "4 kultur/kirke (sitelinks 6): Ranheim kirke",
+  "2 friluftsliv/turrute,friluftsliv/turrute,friluftsliv/turrute,friluftsliv/turrute,friluftsliv/turrute,severdighet/borg/ruin (sitelinks 0): Litlstenen",
+  "4 kultur/kirke,kultur/kulturminne (sitelinks 7): Berkåk kirke",
+  "4 kultur/kulturminne (sitelinks 3): Reitgjerdet sykehus",
+  "4 kultur/kirke,kultur/kulturminne (sitelinks 6): Strindheim kirke"
+ ],
+ "toppvalgDistinkte": {
+  "topp1": {
+   "distinkte": 19,
+   "perTrinn": {
+    "1 regional turrute/sterkt reisemål": 10,
+    "0 nasjonal turrute": 4,
+    "2 ruter og friluftsområder": 3,
+    "4 kirke/kulturminne": 2
+   },
+   "medWikidata": 3
+  },
+  "topp2": {
+   "distinkte": 28,
+   "perTrinn": {
+    "1 regional turrute/sterkt reisemål": 15,
+    "0 nasjonal turrute": 4,
+    "2 ruter og friluftsområder": 4,
+    "4 kirke/kulturminne": 5
+   },
+   "medWikidata": 9
+  },
+  "topp3": {
+   "distinkte": 35,
+   "perTrinn": {
+    "1 regional turrute/sterkt reisemål": 18,
+    "0 nasjonal turrute": 4,
+    "2 ruter og friluftsområder": 7,
+    "4 kirke/kulturminne": 6
+   },
+   "medWikidata": 12
+  }
+ }
+}

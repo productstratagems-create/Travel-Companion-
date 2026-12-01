@@ -13,6 +13,9 @@ import { valider, nøkkeltall } from './valider.js';
 import { oppholdFor, erInnendørs } from './opphold.js';
 
 const geo = p => ({ navn: p.navn || p.name, lat: p.lat, lon: p.lon, ...(p.id ? { stopId: p.id } : {}) });
+/** Reservasjon for kallgrensen under samtidighet: en pakke starter bare hvis alle pakker som er i gang (og denne) får plass innenfor maksKall med inntil så mange kall hver.
+ *  25 ≥ største målte antall kall for én pakke inkl. oppslag (23, live, sekvensielt; docs/pakker.md §17.7). Tidsgrensen kan ikke reserveres på samme måte; se §17.7. */
+export const KALL_PER_PAKKE_MAKS = 25;
 const FORSPRANG = 1;   // hvor mange ferdige pakker en retning får ligge foran den bakerste uferdige
 const KILDENAVN = ['retninger', 'opplevelser', 'steder', 'gå', 'kollektiv'];
 const nærmestFørst = (a, b) => (Number.isFinite(a.m) ? a.m : Infinity) - (Number.isFinite(b.m) ? b.m : Infinity);
@@ -41,7 +44,7 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true } = 
   const forsøk = [], pakker = [], fremdrift = [], start = scenario.start, B = scenario.utvalg, dekning = nyDekning();
   const søkt = kilder.nå ? kilder.nå() : Date.now();
   const kostnad = () => ({ ...mål.kostnad(), ...(cache ? { cache: cache.treff() } : {}) });
-  let touched = 0, oppslått = 0, kildeFeil = 0, første = null, stoppet = null, bygdTotal = 0, avbrutt = false;
+  let touched = 0, oppslått = 0, kildeFeil = 0, første = null, stoppet = null, bygdTotal = 0, igang = 0, avbrutt = false;
   /** Øyeblikksbilde: det som ikke er avgjort eller tildelt en årsak står som SØK_PÅGÅR (eller som grensen som stoppet søket). */
   const øyeblikk = (ferdig = false) => {
     const d = JSON.parse(JSON.stringify(dekning)), id = d.par.identifisert;
@@ -53,7 +56,7 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true } = 
     return lukkDekning(d);
   };
   const tilstand = () => avledTilstand(dekning.utfall, øyeblikk());
-  const grense = (bygger = false) => (avbrutt ? 'AVBRUTT' : mål.kall() >= B.maksKall ? 'GRENSE_KALL' : klokke() - t0 >= B.maksTidMs ? 'GRENSE_TID' : bygger && bygdTotal >= B.maksKandidater ? 'GRENSE_KANDIDATER' : null);
+  const grense = (bygger = false) => (avbrutt ? 'AVBRUTT' : mål.kall() >= B.maksKall ? 'GRENSE_KALL' : klokke() - t0 >= B.maksTidMs ? 'GRENSE_TID' : bygger && bygdTotal >= B.maksKandidater ? 'GRENSE_KANDIDATER' : bygger && mål.kall() + (igang + 1) * KALL_PER_PAKKE_MAKS > B.maksKall ? 'GRENSE_KALL' : null);
   const sluttresultat = (retninger) => { const d = øyeblikk(true); return { start, pakker, forsøk, retninger, dekning: d, tilstand: avledTilstand(d.utfall, d), kostnad: kostnad(), tidMs: klokke() - t0, stoppetAv: stoppet, fremdrift,
     første: første ? { ...første } : null }; };
 
@@ -119,8 +122,8 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true } = 
       const k = parKombinasjon(p1, p2, d.ved);
       if (!k) { dekning.par.utenKombinasjon++; d.ptr++; continue; }
       g = grense(true); if (g) return { stopp: g };
-      d.bygd++; d.ptr++; bygdTotal++;
-      const pk = await bygg(d, k), kl = utfallKlasse(pk);
+      d.bygd++; d.ptr++; bygdTotal++; igang++;
+      let pk, kl; try { pk = await bygg(d, k); kl = utfallKlasse(pk); } finally { igang--; }
       if (kl === 'GJENNOMFØRBAR') d.unike.add([k.A.navn, k.B.navn].sort().join('|'));
       // Utreisen til stopp 1 (E1) avhenger ikke av stopp 2: brudd der avgjør ALLE par med samme stopp 1.
       if (pk.avbrutt && pk.avbrutt.kode === 'AVBRUTT_UTREISE_FOR_LANG') d.avvist.add(p1.id);

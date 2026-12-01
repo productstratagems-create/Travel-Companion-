@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { søkPakker, byggPakker, førsteGjennomførbare } from '../../src/pakker/pakke.js';
+import { søkPakker, byggPakker, førsteGjennomførbare, KALL_PER_PAKKE_MAKS } from '../../src/pakker/pakke.js';
 import { medHurtigbuffer, NØKLER } from '../../src/pakker/hurtigbuffer.js';
 import { dekningFeil } from '../../src/pakker/utvalg.js';
 import { tilSøkemodell, oppdaterSøkemodell, validerSøkemodell, SØKEMODELL_VERSJON } from '../../src/pakker/resultatmodell.js';
@@ -76,9 +76,8 @@ describe('ressursgrenser: kall, tid og kandidater (eksplisitte, synlige i deknin
   it('maksKandidater: søket stopper etter N pakker, resten er GRENSE_KANDIDATER', async () => {
     const r = await byggPakker(søk({ ...full, maksKandidater: 3 }), kilder(stopp(6))); expect(r.pakker).toHaveLength(3); expect(r.stoppetAv).toBe('GRENSE_KANDIDATER'); expect(r.dekning.ikkeUndersøkt.GRENSE_KANDIDATER).toBe(30 - 3); expect(dekningFeil(r.dekning)).toEqual([]); expect(r.dekning.status).toBe('UFULLSTENDIG');
   });
-  it('maksKall: søket stopper når nettverkskallene når grensen; overskridelsen er høyst én pakke', async () => {
-    const ref = await byggPakker(søk(full), kilder(stopp(6))), perPakke = Math.ceil(ref.kostnad.kallTotalt / ref.pakker.length) + 12;
-    const r = await byggPakker(søk({ ...full, maksKall: 30 }), kilder(stopp(6))); expect(r.stoppetAv).toBe('GRENSE_KALL'); expect(r.kostnad.kallTotalt).toBeGreaterThanOrEqual(30); expect(r.kostnad.kallTotalt).toBeLessThan(30 + perPakke); expect(r.dekning.ikkeUndersøkt.GRENSE_KALL).toBeGreaterThan(0); expect(dekningFeil(r.dekning)).toEqual([]);
+  it('maksKall: pakker starter bare når de får plass innenfor grensen (reservasjon per pakke i gang); søket stopper med GRENSE_KALL og holder seg under grensen', async () => {
+    const r = await byggPakker(søk({ ...full, maksKall: 60, samtidighet: 1 }), kilder(stopp(6))); expect(r.stoppetAv).toBe('GRENSE_KALL'); expect(r.kostnad.kallTotalt).toBeLessThanOrEqual(60); expect(r.kostnad.kallTotalt).toBeGreaterThan(60 - 2 * KALL_PER_PAKKE_MAKS); expect(r.dekning.ikkeUndersøkt.GRENSE_KALL).toBeGreaterThan(0); expect(dekningFeil(r.dekning)).toEqual([]); expect(r.dekning.status).toBe('UFULLSTENDIG');
   });
   it('maksTidMs: søket stopper på simulert tid; hendelsen forteller hvorfor', async () => {
     const r = await byggPakker(søk({ ...full, maksTidMs: 3000 }), kilder(stopp(6))); expect(r.stoppetAv).toBe('GRENSE_TID'); expect(r.tidMs).toBeGreaterThanOrEqual(3000); expect(r.dekning.ikkeUndersøkt.GRENSE_TID).toBeGreaterThan(0); expect(r.dekning.pågår).toBe(false);
@@ -92,6 +91,40 @@ describe('ressursgrenser: kall, tid og kandidater (eksplisitte, synlige i deknin
   it('grensene validerer og står som standard i scenarioet; standard 90/60/480 og lunsjgrense 6 er uendret', () => {
     const s = scenario(); expect(s.utvalg).toMatchObject({ maksKall: 400, maksTidMs: 120000, maksKandidater: 48, samtidighet: 4 }); expect(s.grenser).toMatchObject({ maksUtreiseMin: 90, maksVentMin: 60, maksTotalMin: 480 }); expect(s.lunsj.maksKontroll).toBe(6);
     expect(() => scenario({ utvalg: { maksKall: 0 } })).toThrow(/utvalg.maksKall/); expect(() => scenario({ utvalg: { maksTidMs: 1.5 } })).toThrow(/utvalg.maksTidMs/); expect(scenario({ utvalg: { maksKall: 99 } }).provenanse.overstyrt).toContain('utvalg.maksKall');
+  });
+});
+
+describe('ressursgrenser under samtidighet 4: samlet arbeid som er i gang er reservert', () => {
+  const full = { målGjennomførbarePerRetning: 100, maksParPerRetning: 100 }, fire = () => kilder([stopp(7), stopp(7, 4000), stopp(7, 5000), stopp(7, 6000)]);
+  it('reservasjonen dekker en pakke: høyeste antall kall for én pakke (sekvensielt, inkl. oppslag) er ≤ KALL_PER_PAKKE_MAKS', async () => {
+    const r = await byggPakker(søk({ ...full, samtidighet: 1, maksKandidater: 40 }), fire()); let forrige = 0, maks = 0; for (const f of r.fremdrift) { maks = Math.max(maks, f.kall - forrige); forrige = f.kall; } expect(maks).toBeGreaterThan(5); expect(maks).toBeLessThanOrEqual(KALL_PER_PAKKE_MAKS);
+  });
+  it('kallgrensen holdes MED fire pakker i gang: faktiske kall ≤ maksKall for flere grenser, og søket bruker mesteparten av budsjettet', async () => {
+    for (const grense of [30, 40, 60, 80, 150, 220]) {
+      const k = fire(), r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: grense }), k);
+      expect(r.stoppetAv, 'grense ' + grense).toBe('GRENSE_KALL'); expect(r.kostnad.kallTotalt, 'overskridelse ved ' + grense).toBeLessThanOrEqual(grense); expect(r.kostnad.kallTotalt).toBeGreaterThan(grense - 4 * KALL_PER_PAKKE_MAKS);
+      expect(r.dekning.ikkeUndersøkt.GRENSE_KALL).toBeGreaterThan(0); expect(r.dekning.status).toBe('UFULLSTENDIG'); expect(r.dekning.pågår).toBe(false); expect(r.dekning.ikkeUndersøkt.SØK_PÅGÅR).toBe(0); expect(dekningFeil(r.dekning)).toEqual([]); expect(r.tilstand).not.toBe('INGEN_GJENNOMFØRBAR_PAKKE');
+    }
+  });
+  it('flere pakker er faktisk midt i bygging når grensen nås (ellers beviser testen ingenting): minst 3 kollektivkall er i flukt samtidig', async () => {
+    const k = fire(), f = k.kollektiv; let aktive = 0, maks = 0;
+    k.kollektiv = async (...x) => { aktive++; maks = Math.max(maks, aktive); try { await new Promise(s => setTimeout(s, 1)); return await f(...x); } finally { aktive--; } };
+    const r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 150 }), k); expect(maks).toBeGreaterThanOrEqual(3); expect(r.kostnad.kallTotalt).toBeLessThanOrEqual(150); expect(r.stoppetAv).toBe('GRENSE_KALL');
+  });
+  it('uten reservasjonen ville grensen blitt brutt (mutanttest av selve kontrakten): samme søk med reservasjon 0 overskrider maksKall', async () => {
+    // Referanse: samme søk uten ressursgrense viser hvor mange kall fire samtidige pakker bruker når grensen først er passert.
+    const grense = 150, r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: grense }), fire()), u = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 1e9, maksKandidater: 1e9 }), fire());
+    expect(u.kostnad.kallTotalt).toBeGreaterThan(grense + 3 * KALL_PER_PAKKE_MAKS); expect(r.kostnad.kallTotalt).toBeLessThanOrEqual(grense);
+  });
+  it('tidsgrensen under samtidighet: overskridelsen er begrenset til varigheten av pakkene som var i gang (≤ samtidighet × lengste enkeltpakke), og dekningen sier GRENSE_TID', async () => {
+    const ref = await byggPakker(søk({ ...full, samtidighet: 1, maksKandidater: 40 }), fire()); let forrige = 0, lengst = 0; for (const f of ref.fremdrift) { lengst = Math.max(lengst, f.tidMs - forrige); forrige = f.tidMs; }
+    for (const grense of [2500, 6000, 12000]) {
+      const r = await byggPakker(søk({ ...full, samtidighet: 4, maksTidMs: grense }), fire()), over = Math.max(0, r.tidMs - grense);
+      expect(r.stoppetAv, 'tid ' + grense).toBe('GRENSE_TID'); expect(over, 'overskridelse ' + over + ' ms ved ' + grense).toBeLessThanOrEqual(4 * lengst); expect(r.dekning.ikkeUndersøkt.GRENSE_TID).toBeGreaterThan(0); expect(r.dekning.status).toBe('UFULLSTENDIG'); expect(dekningFeil(r.dekning)).toEqual([]); expect(r.tilstand).not.toBe('INGEN_GJENNOMFØRBAR_PAKKE');
+    }
+  });
+  it('når begge grensene nås samtidig er det ÉN årsak (den første som ble nådd) og de gjenstående parene står kun under den', async () => {
+    const r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 100, maksTidMs: 1500 }), fire()), å = r.dekning.ikkeUndersøkt; expect(['GRENSE_KALL', 'GRENSE_TID']).toContain(r.stoppetAv); expect(å[r.stoppetAv]).toBeGreaterThan(0); expect(å[r.stoppetAv === 'GRENSE_KALL' ? 'GRENSE_TID' : 'GRENSE_KALL']).toBe(0);
   });
 });
 

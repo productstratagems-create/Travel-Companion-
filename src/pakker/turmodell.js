@@ -1,0 +1,86 @@
+/**
+ * TURMODELL (U1): ren presentasjon av en pakke som «tur» for Oppdag, Turdetaljer og Gjennomførbarhet. Leser BARE feltene motoren og tekstmodellen allerede har
+ * (søkemodellens pakke + visPakke); ingen pakkelogikk, ingen nye kilder, ingen skjulte antakelser. Status følger motoren: bare motorens GJENNOMFØRBAR kan startes.
+ * KANDIDAT finnes ikke i motorens kontrakt; den er visningen av en pakke hvis kjede ikke er ferdig vurdert (gruppen «kunne ikke vurderes ferdig»).
+ */
+import { årsakForklaring } from './visningsmodell.js';
+
+export const STATUS = Object.freeze({ GJENNOMFØRBAR: 'gjennomførbar', USIKKER: 'usikker', KANDIDAT: 'kandidat', AVVIST: 'avvist' });
+
+/** 260 → «4 t 20 min», 45 → «45 min», 120 → «2 t». Null → null. */
+export function hm(min) {
+  if (min == null || !Number.isFinite(min)) return null;
+  const m = Math.round(min), t = Math.floor(m / 60), r = m % 60; return t ? (r ? `${t} t ${r} min` : `${t} t`) : `${r} min`;
+}
+
+const MODUS = Object.freeze({ bus: 'buss', coach: 'ekspressbuss', rail: 'tog', metro: 'T-bane', tram: 'trikk', water: 'ferje', taxi: 'taxi', air: 'fly' });
+const stor = t => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+/** Transportformene i en pakke i rekkefølge, uten duplikater, «gange» sist: «Buss, tog og gange». Ukjent modus → «kollektiv». */
+export function transportEtiketter(etapper) {
+  const ut = []; for (const e of etapper) if (e.type === 'kollektiv') for (const l of (e.kollektiv && e.kollektiv.linjer) || []) { const n = MODUS[l.modus] || 'kollektiv'; if (!ut.includes(n)) ut.push(n); }
+  if (!ut.length && etapper.some(e => e.type === 'kollektiv')) ut.push('kollektiv');
+  if (etapper.some(e => e.type === 'gå')) ut.push('gange');
+  const l = ut.length > 1 ? ut.slice(0, -1).join(', ') + ' og ' + ut.at(-1) : ut[0] || '';
+  return stor(l);
+}
+
+const TYPE = { kollektiv: 'transport', gå: 'gange', opphold: 'opplevelse', måltid: 'mat' };
+const nok = e => !!e && e.status === 'ok' && e.datagrunnlag === 'bekreftet';
+const kodeFor = (p, test) => { const a = (p.status.årsaker || []).find(x => x.klasse !== 'brudd' && x.kode !== 'KJEDE_UFULLSTENDIG' && test(x)); return a ? a.kode : null; };
+const FILTER_NAVN = Object.freeze({ natur: 'Natur', kultur: 'Kultur', rolig: 'Rolig tempo' });
+export const FILTER = FILTER_NAVN;
+export const SORTERINGER = Object.freeze([
+  { id: 'anbefalt', navn: 'Anbefalt', forklaring: 'Gjennomførbare først, så kortest total tid.' },
+  { id: 'kortest', navn: 'Kortest tid', forklaring: 'Kortest samlet varighet først.' },
+  { id: 'minstReise', navn: 'Minst reising', forklaring: 'Minst tid på transport og venting først.' },
+  { id: 'flest', navn: 'Flest opplevelser', forklaring: 'Flest opplevelser først, så kortest tid.' },
+]);
+
+function rader(p, v) {
+  const E = p.etapper, ut = [], rad = (nøkkel, tittel, status, kode, ekstra = {}) => { const f = kode ? årsakForklaring(kode, p) : null; ut.push({ nøkkel, tittel, status, kode: kode || null, forklaring: f ? f.tekst : null, konsekvens: f ? f.konsekvens : null, ...ekstra }); };
+  const e1 = E.find(e => e.id === 'E1'), retur = [...E].reverse().find(e => e.type === 'kollektiv' && e.rolle === 'retur'), gå = E.filter(e => e.type === 'gå'), O = E.filter(e => e.type === 'opphold'), M = E.find(e => e.type === 'måltid');
+  rad('dit', 'Reisen dit', nok(e1) ? 'bekreftet' : 'ikke-bekreftet', nok(e1) ? null : kodeFor(p, a => a.etappe === 'E1' || (e1 && a.etappe === e1.id)));
+  const gKode = kodeFor(p, a => /^GANGRUTE/.test(a.kode) || /^G/.test(a.etappe || ''));
+  rad('gange', 'Gange mellom stoppene', gå.length && gå.every(nok) ? 'beregnet' : 'ikke-bekreftet', gå.length && gå.every(nok) ? null : gKode);
+  const oÅpen = O.length === 2 && O.every(nok), oKode = kodeFor(p, a => /OPPLEVELSE/.test(a.kode));
+  rad('opplevelser', 'Opplevelsene innenfor tiden', oÅpen ? 'kontrollert' : 'ikke-bekreftet', oÅpen ? null : oKode);
+  if (M || p.måltid || (p.ikkeKontrollert || []).some(x => x.id === 'M')) {
+    const å = M && M.åpningstid ? M.åpningstid.status : null, ok = nok(M) && å === 'åpen';
+    rad('mat', 'Lunsj og åpningstid', ok ? 'kontrollert' : 'ikke-bekreftet', ok ? null : kodeFor(p, a => /MÅLTID|LUNSJ/.test(a.kode) || a.etappe === 'M') || (M && M.åpningstid && M.åpningstid.kode) || null);
+  }
+  rad('hjem', 'Reisen hjem', nok(retur) ? 'bekreftet' : 'ikke-bekreftet', nok(retur) ? null : kodeFor(p, a => a.etappe === 'E3' || (retur && a.etappe === retur.id)), nok(retur) && retur.kollektiv && retur.kollektiv.avgang ? { detalj: 'avgang ' + v.tidslinje[E.indexOf(retur)].klokke } : {});
+  return ut;
+}
+
+/** @param p søkemodellens pakke  @param v visPakke(p) */
+export function turFra(p, v) {
+  const s = p.sammendrag, komplett = s.kompletteKjeden === true, typer = p.opplevelser.map(o => o.grunnlag.etikett);
+  const status = p.status.kode === 'GJENNOMFØRBAR' ? STATUS.GJENNOMFØRBAR : v.gruppe === 'avviste' ? STATUS.AVVIST : v.gruppe === 'usikre' ? STATUS.USIKKER : STATUS.KANDIDAT;
+  const unike = [...new Set(typer)], beskr = (unike.length > 1 ? stor(unike[0]) + ' og ' + unike[1] : `To opplevelser (${unike[0] || 'opplevelse'})`) + (p.måltid ? `, med lunsj på ${p.måltid.navn}` : '');
+  const bildeFil = (p.opplevelser.find(o => o.bildeFil) || {}).bildeFil;
+  const bilde = bildeFil ? { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(bildeFil) + '?width=800', kreditering: 'Foto: Wikimedia Commons', side: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(bildeFil.replace(/ /g, '_')) } : null;
+  const tidslinje = p.etapper.map((e, i) => ({ type: TYPE[e.type] || 'transport', klokke: v.tidslinje[i].klokke, tekst: v.tidslinje[i].tekst, bekreftet: v.tidslinje[i].bekreftet, varighetMin: Math.round(e.varighetMin || 0),
+    tittel: e.type === 'opphold' ? (e.opphold && e.opphold.navn) || e.til.navn : e.type === 'måltid' ? (e.opphold && e.opphold.navn) || (p.måltid && p.måltid.navn) || 'Lunsj' : e.type === 'gå' ? 'Gange' : (((e.kollektiv && e.kollektiv.linjer) || []).map(l => `${stor(MODUS[l.modus] || 'kollektiv')} ${l.kode || ''}`.trim()).join(' → ') || 'Kollektiv') }));
+  const filter = [], natur = typer.length > 0 && typer.every(x => /turrute|utfartsområde/.test(x)), kultur = typer.some(x => /museum|galleri|kirke|kultur|slott|festning|severdighet/i.test(x));
+  if (natur) filter.push('natur'); if (kultur) filter.push('kultur');
+  if (komplett && s.totalMin > 0 && s.gangMin <= 0.2 * s.totalMin && s.bytter <= 1) filter.push('rolig');
+  return { id: p.id, status, kanStartes: status === STATUS.GJENNOMFØRBAR, navn: v.overskrift, beskrivelse: beskr, typer, filter, bilde,
+    varighetMin: komplett && s.totalMin != null ? Math.round(s.totalMin) : null, varighetTekst: komplett && s.totalMin != null ? hm(s.totalMin) : null, reiseMin: komplett ? s.reiseMin + s.ventMin : null,
+    antallOpplevelser: p.opplevelser.length, matpauser: p.måltid ? 1 : 0, transport: transportEtiketter(p.etapper), tidslinje, sjekkliste: rader(p, v), gruppe: v.gruppe };
+}
+
+/** Filtrene som vises: bare de som treffer minst én tur, men ikke alle (et filter som ikke skiller har ingen nytte). */
+export function tilFilter(turer) { return Object.keys(FILTER_NAVN).filter(id => { const n = turer.filter(t => (t.filter || []).includes(id)).length; return n > 0 && n < turer.length; }).map(id => ({ id, navn: FILTER_NAVN[id] })); }
+
+const RANG = { [STATUS.GJENNOMFØRBAR]: 0, [STATUS.USIKKER]: 1, [STATUS.KANDIDAT]: 2 };
+const sist = x => (x == null ? Infinity : x);
+/** Sorterer turene (avviste utelates). Alle regler er navngitt og forklart i SORTERINGER. */
+export function sorter(turer, regel = 'anbefalt') {
+  const l = turer.filter(t => t.status !== STATUS.AVVIST), c = {
+    anbefalt: (a, b) => RANG[a.status] - RANG[b.status] || sist(a.varighetMin) - sist(b.varighetMin),
+    kortest: (a, b) => sist(a.varighetMin) - sist(b.varighetMin),
+    minstReise: (a, b) => sist(a.reiseMin) - sist(b.reiseMin),
+    flest: (a, b) => b.antallOpplevelser - a.antallOpplevelser || sist(a.varighetMin) - sist(b.varighetMin),
+  }[regel] || (() => 0);
+  return l.map((t, i) => ({ t, i })).sort((a, b) => c(a.t, b.t) || a.i - b.i).map(x => x.t);
+}

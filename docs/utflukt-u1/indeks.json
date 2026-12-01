@@ -1,0 +1,138 @@
+{
+ "merknad": "U1 i den ekte appen (vite dev) med deterministiske kilder. «Foto» = simulert testbilde (Commons nås ikke fra sandkassen). Kartfliser lastes ikke. Chromium, emulert reflow.",
+ "bilder": [
+  {
+   "fil": "O1-oppdag-390-lys.png",
+   "skjerm": "Oppdag (ferdig søk)",
+   "par": "O1",
+   "tema": "lys",
+   "bredde": 390
+  },
+  {
+   "fil": "D1-detaljer-390-lys.png",
+   "skjerm": "Turdetaljer (tidslinje)",
+   "par": "D1",
+   "tema": "lys",
+   "bredde": 390
+  },
+  {
+   "fil": "G1-gjennomforbarhet-390-lys.png",
+   "skjerm": "Gjennomførbarhet (gjennomførbar)",
+   "par": "G1",
+   "tema": "lys",
+   "bredde": 390
+  },
+  {
+   "fil": "O1-oppdag-390-mørk.png",
+   "skjerm": "Oppdag (ferdig søk)",
+   "par": "O1",
+   "tema": "mørk",
+   "bredde": 390
+  },
+  {
+   "fil": "D1-detaljer-390-mørk.png",
+   "skjerm": "Turdetaljer (tidslinje)",
+   "par": "D1",
+   "tema": "mørk",
+   "bredde": 390
+  },
+  {
+   "fil": "G1-gjennomforbarhet-390-mørk.png",
+   "skjerm": "Gjennomførbarhet (gjennomførbar)",
+   "par": "G1",
+   "tema": "mørk",
+   "bredde": 390
+  },
+  {
+   "fil": "O2-oppdag-midt-375-mørk.png",
+   "skjerm": "Oppdag (midt i søket)",
+   "par": null,
+   "tema": "mørk",
+   "bredde": 375
+  },
+  {
+   "fil": "D2-kart-414-mørk.png",
+   "skjerm": "Turdetaljer (kart; kartfliser lastes ikke i sandkassen)",
+   "par": null,
+   "tema": "mørk",
+   "bredde": 414
+  },
+  {
+   "fil": "O3-oppdag-usikre-375-lys.png",
+   "skjerm": "Oppdag (bare usikre turer)",
+   "par": null,
+   "tema": "lys",
+   "bredde": 375
+  },
+  {
+   "fil": "G2-gjennomforbarhet-usikker-375-lys.png",
+   "skjerm": "Gjennomførbarhet (usikker: Start avslått)",
+   "par": null,
+   "tema": "lys",
+   "bredde": 375
+  }
+ ],
+ "reflow": [
+  {
+   "skjerm": "oppdag",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "ok": true
+  },
+  {
+   "skjerm": "detaljer",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "ok": true
+  },
+  {
+   "skjerm": "gjennomførbarhet",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "ok": true
+  },
+  {
+   "skjerm": "oppdag",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "ok": true
+  },
+  {
+   "skjerm": "detaljer",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "ok": true
+  },
+  {
+   "skjerm": "gjennomførbarhet",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "ok": true
+  }
+ ],
+ "jsFeil": []
+}

@@ -9,6 +9,7 @@ import './style/track.css';
 import './style/debug.css';
 import './style/settings.css';
 import './style/pakker.css';
+import './style/utflukt.css';
 import './style/favs.css';
 import './style/leisure.css';
 import './style/plan.css';

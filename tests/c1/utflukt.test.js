@@ -1,146 +1,178 @@
 /**
- * Utflukt (opplevelsespakker i appen): src/views/pakker.js + pakkerDom.js mot FAKTISKE søkPakker-hendelser (deterministiske kilder, ingen nett).
- * Det tracer ikke viste (visSøk, ikke DOM): levende hendelser gjennom DOM.
+ * Utflukt U1: Oppdag → Turdetaljer → Gjennomførbarhet (src/views/pakker.js + utflukt/*) mot FAKTISKE søkPakker-hendelser (deterministiske kilder, ingen nett).
+ * Skrevet for den nye flyten; erstatter testene for den gamle resultatlisten (omfang, kategorier og avbryt er flyttet, ikke fjernet).
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { lagPakkeSkjerm } from '../../src/views/pakker.js';
-import { ETIKETTER, byggKort as appKort } from '../../src/views/pakkerDom.js';
+import { oppdaterOppdag, byggOppdag, UF } from '../../src/views/utflukt/oppdag.js';
+import { forklaringsbokser } from '../../src/views/pakkerDom.js';
 import { byggKort as protoKort } from '../../prototype/pakker/dom.js';
-import { visSøk, alleTekster } from '../../src/pakker/visningsmodell.js';
+import { turFra, STATUS } from '../../src/pakker/turmodell.js';
+import { visSøk, visPakke } from '../../src/pakker/visningsmodell.js';
 import { scenario, START, kafé } from '../pakker/hjelp.js';
 import { kilderMed, lagScenarier } from './scenarier.js';
 
 const UBEGR = { maksKall: 1e9, maksTidMs: 1e9, maksKandidater: 1e9 };
 const stopp = (n, m0 = 3000) => Array.from({ length: n }, (_, i) => ({ id: 'NSR:StopPlace:S' + i, navn: 'S' + i, lat: START.lat + 0.01 * i, lon: START.lon + 0.01, m: m0 + 500 * i }));
 const SC = { utvalg: { ...UBEGR, samtidighet: 1, målGjennomførbarePerRetning: 100, maksParPerRetning: 6 } };
-let rot;
-beforeEach(() => { document.body.innerHTML = '<div id="rot"></div>'; rot = document.getElementById('rot'); });
-const $ = id => document.getElementById(id);
-const skjerm = (o = {}) => lagPakkeSkjerm(document, rot, { hentStart: () => ({ navn: 'Teststopp', lat: START.lat, lon: START.lon }), lagKilder: () => kilderMed(stopp(4)), nå: () => Date.parse('2026-12-01T10:00:00Z'), scenarioVerdier: SC, ...o });
 const RÅ = /UFULLSTENDIG|UTTØMT|GRENSE_|BUDSJETT_|SØK_PÅGÅR|KILDE_FEILET|MÅL_NÅDD|[A-ZÆØÅ]{3,}_[A-ZÆØÅ_]{2,}|\bnull\b|undefined|NaN|\[object|%|prosent/;
+let rot, minne;
+const $ = id => document.getElementById(id);
+beforeEach(() => { document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); minne = []; });
+const NÅ = () => Date.parse('2026-12-01T10:00:00Z');
+const skjerm = (o = {}) => lagPakkeSkjerm(document, rot, { hentStart: () => ({ navn: 'Teststopp', lat: START.lat, lon: START.lon }), lagKilder: () => kilderMed(stopp(4)), nå: NÅ, scenarioVerdier: SC, lagring: { les: () => minne, skriv: l => { minne = l; } }, ...o });
+const kilderUsikre = () => kilderMed(stopp(3), { stederVed: { A: [kafé('Ukjent', START, { rawHours: null })], P1: [], P2: [] } });
 
-describe('Utflukt: oppsett og start', () => {
-  it('søket starter ikke av seg selv; oppsettet sier hvor og når; «Finn dagsturer» er aktiv', () => {
-    skjerm(); expect($('pk-start').textContent).toBe(ETIKETTER.start); expect($('pk-start').disabled).toBe(false); expect($('pk-sok').hidden).toBe(true);
-    expect($('pk-oppsett-tekst').textContent).toMatch(/^Fra Teststopp · lørdag 5\. desember/);
+describe('Oppdag', () => {
+  it('søket starter ikke av seg selv; tittel, undertittel, startsted, dato- og tidsvalg og «Finn dagsturer» finnes', () => {
+    skjerm(); expect($('uf-tittel').textContent).toBe('Utflukt'); expect(rot.textContent).toContain(UF.under); expect($('uf-fra').textContent).toBe('Fra Teststopp'); expect($('uf-start').textContent).toBe(UF.start); expect($('uf-start').disabled).toBe(false);
+    expect($('uf-dato').options.length).toBe(8); expect($('uf-tid').options.length).toBeGreaterThan(3); expect($('uf-statuslinje').hidden).toBe(true); expect(rot.querySelectorAll('.uf-kort').length).toBe(0);
   });
-  it('uten kjent startpunkt: sier det, og Start er deaktivert (ingen gjetting)', () => {
-    skjerm({ hentStart: () => null }); expect($('pk-oppsett-tekst').textContent).toBe(ETIKETTER.ingenStart); expect($('pk-start').disabled).toBe(true);
-  });
-});
-
-describe('Utflukt: levende hendelser gjennom DOM', () => {
-  it('etter HVER hendelse: kicker/overskrift/tall i DOM = visSøk, «Så langt:» mens det pågår, ingen «ennå» når ferdig, ingen råkoder/prosent', async () => {
-    const sp = [];
-    const s = skjerm({ etterSteg: ({ visning }) => sp.push({ v: visning, kicker: $('pk-t-status').textContent, h: $('pk-t-overskrift').textContent, tekst: rot.textContent, busy: $('pk-resultater').getAttribute('aria-busy'), knapp: $('pk-start').textContent }) });
-    await s.start();
+  it('uten kjent startpunkt: sier det, og Start er deaktivert (ingen gjetting)', () => { skjerm({ hentStart: () => null }); expect($('uf-fra').textContent).toBe(UF.ingenStart); expect($('uf-start').disabled).toBe(true); });
+  it('etter HVER hendelse: kicker = visSøk-status, teller bare mens søket går (faktiske tall), aldri prosent/spinner; ferdig: «Søk på nytt» og ingen «ennå»', async () => {
+    const sp = []; const s = skjerm({ etterSteg: ({ visning }) => sp.push({ v: visning, kicker: $('uf-kicker').textContent, teller: $('uf-teller').textContent, skjult: $('uf-teller').getAttribute('aria-hidden'), knapp: $('uf-start').textContent, tekst: rot.textContent }) }); await s.start();
     expect(sp.length).toBeGreaterThan(2);
-    for (const x of sp) {
-      expect(x.kicker).toBe(x.v.tilstand.status); expect(x.tekst).not.toMatch(RÅ);
-      if (x.v.pågår) { expect(x.kicker).toBe('Søket pågår'); expect(x.busy).toBe('true'); expect(x.knapp).toBe(ETIKETTER.avbryt); expect(x.h).toMatch(/^Så langt:|så langt|Søker/); }
-      else { expect(x.busy).toBe('false'); expect(x.h + $('pk-t-tekst').textContent).not.toMatch(/ennå/i); }
-      for (const g of ['bekreftet', 'usikre', 'ikkeVurdertFerdig', 'avviste']) expect(rot.querySelector(`[data-gruppe="${g}"] h3`) ? true : true).toBe(true);
-    }
-    const siste = sp.at(-1); expect(siste.v.pågår).toBe(false); expect(siste.kicker).toMatch(/^Søket (er ferdig|stoppet av)/);
-    expect($('pk-start').textContent).toBe(ETIKETTER.pånytt); expect($('pk-start').dataset.kjorer).toBe('nei');
-    const v = s.tilstand().visning; for (const g of ['bekreftet', 'usikre', 'ikkeVurdertFerdig', 'avviste']) expect(rot.querySelector(`[data-gruppe="${g}"] h3`).textContent).toBe(v.gruppeOverskrifter[g]);
-    expect(rot.querySelectorAll('.pk-kort').length).toBe(v.pakker.length);
+    for (const x of sp) { expect(x.kicker).toBe(x.v.tilstand.status); expect(x.tekst).not.toMatch(RÅ); expect(x.skjult).toBe('true'); expect(rot.querySelector('progress, [role=progressbar], .spinner')).toBeNull();
+      if (x.v.pågår) { expect(x.teller).toContain(`${x.v.oversikt.totalt} vurdert · ${x.v.oversikt.bekreftet} bekreftet`); expect(x.knapp).toBe(UF.avbryt); } else expect(x.teller).toBe(''); }
+    expect($('uf-start').textContent).toBe(UF.pånytt); expect($('uf-kicker').textContent).toMatch(/^Søket (er ferdig|stoppet av)/); expect($('uf-teller').textContent).toBe('');
   });
-  it('kortene gjenbrukes mellom hendelser (stabil node-identitet): et kort som finnes blir ikke bygget på nytt', async () => {
-    const noder = new Map(); let fortsatt = true;
-    const s = skjerm({ etterSteg: () => { for (const k of rot.querySelectorAll('.pk-kort')) { if (noder.has(k.dataset.id) && noder.get(k.dataset.id) !== k) fortsatt = false; noder.set(k.dataset.id, k); } } });
-    await s.start(); expect(noder.size).toBeGreaterThan(1); expect(fortsatt).toBe(true);
+  it('kort: ett pr. tur (ikke avviste), med navn, beskrivelse, varighet, antall opplevelser, matpause, transport og tydelig status — og motiv når bilde mangler', async () => {
+    const s = skjerm(); await s.start(); const t = s.tilstand().turer, kort = [...rot.querySelectorAll('#uf-liste .uf-kort')];
+    expect(kort.length).toBe(t.filter(x => x.status !== STATUS.AVVIST).length); expect(kort.length).toBeGreaterThan(1);
+    const k = kort[0], tur = t.find(x => x.id === k.dataset.id);
+    expect(k.querySelector('.uf-kort-lenke').textContent).toBe(tur.navn); expect(k.querySelector('.uf-kort-beskr').textContent).toBe(tur.beskrivelse); expect(k.querySelector('.uf-meta').textContent).toContain(tur.varighetTekst); expect(k.querySelector('.uf-meta').textContent).toContain('2 opplevelser'); expect(k.querySelector('.uf-meta').textContent).toContain('1 matpause');
+    expect(k.querySelector('.uf-transport').textContent).toBe(tur.transport); expect(k.querySelector('.uf-status-tekst').textContent).toBe(UF.status[tur.status].tekst); expect(k.querySelector('.uf-bilde').dataset.bilde).toBe('motiv'); expect(k.querySelector('.uf-motiv-ikon').getAttribute('aria-hidden')).toBe('true');
   });
-  it('skjermlesermeldinger er få og korte, og sluttmeldingen har samme oversikt som overskriften', async () => {
-    const mel = []; const s = skjerm({ etterSteg: () => { const t = $('pk-status').textContent; if (mel.at(-1) !== t) mel.push(t); } }); await s.start();
-    expect(mel.length).toBeLessThanOrEqual(5); const v = s.tilstand().visning, o = v.oversikt;
-    expect(mel.at(-1)).toContain(`${o.totalt} ${o.totalt === 1 ? 'pakke' : 'pakker'} vurdert: ${o.bekreftet} bekreftet gjennomførbare, ${o.usikre} mulige, men usikre, ${o.ikkeVurdertFerdig} kunne ikke vurderes ferdig, ${o.avviste} går ikke.`);
+  it('kort gjenbrukes mellom hendelser (stabil node-identitet), og sorteringen «anbefalt» setter gjennomførbare først', async () => {
+    const noder = new Map(); let ok = true; const s = skjerm({ etterSteg: () => { for (const k of rot.querySelectorAll('#uf-liste .uf-kort')) { if (noder.has(k.dataset.id) && noder.get(k.dataset.id) !== k) ok = false; noder.set(k.dataset.id, k); } } }); await s.start();
+    expect(ok).toBe(true); const rang = { gjennomførbar: 0, usikker: 1, kandidat: 2 }, st = [...rot.querySelectorAll('#uf-liste .uf-kort')].map(k => rang[k.dataset.status]); expect(st).toEqual([...st].sort((a, b) => a - b));
   });
-});
-
-describe('Utflukt: stoppårsak og nytt søk', () => {
-  it('stoppet av tidsgrensen: årsaken står i omfanget i DOM, og kicker sier det', async () => {
-    let t = Date.parse('2026-12-01T10:00:00Z'); const s = skjerm({ lagKilder: () => { const k = kilderMed(stopp(5)); k.klokke = () => (t += 2000); return k; }, scenarioVerdier: { utvalg: { ...UBEGR, maksTidMs: 12000, samtidighet: 1, målGjennomførbarePerRetning: 100, maksParPerRetning: 50 } } }); await s.start();
-    expect($('pk-t-status').textContent).toBe('Søket stoppet av tidsgrensen'); expect([...$('pk-omfang-innhold').querySelectorAll('p.pk-p')].some(x => x.textContent === 'Søket ble stoppet av tidsgrensen.')).toBe(true);   // eget avsnitt, ikke bare listeposten
+  it('en kandidat (kjede ikke ferdig), en usikker og en gjennomførbar tur vises med hver sin status — og aldri som gjennomførbar uten motorens GJENNOMFØRBAR', async () => {
+    const S = await lagScenarier(), { sorter } = await import('../../src/pakker/turmodell.js'), alle = sorter(['S1', 'S4', 'S5'].flatMap(k => S[k].modell.pakker.map(p => turFra(p, visPakke(p)))), 'anbefalt');
+    byggOppdag(document, rot, { onTilbake() {}, onStartKnapp() {}, onDato() {}, onTid() {}, onFilter() {}, onSort() {}, onÅpne() {}, onÅpneLagret() {} });
+    const v = visSøk(S.S4.modell); oppdaterOppdag(document, { turer: alle, filterValg: [], filter: null, sortering: 'anbefalt', v, kjorer: false, harStartet: true, oppsett: { start: 'X', datoer: [{ v: '2026-12-05', l: 'lørdag 5. desember' }], dato: '2026-12-05', tider: [{ v: 10, l: 'fra kl. 10' }], tid: 10 }, melding: null, lagrede: [], h: {} });
+    const sett = new Set([...rot.querySelectorAll('.uf-kort')].map(k => k.dataset.status)); expect(sett).toEqual(new Set(['gjennomførbar', 'usikker', 'kandidat']));
+    for (const k of rot.querySelectorAll('.uf-kort--kandidat')) expect(k.querySelector('.uf-status-tekst').textContent).toBe('Kandidat — ikke ferdig kontrollert');
   });
-  it('«Søk på nytt» fjerner gamle kort: kortene i DOM er nøyaktig pakkene fra det siste søket', async () => {
-    let runde = 0; const s = skjerm({ lagKilder: () => kilderMed(stopp(++runde === 1 ? 5 : 3)) }); await s.start(); const første = rot.querySelectorAll('.pk-kort').length; await s.start();
-    const v = s.tilstand().visning; expect(rot.querySelectorAll('.pk-kort').length).toBe(v.pakker.length); expect(første).toBeGreaterThanOrEqual(v.pakker.length); expect([...rot.querySelectorAll('.pk-kort')].map(k => k.dataset.id).sort()).toEqual(v.pakker.map(p => p.id).sort());
+  it('filterchips vises bare når de skiller, med «Alle»; valgt filter markeres (aria-pressed) og tomt resultat sier det', () => {
+    byggOppdag(document, rot, { onTilbake() {}, onStartKnapp() {}, onDato() {}, onTid() {}, onFilter: () => {}, onSort() {}, onÅpne() {}, onÅpneLagret() {} });
+    const base = { turer: [], filter: null, sortering: 'anbefalt', v: null, kjorer: false, harStartet: false, oppsett: { start: 'X', datoer: [{ v: 'a', l: 'a' }], dato: 'a', tider: [{ v: 10, l: 'x' }], tid: 10 }, melding: null, lagrede: [], h: { onFilter() {} } };
+    oppdaterOppdag(document, { ...base, filterValg: [] }); expect($('uf-filter').hidden).toBe(true);
+    oppdaterOppdag(document, { ...base, filterValg: [{ id: 'natur', navn: 'Natur' }], turer: [{ id: 'x', status: 'gjennomførbar', navn: 'N', beskrivelse: 'b', typer: [], bilde: null, varighetTekst: '1 t', antallOpplevelser: 2, matpauser: 1, transport: 'Buss' }] });
+    const chips = [...rot.querySelectorAll('.uf-chip')]; expect(chips.map(c => c.textContent)).toEqual(['Alle', 'Natur']); expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+    oppdaterOppdag(document, { ...base, filterValg: [{ id: 'natur', navn: 'Natur' }], filter: 'natur', turer: [], v: { pågår: false, tilstand: { status: 'Søket er ferdig', overskrift: 'x', tekst: 't' }, omfang: { linjer: [], stoppårsak: null, årsaker: [], merknader: [] }, oversikt: { totalt: 0, bekreftet: 0 } } });
+    expect($('uf-tom').hidden).toBe(false); expect($('uf-tom').textContent).toBe('Ingen av turene passer dette filteret.');
   });
-});
-
-describe('Utflukt: skjermlesermeldingen er skjult for øyet, men er et live-område', () => {
-  it('#pk-status er role=status/aria-live og ligger i et visuelt skjult element (pk-sr); ingen synlig «melding til skjermleser»-etikett', () => {
-    skjerm(); const s = $('pk-status'); expect(s.getAttribute('role')).toBe('status'); expect(s.getAttribute('aria-live')).toBe('polite'); expect(s.closest('.pk-sr')).toBeTruthy(); expect(rot.textContent).not.toMatch(/melding til skjermleser/i);
+  it('tomt søkeresultat: sier det ærlig (aldri «ingen muligheter»), med omfanget under «Om søket»', async () => {
+    const s = skjerm({ lagKilder: () => kilderMed(stopp(3), { kollektivMin: () => 117 }), scenarioVerdier: { utvalg: { ...UBEGR, maksParPerRetning: 2, målGjennomførbarePerRetning: 100 } } }); await s.start();
+    expect($('uf-liste').children.length).toBe(0); expect($('uf-tom').hidden).toBe(false); expect($('uf-tom').textContent).toMatch(/Vi fant ingen gjennomførbare pakker/); expect(rot.textContent).not.toMatch(/ingen muligheter|alle muligheter/i); expect($('uf-om').hidden).toBe(false); expect($('uf-om-innhold').textContent.length).toBeGreaterThan(20);
   });
-});
-
-describe('Utflukt: Avbryt, feil og kategorier', () => {
-  it('Avbryt midt i søket: «Søket stoppet av deg», delresultatet beholdes, ingen «ennå»/«pågår», og knappen er «Søk på nytt»; ingen nye kall etter avbrudd', async () => {
-    let s_; let kall = 0, kallEtter = 0, avbrutt = false;
-    const lagKilder = signal => { const k = kilderMed(stopp(6)); for (const n of ['kollektiv', 'gå', 'steder', 'opplevelser', 'retninger']) { const f = k[n]; k[n] = (...a) => { if (avbrutt) kallEtter++; kall++; return signal.aborted ? Promise.resolve(n === 'gå' ? { status: 'mangler' } : { status: 'feil', feil: 'avbrutt', liste: [], steder: [] }) : f(...a); }; } return k; };
-    s_ = skjerm({ lagKilder, etterSteg: ({ visning }) => { if (visning.oversikt.totalt >= 1 && !avbrutt) { avbrutt = true; s_.avbryt(); } } });
-    await s_.start(); const v = s_.tilstand().visning;
-    expect(v.tilstand.status).toBe('Søket stoppet av deg'); expect($('pk-t-status').textContent).toBe('Søket stoppet av deg'); expect(v.oversikt.totalt).toBeGreaterThanOrEqual(1);
-    { const t = $('pk-t-overskrift').textContent + ' ¦ ' + $('pk-t-tekst').textContent + ' ¦ ' + $('pk-omfang-innhold').textContent; expect((t.match(/.{0,60}(ennå|Søket pågår).{0,60}/i) || [''])[0]).toBe(''); }
-    expect($('pk-resultater').getAttribute('aria-busy')).toBe('false'); expect($('pk-start').textContent).toBe(ETIKETTER.pånytt); expect(rot.querySelectorAll('.pk-kort').length).toBe(v.pakker.length);
-    expect($('pk-status').textContent).toMatch(/^Søket stoppet av deg/); expect($('pk-status').textContent).toMatch(/Ikke alt er undersøkt/);
+  it('feil ved oppstart (ugyldig scenario): ærlig melding, ikke et kast eller en tom skjerm', async () => {
+    const s = skjerm({ scenarioVerdier: { utvalg: { maksKall: -5 } } }); await s.start(); expect($('uf-fra').textContent).toBe(UF.kunneIkkeStarte); expect($('uf-status').textContent).toBe(UF.kunneIkkeStarte); expect(s.tilstand().kjører).toBe(false);
   });
-  it('feil ved oppstart (ugyldig scenario) gir en ærlig melding, ikke et kast eller en tom skjerm', async () => {
-    const s = skjerm({ scenarioVerdier: { utvalg: { maksKall: -5 } } }); await s.start();
-    expect($('pk-oppsett-tekst').textContent).toBe(ETIKETTER.kunneIkkeStarte); expect($('pk-status').textContent).toBe(ETIKETTER.kunneIkkeStarte); expect($('pk-start').dataset.kjorer).toBe('nei'); expect(s.tilstand().kjører).toBe(false);
+  it('feil fra datakilden (Entur): søket ender med en tilstand som sier det, uten turer som gjennomførbare', async () => {
+    const s = skjerm({ lagKilder: () => kilderMed(stopp(4), { kollektiv: 'feil' }) }); await s.start();
+    expect(rot.querySelectorAll('.uf-kort--gjennomførbar').length).toBe(0); expect($('uf-kicker').textContent).toMatch(/^Søket (er ferdig|stoppet)/);
   });
-  it('kategoriene i DOM følger årsaksklassen: ingen lunsjsteder → «Mangler opplysninger»; API-feil → «Datakilde feilet»; aldri under «Usikkert»', async () => {
-    const a = skjerm({ lagKilder: () => kilderMed(stopp(4), { steder: 'tom' }) }); await a.start();
-    const boks = (klasse) => [...rot.querySelectorAll('.pk-boks.' + klasse)];
-    expect(boks('pk-mangler').length).toBeGreaterThan(0); for (const b of boks('pk-mangler')) expect(b.querySelector('.pk-boks-tittel').textContent).toBe('Mangler opplysninger');
-    for (const b of boks('pk-usikkert')) expect(b.textContent).not.toMatch(/ingen lunsjsteder|lunsjsted som passer/);
-    document.body.innerHTML = '<div id="rot"></div>'; rot = document.getElementById('rot');
-    const b = skjerm({ lagKilder: () => kilderMed(stopp(4), { kollektiv: 'feil' }) }); await b.start();
-    for (const x of boks('pk-usikkert')) expect(x.textContent).not.toMatch(/avgangsdata/);
+  it('Avbryt midt i søket: «Søket stoppet av deg», delresultatet beholdes, ingen «ennå»/«pågår», «Søk på nytt», og skjermlesermeldingen sier at ikke alt er undersøkt', async () => {
+    let s_, avbrutt = false; s_ = skjerm({ lagKilder: () => kilderMed(stopp(6)), etterSteg: ({ turer }) => { if (turer.length >= 1 && !avbrutt) { avbrutt = true; s_.avbryt(); } } }); await s_.start();
+    expect($('uf-kicker').textContent).toBe('Søket stoppet av deg'); expect(rot.querySelectorAll('#uf-liste .uf-kort').length).toBeGreaterThanOrEqual(1); expect($('uf-start').textContent).toBe(UF.pånytt); expect($('uf-teller').textContent).toBe('');
+    expect($('uf-om-innhold').textContent).not.toMatch(/ennå|Søket pågår/i); expect($('uf-status').textContent).toMatch(/^Søket stoppet av deg/); expect($('uf-status').textContent).toMatch(/Ikke alt er undersøkt/);
+  });
+  it('skjermlesermeldingen er skjult for øyet, men et live-område, og har samme oversikt som overskriften', async () => {
+    const s = skjerm(); expect($('uf-status').getAttribute('role')).toBe('status'); expect($('uf-status').closest('.pk-sr')).toBeTruthy(); await s.start(); const o = s.tilstand().visning.oversikt;
+    expect($('uf-status').textContent).toContain(`${o.totalt} ${o.totalt === 1 ? 'pakke' : 'pakker'} vurdert: ${o.bekreftet} bekreftet gjennomførbare, ${o.usikre} mulige, men usikre, ${o.ikkeVurdertFerdig} kunne ikke vurderes ferdig, ${o.avviste} går ikke.`);
   });
 });
 
-describe('Utflukt: kortene har samme TEKST som i den godkjente prototypen (utseendet er nytt; ordlyden er den samme)', () => {
-  // Prototypens kort er frosset som godkjent. Appens kort får dagsforløp, chips og hero (nytt utseende), men ingen ny ordlyd i tekstmodellens felt:
-  // tekstene i prototypens kort (uten kjeden « · » mellom nøkkeltall) må alle stå i appens kort, og appens eneste ekstra tekst er dagsforløpet.
+describe('Bilde og motiv', () => {
+  it('med bilde: foto over motivet med kreditering i detaljer; bildet som ikke lastes faller stille tilbake til motivet', async () => {
+    const S = await lagScenarier(), p = JSON.parse(JSON.stringify(S.S1.modell.pakker.find(x => x.status.kode === 'GJENNOMFØRBAR'))); p.opplevelser[0].bildeFil = 'Fjord.jpg'; const tur = turFra(p, visPakke(p));
+    const { byggBilde } = await import('../../src/views/utflukt/motiv.js'), f = byggBilde(document, tur, { kreditering: true }), img = f.querySelector('img');
+    expect(f.dataset.bilde).toBe('foto'); expect(img.src).toContain('Special:FilePath/Fjord.jpg'); expect(img.getAttribute('alt')).toBe(''); expect(f.querySelector('.uf-kreditering a').getAttribute('href')).toBe('https://commons.wikimedia.org/wiki/File:Fjord.jpg');
+    img.dispatchEvent(new Event('error')); expect(f.querySelector('img')).toBeNull(); expect(f.dataset.bilde).toBe('motiv'); expect(f.querySelector('.uf-motiv-ikon')).toBeTruthy();
+  });
+  it('motivet er illustrert per opplevelsestype (ikke et foto): turrute og utfartsområde har ulike motiv', async () => {
+    const { motivFor } = await import('../../src/views/utflukt/motiv.js'); expect(motivFor({ typer: ['regional turrute'] }).klasse).not.toBe(motivFor({ typer: ['utfartsområde'] }).klasse); expect(motivFor({ typer: [] }).ikon).toBe('📍');
+  });
+});
+
+describe('Turdetaljer', () => {
+  const åpneFørste = async (o = {}) => { const s = skjerm(o); await s.start(); const id = rot.querySelector('#uf-liste .uf-kort').dataset.id; rot.querySelector('#uf-liste .uf-kort-lenke').click(); return { s, id }; };
+  it('et trykk på kortet åpner detaljene: bilde, navn, beskrivelse, varighet/opplevelser/matpauser og status', async () => {
+    const { s, id } = await åpneFørste(); const tur = s.tilstand().turer.find(t => t.id === id);
+    expect(s.tilstand().skjerm).toBe('detaljer'); expect($('uf-detalj-tittel').textContent).toBe(tur.navn); expect(rot.querySelector('.uf-detalj-beskr').textContent).toBe(tur.beskrivelse); expect(rot.querySelector('.uf-meta--detalj').textContent).toContain(tur.varighetTekst); expect(rot.querySelector('.uf-bilde')).toBeTruthy();
+  });
+  it('tidslinjen viser transport, gange, opplevelse og mat med ulike typer og etiketter, i kronologisk rekkefølge, med klokkeslett', async () => {
+    const { s, id } = await åpneFørste(); const tur = s.tilstand().turer.find(t => t.id === id), rader = [...rot.querySelectorAll('.uf-tid-rad')];
+    expect(rader.length).toBe(tur.tidslinje.length); expect(new Set(rader.map(r => r.dataset.type))).toEqual(new Set(['transport', 'gange', 'opplevelse', 'mat'])); for (const r of rader) { expect(r.querySelector('.uf-tid-type').textContent.length).toBeGreaterThanOrEqual(3); expect(r.querySelector('.uf-tid-ikon').getAttribute('aria-hidden')).toBe('true'); }
+    const kl = rader.map(r => r.querySelector('.uf-tid-kl').textContent).filter(x => x !== '–'); expect([...kl].sort()).toEqual(kl);
+  });
+  it('ledd som ikke er beregnet er tomme i tidslinjen (stiplet klasse, «–» som klokke), aldri «00:00» eller et gjettet klokkeslett', async () => {
+    const s = skjerm({ lagKilder: () => kilderMed(stopp(4), { steder: 'tom' }) }); await s.start(); const t = s.tilstand().turer.find(x => x.tidslinje.some(e => !e.bekreftet)); expect(t).toBeTruthy(); s.åpne(t.id);
+    const rader = [...rot.querySelectorAll('.uf-tid-rad')]; expect(rader.length).toBe(t.tidslinje.length);
+    t.tidslinje.forEach((e, i) => { expect(rader[i].classList.contains('uf-tid-rad--tomt'), 'rad ' + i).toBe(!e.bekreftet); expect(rader[i].querySelector('.uf-tid-kl').textContent, 'rad ' + i).toBe(e.klokke || '–'); });
+    expect(rader.some(r => r.classList.contains('uf-tid-rad--tomt'))).toBe(true); expect(rot.textContent).not.toMatch(/00:00/);
+  });
+  it('veksle mellom tidslinje og kart: kartfanen monterer kartet (med turens pakke) i et eget panel; tilbake gir tidslinjen', async () => {
+    const monterte = []; const { s } = await åpneFørste({ lagKart: (el, tur, p) => monterte.push({ el, tur, p }) });
+    expect($('uf-fane-tidslinje').getAttribute('aria-selected')).toBe('true'); expect($('uf-panel-kart').hidden).toBe(true);
+    $('uf-fane-kart').click(); expect(monterte.length).toBe(1); expect(monterte[0].el.id).toBe('uf-kart'); expect(monterte[0].p.opplevelser.length).toBe(2); expect($('uf-panel-kart').hidden).toBe(false); expect($('uf-panel-tidslinje').hidden).toBe(true); expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true');
+    $('uf-fane-tidslinje').click(); expect($('uf-panel-tidslinje').hidden).toBe(false); void s;
+  });
+  it('lagre og fjerne lagring: tilstanden bevares, og den lagrede turen vises på Oppdag som «lagret — kontroller på nytt» og kan ikke startes', async () => {
+    const { s, id } = await åpneFørste(); const tur = s.tilstand().turer.find(t => t.id === id);
+    expect($('uf-lagre').getAttribute('aria-pressed')).toBe('false'); $('uf-lagre').click(); expect($('uf-lagre').getAttribute('aria-pressed')).toBe('true'); expect(minne.map(t => t.id)).toEqual([id]); expect(minne[0].kanStartes).toBe(false); expect(minne[0].lagretDato).toBeTruthy();
+    $('uf-tilbake').click(); expect(s.tilstand().skjerm).toBe('oppdag'); expect($('uf-lagret').hidden).toBe(false); const lk = $('uf-lagret-liste').querySelector('.uf-kort'); expect(lk.querySelector('.uf-lagret-note').textContent).toMatch(/kontroller på nytt/);
+    lk.querySelector('.uf-kort-lenke').click(); expect($('uf-detalj-tittel').textContent).toBe(tur.navn); $('uf-sjekk').click(); expect($('uf-startutflukt').disabled).toBe(true);
+    $('uf-tilbake').click(); $('uf-tilbake').click(); expect(s.tilstand().skjerm).toBe('oppdag'); rot.querySelector('#uf-lagret-liste .uf-kort-lenke').click(); $('uf-lagre').click(); expect(minne.length).toBe(0);
+  });
+  it('tilbake-knappen går til oversikten, og oversikten har fortsatt turene', async () => {
+    const { s } = await åpneFørste(); const n = s.tilstand().turer.length; $('uf-tilbake').click(); expect(s.tilstand().skjerm).toBe('oppdag'); expect(rot.querySelectorAll('#uf-liste .uf-kort').length).toBe(s.tilstand().turer.filter(t => t.status !== 'avvist').length); expect(n).toBeGreaterThan(1);
+  });
+  it('lange stedsnavn og beskrivelser brekker (overflow-wrap) og kuttes ikke: teksten er hel i DOM og CSS tillater brudd', async () => {
+    const lang = 'Svært-langt-stedsnavn-uten-mellomrom-som-skal-brekke-riktig-på-smale-skjermer-'.repeat(3); const S = await lagScenarier(), p = JSON.parse(JSON.stringify(S.S1.modell.pakker.find(x => x.status.kode === 'GJENNOMFØRBAR'))); p.opplevelser[0].navn = lang; p.måltid.navn = lang;
+    const tur = turFra(p, visPakke(p)); expect(tur.navn).toContain(lang); expect(tur.beskrivelse).toContain(lang); const fs = (await import('node:fs')).readFileSync('src/style/utflukt.css', 'utf8'); expect(fs).toMatch(/overflow-wrap:anywhere/); expect(fs).toMatch(/\.uf-kort-lenke\{all:unset/);
+  });
+});
+
+describe('Gjennomførbarhet', () => {
+  const åpneSjekk = async (o = {}, filter = () => true) => { const s = skjerm(o); await s.start(); const t = s.tilstand().turer.find(filter); s.åpne(t.id); $('uf-sjekk').click(); return { s, t }; };
+  it('«Dette henger sammen»: én rad pr. kontroll (dit, gange, opplevelser, mat, hjem) pluss vær, med status og tegn; en gjennomførbar tur kan startes', async () => {
+    const { t } = await åpneSjekk({}, x => x.status === STATUS.GJENNOMFØRBAR); const rader = [...rot.querySelectorAll('.uf-sjekk-rad')].map(r => r.dataset.nokkel);
+    for (const n of ['dit', 'gange', 'opplevelser', 'mat', 'hjem', 'vær']) expect(rader).toContain(n); expect(rot.querySelector('#uf-henger-h').textContent).toBe('Dette henger sammen'); expect($('uf-banner').className).toContain('uf-banner--gjennomførbar');
+    expect($('uf-startutflukt').disabled).toBe(false); expect(t.kanStartes).toBe(true); for (const r of rot.querySelectorAll('.uf-sjekk-rad:not(.uf-sjekk-rad--vaer)')) expect(r.querySelector('.uf-sjekk-status').textContent).toMatch(/^(Bekreftet|Beregnet|Kontrollert)$/);
+  });
+  it('«Start utflukten» kaller start med turen og motorens pakke — bare når turen er gjennomførbar', async () => {
+    const kall = []; const { t } = await åpneSjekk({ start: (tur, p) => kall.push({ tur, p }) }, x => x.status === STATUS.GJENNOMFØRBAR); $('uf-startutflukt').click(); expect(kall.length).toBe(1); expect(kall[0].tur.id).toBe(t.id); expect(kall[0].p.id).toBe(t.id);
+  });
+  it('ukjent åpningstid: turen er USIKKER, raden «Lunsj og åpningstid» er «Ikke bekreftet» med konkret forklaring, Start er avslått med forklaring, og ingenting er grønt', async () => {
+    const { t } = await åpneSjekk({ lagKilder: kilderUsikre }, x => x.status === STATUS.USIKKER); expect(t.status).toBe(STATUS.USIKKER);
+    const mat = rot.querySelector('.uf-sjekk-rad[data-nokkel="mat"]'); expect(mat.className).toContain('ikke-bekreftet'); expect(mat.dataset.kode).toMatch(/^ÅPNINGSTID_/); expect(mat.textContent).toMatch(/Ikke bekreftet/); expect(mat.querySelector('.uf-sjekk-forklaring').textContent).toMatch(/åpningstid/i);
+    expect($('uf-banner').className).toContain('uf-banner--usikker'); expect($('uf-startutflukt').disabled).toBe(true); expect($('uf-startutflukt').getAttribute('aria-disabled')).toBe('true'); expect($('uf-kan-ikke').textContent).toMatch(/Kan ikke startes/); expect(rot.querySelector('.uf-banner--gjennomførbar')).toBeNull();
+    expect(rot.querySelector('#uf-henger-h').textContent).toBe('Dette er ikke bekreftet'); expect(rot.querySelector('.pk-usikkert, .pk-mangler, .pk-kildefeil, .pk-ikkeberegnet')).toBeTruthy();   // detaljene (kategoriene) står under
+  });
+  it('kandidat (kjede ikke ferdig, f.eks. uten lunsjsteder): ikke grønn, Start avslått, «Mangler opplysninger» står under detaljer', async () => {
+    const { t } = await åpneSjekk({ lagKilder: () => kilderMed(stopp(4), { steder: 'tom' }) }, x => x.status !== STATUS.GJENNOMFØRBAR && x.status !== STATUS.AVVIST); expect(t.kanStartes).toBe(false);
+    expect($('uf-startutflukt').disabled).toBe(true); expect(rot.querySelector('.uf-banner--gjennomførbar')).toBeNull(); expect(rot.querySelector('.pk-mangler')).toBeTruthy();
+  });
+  it('vær: vises når det finnes (temperatur, nedbør, råd), og manglende vær sier det UTEN å gjøre turen usikker eller blokkere Start', async () => {
+    const a = await åpneSjekk({ hentVær: async () => ({ ikon: '⛅', temp: 12, precip: 0.4, råd: 'lett jakke' }) }, x => x.status === STATUS.GJENNOMFØRBAR); await new Promise(r => setTimeout(r, 0));
+    expect($('uf-vær-tekst').textContent).toBe('⛅ · 12° · nedbør 0,4 mm · lett jakke'); expect($('uf-startutflukt').disabled).toBe(false); void a;
+    document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); await åpneSjekk({ hentVær: async () => null }, x => x.status === STATUS.GJENNOMFØRBAR); await new Promise(r => setTimeout(r, 0));
+    expect($('uf-vær-tekst').textContent).toMatch(/Værdata er ikke tilgjengelig/); expect($('uf-banner').className).toContain('gjennomførbar'); expect($('uf-startutflukt').disabled).toBe(false);
+    document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); await åpneSjekk({ hentVær: () => Promise.reject(new Error('nett')) }, x => x.status === STATUS.GJENNOMFØRBAR); await new Promise(r => setTimeout(r, 0)); expect($('uf-vær-tekst').textContent).toMatch(/ikke tilgjengelig/);
+  });
+  it('tilbake fra Gjennomførbarhet går til detaljene, og derfra til oversikten (hele forløpet)', async () => {
+    const { s } = await åpneSjekk(); $('uf-tilbake').click(); expect(s.tilstand().skjerm).toBe('detaljer'); expect($('uf-detalj-tittel')).toBeTruthy(); $('uf-tilbake').click(); expect(s.tilstand().skjerm).toBe('oppdag');
+  });
+});
+
+describe('Forklaringsboksene er de samme som i den godkjente prototypen (én definisjon, bundet av test)', () => {
   const tekst = k => [...k.querySelectorAll('*')].flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim())).filter(Boolean);
-  it('alle tekstnoder i prototypens kort finnes i appens kort, og appens ekstra tekst kommer bare fra dagsforløpet', async () => {
+  it('tekstnodene i boksene = tekstnodene i prototypens boksdel av kortet, for S1, S4, S5 og S7', async () => {
     const S = await lagScenarier();
-    for (const id of ['S1', 'S4', 'S7']) for (const p of visSøk(S[id].modell).pakker) {
-      const app = appKort(document, p), proto = protoKort(document, p), dag = new Set(tekst(app.querySelector('.pk-dag') || document.createElement('div')));
-      const a = tekst(app), pr = tekst(proto).flatMap(t => (t === p.nøkkeltall.join(' · ') ? p.nøkkeltall : [t]));
-      for (const t of pr) expect(a, id + ': mangler «' + t + '»').toContain(t);
-      for (const t of a.filter(x => !pr.includes(x))) expect(dag.has(t), id + ': ny tekst utenfor dagsforløpet: «' + t + '»').toBe(true);
-    }
-  });
-});
-
-describe('Pen Utflukt: hode, tellerband og dagsforløp i kortet', () => {
-  it('dagsforløpet i hvert kort har samme ledd, rekkefølge og klokkeslett som visPakke.dagsforløp, og et ikke-beregnet ledd er tomt (strek, aldri et gjettet klokkeslett)', async () => {
-    const S = await lagScenarier(); const d = document;
-    for (const id of ['S1', 'S4', 'S5', 'S7']) for (const p of visSøk(S[id].modell).pakker) {
-      const kort = appKort(d, p), ledd = [...kort.querySelectorAll('.pk-dag-ledd')]; expect(ledd.length, id).toBe(p.dagsforløp.length);
-      p.dagsforløp.forEach((x, i) => { expect(ledd[i].dataset.nokkel, id).toBe(x.nøkkel); const kl = ledd[i].querySelector('.pk-dag-kl'); expect(kl.textContent, id).toBe(x.klokke || '–'); expect(ledd[i].classList.contains('pk-dag-ledd--tomt'), id).toBe(!x.bekreftet); });
-    }
-  });
-  it('ikonene er skjult for hjelpemidler (aria-hidden), og hvert ledd har en tekstlig etikett — informasjon ligger ikke bare i symbolet', async () => {
-    const S = await lagScenarier(), p = visSøk(S.S1.modell).pakker[0], kort = appKort(document, p);
-    expect(kort.querySelectorAll('.pk-dag-ledd').length).toBeGreaterThanOrEqual(4);
-    for (const l of kort.querySelectorAll('.pk-dag-ledd')) { expect(l.querySelector('.pk-dag-ikon').getAttribute('aria-hidden')).toBe('true'); expect(l.querySelector('.pk-dag-navn').textContent.trim().length).toBeGreaterThan(2); }
-  });
-  it('tellerbandet mens søket går viser faktiske tall = visSøk.oversikt (vurdert, bekreftet, sekunder), er aria-hidden, og har ingen prosent/spinner', async () => {
-    const band = []; const s = skjerm({ etterSteg: ({ visning }) => { const b = $('pk-teller'); band.push({ t: b.textContent, skjult: b.getAttribute('aria-hidden'), hidden: b.hidden, o: visning.oversikt, p: visning.pågår, sek: visning.tidSek }); } }); await s.start();
-    expect(band.length).toBeGreaterThan(2);
-    for (const x of band) { expect(x.skjult).toBe('true'); expect(x.t).not.toMatch(/%|prosent/); expect(rot.querySelector('progress, [role=progressbar], .spinner')).toBeNull(); if (x.p) { expect(x.hidden).toBe(false); expect(x.t).toBe(`${x.o.totalt} vurdert · ${x.o.bekreftet} bekreftet${x.sek != null ? ` · ${String(x.sek).replace('.', ',')} s` : ''}`); } }
-    expect($('pk-teller').hidden).toBe(true);   // skjult når søket er ferdig (tallene står i oversikten)
-  });
-  it('tellerbandet skiller «vurdert» og «bekreftet» når tallene er ulike (ikke bare at tallet finnes)', async () => {
-    const tekster = []; const s = skjerm({ lagKilder: () => kilderMed(stopp(4), { steder: 'tom' }), etterSteg: () => tekster.push($('pk-teller').textContent) }); await s.start();
-    expect(tekster.some(t => /^\d+ vurdert · 0 bekreftet/.test(t) && !/^0 vurdert/.test(t))).toBe(true);
-  });
-  it('hodet har oppsett som chips (fra og dato) og én primærknapp', () => { skjerm(); const chips = [...rot.querySelectorAll('.pk-chip')].map(c => c.textContent); expect(chips.join(' ')).toMatch(/Teststopp/); expect(chips.join(' ')).toMatch(/lørdag 5\. desember/); expect(rot.querySelectorAll('.pk-knapp--primaer').length).toBe(1); });
-  it('første bekreftede kort er markert som hero (bare visuelt: klasse, ingen ny tekst)', async () => {
-    const s = skjerm(); await s.start(); const kort = [...rot.querySelectorAll('[data-gruppe="bekreftet"] .pk-kort')]; expect(kort.length).toBeGreaterThan(1); expect(kort[0].classList.contains('pk-kort--hero')).toBe(true); expect(kort.slice(1).every(k => !k.classList.contains('pk-kort--hero'))).toBe(true);
+    for (const id of ['S1', 'S4', 'S5', 'S7']) for (const p of visSøk(S[id].modell).pakker) { const d = document.createElement('div'); d.append(...forklaringsbokser(document, p)); const proto = protoKort(document, p), pb = [...proto.querySelectorAll('.pk-boks, .pk-avvistnotat')], dp = document.createElement('div'); dp.append(...pb.map(x => x.cloneNode(true)));
+      expect(tekst(d), id).toEqual(tekst(dp)); }
   });
 });

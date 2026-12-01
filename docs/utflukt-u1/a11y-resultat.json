@@ -1,0 +1,265 @@
+{
+ "generert": "2026-12-01",
+ "merknad": "Utflukt i den integrerte appen (vite dev), deterministiske kilder. Tekniske kontroller i Chromium; ikke WCAG-revisjon, ikke ekte skjermleser.",
+ "kontrast": [
+  {
+   "tema": "mørk",
+   "palett": "standard",
+   "skjerm": "oppdag",
+   "modus": "normal",
+   "tekstnoder": 53,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 9.04,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "standard",
+   "skjerm": "detaljer",
+   "modus": "normal",
+   "tekstnoder": 47,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 8.1,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "standard",
+   "skjerm": "gjennomførbarhet",
+   "modus": "normal",
+   "tekstnoder": 16,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 9.41,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "standard",
+   "skjerm": "gjennomførbarhet",
+   "modus": "usikre",
+   "tekstnoder": 16,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 9.41,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "standard",
+   "skjerm": "oppdag",
+   "modus": "mangler",
+   "tekstnoder": 30,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 9.04,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "blågrå",
+   "skjerm": "oppdag",
+   "modus": "normal",
+   "tekstnoder": 53,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 5.75,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "blågrå",
+   "skjerm": "detaljer",
+   "modus": "normal",
+   "tekstnoder": 47,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 5.75,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "blågrå",
+   "skjerm": "gjennomførbarhet",
+   "modus": "normal",
+   "tekstnoder": 16,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 5.75,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "blågrå",
+   "skjerm": "gjennomførbarhet",
+   "modus": "usikre",
+   "tekstnoder": 16,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 5.75,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "blågrå",
+   "skjerm": "oppdag",
+   "modus": "mangler",
+   "tekstnoder": 30,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 5.75,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "standard",
+   "skjerm": "oppdag",
+   "modus": "normal",
+   "tekstnoder": 53,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.7,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "standard",
+   "skjerm": "detaljer",
+   "modus": "normal",
+   "tekstnoder": 47,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.7,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "standard",
+   "skjerm": "gjennomførbarhet",
+   "modus": "normal",
+   "tekstnoder": 16,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.7,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "standard",
+   "skjerm": "gjennomførbarhet",
+   "modus": "usikre",
+   "tekstnoder": 16,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.7,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "standard",
+   "skjerm": "oppdag",
+   "modus": "mangler",
+   "tekstnoder": 30,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.7,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "blågrå",
+   "skjerm": "oppdag",
+   "modus": "normal",
+   "tekstnoder": 53,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.59,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "blågrå",
+   "skjerm": "detaljer",
+   "modus": "normal",
+   "tekstnoder": 47,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.59,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "blågrå",
+   "skjerm": "gjennomførbarhet",
+   "modus": "normal",
+   "tekstnoder": 16,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.59,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "blågrå",
+   "skjerm": "gjennomførbarhet",
+   "modus": "usikre",
+   "tekstnoder": 16,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.59,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "blågrå",
+   "skjerm": "oppdag",
+   "modus": "mangler",
+   "tekstnoder": 30,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.59,
+   "ok": true
+  },
+  {
+   "tema": "begge",
+   "palett": "begge",
+   "skjerm": "oppdag/detaljer",
+   "modus": "analytisk",
+   "tekstnoder": 0,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 10.22,
+   "merknad": "Hvit tekst på bildekort: verste tilfelle (helt hvitt foto) under overlegg med alfa .78",
+   "ok": true
+  }
+ ],
+ "tastatur": [
+  {
+   "skjerm": "oppdag",
+   "antallNådd": 11,
+   "forventetMinst": 11,
+   "alleMedSynligFokus": true,
+   "utenFokusring": [],
+   "ok": true
+  },
+  {
+   "skjerm": "detaljer",
+   "antallNådd": 5,
+   "forventetMinst": 5,
+   "alleMedSynligFokus": true,
+   "utenFokusring": [],
+   "ok": true
+  },
+  {
+   "skjerm": "gjennomførbarhet",
+   "antallNådd": 2,
+   "forventetMinst": 2,
+   "alleMedSynligFokus": true,
+   "utenFokusring": [],
+   "ok": true
+  }
+ ],
+ "alleOk": true
+}

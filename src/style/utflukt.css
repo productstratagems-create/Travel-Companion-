@@ -1,0 +1,125 @@
+/* Utflukt (U1): Oppdag, Turdetaljer, Gjennomførbarhet. Appens tokens; statusene skilles IKKE bare med farge (tegn + tekst + linjemønster). Mobil først. */
+.uf{--uf-ok:color-mix(in srgb,var(--ok) 60%,var(--text));--pk-dempet:color-mix(in srgb,var(--text) 72%,var(--bg));--uf-warn:color-mix(in srgb,var(--warn) 78%,var(--text));max-width:34rem;margin:0 auto;padding:0 0 5.5rem;font-size:14px;line-height:1.45;color:var(--text)}
+.uf *{box-sizing:border-box}
+.uf button,.uf select{font-family:inherit}
+.uf :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.uf-topp{padding:1rem 0 .4rem}
+.uf-tittel{font-family:"Bebas Neue",sans-serif;font-size:2.1rem;font-weight:400;letter-spacing:.05em;color:var(--accent);line-height:1.05;margin:.25rem 0 .1rem}
+.uf-under{margin:0;font-size:15px;color:var(--pk-dempet)}
+.uf-oppsett{margin:.9rem 0 .6rem;display:grid;gap:.55rem}
+.uf-fra{margin:0;font-weight:700;font-size:14px}
+.uf-valgrad{display:flex;gap:.5rem;flex-wrap:wrap}
+.uf-valg{min-height:2.75rem;font-size:13px;color:var(--text);background:var(--surface);border:1px solid rgba(var(--border-rgb),.4);border-radius:10px;padding:.4rem .7rem;flex:1 1 9rem}
+.uf-knapp{min-height:2.9rem;font-size:14px;font-weight:700;color:var(--text);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--border-rgb),.4);border-radius:999px;padding:.55rem 1.1rem;cursor:pointer}
+.uf-knapp--primaer{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.uf-knapp--stor{width:100%;min-height:3.25rem;font-size:15px}
+.uf-knapp:disabled{opacity:.55;cursor:not-allowed;background:transparent;color:var(--pk-dempet);border-style:dashed}
+.uf-statuslinje{margin:.3rem 0 .6rem;padding:.45rem .7rem;border-left:3px solid var(--accent);background:rgba(var(--accent-rgb),.07);border-radius:0 8px 8px 0;font-size:12.5px;font-variant-numeric:tabular-nums}
+.uf-verktøy{display:grid;gap:.5rem;margin:.4rem 0 .8rem}
+.uf-filter{display:flex;gap:.4rem;overflow-x:auto;padding:.1rem 0 .3rem;scrollbar-width:none}
+.uf-filter::-webkit-scrollbar{display:none}
+.uf-chip{flex:0 0 auto;min-height:2.5rem;font-size:13px;color:var(--text);background:rgba(var(--accent-rgb),.06);border:1px solid rgba(var(--border-rgb),.35);border-radius:999px;padding:.35rem .9rem;cursor:pointer}
+.uf-chip[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}
+.uf-sort-forklaring,.uf-liten{margin:0;font-size:11.5px;color:var(--pk-dempet)}
+.uf-liste{display:grid;gap:1rem}
+.uf-tom{margin:1rem 0;padding:.8rem;border:1px dashed rgba(var(--border-rgb),.4);border-radius:10px;color:var(--text)}
+/* kort */
+.uf-kort{position:relative;background:var(--surface);border:1px solid rgba(var(--border-rgb),.25);border-radius:16px;overflow:hidden;box-shadow:0 8px 22px -14px rgba(0,0,0,.6);animation:uf-inn .2s ease-out both}
+.uf-kort--usikker{border-style:dashed}
+.uf-kort--kandidat{border-style:dotted}
+.uf-kort-bilde{position:relative;min-height:11.5rem;display:flex;align-items:flex-end}
+.uf-kort-bilde .uf-bilde{position:absolute;inset:0;margin:0}
+.uf-kort-tekst{position:relative;z-index:1;width:100%;padding:3rem .9rem .8rem;color:#fff;background:linear-gradient(to top,rgba(5,12,22,.93),rgba(5,12,22,.78) 62%,transparent)}
+.uf-kort-tittel{margin:0;font-size:18px;line-height:1.2}
+.uf-kort-lenke{all:unset;color:#fff;font-weight:800;cursor:pointer}
+.uf-kort-lenke::after{content:"";position:absolute;inset:0;z-index:2}
+.uf-kort-lenke:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.uf-kort-beskr{margin:.25rem 0 0;font-size:13px;color:rgba(255,255,255,.92)}
+.uf-meta{display:flex;flex-wrap:wrap;gap:.3rem .9rem;list-style:none;padding:0;margin:.7rem .9rem .2rem;font-size:13px}
+.uf-meta-ikon{color:var(--accent)}
+.uf-transport{margin:.1rem .9rem .5rem;font-size:12.5px;color:var(--pk-dempet)}
+.uf-status{margin:.2rem .9rem .85rem;font-weight:700;font-size:13px;display:flex;align-items:baseline;gap:.35rem;flex-wrap:wrap}
+.uf-status-tegn{display:inline-grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:50%;font-size:12px;border:2px solid currentColor}
+.uf-status--gjennomførbar{color:var(--uf-ok)}
+.uf-status--usikker{color:var(--uf-warn)}
+.uf-status--kandidat{color:var(--pk-dempet)}
+.uf-status-tekst{color:var(--text)}
+.uf-lagret-note{font-weight:400;color:var(--pk-dempet);font-size:12px}
+.uf-lagret{margin:1.4rem 0 .4rem}
+.uf-h3{font-size:15px;margin:.2rem 0 .5rem}
+.uf-om{margin:1.2rem 0 .4rem;border-top:1px solid rgba(var(--border-rgb),.2);padding-top:.7rem}
+.uf-om summary{cursor:pointer;min-height:2.5rem;padding:.4rem 0;font-weight:700}
+.uf-p{margin:.2rem 0}
+/* bilde/motiv */
+.uf-bilde{position:relative;margin:0;overflow:hidden;background:linear-gradient(135deg,#1e3a5f,#2c5c6e)}
+.uf-motiv--tur{background:linear-gradient(150deg,#16463a 0%,#2a6b4f 45%,#5f8f5c 100%)}
+.uf-motiv--ut{background:linear-gradient(160deg,#1c3f66 0%,#2f6f8f 50%,#7fb0b8 100%)}
+.uf-motiv--kultur{background:linear-gradient(150deg,#4a3560 0%,#7a4d6e 55%,#b07a78 100%)}
+.uf-motiv--std{background:linear-gradient(150deg,#26364d,#3a5775)}
+.uf-motiv-ikon{position:absolute;right:.8rem;top:.6rem;font-size:3.2rem;opacity:.55;filter:saturate(.8)}
+.uf-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.uf-kreditering{position:absolute;left:.6rem;bottom:.4rem;font-size:10.5px;background:rgba(5,12,22,.7);padding:.1rem .4rem;border-radius:4px}
+.uf-kreditering a{color:#fff}
+/* detalj */
+.uf-detalj-hode{position:relative;margin:0 -1px}
+.uf-bilde--stor{min-height:15rem;border-radius:0 0 22px 22px}
+.uf-rundknapp{position:absolute;top:.8rem;left:.8rem;width:2.75rem;height:2.75rem;border-radius:50%;border:0;font-size:18px;color:#fff;background:rgba(5,12,22,.65);cursor:pointer}
+.uf-rundknapp--hoyre{left:auto;right:.8rem}
+.uf-detalj-info{padding:.9rem .2rem 0}
+.uf-detalj-tittel{font-size:22px;margin:0 0 .25rem;line-height:1.2}
+.uf-detalj-beskr{margin:0 0 .3rem;color:var(--pk-dempet);font-size:14px}
+.uf-meta--detalj{margin-left:0;margin-right:0}
+.uf-detalj-info .uf-transport,.uf-detalj-info .uf-status{margin-left:0;margin-right:0}
+.uf-faner{display:flex;gap:.3rem;margin:.9rem 0 .6rem;padding:.25rem;background:rgba(var(--accent-rgb),.08);border-radius:999px}
+.uf-fane{flex:1;min-height:2.6rem;border:0;border-radius:999px;background:transparent;color:var(--text);font-size:14px;cursor:pointer}
+.uf-fane[aria-selected="true"]{background:var(--accent);color:var(--bg);font-weight:700}
+.uf-tid{list-style:none;margin:0;padding:0 0 0 .2rem;position:relative}
+.uf-tid::before{content:"";position:absolute;left:4.95rem;top:.4rem;bottom:.4rem;width:2px;background:rgba(var(--border-rgb),.3)}
+.uf-tid-rad{display:grid;grid-template-columns:3.2rem 1.9rem 1fr;gap:.5rem;align-items:start;padding:.55rem 0;position:relative}
+.uf-tid-kl{font-variant-numeric:tabular-nums;font-weight:700;font-size:13px;padding-top:.2rem}
+.uf-tid-ikon{display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;font-size:14px;background:var(--surface);border:2px solid var(--accent);z-index:1}
+.uf-tid-rad--gange .uf-tid-ikon{border-style:dotted;border-color:var(--pk-dempet)}
+.uf-tid-rad--opplevelse .uf-tid-ikon{border-color:var(--ok);background:rgba(var(--accent-rgb),.12)}
+.uf-tid-rad--mat .uf-tid-ikon{border-color:var(--uf-warn);border-radius:8px}
+.uf-tid-rad--tomt .uf-tid-ikon{border-style:dashed;opacity:.8}
+.uf-tid-rad--tomt .uf-tid-kl{color:var(--pk-dempet);font-weight:400}
+.uf-tid-innhold{display:flex;flex-direction:column;gap:.05rem;min-width:0}
+.uf-tid-type{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--pk-dempet)}
+.uf-tid-tittel{font-size:14px;overflow-wrap:anywhere}
+.uf-tid-tekst,.uf-tid-varighet{font-size:12.5px;color:var(--pk-dempet);overflow-wrap:anywhere}
+.uf-kart{height:19rem;border-radius:14px;overflow:hidden;background:var(--surface);border:1px solid rgba(var(--border-rgb),.25);margin-bottom:.4rem}
+.uf-markør span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--bg);font-weight:800;font-size:13px;border:2px solid #fff}
+.uf-markør--opplevelse span{background:var(--ok);color:#06210f}
+.uf-markør--lunsj span{background:var(--warn);color:#2b1a00}
+.uf-handlinger{display:grid;gap:.6rem;margin:1.1rem 0}
+.uf-handlinger--bunn{position:sticky;bottom:4.2rem;background:linear-gradient(to top,var(--bg) 70%,transparent);padding:.8rem 0 .2rem}
+/* gjennomførbarhet */
+.uf-banner{display:flex;gap:.8rem;align-items:flex-start;margin:.8rem 0;padding:.9rem;border-radius:14px;background:var(--surface);border:2px solid var(--pk-dempet)}
+.uf-banner--gjennomførbar{border-color:var(--ok);border-style:solid}
+.uf-banner--usikker{border-color:var(--uf-warn);border-style:dashed}
+.uf-banner--kandidat{border-color:var(--pk-dempet);border-style:dotted}
+.uf-banner-tegn{display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;border:2px solid currentColor;font-size:18px;flex:0 0 auto}
+.uf-banner--gjennomførbar .uf-banner-tegn{color:var(--uf-ok)}
+.uf-banner--usikker .uf-banner-tegn{color:var(--uf-warn)}
+.uf-kort-flate{background:var(--surface);border:1px solid rgba(var(--border-rgb),.25);border-radius:14px;padding:.8rem .9rem;margin:.8rem 0}
+.uf-sjekk{list-style:none;padding:0;margin:0}
+.uf-sjekk-rad{display:flex;gap:.65rem;padding:.55rem 0;border-top:1px solid rgba(var(--border-rgb),.15)}
+.uf-sjekk-rad:first-child{border-top:0}
+.uf-sjekk-tegn{display:grid;place-items:center;flex:0 0 1.5rem;width:1.5rem;height:1.5rem;border-radius:50%;border:2px solid var(--ok);color:var(--uf-ok);font-size:12px;margin-top:.1rem}
+.uf-sjekk-rad--ikke-bekreftet .uf-sjekk-tegn{border-color:var(--uf-warn);color:var(--uf-warn);border-style:dashed}
+.uf-sjekk-rad--vaer .uf-sjekk-tegn{border-color:var(--pk-dempet);color:var(--pk-dempet);border-style:dotted}
+.uf-sjekk-status{color:var(--pk-dempet);font-size:12.5px}
+.uf-sjekk-detalj{color:var(--pk-dempet);font-size:12.5px}
+.uf-sjekk-forklaring{margin:.15rem 0 0;font-size:13px;overflow-wrap:anywhere}
+.uf-sjekk-konsekvens{color:var(--pk-dempet)}
+@keyframes uf-inn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.uf-kort{animation:none}}
+/* reflow (188 og 320 CSS-px): flex/grid-barn må kunne krympe og brekke */
+.uf p,.uf strong,.uf li,.uf h2,.uf h3,.uf span,.uf summary{overflow-wrap:anywhere}
+.uf-oppsett>*,.uf-valgrad>*,.uf-banner>div,.uf-sjekk-rad>div,.uf-tid-innhold,.uf-meta li{min-width:0}
+.uf-valg{min-width:0;max-width:100%}
+.uf-knapp{max-width:100%;white-space:normal;text-align:center}
+.uf-oppsett{grid-template-columns:minmax(0,1fr)}
+@media (max-width:360px){.uf-tid-rad{grid-template-columns:2.6rem 1.9rem minmax(0,1fr);gap:.35rem}.uf-tid::before{left:4rem}}
+/* «← tilbake» (appens .nav-back) gir 4,23:1 i lys blågrå palett (< 4,5:1). Overstyres bare her; den globale stilen er urørt (de andre skjermene har samme verdi). */
+.uf .nav-back,html[data-theme="light"] .uf .nav-back{color:var(--pk-dempet)}

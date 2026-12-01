@@ -1,3 +1,0 @@
-Midlertidig markør: en endring i denne filen starter «Pakker live» på grenen claude/hopeful-pasteur-c5yplf (se pakker-live.yml). Fjernes sammen med triggeren etter kjøringen.
-Utløst: 2026-12-01T22:05:03Z
-Formål: kjøre live-traceren på nytt med User-Agent-rettelsen (A) og kildestatus (B); se docs/wikidata-avklaring.md.

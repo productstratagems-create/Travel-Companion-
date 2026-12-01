@@ -5,10 +5,6 @@ name: Pakker live (tracer mot ekte API-er)
 # Leser bare repoet og committer ingenting: resultatet ligger i jobbsammendraget og som artefakt (pakker-resultat.json).
 # RAPPORTERES SEPARAT fra mock-testene (tests/tracerPakker.test.js bruker konstruerte kilder).
 on:
-  # MIDLERTIDIG (fjernes etter kjøringen): sesjonen kan ikke dispatche workflows (403), så en endring i markørfilen under starter kjøringen med standardverdiene. Vanlige pushes starter den ikke.
-  push:
-    branches: [claude/hopeful-pasteur-c5yplf]
-    paths: ['.github/pakker-live-kjor.txt']
   workflow_dispatch:
     inputs:
       start:

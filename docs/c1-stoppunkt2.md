@@ -118,7 +118,7 @@ Resultat: `docs/c1-skjermbilder/a11y-resultat.json` (`node scratchpad/c1-a11y.mj
 | lys | blågrå | S10 | 67 | 0 | 4.59 |
 
 - **200 % zoom ved 375 px:** ingen horisontal klipping (rettet: `overflow-wrap:anywhere`).
-- **Tilgjengelighetstre:** uttrukket for S4 (92 overskrifter, 21 `article`, 1 `status`, 1 `combobox`, 12 knapper, 7 `region`) — `scratchpad/data/c1-a11y-tre-S4.txt` (ikke committet).
+- **Tilgjengelighetstre:** uttrukket for S4 (92 overskrifter, 21 `article`, 1 `status`, 1 `combobox`, 12 knapper, 7 `region`) — `scratchpad/data/c1-a11y-tre-S4.txt` (committet).
 
 ## 5. Funn ved å se på den ferdige skjermen (ekspertlesing — ikke brukerevidens)
 **Rettet underveis:** (1) fullPage-skjermbilder ga hvite felt pga. `background-attachment: fixed` (bildemetode rettet, ikke produktet); (2) scenariovelgeren som 11 knapper la 600 px scaffolding før resultatene → `select`; (3) hendelsesloggen ble lang → rullbar `region` med ett proveniensmerke i overskriften; (4) **konstruerte mellomtilstander uten funn leste som et ferdig resultat** («Vi fant ingen gjennomførbare pakker i områdene og kombinasjonene vi undersøkte» mens søket pågår) → DOM-laget setter «Så langt:» foran og testen krever det; (5) skjermleserens tidsmelding for konstruerte scenarier presenterte simulert tid som målt → «(simulert tid)».

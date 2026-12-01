@@ -1,0 +1,47 @@
+name: Ranheim-diagnose (stoppvalget, live)
+
+# Diagnose av hvorfor «Ranheim nordvest» ikke ble bygget på onsdag (docs/pakker-ranheim-onsdag.md). Leser bare repoet og committer ingenting.
+on:
+  workflow_dispatch:
+    inputs:
+      datoer:
+        description: 'Datoer (YYYY-MM-DD), kommaskilt'
+        required: false
+        default: '2026-12-05,2026-12-09'
+  # MIDLERTIDIG (token kan ikke starte workflow_dispatch): kjør når diagnosen endres på grenen. Fjernes før merge.
+  push:
+    branches: [claude/hopeful-pasteur-c5yplf]
+    paths:
+      - 'scratchpad/tracerRanheim.mjs'
+      - '.github/workflows/ranheim-diagnose.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TZ: Europe/Oslo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Diagnose live
+        env:
+          VITE_GEOAPIFY_KEY: ${{ secrets.VITE_GEOAPIFY_KEY }}
+          DATOER: ${{ inputs.datoer || '2026-12-05,2026-12-09' }}
+        run: |
+          mkdir -p /tmp/ranheim
+          npx vite-node scratchpad/tracerRanheim.mjs --ranheim --live --datoer "$DATOER" --ut /tmp/ranheim | tee /tmp/ranheim/stdout.md
+      - name: Rå JSON i loggen
+        if: always()
+        run: |
+          if [ -f /tmp/ranheim/ranheim-diagnose.json ]; then echo '===RANHEIM-JSON-START==='; cat /tmp/ranheim/ranheim-diagnose.json; echo; echo '===RANHEIM-JSON-SLUTT==='; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ranheim-diagnose
+          path: /tmp/ranheim/

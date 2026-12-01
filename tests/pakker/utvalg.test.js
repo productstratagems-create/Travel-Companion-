@@ -92,7 +92,8 @@ describe('byggPakker: dekningen er en invariant på hvert søk', () => {
   });
   it('kostnaden følger søket: kall per kilde, og antall kall stiger med antall bygde pakker', async () => {
     const a = await kjør(stopp(5), { maksParPerRetning: 2 }), b = await kjør(stopp(5), { maksParPerRetning: 8, målGjennomførbarePerRetning: 100 });
-    expect(a.kostnad.kall.retninger).toBe(1); expect(a.kostnad.kall.opplevelser).toBeLessThan(5);                                   // late oppslag: bare stoppene parene trenger expect(b.kostnad.kallTotalt).toBeGreaterThan(a.kostnad.kallTotalt); expect(b.kostnad.kall.kollektiv).toBeGreaterThan(a.kostnad.kall.kollektiv);
+    expect(a.kostnad.kall.retninger).toBe(1); expect(a.kostnad.kall.opplevelser).toBeLessThan(5);   // late oppslag: bare stoppene parene trenger
+    expect(b.kostnad.kallTotalt).toBeGreaterThan(a.kostnad.kallTotalt); expect(b.kostnad.kall.kollektiv).toBeGreaterThan(a.kostnad.kall.kollektiv);
     expect(a.kostnad.kallTotalt).toBe(Object.values(a.kostnad.kall).reduce((x, y) => x + y, 0));
   });
   it('budsjettene står i scenarioet (standard og overstyrt) og valideres', () => {

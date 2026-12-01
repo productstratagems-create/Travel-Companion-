@@ -38,13 +38,13 @@ function målKilder(kilder, klokke) {
  * mellom oppslag; en pakke som er i gang fullføres, så grensene kan overskrides med høyst én pakke. Det som gjenstår får årsak GRENSE_KALL/TID/KANDIDATER.
  * Hurtigbuffer (hurtigbuffer.js) gjelder bare dette søket.
  */
-export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true } = {}) {
+export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true, kallPerForsøk = KALL_PER_PAKKE_MAKS } = {}) {
   const klokke = kilderIn.klokke ? () => kilderIn.klokke() : () => Date.now(), t0 = klokke();
   const mål = målKilder(kilderIn, klokke), cache = hurtigbuffer ? medHurtigbuffer(mål.kilder) : null, kilder = cache ? cache.kilder : mål.kilder;
   const forsøk = [], pakker = [], fremdrift = [], start = scenario.start, B = scenario.utvalg, dekning = nyDekning();
   const søkt = kilder.nå ? kilder.nå() : Date.now();
   const kostnad = () => ({ ...mål.kostnad(), ...(cache ? { cache: cache.treff() } : {}) });
-  let touched = 0, oppslått = 0, kildeFeil = 0, første = null, stoppet = null, bygdTotal = 0, igang = 0, avbrutt = false;
+  let touched = 0, oppslått = 0, kildeFeil = 0, første = null, stoppet = null, bygdTotal = 0, reservert = 0, avbrutt = false;
   /** Øyeblikksbilde: det som ikke er avgjort eller tildelt en årsak står som SØK_PÅGÅR (eller som grensen som stoppet søket). */
   const øyeblikk = (ferdig = false) => {
     const d = JSON.parse(JSON.stringify(dekning)), id = d.par.identifisert;
@@ -56,7 +56,11 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true } = 
     return lukkDekning(d);
   };
   const tilstand = () => avledTilstand(dekning.utfall, øyeblikk());
-  const grense = (bygger = false) => (avbrutt ? 'AVBRUTT' : mål.kall() >= B.maksKall ? 'GRENSE_KALL' : klokke() - t0 >= B.maksTidMs ? 'GRENSE_TID' : bygger && bygdTotal >= B.maksKandidater ? 'GRENSE_KANDIDATER' : bygger && mål.kall() + (igang + 1) * KALL_PER_PAKKE_MAKS > B.maksKall ? 'GRENSE_KALL' : null);
+  const grense = (bygger = false) => (avbrutt ? 'AVBRUTT' : klokke() - t0 >= B.maksTidMs ? 'GRENSE_TID' : bygger && bygdTotal >= B.maksKandidater ? 'GRENSE_KANDIDATER' : null);
+  /** KALLRESERVASJON for HELE forsøket (to oppslag + bygging): reserveres før første oppslag, frigis i finally. Et forsøk får starte bare hvis kall så langt + alle reserverte forsøk
+   *  (inkl. dette) × kallPerForsøk ≤ maksKall. Dermed kan ikke flere samtidige retninger passere kontrollen og så bruke opp budsjettet hver for seg. */
+  const reserver = () => (mål.kall() + (reservert + 1) * kallPerForsøk > B.maksKall ? 'GRENSE_KALL' : (reservert++, null));
+  const frigi = () => { reservert--; };
   const sluttresultat = (retninger) => { const d = øyeblikk(true); return { start, pakker, forsøk, retninger, dekning: d, tilstand: avledTilstand(d.utfall, d), kostnad: kostnad(), tidMs: klokke() - t0, stoppetAv: stoppet, fremdrift,
     første: første ? { ...første } : null }; };
 
@@ -116,18 +120,23 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true } = 
       const [i, j] = d.order[d.ptr], p1 = d.stopp[i], p2 = d.stopp[j];
       if (d.avvist.has(p1.id)) { dekning.par.bevistAvvistViaStopp++; d.ptr++; continue; }
       let g = grense(); if (g) return { stopp: g };
-      const a = await slåOpp(d, i); g = grense(); if (g && !d.opp.has(j)) return { stopp: g };
-      const b = await slåOpp(d, j);
-      if (a === 'feil' || b === 'feil') { dekning.ikkeUndersøkt.KILDE_FEILET++; d.ptr++; continue; }
-      const k = parKombinasjon(p1, p2, d.ved);
-      if (!k) { dekning.par.utenKombinasjon++; d.ptr++; continue; }
-      g = grense(true); if (g) return { stopp: g };
-      d.bygd++; d.ptr++; bygdTotal++; igang++;
-      let pk, kl; try { pk = await bygg(d, k); kl = utfallKlasse(pk); } finally { igang--; }
-      if (kl === 'GJENNOMFØRBAR') d.unike.add([k.A.navn, k.B.navn].sort().join('|'));
-      // Utreisen til stopp 1 (E1) avhenger ikke av stopp 2: brudd der avgjør ALLE par med samme stopp 1.
-      if (pk.avbrutt && pk.avbrutt.kode === 'AVBRUTT_UTREISE_FOR_LANG') d.avvist.add(p1.id);
-      return { pakke: pk, kl };
+      g = reserver(); if (g) return { stopp: g };
+      let utfall = null;   // { pakke, kl } når forsøket ga en pakke; null når paret var avgjort uten pakke (kildefeil / uten kombinasjon)
+      try {
+        const a = await slåOpp(d, i); g = grense(); if (g) return { stopp: g };
+        const b = await slåOpp(d, j); g = grense(); if (g) return { stopp: g };
+        if (a === 'feil' || b === 'feil') { dekning.ikkeUndersøkt.KILDE_FEILET++; d.ptr++; continue; }
+        const k = parKombinasjon(p1, p2, d.ved);
+        if (!k) { dekning.par.utenKombinasjon++; d.ptr++; continue; }
+        g = grense(true); if (g) return { stopp: g };
+        d.bygd++; d.ptr++; bygdTotal++;
+        const pk = await bygg(d, k), kl = utfallKlasse(pk);
+        if (kl === 'GJENNOMFØRBAR') d.unike.add([k.A.navn, k.B.navn].sort().join('|'));
+        // Utreisen til stopp 1 (E1) avhenger ikke av stopp 2: brudd der avgjør ALLE par med samme stopp 1.
+        if (pk.avbrutt && pk.avbrutt.kode === 'AVBRUTT_UTREISE_FOR_LANG') d.avvist.add(p1.id);
+        utfall = { pakke: pk, kl };
+      } finally { frigi(); }   // også ved kildefeil, manglende kombinasjon, grensestopp og unntak
+      return utfall;
     }
     if (!d.bygd) forsøk.push({ retning: d.navn, utfall: 'ingen_pakke', kode: d.feil ? 'API_FEIL_OPPLEVELSESKILDER' : 'TOMT_FÅ_OPPLEVELSER_VED_ULIKE_STOPP', tekst: d.feil ? 'kildene feilet ved minst ett stopp' : 'under to stopp med opplevelser i denne retningen' });
     return { ferdig: true };

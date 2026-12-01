@@ -111,6 +111,47 @@ describe('ressursgrenser under samtidighet 4: samlet arbeid som er i gang er res
     k.kollektiv = async (...x) => { aktive++; maks = Math.max(maks, aktive); try { await new Promise(s => setTimeout(s, 1)); return await f(...x); } finally { aktive--; } };
     const r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 150 }), k); expect(maks).toBeGreaterThanOrEqual(3); expect(r.kostnad.kallTotalt).toBeLessThanOrEqual(150); expect(r.stoppetAv).toBe('GRENSE_KALL');
   });
+  /** Kilder der opplevelsesoppslag holdes tilbake til minst 3 er i flukt samtidig (en port), så kappløpet i oppslagsfasen faktisk oppstår. */
+  const medPort = () => {
+    const k = fire(), f = k.opplevelser, st = { aktive: 0, maks: 0, ventende: [] };
+    k.opplevelser = async (s) => {
+      st.aktive++; st.maks = Math.max(st.maks, st.aktive);
+      // hold oppslaget til ≥ 3 er i flukt (eller 15 ms har gått): da er alle retningene midt i oppslagsfasen idet grensekontrollene gjøres
+      for (let i = 0; i < 15 && st.aktive < 3 && st.maks < 3; i++) await new Promise(r => setTimeout(r, 1));
+      try { return await f(s); } finally { st.aktive--; }
+    };
+    return { k, st };
+  };
+  it('KAPPLØP I OPPSLAGSFASEN: ≥ 3 opplevelsesoppslag er i flukt samtidig når grensen nås, og nettverkskall overstiger likevel aldri maksKall', async () => {
+    for (const grense of [80, 90, 100, 110]) {
+      const { k, st } = medPort(), r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: grense }), k);
+      expect(st.maks, 'oppslag i flukt ved ' + grense).toBeGreaterThanOrEqual(3); expect(r.kostnad.kallTotalt, 'kall ved grense ' + grense).toBeLessThanOrEqual(grense);
+      expect(r.stoppetAv).toBe('GRENSE_KALL'); expect(dekningFeil(r.dekning)).toEqual([]); expect(r.dekning.status).toBe('UFULLSTENDIG'); expect(r.dekning.ikkeUndersøkt.SØK_PÅGÅR).toBe(0); expect(r.dekning.ikkeUndersøkt.GRENSE_KALL).toBeGreaterThan(0); expect(r.tilstand).not.toBe('INGEN_GJENNOMFØRBAR_PAKKE');
+    }
+  });
+  it('SVEIP: for maksKall 26–140 (samtidighet 4, oppslag med forsinkelse) overstiges grensen aldri, og dekningen er korrekt hver gang', async () => {
+    for (let grense = 26; grense <= 140; grense += 3) {
+      const k = fire(), f = k.opplevelser; k.opplevelser = async s => { await new Promise(r => setTimeout(r, 1)); return f(s); };
+      const r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: grense }), k); expect(r.kostnad.kallTotalt, 'grense ' + grense).toBeLessThanOrEqual(grense); expect(dekningFeil(r.dekning), 'grense ' + grense).toEqual([]); expect(r.dekning.ikkeUndersøkt.SØK_PÅGÅR).toBe(0);
+    }
+  });
+  it('RESERVASJON FØR OPPSLAG: ved maksKall 60 (plass til høyst 2 forsøk à 25) er aldri mer enn 2 opplevelsesoppslag i flukt — selv om 4 retninger er klare; ved 110 er det ≥ 3', async () => {
+    const lavt = medPort(), r1 = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 60 }), lavt.k); expect(lavt.st.maks).toBeLessThanOrEqual(2); expect(r1.kostnad.kallTotalt).toBeLessThanOrEqual(60);
+    const høyt = medPort(); await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 110 }), høyt.k); expect(høyt.st.maks).toBeGreaterThanOrEqual(3);
+  });
+  it('STRAMT BEVIS: reservasjon lik det faktiske maksimum per forsøk (målt sekvensielt, inkl. oppslag) gir aldri overskridelse under samtidighet 4 — for hver grense', async () => {
+    const ref = await byggPakker(søk({ ...full, samtidighet: 1, maksKandidater: 60 }), fire()); let forrige = 0, maks = 0; for (const f of ref.fremdrift) { maks = Math.max(maks, f.kall - forrige); forrige = f.kall; }
+    for (let grense = maks + 2; grense <= 200; grense += 1) {
+      const k = fire(), f = k.opplevelser; k.opplevelser = async s => { await new Promise(r => setTimeout(r, 1)); return f(s); };
+      const r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: grense }), k, { kallPerForsøk: maks }); expect(r.kostnad.kallTotalt, `grense ${grense}, reservasjon ${maks}`).toBeLessThanOrEqual(grense);
+    }
+  });
+  it('FRIGIVELSE: forsøk som ender uten pakke (kildefeil, stopp uten opplevelser) lekker ikke reservasjon — romslig budsjett gir et fullført søk, ikke et for tidlig GRENSE_KALL', async () => {
+    const dårlig = o => ({ ...o, opplevelser: s => (/S[135]/.test(s.id) ? (/S3/.test(s.id) ? { status: 'feil', liste: [] } : { status: 'tom', liste: [] }) : konstruerteKilder().opplevelser(s)) });
+    const k = kilder([stopp(7), stopp(7, 4000)], dårlig({})); const g = k.opplevelser; k.opplevelser = async s => g({ ...s, id: s.id.replace(/r1$/, '') });
+    const r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 400 }), k); expect(r.stoppetAv).toBeNull(); expect(r.dekning.par.utenKombinasjon + r.dekning.ikkeUndersøkt.KILDE_FEILET).toBeGreaterThan(10); expect(r.pakker.length).toBeGreaterThan(10); expect(dekningFeil(r.dekning)).toEqual([]);
+    const knapp = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 120 }), (() => { const k2 = kilder([stopp(7), stopp(7, 4000)], dårlig({})); const g2 = k2.opplevelser; k2.opplevelser = async s => g2({ ...s, id: s.id.replace(/r1$/, '') }); return k2; })()); expect(knapp.kostnad.kallTotalt).toBeLessThanOrEqual(120); expect(knapp.pakker.length).toBeGreaterThan(2);
+  });
   it('uten reservasjonen ville grensen blitt brutt (mutanttest av selve kontrakten): samme søk med reservasjon 0 overskrider maksKall', async () => {
     // Referanse: samme søk uten ressursgrense viser hvor mange kall fire samtidige pakker bruker når grensen først er passert.
     const grense = 150, r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: grense }), fire()), u = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 1e9, maksKandidater: 1e9 }), fire());

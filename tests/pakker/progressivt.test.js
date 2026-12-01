@@ -90,7 +90,7 @@ describe('ressursgrenser: kall, tid og kandidater (eksplisitte, synlige i deknin
     const r = await byggPakker(søk({ ...full, maksKandidater: 2 }), kilder(stopp(6))); expect(r.tilstand).toBe('GJENNOMFØRBARE_FUNNET'); expect(r.dekning.status).toBe('UFULLSTENDIG'); expect(r.stoppetAv).toBe('GRENSE_KANDIDATER');
   });
   it('grensene validerer og står som standard i scenarioet; standard 90/60/480 og lunsjgrense 6 er uendret', () => {
-    const s = scenario(); expect(s.utvalg).toMatchObject({ maksKall: 250, maksTidMs: 45000, maksKandidater: 24 }); expect(s.grenser).toMatchObject({ maksUtreiseMin: 90, maksVentMin: 60, maksTotalMin: 480 }); expect(s.lunsj.maksKontroll).toBe(6);
+    const s = scenario(); expect(s.utvalg).toMatchObject({ maksKall: 250, maksTidMs: 60000, maksKandidater: 24, samtidighet: 4 }); expect(s.grenser).toMatchObject({ maksUtreiseMin: 90, maksVentMin: 60, maksTotalMin: 480 }); expect(s.lunsj.maksKontroll).toBe(6);
     expect(() => scenario({ utvalg: { maksKall: 0 } })).toThrow(/utvalg.maksKall/); expect(() => scenario({ utvalg: { maksTidMs: 1.5 } })).toThrow(/utvalg.maksTidMs/); expect(scenario({ utvalg: { maksKall: 99 } }).provenanse.overstyrt).toContain('utvalg.maksKall');
   });
 });
@@ -168,7 +168,7 @@ describe('Ranheim onsdag og lørdag progressivt (ekte kandidatlister; reisetid k
     expect(f.dekning.pågår).toBe(true); expect(f.dekning.par.undersøkt).toBe(f.nr); expect(f.dekning.par.identifisert - f.dekning.par.undersøkt).toBeGreaterThan(150); expect(f.dekning.ikkeUndersøkt.SØK_PÅGÅR).toBeGreaterThan(50); expect(dekningFeil(f.dekning)).toEqual([]);
   });
   it('hele det progressive søket med standardgrenser holder seg under grensene (+ én pakke) og gir flere funn', async () => {
-    const { k, sc } = ranheim('2026-12-09'), r = await byggPakker(sc({}), k); expect(r.kostnad.kallTotalt).toBeLessThan(250 + 40); expect(r.tidMs).toBeLessThan(45000 + 15000); expect(r.pakker.filter(p => p.kontroll.ord === 'GJENNOMFØRBAR').length).toBeGreaterThan(1); expect(r.tilstand).toBe('GJENNOMFØRBARE_FUNNET'); expect(r.dekning.status).toBe('UFULLSTENDIG');
+    const { k, sc } = ranheim('2026-12-09'), r = await byggPakker(sc({}), k); expect(r.kostnad.kallTotalt).toBeLessThan(250 + 40); expect(r.tidMs).toBeLessThan(60000 + 15000); expect(r.pakker.filter(p => p.kontroll.ord === 'GJENNOMFØRBAR').length).toBeGreaterThan(1); expect(r.tilstand).toBe('GJENNOMFØRBARE_FUNNET'); expect(r.dekning.status).toBe('UFULLSTENDIG');
   });
 });
 describe('hverdag med sen første (Mortensrud-lignende): første gjennomførbare ligger sent i én retning, men runder finner den raskere enn retning for retning', () => {

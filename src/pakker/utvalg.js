@@ -22,8 +22,8 @@ export const STANDARD_UTVALG = Object.freeze({
   maksStoppPerRetning: 8,           // stopp som slås opp (opplevelser), nærmeste først
   maksParPerRetning: 12,            // par som bygges til pakke per retning
   maksKall: 250,                    // GRENSE (B4): nettverkskall (cache-treff teller ikke); kontrolleres mellom pakker/oppslag, overskridelse ≤ én pakke
-  maksTidMs: 45000,                 // GRENSE (B4): vegg-tid for søket
-  samtidighet: 3,                   // GRENSE (B4): antall retninger som søkes samtidig (kall i parallell mot Entur/Valhalla/Overpass)
+  maksTidMs: 60000,                 // GRENSE (B4): vegg-tid for søket
+  samtidighet: 4,                   // GRENSE (B4): antall retninger som søkes samtidig (kall i parallell mot Entur/Valhalla/Overpass)
   maksKandidater: 24,               // GRENSE (B4): antall pakker (kandidater) som bygges
   målGjennomførbarePerRetning: 4,   // når så mange gjennomførbare med ULIKE opplevelsespar er funnet i en retning, ikke bygg flere i den
 });

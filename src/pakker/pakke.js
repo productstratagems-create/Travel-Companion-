@@ -83,11 +83,11 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true } = 
     // Lunsjkandidater fra ALLE søkeområder (A, stopp 1, stopp 2), sammenslått uten duplikater. BEHOVSSTYRT (B2): søket kjøres først når planleggingen
     // når lunsjen (scenario.lunsj.søk = 'behovsstyrt', standard); 'alltid' gir B1-oppførselen (søk før planlegging) og brukes bare til sammenligning.
     const lunsjKilde = async () => {
-      const områder = [];
-      for (const o of lunsjOmråder(k, scenario)) {
+      // De tre søkeområdene er uavhengige: spør samtidig (rekkefølgen i resultatet er den samme).
+      const områder = await Promise.all(lunsjOmråder(k, scenario).map(async o => {
         const st = await kilder.steder(o, scenario.lunsj.radiusM);
-        områder.push({ ...o, status: st.status === 'feil' ? 'feil' : st.status === 'tom' ? 'tom' : 'ok', steder: st.steder || [], feil: st.feil });
-      }
+        return { ...o, status: st.status === 'feil' ? 'feil' : st.status === 'tom' ? 'tom' : 'ok', steder: st.steder || [], feil: st.feil };
+      }));
       return { ...slåSammenLunsj(områder), stederKall: områder.length };
     };
     const pl = await planlegg(scenario, { ...k, lunsj: scenario.lunsj.søk === 'alltid' ? await lunsjKilde() : lunsjKilde }, kilder);

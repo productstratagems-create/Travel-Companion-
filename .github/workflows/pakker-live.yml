@@ -18,7 +18,7 @@ on:
       modus:
         description: 'standard, analyse, begge, progressiv (B4: ressursgrenser), ubegrenset (B4: baseline uten ressursgrenser) eller b4 (begge B4-moduser)'
         required: false
-        default: 'b4'
+        default: 'progressiv'
 
 
 
@@ -50,7 +50,7 @@ jobs:
           VITE_GEOAPIFY_KEY: ${{ secrets.VITE_GEOAPIFY_KEY }}
           START: ${{ inputs.start || 'mortensrud,ranheim' }}
           DATOER: ${{ inputs.datoer || '2026-12-09,2026-12-12,2026-12-15' }}
-          MODUS: ${{ inputs.modus || 'b4' }}
+          MODUS: ${{ inputs.modus || 'progressiv' }}
         run: |
           mkdir -p /tmp/pakker
           npx vite-node scratchpad/tracerPakker.mjs --live --start "$START" --datoer "$DATOER" --modus "$MODUS" --ut /tmp/pakker | tee /tmp/pakker/stdout.md

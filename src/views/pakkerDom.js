@@ -48,7 +48,8 @@ export function byggSkjerm(doc, rot, h) {
   const oppsett = el(doc, 'section', { class: 'pk-oppsett', 'aria-labelledby': 'pk-h-intro' }, el(doc, 'h3', { class: 'pk-h3', id: 'pk-h-intro', text: T.introTittel }), el(doc, 'p', { class: 'pk-p', id: 'pk-oppsett-tekst' }),
     (() => { const b = el(doc, 'button', { type: 'button', class: 'pk-knapp pk-knapp--primaer', id: 'pk-start', text: T.start }); b.addEventListener('click', () => (b.dataset.kjorer === 'ja' ? h.onAvbryt() : h.onStart())); return b; })());
   const sok = el(doc, 'section', { class: 'pk-seksjon pk-sok', id: 'pk-sok', hidden: true, 'aria-labelledby': 'pk-h-sok' }, el(doc, 'h3', { id: 'pk-h-sok', class: 'pk-h2', text: T.sok }),
-    el(doc, 'p', { class: 'pk-statuslinje', id: 'pk-statuslinje' }, el(doc, 'span', { class: 'pk-liten', text: T.statusMelding + ': ' }), el(doc, 'span', { id: 'pk-status', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', text: T.ingenMelding })),
+    // Meldingen til skjermleser er et live-område som er VISUELT skjult (ro: ingen teknisk linje i bildet), men leses opp.
+    el(doc, 'p', { class: 'pk-sr', id: 'pk-statuslinje' }, el(doc, 'span', { id: 'pk-status', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', text: T.ingenMelding })),
     el(doc, 'div', { class: 'pk-tilstand', id: 'pk-tilstand' }, el(doc, 'p', { class: 'pk-kicker', id: 'pk-t-status' }), el(doc, 'h3', { class: 'pk-h3', id: 'pk-t-overskrift' }), el(doc, 'p', { class: 'pk-p', id: 'pk-t-tekst' })),
     el(doc, 'details', { class: 'pk-omfang', id: 'pk-omfang', open: true }, el(doc, 'summary', { text: T.undersokt }), el(doc, 'div', { id: 'pk-omfang-innhold' })));
   const resultater = el(doc, 'div', { id: 'pk-resultater', class: 'pk-resultater', tabindex: '-1', 'aria-busy': 'false' }, GRUPPER.map(g => el(doc, 'section', { class: `pk-gruppe pk-gruppe--${g}`, 'data-gruppe': g, 'aria-labelledby': 'pk-g-' + g },

@@ -19,7 +19,7 @@ describe('prototype/ er isolert', () => {
     expect(fs.readFileSync('index.html', 'utf8')).not.toMatch(/prototype/); const pk = JSON.parse(fs.readFileSync('package.json', 'utf8')); expect(JSON.stringify(pk.scripts || {})).not.toMatch(/prototype/);
     for (const f of ['vite.config.js', 'vite.config.mjs', 'vite.config.ts']) if (fs.existsSync(f)) expect(fs.readFileSync(f, 'utf8')).not.toMatch(/prototype/);
   });
-  it('src/ er urørt av C1: ingen ny navigasjon, ingen NAV-referanse til pakker/utflukt', () => { const nav = fs.readFileSync('src/ui/nav.js', 'utf8'); expect(nav).not.toMatch(/pakker|utflukt/i); });
+  it('src/ui/nav.js nevner utflukt/pakker BARE som inngangen under innstillinger (UI-integrasjonen, produkteiers ordre): ingen import av pakkemodulene og ingen ny fane i bunnmenyen', () => { const nav = fs.readFileSync('src/ui/nav.js', 'utf8'); expect(importer('src/ui/nav.js').some(i => /pakker/.test(i))).toBe(false); const rest = nav.split('\n').filter(l => /pakker|utflukt/i.test(l)); for (const l of rest) expect(l, l).toMatch(/v-pakker|_startPakker|Utflukt|utflukt/); expect(nav.match(/export const NAV_ITEMS = \[[\s\S]*?\];/)[0]).not.toMatch(/pakker|utflukt/i); });
 });
 
 describe('stoppunkt 2: DOM-prototypen er isolert (HTML, CSS, fonter, data, låste filer)', () => {

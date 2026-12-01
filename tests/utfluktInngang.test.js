@@ -9,19 +9,19 @@ describe('Utflukt: inngang og navigasjon', () => {
     expect(nav.match(/export const NAV_UNDER_INNSTILLINGER = \[[\s\S]*?\];/)[0]).toMatch(/v-pakker[\s\S]*utflukt/);
   });
   it('show() viser bare v-pakker og skjuler de andre; state.view = pakker', async () => {
-    document.body.innerHTML = ['v-board', 'v-selected', 'v-track', 'v-settings', 'v-prefs', 'v-saved', 'v-leisure', 'v-pakker', 'v-auto'].map(v => `<div id="${v}"></div>`).join('') + '<nav id="app-nav"></nav>';
+    document.body.innerHTML = ['v-board', 'v-selected', 'v-track', 'v-settings', 'v-prefs', 'v-saved', 'v-leisure', 'v-pakker', 'v-auto'].map(v => `<div id="${v}" style="display:none"></div>`).join('') + '<nav id="app-nav"></nav>';
     const { show } = await import('../src/ui/nav.js'), { state } = await import('../src/state.js'); show('v-pakker');
     expect(document.getElementById('v-pakker').style.display).toBe(''); expect(document.getElementById('v-leisure').style.display).toBe('none'); expect(state.view).toBe('pakker');
   });
 });
 
 describe('Utflukt: lenken fra Utforsk', () => {
-  beforeEach(() => { document.body.innerHTML = '<div id="v-leisure"></div><div id="v-pakker"></div>'; });
+  beforeEach(() => { document.body.innerHTML = '<div id="v-leisure"></div><div id="v-pakker" style="display:none"></div><div id="v-board" style="display:none"></div>'; });
   it('Utforsk viser en synlig lenke øverst (før skjemaet), og et trykk åpner v-pakker og starter oppsettvisningen', async () => {
     const { renderExplore } = await import('../src/views/explore.js'); window._startPakker = vi.fn(); renderExplore();
     const l = document.getElementById('exp-utflukt'); expect(l).toBeTruthy(); expect(l.textContent).toMatch(/dagsturer med to opplevelser og lunsj/);
     expect(l.compareDocumentPosition(document.querySelector('.exp-form')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();   // lenken står før skjemaet
-    l.click(); expect(window._startPakker).toHaveBeenCalled(); expect(document.getElementById('v-pakker').style.display).not.toBe('none');
+    l.click(); expect(window._startPakker).toHaveBeenCalled(); expect(document.getElementById('v-pakker').style.display).toBe(''); expect(document.getElementById('v-leisure').style.display).toBe('none');
   });
 });
 

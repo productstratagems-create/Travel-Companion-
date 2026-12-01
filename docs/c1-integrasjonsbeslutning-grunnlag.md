@@ -67,5 +67,8 @@ Hvis 2 ikke er oppfylt: revider, kjør ny begrenset runde, og lag beslutningen p
 
 **Evaluering (steg 6):** rapport som sier hva som er bevist for hele livsløpet og hva som ikke er det (ekte nett, ytelse på enhet, lang bruk).
 
-## 7. Ikke gjort
+## 7. UI-integrasjon
+Full UI-integrasjon («Utflukt») er bygget og synlig for alle etter produkteiers ordre, før undersøkelsen er analysert — se `docs/c1-ui-integrasjon.md`. Kriteriene i §5 er fortsatt ikke oppfylt; dette dokumentet er derfor *ikke* en godkjenning, bare registrering av risikoen.
+
+## 8. Ikke gjort
 Ingen undersøkelse og ingen analyse. Tracer er bygget som testinfrastruktur (`tests/c1/tracer/`) uten endring i `src/`/`prototype/`. Ingen PR/merge. Dokumentet endres først når steg 2 er levert.

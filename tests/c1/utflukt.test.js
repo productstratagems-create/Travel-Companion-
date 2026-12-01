@@ -58,6 +58,23 @@ describe('Utflukt: levende hendelser gjennom DOM', () => {
   });
 });
 
+describe('Utflukt: stoppårsak og nytt søk', () => {
+  it('stoppet av tidsgrensen: årsaken står i omfanget i DOM, og kicker sier det', async () => {
+    let t = Date.parse('2026-12-01T10:00:00Z'); const s = skjerm({ lagKilder: () => { const k = kilderMed(stopp(5)); k.klokke = () => (t += 2000); return k; }, scenarioVerdier: { utvalg: { ...UBEGR, maksTidMs: 12000, samtidighet: 1, målGjennomførbarePerRetning: 100, maksParPerRetning: 50 } } }); await s.start();
+    expect($('pk-t-status').textContent).toBe('Søket stoppet av tidsgrensen'); expect([...$('pk-omfang-innhold').querySelectorAll('p.pk-p')].some(x => x.textContent === 'Søket ble stoppet av tidsgrensen.')).toBe(true);   // eget avsnitt, ikke bare listeposten
+  });
+  it('«Søk på nytt» fjerner gamle kort: kortene i DOM er nøyaktig pakkene fra det siste søket', async () => {
+    let runde = 0; const s = skjerm({ lagKilder: () => kilderMed(stopp(++runde === 1 ? 5 : 3)) }); await s.start(); const første = rot.querySelectorAll('.pk-kort').length; await s.start();
+    const v = s.tilstand().visning; expect(rot.querySelectorAll('.pk-kort').length).toBe(v.pakker.length); expect(første).toBeGreaterThanOrEqual(v.pakker.length); expect([...rot.querySelectorAll('.pk-kort')].map(k => k.dataset.id).sort()).toEqual(v.pakker.map(p => p.id).sort());
+  });
+});
+
+describe('Utflukt: skjermlesermeldingen er skjult for øyet, men er et live-område', () => {
+  it('#pk-status er role=status/aria-live og ligger i et visuelt skjult element (pk-sr); ingen synlig «melding til skjermleser»-etikett', () => {
+    skjerm(); const s = $('pk-status'); expect(s.getAttribute('role')).toBe('status'); expect(s.getAttribute('aria-live')).toBe('polite'); expect(s.closest('.pk-sr')).toBeTruthy(); expect(rot.textContent).not.toMatch(/melding til skjermleser/i);
+  });
+});
+
 describe('Utflukt: Avbryt, feil og kategorier', () => {
   it('Avbryt midt i søket: «Søket stoppet av deg», delresultatet beholdes, ingen «ennå»/«pågår», og knappen er «Søk på nytt»; ingen nye kall etter avbrudd', async () => {
     let s_; let kall = 0, kallEtter = 0, avbrutt = false;

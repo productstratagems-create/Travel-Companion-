@@ -1,6 +1,6 @@
 # Opplevelsespakker — B0 (kjeden, begrensningene, tracerresultatene) og B1 (realismegrenser, lunsjområder, retursøk, åpningstid)
 
-**Status:** B0 (tracer og dokumentasjon). Ingen UI, ingen endring i eksisterende funksjonalitet, ingenting i appen importerer noe herfra.
+**Status:** B0 (tracer og dokumentasjon) — *senere utvidet:* B1–B4 (isolerte moduler), C1 (tekstmodell, prototype) og **UI-integrasjonen «Utflukt»** (`docs/c1-ui-integrasjon.md`): `src/views/pakker.js` og `pakkerDom.js` er nå de eneste filene utenfor `src/pakker/` som importerer pakkemodulene. Teksten under er B0-statusen den gang.
 **Filer:** `scratchpad/tracerPakker.mjs` (kjernen + live-adaptere), `tests/tracerPakker.test.js` (mock-tester), `tests/fixtures/pakker/konstruerteKilder.js` (konstruerte kilder), `.github/workflows/pakker-live.yml` (live-kjøring i CI).
 **Godkjent av produkteier 30.11.:** inngang via `NAV_UNDER_INNSTILLINGER` («utflukt») + lenke fra Utforsk; ukjent åpningstid gir USIKKER; oppholdstider som scenarioantakelser; oppdagelse leser Ett bytte-modulene uten å endre dem; maks gangtid som pakkeparameter («sist brukt»).
 

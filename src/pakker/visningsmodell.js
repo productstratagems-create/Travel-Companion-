@@ -145,6 +145,14 @@ export function visPakke(p) {
     if (e.type === 'opphold') return { ...base, tekst: `Opplevelse: ${e.til.navn} (ca. ${e.varighetMin} min, et anslag).` };
     return { ...base, tekst: '' };
   });
+  // DAGSFORLØP (ikke-tekstlige nøkler til visningen): avreise → opplevelse → (lunsj) → opplevelse → hjemme. Klokkeslett fra SAMME etapper som `tidslinje`; et ledd som ikke er beregnet har klokke null (aldri gjettet).
+  const etp = id => p.etapper.find(e => e.id === id), erOk = e => !!e && e.status === 'ok' && e.datagrunnlag === 'bekreftet', ledd = (nøkkel, e, tid, ekstra = {}) => ({ nøkkel, klokke: erOk(e) && tid ? klokke(tid) : null, bekreftet: erOk(e), ...ekstra });
+  const e1 = etp('E1'), eO = [etp('O1'), etp('O2')], eM = etp('M'), retur = [...p.etapper].reverse().find(x => x.type === 'kollektiv' && x.rolle === 'retur');
+  const dagsforløp = [ledd('avreise', e1, e1 && e1.kollektiv && e1.kollektiv.avgang ? e1.kollektiv.avgang : e1 && e1.start),
+    ledd('opplevelse', eO[0], eO[0] && eO[0].start, { type: p.opplevelser[0] ? p.opplevelser[0].grunnlag.etikett : null }),
+    ...(eM || p.måltid ? [ledd('lunsj', eM, eM && eM.start)] : []),
+    ledd('opplevelse', eO[1], eO[1] && eO[1].start, { type: p.opplevelser[1] ? p.opplevelser[1].grunnlag.etikett : null }),
+    ledd('hjemme', retur, retur && retur.kollektiv && retur.kollektiv.ankomst)];
   const bekreftet = [], usikkert = [], mangler = [], kildefeil = [];
   for (const e of p.etapper) if (e.type === 'kollektiv' && e.status === 'ok' && e.datagrunnlag === 'bekreftet') bekreftet.push(`${ROLLE[e.rolle] || 'Reisen'} fra ${stor(e.fra.navn)} til ${stor(e.til.navn)} er beregnet med rutedata.`);
   if (p.måltid && p.måltid.åpningstid && p.måltid.åpningstid.status === 'åpen') bekreftet.push(`${p.måltid.navn} er åpent hele lunsjen.`);
@@ -161,7 +169,7 @@ export function visPakke(p) {
   const gruppe = gruppeFor(p), status = gruppe === 'bekreftet' ? { tekst: 'Bekreftet gjennomførbar', nivå: 'bekreftet' } : gruppe === 'usikre' ? { tekst: 'Mulig, men noe er usikkert', nivå: 'usikker' } : gruppe === 'avviste' ? { tekst: 'Lar seg ikke gjennomføre', nivå: 'avvist' } : p.status.kode === 'KREVER NY KONTROLL' ? { tekst: 'Må sjekkes på nytt', nivå: 'utløpt' } : { tekst: 'Kunne ikke vurderes helt', nivå: 'ikkeVurdert' };
   const sist = [...p.etapper].reverse().find(e => e.type === 'kollektiv' && e.rolle === 'retur');
   const nøkkel = !komplettKjede ? ['Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.'] : [`Samlet tid ca. ${Math.round(s.totalMin)} min`, `${s.bytter} ${flertall(s.bytter, 'bytte', 'bytter')}`, `ventetid ${Math.round(s.ventMin)} min`, `gange ${Math.round(s.gangMin)} min`].concat(sist && sist.kollektiv && sist.kollektiv.ankomst ? [`hjemme ${klokke(sist.kollektiv.ankomst)}`] : []);
-  return { id: p.id, gruppe, overskrift, status, innhold: [...p.opplevelser.map(o => `${o.rolle === 'A' ? 'Først' : 'Så'}: ${o.navn} (${o.grunnlag.etikett}, ca. ${o.opphold.minutter} min)`), ...(p.måltid ? [`Lunsj: ${p.måltid.navn}`] : [])], tidslinje, nøkkeltall: nøkkel, bekreftet, ikkeBeregnet: deler, ikkeBeregnetTekst, ikkeVurdertForklaring, usikkert, mangler, kildefeil, hvorfor,
+  return { id: p.id, gruppe, overskrift, status, dagsforløp, innhold: [...p.opplevelser.map(o => `${o.rolle === 'A' ? 'Først' : 'Så'}: ${o.navn} (${o.grunnlag.etikett}, ca. ${o.opphold.minutter} min)`), ...(p.måltid ? [`Lunsj: ${p.måltid.navn}`] : [])], tidslinje, nøkkeltall: nøkkel, bekreftet, ikkeBeregnet: deler, ikkeBeregnetTekst, ikkeVurdertForklaring, usikkert, mangler, kildefeil, hvorfor,
     avvistNotat: gruppe === 'avviste' && !komplettKjede ? 'Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.' : null,
     merknader: ['Tidene er rutetid, ikke sanntid.', 'Tid på stedene er anslag, ikke målt.'] };
 }

@@ -14,7 +14,11 @@ export const ETIKETTER = Object.freeze({
   introTittel: 'Dagsturer med to opplevelser og lunsj', ingenStart: 'Vi vet ikke hvor du er, så vi kan ikke søke ennå. Åpne appen med posisjon på, eller velg et startsted i en annen skjerm først.',
   kunneIkkeStarte: 'Søket kunne ikke startes. Prøv igjen.', ruteTid: 'Tidene er rutetid, ikke sanntid.',
   gruppeTegn: { bekreftet: '✓', usikre: '?', ikkeVurdertFerdig: '…', avviste: '✕' },
+  // Dagsforløpet (UI-etiketter; selve ordene for typen kommer fra pakken)
+  dagsforløp: 'Dagsforløp', dagAvreise: 'Avreise', dagLunsj: 'Lunsj', dagHjemme: 'Hjemme', dagOpplevelse: 'Opplevelse', tellerVurdert: 'vurdert', tellerBekreftet: 'bekreftet', tellerSek: 's',
 });
+/** Ikon pr. ledd (bare dekor, aria-hidden): typen i klartekst står ved siden av. */
+const LEDD_IKON = Object.freeze({ avreise: '🚆', lunsj: '🍽', hjemme: '🏠' }), TYPE_IKON = Object.freeze({ turrute: '🥾', 'nasjonal turrute': '🥾', 'regional turrute': '🥾', 'utfartsområde': '🏞' });
 export const GRUPPER = Object.freeze(['bekreftet', 'usikre', 'ikkeVurdertFerdig', 'avviste']);
 
 export const el = (doc, tag, o = {}, ...barn) => { const e = doc.createElement(tag); for (const [k, v] of Object.entries(o)) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v === true ? '' : v); } for (const b of barn.flat()) if (b != null) e.append(b); return e; };
@@ -24,7 +28,12 @@ export const liste = (doc, klasse, tekster, ordnet = false) => el(doc, ordnet ? 
 export function byggKort(doc, p) {
   const T = ETIKETTER, a = el(doc, 'article', { class: `pk-kort pk-kort--${p.gruppe}`, 'data-id': p.id, 'data-gruppe': p.gruppe });
   a.append(el(doc, 'h3', { class: 'pk-kort-tittel', text: p.overskrift }), el(doc, 'p', { class: 'pk-status-merke' }, el(doc, 'span', { class: 'pk-tegn', 'aria-hidden': 'true', text: T.gruppeTegn[p.gruppe] }), ' ', el(doc, 'span', { class: 'pk-status-tekst', text: p.status.tekst })));
-  a.append(liste(doc, 'pk-innhold', p.innhold), el(doc, 'p', { class: 'pk-nokkel', text: p.nøkkeltall.join(' · ') }));
+  // Dagsforløp: avreise → opplevelse → (lunsj) → opplevelse → hjemme. Klokkeslett fra visPakke.dagsforløp; et ikke-beregnet ledd er tomt (strek), aldri et gjettet klokkeslett.
+  a.append(el(doc, 'ol', { class: 'pk-dag', 'aria-label': T.dagsforløp }, (p.dagsforløp || []).map(x => el(doc, 'li', { class: 'pk-dag-ledd' + (x.bekreftet ? '' : ' pk-dag-ledd--tomt'), 'data-nokkel': x.nøkkel },
+    el(doc, 'span', { class: 'pk-dag-ikon', 'aria-hidden': 'true', text: x.nøkkel === 'opplevelse' ? (TYPE_IKON[x.type] || '📍') : LEDD_IKON[x.nøkkel] }),
+    el(doc, 'span', { class: 'pk-dag-kl', text: x.klokke || '–' }),
+    el(doc, 'span', { class: 'pk-dag-navn', text: x.nøkkel === 'avreise' ? T.dagAvreise : x.nøkkel === 'lunsj' ? T.dagLunsj : x.nøkkel === 'hjemme' ? T.dagHjemme : (x.type || T.dagOpplevelse) })))));
+  a.append(liste(doc, 'pk-innhold', p.innhold), el(doc, 'ul', { class: 'pk-chips pk-nokkel' }, p.nøkkeltall.map(t => el(doc, 'li', { class: 'pk-chip', text: t }))));
   const boks = (klasse, tittel, items) => el(doc, 'div', { class: 'pk-boks ' + klasse }, el(doc, 'h4', { class: 'pk-boks-tittel', text: tittel }), items);
   if (p.bekreftet.length) a.append(boks('pk-bekreftet', T.bekreftet, liste(doc, 'pk-ul', p.bekreftet)));
   if (p.usikkert.length) a.append(boks('pk-usikkert', T.usikkert, el(doc, 'ul', { class: 'pk-ul' }, p.usikkert.map(u => el(doc, 'li', {}, el(doc, 'span', { text: u.tekst }), ' ', el(doc, 'span', { class: 'pk-rad', text: u.konsekvens }))))));
@@ -50,6 +59,7 @@ export function byggSkjerm(doc, rot, h) {
   const sok = el(doc, 'section', { class: 'pk-seksjon pk-sok', id: 'pk-sok', hidden: true, 'aria-labelledby': 'pk-h-sok' }, el(doc, 'h3', { id: 'pk-h-sok', class: 'pk-h2', text: T.sok }),
     // Meldingen til skjermleser er et live-område som er VISUELT skjult (ro: ingen teknisk linje i bildet), men leses opp.
     el(doc, 'p', { class: 'pk-sr', id: 'pk-statuslinje' }, el(doc, 'span', { id: 'pk-status', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', text: T.ingenMelding })),
+    el(doc, 'p', { class: 'pk-teller', id: 'pk-teller', 'aria-hidden': 'true', hidden: true }),
     el(doc, 'div', { class: 'pk-tilstand', id: 'pk-tilstand' }, el(doc, 'p', { class: 'pk-kicker', id: 'pk-t-status' }), el(doc, 'h3', { class: 'pk-h3', id: 'pk-t-overskrift' }), el(doc, 'p', { class: 'pk-p', id: 'pk-t-tekst' })),
     el(doc, 'details', { class: 'pk-omfang', id: 'pk-omfang', open: true }, el(doc, 'summary', { text: T.undersokt }), el(doc, 'div', { id: 'pk-omfang-innhold' })));
   const resultater = el(doc, 'div', { id: 'pk-resultater', class: 'pk-resultater', tabindex: '-1', 'aria-busy': 'false' }, GRUPPER.map(g => el(doc, 'section', { class: `pk-gruppe pk-gruppe--${g}`, 'data-gruppe': g, 'aria-labelledby': 'pk-g-' + g },
@@ -57,7 +67,7 @@ export function byggSkjerm(doc, rot, h) {
   rot.append(el(doc, 'div', { class: 'pk', id: 'pk-rot' }, topp, oppsett, sok, resultater));
 }
 
-/** Tekst til oppsettlinjen (hvor og når). Kun det appen vet. */
+/** Tekst til oppsettlinjen (hvor og når), skilt med « · ». Kun det appen vet. */
 export function oppsettTekst(start, dato) { return start ? `Fra ${start} · ${dato || ''}`.trim() : ETIKETTER.ingenStart; }
 
 /** Milepælsmelding til skjermleser: bare noen få, korte (aldri hele listen). Samme oversikt som overskriften. */
@@ -72,10 +82,12 @@ export function melding(forrige, v) {
 /** Oppdaterer skjermen fra visSøk-objektet. `kjorer`: søket går (Avbryt vises). */
 export function oppdater(doc, { v, melding: mel, kjorer, harStartet, oppsett }) {
   const T = ETIKETTER, $ = id => doc.getElementById(id), pågår = v ? v.pågår === true : false;
-  $('pk-oppsett-tekst').textContent = oppsett || '';
+  { const o = $('pk-oppsett-tekst'); o.textContent = ''; const deler = (oppsett || '').split(' · ').filter(Boolean); if (deler.length > 1 && oppsett_ok(oppsett)) deler.forEach((d, i) => { if (i) o.append(' · '); o.append(el(doc, 'span', { class: 'pk-chip' }, d)); }); else o.textContent = oppsett || ''; }
   const startKnapp = $('pk-start'); startKnapp.dataset.kjorer = kjorer ? 'ja' : 'nei'; startKnapp.textContent = kjorer ? T.avbryt : (harStartet ? T.pånytt : T.start); startKnapp.disabled = !kjorer && !oppsett_ok(oppsett);
   $('pk-sok').hidden = !v;
   if (!v) return;
+  // Tellerband (bare mens søket går): faktiske tall fra oversikten og tiden, ingen prosent/spinner. Visuelt: live-regionen leser milepælene.
+  { const t = $('pk-teller'); t.hidden = !pågår; t.textContent = pågår ? `${v.oversikt.totalt} ${T.tellerVurdert} · ${v.oversikt.bekreftet} ${T.tellerBekreftet}${v.tidSek != null ? ` · ${String(v.tidSek).replace('.', ',')} ${T.tellerSek}` : ''}` : ''; }
   // Et delresultat skal aldri lese som et ferdig resultat: mens søket pågår og overskriften ikke selv sier «så langt», settes «Så langt:» foran.
   const sålangt = pågår && !/så langt/i.test(v.tilstand.overskrift) && v.tilstand.overskrift !== 'Søker …';
   $('pk-t-overskrift').textContent = sålangt ? `${T.saaLangt} ${v.tilstand.overskrift.charAt(0).toLowerCase()}${v.tilstand.overskrift.slice(1)}` : v.tilstand.overskrift; $('pk-t-tekst').textContent = v.tilstand.tekst;
@@ -93,6 +105,7 @@ export function oppdater(doc, { v, melding: mel, kjorer, harStartet, oppsett }) 
     for (const [id, node] of har) if (!ønsket.includes(id)) node.remove();
     let forrige = null;
     for (const x of v.grupper[g]) { let node = har.get(x.id); if (!node) node = byggKort(doc, x); if (forrige ? forrige.nextSibling !== node : liste_.firstChild !== node) liste_.insertBefore(node, forrige ? forrige.nextSibling : liste_.firstChild); forrige = node; }
+    if (g === 'bekreftet') [...liste_.children].forEach((k, i) => k.classList.toggle('pk-kort--hero', i === 0));   // første bekreftede kort: større tittel (bare visuelt)
   }
 }
 const oppsett_ok = t => !!t && t !== ETIKETTER.ingenStart;

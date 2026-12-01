@@ -38,3 +38,14 @@
 
 ## Ikke gjort
 Ingen PR, ingen merge. Ingen endring i søkemodell, grenser, datakilder eller andre skjermer enn den ene lenken i Utforsk og raden under Innstillinger.
+
+## Pen Utflukt (etter første leveranse): dagsforløp, chips, tellerband, hero
+Presentasjonsarbeid på produkteiers ønske («pen og interessant»). **Tekstmodellens ordlyd og kategorier er uendret; ingen nye data.**
+- **Dagsforløp i hvert kort:** avreise → opplevelse → lunsj → opplevelse → hjemme, med ikon (🚆 🥾 🏞 🍽 🏠, `aria-hidden`), klokkeslett og tekstetikett. Et ledd som ikke er beregnet er tomt (stiplet strek, «–»), aldri et gjettet klokkeslett.
+- **Nøkkeltall som chips**, oppsettet («Fra …», dato) som chips, første bekreftede kort som hero (større tittel, bare visuelt).
+- **Tellerband mens søket pågår** («N vurdert · M bekreftet · X s»): faktiske tall fra `oversikt`, `aria-hidden`, skjult når søket er ferdig. Ingen spinner, ingen prosent.
+- **Kort glir inn** (≈180 ms; av ved `prefers-reduced-motion`).
+- **Eneste avvik fra «bare presentasjon»:** `visPakke` har et nytt, ikke-tekstlig felt `dagsforløp` (nøkkel, klokke|null, bekreftet, type), avledet fra samme etapper som `tidslinje` og bundet av test (klokkeslettene er identiske med tidslinjen og nøkkeltallene; ingen ny ordlyd). UI-etikettene «Avreise», «Lunsj», «Hjemme» og tellerordene ligger i `ETIKETTER`.
+- **Tester først:** 4 + 4 nye tester feilet mot forrige kode. Kortene sammenlignes mot prototypens kort på *tekst* (utseendet er nytt): alle tekstnoder i prototypens kort står i appens, og appens eneste ekstra tekst er dagsforløpet. Mutasjonstest: 10 mutanter drept (én overlevde først: tellerbandet kunne vise «usikre» i stedet for «bekreftet» → testen gjort eksakt).
+- **Tilgjengelighet for den integrerte skjermen (hullet fra forrige runde):** `scratchpad/utflukt-a11y.mjs` → `docs/utflukt-skjermbilder/a11y-resultat.json`. Kontrast (WCAG-formel) 12/12 (lys/mørk × standard/blågrå × tre tilstander; laveste 4,59:1), tastaturtraversering i DOM-rekkefølge med synlig fokus. Funn: appens egen `.nav-back` («← tilbake») har 4,23:1 i lys blågrå palett (< 4,5:1) — overstyrt bare inne i Utflukt; den globale stilen er urørt og har samme verdi på de andre skjermene (ikke rettet her). Reflow (emulert, 188 og 320 CSS-px): 6/6.
+- **Ikke gjort / begrenset:** ikke brukertestet at det er mer forståelig (H1–H7 uprøvd); «omfang» (Hva er undersøkt) står fortsatt åpen og skyver første kort nedover (valgt for å ikke skjule dekningen mens H4 er uprøvd); opptakene har ikke `fakta`, så «hva som er spesielt» vises ikke (ingen oppdiktede beskrivelser); ingen kart eller bilder (ingen kilde); emoji gjengis ulikt på enheter (verifisert bare i Chromium).

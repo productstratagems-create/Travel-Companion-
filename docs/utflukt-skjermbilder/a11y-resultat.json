@@ -1,0 +1,137 @@
+{
+ "generert": "2026-12-01",
+ "merknad": "Utflukt i den integrerte appen (vite dev), deterministiske kilder. Tekniske kontroller i Chromium; ikke WCAG-revisjon, ikke ekte skjermleser.",
+ "kontrast": [
+  {
+   "tema": "mørk",
+   "palett": "standard",
+   "modus": "normal",
+   "tekstnoder": 213,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 6.64,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "standard",
+   "modus": "mangler",
+   "tekstnoder": 142,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 6.64,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "standard",
+   "modus": "feil",
+   "tekstnoder": 100,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 6.64,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "blågrå",
+   "modus": "normal",
+   "tekstnoder": 213,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 5.75,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "blågrå",
+   "modus": "mangler",
+   "tekstnoder": 142,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 5.75,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "blågrå",
+   "modus": "feil",
+   "tekstnoder": 100,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 5.75,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "standard",
+   "modus": "normal",
+   "tekstnoder": 213,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.7,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "standard",
+   "modus": "mangler",
+   "tekstnoder": 142,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.7,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "standard",
+   "modus": "feil",
+   "tekstnoder": 100,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.7,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "blågrå",
+   "modus": "normal",
+   "tekstnoder": 213,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.59,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "blågrå",
+   "modus": "mangler",
+   "tekstnoder": 142,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.59,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "blågrå",
+   "modus": "feil",
+   "tekstnoder": 100,
+   "brudd": 0,
+   "verste": [],
+   "laveste": 4.59,
+   "ok": true
+  }
+ ],
+ "tastatur": [
+  {
+   "antallNådd": 9,
+   "forventetMinst": 9,
+   "alleMedSynligFokus": true,
+   "utenFokusring": [],
+   "nåddInnenfor": true,
+   "ok": true
+  }
+ ],
+ "alleOk": true
+}

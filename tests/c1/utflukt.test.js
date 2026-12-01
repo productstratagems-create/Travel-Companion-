@@ -101,9 +101,46 @@ describe('Utflukt: Avbryt, feil og kategorier', () => {
   });
 });
 
-describe('Utflukt: kortene er de samme som i den godkjente prototypen (én definisjon, bundet av test)', () => {
-  it('byggKort gir identisk HTML med prototypens for alle pakker i S1 og S4', async () => {
-    const S = await lagScenarier(), er = k => k.outerHTML;
-    for (const id of ['S1', 'S4', 'S7']) for (const p of visSøk(S[id].modell).pakker) expect(er(appKort(document, p)), id).toBe(er(protoKort(document, p)));
+describe('Utflukt: kortene har samme TEKST som i den godkjente prototypen (utseendet er nytt; ordlyden er den samme)', () => {
+  // Prototypens kort er frosset som godkjent. Appens kort får dagsforløp, chips og hero (nytt utseende), men ingen ny ordlyd i tekstmodellens felt:
+  // tekstene i prototypens kort (uten kjeden « · » mellom nøkkeltall) må alle stå i appens kort, og appens eneste ekstra tekst er dagsforløpet.
+  const tekst = k => [...k.querySelectorAll('*')].flatMap(e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim())).filter(Boolean);
+  it('alle tekstnoder i prototypens kort finnes i appens kort, og appens ekstra tekst kommer bare fra dagsforløpet', async () => {
+    const S = await lagScenarier();
+    for (const id of ['S1', 'S4', 'S7']) for (const p of visSøk(S[id].modell).pakker) {
+      const app = appKort(document, p), proto = protoKort(document, p), dag = new Set(tekst(app.querySelector('.pk-dag') || document.createElement('div')));
+      const a = tekst(app), pr = tekst(proto).flatMap(t => (t === p.nøkkeltall.join(' · ') ? p.nøkkeltall : [t]));
+      for (const t of pr) expect(a, id + ': mangler «' + t + '»').toContain(t);
+      for (const t of a.filter(x => !pr.includes(x))) expect(dag.has(t), id + ': ny tekst utenfor dagsforløpet: «' + t + '»').toBe(true);
+    }
+  });
+});
+
+describe('Pen Utflukt: hode, tellerband og dagsforløp i kortet', () => {
+  it('dagsforløpet i hvert kort har samme ledd, rekkefølge og klokkeslett som visPakke.dagsforløp, og et ikke-beregnet ledd er tomt (strek, aldri et gjettet klokkeslett)', async () => {
+    const S = await lagScenarier(); const d = document;
+    for (const id of ['S1', 'S4', 'S5', 'S7']) for (const p of visSøk(S[id].modell).pakker) {
+      const kort = appKort(d, p), ledd = [...kort.querySelectorAll('.pk-dag-ledd')]; expect(ledd.length, id).toBe(p.dagsforløp.length);
+      p.dagsforløp.forEach((x, i) => { expect(ledd[i].dataset.nokkel, id).toBe(x.nøkkel); const kl = ledd[i].querySelector('.pk-dag-kl'); expect(kl.textContent, id).toBe(x.klokke || '–'); expect(ledd[i].classList.contains('pk-dag-ledd--tomt'), id).toBe(!x.bekreftet); });
+    }
+  });
+  it('ikonene er skjult for hjelpemidler (aria-hidden), og hvert ledd har en tekstlig etikett — informasjon ligger ikke bare i symbolet', async () => {
+    const S = await lagScenarier(), p = visSøk(S.S1.modell).pakker[0], kort = appKort(document, p);
+    expect(kort.querySelectorAll('.pk-dag-ledd').length).toBeGreaterThanOrEqual(4);
+    for (const l of kort.querySelectorAll('.pk-dag-ledd')) { expect(l.querySelector('.pk-dag-ikon').getAttribute('aria-hidden')).toBe('true'); expect(l.querySelector('.pk-dag-navn').textContent.trim().length).toBeGreaterThan(2); }
+  });
+  it('tellerbandet mens søket går viser faktiske tall = visSøk.oversikt (vurdert, bekreftet, sekunder), er aria-hidden, og har ingen prosent/spinner', async () => {
+    const band = []; const s = skjerm({ etterSteg: ({ visning }) => { const b = $('pk-teller'); band.push({ t: b.textContent, skjult: b.getAttribute('aria-hidden'), hidden: b.hidden, o: visning.oversikt, p: visning.pågår, sek: visning.tidSek }); } }); await s.start();
+    expect(band.length).toBeGreaterThan(2);
+    for (const x of band) { expect(x.skjult).toBe('true'); expect(x.t).not.toMatch(/%|prosent/); expect(rot.querySelector('progress, [role=progressbar], .spinner')).toBeNull(); if (x.p) { expect(x.hidden).toBe(false); expect(x.t).toBe(`${x.o.totalt} vurdert · ${x.o.bekreftet} bekreftet${x.sek != null ? ` · ${String(x.sek).replace('.', ',')} s` : ''}`); } }
+    expect($('pk-teller').hidden).toBe(true);   // skjult når søket er ferdig (tallene står i oversikten)
+  });
+  it('tellerbandet skiller «vurdert» og «bekreftet» når tallene er ulike (ikke bare at tallet finnes)', async () => {
+    const tekster = []; const s = skjerm({ lagKilder: () => kilderMed(stopp(4), { steder: 'tom' }), etterSteg: () => tekster.push($('pk-teller').textContent) }); await s.start();
+    expect(tekster.some(t => /^\d+ vurdert · 0 bekreftet/.test(t) && !/^0 vurdert/.test(t))).toBe(true);
+  });
+  it('hodet har oppsett som chips (fra og dato) og én primærknapp', () => { skjerm(); const chips = [...rot.querySelectorAll('.pk-chip')].map(c => c.textContent); expect(chips.join(' ')).toMatch(/Teststopp/); expect(chips.join(' ')).toMatch(/lørdag 5\. desember/); expect(rot.querySelectorAll('.pk-knapp--primaer').length).toBe(1); });
+  it('første bekreftede kort er markert som hero (bare visuelt: klasse, ingen ny tekst)', async () => {
+    const s = skjerm(); await s.start(); const kort = [...rot.querySelectorAll('[data-gruppe="bekreftet"] .pk-kort')]; expect(kort.length).toBeGreaterThan(1); expect(kort[0].classList.contains('pk-kort--hero')).toBe(true); expect(kort.slice(1).every(k => !k.classList.contains('pk-kort--hero'))).toBe(true);
   });
 });

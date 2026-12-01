@@ -344,3 +344,55 @@ Datoer: lør 5.12, **ons 9.12**, lør 12.12, **tir 15.12** × 4 startpunkter, st
 3. Mange pakker i tilstanden «mangler datagrunnlag» skyldes manglende lunsjsteder/avganger (`TOMT_INGEN_LUNSJSTEDER`, `KJEDE_UFULLSTENDIG`), ikke utvalget; stedssøket gjentas for lignende par (cache per område).
 4. Konstruert reisetid i Ranheim-gjengivelsen er en modell (12 + 3 min/km), ikke målt.
 5. Fortsatt rutetid, 4 datoer; `tests/opplevelseskort.test.js` feiler fortsatt på uendret `main` (datoavhengig).
+
+## 17. B4 — progressivt søk og kostnadskontroll (fortsatt ingen UI)
+
+Mål: søket skal kunne brukes interaktivt uten å svekke kvalitet eller sannferdighet. Grensene 90/60/480 og lunsjgrensen 6 er uendret; nærmeste-først er beholdt. Ingen UI, ingen appflyt, ingen nye datakilder. Live: fire CI-kjøringer 1.12. (Ranheim og Mortensrud; onsdag 9.12, lørdag 12.12, tirsdag 15.12); rapport `docs/pakker-live-b4-resultat.md`.
+
+### 17.1 Hva er bygget (`src/pakker/pakke.js`, `utvalg.js`, `hurtigbuffer.js`, `resultatmodell.js`)
+1. **Progressiv strøm:** `søkPakker(scenario, kilder)` er en asynkron strøm: `retninger` (alle par er identifisert da) → `pakke` etter HVER bygde pakke (med `gjennomførbar`, `første`, tilstand, dekning, kostnad, tid) → `ferdig`. `byggPakker` leser strømmen til slutten (uendret API). `førsteGjennomførbare()` leser til første gjennomførbare og avbryter; pakker som er i gang fullføres (høyst samtidighet − 1), ingen nye startes.
+2. **Fortløpende søkemodell (1.1.0):** `oppdaterSøkemodell(forrige, hendelse)` gir en ny, gyldig modell etter hver hendelse (`pågår`, `stoppetAv`, `tidMs`, `førsteGjennomførbar`). Den fortløpende modellen ender identisk med modellen bygget av hele resultatet (testet).
+3. **Dekning i hvert øyeblikksbilde:** det som ikke er avgjort står som `SØK_PÅGÅR` (aldri som undersøkt); et søk som pågår er aldri `UTTØMT`; stoppet av en grense gir `GRENSE_KALL | GRENSE_TID | GRENSE_KANDIDATER` på de gjenstående parene, og tilstanden blir aldri «ingen gjennomførbar».
+4. **Eksplisitte ressursgrenser** (`scenario.utvalg`, synlige i resultatet og i scenarioets `overstyrt`): `maksKall` 400 (nettverkskall; cache-treff teller ikke), `maksTidMs` 120 000, `maksKandidater` 48 (pakker), `samtidighet` 4; i tillegg budsjettene fra §16 (retninger 4, stopp 8, par 12 per retning, mål 4 ulike opplevelsespar). Grensene kontrolleres mellom pakker og oppslag; overskridelse er høyst én pakke per samtidig retning.
+5. **Late oppslag:** opplevelser slås opp først når et par trenger stoppet (nærmest først), ikke 8 per retning på forhånd.
+6. **Rettferdige runder + samtidighet:** inntil 4 retninger arbeider samtidig; en retning får ikke ligge mer enn 1 ferdig pakke foran den bakerste uferdige (uten dette løp en rask, dårlig retning fra de andre). Lunsjområdene (3) spørres samtidig.
+7. **Hurtigbuffer per søk (`hurtigbuffer.js`):** kollektiv (fra, til, klartid, antall), gå (fra→til, 5 desimaler), steder (område 4 desimaler, radius), opplevelser (stopp-id). Bare faktum (`ok`/`tom`) lagres, aldri `feil`/`mangler`; svar er kopier; lever bare i ett søk (ingen foreldelse). Treff og bom måles per kilde.
+
+### 17.2 Undersøkelse: caching av opplevelsessøk på stopp/område
+- **Per stopp:** opplevelser er allerede cachet 24 t i appen (`hentOpplevelser`) og per søk i hurtigbufferen; i målingene har de 0 treff fordi hvert stopp slås opp høyst én gang, og de utgjør bare ca. 7 % av nettverkskallene (20–22 av 308–338) — liten gevinst.
+- **Per område (nærliggende stopp):** **ikke gjort, og bør ikke gjøres.** I Ranheim-opptaket er listene for stopp innen 500 m bare 47 % identiske (snitt-Jaccard 0,76; 17 par lør, 15 par ons); et områdeoppslag ville endret svaret, ikke bare kostnaden.
+- **Der kostnaden faktisk ligger** (nettverkskall i det endelige opptaket): kollektiv (Entur) ≈ 48 %, gå (Valhalla) ≈ 31 %, stedssøk (lunsj) ≈ 12 %, opplevelser ≈ 7 %. Hurtigbufferen sparer **260–313 nettverkskall per søk (ca. 45 % av 570–620 logiske kall)**: stedssøk har 69–73 % treff (samme område går igjen i mange par), gå 52–61 %, kollektiv 22–27 % (E1 start → stopp 1 gjentas bare når samme stopp 1 inngår i flere par), opplevelser 0 %.
+
+### 17.3 Målt kostnad og tid (CI-run 46609831500, endelige standardgrenser; rutetid)
+| dato | start | første pakke | første gjennomførbare | hele søket (48 pakker) | gjennomførbare | stoppet av |
+|---|---|---|---|---|---|---|
+| ons 9.12 | Mortensrud | 9,6 s | **16,6 s** (pakke 3, 52 kall) | 104 s, 310 kall | 7 | – |
+| ons 9.12 | Ranheim | 15,1 s | **63,7 s** (pakke 10, 138 kall) | 126 s, 331 kall | 16 | – |
+| lør 12.12 | Mortensrud | 3,9 s | **88,6 s** (pakke 37, 287 kall) | 101 s, 338 kall | 2 | – |
+| lør 12.12 | Ranheim | 4,4 s | **70,0 s** (pakke 15, 151 kall) | 119 s, 323 kall | 18 | – |
+| tir 15.12 | Mortensrud | 4,2 s | **20,9 s** (pakke 4, 64 kall) | 94 s, 310 kall | 7 | – |
+| tir 15.12 | Ranheim | 9,6 s | **56,1 s** (pakke 15, 134 kall) | 102 s, 308 kall | 16 | – |
+- **Kvalitet bevart:** samme antall gjennomførbare pakker per søk som det ubegrensede B3-søket (7/16/2/18/7/16); ingen ressursgrense nådd; dekningen er likevel `UFULLSTENDIG` (mulighetsrommet er 28 000–217 000 par).
+- **Kostnad:** 308–338 nettverkskall per fullt søk (B3: 474 snitt) og **6,7 nettverkskall per pakke** (B3: 11,7; bufferen sparer i tillegg 260–313 kall per søk); 94–126 s totalt (B3, sekvensielt, samme søk: 100–276 s samlet kallvarighet — 2–3× lengre). Kallvarigheten per kall steg under samtidighet (ca. 0,45 → 1,2 s) fordi de offentlige kildene (Valhalla, Overpass) bremser parallelle forespørsler; tidsgevinsten er derfor ca. 2× og ikke 4×.
+- **Tid til første gjennomførbare** er median ca. 60 s, men varierer fra 17 til 89 s: den ligger sent i rekkefølgen for Ranheim (pakke 10–15) og Mortensrud lørdag (pakke 37). **Første pakke (uansett utfall) kommer etter 4–15 s**, så en skjerm kan vise noe underveis; «første gjennomførbare» er ikke hurtig nok til å love innen ca. 20 s.
+
+### 17.4 Hvordan grensene ble valgt (følsomhet, samme datoer og start)
+| iterasjon | grenser | utfall |
+|---|---|---|
+| sekvensiell | 45 s / 250 kall / 24 kandidater | alle 6 stoppet av GRENSE_TID; 3 av 6 uten gjennomførbar (tilstand KUN_USIKRE_PAKKER, dekning viser GRENSE_TID) |
+| samtidighet 3 | 45 s | 4 av 6 uten gjennomførbar |
+| rettferdige runder | 60 s | 3 av 6 uten gjennomførbar; første gjennomførbare kom på 51–89 s |
+| **endelig** | 120 s / 400 kall / 48 kandidater, samtidighet 4 | 6 av 6 med gjennomførbare; ingen grense nådd |
+Strammere grenser **skjuler funn** (men sier det ærlig: aldri «ingen gjennomførbar»). De endelige grensene er derfor et sikkerhetsnett, ikke den normale stoppen; den normale stoppen er `målGjennomførbarePerRetning`. En interaktiv skjerm bør vise funn fortløpende og la brukeren avbryte, ikke vente på grensen.
+
+### 17.5 Tester og mutasjonstest
+`tests/pakker/progressivt.test.js` (31: strøm, første uten ferdig søk, avbrudd, øyeblikksdekning, grenser, nærmest-først, runder, hurtigbuffer, fortløpende søkemodell, Ranheim ons/lør gjengitt, sen-første-hverdag), `tests/tracerB4.test.js` (13, det ekte opptaket og sensitivitetskjøringene). **Mutasjonstest:** 16 mutanter (hver ressursgrense, avbrudd, runderegelen og forspranget, SØK_PÅGÅR-tildeling, late oppslag, bevist-via-stopp, cache: feil lagres, klartid mangler i nøkkelen, kopi ved treff, uttømt-regel for pågående søk, validatorregler, førsteGjennomførbare) — alle drept; fire overlevde først (kopi ved treff, validator, første gjennomførbare hopper over, rundenøkkel) og tester ble lagt til.
+
+### 17.6 Begrensninger og anbefaling
+1. **Første gjennomførbare er ikke alltid rask** (17–89 s). Pakkene tidlig i rekkefølgen er ofte usikre eller mangler lunsj. En bedre rekkefølge krever en billig forhåndsvurdering (f.eks. lunsjtilgang og avgangsfrekvens per retning) — det er en ny rangering og må godkjennes separat; ikke gjort.
+2. **Samtidighet gir ca. 2×** fordi kildene bremser; høyere samtidighet er ikke testet og kan treffe rate-grenser (Overpass, Valhalla).
+3. **Avbrudd stopper ikke pakker som er i gang** (høyst samtidighet − 1, ca. 6–12 kall hver).
+4. **Hurtigbufferen gjelder bare ett søk.** En appnivå-cache (10 min for steder, 24 t for opplevelser finnes allerede) ville spart mer mellom søk; ikke bygget.
+5. **Dekning:** fortsatt `UFULLSTENDIG` i alle søk; skjermen må uttrykke omfang, ikke prosent (§16.4).
+6. Retursøket (4 tidsvinduer sekvensielt per pakke) er ikke parallellisert (endrer kallmønsteret i `retur.js`); sannsynlig neste kostnadsgevinst.
+7. Fortsatt rutetid; `tests/opplevelseskort.test.js` feiler fortsatt på uendret `main` (datoavhengig).

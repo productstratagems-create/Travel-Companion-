@@ -74,7 +74,7 @@ const antall = m => { const g = { bekreftet: 0, usikre: 0, ikkeVurdertFerdig: 0,
 
 export function visTilstand(m) {
   const g = antall(m), pågår = m.pågår === true, o = visOmfang(m);
-  const ikkeVurdert = g.ikkeVurdertFerdig ? ` ${g.ikkeVurdertFerdig} ${flertall(g.ikkeVurdertFerdig, 'forslag', 'forslag')} kunne ikke vurderes ferdig fordi data manglet eller en datakilde feilet. Det betyr ikke at de ikke går.` : '';
+  const ikkeVurdert = g.ikkeVurdertFerdig ? ` ${g.ikkeVurdertFerdig} ${flertall(g.ikkeVurdertFerdig, 'forslag', 'forslag')} kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.` : '';
   switch (m.tilstand) {
     case 'GJENNOMFØRBARE_FUNNET': {
       const usikreTekst = g.usikre ? ` ${g.usikre} ${flertall(g.usikre, 'er', 'er')} mulige, men usikre.` : '';
@@ -146,6 +146,7 @@ export function visPakke(p) {
   const sett = new Set(); for (let i = usikkert.length - 1; i >= 0; i--) { if (sett.has(usikkert[i].tekst)) usikkert.splice(i, 1); else sett.add(usikkert[i].tekst); }   // samme tekst bare én gang
   const deler = []; for (const e of [...p.etapper.filter(x => x.status !== 'ok'), ...(p.ikkeKontrollert || [])]) { const n = delNavn(e.id); if (n && !deler.includes(n)) deler.push(n); }
   const ikkeBeregnetTekst = deler.length ? `Ikke beregnet: ${deler.length > 1 ? deler.slice(0, -1).join(', ') + ' og ' + deler.at(-1) : deler[0]}.` : null;
+  if (gruppeFor(p) === 'ikkeVurdertFerdig' && !usikkert.length && !ikkeBeregnetTekst) usikkert.push({ tekst: 'Vi fikk ikke vurdert hele dagen.', konsekvens: 'Pakken er ikke fullstendig vurdert.' });   // aldri en «ikke vurdert»-pakke uten forklaring
   const hvorfor = brudd.map(a => (BRUDD[a.kode] || (() => 'Pakken lar seg ikke gjennomføre.'))(grense(a.kode))).filter((x, i, l) => l.indexOf(x) === i);
   const gruppe = gruppeFor(p), status = gruppe === 'bekreftet' ? { tekst: 'Bekreftet gjennomførbar', nivå: 'bekreftet' } : gruppe === 'usikre' ? { tekst: 'Mulig, men noe er usikkert', nivå: 'usikker' } : gruppe === 'avviste' ? { tekst: 'Lar seg ikke gjennomføre', nivå: 'avvist' } : p.status.kode === 'KREVER NY KONTROLL' ? { tekst: 'Må sjekkes på nytt', nivå: 'utløpt' } : { tekst: 'Kunne ikke vurderes helt', nivå: 'ikkeVurdert' };
   const sist = [...p.etapper].reverse().find(e => e.type === 'kollektiv' && e.rolle === 'retur');

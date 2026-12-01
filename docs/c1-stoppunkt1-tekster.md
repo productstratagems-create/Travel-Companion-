@@ -5,7 +5,7 @@ Generert fra de elleve scenariene (ti fra planen + S11, som dekker den sentrale 
 ## S1 — Ranheim onsdag (innspilt): gjennomførbare funnet, første etter 64 s
 
 **16 gjennomførbare pakker funnet**  
-Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 7 er mulige, men usikre. 16 forslag kunne ikke vurderes ferdig fordi data manglet eller en datakilde feilet. Det betyr ikke at de ikke går.
+Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 7 er mulige, men usikre. 16 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 21 stoppesteder innenfor ca. 10 km. 48 kombinasjoner er vurdert i detalj, og 6 er avvist uten full vurdering. Flere kombinasjoner gjenstår (over 51 000). For 16 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
 
@@ -134,7 +134,7 @@ Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 7 er mu
 ## S2 — Mortensrud tirsdag (innspilt): gjennomførbar tidlig
 
 **7 gjennomførbare pakker funnet**  
-Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 24 er mulige, men usikre. 12 forslag kunne ikke vurderes ferdig fordi data manglet eller en datakilde feilet. Det betyr ikke at de ikke går.
+Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 24 er mulige, men usikre. 12 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 22 stoppesteder innenfor ca. 11 km. 48 kombinasjoner er vurdert i detalj, og 9 er avvist uten full vurdering. Flere kombinasjoner gjenstår (over 210 000). For 12 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
 
@@ -263,7 +263,7 @@ Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 24 er m
 ## S3 — Mortensrud lørdag (innspilt): første gjennomførbare først etter 89 s
 
 **2 gjennomførbare pakker funnet**  
-Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 33 er mulige, men usikre. 13 forslag kunne ikke vurderes ferdig fordi data manglet eller en datakilde feilet. Det betyr ikke at de ikke går.
+Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 33 er mulige, men usikre. 13 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 21 stoppesteder innenfor ca. 6 km. 48 kombinasjoner er vurdert i detalj, og 6 er avvist uten full vurdering. Flere kombinasjoner gjenstår (over 190 000). For 13 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
 
@@ -360,7 +360,7 @@ Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 33 er m
 ## S4 — Tretten onsdag (innspilt): bare usikre pakker
 
 **1 pakke funnet, men ingen er bekreftet gjennomførbar ennå**  
-Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert før du velger. 20 forslag kunne ikke vurderes ferdig fordi data manglet eller en datakilde feilet. Det betyr ikke at de ikke går.
+Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert før du velger. 20 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 26 stoppesteder i nærområdet. 26 kombinasjoner er vurdert i detalj, og 85 er avvist uten full vurdering. Flere kombinasjoner gjenstår (over 26 000). For 20 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
 
@@ -537,7 +537,7 @@ Søket er ikke pålitelig akkurat nå. Det betyr ikke at det ikke finnes noe. Pr
 ## S7 — Stoppet av tidsgrensen (innspilt, 45 s): Ranheim onsdag uten gjennomførbare
 
 **3 pakker funnet, men ingen er bekreftet gjennomførbar ennå**  
-Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert før du velger. 3 forslag kunne ikke vurderes ferdig fordi data manglet eller en datakilde feilet. Det betyr ikke at de ikke går.
+Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert før du velger. 3 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 8 stoppesteder innenfor ca. 8 km. 8 kombinasjoner er vurdert i detalj. Flere kombinasjoner gjenstår (over 51 000). For 3 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
 
@@ -689,7 +689,7 @@ Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige.
 ## S9 — Helligdagsregel i lunsjens åpningstid (innspilt): Ranheim onsdag
 
 **16 gjennomførbare pakker funnet**  
-Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 7 er mulige, men usikre. 16 forslag kunne ikke vurderes ferdig fordi data manglet eller en datakilde feilet. Det betyr ikke at de ikke går.
+Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 7 er mulige, men usikre. 16 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 32 stoppesteder i nærområdet. 48 kombinasjoner er vurdert i detalj, og 79 er avvist uten full vurdering. Flere kombinasjoner gjenstår (over 51 000). For 16 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
 

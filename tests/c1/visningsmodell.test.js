@@ -11,7 +11,7 @@ beforeAll(async () => { S = await lagScenarier(); V = Object.fromEntries(Object.
 const tekst = k => alleTekster(V[k]).join(' ¦ ');
 
 describe('scenariene er gyldige søkemodeller (ellers beviser språktestene ingenting)', () => {
-  it('alle ti validerer og har de forventede tilstandene', () => {
+  it('alle elleve validerer og har de forventede tilstandene', () => {
     for (const [k, x] of Object.entries(S)) expect(validerSøkemodell(x.modell).feil, k).toEqual([]);
     expect(Object.fromEntries(Object.entries(S).map(([k, x]) => [k, x.modell.tilstand]))).toEqual({ S1: 'GJENNOMFØRBARE_FUNNET', S2: 'GJENNOMFØRBARE_FUNNET', S3: 'GJENNOMFØRBARE_FUNNET', S4: 'KUN_USIKRE_PAKKER', S5: 'MANGLENDE_DATAGRUNNLAG', S6: 'API_FEIL', S7: 'KUN_USIKRE_PAKKER', S8: 'GJENNOMFØRBARE_FUNNET', S9: 'GJENNOMFØRBARE_FUNNET', S10: 'INGEN_GJENNOMFØRBAR_PAKKE', S11: 'SØK_UFULLSTENDIG' });
     expect(S.S7.modell.stoppetAv).toBe('GRENSE_TID'); expect(S.S8.modell.ressursbrudd).not.toBeNull(); expect(S.S10.modell.dekning.status).toBe('UTTØMT');
@@ -81,6 +81,34 @@ describe('gruppeFor: kjeden som ikke er ferdig regnes som «ikke vurdert ferdig�
   it('ukjent-årsak + ufullstendig kjede → ikkeVurdertFerdig; samme årsak med komplett kjede → usikre', () => {
     const lag = u => { const p = JSON.parse(JSON.stringify(S.S4.modell.pakker.find(x => x.status.kode === 'USIKKER' && !x.status.ufullstendig))); p.status.årsaker = [{ klasse: 'ukjent', kode: 'ÅPNINGSTID_UKJENT_MÅLTID', etappe: 'M', forklaring: 'x' }]; p.status.ufullstendig = u; return p; };
     expect(gruppeFor(lag(true))).toBe('ikkeVurdertFerdig'); expect(gruppeFor(lag(false))).toBe('usikre');
+  });
+});
+
+describe('RUNDE 3: gruppeteksten tilskriver ikke alle pakkene samme årsak', () => {
+  const ÅRSAKSPÅSTAND = /data manglet|manglet data|mangler data|datakilde feilet|kilde feilet|feilet en datakilde/i;
+  const ufullstendigUtenFeil = () => { const p = JSON.parse(JSON.stringify(S.S4.modell.pakker.find(x => x.status.kode === 'USIKKER' && !x.status.ufullstendig))); p.status.årsaker = [{ klasse: 'ukjent', kode: 'KJEDE_UFULLSTENDIG', etappe: 'E2', forklaring: 'x' }]; p.status.ufullstendig = true; p.ikkeKontrollert = []; return p; };
+  it('en pakke med ufullstendig kjede uten feil-/tomt-årsak er «ikke vurdert ferdig», og søkets gruppetekst påstår ingen årsak (hverken manglende data eller kildefeil)', () => {
+    const m = JSON.parse(JSON.stringify(S.S4.modell)); const p = ufullstendigUtenFeil(); m.pakker = [p]; m.dekning.utfall = { ...m.dekning.utfall, GJENNOMFØRBAR: 0, PAKKE_USIKKER: 0, MANGLENDE_DATAGRUNNLAG: 1, API_FEIL: 0, IKKE_GJENNOMFØRBAR: 0 }; m.tilstand = 'KUN_USIKRE_PAKKER';
+    expect(gruppeFor(p)).toBe('ikkeVurdertFerdig'); const v = visTilstand(m); expect(v.tekst).toMatch(/1 forslag kunne ikke vurderes ferdig/); expect(v.tekst).not.toMatch(ÅRSAKSPÅSTAND); expect(v.tekst).toMatch(/Det betyr ikke at de ikke går/);
+  });
+  it('gruppeteksten er den samme uansett årsak, og peker til pakkene og oversikten for det konkrete', () => {
+    for (const k of ['S1', 'S4']) { const t = visTilstand(S[k].modell).tekst; expect(t, k).not.toMatch(ÅRSAKSPÅSTAND); }
+    expect(visTilstand(S.S4.modell).tekst).toMatch(/Hva som mangler står under hvert forslag og i oversikten over søket/);
+  });
+  it('hver «ikke vurdert ferdig»-pakke har minst én konkret forklaring — også når verken årsak eller «Ikke beregnet» finnes (nøytral reservelinje)', () => {
+    for (const k of Object.keys(S)) for (const p of V[k].pakker.filter(x => x.gruppe === 'ikkeVurdertFerdig')) expect(p.usikkert.length + (p.ikkeBeregnetTekst ? 1 : 0), k + ' ' + p.id).toBeGreaterThan(0);
+    const v = visPakke(ufullstendigUtenFeil()); expect(v.gruppe).toBe('ikkeVurdertFerdig'); expect(v.usikkert).toEqual([{ tekst: 'Vi fikk ikke vurdert hele dagen.', konsekvens: 'Pakken er ikke fullstendig vurdert.' }]);
+  });
+  it('gruppeteksten avhenger ikke av hvilke utfall dekningen har (API-feil, manglende data eller ingen av dem gir samme setning)', () => {
+    const tekst = u => { const m = JSON.parse(JSON.stringify(S.S4.modell)); m.dekning.utfall = { ...m.dekning.utfall, ...u }; return visTilstand(m).tekst; };
+    const base = tekst({}); expect(tekst({ API_FEIL: 7, MANGLENDE_DATAGRUNNLAG: 0 })).toBe(base); expect(tekst({ API_FEIL: 0, MANGLENDE_DATAGRUNNLAG: 9 })).toBe(base); expect(tekst({ API_FEIL: 3, MANGLENDE_DATAGRUNNLAG: 3, KREVER_NY_KONTROLL: 2 })).toBe(base);
+  });
+  it('reservelinjen «Vi fikk ikke vurdert hele dagen» legges bare til når det ikke finnes noen annen forklaring (ikke ved siden av «Ikke beregnet»)', () => {
+    const p = ufullstendigUtenFeil(); p.status.årsaker = []; const e = p.etapper.find(x => x.id === 'E3'); e.status = 'tom'; e.datagrunnlag = 'ukjent'; e.årsak = { kode: 'TOMT_RESULTAT_ENTUR' };
+    const v = visPakke(p); expect(v.ikkeBeregnetTekst).toMatch(/hjemreisen/); expect(v.usikkert).toEqual([]); expect(v.gruppe).toBe('ikkeVurdertFerdig');
+  });
+  it('påstander om manglende data eller kildefeil står bare i omfangsteksten og bare når dekningen har slike utfall', () => {
+    for (const [k, x] of Object.entries(S)) { const u = x.modell.dekning.utfall, l = V[k].omfang.linjer.join(' '); expect(/manglet vi data/.test(l), k).toBe(u.MANGLENDE_DATAGRUNNLAG + (u.KREVER_NY_KONTROLL || 0) > 0); expect(/feilet en datakilde/.test(l), k).toBe(u.API_FEIL > 0); }
   });
 });
 

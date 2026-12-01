@@ -46,8 +46,11 @@ export function sammendragMd(res) {
   return L.join('\n');
 }
 
+/** Utvalget av steder per retning: første, midterste og siste (spredt). Eksportert så diagnosen og testen bruker NØYAKTIG samme funksjon. */
+export const spredt = (xs, n) => (xs.length <= n ? xs.slice() : Array.from({ length: n }, (_, i) => xs[Math.round(i * (xs.length - 1) / (n - 1))]));
+
 /* ── Live-adaptere (bare i live-kjøring; leser eksisterende moduler uten å endre dem) ─ */
-async function liveKilder() {
+export async function liveKilder() {
   const [{ enturFetch, fetchMedFrist }, { tripGQL }, { fetchWalkRoute }, { measurePath }, { fetchNearbyPlaces, PLACE_CATS }, { utforsk }, ett, ok] = await Promise.all([
     import('../src/api/http.js'), import('../src/api/queries.js'), import('../src/api/route.js'), import('../src/ui/path.js'), import('../src/api/places.js'),
     import('../src/nettverksutforsker.js'), import('../src/ettBytte.js'), import('../src/api/opplevelserKilder.js')]);
@@ -55,18 +58,20 @@ async function liveKilder() {
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   const json = url => fetchMedFrist(url, { headers: { Accept: 'application/json' } }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   const tekst = url => fetchMedFrist(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
-  const spredt = (xs, n) => (xs.length <= n ? xs.slice() : Array.from({ length: n }, (_, i) => xs[Math.round(i * (xs.length - 1) / (n - 1))]));
+  let siste = null;   // diagnose (tracerRanheim.mjs): siste utforsk-resultat og ettByttePer-svar
   const URL = 'https://api.entur.io/journey-planner/v3/graphql';
   const lunsj = PLACE_CATS.find(c => c.label === 'lunsj').amenities;
   const stedCache = new Map();
   return {
     nå: () => Date.now(),
+    siste: () => siste,
     async retninger(start, sc) {
       try {
         const res = await utforsk({ posisjon: { lat: start.lat, lon: start.lon }, tid: new Date(sc.tidligst).toISOString() }, { hent: hentEntur });
         const feilet = ((res && res.rapport && res.rapport.feiledeKall) || []).length > 0;
         const svar = ett.ettByttePer(res, { lat: start.lat, lon: start.lon }, 'retning');
         if (feilet && svar.ingen) return { status: 'feil', feil: 'utforskeren: kall feilet' };
+        siste = { res, svar };
         const rader = (svar.rader || []).slice().sort((a, b) => Math.min(...a.punkter.map(p => p.m ?? Infinity)) - Math.min(...b.punkter.map(p => p.m ?? Infinity)));
         return { status: 'ok', retninger: rader.map(r => ({ navn: r.retningNavn, punkter: spredt(r.punkter.filter(p => p.id && Number.isFinite(p.lat)), 3).map(p => ({ id: p.id, navn: p.navn || p.name, lat: p.lat, lon: p.lon, m: p.m })) })).filter(r => r.punkter.length >= 2) };
       } catch (e) { return { status: 'feil', feil: String(e && e.message || e) }; }
@@ -201,6 +206,6 @@ export function rapportB2(res) {
 }
 
 // Under vite-node er argv[1] vite-node selv (skriptet er fjernet fra argv), så hovedprogrammet kjennes på flaggene. Aldri under vitest.
-const _erHovedprogram = !process.env.VITEST && (process.argv.includes('--live') || process.argv.includes('--mock') || process.argv.includes('--sammendrag') || process.argv.includes('--rapport')
+const _erHovedprogram = !process.env.VITEST && !process.argv.includes('--ranheim') && (process.argv.includes('--live') || process.argv.includes('--mock') || process.argv.includes('--sammendrag') || process.argv.includes('--rapport')
   || (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])));
 if (_erHovedprogram) main().catch(e => { console.error(e); process.exit(1); });

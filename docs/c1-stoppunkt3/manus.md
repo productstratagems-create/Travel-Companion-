@@ -1,4 +1,6 @@
-# Moderatormanus og oppsett — C1 stoppunkt 3 (UTKAST)
+# Moderatormanus og oppsett — C1 stoppunkt 3 (FROSSET v1.0)
+
+**Frosset etter produkteiers beslutning «gå videre uten» pilotnotat.** Ingen pilotnotat er mottatt; ingen formuleringer er endret på grunnlag av en pilot. Manuset er derfor *uprøvd i praksis*: oppgavenes forståelighet, tidsrammen og URL-ene på telefon er ikke bekreftet av en pilot. Endringer under hovedrunden er **ikke tillatt**; avvik noteres i observasjonsarket («Avvik fra manus») og rapporteres.
 
 Varighet 35–45 min. Én deltaker om gangen. Tenke-høyt. Prototypen endres **ikke** mellom deltakere (heller ikke etter piloten uten at endringen er logget i pilotnotatet).
 

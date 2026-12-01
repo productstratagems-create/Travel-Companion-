@@ -76,12 +76,15 @@ Regler (fra forslaget §7, godkjent av produkteier): én alvorlig tolkning (H3/H
 
 ## 5. Pilotnotat (mal; piloten teller ikke)
 
+**Status: ikke mottatt.** Produkteier har besluttet å gå videre uten pilotnotat. Pilotens utfall er ukjent for dokumentene; ingenting under er fylt ut. I rapporten føres dette som forbehold: «manus ble frosset uten dokumentert pilot».
+
+
 - Dato / pilotdeltaker (kode): ___
 - Tidsbruk totalt og pr. oppgave: ___
 - Oppgaveformuleringer som ble forstått feil eller opplevdes ledende: ___ → endring i manus (ordrett ny tekst): ___
 - Tekniske problemer (enhet, URL, avspilling): ___
 - Endringer i prototypen: **ingen** (hvis noe er nødvendig: loggfør og få godkjenning først)
-- Er manus nå frosset for hovedrunden? ja/nei (dato)
+- Er manus nå frosset for hovedrunden? ja — v1.0 frosset uten pilotnotat (se `manus.md`)
 
 ## 6. Rapportstruktur (`docs/c1-stoppunkt3.md`, skrives først etter gjennomføring)
 1. Metode (antall, oppsett, avvik fra protokollen).

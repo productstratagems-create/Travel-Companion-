@@ -23,6 +23,9 @@ Grunnlag: `docs/c1-stoppunkt3-forslag.md`.
 | 7 | Beslutningsregler (forslaget §7) | Godkjent som foreslått. |
 | 8 | Behandlingsansvarlig/kontaktperson | Produkteier. **Navn og kontaktinfo gjenstår å fylle inn** i `samtykke.md`. |
 
+## Status: manus frosset v1.0 uten pilotnotat
+Produkteier valgte å gå videre uten pilotnotat. Manuset er frosset, men **uprøvd i praksis** (rapporteres som forbehold). Hovedrunden er ikke gjennomført; den moderer og gjennomfører produkteier.
+
 ## Gjenstår
 - Navn og kontaktinfo i samtykket.
 - Pilot (1–2 personer, teller ikke) → pilotnotat → eventuelle formuleringsendringer i manus → manus frosses.

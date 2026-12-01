@@ -5,7 +5,7 @@
   {
    "scenario": "S1",
    "steg": 10,
-   "antall": 43,
+   "antall": 44,
    "førsteNivå": 1,
    "hoppIOverskrifter": 0,
    "mainLandmarks": 1,
@@ -14,7 +14,7 @@
   {
    "scenario": "S1",
    "steg": 99,
-   "antall": 164,
+   "antall": 165,
    "førsteNivå": 1,
    "hoppIOverskrifter": 0,
    "mainLandmarks": 1,
@@ -53,14 +53,14 @@
    "scenario": "S1",
    "hendelser": 49,
    "kunngjøringer": 3,
-   "lengsteTegn": 120,
+   "lengsteTegn": 186,
    "liveRegioner": 1,
    "listeErLive": false,
    "ariaBusyVedFerdig": "false",
    "meldinger": [
     "Første pakke funnet etter 15,1 sekunder. Den er ikke bekreftet gjennomførbar.",
     "Første bekreftet gjennomførbare pakke funnet etter 63,7 sekunder.",
-    "Søket er ferdig etter 125,5 sekunder. 48 pakker funnet, 16 bekreftet gjennomførbare. Ikke alt er nødvendigvis undersøkt."
+    "Søket er ferdig etter 125,5 sekunder. 48 pakker vurdert: 16 bekreftet gjennomførbare, 7 mulige, men usikre, 16 kunne ikke vurderes ferdig, 9 går ikke. Ikke alt er nødvendigvis undersøkt."
    ],
    "ok": true
   },
@@ -68,14 +68,14 @@
    "scenario": "S3",
    "hendelser": 49,
    "kunngjøringer": 3,
-   "lengsteTegn": 119,
+   "lengsteTegn": 186,
    "liveRegioner": 1,
    "listeErLive": false,
    "ariaBusyVedFerdig": "false",
    "meldinger": [
     "Første pakke funnet etter 3,9 sekunder. Den er ikke bekreftet gjennomførbar.",
     "Første bekreftet gjennomførbare pakke funnet etter 88,6 sekunder.",
-    "Søket er ferdig etter 100,6 sekunder. 48 pakker funnet, 2 bekreftet gjennomførbare. Ikke alt er nødvendigvis undersøkt."
+    "Søket er ferdig etter 100,6 sekunder. 48 pakker vurdert: 2 bekreftet gjennomførbare, 33 mulige, men usikre, 13 kunne ikke vurderes ferdig, 0 går ikke. Ikke alt er nødvendigvis undersøkt."
    ],
    "ok": true
   },
@@ -83,13 +83,13 @@
    "scenario": "S7",
    "hendelser": 9,
    "kunngjøringer": 2,
-   "lengsteTegn": 102,
+   "lengsteTegn": 167,
    "liveRegioner": 1,
    "listeErLive": false,
    "ariaBusyVedFerdig": "false",
    "meldinger": [
     "Første pakke funnet etter 11,5 sekunder. Den er ikke bekreftet gjennomførbar.",
-    "Søket stoppet etter 57,4 sekunder. 8 pakker funnet, 0 bekreftet gjennomførbare. Ikke alt er undersøkt."
+    "Søket stoppet etter 57,4 sekunder. 8 pakker vurdert: 0 bekreftet gjennomførbare, 3 mulige, men usikre, 3 kunne ikke vurderes ferdig, 2 går ikke. Ikke alt er undersøkt."
    ],
    "ok": true
   },
@@ -97,13 +97,13 @@
    "scenario": "S6",
    "hendelser": 14,
    "kunngjøringer": 2,
-   "lengsteTegn": 132,
+   "lengsteTegn": 198,
    "liveRegioner": 1,
    "listeErLive": false,
    "ariaBusyVedFerdig": "false",
    "meldinger": [
     "Første pakke funnet etter 0,3 sekunder (simulert tid). Den er ikke bekreftet gjennomførbar.",
-    "Søket er ferdig etter 1,6 sekunder (simulert tid). 12 pakker funnet, 0 bekreftet gjennomførbare. Ikke alt er nødvendigvis undersøkt."
+    "Søket er ferdig etter 1,6 sekunder (simulert tid). 12 pakker vurdert: 0 bekreftet gjennomførbare, 0 mulige, men usikre, 12 kunne ikke vurderes ferdig, 0 går ikke. Ikke alt er nødvendigvis undersøkt."
    ],
    "ok": true
   }
@@ -313,23 +313,168 @@
    "ok": true
   }
  ],
- "zoom": [
+ "reflow": [
+  {
+   "metode": "200 % på 375 px (188 CSS-px)",
+   "scenario": "S1",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 28,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 166,
+   "ok": true
+  },
+  {
+   "metode": "200 % på 375 px (188 CSS-px)",
+   "scenario": "S4",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 39,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 320,
+   "ok": true
+  },
+  {
+   "metode": "200 % på 375 px (188 CSS-px)",
+   "scenario": "S6",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 28,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 174,
+   "ok": true
+  },
+  {
+   "metode": "200 % på 375 px (188 CSS-px)",
+   "scenario": "S7",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 24,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 131,
+   "ok": true
+  },
+  {
+   "metode": "200 % på 375 px (188 CSS-px)",
+   "scenario": "S10",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 16,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 41,
+   "ok": true
+  },
+  {
+   "metode": "WCAG-reflow (320 CSS-px, 400 % på 1280 px)",
+   "scenario": "S1",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 28,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 166,
+   "ok": true
+  },
+  {
+   "metode": "WCAG-reflow (320 CSS-px, 400 % på 1280 px)",
+   "scenario": "S4",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 39,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 320,
+   "ok": true
+  },
+  {
+   "metode": "WCAG-reflow (320 CSS-px, 400 % på 1280 px)",
+   "scenario": "S6",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 28,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 174,
+   "ok": true
+  },
+  {
+   "metode": "WCAG-reflow (320 CSS-px, 400 % på 1280 px)",
+   "scenario": "S7",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 24,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 131,
+   "ok": true
+  },
+  {
+   "metode": "WCAG-reflow (320 CSS-px, 400 % på 1280 px)",
+   "scenario": "S10",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 16,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 41,
+   "ok": true
+  }
+ ],
+ "cssDokumentskalering": [
   {
    "scenario": "S1",
    "scrollWidth": 375,
    "clientWidth": 375,
+   "merknad": "CSS-dokumentskalering, ikke nettleserzoom",
    "ok": true
   },
   {
    "scenario": "S4",
    "scrollWidth": 375,
    "clientWidth": 375,
+   "merknad": "CSS-dokumentskalering, ikke nettleserzoom",
    "ok": true
   },
   {
    "scenario": "S10",
    "scrollWidth": 375,
    "clientWidth": 375,
+   "merknad": "CSS-dokumentskalering, ikke nettleserzoom",
    "ok": true
   }
  ],
@@ -339,7 +484,7 @@
    "link": 1,
    "main": 1,
    "heading": 92,
-   "paragraph": 93,
+   "paragraph": 94,
    "group": 30,
    "button": 12,
    "region": 7,

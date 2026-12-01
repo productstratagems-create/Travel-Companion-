@@ -9,41 +9,34 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(new URL('../package.json', import.meta.url)); const { chromium } = require('playwright');
 const BASE = 'http://127.0.0.1:8765/prototype/pakker/index.html';
-const T = (scenario, steg, bredde, tema, o = {}) => ({ scenario, steg, bredde, tema, palett: o.palett || 'standard', kompakt: o.kompakt, apne: o.apne, zoom: o.zoom });
-/** KURATERT utvalg. `viser` = hva bildet dokumenterer (indekseres i rapporten). */
+const T = (scenario, steg, bredde, tema, o = {}) => ({ scenario, steg, bredde, tema, palett: o.palett || 'standard', kompakt: o.kompakt, apne: o.apne, zoom: o.zoom, dsf: o.dsf });
+/** Et PAR = samme scenario, steg, bredde, palett og visning — bare temaet (lys/mørk) er ulikt. */
+const PAR = (nr, navn, scenario, steg, bredde, o, viser) => ['lys', 'mørk'].map(tema => [`${nr}-${navn}-${bredde}-${tema}`, { ...T(scenario, steg, bredde, tema, o), par: nr }, viser + (tema === 'lys' ? ' (lys)' : ' (mørk)')]);
+/** KURATERT utvalg: 9 par (18 bilder) + enkeltbilder + reflow-par. `viser` = hva bildet dokumenterer (indekseres i rapporten). */
 export const KURATERT = [
-  ['01-s1-forste-pakke-390-mork', T('S1', 1, 390, 'mørk'), 'Første pakke (S1, 15,1 s): ikke vurdert ferdig; ingen gjennomførbare; «Søket pågår» er merket beregnet.'],
-  ['02-s1-mellomtilstand-390-mork', T('S1', 5, 390, 'mørk'), 'Mellomtilstand mens søket pågår (S1): «5 pakker funnet så langt», hendelseslogg med opptakets tidsstempler.'],
-  ['03-s1-forste-gjennomforbare-390-mork', T('S1', 10, 390, 'mørk'), 'Første gjennomførbare pakke (S1, 63,7 s): bekreftet-gruppen får sitt første kort.'],
-  ['04-s1-mellomtilstand-414-mork', T('S1', 30, 414, 'mørk'), 'Sent i søket (S1): flere pakker i flere grupper; fortsatt «så langt».'],
-  ['05-s1-ferdig-390-mork', T('S1', 49, 390, 'mørk'), 'Ferdig søk (S1): sluttresultat fra opptaket med omfangsteksten (stoppesteder, kombinasjoner, hva som ikke er undersøkt).'],
-  ['06-s1-ferdig-390-lys', T('S1', 49, 390, 'lys'), 'Samme som 05 i lys visning.'],
-  ['07-s1-fire-grupper-390-mork', T('S1', 49, 390, 'mørk', { kompakt: '1', apne: 'avviste' }), 'ALLE FIRE pakkekategoriene (S1; første kort i hver): bekreftet, usikre, kunne ikke vurderes ferdig, går ikke.'],
-  ['08-s1-fire-grupper-390-lys', T('S1', 49, 390, 'lys', { kompakt: '1', apne: 'avviste' }), 'Alle fire kategorier i lys visning.'],
-  ['09-s2-forste-gjennomforbare-390-lys', T('S2', 4, 390, 'lys'), 'Første gjennomførbare tidlig (S2, 4. pakke).'],
-  ['10-s2-ferdig-375-mork', T('S2', 49, 375, 'mørk'), 'Ferdig søk (S2) ved 375 px.'],
-  ['11-s3-forste-pakke-375-lys', T('S3', 1, 375, 'lys'), 'Første pakke (S3): ingen gjennomførbare ennå — og de kommer ikke på lenge.'],
-  ['12-s3-mellomtilstand-375-mork', T('S3', 20, 375, 'mørk'), 'S3 etter 20 pakker: fortsatt ingen bekreftet gjennomførbar (første kommer ved 88,6 s). «Så langt» er ikke et sluttresultat.'],
-  ['13-s3-forste-gjennomforbare-414-mork', T('S3', 37, 414, 'mørk'), 'Første gjennomførbare pakke sent (S3, pakke 37, 88,6 s).'],
-  ['14-s3-ferdig-390-lys', T('S3', 49, 390, 'lys'), 'Ferdig søk (S3) i lys visning.'],
-  ['15-s7-mellomtilstand-390-mork', T('S7', 6, 390, 'mørk'), 'S7 (45 s-opptak): mellomtilstand uten gjennomførbare.'],
-  ['16-s7-stoppet-375-mork', T('S7', 99, 375, 'mørk'), 'Søk STOPPET ufullstendig av tidsgrensen (S7): stoppårsak i klartekst, «ingen gjennomførbare i det vi undersøkte», ikke «ingen muligheter».'],
-  ['17-s7-stoppet-414-lys', T('S7', 99, 414, 'lys'), 'S7 stoppet, lys visning, 414 px.'],
-  ['18-s4-usikre-390-lys', T('S4', 1, 390, 'lys', { kompakt: '1', apne: 'avviste' }), 'S4 (sluttresultat): bare usikre; de som ikke kunne vurderes ferdig står i egen gruppe; avviste adskilt.'],
-  ['19-s5-mangler-data-375-mork', T('S5', 1, 375, 'mørk'), 'S5: manglende datagrunnlag — aldri presentert som umulighet.'],
-  ['20-s6-api-feil-390-mork', T('S6', 99, 390, 'mørk'), 'S6 (KONSTRUERT): API-feil, egen tekst og egen tilstand.'],
-  ['21-s10-uttomt-390-lys', T('S10', 99, 390, 'lys', { apne: 'avviste' }), 'S10 (KONSTRUERT): uttømt dekning; avviste pakker med hvorfor og notat om resten av dagen.'],
-  ['22-s11-ufullstendig-414-lys', T('S11', 99, 414, 'lys', { apne: 'avviste' }), 'S11 (KONSTRUERT): ingen funnet i det som ble undersøkt, men søket er ufullstendig.'],
-  ['23-s8-ressursbrudd-390-mork', T('S8', 99, 390, 'mørk'), 'S8 (KONSTRUERT): ressursbrudd meldt som merknad i omfanget.'],
-  ['24-s9-helligdag-375-lys', T('S9', 1, 375, 'lys', { kompakt: '1' }), 'S9: lunsjens åpningstid har en helligdagsregel (usikkerhet + «Ikke beregnet» sammen).'],
-  ['25-s1-forste-gjennomforbare-390-blagra-mork', T('S1', 10, 390, 'mørk', { palett: 'blågrå' }), 'Blågrå palett (mørk): første gjennomførbare.'],
-  ['26-s1-ferdig-390-blagra-lys', T('S1', 49, 390, 'lys', { palett: 'blågrå', kompakt: '1', apne: 'avviste' }), 'Blågrå palett (lys): alle fire kategorier.'],
-  ['27-s1-zoom200-375-mork', T('S1', 10, 375, 'mørk', { zoom: 2 }), '200 % zoom ved 375 px: ingenting klippes horisontalt.'],
+  ...PAR('P1', 's1-forste-pakke', 'S1', 1, 390, {}, 'Første pakke (S1, 15,1 s): ikke vurdert ferdig; ingen gjennomførbare; «Søket pågår» er merket beregnet'),
+  ...PAR('P2', 's1-forste-gjennomforbare', 'S1', 10, 390, {}, 'Første gjennomførbare pakke (S1, 63,7 s)'),
+  ...PAR('P3', 's1-ferdig', 'S1', 49, 390, {}, 'Ferdig søk (S1): søkestatus over overskriften, oversikt over alle fire grupper, omfangstekst'),
+  ...PAR('P4', 's1-fire-grupper', 'S1', 49, 390, { kompakt: '1', apne: 'avviste' }, 'Alle fire pakkekategorier (S1; første kort i hver)'),
+  ...PAR('P5', 's3-mellomtilstand', 'S3', 20, 375, {}, 'S3 etter 20 pakker: fortsatt ingen bekreftet gjennomførbar; «Søket pågår», «så langt»'),
+  ...PAR('P6', 's7-stoppet', 'S7', 99, 375, {}, 'S7: søket STOPPET av tidsgrensen — status over overskriften, «Ingen er bekreftet gjennomførbar», alle gruppetall i brødteksten'),
+  ...PAR('P7', 's4-usikre-mangler', 'S4', 1, 390, { kompakt: '1', apne: 'avviste' }, 'S4: «Usikkert» (ukjent åpningstid) skilt fra «Mangler opplysninger» (ingen lunsjsteder) og «Ikke vurdert»'),
+  ...PAR('P8', 's10-uttomt', 'S10', 99, 414, { apne: 'avviste' }, 'S10 (KONSTRUERT): uttømt dekning; avviste pakker med hvorfor'),
+  ...PAR('P9', 's11-ufullstendig', 'S11', 99, 414, { apne: 'avviste' }, 'S11 (KONSTRUERT): ingen funnet i det som ble undersøkt, men søket er ufullstendig'),
+  ['E1-s2-forste-gjennomforbare-390-lys', T('S2', 4, 390, 'lys'), 'ENKELTBILDE: første gjennomførbare tidlig (S2, 4. pakke)'],
+  ['E2-s3-forste-gjennomforbare-414-mork', T('S3', 37, 414, 'mørk'), 'ENKELTBILDE: første gjennomførbare sent (S3, pakke 37, 88,6 s)'],
+  ['E3-s5-mangler-data-375-mork', T('S5', 1, 375, 'mørk'), 'ENKELTBILDE: S5 manglende datagrunnlag (mangler, ikke umulig)'],
+  ['E4-s6-api-feil-390-mork', T('S6', 99, 390, 'mørk'), 'ENKELTBILDE: S6 (KONSTRUERT) API-feil'],
+  ['E5-s8-ressursbrudd-390-mork', T('S8', 99, 390, 'mørk'), 'ENKELTBILDE: S8 (KONSTRUERT) ressursbrudd som merknad i omfanget'],
+  ['E6-s9-helligdag-375-lys', T('S9', 1, 375, 'lys', { kompakt: '1' }), 'ENKELTBILDE: S9 helligdagsregel (usikkerhet og «Ikke beregnet» sammen)'],
+  ['E7-s1-forste-gjennomforbare-390-blagra-mork', T('S1', 10, 390, 'mørk', { palett: 'blågrå' }), 'ENKELTBILDE: blågrå palett (mørk)'],
+  ['E8-s1-ferdig-390-blagra-lys', T('S1', 49, 390, 'lys', { palett: 'blågrå', kompakt: '1', apne: 'avviste' }), 'ENKELTBILDE: blågrå palett (lys), alle fire kategorier'],
+  ...PAR('R1', 's1-reflow', 'S1', 10, 320, { dsf: 2 }, 'REFLOW: 320 CSS-px bred visning (WCAG 1.4.10 tilsvarer 400 % på 1280 px); ingen horisontal scroll'),
 ];
 const url = t => `${BASE}?scenario=${t.scenario}&hastighet=steg&steg=${t.steg}&tema=${encodeURIComponent(t.tema)}&palett=${encodeURIComponent(t.palett)}${t.kompakt ? '&kompakt=1' : ''}${t.apne ? '&apne=' + t.apne : ''}`;
 const MAKS_HOYDE = 1700;   // øvre del av siden (status, omfang, første grupper); resten regenereres med --alle
 async function ta(b, t, fil) {
-  const ctx = await b.newContext({ viewport: { width: t.bredde, height: 844 }, deviceScaleFactor: 1.5 }); const p = await ctx.newPage();
+  const ctx = await b.newContext({ viewport: { width: t.bredde, height: 844 }, deviceScaleFactor: t.dsf || 1.5 }); const p = await ctx.newPage();
   const feil = []; p.on('pageerror', e => feil.push(e.message)); p.on('console', m => { if (m.type() === 'error') feil.push(m.text()); });
   await p.goto(url(t)); await p.waitForSelector('#pk-t-overskrift'); await p.waitForTimeout(200);
   if (t.zoom) { await p.evaluate(z => { document.documentElement.style.zoom = String(z); }, t.zoom); await p.waitForTimeout(200); }

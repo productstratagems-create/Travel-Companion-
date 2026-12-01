@@ -42,39 +42,36 @@ Mellomtilstanden sier eksplisitt: «Fullt søkeomfang (stoppesteder og kombinasj
 
 Merket `konstruert` står i velger, kildelinje, status, omfang og logg. Registrerte og konstruerte merker blandes aldri (test).
 
-## 3. Skjermbilder (kuratert utvalg, 27 PNG i `docs/c1-skjermbilder/`)
-Tatt med Playwright/chromium (deviceScaleFactor 1,5, palett-redusert til 64 farger for størrelsen — 3.5 MB totalt). Bilder øverst på siden (maks 1 700 px; «kompakt»-bildene viser bare første kort pr. gruppe, uten velger/logg, som skjermbildehjelp). Regenerer: `node scratchpad/c1-skjermbilder.mjs --kuratert` (eller `--alle`).
-| fil | scenario | punkt | bredde | tema | hva bildet dokumenterer |
-|---|---|---|---|---|---|
-| `01-s1-forste-pakke-390-mork.png` | S1 | steg 1 | 390 | mørk | Første pakke (S1, 15,1 s): ikke vurdert ferdig; ingen gjennomførbare; «Søket pågår» er merket beregnet. |
-| `02-s1-mellomtilstand-390-mork.png` | S1 | steg 5 | 390 | mørk | Mellomtilstand mens søket pågår (S1): «5 pakker funnet så langt», hendelseslogg med opptakets tidsstempler. |
-| `03-s1-forste-gjennomforbare-390-mork.png` | S1 | steg 10 | 390 | mørk | Første gjennomførbare pakke (S1, 63,7 s): bekreftet-gruppen får sitt første kort. |
-| `04-s1-mellomtilstand-414-mork.png` | S1 | steg 30 | 414 | mørk | Sent i søket (S1): flere pakker i flere grupper; fortsatt «så langt». |
-| `05-s1-ferdig-390-mork.png` | S1 | steg 49 | 390 | mørk | Ferdig søk (S1): sluttresultat fra opptaket med omfangsteksten (stoppesteder, kombinasjoner, hva som ikke er undersøkt). |
-| `06-s1-ferdig-390-lys.png` | S1 | steg 49 | 390 | lys | Samme som 05 i lys visning. |
-| `07-s1-fire-grupper-390-mork.png` | S1 | steg 49 | 390 | mørk · kompakt | ALLE FIRE pakkekategoriene (S1; første kort i hver): bekreftet, usikre, kunne ikke vurderes ferdig, går ikke. |
-| `08-s1-fire-grupper-390-lys.png` | S1 | steg 49 | 390 | lys · kompakt | Alle fire kategorier i lys visning. |
-| `09-s2-forste-gjennomforbare-390-lys.png` | S2 | steg 4 | 390 | lys | Første gjennomførbare tidlig (S2, 4. pakke). |
-| `10-s2-ferdig-375-mork.png` | S2 | steg 49 | 375 | mørk | Ferdig søk (S2) ved 375 px. |
-| `11-s3-forste-pakke-375-lys.png` | S3 | steg 1 | 375 | lys | Første pakke (S3): ingen gjennomførbare ennå — og de kommer ikke på lenge. |
-| `12-s3-mellomtilstand-375-mork.png` | S3 | steg 20 | 375 | mørk | S3 etter 20 pakker: fortsatt ingen bekreftet gjennomførbar (første kommer ved 88,6 s). «Så langt» er ikke et sluttresultat. |
-| `13-s3-forste-gjennomforbare-414-mork.png` | S3 | steg 37 | 414 | mørk | Første gjennomførbare pakke sent (S3, pakke 37, 88,6 s). |
-| `14-s3-ferdig-390-lys.png` | S3 | steg 49 | 390 | lys | Ferdig søk (S3) i lys visning. |
-| `15-s7-mellomtilstand-390-mork.png` | S7 | steg 6 | 390 | mørk | S7 (45 s-opptak): mellomtilstand uten gjennomførbare. |
-| `16-s7-stoppet-375-mork.png` | S7 | ferdig/stoppet | 375 | mørk | Søk STOPPET ufullstendig av tidsgrensen (S7): stoppårsak i klartekst, «ingen gjennomførbare i det vi undersøkte», ikke «ingen muligheter». |
-| `17-s7-stoppet-414-lys.png` | S7 | ferdig/stoppet | 414 | lys | S7 stoppet, lys visning, 414 px. |
-| `18-s4-usikre-390-lys.png` | S4 | steg 1 | 390 | lys · kompakt | S4 (sluttresultat): bare usikre; de som ikke kunne vurderes ferdig står i egen gruppe; avviste adskilt. |
-| `19-s5-mangler-data-375-mork.png` | S5 | steg 1 | 375 | mørk | S5: manglende datagrunnlag — aldri presentert som umulighet. |
-| `20-s6-api-feil-390-mork.png` | S6 | ferdig/stoppet | 390 | mørk | S6 (KONSTRUERT): API-feil, egen tekst og egen tilstand. |
-| `21-s10-uttomt-390-lys.png` | S10 | ferdig/stoppet | 390 | lys | S10 (KONSTRUERT): uttømt dekning; avviste pakker med hvorfor og notat om resten av dagen. |
-| `22-s11-ufullstendig-414-lys.png` | S11 | ferdig/stoppet | 414 | lys | S11 (KONSTRUERT): ingen funnet i det som ble undersøkt, men søket er ufullstendig. |
-| `23-s8-ressursbrudd-390-mork.png` | S8 | ferdig/stoppet | 390 | mørk | S8 (KONSTRUERT): ressursbrudd meldt som merknad i omfanget. |
-| `24-s9-helligdag-375-lys.png` | S9 | steg 1 | 375 | lys · kompakt | S9: lunsjens åpningstid har en helligdagsregel (usikkerhet + «Ikke beregnet» sammen). |
-| `25-s1-forste-gjennomforbare-390-blagra-mork.png` | S1 | steg 10 | 390 | mørk / blågrå | Blågrå palett (mørk): første gjennomførbare. |
-| `26-s1-ferdig-390-blagra-lys.png` | S1 | steg 49 | 390 | lys / blågrå · kompakt | Blågrå palett (lys): alle fire kategorier. |
-| `27-s1-zoom200-375-mork.png` | S1 | steg 10 | 375 | mørk · 200 % zoom | 200 % zoom ved 375 px: ingenting klippes horisontalt. |
+## 3. Skjermbilder (28 PNG i `docs/c1-skjermbilder/`: 9 lys/mørk-par + 8 enkeltbilder, `indeks.json` har `par`-felt)
+**Avstemt mot v2 §6(e) («minst åtte par i lys og mørk, samme motiv»):** kriteriet var et akseptansekriterium. Forrige levering hadde bare to ekte par (05/06 og 07/08). Nå er det **ni par** (18 bilder) — et par er *samme scenario, steg, bredde og palett; bare temaet er ulikt* (kontrollert av skriptet og av rapportgenereringen: like høyder og parametere). Tre bredder (375/390/414) er dekket av parene (P5–P6: 375, P1–P4/P7: 390, P8–P9: 414) og reflow-paret R1 (320). Enkeltbildene (E1–E8) er **ikke** par: de dekker de siste scenariene (S2, S3 sent, S5, S6, S8, S9) og blågrå palett i bare ett tema hver. Det betyr at lys/mørk for S2, S5, S6, S8, S9 og blågrå **ikke** er vist side om side; kontrasten for begge temaer og begge paletter er i stedet kontrollert maskinelt (§4).
 
-**Dekning av kravene:** første pakke (01, 11) og første gjennomførbare (03, 09, 13) · mellomtilstand mens søket pågår (02, 04, 12, 15) · ferdig søk (05, 06, 10, 14) og stoppet ufullstendig (16, 17, 22) · alle fire pakkekategorier (07, 08, 26; 18, 21) · lys og mørk (05/06 og 07/08 er samme motiv i begge temaer; resten fordeler lys/mørk) · 375 / 390 / 414 px (hver flere ganger) · blågrå (25, 26) · 200 % zoom (27).
+Tatt med Playwright/chromium (deviceScaleFactor 1,5; reflow-paret 2; palett-redusert til 64 farger — ca. 3,8 MB totalt). Bildene viser øverste del av siden (maks 1 700 px; «kompakt»-bildene viser første kort pr. gruppe).
+
+### Par
+| par | scenario | steg | bredde | palett | lys | mørk | hva paret viser |
+|---|---|---|---|---|---|---|---|
+| P1 | S1 | 1 | 390 | standard | `P1-s1-forste-pakke-390-lys.png` | `P1-s1-forste-pakke-390-mørk.png` | Første pakke (S1, 15,1 s): ikke vurdert ferdig; ingen gjennomførbare; «Søket pågår» er merket beregnet |
+| P2 | S1 | 10 | 390 | standard | `P2-s1-forste-gjennomforbare-390-lys.png` | `P2-s1-forste-gjennomforbare-390-mørk.png` | Første gjennomførbare pakke (S1, 63,7 s) |
+| P3 | S1 | 49 | 390 | standard | `P3-s1-ferdig-390-lys.png` | `P3-s1-ferdig-390-mørk.png` | Ferdig søk (S1): søkestatus over overskriften, oversikt over alle fire grupper, omfangstekst |
+| P4 | S1 | 49 | 390 | standard | `P4-s1-fire-grupper-390-lys.png` | `P4-s1-fire-grupper-390-mørk.png` | Alle fire pakkekategorier (S1; første kort i hver) |
+| P5 | S3 | 20 | 375 | standard | `P5-s3-mellomtilstand-375-lys.png` | `P5-s3-mellomtilstand-375-mørk.png` | S3 etter 20 pakker: fortsatt ingen bekreftet gjennomførbar; «Søket pågår», «så langt» |
+| P6 | S7 | 99 | 375 | standard | `P6-s7-stoppet-375-lys.png` | `P6-s7-stoppet-375-mørk.png` | S7: søket STOPPET av tidsgrensen — status over overskriften, «Ingen er bekreftet gjennomførbar», alle gruppetall i brødteksten |
+| P7 | S4 | 1 | 390 | standard | `P7-s4-usikre-mangler-390-lys.png` | `P7-s4-usikre-mangler-390-mørk.png` | S4: «Usikkert» (ukjent åpningstid) skilt fra «Mangler opplysninger» (ingen lunsjsteder) og «Ikke vurdert» |
+| P8 | S10 | 99 | 414 | standard | `P8-s10-uttomt-414-lys.png` | `P8-s10-uttomt-414-mørk.png` | S10 (KONSTRUERT): uttømt dekning; avviste pakker med hvorfor |
+| P9 | S11 | 99 | 414 | standard | `P9-s11-ufullstendig-414-lys.png` | `P9-s11-ufullstendig-414-mørk.png` | S11 (KONSTRUERT): ingen funnet i det som ble undersøkt, men søket er ufullstendig |
+| R1 | S1 | 10 | 320 | standard | `R1-s1-reflow-320-lys.png` | `R1-s1-reflow-320-mørk.png` | REFLOW: 320 CSS-px bred visning (WCAG 1.4.10 tilsvarer 400 % på 1280 px); ingen horisontal scroll |
+
+### Enkeltbilder
+| fil | scenario | steg | bredde | tema | palett | hva bildet dokumenterer |
+|---|---|---|---|---|---|---|
+| `E1-s2-forste-gjennomforbare-390-lys.png` | S2 | 4 | 390 | lys | standard | ENKELTBILDE: første gjennomførbare tidlig (S2, 4. pakke) |
+| `E2-s3-forste-gjennomforbare-414-mork.png` | S3 | 37 | 414 | mørk | standard | ENKELTBILDE: første gjennomførbare sent (S3, pakke 37, 88,6 s) |
+| `E3-s5-mangler-data-375-mork.png` | S5 | 1 | 375 | mørk | standard | ENKELTBILDE: S5 manglende datagrunnlag (mangler, ikke umulig) |
+| `E4-s6-api-feil-390-mork.png` | S6 | 99 | 390 | mørk | standard | ENKELTBILDE: S6 (KONSTRUERT) API-feil |
+| `E5-s8-ressursbrudd-390-mork.png` | S8 | 99 | 390 | mørk | standard | ENKELTBILDE: S8 (KONSTRUERT) ressursbrudd som merknad i omfanget |
+| `E6-s9-helligdag-375-lys.png` | S9 | 1 | 375 | lys | standard | ENKELTBILDE: S9 helligdagsregel (usikkerhet og «Ikke beregnet» sammen) |
+| `E7-s1-forste-gjennomforbare-390-blagra-mork.png` | S1 | 10 | 390 | mørk | blågrå | ENKELTBILDE: blågrå palett (mørk) |
+| `E8-s1-ferdig-390-blagra-lys.png` | S1 | 49 | 390 | lys | blågrå | ENKELTBILDE: blågrå palett (lys), alle fire kategorier |
 
 ## 4. Tilgjengelighet (tekniske kontroller — ikke WCAG-revisjon, ikke ekte skjermleser)
 Resultat: `docs/c1-skjermbilder/a11y-resultat.json` (`node scratchpad/c1-a11y.mjs`). Alle kontroller bestått: **overskrifter 5/5 · skjermleserstatus 4/4 · tastatur 3/3 · kontrast 16/16 · zoom 3/3**.
@@ -117,24 +114,36 @@ Resultat: `docs/c1-skjermbilder/a11y-resultat.json` (`node scratchpad/c1-a11y.mj
 | lys | blågrå | S7 | 198 | 0 | 4.59 |
 | lys | blågrå | S10 | 67 | 0 | 4.59 |
 
-- **200 % zoom ved 375 px:** ingen horisontal klipping (rettet: `overflow-wrap:anywhere`).
+### 4.x Reflow / zoom (rettet etter gjennomgang)
+Forrige levering kalte `document.documentElement.style.zoom = 2` for «200 % zoom». Det er **CSS-dokumentskalering, ikke nettleserzoom**, og er nå omdøpt (`cssDokumentskalering` i `a11y-resultat.json`, 3/3 — en grov kontroll, ikke zoomtest). Playwright/headless Chromium har ikke bruker-UI-zoom. I stedet **emulerer** vi det en nettleser gjør ved sidezoom: smalere CSS-viewport og høyere pikseltetthet.
+
+| metode | CSS-viewport | deviceScaleFactor | scenarier | resultat |
+|---|---|---|---|---|
+| 200 % på 375 px | 188 px | 4 | S1, S4, S6, S7, S10 | 5/5: ingen horisontal scroll, ingen element utenfor viewport, ingen overlappende tekstblokker, alle knapper/valg innenfor viewport |
+| WCAG 1.4.10 reflow (400 % på 1280 px) | 320 px | 4 | samme | 5/5 |
+
+Kontrollen kan feile: med `overflow-wrap:anywhere` midlertidig fjernet feilet den (S4 fikk horisontal scroll, 190 mot 188 px). **Grenser:** emulert, ikke bruker-UI-zoom; bare Chromium; *ikke* «bare tekstforstørring» (økt skriftstørrelse uten sidezoom) — den er ikke testet; ikke ekte enhet; deviceScaleFactor påvirker ikke layout, så reflow avgjøres av CSS-bredden; tekstoverlapp er målt som overlappende bokser, ikke visuelt vurdert utover reflow-parene R1 (320 px lys/mørk, se §3). Reflow-bildene ble sett igjennom.
+
 - **Tilgjengelighetstre:** uttrukket for S4 (92 overskrifter, 21 `article`, 1 `status`, 1 `combobox`, 12 knapper, 7 `region`) — `scratchpad/data/c1-a11y-tre-S4.txt` (committet).
 
 ## 5. Funn ved å se på den ferdige skjermen (ekspertlesing — ikke brukerevidens)
 **Rettet underveis:** (1) fullPage-skjermbilder ga hvite felt pga. `background-attachment: fixed` (bildemetode rettet, ikke produktet); (2) scenariovelgeren som 11 knapper la 600 px scaffolding før resultatene → `select`; (3) hendelsesloggen ble lang → rullbar `region` med ett proveniensmerke i overskriften; (4) **konstruerte mellomtilstander uten funn leste som et ferdig resultat** («Vi fant ingen gjennomførbare pakker i områdene og kombinasjonene vi undersøkte» mens søket pågår) → DOM-laget setter «Så langt:» foran og testen krever det; (5) skjermleserens tidsmelding for konstruerte scenarier presenterte simulert tid som målt → «(simulert tid)».
 
-**Ikke løst — til vurdering (ligger i de låste tekstfilene fra stoppunkt 1, derfor ikke endret her):**
-1. **Overskriften teller én gruppe, skjermleserstatusen alle.** S7 (stoppet): overskrift «3 pakker funnet, men ingen er bekreftet gjennomførbar ennå»; skjermleserstatusen sier «8 pakker funnet». Begge er riktige (3 usikre + 3 ikke vurdert ferdig + 2 avviste), men kan forvirre. Dessuten sier «ennå» noe om framtiden i et søk som har *stoppet*.
-2. **«Søket stoppet» står under overskriften**, ikke i den. En leser som bare leser overskriften får ikke vite at søket er avbrutt.
-3. **Tom lunsj vises som «Usikkert».** I «Kunne ikke vurderes ferdig»-kort står «Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv…» under boksen «Usikkert» (tekstmodellens mapping av `TOMT_*`-koder). Det er en manglende opplysning, ikke en usikkerhet — samme type kategorifeil som ble rettet for reserveforklaringen.
-4. **Informasjonsmengde:** S1 sluttilstand er ca. 25 000 px høy (48 kort i fire grupper). Statusdelen og første kort er lesbare, men oversikt over *hva som finnes* krever mye rulling. Dette er nettopp et spørsmål for brukertest (stoppunkt 3), ikke noe prototypen kan avgjøre.
-5. **Første gjennomførbare** kommer etter 15–89 s i avspillingen; første pakke (ofte «ikke vurdert ferdig») etter 4–15 s. Visningen gjør forskjellen tydelig — og viser at «første pakke» ikke er «første nyttige pakke».
+**Rettet i korrigeringsrunden (tekstmodell + presentasjonskontrakt, ikke DOM-skjuling):**
+1. **Tall (S7).** Før: overskrift «3 pakker funnet, men ingen er bekreftet gjennomførbar ennå» mot skjermleserstatus «8 pakker funnet». Nå: overskrift «Ingen er bekreftet gjennomførbar»; brødtekst og skjermleserstatus har samme oversikt: «8 pakker vurdert: 0 bekreftet gjennomførbare, 3 mulige, men usikre, 3 kunne ikke vurderes ferdig, 2 går ikke.» (= gruppeoverskriftene, testet for alle scenarier).
+2. **«ennå» og stoppstatus.** Før: «ennå» i overskriften for et stoppet søk; «Søket stoppet» under overskriften. Nå: «ennå» bare mens søket pågår; status («Søket stoppet av tidsgrensen» / «Søket er ferdig» / «Søket pågår») står som kicker rett over overskriften (P6).
+3. **Kategorier.** Før: «Vi fant ingen lunsjsteder i nærheten» under «Usikkert». Nå: årsaksklassen avgjør — «Mangler opplysninger» (tomt), «Datakilde feilet» (feil), «Usikkert» (bare ukjent) (P7). Se `docs/c1-stoppunkt1.md` regel 10–12 og «Runde 6».
+
+**Fortsatt åpent (ikke løst her):**
+1. **Informasjonsmengde:** S1 sluttilstand er ca. 25 000 px høy (48 kort i fire grupper). Statusdelen og første kort er lesbare, men oversikt over *hva som finnes* krever mye rulling. Dette er nettopp et spørsmål for brukertest (stoppunkt 3), ikke noe prototypen kan avgjøre.
+2. **Første gjennomførbare** kommer etter 15–89 s i avspillingen; første pakke (ofte «ikke vurdert ferdig») etter 4–15 s. Visningen gjør forskjellen tydelig — og viser at «første pakke» ikke er «første nyttige pakke».
 
 ## 6. Tester og verifisering
-- **`tests/c1` (4 filer, 147 tester):** `avspilling.test.js` (44; data, proveniens, avspiller, skjermleser), `dom.test.js` (33; jsdom: struktur, ro, språkregler mot DOM-tekst, proveniensmerker), utvidet `isolasjon.test.js` (13; HTML/CSS/fonter/data/låste filer/ingen kobling), samt stoppunkt 1-testene uendret.
+- **`tests/c1` (4 filer, 165 tester etter korrigeringsrunden):** `avspilling.test.js` (44; data, proveniens, avspiller, skjermleser), `dom.test.js` (33; jsdom: struktur, ro, språkregler mot DOM-tekst, proveniensmerker), utvidet `isolasjon.test.js` (13; HTML/CSS/fonter/data/låste filer/ingen kobling), samt stoppunkt 1-testene uendret.
 - **Hele suiten:** 5 534 grønne; den ene feilen er den kjente `tests/opplevelseskort.test.js` (feiler også på uendret `main`).
 - **Isolasjon:** `index.html` har bare relative lenker og ett modulskript; CSS har ingen `@import`/`src/`-referanser og `url()` bare til `./fonts/`; JS i prototypen bruker ikke DOM/nett/lagring/tidsur (kun `app.js` rører `document`/`window`/`setTimeout`); fontene følger med OFL-lisens og opphavsrett; de tre låste filene er byte-identiske.
-- **Mutasjonstest (DOM- og proveniensregler, 27 mutanter):** `aria-live` på listen; hoppet overskrift; statusmerke uten tekst; `progress`-element (to steder); prosent i tekst; oppdiktet tekst; gjenskapte noder (drepes av tidsavbrudd); «Så langt» fjernet; feil proveniensmerke (to steder); live-region assertiv; avviste-gruppe åpen som standard; `dekning` tilføyd opptakets mellomtilstand; feil gruppetelling; prosent i delvis tekst; simulert-merke fjernet; skjermleser-melding ved hvert steg; avspillingsklemme fjernet; hopp i avspilling; endret opptakstid i dataene; nettverksstubb fjernet; `kilde` byttet i dataene; `<script src="../../src/…">`; `@import` til appens CSS; `localStorage`; `url()` til `src/fonts`. **Alle drept**; tre overlevde først (`progress` i mellomsteg, avspillingsklemmen ved 10×, og «gjenskapte noder» som bare ble oppdaget ved tidsavbrudd) og ga skjerpede tester; «gjenskapte noder» er fortsatt et mutantfunn ved hang, ikke ved rask feilmelding.
+- **Mutasjonstest, korrigeringsrunden (18 nye mutanter, alle drept):** kategori-mapping (to varianter), feil gruppetall i oversikten (to), «ennå» alltid, overskrift som teller delmengde, reserveforklaring ved siden av mangler/kildefeil, status alltid «ferdig», feil stoppnavn, skjermleserstatus uten oversikt, feil status/oversikt i mellomtilstand, DOM-boksetikett og -klasse for «Mangler», manglende «Datakilde feilet»-boks, manglende kicker. Reflow-kontrollen er i tillegg mutasjonstestet (se over).
+- **Mutasjonstest (DOM- og proveniensregler fra første levering, 27 mutanter):** `aria-live` på listen; hoppet overskrift; statusmerke uten tekst; `progress`-element (to steder); prosent i tekst; oppdiktet tekst; gjenskapte noder (drepes av tidsavbrudd); «Så langt» fjernet; feil proveniensmerke (to steder); live-region assertiv; avviste-gruppe åpen som standard; `dekning` tilføyd opptakets mellomtilstand; feil gruppetelling; prosent i delvis tekst; simulert-merke fjernet; skjermleser-melding ved hvert steg; avspillingsklemme fjernet; hopp i avspilling; endret opptakstid i dataene; nettverksstubb fjernet; `kilde` byttet i dataene; `<script src="../../src/…">`; `@import` til appens CSS; `localStorage`; `url()` til `src/fonts`. **Alle drept**; tre overlevde først (`progress` i mellomsteg, avspillingsklemmen ved 10×, og «gjenskapte noder» som bare ble oppdaget ved tidsavbrudd) og ga skjerpede tester; «gjenskapte noder» er fortsatt et mutantfunn ved hang, ikke ved rask feilmelding.
 
 ## 7. Det som fortsatt er uprøvd
 - **Forståelse og informasjonsmengde hos ekte brukere** (stoppunkt 3, uavklart) — H1–H6 er fortsatt hypoteser.

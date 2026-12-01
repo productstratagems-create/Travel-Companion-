@@ -1,11 +1,12 @@
 # C1 stoppunkt 1 — tekstene brukeren får se (generert fra tekstmodellen)
 
-Generert fra de elleve scenariene (ti fra planen + S11, som dekker den sentrale formuleringen «ingen funnet i det vi undersøkte»). **Innspilt** = ekte CI-opptak (rutetid); **KONSTRUERT** = deterministiske kilder. Ingen DOM; dette er teksten et senere grensesnitt skal formidle. **Ikke brukerevidens:** et språkgrunnlag til vurdering. Pakkene er gruppert i *bekreftet*, *usikre*, *kunne ikke vurderes ferdig* og *går ikke*; bekreftelser gjelder én reiseetappe om gangen. Regenerering: se `tests/c1/` (scenarier.js + visningsmodell.js).
+Generert fra de elleve scenariene (ti fra planen + S11, som dekker den sentrale formuleringen «ingen funnet i det vi undersøkte»). **Innspilt** = ekte CI-opptak (rutetid); **KONSTRUERT** = deterministiske kilder. Ingen DOM; dette er teksten et senere grensesnitt skal formidle. **Ikke brukerevidens:** et språkgrunnlag til vurdering. Pakkene er gruppert i *bekreftet*, *usikre*, *kunne ikke vurderes ferdig* og *går ikke*; bekreftelser gjelder én reiseetappe om gangen. **Siden stoppunkt 2-korrigeringen («Runde 6»)** står søkets status («Søket er ferdig» / «Søket stoppet av …» / «Søket pågår») rett over overskriften, overskriften teller aldri en delmengde uten å si hvilken, og forklaringene er delt etter årsaksklasse: *Datakilde feilet* · *Mangler opplysninger* · *Usikkert* · *Ikke beregnet* · *Hvorfor den ikke går*. Regenerering: `npx vite-node scratchpad/c1-tekster.mjs` (scenarier.js + visningsmodell.js).
 
 ## S1 — Ranheim onsdag (innspilt): gjennomførbare funnet, første etter 64 s
 
+*Søket er ferdig*  
 **16 gjennomførbare pakker funnet**  
-Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 7 er mulige, men usikre. 16 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
+Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 48 pakker vurdert: 16 bekreftet gjennomførbare, 7 mulige, men usikre, 16 kunne ikke vurderes ferdig, 9 går ikke. De som ikke ble vurdert ferdig: hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 21 stoppesteder innenfor ca. 10 km. 48 kombinasjoner er vurdert i detalj, og 6 er avvist uten full vurdering. Flere kombinasjoner gjenstår (over 51 000). For 16 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
 
@@ -92,10 +93,10 @@ Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 7 er mu
 *Bekreftet:*
 - Utreisen fra Ranheim til Være er beregnet med rutedata.
 
-*Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen.*
-
-*Usikkert:*
+*Mangler opplysninger:*
 - Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+
+*Ikke beregnet:* lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
@@ -122,19 +123,20 @@ Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 7 er mu
 - Reisen videre fra Bratsbergvegen til Sluppen er beregnet med rutedata.
 - Bartepizza Sorgenfri er åpent hele lunsjen.
 
-*Ikke beregnet: den andre opplevelsen, gangen mellom stedene og hjemreisen.*
+*Ikke beregnet:* den andre opplevelsen, gangen mellom stedene og hjemreisen.
 
 *Hvorfor den ikke går:*
 - Det blir for lang gange mellom stedene.
 
-*Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.*
+Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
 ## S2 — Mortensrud tirsdag (innspilt): gjennomførbar tidlig
 
+*Søket er ferdig*  
 **7 gjennomførbare pakker funnet**  
-Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 24 er mulige, men usikre. 12 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
+Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 48 pakker vurdert: 7 bekreftet gjennomførbare, 24 mulige, men usikre, 12 kunne ikke vurderes ferdig, 5 går ikke. De som ikke ble vurdert ferdig: hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 22 stoppesteder innenfor ca. 11 km. 48 kombinasjoner er vurdert i detalj, og 9 er avvist uten full vurdering. Flere kombinasjoner gjenstår (over 210 000). For 12 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
 
@@ -221,10 +223,10 @@ Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 24 er m
 *Bekreftet:*
 - Utreisen fra Mortensrud til Vølund er beregnet med rutedata.
 
-*Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen.*
-
-*Usikkert:*
+*Mangler opplysninger:*
 - Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+
+*Ikke beregnet:* lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
@@ -251,19 +253,20 @@ Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 24 er m
 - Reisen videre fra Welding Olsens vei til Rasta senter er beregnet med rutedata.
 - Sanremo Restaurant & Pizzeria er åpent hele lunsjen.
 
-*Ikke beregnet: den andre opplevelsen, gangen mellom stedene og hjemreisen.*
+*Ikke beregnet:* den andre opplevelsen, gangen mellom stedene og hjemreisen.
 
 *Hvorfor den ikke går:*
 - Det blir for lang gange mellom stedene.
 
-*Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.*
+Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
 ## S3 — Mortensrud lørdag (innspilt): første gjennomførbare først etter 89 s
 
+*Søket er ferdig*  
 **2 gjennomførbare pakker funnet**  
-Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 33 er mulige, men usikre. 13 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
+Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 48 pakker vurdert: 2 bekreftet gjennomførbare, 33 mulige, men usikre, 13 kunne ikke vurderes ferdig, 0 går ikke. De som ikke ble vurdert ferdig: hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 21 stoppesteder innenfor ca. 6 km. 48 kombinasjoner er vurdert i detalj, og 6 er avvist uten full vurdering. Flere kombinasjoner gjenstår (over 190 000). For 13 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
 
@@ -350,17 +353,18 @@ Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 33 er m
 *Bekreftet:*
 - Utreisen fra Mortensrud til Vølund er beregnet med rutedata.
 
-*Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen.*
-
-*Usikkert:*
+*Mangler opplysninger:*
 - Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+
+*Ikke beregnet:* lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
 ## S4 — Tretten onsdag (innspilt): bare usikre pakker
 
-**1 pakke funnet, men ingen er bekreftet gjennomførbar ennå**  
-Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert før du velger. 20 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
+*Søket er ferdig*  
+**Ingen er bekreftet gjennomførbar**  
+26 pakker vurdert: 0 bekreftet gjennomførbare, 1 mulige, men usikre, 20 kunne ikke vurderes ferdig, 5 går ikke. Se hva som er usikkert eller mangler under hver pakke før du velger. De som ikke ble vurdert ferdig: hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 26 stoppesteder i nærområdet. 26 kombinasjoner er vurdert i detalj, og 85 er avvist uten full vurdering. Flere kombinasjoner gjenstår (over 26 000). For 20 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
 
@@ -418,10 +422,10 @@ Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert f
 *Bekreftet:*
 - Utreisen fra Tretten til Bådstø er beregnet med rutedata.
 
-*Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen.*
-
-*Usikkert:*
+*Mangler opplysninger:*
 - Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+
+*Ikke beregnet:* lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
@@ -439,17 +443,18 @@ Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert f
 *Bekreftet:*
 - Utreisen fra Tretten til Brattråket er beregnet med rutedata.
 
-*Ikke beregnet: den første opplevelsen, gangen mellom stedene, lunsjen, reisen videre, den andre opplevelsen og hjemreisen.*
+*Ikke beregnet:* den første opplevelsen, gangen mellom stedene, lunsjen, reisen videre, den andre opplevelsen og hjemreisen.
 
 *Hvorfor den ikke går:*
 - Det blir for lang gange mellom stedene.
 
-*Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.*
+Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
 ## S5 — Tretten tirsdag (innspilt): manglende datagrunnlag
 
+*Søket er ferdig*  
 **Vi mangler data for å vurdere pakkene**  
 Det mangler for eksempel lunsjsteder eller avganger. Det betyr ikke at det ikke finnes noe, bare at vi ikke kan si det.
 
@@ -478,10 +483,10 @@ Det mangler for eksempel lunsjsteder eller avganger. Det betyr ikke at det ikke 
 *Bekreftet:*
 - Utreisen fra Tretten til Bådstø er beregnet med rutedata.
 
-*Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen.*
-
-*Usikkert:*
+*Mangler opplysninger:*
 - Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+
+*Ikke beregnet:* lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
@@ -499,17 +504,18 @@ Det mangler for eksempel lunsjsteder eller avganger. Det betyr ikke at det ikke 
 *Bekreftet:*
 - Utreisen fra Tretten til Brattråket er beregnet med rutedata.
 
-*Ikke beregnet: den første opplevelsen, gangen mellom stedene, lunsjen, reisen videre, den andre opplevelsen og hjemreisen.*
+*Ikke beregnet:* den første opplevelsen, gangen mellom stedene, lunsjen, reisen videre, den andre opplevelsen og hjemreisen.
 
 *Hvorfor den ikke går:*
 - Det blir for lang gange mellom stedene.
 
-*Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.*
+Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
 ## S6 — API-feil (KONSTRUERT): Entur feiler
 
+*Søket er ferdig*  
 **Noe gikk galt med en datakilde**  
 Søket er ikke pålitelig akkurat nå. Det betyr ikke at det ikke finnes noe. Prøv igjen.
 
@@ -527,17 +533,18 @@ Søket er ikke pålitelig akkurat nå. Det betyr ikke at det ikke finnes noe. Pr
 
 *Nøkkeltall:* Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
 
-*Ikke beregnet: utreisen, gangen mellom stedene, den første opplevelsen, lunsjen, reisen videre, den andre opplevelsen og hjemreisen.*
-
-*Usikkert:*
+*Datakilde feilet:*
 - Vi fikk ikke avgangsdata for en del av reisen. Reisen er ikke bekreftet. Prøv igjen senere.
+
+*Ikke beregnet:* utreisen, gangen mellom stedene, den første opplevelsen, lunsjen, reisen videre, den andre opplevelsen og hjemreisen.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
 ## S7 — Stoppet av tidsgrensen (innspilt, 45 s): Ranheim onsdag uten gjennomførbare
 
-**3 pakker funnet, men ingen er bekreftet gjennomførbar ennå**  
-Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert før du velger. 3 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
+*Søket stoppet av tidsgrensen*  
+**Ingen er bekreftet gjennomførbar**  
+8 pakker vurdert: 0 bekreftet gjennomførbare, 3 mulige, men usikre, 3 kunne ikke vurderes ferdig, 2 går ikke. Se hva som er usikkert eller mangler under hver pakke før du velger. De som ikke ble vurdert ferdig: hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 8 stoppesteder innenfor ca. 8 km. 8 kombinasjoner er vurdert i detalj. Flere kombinasjoner gjenstår (over 51 000). For 3 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
 
@@ -601,11 +608,13 @@ Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert f
 *Bekreftet:*
 - Utreisen fra Ranheim til Strindfjordvegen er beregnet med rutedata.
 
-*Ikke beregnet: reisen videre, gangen mellom stedene, den andre opplevelsen og hjemreisen.*
-
 *Usikkert:*
-- Vi fant ingen avgang for en del av reisen. Reisen er ikke bekreftet.
 - Vi vet ikke åpningstiden til Pizzabakeren Ranheim. Sjekk at stedet er åpent før du drar.
+
+*Mangler opplysninger:*
+- Vi fant ingen avgang for en del av reisen. Reisen er ikke bekreftet.
+
+*Ikke beregnet:* reisen videre, gangen mellom stedene, den andre opplevelsen og hjemreisen.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
@@ -632,19 +641,20 @@ Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert f
 - Reisen videre fra Bratsbergvegen til Sluppen er beregnet med rutedata.
 - Bartepizza Sorgenfri er åpent hele lunsjen.
 
-*Ikke beregnet: den andre opplevelsen, gangen mellom stedene og hjemreisen.*
+*Ikke beregnet:* den andre opplevelsen, gangen mellom stedene og hjemreisen.
 
 *Hvorfor den ikke går:*
 - Det blir for lang gange mellom stedene.
 
-*Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.*
+Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
 ## S8 — Ressursbrudd (KONSTRUERT): tungt forsøk over kallgrensen
 
+*Søket stoppet av grensen for oppslag*  
 **3 gjennomførbare pakker funnet**  
-Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige.
+Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 3 pakker vurdert: 3 bekreftet gjennomførbare, 0 mulige, men usikre, 0 kunne ikke vurderes ferdig, 0 går ikke.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 6 stoppesteder innenfor ca. 6 km. 3 kombinasjoner er vurdert i detalj. Flere kombinasjoner gjenstår (over 160).
 
@@ -688,8 +698,9 @@ Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige.
 
 ## S9 — Helligdagsregel i lunsjens åpningstid (innspilt): Ranheim onsdag
 
+*Søket er ferdig*  
 **16 gjennomførbare pakker funnet**  
-Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 7 er mulige, men usikre. 16 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
+Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 48 pakker vurdert: 16 bekreftet gjennomførbare, 7 mulige, men usikre, 16 kunne ikke vurderes ferdig, 9 går ikke. De som ikke ble vurdert ferdig: hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
 
 *Hva søket har undersøkt:* Vi har undersøkt reisemuligheter fra 32 stoppesteder i nærområdet. 48 kombinasjoner er vurdert i detalj, og 79 er avvist uten full vurdering. Flere kombinasjoner gjenstår (over 51 000). For 16 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
 
@@ -780,11 +791,13 @@ Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 7 er mu
 *Bekreftet:*
 - Utreisen fra Ranheim til Strindfjordvegen er beregnet med rutedata.
 
-*Ikke beregnet: reisen videre, gangen mellom stedene, den andre opplevelsen og hjemreisen.*
-
 *Usikkert:*
-- Vi fant ingen avgang for en del av reisen. Reisen er ikke bekreftet.
 - Vi vet ikke åpningstiden til Pizzabakeren Ranheim. Sjekk at stedet er åpent før du drar.
+
+*Mangler opplysninger:*
+- Vi fant ingen avgang for en del av reisen. Reisen er ikke bekreftet.
+
+*Ikke beregnet:* reisen videre, gangen mellom stedene, den andre opplevelsen og hjemreisen.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
@@ -811,17 +824,18 @@ Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. 7 er mu
 - Reisen videre fra Bratsbergvegen til Sluppen er beregnet med rutedata.
 - Bartepizza Sorgenfri er åpent hele lunsjen.
 
-*Ikke beregnet: den andre opplevelsen, gangen mellom stedene og hjemreisen.*
+*Ikke beregnet:* den andre opplevelsen, gangen mellom stedene og hjemreisen.
 
 *Hvorfor den ikke går:*
 - Det blir for lang gange mellom stedene.
 
-*Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.*
+Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
 ## S10 — Uttømt (KONSTRUERT, lite rom): alle kombinasjoner brutt
 
+*Søket er ferdig*  
 **Vi fant ingen gjennomførbare pakker**  
 Vi har undersøkt alle kombinasjonene i søket, og ingen av dem lar seg gjennomføre innenfor rammene dine.
 
@@ -842,17 +856,18 @@ Vi har undersøkt alle kombinasjonene i søket, og ingen av dem lar seg gjennomf
 *Bekreftet:*
 - Utreisen fra Teststart til S0 er beregnet med rutedata.
 
-*Ikke beregnet: gangen mellom stedene, den første opplevelsen, lunsjen, reisen videre, den andre opplevelsen og hjemreisen.*
+*Ikke beregnet:* gangen mellom stedene, den første opplevelsen, lunsjen, reisen videre, den andre opplevelsen og hjemreisen.
 
 *Hvorfor den ikke går:*
 - Utreisen tar for lang tid (122 min, grensen er 90 min).
 
-*Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.*
+Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*
 
 ## S11 — Ingen funnet i det som ble undersøkt, men søket er ufullstendig (KONSTRUERT): budsjettet kuttet søket
 
+*Søket er ferdig*  
 **Vi fant ingen gjennomførbare pakker i områdene og kombinasjonene vi undersøkte**  
 Vi har ikke undersøkt alt.
 
@@ -876,11 +891,11 @@ Vi har ikke undersøkt alt.
 *Bekreftet:*
 - Utreisen fra Teststart til S0 er beregnet med rutedata.
 
-*Ikke beregnet: gangen mellom stedene, den første opplevelsen, lunsjen, reisen videre, den andre opplevelsen og hjemreisen.*
+*Ikke beregnet:* gangen mellom stedene, den første opplevelsen, lunsjen, reisen videre, den andre opplevelsen og hjemreisen.
 
 *Hvorfor den ikke går:*
 - Utreisen tar for lang tid (122 min, grensen er 90 min).
 
-*Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.*
+Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.
 
 *Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.*

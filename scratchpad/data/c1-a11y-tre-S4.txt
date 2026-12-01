@@ -40,12 +40,13 @@
     - heading "Søket" [level=2]
     - paragraph:
       - text: "Siste melding til skjermleser:"
-      - status: Søket er ferdig. 26 pakker funnet, 0 bekreftet gjennomførbare. Ikke alt er nødvendigvis undersøkt.
-    - heading "1 pakke funnet, men ingen er bekreftet gjennomførbar ennå" [level=3]
-    - paragraph: Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert før du velger. 20 forslag kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.
+      - status: "Søket er ferdig. 26 pakker vurdert: 0 bekreftet gjennomførbare, 1 mulige, men usikre, 20 kunne ikke vurderes ferdig, 5 går ikke. Ikke alt er nødvendigvis undersøkt."
     - paragraph:
       - strong: Søket er ferdig
       - text: registrert
+    - heading "Ingen er bekreftet gjennomførbar" [level=3]
+    - paragraph: "26 pakker vurdert: 0 bekreftet gjennomførbare, 1 mulige, men usikre, 20 kunne ikke vurderes ferdig, 5 går ikke. Se hva som er usikkert eller mangler under hver pakke før du velger. De som ikke ble vurdert ferdig: hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går."
+    - paragraph
     - group:
       - text: Hva er undersøkt
       - paragraph: registrert
@@ -103,7 +104,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Bådstø er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -120,7 +121,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Bådstø er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -137,7 +138,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Frya er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -154,7 +155,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Bådstø er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -171,7 +172,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Hundorpkrysset er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -188,7 +189,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Bådstø er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -205,7 +206,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Sør-Fron kommunehus er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -222,7 +223,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Bådstø er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -239,7 +240,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Frya er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -256,7 +257,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Sandviksberget er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -273,7 +274,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Sandviksberget er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -290,7 +291,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Sandviksberget er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -307,7 +308,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Ledumsgrinda E6 er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -324,7 +325,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Krekkevika er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -341,7 +342,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Sandviksberget er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ikke et lunsjsted som passer (åpent og innen gangavstand). Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -358,7 +359,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Ledumsgrinda E6 er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -375,7 +376,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Sandviksberget er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -392,7 +393,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Ledumsgrinda E6 er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ikke et lunsjsted som passer (åpent og innen gangavstand). Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -409,7 +410,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Sølvskottberget er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]
@@ -426,7 +427,7 @@
         - heading "Bekreftet" [level=4]
         - list:
           - listitem: Utreisen fra Tretten til Båsen er beregnet med rutedata.
-        - heading "Usikkert" [level=4]
+        - heading "Mangler opplysninger" [level=4]
         - list:
           - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
         - heading "Ikke beregnet" [level=4]

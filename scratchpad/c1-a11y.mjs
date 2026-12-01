@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(new URL('../package.json', import.meta.url)); const { chromium } = require('playwright');
 const BASE = 'http://127.0.0.1:8765/prototype/pakker/index.html';
 const url = (s, steg, tema, palett) => `${BASE}?scenario=${s}&hastighet=steg&steg=${steg}&tema=${encodeURIComponent(tema)}&palett=${encodeURIComponent(palett)}`;
-const b = await chromium.launch(); const R = { generert: new Date().toISOString().slice(0, 10), merknad: 'Tekniske kontroller i Chromium. Ikke WCAG-revisjon, ikke ekte skjermleser.', overskrifter: [], live: [], tastatur: [], kontrast: [], zoom: [], tre: null };
+const b = await chromium.launch(); const R = { generert: new Date().toISOString().slice(0, 10), merknad: 'Tekniske kontroller i Chromium. Ikke WCAG-revisjon, ikke ekte skjermleser.', overskrifter: [], live: [], tastatur: [], kontrast: [], reflow: [], cssDokumentskalering: [], tre: null };
 const ny = async (bredde = 390, h = 900) => { const ctx = await b.newContext({ viewport: { width: bredde, height: h } }); const p = await ctx.newPage(); return { ctx, p }; };
 
 /* 1. Overskriftsstruktur ------------------------------------------------------------------------------------------------ */
@@ -76,9 +76,27 @@ for (const tema of ['mørk', 'lys']) for (const palett of ['standard', 'blågrå
   const brudd = r.filter(x => !x.ok); R.kontrast.push({ tema, palett, scenario: s, steg, tekstnoder: r.length, brudd: brudd.length, verste: brudd.sort((a, b) => a.ratio - b.ratio).slice(0, 4), lavesteRatio: Math.min(...r.map(x => x.ratio)), ok: brudd.length === 0 }); await ctx.close();
 }
 
-/* 5. 200 % zoom ved 375 px: ingen horisontal klipping ---------------------------------------------------------------- */
+/* 5. Reflow / emulert nettleserzoom -------------------------------------------------------------------------------------
+ * Playwright har ikke bruker-UI-zoom. En nettleser gjør ved sidezoom dette: CSS-viewporten blir smalere (bredde/zoom) og pikseltettheten høyere (DSF × zoom).
+ * Vi gjør det samme: 200 % på 375 px → CSS-viewport 188 px, DSF 4 (1,5·… avrundet opp); WCAG 1.4.10 reflow → 320 CSS-px (tilsvarer 400 % på 1280 px), DSF 4.
+ * Kontroller: ingen horisontal scroll, ingen element (utenfor den egne rullbare hendelsesloggen) som stikker ut av viewporten, ingen overlappende tekstblokker, og alle knapper/valg er innenfor viewporten.
+ * GRENSER (sies i rapporten): emulert, bare Chromium, ikke «bare tekstforstørring», ikke ekte enhet. */
+for (const [navn, bredde] of [['200 % på 375 px (188 CSS-px)', 188], ['WCAG-reflow (320 CSS-px, 400 % på 1280 px)', 320]]) for (const s of ['S1', 'S4', 'S6', 'S7', 'S10']) {
+  const ctx = await b.newContext({ viewport: { width: bredde, height: 800 }, deviceScaleFactor: 4 }), p = await ctx.newPage();
+  await p.goto(url(s, s === 'S1' ? 10 : 99, 'mørk', 'standard')); await p.waitForSelector('#pk-t-overskrift'); await p.waitForTimeout(150);
+  const o = await p.evaluate(() => {
+    const vw = document.documentElement.clientWidth, synlig = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('details:not([open]) > :not(summary)'); };
+    const ute = [...document.querySelectorAll('main *')].filter(e => synlig(e) && !e.closest('.pk-logg-rull') && !e.closest('select')).filter(e => { const r = e.getBoundingClientRect(); return r.right > vw + 1 || r.left < -1; }).map(e => e.tagName + '.' + e.className).slice(0, 5);
+    const blokker = [...document.querySelectorAll('main p, main li, main h2, main h3, main h4, main summary, main button, main label')].filter(e => synlig(e) && !e.closest('.pk-logg-rull') && !e.querySelector('p,li,h2,h3,h4,button,summary,label'));
+    const rek = blokker.map(e => ({ e, r: e.getBoundingClientRect() })), overlapp = [];
+    for (let a = 0; a < rek.length; a++) for (let c = a + 1; c < rek.length; c++) { const x = rek[a].r, y = rek[c].r, w = Math.min(x.right, y.right) - Math.max(x.left, y.left), h = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top); if (w > 2 && h > 2) overlapp.push((rek[a].e.textContent.trim().slice(0, 25)) + ' × ' + (rek[c].e.textContent.trim().slice(0, 25))); }
+    const knapper = [...document.querySelectorAll('main button, main select, main summary')].filter(synlig).map(e => e.getBoundingClientRect()), utenforKnapp = knapper.filter(r => r.left < -1 || r.right > vw + 1).length;
+    return { vw, sw: document.documentElement.scrollWidth, ute, overlapp: overlapp.slice(0, 5), antallBlokker: blokker.length, knapper: knapper.length, utenforKnapp, dpr: window.devicePixelRatio };
+  });
+  R.reflow.push({ metode: navn, scenario: s, cssViewport: o.vw, deviceScaleFactor: o.dpr, scrollWidth: o.sw, horisontalScroll: o.sw > o.vw + 1, utenforViewport: o.ute, overlappendeTekst: o.overlapp, kontrollerTestet: o.knapper, kontrollerUtenforViewport: o.utenforKnapp, sjekketBlokker: o.antallBlokker, ok: o.sw <= o.vw + 1 && !o.ute.length && !o.overlapp.length && o.utenforKnapp === 0 }); await ctx.close(); }
+/* 5b. CSS-dokumentskalering (style.zoom = 2): IKKE nettleserzoom, bare en grov kontroll av at ingenting er avhengig av fast bredde ----- */
 for (const s of ['S1', 'S4', 'S10']) { const { ctx, p } = await ny(375, 800); await p.goto(url(s, s === 'S1' ? 10 : 99, 'mørk', 'standard')); await p.waitForSelector('#pk-t-overskrift'); await p.evaluate(() => { document.documentElement.style.zoom = '2'; }); await p.waitForTimeout(150);
-  const o = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })); R.zoom.push({ scenario: s, scrollWidth: o.sw, clientWidth: o.cw, ok: o.sw <= o.cw + 1 }); await ctx.close(); }
+  const o = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })); R.cssDokumentskalering.push({ scenario: s, scrollWidth: o.sw, clientWidth: o.cw, merknad: 'CSS-dokumentskalering, ikke nettleserzoom', ok: o.sw <= o.cw + 1 }); await ctx.close(); }
 
 /* 6. Tilgjengelighetstre (uttrekk) ------------------------------------------------------------------------------------ */
 { const { ctx, p } = await ny(); await p.goto(url('S4', 1, 'mørk', 'standard')); await p.waitForSelector('#pk-t-overskrift');
@@ -87,9 +105,9 @@ for (const s of ['S1', 'S4', 'S10']) { const { ctx, p } = await ny(375, 800); aw
   const roller = {}; for (const m of String(snap).matchAll(/^\s*- (\w+)/gm)) roller[m[1]] = (roller[m[1]] || 0) + 1; R.tre = { fil: 'scratchpad/data/c1-a11y-tre-S4.txt', roller }; await ctx.close(); }
 
 await b.close();
-const alleOk = [...R.overskrifter, ...R.live, ...R.tastatur, ...R.kontrast, ...R.zoom].every(x => x.ok); R.alleOk = alleOk;
+const alleOk = [...R.overskrifter, ...R.live, ...R.tastatur, ...R.kontrast, ...R.reflow, ...R.cssDokumentskalering].every(x => x.ok); R.alleOk = alleOk;
 fs.mkdirSync('docs/c1-skjermbilder', { recursive: true }); fs.writeFileSync('docs/c1-skjermbilder/a11y-resultat.json', JSON.stringify(R, null, 1));
 const sum = k => `${R[k].filter(x => x.ok).length}/${R[k].length}`;
-console.log(`overskrifter ${sum('overskrifter')} · live ${sum('live')} · tastatur ${sum('tastatur')} · kontrast ${sum('kontrast')} · zoom ${sum('zoom')}`);
+console.log(`overskrifter ${sum('overskrifter')} · live ${sum('live')} · tastatur ${sum('tastatur')} · kontrast ${sum('kontrast')} · reflow ${sum('reflow')} · cssDokumentskalering ${sum('cssDokumentskalering')}`);
 for (const k of R.kontrast.filter(x => !x.ok)) console.log('KONTRAST', k.tema, k.palett, k.scenario, k.brudd, JSON.stringify(k.verste.slice(0, 2)));
-for (const k of [...R.overskrifter, ...R.live, ...R.tastatur, ...R.zoom].filter(x => !x.ok)) console.log('BRUDD', JSON.stringify(k).slice(0, 300));
+for (const k of [...R.overskrifter, ...R.live, ...R.tastatur, ...R.reflow, ...R.cssDokumentskalering].filter(x => !x.ok)) console.log('BRUDD', JSON.stringify(k).slice(0, 300));

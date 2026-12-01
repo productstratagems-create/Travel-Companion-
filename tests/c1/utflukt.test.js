@@ -26,7 +26,7 @@ const kilderUsikre = () => kilderMed(stopp(3), { stederVed: { A: [kafé('Ukjent'
 describe('Oppdag', () => {
   it('søket starter ikke av seg selv; tittel, undertittel, startsted, dato- og tidsvalg og «Finn dagsturer» finnes', () => {
     skjerm(); expect($('uf-tittel').textContent).toBe('Utflukt'); expect(rot.textContent).toContain(UF.under); expect($('uf-fra').textContent).toBe('Fra Teststopp'); expect($('uf-start').textContent).toBe(UF.start); expect($('uf-start').disabled).toBe(false);
-    expect($('uf-dato').options.length).toBe(8); expect($('uf-tid').options.length).toBeGreaterThan(3); expect($('uf-statuslinje').hidden).toBe(true); expect(rot.querySelectorAll('.uf-kort').length).toBe(0);
+    expect($('uf-dato').type).toBe('date');   // hvilken som helst dato (ikke lenger åtte faste valg) expect($('uf-tid').options.length).toBeGreaterThan(3); expect($('uf-statuslinje').hidden).toBe(true); expect(rot.querySelectorAll('.uf-kort').length).toBe(0);
   });
   it('uten kjent startpunkt: sier det, og Start er deaktivert (ingen gjetting)', () => { skjerm({ hentStart: () => null }); expect($('uf-fra').textContent).toBe(UF.ingenStart); expect($('uf-start').disabled).toBe(true); });
   it('etter HVER hendelse: kicker = visSøk-status, teller bare mens søket går (faktiske tall), aldri prosent/spinner; ferdig: «Søk på nytt» og ingen «ennå»', async () => {
@@ -233,3 +233,83 @@ describe('Pro-utseende: Turdetaljer og Gjennomførbarhet', () => {
     expect($('uf-startutflukten') || $('uf-startutflukt')).toBeTruthy(); expect($('uf-startutflukt').disabled).toBe(true); expect(rot.querySelector('.uf-banner--gjennomførbar')).toBeNull();
   });
 });
+
+/* ── Eget startsted og hvilken som helst dato (skrevet FØR implementasjonen) ── */
+import { osloDato, osloMs } from '../../src/pakker/tid.js';
+describe('Utflukt: brukeren velger startsted selv', () => {
+  const STEDER = [{ label: 'Trondheim S, Trondheim', id: 'NSR:StopPlace:41742', lat: 63.436, lon: 10.399 }, { label: 'Storgata 1, Oslo', id: null, lat: 59.913, lon: 10.752 }];
+  const sporKilder = () => { const sett = []; const k = kilderMed(stopp(4)); const orig = k.retninger; k.retninger = async (start, sc) => { sett.push({ start, sc }); return orig(start, sc); }; return { k, sett }; };
+  const skriv = async (tekst) => { const i = $('uf-sted-input'); i.value = tekst; i.dispatchEvent(new Event('input')); await new Promise(r => setTimeout(r, 400)); };
+  it('«Fra»-pillen er en knapp som åpner et søkepanel (aria-expanded/aria-controls); panelet har et merket søkefelt og en «nærmeste stasjon»-knapp', () => {
+    skjerm(); const f = $('uf-fra'); expect(f.tagName).toBe('BUTTON'); expect(f.getAttribute('aria-expanded')).toBe('false'); expect(f.getAttribute('aria-controls')).toBe('uf-sted'); expect($('uf-sted').hidden).toBe(true);
+    f.click(); expect($('uf-sted').hidden).toBe(false); expect(f.getAttribute('aria-expanded')).toBe('true'); expect($('uf-sted-input').getAttribute('aria-label') || document.querySelector('label[for="uf-sted-input"]')).toBeTruthy(); expect($('uf-sted-nærmeste')).toBeTruthy();
+    f.click(); expect($('uf-sted').hidden).toBe(true);
+  });
+  it('å skrive viser forslag fra stedssøket, og et valg setter startstedet (tekst «Fra …»), lukker panelet og brukes i søket med valgt posisjon', async () => {
+    const { k, sett } = sporKilder(); const søk = []; const s = skjerm({ lagKilder: () => k, finnSteder: async q => { søk.push(q); return STEDER; } }); $('uf-fra').click(); await skriv('trond');
+    expect(søk).toEqual(['trond']); const forslag = [...document.querySelectorAll('#uf-sted-sugg .sugg-btn')]; expect(forslag.map(b => b.textContent)).toEqual(STEDER.map(x => x.label));
+    forslag[1].click(); expect($('uf-fra-tekst').textContent).toBe('Fra Storgata 1, Oslo'); expect($('uf-sted').hidden).toBe(true); expect($('uf-fra').getAttribute('aria-expanded')).toBe('false');
+    await s.start(); expect(sett.length).toBe(1); expect(sett[0].start.lat).toBeCloseTo(59.913, 3); expect(sett[0].start.lon).toBeCloseTo(10.752, 3); expect(sett[0].start.navn).toBe('Storgata 1, Oslo');
+  });
+  it('«Nærmeste stasjon» går tilbake til appens standard startsted', async () => {
+    const { k, sett } = sporKilder(); const s = skjerm({ lagKilder: () => k, finnSteder: async () => STEDER }); $('uf-fra').click(); await skriv('tron'); document.querySelector('#uf-sted-sugg .sugg-btn').click(); expect($('uf-fra-tekst').textContent).toBe('Fra Trondheim S, Trondheim');
+    $('uf-fra').click(); $('uf-sted-nærmeste').click(); expect($('uf-fra-tekst').textContent).toBe('Fra Teststopp'); await s.start(); expect(sett[0].start.lat).toBeCloseTo(START.lat, 4);
+  });
+  it('uten kjent startpunkt kan brukeren likevel velge selv: Start er først deaktivert og blir aktiv når et sted er valgt', async () => {
+    const s = skjerm({ hentStart: () => null, finnSteder: async () => STEDER }); expect($('uf-start').disabled).toBe(true); expect($('uf-fra-tekst').textContent).toBe(UF.ingenStart);
+    $('uf-fra').click(); await skriv('storg'); document.querySelectorAll('#uf-sted-sugg .sugg-btn')[1].click(); expect($('uf-start').disabled).toBe(false); await s.start(); expect(s.tilstand().turer.length).toBeGreaterThan(0);
+  });
+  it('Escape lukker panelet og gir fokus tilbake til pillen; stedssøk som feiler gir ingen forslag og ingen kast', async () => {
+    skjerm({ finnSteder: async () => { throw new Error('nett'); } }); $('uf-fra').click(); await skriv('abc'); expect(document.querySelectorAll('#uf-sted-sugg .sugg-btn').length).toBe(0);
+    $('uf-sted-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); expect($('uf-sted').hidden).toBe(true); expect(document.activeElement).toBe($('uf-fra'));
+  });
+});
+
+describe('Utflukt: oppsettet er låst mens søket går, og stedssøk som feiler gir ingen ubehandlet feil', () => {
+  it('mens søket går er startsted, dato og starttid deaktivert og søkepanelet lukket; etter søket er de aktive igjen', async () => {
+    const sett = []; const s = skjerm({ etterSteg: ({ visning }) => { if (visning.pågår) sett.push({ fra: $('uf-fra').disabled, dato: $('uf-dato').disabled, tid: $('uf-tid').disabled, panel: $('uf-sted').hidden }); } });
+    $('uf-fra').click(); expect($('uf-sted').hidden).toBe(false); await s.start(); expect(sett.length).toBeGreaterThan(1); for (const x of sett) expect(x).toEqual({ fra: true, dato: true, tid: true, panel: true });
+    expect($('uf-fra').disabled).toBe(false); expect($('uf-dato').disabled).toBe(false); expect($('uf-tid').disabled).toBe(false);
+  });
+  it('finnSteder gir [] når søket avvises, kaster eller svarer tomt (aldri en feil ut til feltet)', async () => {
+    for (const f of [() => Promise.reject(new Error('nett')), () => { throw new Error('synk'); }, async () => undefined, async () => null]) { const s = skjerm({ finnSteder: f }); await expect(s.finnSteder('x')).resolves.toEqual([]); document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); }
+  });
+  it('stedssøk som kaster eller avvises gir en tom forslagsliste uten ubehandlet løftefeil', async () => {
+    const feil = []; const lytt = e => feil.push(e); process.on('unhandledRejection', lytt);
+    try { skjerm({ finnSteder: () => Promise.reject(new Error('nett')) }); $('uf-fra').click(); const i = $('uf-sted-input'); i.value = 'abc'; i.dispatchEvent(new Event('input')); await new Promise(r => setTimeout(r, 500)); expect(feil).toEqual([]); expect(document.querySelectorAll('#uf-sted-sugg .sugg-btn').length).toBe(0); } finally { process.off('unhandledRejection', lytt); }
+  });
+});
+
+describe('Utflukt: hvilken som helst dato', () => {
+  const sporKilder = () => { const sett = []; const k = kilderMed(stopp(4)); const orig = k.retninger; k.retninger = async (start, sc) => { sett.push(sc); return orig(start, sc); }; return { k, sett }; };
+  it('datovalget er en ekte datovelger (input type=date) med dagens dato som minimum og INGEN øvre grense; standard er neste lørdag', () => {
+    skjerm(); const d = $('uf-dato'); expect(d.tagName).toBe('INPUT'); expect(d.type).toBe('date'); expect(d.min).toBe(osloDato(NÅ())); expect(d.max).toBe(''); expect(d.value).toBe('2026-12-05'); expect(d.closest('.uf-pille').querySelector('svg')).toBeTruthy(); expect(d.getAttribute('aria-label')).toBeTruthy();
+  });
+  it('en fjern dato (2027-06-15) brukes i søket: tidsrammen er den datoen, fra valgt starttid til 20:00 norsk tid', async () => {
+    const { k, sett } = sporKilder(); const s = skjerm({ lagKilder: () => k }); const d = $('uf-dato'); d.value = '2027-06-15'; d.dispatchEvent(new Event('change')); $('uf-tid').value = '12'; $('uf-tid').dispatchEvent(new Event('change')); await s.start();
+    expect(sett[0].dato).toBe('2027-06-15'); expect(sett[0].tidligst).toBe(osloMs(2027, 6, 15, 12, 0)); expect(sett[0].senest).toBe(osloMs(2027, 6, 15, 20, 0));
+  });
+  it('dagens dato og en dato før i dag: i dag er tillatt (tidligste tid er «nå» hvis starttiden er passert), og en tidligere dato settes til i dag — aldri en dato som ikke kan planlegges', async () => {
+    const { k, sett } = sporKilder(); const s = skjerm({ lagKilder: () => k }); const d = $('uf-dato'); d.value = '2020-01-01'; d.dispatchEvent(new Event('change')); expect(d.value).toBe('2026-12-01'); await s.start(); expect(sett[0].dato).toBe('2026-12-01'); expect(sett[0].tidligst).toBeGreaterThanOrEqual(NÅ());
+  });
+  it('tom eller ugyldig dato (feltet tømt) ignoreres: forrige gyldige dato beholdes', async () => {
+    const { k, sett } = sporKilder(); const s = skjerm({ lagKilder: () => k }); const d = $('uf-dato'); d.value = '2026-12-20'; d.dispatchEvent(new Event('change')); d.value = ''; d.dispatchEvent(new Event('change')); expect(d.value).toBe('2026-12-20'); await s.start(); expect(sett[0].dato).toBe('2026-12-20');
+  });
+});
+
+describe('Utflukt: endret oppsett gjør resultatene utdaterte — og sier det', () => {
+  it('etter et søk: endret dato, starttid eller sted viser «Oppsettet er endret …» og tilbake til samme verdi fjerner det; nytt søk fjerner det også', async () => {
+    const s = skjerm(); expect($('uf-utdatert').hidden).toBe(true); await s.start(); expect($('uf-utdatert').hidden).toBe(true);
+    const d = $('uf-dato'); d.value = '2026-12-12'; d.dispatchEvent(new Event('change')); expect($('uf-utdatert').hidden).toBe(false); expect($('uf-utdatert').textContent).toMatch(/Oppsettet er endret.*Søk på nytt/);
+    d.value = '2026-12-05'; d.dispatchEvent(new Event('change')); expect($('uf-utdatert').hidden).toBe(true);
+    $('uf-tid').value = '9'; $('uf-tid').dispatchEvent(new Event('change')); expect($('uf-utdatert').hidden).toBe(false); await s.start(); expect($('uf-utdatert').hidden).toBe(true);
+  });
+});
+
+describe('Utflukt: skjulte deler er skjult (CSS) og oppsettet før søk viser ikke verktøy', () => {
+  it('CSS lar `hidden` vinne over display-regler innenfor .uf, og verktøylinjen (filter/sortering) er skjult før det finnes turer', () => {
+    const css = fs_.readFileSync('src/style/utflukt.css', 'utf8'); expect(css).toMatch(/\.uf \[hidden\]\{display:none!important\}/);
+    skjerm(); expect($('uf-verktøy').hidden).toBe(true); expect($('uf-om').hidden).toBe(true); expect($('uf-utdatert').hidden).toBe(true); expect($('uf-sted').hidden).toBe(true);
+  });
+});
+import fs_ from 'node:fs';

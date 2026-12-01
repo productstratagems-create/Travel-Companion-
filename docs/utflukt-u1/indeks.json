@@ -77,6 +77,20 @@
    "par": null,
    "tema": "lys",
    "bredde": 375
+  },
+  {
+   "fil": "O4-startsted-390-mørk.png",
+   "skjerm": "Oppdag: velg startsted (søkepanel med forslag)",
+   "par": null,
+   "tema": "mørk",
+   "bredde": 390
+  },
+  {
+   "fil": "O5-utdatert-390-lys.png",
+   "skjerm": "Oppdag: endret dato (2027-06-15) etter søk: «Oppsettet er endret»",
+   "par": null,
+   "tema": "lys",
+   "bredde": 390
   }
  ],
  "reflow": [

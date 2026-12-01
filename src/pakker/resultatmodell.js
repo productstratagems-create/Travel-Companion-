@@ -88,7 +88,8 @@ export function tilModell(pakke, { scenario, kjørt } = {}) {
     grunnlag: { kode: GRUNNLAGKODE[o.grunnlag.etikett] || 'UKJENT_TYPE', etikett: o.grunnlag.etikett, fakta: o.grunnlag.fakta || [] }, innendørs: !!o.innendørs,
     opphold: { minutter: o.opphold.min, type: o.opphold.type, kilde: o.opphold.kilde }, åpningstid: oe ? åpning(oe.åpningstid) : null,
     // U1 (additivt): bildefilnavnet fra den eksisterende Wikidata-kilden (hentOpplevelser), når det finnes. Brukes bare til å vise et foto fra Commons; påvirker aldri status.
-    ...(typeof o.bildeFil === 'string' && o.bildeFil ? { bildeFil: o.bildeFil } : {}) }; });
+    ...(typeof o.bildeFil === 'string' && o.bildeFil ? { bildeFil: o.bildeFil } : {}),
+    ...(typeof o.wikiTittel === 'string' && o.wikiTittel ? { wikiTittel: o.wikiTittel } : {}), ...(typeof o.qid === 'string' && o.qid ? { qid: o.qid } : {}) }; });
   const M = es.find(e => e.id === 'M');
   const modell = {
     modell: MODELL, modellVersjon: MODELL_VERSJON, id: pakke.id, variant: pakke.variant || 'V1',

@@ -1,0 +1,199 @@
+{
+ "generert": "2026-12-01",
+ "kilde": "live-ranheim-diagnose-2026-12-01 + live-b4*/live-utvalg (Ranheim)",
+ "begrensning": "Ett startpunkt (Ranheim, Trondheim), én dag, innspilte live-svar; sier ikke noe om andre regioner.",
+ "datoer": [
+  {
+   "b4Utvalg": {
+    "stoppIUtvalget": 32,
+    "stoppMedOppslagOgIUtvalget": 24,
+    "distinkteKandidater": 23,
+    "perTrinn": {
+     "1 regional turrute/sterkt reisemål": 12,
+     "2 ruter og friluftsområder": 8,
+     "0 nasjonal turrute": 3
+    },
+    "toppDistinkte": {
+     "topp1": 12,
+     "topp2": 17,
+     "topp3": 20,
+     "topp5": 23
+    },
+    "medMinstTo": 13
+   },
+   "dato": "2026-12-05",
+   "stoppMedOppslag": 136,
+   "oppslagStatus": {
+    "ok": 127,
+    "tom": 9
+   },
+   "rå": {
+    "sumMedDuplikater": 429,
+    "distinkte": 130,
+    "perKilde": {
+     "turrute": 90,
+     "miljodir": 38,
+     "miljodir+turrute": 2
+    },
+    "perTrinn": {
+     "2 ruter og friluftsområder": 77,
+     "1 regional turrute/sterkt reisemål": 48,
+     "0 nasjonal turrute": 5
+    }
+   },
+   "etterSynligOgUtenMat": {
+    "distinkte": 130,
+    "perTrinn": {
+     "2 ruter og friluftsområder": 77,
+     "1 regional turrute/sterkt reisemål": 48,
+     "0 nasjonal turrute": 5
+    }
+   },
+   "perStopp": {
+    "medMinstEn": 127,
+    "medMinstTo": 105,
+    "medMinstTre": 73,
+    "median": 3,
+    "maks": 8
+   },
+   "toppvalg": {
+    "topp1": {
+     "distinkte": 37,
+     "perTrinn": {
+      "1 regional turrute/sterkt reisemål": 21,
+      "2 ruter og friluftsområder": 10,
+      "0 nasjonal turrute": 6
+     }
+    },
+    "topp2": {
+     "distinkte": 70,
+     "perTrinn": {
+      "1 regional turrute/sterkt reisemål": 42,
+      "2 ruter og friluftsområder": 23,
+      "0 nasjonal turrute": 5
+     }
+    },
+    "topp3": {
+     "distinkte": 91,
+     "perTrinn": {
+      "1 regional turrute/sterkt reisemål": 46,
+      "2 ruter og friluftsområder": 40,
+      "0 nasjonal turrute": 5
+     }
+    },
+    "topp5": {
+     "distinkte": 116,
+     "perTrinn": {
+      "2 ruter og friluftsområder": 63,
+      "1 regional turrute/sterkt reisemål": 48,
+      "0 nasjonal turrute": 5
+     }
+    }
+   }
+  },
+  {
+   "b4Utvalg": {
+    "stoppIUtvalget": 32,
+    "stoppMedOppslagOgIUtvalget": 24,
+    "distinkteKandidater": 22,
+    "perTrinn": {
+     "1 regional turrute/sterkt reisemål": 11,
+     "2 ruter og friluftsområder": 8,
+     "0 nasjonal turrute": 3
+    },
+    "toppDistinkte": {
+     "topp1": 13,
+     "topp2": 17,
+     "topp3": 19,
+     "topp5": 22
+    },
+    "medMinstTo": 17
+   },
+   "dato": "2026-12-09",
+   "stoppMedOppslag": 236,
+   "oppslagStatus": {
+    "ok": 201,
+    "tom": 35
+   },
+   "rå": {
+    "sumMedDuplikater": 588,
+    "distinkte": 161,
+    "perKilde": {
+     "turrute": 96,
+     "miljodir": 63,
+     "miljodir+turrute": 2
+    },
+    "perTrinn": {
+     "2 ruter og friluftsområder": 85,
+     "1 regional turrute/sterkt reisemål": 72,
+     "0 nasjonal turrute": 4
+    }
+   },
+   "etterSynligOgUtenMat": {
+    "distinkte": 161,
+    "perTrinn": {
+     "2 ruter og friluftsområder": 85,
+     "1 regional turrute/sterkt reisemål": 72,
+     "0 nasjonal turrute": 4
+    }
+   },
+   "perStopp": {
+    "medMinstEn": 201,
+    "medMinstTo": 148,
+    "medMinstTre": 100,
+    "median": 2,
+    "maks": 8
+   },
+   "toppvalg": {
+    "topp1": {
+     "distinkte": 61,
+     "perTrinn": {
+      "1 regional turrute/sterkt reisemål": 44,
+      "2 ruter og friluftsområder": 12,
+      "0 nasjonal turrute": 5
+     }
+    },
+    "topp2": {
+     "distinkte": 98,
+     "perTrinn": {
+      "1 regional turrute/sterkt reisemål": 67,
+      "2 ruter og friluftsområder": 27,
+      "0 nasjonal turrute": 4
+     }
+    },
+    "topp3": {
+     "distinkte": 125,
+     "perTrinn": {
+      "1 regional turrute/sterkt reisemål": 72,
+      "2 ruter og friluftsområder": 49,
+      "0 nasjonal turrute": 4
+     }
+    },
+    "topp5": {
+     "distinkte": 150,
+     "perTrinn": {
+      "2 ruter og friluftsområder": 74,
+      "1 regional turrute/sterkt reisemål": 72,
+      "0 nasjonal turrute": 4
+     }
+    }
+   }
+  }
+ ],
+ "pakker": {
+  "forekomster": 1470,
+  "distinkteNavn": 15,
+  "perEtikett": {
+   "utfartsområde": 9,
+   "turrute": 5,
+   "nasjonal turrute": 1
+  },
+  "perFil": {
+   "live-utvalg": 384,
+   "live-b4-samtidig3": 374,
+   "live-b4-sekvensiell": 340,
+   "live-b4": 288,
+   "live-b4-runder-60s": 84
+  }
+ }
+}

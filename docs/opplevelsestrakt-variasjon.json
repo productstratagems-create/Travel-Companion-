@@ -1,0 +1,217 @@
+{
+ "generert": "2026-12-01",
+ "grunnlag": "B4-utvalget for Ranheim (4 retninger × 8 nærmeste stopp), 12 par per retning",
+ "begrensning": "Ett startpunkt, én dag. Måler distinkte attraksjoner/typer i pakkene, ikke gjennomførbarhet (lunsj, åpningstid og retur er ikke kontrollert her).",
+ "live": {
+  "vindu1": {
+   "pakker": 48,
+   "distinkteAttraksjoner": 12,
+   "unikeOpplevelsespar": 12,
+   "blandedePakker": 4,
+   "kulturAttraksjoner": 1,
+   "medWikidataSomKilde": 1,
+   "perRetning": [
+    {
+     "pakker": 12,
+     "distinkte": 3
+    },
+    {
+     "pakker": 12,
+     "distinkte": 5
+    },
+    {
+     "pakker": 12,
+     "distinkte": 3
+    },
+    {
+     "pakker": 12,
+     "distinkte": 4
+    }
+   ]
+  },
+  "vindu2": {
+   "pakker": 48,
+   "distinkteAttraksjoner": 18,
+   "unikeOpplevelsespar": 24,
+   "blandedePakker": 21,
+   "kulturAttraksjoner": 6,
+   "medWikidataSomKilde": 6,
+   "perRetning": [
+    {
+     "pakker": 12,
+     "distinkte": 5
+    },
+    {
+     "pakker": 12,
+     "distinkte": 7
+    },
+    {
+     "pakker": 12,
+     "distinkte": 5
+    },
+    {
+     "pakker": 12,
+     "distinkte": 6
+    }
+   ]
+  },
+  "vindu3": {
+   "pakker": 48,
+   "distinkteAttraksjoner": 19,
+   "unikeOpplevelsespar": 24,
+   "blandedePakker": 26,
+   "kulturAttraksjoner": 6,
+   "medWikidataSomKilde": 7,
+   "perRetning": [
+    {
+     "pakker": 12,
+     "distinkte": 7
+    },
+    {
+     "pakker": 12,
+     "distinkte": 7
+    },
+    {
+     "pakker": 12,
+     "distinkte": 5
+    },
+    {
+     "pakker": 12,
+     "distinkte": 6
+    }
+   ]
+  },
+  "vindu5": {
+   "pakker": 48,
+   "distinkteAttraksjoner": 21,
+   "unikeOpplevelsespar": 26,
+   "blandedePakker": 26,
+   "kulturAttraksjoner": 7,
+   "medWikidataSomKilde": 9,
+   "perRetning": [
+    {
+     "pakker": 12,
+     "distinkte": 10
+    },
+    {
+     "pakker": 12,
+     "distinkte": 7
+    },
+    {
+     "pakker": 12,
+     "distinkte": 5
+    },
+    {
+     "pakker": 12,
+     "distinkte": 6
+    }
+   ]
+  }
+ },
+ "innspilt": {
+  "vindu1": {
+   "pakker": 36,
+   "distinkteAttraksjoner": 9,
+   "unikeOpplevelsespar": 9,
+   "blandedePakker": 0,
+   "kulturAttraksjoner": 0,
+   "medWikidataSomKilde": 0,
+   "perRetning": [
+    {
+     "pakker": 12,
+     "distinkte": 3
+    },
+    {
+     "pakker": 12,
+     "distinkte": 5
+    },
+    {
+     "pakker": 12,
+     "distinkte": 3
+    },
+    {
+     "pakker": 0,
+     "distinkte": 0
+    }
+   ]
+  },
+  "vindu2": {
+   "pakker": 36,
+   "distinkteAttraksjoner": 12,
+   "unikeOpplevelsespar": 12,
+   "blandedePakker": 0,
+   "kulturAttraksjoner": 0,
+   "medWikidataSomKilde": 0,
+   "perRetning": [
+    {
+     "pakker": 12,
+     "distinkte": 5
+    },
+    {
+     "pakker": 12,
+     "distinkte": 7
+    },
+    {
+     "pakker": 12,
+     "distinkte": 3
+    },
+    {
+     "pakker": 0,
+     "distinkte": 0
+    }
+   ]
+  },
+  "vindu3": {
+   "pakker": 36,
+   "distinkteAttraksjoner": 12,
+   "unikeOpplevelsespar": 12,
+   "blandedePakker": 0,
+   "kulturAttraksjoner": 0,
+   "medWikidataSomKilde": 0,
+   "perRetning": [
+    {
+     "pakker": 12,
+     "distinkte": 5
+    },
+    {
+     "pakker": 12,
+     "distinkte": 7
+    },
+    {
+     "pakker": 12,
+     "distinkte": 3
+    },
+    {
+     "pakker": 0,
+     "distinkte": 0
+    }
+   ]
+  },
+  "vindu5": {
+   "pakker": 36,
+   "distinkteAttraksjoner": 12,
+   "unikeOpplevelsespar": 12,
+   "blandedePakker": 0,
+   "kulturAttraksjoner": 0,
+   "medWikidataSomKilde": 0,
+   "perRetning": [
+    {
+     "pakker": 12,
+     "distinkte": 5
+    },
+    {
+     "pakker": 12,
+     "distinkte": 7
+    },
+    {
+     "pakker": 12,
+     "distinkte": 3
+    },
+    {
+     "pakker": 0,
+     "distinkte": 0
+    }
+   ]
+  }
+ }
+}

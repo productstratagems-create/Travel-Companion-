@@ -313,3 +313,11 @@ describe('Utflukt: skjulte deler er skjult (CSS) og oppsettet før søk viser ik
   });
 });
 import fs_ from 'node:fs';
+
+describe('Utflukt: variasjon (topp-N og type) er slått på, og kan overstyres', () => {
+  it('søket bruker variasjonVindu 3 som standard i Utflukt, og en eksplisitt verdi vinner (motorens standard er 1)', async () => {
+    const sett = []; const lag = () => { const k = kilderMed(stopp(4)); const o = k.retninger; k.retninger = async (st, sc) => { sett.push(sc.utvalg.variasjonVindu); return o(st, sc); }; return k; };
+    await skjerm({ lagKilder: lag }).start(); document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot');
+    await skjerm({ lagKilder: lag, scenarioVerdier: { utvalg: { ...UBEGR, samtidighet: 1, variasjonVindu: 1 } } }).start(); expect(sett).toEqual([3, 1]);
+  });
+});

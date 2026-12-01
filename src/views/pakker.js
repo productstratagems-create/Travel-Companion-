@@ -19,6 +19,8 @@ import { byggGjennom, oppdaterVær } from './utflukt/gjennomforbarhet.js';
 import { oppdaterSøkRammer } from './utflukt/ramme.js';
 
 const LAGRET = 'utflukt_lagret';
+/** Variasjon for Utflukt (topp-N og variasjon i type, docs/opplevelsestrakt-variasjon.md): blant de 3 beste ved hvert stopp velges en ubrukt attraksjon og en annen typegruppe. Motorens standard er 1 (uendret). */
+const VARIASJONSVINDU = 3;
 const TIDER = [8, 9, 10, 11, 12, 13, 14].map(t => ({ v: t, l: `fra kl. ${String(t).padStart(2, '0')}` }));
 
 /** Meldingen til skjermleser: bare noen få milepæler, med samme oversikt som overskriften. */
@@ -98,7 +100,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
     const mitt = ++kjøring; ac = new AbortController(); kjører = true; harStartet = true; feil = false; modell = null; visning = null; forrigeVisning = null; turer.clear(); pakker.clear(); S.filter = null;
     let iter = null;
     try {
-      const sc = lagScenario({ start: { navn: s.navn || null, lat: s.lat, lon: s.lon }, ...oppdaterSøkRammer(S.dato, S.tid, nå()), ...(opt.scenarioVerdier || {}) }), kjørt = new Date(nå()).toISOString();
+      const ekstra = opt.scenarioVerdier || {}, sc = lagScenario({ start: { navn: s.navn || null, lat: s.lat, lon: s.lon }, ...oppdaterSøkRammer(S.dato, S.tid, nå()), ...ekstra, utvalg: { variasjonVindu: VARIASJONSVINDU, ...(ekstra.utvalg || {}) } }), kjørt = new Date(nå()).toISOString();
       const kilder = lagKilder(ac.signal); iter = søkPakker(sc, kilder)[Symbol.asyncIterator](); tegn();
       for (;;) {
         const { value: h, done } = await iter.next(); if (done || mitt !== kjøring) break;

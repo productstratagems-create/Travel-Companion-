@@ -4,7 +4,7 @@
  * `forsøk` forklarer presist hvorfor en retning ikke ga pakke.
  */
 import { opplevelseGrunnlag } from '../opplevelserScore.js';
-import { parKombinasjon, lunsjOmråder } from './sammensetning.js';
+import { parKombinasjon, lunsjOmråder, opplevelseNøkkel } from './sammensetning.js';
 import { nyDekning, lukkDekning, parRekkefølge, utfallKlasse, avledTilstand, IKKE_UNDERSØKT_ÅRSAKER } from './utvalg.js';
 import { medHurtigbuffer } from './hurtigbuffer.js';
 import { slåSammenLunsj } from './lunsj.js';
@@ -79,7 +79,7 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true, kal
     dekning.stopp.identifisert += n; dekning.par.identifisert += n * (n - 1) + 0; dekning.omfang.identifisertMaksM = Math.max(dekning.omfang.identifisertMaksM, Math.round(maks(stopp)));
     if (ri >= B.maksRetninger) { dekning.ikkeUndersøkt.BUDSJETT_RETNING += n * (n - 1) + 0; continue; }
     dekning.ikkeUndersøkt.BUDSJETT_STOPP += n * (n - 1) - S * (S - 1) + 0;
-    aktive.push({ r, navn: r.navn, n, stopp, S, order: parRekkefølge(S), ptr: 0, opp: new Map(), avvist: new Set(), unike: new Set(), bygd: 0, klare: 0, rørt: false, feil: false, ved: new Map() });
+    aktive.push({ r, navn: r.navn, n, stopp, S, order: parRekkefølge(S), ptr: 0, opp: new Map(), avvist: new Set(), unike: new Set(), brukt: new Set(), bygd: 0, klare: 0, rørt: false, feil: false, ved: new Map() });
   }
   yield { type: 'retninger', dekning: øyeblikk(), kostnad: kostnad(), tidMs: klokke() - t0 };
 
@@ -131,10 +131,10 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true, kal
         const a = await slåOpp(d, i); g = grense(); if (g) return { stopp: g };
         const b = await slåOpp(d, j); g = grense(); if (g) return { stopp: g };
         if (a === 'feil' || b === 'feil') { dekning.ikkeUndersøkt.KILDE_FEILET++; d.ptr++; continue; }
-        const k = parKombinasjon(p1, p2, d.ved);
+        const k = parKombinasjon(p1, p2, d.ved, { vindu: B.variasjonVindu, brukt: d.brukt });
         if (!k) { dekning.par.utenKombinasjon++; d.ptr++; continue; }
         g = grense(true); if (g) return { stopp: g };
-        d.bygd++; d.ptr++; bygdTotal++;
+        d.bygd++; d.ptr++; bygdTotal++; if (B.variasjonVindu > 1) { d.brukt.add(opplevelseNøkkel(k.A)); d.brukt.add(opplevelseNøkkel(k.B)); }
         const pk = await bygg(d, k), kl = utfallKlasse(pk);
         if (kl === 'GJENNOMFØRBAR') d.unike.add([k.A.navn, k.B.navn].sort().join('|'));
         // Utreisen til stopp 1 (E1) avhenger ikke av stopp 2: brudd der avgjør ALLE par med samme stopp 1.

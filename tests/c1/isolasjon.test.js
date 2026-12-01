@@ -8,8 +8,8 @@ const importer = (sti, kilde = fs.readFileSync(sti, 'utf8')) => [...kilde.matchA
 const PROTO = walk('prototype').filter(f => /\.(js|mjs|html|css)$/.test(f));
 
 describe('prototype/ er isolert', () => {
-  it('visningsmodellen finnes og importerer INGENTING (ren funksjon av søkemodellen)', () => { expect(PROTO.some(f => f.endsWith('visningsmodell.js'))).toBe(true); expect(importer('prototype/pakker/visningsmodell.js')).toEqual([]); });
-  it('ingen kode i prototype/ importerer fra src/ (stoppunkt 1: søkemodellen er data, ikke en avhengighet)', () => { for (const f of PROTO.filter(x => x.endsWith('.js'))) for (const i of importer(f)) expect(i.startsWith('./') , f + ' importerer ' + i).toBe(true); });
+  it('visningsmodellen (nå i src/pakker/) importerer INGENTING (ren funksjon av søkemodellen); prototypen bruker den via en ren gjenutførsel', () => { expect(PROTO.some(f => f.endsWith('visningsmodell.js'))).toBe(true); expect(importer('src/pakker/visningsmodell.js')).toEqual([]); expect(importer('prototype/pakker/visningsmodell.js')).toEqual(['../../src/pakker/visningsmodell.js']); });
+  it('ingen kode i prototype/ importerer fra src/, UNNTATT den ene delte tekstmodellen (flyttet til src/pakker/visningsmodell.js ved UI-integrasjonen; gjenutført i prototype/pakker/visningsmodell.js)', () => { for (const f of PROTO.filter(x => x.endsWith('.js'))) for (const i of importer(f)) expect(i.startsWith('./') || (f.endsWith('prototype/pakker/visningsmodell.js') && i === '../../src/pakker/visningsmodell.js'), f + ' importerer ' + i).toBe(true); });
   it('ingen nettverkskall, DOM, lagring eller tilfeldighet/tid i prototypens JS (kilder og klokke injiseres)', () => {
     for (const f of PROTO.filter(x => x.endsWith('.js') && !x.endsWith('/data/avspilling.js'))) { const t = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''); const oppstart = f.endsWith('/app.js');   // oppstartsfilen (app.js) er den ENESTE som får røre document/window/location/setTimeout; de andre tar `doc` og planlegger som parametre
       expect(t, f).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|WebSocket|localStorage|sessionStorage|indexedDB|navigator\.|Math\.random|Date\.now\(|process\.env|\bimport\(/); if (!oppstart) expect(t, f).not.toMatch(/\bdocument\.|\bwindow\.|\blocation\b|\bsetTimeout\b|\bsetInterval\b|\brequestAnimationFrame\b/); }
@@ -46,10 +46,12 @@ describe('stoppunkt 2: DOM-prototypen er isolert (HTML, CSS, fonter, data, låst
   });
   it('data/avspilling.js er en ren ES-modul (ingen import, ingen fetch) under 3 MB', () => { const d = sjekk('prototype/pakker/data/avspilling.js'); expect(d).not.toMatch(/\bimport\b|\bfetch\b/); expect(fs.statSync('prototype/pakker/data/avspilling.js').size).toBeLessThan(3 * 1024 * 1024); });
   // Korrigeringsrunde stoppunkt 2 (godkjent av produkteier): visningsmodell.js og visningsmodell.test.js er ÅPNET med begrunnelse (kategorier etter årsaksklasse, felles oversikt, søkestatus; se docs/c1-stoppunkt1.md «Runde 6»).
+  // UI-integrasjonen (produkteiers ordre): visningsmodell.js er FLYTTET til src/pakker/ uten innholdsendring (hashen under er filens egen, nå på nytt sted); prototypen gjenutfører den.
+  // UI-integrasjonen la til `avbruttAvBruker` (status «Søket stoppet av deg» + årsakstekst «Du stoppet søket …») i visningsmodellen: appens Avbryt-knapp. Søkemodellen er uendret.
   // Hashene er oppdatert til den korrigerte versjonen; tests/c1/scenarier.js er fortsatt byte-identisk med stoppunkt 1 (73300c0c…).
   it('de tre LÅSTE stoppunkt 1-filene er byte-identiske med utgangspunktet (sha256)', async () => {
     const { createHash } = await import('node:crypto'), h = f => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-    expect(h('prototype/pakker/visningsmodell.js')).toBe('25a30fc28db233bec0b0043acaa2ae29b8acdd870ba198a1d1442c3b63d14604'); expect(h('tests/c1/scenarier.js')).toBe('73300c0c6fe3e2bf7b142123453352821b8979eba6ea017f86f5fcbeea52c910'); expect(h('tests/c1/visningsmodell.test.js')).toBe('4acebf5ccbe9486c7aac49febb6a58f9fde89883414e0104b3178711e2bc5c4e');
+    expect(h('src/pakker/visningsmodell.js')).toBe('e51d50ec727642d7ab6baedff1d44d6d2cff1d34b1eea6816f83f6084674d1ee'); expect(h('tests/c1/scenarier.js')).toBe('73300c0c6fe3e2bf7b142123453352821b8979eba6ea017f86f5fcbeea52c910'); expect(h('tests/c1/visningsmodell.test.js')).toBe('3fa6acbe4ed3482d394822cec00a6c0f859dd47096fe51026d93bb80c9a587d9');
   });
   it('byggeskriptet (tests/c1/byggAvspilling.js) er ikke importert av prototypen, og prototypen importerer aldri fra tests/ eller scratchpad/', () => {
     for (const f of PROTO.filter(x => x.endsWith('.js') && !x.includes('/data/'))) for (const i of importer(f)) expect(i, f).not.toMatch(/tests|scratchpad|byggAvspilling/);

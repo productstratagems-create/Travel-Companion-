@@ -310,3 +310,16 @@ describe('RUNDE 6 A3: «ennå» bare mens søket pågår, og søkestatus står i
   });
   it('«ennå» tilbake i KUN_USIKRE mens søket pågår', () => { expect(visSøk({ ...S.S4.modell, pågår: true }).tilstand.overskrift).toBe('Ingen er bekreftet gjennomførbar ennå'); });
 });
+
+describe('UI-integrasjon: brukeren avbryter søket (inndata til visningslaget; søkemodellen er uendret)', () => {
+  const avbrutt = m => ({ ...m, pågår: false, avbruttAvBruker: true });
+  it('status «Søket stoppet av deg», aldri «ennå» og aldri «Søket pågår»; omfanget sier at ikke alt er undersøkt', () => {
+    for (const k of ['S1', 'S4', 'S7']) { const v = visSøk(avbrutt({ ...S[k].modell, pågår: true })); expect(v.tilstand.status, k).toBe('Søket stoppet av deg'); expect(v.tilstand.overskrift + ' ' + v.tilstand.tekst, k).not.toMatch(/ennå|Søket pågår/i); expect(v.omfang.merknader.join(' '), k).not.toMatch(/Søket pågår/); expect(alleTekster(v).join(' '), k).not.toMatch(/Søket pågår|pågår fortsatt/); }
+  });
+  it('mid i søket: det som ikke er undersøkt heter «Du stoppet søket …», ikke «Søket pågår fortsatt»', async () => {
+    const sek = await progressivSekvens(), mid = sek.find(x => x.type === 'pakke' && x.modell.pågår).modell; expect(mid.dekning.ikkeUndersøkt.SØK_PÅGÅR).toBeGreaterThan(0);
+    const v = visSøk(avbrutt(mid)); expect(v.omfang.årsaker.map(a => a.tekst)).toContain('Du stoppet søket før alt var undersøkt.'); expect(alleTekster(v).join(' ')).not.toMatch(/Søket pågår|pågår fortsatt|ennå/i);
+  });
+  it('uten avbrudd er statusen som før (pågår / ferdig / stoppet av grense)', () => { expect(visSøk({ ...S.S1.modell, pågår: true }).tilstand.status).toBe('Søket pågår'); expect(V.S7.tilstand.status).toBe('Søket stoppet av tidsgrensen'); expect(V.S1.tilstand.status).toBe('Søket er ferdig'); });
+  it('et avbrutt søk uten pakker sier ikke «ingen muligheter», og nevner at ikke alt er undersøkt', () => { const v = visSøk(avbrutt({ ...S.S11.modell, pakker: [], pågår: true })); expect(alleTekster(v).join(' ')).not.toMatch(/ingen muligheter|alle muligheter/i); expect(v.tilstand.tekst).toMatch(/ikke undersøkt alt/); });
+});

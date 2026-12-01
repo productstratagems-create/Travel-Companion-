@@ -26,6 +26,7 @@ export const STANDARD_UTVALG = Object.freeze({
   samtidighet: 4,                   // GRENSE (B4): antall retninger som søkes samtidig (kall i parallell mot Entur/Valhalla/Overpass)
   maksKandidater: 48,               // GRENSE (B4): antall pakker (kandidater) som bygges
   målGjennomførbarePerRetning: 4,   // når så mange gjennomførbare med ULIKE opplevelsespar er funnet i en retning, ikke bygg flere i den
+  variasjonVindu: 1,                // VARIASJON (valgfri): 1 = toppvalget ved hvert stopp (som før). N > 1 = velg blant de N beste en ubrukt attraksjon og en annen typegruppe (sammensetning.js)
 });
 
 /** Ordnede par blant n elementer (indekser), nærmest først: stigende i+j, så i. Rekkefølgen er stabil og kjent, ikke tilfeldig. */

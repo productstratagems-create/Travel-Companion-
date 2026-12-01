@@ -1,0 +1,445 @@
+- link "Hopp til resultatene":
+  - /url: "#pk-resultater"
+- main:
+  - heading "Utflukt (prototype)" [level=1]
+  - paragraph: Avspilling av innspilt søk – ikke live
+  - group "Utseende":
+    - button "Lys"
+    - button "Mørk" [pressed]
+    - button "Auto"
+  - group "Palett":
+    - button "Standard" [pressed]
+    - button "Blågrå"
+  - region "Velg scenario":
+    - heading "Velg scenario" [level=2]
+    - text: Scenarier
+    - combobox "Scenarier":
+      - option "S1 Ranheim onsdag (registrert)"
+      - option "S2 Mortensrud tirsdag (registrert)"
+      - option "S3 Mortensrud lørdag (registrert)"
+      - option "S7 Stoppet av tidsgrense (registrert)"
+      - option "S4 Tretten onsdag (usikre) (registrert)" [selected]
+      - option "S5 Tretten tirsdag (mangler data) (registrert)"
+      - option "S9 Helligdagsregel (registrert)"
+      - option "S6 API-feil (konstruert)"
+      - option "S8 Ressursbrudd (konstruert)"
+      - option "S10 Uttømt (konstruert)"
+      - option "S11 Ufullstendig, ingen funnet (konstruert)"
+    - paragraph: "Kilde: registrert opptak (B4/B3)."
+    - group "Avspilling":
+      - button "Spill" [disabled]
+      - button "Neste hendelse" [disabled]
+      - button "Til start"
+    - group "Hastighet":
+      - button "Steg for steg" [pressed]
+      - button "1×"
+      - button "10×"
+      - button "50×"
+    - paragraph: Pausene mellom hendelsene er avspillingstempo, ikke måledata.
+  - region "Søket":
+    - heading "Søket" [level=2]
+    - paragraph:
+      - text: "Siste melding til skjermleser:"
+      - status: "Søket er ferdig. 26 pakker vurdert: 0 bekreftet gjennomførbare, 1 mulige, men usikre, 20 kunne ikke vurderes ferdig, 5 går ikke. Ikke alt er nødvendigvis undersøkt."
+    - paragraph:
+      - strong: Søket er ferdig
+      - text: registrert
+    - heading "Ingen er bekreftet gjennomførbar" [level=3]
+    - paragraph: "26 pakker vurdert: 0 bekreftet gjennomførbare, 1 mulige, men usikre, 20 kunne ikke vurderes ferdig, 5 går ikke. Se hva som er usikkert eller mangler under hver pakke før du velger. De som ikke ble vurdert ferdig: hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går."
+    - paragraph
+    - group:
+      - text: Hva er undersøkt
+      - paragraph: registrert
+      - list:
+        - listitem: Vi har undersøkt reisemuligheter fra 26 stoppesteder i nærområdet.
+        - listitem: 26 kombinasjoner er vurdert i detalj, og 85 er avvist uten full vurdering.
+        - listitem: Flere kombinasjoner gjenstår (over 26 000).
+        - listitem: For 20 kombinasjoner manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.
+      - paragraph: "Det som ikke er undersøkt, og hvorfor:"
+      - list:
+        - listitem: Vi undersøker bare de nærmeste retningene. (over 25 000 kombinasjoner)
+        - listitem: Vi undersøker bare de nærmeste stoppestedene i hver retning. (over 1 800 kombinasjoner)
+        - listitem: Vi vurderer bare et begrenset antall kombinasjoner i hver retning. (59 kombinasjoner)
+    - group:
+      - text: Hendelser (1) registrert
+      - region "Hendelser":
+        - list:
+          - listitem: Sluttresultat fra opptaket (ingen hendelsesforløp registrert).
+  - region "Bekreftet gjennomførbare (0)":
+    - heading "Bekreftet gjennomførbare (0)" [level=2]
+    - paragraph: Ingen i denne gruppen ennå.
+  - region "Mulige, men usikre (1)":
+    - heading "Mulige, men usikre (1)" [level=2]
+    - group:
+      - text: Vis pakkene
+      - article:
+        - heading "Killgardsrunden med avstikker til Vardberget + Lågen, lunsj på A Bite Of Norway Kvitfjelltunet AS" [level=3]
+        - paragraph: Mulig, men noe er usikkert
+        - list:
+          - listitem: "Først: Killgardsrunden med avstikker til Vardberget (turrute, ca. 60 min)"
+          - listitem: "Så: Lågen (utfartsområde, ca. 60 min)"
+          - listitem: "Lunsj: A Bite Of Norway Kvitfjelltunet AS"
+        - paragraph: Samlet tid ca. 310 min · 0 bytter · ventetid 72 min · gange 14 min · hjemme 15:26
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Stasjonsvegen Fåvang er beregnet med rutedata.
+          - listitem: Reisen videre fra Stasjonsvegen Fåvang til Sandviksberget er beregnet med rutedata.
+          - listitem: Hjemreisen fra Sandviksberget til Tretten er beregnet med rutedata.
+        - heading "Usikkert" [level=4]
+        - list:
+          - listitem: Åpningstiden til A Bite Of Norway Kvitfjelltunet AS har en regel vi ikke kan tolke (den gjelder helligdager). Sjekk åpningstiden før du drar, særlig hvis dagen kan være en helligdag.
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+  - region "Kunne ikke vurderes ferdig (20)":
+    - heading "Kunne ikke vurderes ferdig (20)" [level=2]
+    - group:
+      - text: Vis pakkene
+      - article:
+        - heading "Tretten stryka verneområde + Pilegrimsleden-Gudbrandsdalsleden" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Tretten stryka verneområde (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Bådstø er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Tretten stryka verneområde + Pilegrimsleden-Gudbrandsdalsleden" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Tretten stryka verneområde (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Bådstø er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Pilegrimsleden-Gudbrandsdalsleden + Tretten stryka verneområde" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+          - listitem: "Så: Tretten stryka verneområde (utfartsområde, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Frya er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Tretten stryka verneområde + Pilegrimsleden-Gudbrandsdalsleden" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Tretten stryka verneområde (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Bådstø er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Pilegrimsleden-Gudbrandsdalsleden + Tretten stryka verneområde" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+          - listitem: "Så: Tretten stryka verneområde (utfartsområde, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Hundorpkrysset er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Tretten stryka verneområde + Hundorp-Bålsetra" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Tretten stryka verneområde (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Hundorp-Bålsetra (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Bådstø er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Hundorp-Bålsetra + Tretten stryka verneområde" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Hundorp-Bålsetra (turrute, ca. 60 min)"
+          - listitem: "Så: Tretten stryka verneområde (utfartsområde, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Sør-Fron kommunehus er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Tretten stryka verneområde + Pilegrimsleden-Gudbrandsdalsleden" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Tretten stryka verneområde (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Bådstø er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Pilegrimsleden-Gudbrandsdalsleden + Hundorp-Bålsetra" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+          - listitem: "Så: Hundorp-Bålsetra (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Frya er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Lågen + Pilegrimsleden-Gudbrandsdalsleden" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Lågen (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Sandviksberget er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Lågen + Pilegrimsleden-Gudbrandsdalsleden" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Lågen (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Sandviksberget er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Lågen + Pilegrimsleden-Gudbrandsdalsleden" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Lågen (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Sandviksberget er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Lågen + Pilegrimsleden-Gudbrandsdalsleden" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Lågen (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Ledumsgrinda E6 er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Lågen + Pilegrimsleden-Gudbrandsdalsleden" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Lågen (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Krekkevika er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Lågen + Killgardsrunden med avstikker til Vardberget" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Lågen (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Killgardsrunden med avstikker til Vardberget (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Sandviksberget er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ikke et lunsjsted som passer (åpent og innen gangavstand). Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Lågen + Pilegrimsleden-Gudbrandsdalsleden" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Lågen (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Ledumsgrinda E6 er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Lågen + Pilegrimsleden-Gudbrandsdalsleden" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Lågen (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Pilegrimsleden-Gudbrandsdalsleden (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Sandviksberget er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Lågen + Killgardsrunden med avstikker til Vardberget" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Lågen (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Killgardsrunden med avstikker til Vardberget (turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Ledumsgrinda E6 er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ikke et lunsjsted som passer (åpent og innen gangavstand). Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Morka + Utsikten" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Morka (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Utsikten (regional turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Sølvskottberget er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+      - article:
+        - heading "Morka + Utsikten" [level=3]
+        - paragraph: Kunne ikke vurderes helt
+        - list:
+          - listitem: "Først: Morka (utfartsområde, ca. 60 min)"
+          - listitem: "Så: Utsikten (regional turrute, ca. 60 min)"
+        - paragraph: Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.
+        - heading "Bekreftet" [level=4]
+        - list:
+          - listitem: Utreisen fra Tretten til Båsen er beregnet med rutedata.
+        - heading "Mangler opplysninger" [level=4]
+        - list:
+          - listitem: Vi fant ingen lunsjsteder i nærheten. Du må ordne lunsj selv, eller velge en annen pakke.
+        - heading "Ikke beregnet" [level=4]
+        - paragraph: "Ikke beregnet: lunsjen, gangen mellom stedene, reisen videre, den andre opplevelsen og hjemreisen."
+        - group: Se hele dagen
+        - paragraph: Tidene er rutetid, ikke sanntid. Tid på stedene er anslag, ikke målt.
+  - region "Går ikke (5)":
+    - heading "Går ikke (5)" [level=2]
+    - group: Vis pakkene
+  - heading "Om merkene" [level=2]
+  - list:
+    - listitem: registrert Stod i det registrerte B4-opptaket.
+    - listitem: beregnet Beregnet av prototypen fra registrerte felt — ikke selv registrert.
+    - listitem: konstruert Utdata fra en deterministisk testkjøring (ikke et opptak av et ekte søk).
+  - paragraph: Designet er en frosset kopi av appens visuelle språk (se DESIGN-KILDE.md).

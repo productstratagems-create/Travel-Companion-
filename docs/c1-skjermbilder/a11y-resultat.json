@@ -1,0 +1,502 @@
+{
+ "generert": "2026-12-01",
+ "merknad": "Tekniske kontroller i Chromium. Ikke WCAG-revisjon, ikke ekte skjermleser.",
+ "overskrifter": [
+  {
+   "scenario": "S1",
+   "steg": 10,
+   "antall": 44,
+   "førsteNivå": 1,
+   "hoppIOverskrifter": 0,
+   "mainLandmarks": 1,
+   "ok": true
+  },
+  {
+   "scenario": "S1",
+   "steg": 99,
+   "antall": 165,
+   "førsteNivå": 1,
+   "hoppIOverskrifter": 0,
+   "mainLandmarks": 1,
+   "ok": true
+  },
+  {
+   "scenario": "S4",
+   "steg": 1,
+   "antall": 112,
+   "førsteNivå": 1,
+   "hoppIOverskrifter": 0,
+   "mainLandmarks": 1,
+   "ok": true
+  },
+  {
+   "scenario": "S6",
+   "steg": 99,
+   "antall": 45,
+   "førsteNivå": 1,
+   "hoppIOverskrifter": 0,
+   "mainLandmarks": 1,
+   "ok": true
+  },
+  {
+   "scenario": "S11",
+   "steg": 99,
+   "antall": 17,
+   "førsteNivå": 1,
+   "hoppIOverskrifter": 0,
+   "mainLandmarks": 1,
+   "ok": true
+  }
+ ],
+ "live": [
+  {
+   "scenario": "S1",
+   "hendelser": 49,
+   "kunngjøringer": 3,
+   "lengsteTegn": 186,
+   "liveRegioner": 1,
+   "listeErLive": false,
+   "ariaBusyVedFerdig": "false",
+   "meldinger": [
+    "Første pakke funnet etter 15,1 sekunder. Den er ikke bekreftet gjennomførbar.",
+    "Første bekreftet gjennomførbare pakke funnet etter 63,7 sekunder.",
+    "Søket er ferdig etter 125,5 sekunder. 48 pakker vurdert: 16 bekreftet gjennomførbare, 7 mulige, men usikre, 16 kunne ikke vurderes ferdig, 9 går ikke. Ikke alt er nødvendigvis undersøkt."
+   ],
+   "ok": true
+  },
+  {
+   "scenario": "S3",
+   "hendelser": 49,
+   "kunngjøringer": 3,
+   "lengsteTegn": 186,
+   "liveRegioner": 1,
+   "listeErLive": false,
+   "ariaBusyVedFerdig": "false",
+   "meldinger": [
+    "Første pakke funnet etter 3,9 sekunder. Den er ikke bekreftet gjennomførbar.",
+    "Første bekreftet gjennomførbare pakke funnet etter 88,6 sekunder.",
+    "Søket er ferdig etter 100,6 sekunder. 48 pakker vurdert: 2 bekreftet gjennomførbare, 33 mulige, men usikre, 13 kunne ikke vurderes ferdig, 0 går ikke. Ikke alt er nødvendigvis undersøkt."
+   ],
+   "ok": true
+  },
+  {
+   "scenario": "S7",
+   "hendelser": 9,
+   "kunngjøringer": 2,
+   "lengsteTegn": 167,
+   "liveRegioner": 1,
+   "listeErLive": false,
+   "ariaBusyVedFerdig": "false",
+   "meldinger": [
+    "Første pakke funnet etter 11,5 sekunder. Den er ikke bekreftet gjennomførbar.",
+    "Søket stoppet etter 57,4 sekunder. 8 pakker vurdert: 0 bekreftet gjennomførbare, 3 mulige, men usikre, 3 kunne ikke vurderes ferdig, 2 går ikke. Ikke alt er undersøkt."
+   ],
+   "ok": true
+  },
+  {
+   "scenario": "S6",
+   "hendelser": 14,
+   "kunngjøringer": 2,
+   "lengsteTegn": 198,
+   "liveRegioner": 1,
+   "listeErLive": false,
+   "ariaBusyVedFerdig": "false",
+   "meldinger": [
+    "Første pakke funnet etter 0,3 sekunder (simulert tid). Den er ikke bekreftet gjennomførbar.",
+    "Søket er ferdig etter 1,6 sekunder (simulert tid). 12 pakker vurdert: 0 bekreftet gjennomførbare, 0 mulige, men usikre, 12 kunne ikke vurderes ferdig, 0 går ikke. Ikke alt er nødvendigvis undersøkt."
+   ],
+   "ok": true
+  }
+ ],
+ "tastatur": [
+  {
+   "scenario": "S4",
+   "steg": 1,
+   "interaktiveSynlige": 39,
+   "fokusertViaTab": 39,
+   "utenSynligFokusring": 0,
+   "rekkefølgeHopp": 0,
+   "ok": true
+  },
+  {
+   "scenario": "S1",
+   "steg": 10,
+   "interaktiveSynlige": 29,
+   "fokusertViaTab": 29,
+   "utenSynligFokusring": 0,
+   "rekkefølgeHopp": 0,
+   "ok": true
+  },
+  {
+   "scenario": "S4",
+   "steg": 1,
+   "summaryMedEnter": true,
+   "knappMedSpace": true,
+   "ok": true
+  }
+ ],
+ "kontrast": [
+  {
+   "tema": "mørk",
+   "palett": "standard",
+   "scenario": "S1",
+   "steg": 10,
+   "tekstnoder": 233,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 6.99,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "standard",
+   "scenario": "S4",
+   "steg": 1,
+   "tekstnoder": 376,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 6.99,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "standard",
+   "scenario": "S7",
+   "steg": 99,
+   "tekstnoder": 198,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 6.99,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "standard",
+   "scenario": "S10",
+   "steg": 99,
+   "tekstnoder": 67,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 6.99,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "blågrå",
+   "scenario": "S1",
+   "steg": 10,
+   "tekstnoder": 233,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 5.75,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "blågrå",
+   "scenario": "S4",
+   "steg": 1,
+   "tekstnoder": 376,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 5.75,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "blågrå",
+   "scenario": "S7",
+   "steg": 99,
+   "tekstnoder": 198,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 5.75,
+   "ok": true
+  },
+  {
+   "tema": "mørk",
+   "palett": "blågrå",
+   "scenario": "S10",
+   "steg": 99,
+   "tekstnoder": 67,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 5.75,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "standard",
+   "scenario": "S1",
+   "steg": 10,
+   "tekstnoder": 233,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 4.7,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "standard",
+   "scenario": "S4",
+   "steg": 1,
+   "tekstnoder": 376,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 4.7,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "standard",
+   "scenario": "S7",
+   "steg": 99,
+   "tekstnoder": 198,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 4.7,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "standard",
+   "scenario": "S10",
+   "steg": 99,
+   "tekstnoder": 67,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 4.7,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "blågrå",
+   "scenario": "S1",
+   "steg": 10,
+   "tekstnoder": 233,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 4.59,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "blågrå",
+   "scenario": "S4",
+   "steg": 1,
+   "tekstnoder": 376,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 4.59,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "blågrå",
+   "scenario": "S7",
+   "steg": 99,
+   "tekstnoder": 198,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 4.59,
+   "ok": true
+  },
+  {
+   "tema": "lys",
+   "palett": "blågrå",
+   "scenario": "S10",
+   "steg": 99,
+   "tekstnoder": 67,
+   "brudd": 0,
+   "verste": [],
+   "lavesteRatio": 4.59,
+   "ok": true
+  }
+ ],
+ "reflow": [
+  {
+   "metode": "200 % på 375 px (188 CSS-px)",
+   "scenario": "S1",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 28,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 166,
+   "ok": true
+  },
+  {
+   "metode": "200 % på 375 px (188 CSS-px)",
+   "scenario": "S4",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 39,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 320,
+   "ok": true
+  },
+  {
+   "metode": "200 % på 375 px (188 CSS-px)",
+   "scenario": "S6",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 28,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 174,
+   "ok": true
+  },
+  {
+   "metode": "200 % på 375 px (188 CSS-px)",
+   "scenario": "S7",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 24,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 131,
+   "ok": true
+  },
+  {
+   "metode": "200 % på 375 px (188 CSS-px)",
+   "scenario": "S10",
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 16,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 41,
+   "ok": true
+  },
+  {
+   "metode": "WCAG-reflow (320 CSS-px, 400 % på 1280 px)",
+   "scenario": "S1",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 28,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 166,
+   "ok": true
+  },
+  {
+   "metode": "WCAG-reflow (320 CSS-px, 400 % på 1280 px)",
+   "scenario": "S4",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 39,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 320,
+   "ok": true
+  },
+  {
+   "metode": "WCAG-reflow (320 CSS-px, 400 % på 1280 px)",
+   "scenario": "S6",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 28,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 174,
+   "ok": true
+  },
+  {
+   "metode": "WCAG-reflow (320 CSS-px, 400 % på 1280 px)",
+   "scenario": "S7",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 24,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 131,
+   "ok": true
+  },
+  {
+   "metode": "WCAG-reflow (320 CSS-px, 400 % på 1280 px)",
+   "scenario": "S10",
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 16,
+   "kontrollerUtenforViewport": 0,
+   "sjekketBlokker": 41,
+   "ok": true
+  }
+ ],
+ "cssDokumentskalering": [
+  {
+   "scenario": "S1",
+   "scrollWidth": 375,
+   "clientWidth": 375,
+   "merknad": "CSS-dokumentskalering, ikke nettleserzoom",
+   "ok": true
+  },
+  {
+   "scenario": "S4",
+   "scrollWidth": 375,
+   "clientWidth": 375,
+   "merknad": "CSS-dokumentskalering, ikke nettleserzoom",
+   "ok": true
+  },
+  {
+   "scenario": "S10",
+   "scrollWidth": 375,
+   "clientWidth": 375,
+   "merknad": "CSS-dokumentskalering, ikke nettleserzoom",
+   "ok": true
+  }
+ ],
+ "tre": {
+  "fil": "scratchpad/data/c1-a11y-tre-S4.txt",
+  "roller": {
+   "link": 1,
+   "main": 1,
+   "heading": 92,
+   "paragraph": 94,
+   "group": 30,
+   "button": 12,
+   "region": 7,
+   "text": 7,
+   "combobox": 1,
+   "option": 11,
+   "status": 1,
+   "strong": 1,
+   "list": 67,
+   "listitem": 98,
+   "article": 21
+  }
+ },
+ "alleOk": true
+}

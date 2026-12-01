@@ -95,12 +95,12 @@ describe('toggleBoardMenu', () => {
 describe('the fixed navigation menu', () => {
   it('offers the four main screens, board first', () => {
     // ENDRET MED VILJE (v1.218.75): bunnmenyen er tavla og auto-reise; lagret og
-    // utforsk ligger under innstillinger (NAV_UNDER_INNSTILLINGER).
+    // utforsk og utflukt (opplevelsespakker) ligger under innstillinger (NAV_UNDER_INNSTILLINGER); utflukt er godkjent som inngang i B0 (30.11.).
     // v1.218.118: underveis til høyre for auto-reise, bare med en reise.
     // v1.218.123: + auto-tavle helt til høyre, bare når valgt.
     expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-bytte']);
     // v1.218.107: testsiden Auto-tavle står her også.
-    expect(NAV_UNDER_INNSTILLINGER.map(i => i.view)).toEqual(['v-saved', 'v-leisure', 'v-autotavle']);
+    expect(NAV_UNDER_INNSTILLINGER.map(i => i.view)).toEqual(['v-saved', 'v-leisure', 'v-pakker', 'v-autotavle']);
     NAV_ITEMS.forEach(i => expect(i.label).toBeTruthy());
   });
 

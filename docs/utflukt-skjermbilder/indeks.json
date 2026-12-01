@@ -1,0 +1,157 @@
+{
+ "merknad": "Utflukt i den ekte appen (vite dev) med deterministiske kilder; Chromium; emulert reflow. Ikke ekte API, ikke ekte enhet.",
+ "bilder": [
+  {
+   "fil": "U1-oppsett-390-lys.png",
+   "par": "U1",
+   "tema": "lys",
+   "bredde": 390,
+   "viser": "Utflukt før start: sier hvor og når, «Finn dagsturer»; søket starter ikke av seg selv"
+  },
+  {
+   "fil": "U2-midt-390-lys.png",
+   "par": "U2",
+   "tema": "lys",
+   "bredde": 390,
+   "viser": "Midt i søket (faktiske hendelser): «Søket pågår», «Så langt», Avbryt-knapp, kort fortløpende"
+  },
+  {
+   "fil": "U3-ferdig-390-lys.png",
+   "par": "U3",
+   "tema": "lys",
+   "bredde": 390,
+   "viser": "Ferdig søk: status over overskriften, oversikt over alle grupper, omfang"
+  },
+  {
+   "fil": "U4-avbrutt-375-lys.png",
+   "par": "U4",
+   "tema": "lys",
+   "bredde": 375,
+   "viser": "Brukeren avbrøt: «Søket stoppet av deg», delresultatet beholdes, omfanget sier at ikke alt er undersøkt"
+  },
+  {
+   "fil": "U1-oppsett-390-mørk.png",
+   "par": "U1",
+   "tema": "mørk",
+   "bredde": 390,
+   "viser": "Utflukt før start: sier hvor og når, «Finn dagsturer»; søket starter ikke av seg selv"
+  },
+  {
+   "fil": "U2-midt-390-mørk.png",
+   "par": "U2",
+   "tema": "mørk",
+   "bredde": 390,
+   "viser": "Midt i søket (faktiske hendelser): «Søket pågår», «Så langt», Avbryt-knapp, kort fortløpende"
+  },
+  {
+   "fil": "U3-ferdig-390-mørk.png",
+   "par": "U3",
+   "tema": "mørk",
+   "bredde": 390,
+   "viser": "Ferdig søk: status over overskriften, oversikt over alle grupper, omfang"
+  },
+  {
+   "fil": "U4-avbrutt-375-mørk.png",
+   "par": "U4",
+   "tema": "mørk",
+   "bredde": 375,
+   "viser": "Brukeren avbrøt: «Søket stoppet av deg», delresultatet beholdes, omfanget sier at ikke alt er undersøkt"
+  },
+  {
+   "fil": "E1-datakilde-feilet-414-mork.png",
+   "par": null,
+   "tema": "mørk",
+   "bredde": 414,
+   "viser": "Kollektivkilden feilet: «Datakilde feilet», aldri «Usikkert»"
+  },
+  {
+   "fil": "E2-mangler-375-lys.png",
+   "par": null,
+   "tema": "lys",
+   "bredde": 375,
+   "viser": "Ingen lunsjsteder funnet: «Mangler opplysninger», aldri «Usikkert»"
+  },
+  {
+   "fil": "R1-reflow-320-mork.png",
+   "par": null,
+   "tema": "mørk",
+   "bredde": 320,
+   "viser": "Reflow 320 CSS-px (emulert zoom)"
+  }
+ ],
+ "reflow": [
+  {
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "modus": "normal",
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 10,
+   "kontrollerUtenforViewport": 0,
+   "ok": true
+  },
+  {
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "modus": "feil",
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 10,
+   "kontrollerUtenforViewport": 0,
+   "ok": true
+  },
+  {
+   "cssViewport": 188,
+   "deviceScaleFactor": 4,
+   "modus": "mangler",
+   "scrollWidth": 188,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 10,
+   "kontrollerUtenforViewport": 0,
+   "ok": true
+  },
+  {
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "modus": "normal",
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 10,
+   "kontrollerUtenforViewport": 0,
+   "ok": true
+  },
+  {
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "modus": "feil",
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 10,
+   "kontrollerUtenforViewport": 0,
+   "ok": true
+  },
+  {
+   "cssViewport": 320,
+   "deviceScaleFactor": 4,
+   "modus": "mangler",
+   "scrollWidth": 320,
+   "horisontalScroll": false,
+   "utenforViewport": [],
+   "overlappendeTekst": [],
+   "kontrollerTestet": 10,
+   "kontrollerUtenforViewport": 0,
+   "ok": true
+  }
+ ],
+ "jsFeil": []
+}

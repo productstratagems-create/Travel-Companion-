@@ -183,6 +183,7 @@ const _enter = {
   'v-prefs':    () => window._showPrefs && window._showPrefs(),
   'v-saved':    () => window._renderSaved && window._renderSaved(),
   'v-leisure':  () => window._renderExplore && window._renderExplore(),
+  'v-pakker':   () => window._startPakker && window._startPakker(),
   // Reset first, like both other doors into this screen already do. Without
   // it a restore repainted the stop you were at when you left, with times
   // that had aged — and this screen's whole claim is "from where you are".
@@ -257,6 +258,8 @@ export function navSynlig(id) {
 export const NAV_UNDER_INNSTILLINGER = [
   { view: 'v-saved',   icon: '★',  label: 'lagret' },
   { view: 'v-leisure', icon: '🌟', label: 'utforsk' },
+  // Utflukt (opplevelsespakker, C1): dagsturer med to opplevelser og lunsj. Inngang godkjent av produkteier (B0, 30.11.): under innstillinger + lenke fra Utforsk.
+  { view: 'v-pakker', icon: '🥾', label: 'utflukt' },
   // Testsiden (v1.218.107): auto-reise-skjermen i modusen «Auto-tavle».
   { view: 'v-autotavle', icon: '🧪', label: 'Auto-tavle' },
 ];
@@ -494,7 +497,7 @@ export function show(id) {
   closeSpectatePanel();
   closeBoardMenu();
   if (id !== 'v-selected') window._destroySelMap && window._destroySelMap();
-  ['v-board', 'v-selected', 'v-track', 'v-settings', 'v-prefs', 'v-saved', 'v-leisure', 'v-auto'].forEach(v => {
+  ['v-board', 'v-selected', 'v-track', 'v-settings', 'v-prefs', 'v-saved', 'v-leisure', 'v-pakker', 'v-auto'].forEach(v => {
     // Clear the inline style rather than stamping `block`. The board is a flex
     // column under `html.view-board`, and an inline `display:block` beats that
     // stylesheet rule on specificity — which collapsed the column, left the

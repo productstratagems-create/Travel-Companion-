@@ -18,7 +18,7 @@ import { byggDetaljer } from './utflukt/detaljer.js';
 import { byggGjennom, oppdaterVær } from './utflukt/gjennomforbarhet.js';
 import { oppdaterSøkRammer } from './utflukt/ramme.js';
 
-const DAG = new Intl.DateTimeFormat('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Oslo' });
+const DAG = new Intl.DateTimeFormat('nb-NO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Oslo' });
 const LAGRET = 'utflukt_lagret';
 const TIDER = [8, 9, 10, 11, 12, 13, 14].map(t => ({ v: t, l: `fra kl. ${String(t).padStart(2, '0')}` }));
 
@@ -58,7 +58,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
   function tegn(mel = null) {
     if (mel) melding_ = mel; if (S.skjerm !== 'oppdag') return; const { valg, vis } = synlige();
     oppdaterOppdag(doc, { turer: vis, filterValg: valg, filter: S.filter, sortering: S.sortering, v: visning, kjorer: kjører, harStartet, oppsett: oppsett(), melding: mel, lagrede: lagrede(), h: handlinger });
-    if (feil) { const s = doc.getElementById('uf-status'); if (s) s.textContent = UF.kunneIkkeStarte; const f = doc.getElementById('uf-fra'); if (f) f.textContent = UF.kunneIkkeStarte; }
+    if (feil) { const s = doc.getElementById('uf-status'); if (s) s.textContent = UF.kunneIkkeStarte; const f = doc.getElementById('uf-fra-tekst'); if (f) f.textContent = UF.kunneIkkeStarte; }
   }
   const visOppdag = () => { S.skjerm = 'oppdag'; byggOppdag(doc, rot, handlinger); tegn(); window_rull(0); };
   function åpne(id, fraLagret = false) {
@@ -73,12 +73,12 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
       onFane: (f, o = {}) => { S.fane = f; detaljer(tur); if (o.rull) window_rull(0); },
     }); if (S.fane === 'kart') kart(tur); void fraLagret;
   }
-  const kart = tur => { const el = doc.getElementById('uf-kart'); if (el && opt.lagKart) opt.lagKart(el, tur, pakker.get(tur.id) || null); };
+  const kart = (tur, id = 'uf-kart') => { const el = doc.getElementById(id); if (el && opt.lagKart) opt.lagKart(el, tur, pakker.get(tur.id) || null); };
   function gjennom(tur) {
     S.skjerm = 'gjennom'; const vp = (visning && visning.pakker.find(p => p.id === tur.id)) || null, eff = S.valgt && S.valgt.fraLagret ? { ...tur, kanStartes: false } : tur;
     byggGjennom(doc, rot, eff, vp, { onTilbake: () => { S.skjerm = 'detaljer'; detaljer(tur); }, onStart: () => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null); } });
-    const o = (pakker.get(tur.id) || {}).opplevelser && pakker.get(tur.id).opplevelser[0], iso = tur.tidslinje.find(e => e.klokke) ? null : null; void iso;
-    const p = pakker.get(tur.id), kord = p && p.opplevelser[0] && p.opplevelser[0].koordinat, tid = p && p.etapper[0] && p.etapper[0].start; void o;
+    kart(tur, 'uf-kart-gf');
+    const p = pakker.get(tur.id), kord = p && p.opplevelser[0] && p.opplevelser[0].koordinat, tid = p && p.etapper[0] && p.etapper[0].start;
     if (!opt.hentVær || !kord || !tid) { oppdaterVær(doc, null); return; }
     opt.hentVær(kord.lat, kord.lon, tid).then(v => { if (S.skjerm === 'gjennom') oppdaterVær(doc, v || null); }).catch(() => { if (S.skjerm === 'gjennom') oppdaterVær(doc, null); });
   }

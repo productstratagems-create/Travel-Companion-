@@ -48,10 +48,11 @@ describe('stoppunkt 2: DOM-prototypen er isolert (HTML, CSS, fonter, data, låst
   // Korrigeringsrunde stoppunkt 2 (godkjent av produkteier): visningsmodell.js og visningsmodell.test.js er ÅPNET med begrunnelse (kategorier etter årsaksklasse, felles oversikt, søkestatus; se docs/c1-stoppunkt1.md «Runde 6»).
   // UI-integrasjonen (produkteiers ordre): visningsmodell.js er FLYTTET til src/pakker/ uten innholdsendring (hashen under er filens egen, nå på nytt sted); prototypen gjenutfører den.
   // UI-integrasjonen la til `avbruttAvBruker` (status «Søket stoppet av deg» + årsakstekst «Du stoppet søket …») i visningsmodellen: appens Avbryt-knapp. Søkemodellen er uendret.
+  // Pen Utflukt: visPakke fikk `dagsforløp` (ikke-tekstlige nøkler: avreise/opplevelse/lunsj/hjemme + klokke|null + type), avledet fra samme etapper som tidslinja og bundet av test. Ingen ny ordlyd.
   // Hashene er oppdatert til den korrigerte versjonen; tests/c1/scenarier.js er fortsatt byte-identisk med stoppunkt 1 (73300c0c…).
   it('de tre LÅSTE stoppunkt 1-filene er byte-identiske med utgangspunktet (sha256)', async () => {
     const { createHash } = await import('node:crypto'), h = f => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-    expect(h('src/pakker/visningsmodell.js')).toBe('e51d50ec727642d7ab6baedff1d44d6d2cff1d34b1eea6816f83f6084674d1ee'); expect(h('tests/c1/scenarier.js')).toBe('73300c0c6fe3e2bf7b142123453352821b8979eba6ea017f86f5fcbeea52c910'); expect(h('tests/c1/visningsmodell.test.js')).toBe('3fa6acbe4ed3482d394822cec00a6c0f859dd47096fe51026d93bb80c9a587d9');
+    expect(h('src/pakker/visningsmodell.js')).toBe('6d8929644fbbea519c06037fb1a0ef120d66c9cd8649217e2bbeafb4e856baf6'); expect(h('tests/c1/scenarier.js')).toBe('73300c0c6fe3e2bf7b142123453352821b8979eba6ea017f86f5fcbeea52c910'); expect(h('tests/c1/visningsmodell.test.js')).toBe('6b26ceb8877eb4763e7bef408042066aee2697e6c68065324082d1371bcd3cc3');
   });
   it('byggeskriptet (tests/c1/byggAvspilling.js) er ikke importert av prototypen, og prototypen importerer aldri fra tests/ eller scratchpad/', () => {
     for (const f of PROTO.filter(x => x.endsWith('.js') && !x.includes('/data/'))) for (const i of importer(f)) expect(i, f).not.toMatch(/tests|scratchpad|byggAvspilling/);

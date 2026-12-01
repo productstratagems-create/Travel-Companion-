@@ -323,3 +323,27 @@ describe('UI-integrasjon: brukeren avbryter søket (inndata til visningslaget; s
   it('uten avbrudd er statusen som før (pågår / ferdig / stoppet av grense)', () => { expect(visSøk({ ...S.S1.modell, pågår: true }).tilstand.status).toBe('Søket pågår'); expect(V.S7.tilstand.status).toBe('Søket stoppet av tidsgrensen'); expect(V.S1.tilstand.status).toBe('Søket er ferdig'); });
   it('et avbrutt søk uten pakker sier ikke «ingen muligheter», og nevner at ikke alt er undersøkt', () => { const v = visSøk(avbrutt({ ...S.S11.modell, pakker: [], pågår: true })); expect(alleTekster(v).join(' ')).not.toMatch(/ingen muligheter|alle muligheter/i); expect(v.tilstand.tekst).toMatch(/ikke undersøkt alt/); });
 });
+
+describe('Pen Utflukt: dagsforløp (strukturerte nøkler, ingen ny ordlyd) er bundet til tidslinja', () => {
+  const alle = () => Object.keys(S).flatMap(k => V[k].pakker.map(p => ({ k, p })));
+  const klokkeRad = (p, start) => p.tidslinje.find(t => t.tekst.startsWith(start));
+  it('hver pakke har dagsforløp i rekkefølgen avreise → opplevelse → (lunsj) → opplevelse → hjemme, med nøkkel, klokke|null og bekreftet', () => {
+    for (const { k, p } of alle()) { const d = p.dagsforløp; expect(Array.isArray(d), k).toBe(true); const n = d.map(x => x.nøkkel); expect(n[0], k).toBe('avreise'); expect(n.at(-1), k).toBe('hjemme'); expect(n.filter(x => x === 'opplevelse'), k).toHaveLength(2); expect(n.filter(x => x === 'lunsj').length, k).toBeLessThanOrEqual(1);
+      const iO = n.indexOf('opplevelse'), iO2 = n.lastIndexOf('opplevelse'); expect(iO < iO2, k).toBe(true); if (n.includes('lunsj')) expect(iO < n.indexOf('lunsj') && n.indexOf('lunsj') < iO2, k).toBe(true);
+      for (const x of d) { expect(typeof x.bekreftet, k).toBe('boolean'); expect(x.klokke === null || /^\d\d:\d\d$/.test(x.klokke), k).toBe(true); if (!x.bekreftet) expect(x.klokke, k + ' ikke bekreftet ⇒ ingen klokke (aldri gjettet)').toBeNull(); } }
+  });
+  it('klokkeslettene er de samme som i tidslinja og nøkkeltallene (én definisjon, ikke to)', () => {
+    for (const { k, p } of alle()) { const d = p.dagsforløp, av = d[0], ops = d.filter(x => x.nøkkel === 'opplevelse'), lu = d.find(x => x.nøkkel === 'lunsj'), hj = d.at(-1);
+      if (av.klokke) expect(p.tidslinje[0].klokke, k).toBe(av.klokke);
+      ops.forEach((o, i) => { if (o.klokke) { const r = p.tidslinje.filter(t => t.tekst.startsWith('Opplevelse: '))[i]; expect(r && r.klokke, k).toBe(o.klokke); } });
+      if (lu && lu.klokke) expect(klokkeRad(p, 'Lunsj på').klokke, k).toBe(lu.klokke);
+      if (hj.klokke) expect(p.nøkkeltall.join(' '), k).toContain('hjemme ' + hj.klokke); }
+  });
+  it('opplevelsene bærer sin type (det eksisterende ordet, f.eks. «regional turrute»); ikke beregnet ledd har klokke null og bekreftet false', () => {
+    const typer = new Set(alle().flatMap(({ p }) => p.dagsforløp.filter(x => x.nøkkel === 'opplevelse').map(x => x.type))); expect(typer.size).toBeGreaterThan(0); for (const t of typer) expect(t, 'type').toMatch(/turrute|utfartsområde|museum|[a-zæøå ]{3,}/);
+    const ikke = alle().filter(({ p }) => p.ikkeBeregnet.length); expect(ikke.length).toBeGreaterThan(0); for (const { p } of ikke) expect(p.dagsforløp.some(x => !x.bekreftet && x.klokke === null)).toBe(true);
+  });
+  it('dagsforløpet legger ikke til ny ordlyd: alle strengene i feltet er nøkler, klokkeslett eller opplevelsestyper som allerede står i pakken', () => {
+    for (const { k, p } of alle()) { const kjent = new Set(['avreise', 'opplevelse', 'lunsj', 'hjemme', ...p.dagsforløp.map(x => x.klokke).filter(Boolean)]); for (const x of p.dagsforløp) { expect(kjent.has(x.nøkkel), k).toBe(true); if (x.type) expect(p.innhold.join(' '), k).toContain(x.type); } }
+  });
+});

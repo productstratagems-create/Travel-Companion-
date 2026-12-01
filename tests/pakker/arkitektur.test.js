@@ -11,7 +11,7 @@ const TILLATT = new Set(['../reiseberegning.js', '../walkSpeed.js', '../haversin
 
 describe('src/pakker/* er isolert', () => {
   it('modulene finnes (B1: konstanter, tid, scenario, grenser, apning, lunsj, retur, planlegg, valider, sammensetning, pakke, monster, opphold; B2: analyse, resultatmodell; utvalg)', () => {
-    expect(PAKKER.map(f => f.split('/').pop()).sort()).toEqual(['analyse.js', 'apning.js', 'grenser.js', 'hurtigbuffer.js', 'konstanter.js', 'lunsj.js', 'monster.js', 'opphold.js', 'pakke.js', 'planlegg.js', 'resultatmodell.js', 'scenario.js', 'sammensetning.js', 'tid.js', 'utvalg.js', 'valider.js', 'retur.js', 'visningsmodell.js', 'turmodell.js'].sort());   // visningsmodell.js: flyttet hit fra prototype/ ved UI-integrasjonen (rene tekster, importerer ingenting)
+    expect(PAKKER.map(f => f.split('/').pop()).sort()).toEqual(['analyse.js', 'apning.js', 'grenser.js', 'hurtigbuffer.js', 'konstanter.js', 'lunsj.js', 'monster.js', 'opphold.js', 'pakke.js', 'planlegg.js', 'resultatmodell.js', 'scenario.js', 'sammensetning.js', 'tid.js', 'utvalg.js', 'valider.js', 'retur.js', 'visningsmodell.js', 'turmodell.js', 'tilRute.js'].sort());   // visningsmodell.js: flyttet hit fra prototype/ ved UI-integrasjonen (rene tekster, importerer ingenting)
   });
   it('importerer bare hverandre og de tillatte eksisterende rene modulene — ingen API-klienter, views, ui eller lagring', () => {
     for (const f of PAKKER) for (const i of importer(f)) expect(i.startsWith('./') || TILLATT.has(i), f + ' importerer ' + i).toBe(true);

@@ -262,3 +262,7 @@
 .uf-ark-tittel{margin:0 0 .5rem;font-size:1.2rem}
 .uf-ark-ingress{margin:.7rem 0;line-height:1.45}
 .uf-ark-lenker{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap}
+
+/* Rute-ledd og tilbake-brikke (leveranse 2) */
+.uf-tid-rute{display:inline-block;margin-top:.3rem;min-height:44px;padding:.3rem .8rem;border:1px solid var(--border,currentColor);border-radius:999px;background:none;color:inherit;font:inherit;font-size:.85rem;cursor:pointer}
+.uf-tilbake-brikke{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--app-nav-h,56px) + env(safe-area-inset-bottom,0px) + .6rem);z-index:40;max-width:calc(100vw - 2rem);min-height:44px;padding:.45rem 1rem;border-radius:999px;border:1px solid var(--border,currentColor);background:var(--card,var(--bg));color:var(--text);font:inherit;font-size:.9rem;box-shadow:0 4px 16px rgba(0,0,0,.25);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

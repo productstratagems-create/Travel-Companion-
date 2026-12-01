@@ -1,0 +1,55 @@
+{
+ "lengde0": 3,
+ "etterDetaljer": {
+  "len": 4,
+  "st": {
+   "v": "v-pakker",
+   "t": "detaljer"
+  }
+ },
+ "etterGjennom": {
+  "len": 5,
+  "st": {
+   "v": "v-pakker",
+   "t": "gjennom"
+  }
+ },
+ "tilbake1": {
+  "skjerm": "detaljer samme tur",
+  "st": {
+   "v": "v-pakker",
+   "t": "detaljer"
+  }
+ },
+ "tilbake2": {
+  "kort": 6,
+  "st": {
+   "v": "v-pakker"
+  }
+ },
+ "fram1": true,
+ "reiser": {
+  "view": "board",
+  "from": "Ranheim stasjon",
+  "to": "Skovgård",
+  "stopId": "NSR:StopPlace:S0",
+  "toStopId": "NSR:StopPlace:S1",
+  "fra": [
+   59.88,
+   10.86
+  ],
+  "til": [
+   59.89,
+   10.87
+  ],
+  "brikke": "← Tilbake til utflukten: Turrute ved Ranheim stasjon + Turrute ved Skovgård, lunsj på Kafé Åpen",
+  "forrige": 778.40625,
+  "navTopp": 788
+ },
+ "tilbakeTilUtflukt": {
+  "samme": true,
+  "brikkeSkjult": true
+ },
+ "listaIntakt": 6,
+ "jsFeil": []
+}

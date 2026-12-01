@@ -332,3 +332,32 @@ describe('Detaljark for opplevelse (leveranse 1)', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); expect($('uf-ark')).toBeNull(); expect(rot.querySelector('.uf-tid')).toBeTruthy();
   });
 });
+
+describe('Navigasjon og kontekst (leveranse 2)', () => {
+  it('hvert kollektivledd har «Vis i reiser»; trykk gir start(tur, pakke, etappeId, søktStart) for akkurat det leddet', async () => {
+    const kall = []; const s = skjerm({ start: (...a) => kall.push(a) }); await s.start(); const t = s.tilstand().turer.find(x => x.tidslinje.filter(e => e.rute).length >= 2); s.åpne(t.id);
+    const knapper = [...rot.querySelectorAll('.uf-tid-rute')]; expect(knapper.map(b => b.dataset.etappe)).toEqual(t.tidslinje.filter(e => e.rute).map(e => e.rute));
+    expect(rot.querySelectorAll('.uf-tid-rad--gange .uf-tid-rute, .uf-tid-rad--opplevelse .uf-tid-rute').length).toBe(0);
+    knapper[1].click(); expect(kall.length).toBe(1); expect(kall[0][0].id).toBe(t.id); expect(kall[0][2]).toBe(knapper[1].dataset.etappe); expect(kall[0][3]).toMatchObject({ navn: 'Teststopp', lat: START.lat });
+  });
+  it('trinnhistorikk: åpne og gjennomførbarhet gir én oppføring hver; tilbake går ett trinn via historikken; uten historikk går det direkte', async () => {
+    const pushet = [], tilbake = []; const s = skjerm({ pushTrinn: t => { pushet.push(t); return true; }, backTrinn: () => tilbake.push(1) }); await s.start(); const t = s.tilstand().turer[0];
+    s.åpne(t.id); expect(pushet).toEqual(['detaljer']); $('uf-sjekk').click(); expect(pushet).toEqual(['detaljer', 'gjennom']);
+    $('uf-tilbake').click(); expect(tilbake.length).toBe(1);                      // via nav-historikken, ikke direkte
+    s.trinn('detaljer'); expect(s.tilstand().skjerm).toBe('detaljer'); s.trinn('gjennom'); expect(s.tilstand().skjerm).toBe('gjennom'); s.trinn('oppdag'); expect(s.tilstand().skjerm).toBe('oppdag');
+    const u = skjerm(); await u.start(); u.åpne(u.tilstand().turer[0].id); $('uf-tilbake').click(); expect(u.tilstand().skjerm).toBe('oppdag');
+  });
+  it('gjenopprettHistorikk (brikken): legger trinnene opp igjen etter hvilket trinn som er åpent; oppdag legger ingenting', async () => {
+    const pushet = []; const s = skjerm({ pushTrinn: t => { pushet.push(t); return true; }, backTrinn: () => {} }); await s.start(); const t = s.tilstand().turer[0];
+    s.gjenopprettHistorikk(); expect(pushet).toEqual([]); s.åpne(t.id); pushet.length = 0; s.gjenopprettHistorikk(); expect(pushet).toEqual(['detaljer']);
+    $('uf-sjekk').click(); pushet.length = 0; s.gjenopprettHistorikk(); expect(pushet).toEqual(['detaljer', 'gjennom']);
+  });
+  it('backTrinn som svarer false (ingen trinnoppføring i historikken) gir direkte tilbake, ikke et tapt trykk', async () => {
+    const s = skjerm({ pushTrinn: () => true, backTrinn: () => false }); await s.start(); s.åpne(s.tilstand().turer[0].id); $('uf-tilbake').click(); expect(s.tilstand().skjerm).toBe('oppdag');
+  });
+  it('frem og tilbake mellom Utflukt og reiser mister ingenting: filter, sortering, resultater og åpen tur står igjen', async () => {
+    const s = skjerm(); await s.start(); const før = s.tilstand(); expect(før.turer.length).toBeGreaterThan(1);
+    s.åpne(før.turer[0].id); s.trinn('oppdag'); s.trinn('detaljer'); const etter = s.tilstand();
+    expect(etter.turer.map(x => x.id)).toEqual(før.turer.map(x => x.id)); expect(etter.valgt).toEqual({ id: før.turer[0].id, fraLagret: false }); expect(etter.harStartet).toBe(true); expect($('uf-detalj-tittel').textContent).toBe(før.turer[0].navn);
+  });
+});

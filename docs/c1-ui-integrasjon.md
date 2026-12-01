@@ -116,3 +116,16 @@ Trykk på en opplevelse i tidslinjen → et ark over bunnmenyen (menyen står, s
 - **Svikter henting** (nett, 404, tom): det kjente står, ingen bilde, teksten «Vi har ikke mer tekst om stedet.» — aldri en feilmelding. Ingen «les mer»-lenke uten sideadresse. Turruter har ikke Wikipedia-tittel og får derfor aldri ingress (det er riktig, ikke en feil).
 - **Ikke verifisert herfra:** ekte Wikipedia/Commons-svar (sandkassen når dem ikke). Skjermbildene i `docs/utflukt-ark/` bruker simulerte svar og et simulert testbilde.
 - **Tester:** `tests/c1/opplevelseark.test.js` (8) og én kontrollertest i `tests/c1/utflukt.test.js`. Sju mutanter (feil rekkefølge på opplevelse↔etappe, droppet `wikiTittel`/`qid`, ingen vakt mot sent svar, ingen `catch`, «les mer» uten adresse, gange fra ubehandlet etappe) — to overlevde først og ble skjerpet; alle dør nå.
+
+## Navigasjon og kontekst (leveranse 2 av 3)
+
+Brukerens krav: reiseetappene må fylle rutefeltene med riktige data, og brukeren må kunne gå frem og tilbake mellom Utflukt og reiser uten å miste noe.
+
+- **Én definisjon av «etappe → rute»:** `src/pakker/tilRute.js` (`tilRute(pakke, etappeId, start)`). Fra/til/stoppId/koordinater og tid kommer fra SAMME etappe; tiden er den faktiske avgangen (`kollektiv.avgang`) og faller bare tilbake til etappens start. Ledd som ikke er beregnet kollektiv gir `null` — ingen gjetning.
+- **Rettet feil funnet ved å lese dataene:** utreisens startsted manglet `stoppId` og kom som liten bokstav fra motoren («ranheim»). Startstedets eget navn og id (nærmeste stasjon) lånes nå — og bare når koordinatene er de samme som startstedets, så hjemreisen som ender ved startstedet også får riktig navn og id.
+- **Hvert kollektivledd (ut, mellom, hjem) har «Vis i reiser»** i tidslinjen; «Start utflukten» bruker samme funksjon for utreisen. Gange-, opplevelses- og matledd har ikke knappen.
+- **Tilbake til utflukten:** etter overlevering står brikken «← Tilbake til utflukten: <tur>» over bunnmenyen på de andre skjermene (`window._utfluktKontekst`, vises aldri inne i Utflukt, aldri uten kontekst). Utflukt-tilstanden (resultater, filter, sortering, åpen tur og trinn) ligger i skjermen og røres ikke.
+- **Trinn i historikken:** `pushTrinn` i `nav.js` gir detaljer og gjennomførbarhet hver sin historikkoppføring, så tilbake (telefon/nettleser) går ett trinn og frem går ett trinn. Tilbake-knappene i appen bruker historikken når en trinnoppføring finnes, ellers direkte. Brikken bygger trinnene opp igjen.
+- **Verifisert i nettleser (vite dev, 390 px, mørk):** historikk ut/inn/frem, rutefeltene (`config.dirs[2]`: fra, til, stoppId, toStopId, koordinater) og brikken — `docs/utflukt-nav/resultat.json`.
+- **Ikke verifisert herfra:** at tavla (`v-board`) faktisk viser avgangene for ruten (Entur nås ikke fra sandkassen; tavla var tom i skjermbildet). Det vi har bevist er at rutefeltene og `searchDir`-kallet får riktige data.
+- **Tester:** `tests/c1/tilRute.test.js` (3), `tests/utfluktNavigasjon.test.js` (3), fem nye i `tests/c1/utflukt.test.js`. 13 mutanter, alle døde.

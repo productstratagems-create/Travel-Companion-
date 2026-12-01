@@ -484,7 +484,14 @@ export function initHistory() {
   window.addEventListener('popstate', e => {
     if (_depth > 0) _depth--;
     _restore((e.state && e.state.v) || HISTORY_FALLBACK);
+    if (e.state && e.state.v === 'v-pakker' && window._pakkerTrinn) window._pakkerTrinn(e.state.t || 'oppdag');
   });
+}
+
+/** Et dypere trinn INNE i en skjerm (f.eks. Utflukt: oppdag → detaljer → gjennomførbarhet) får egen historikkoppføring, så «tilbake» går ett trinn. true når oppføringen ble lagt til. */
+export function pushTrinn(id, trinn) {
+  if (!_pushEnabled) return false;
+  try { history.pushState({ v: id, t: trinn }, ''); _depth++; return true; } catch { return false; }
 }
 
 export function show(id) {
@@ -520,6 +527,7 @@ export function show(id) {
   // Stripa «underveis» er for de andre fanene; auto-reise sier det selv (v1.218.69).
   document.documentElement.classList.toggle('view-auto', id === 'v-auto');
   _renderNav();
+  window._oppdaterUtfluktChip && window._oppdaterUtfluktChip();
   window.scrollTo(0, 0);
   // Move focus to the new screen so screen-reader users land at its top
   document.getElementById(id).focus({ preventScroll: true });

@@ -69,7 +69,7 @@ export function turFra(p, v) {
       åpning: å ? { status: å.status, åpenTil: å.åpenTil || null } : null, koordinat: o.koordinat || (e.fra && Number.isFinite(e.fra.lat) ? { lat: e.fra.lat, lon: e.fra.lon } : null),
       ...(o.wikiTittel ? { wikiTittel: o.wikiTittel } : {}), ...(o.qid ? { qid: o.qid } : {}), ...(o.bildeFil ? { bildeFil: o.bildeFil } : {}) };
   };
-  const tidslinje = p.etapper.map((e, i) => ({ opplevelse: opplevelseFor(e, i), type: TYPE[e.type] || 'transport', klokke: v.tidslinje[i].klokke, tekst: v.tidslinje[i].tekst, bekreftet: v.tidslinje[i].bekreftet, varighetMin: Math.round(e.varighetMin || 0),
+  const tidslinje = p.etapper.map((e, i) => ({ opplevelse: opplevelseFor(e, i), rute: e.type === 'kollektiv' && e.status === 'ok' ? e.id : null, type: TYPE[e.type] || 'transport', klokke: v.tidslinje[i].klokke, tekst: v.tidslinje[i].tekst, bekreftet: v.tidslinje[i].bekreftet, varighetMin: Math.round(e.varighetMin || 0),
     tittel: e.type === 'opphold' ? (e.opphold && e.opphold.navn) || e.til.navn : e.type === 'måltid' ? (e.opphold && e.opphold.navn) || (p.måltid && p.måltid.navn) || 'Lunsj' : e.type === 'gå' ? 'Gange' : (((e.kollektiv && e.kollektiv.linjer) || []).map(l => `${stor(MODUS[l.modus] || 'kollektiv')} ${l.kode || ''}`.trim()).join(' → ') || 'Kollektiv') }));
   const filter = [], natur = typer.length > 0 && typer.every(x => /turrute|utfartsområde/.test(x)), kultur = typer.some(x => /museum|galleri|kirke|kultur|slott|festning|severdighet/i.test(x));
   if (natur) filter.push('natur'); if (kultur) filter.push('kultur');

@@ -12,14 +12,22 @@ on:
         required: false
         default: 'mortensrud,nesttun,ranheim,tretten'
       datoer:
-        description: 'Datoer (YYYY-MM-DD), kommaskilt (B2: repeterbarhet over flere dager)'
+        description: 'Datoer (YYYY-MM-DD), kommaskilt — MINST én hverdag (utvalgsmodellen: lør 5.12, ons 9.12, lør 12.12, tir 15.12)'
         required: false
-        default: '2026-12-05,2026-12-09,2026-12-12,2026-12-19'
+        default: '2026-12-05,2026-12-09,2026-12-12,2026-12-15'
       modus:
         description: 'standard (B2-oppførsel), analyse (grenser av, kontrollgrense 20) eller begge'
         required: false
-        default: 'begge'
+        default: 'standard'
 
+
+  # MIDLERTIDIG (token kan ikke starte workflow_dispatch): kjør også når utvalgsmodellen endres på grenen. Fjernes før merge.
+  push:
+    branches: [claude/hopeful-pasteur-c5yplf]
+    paths:
+      - 'scratchpad/tracerPakker.mjs'
+      - 'src/pakker/**'
+      - '.github/workflows/pakker-live.yml'
 
 permissions:
   contents: read
@@ -39,8 +47,8 @@ jobs:
         env:
           VITE_GEOAPIFY_KEY: ${{ secrets.VITE_GEOAPIFY_KEY }}
           START: ${{ inputs.start || 'mortensrud,nesttun,ranheim,tretten' }}
-          DATOER: ${{ inputs.datoer || '2026-12-05,2026-12-09,2026-12-12,2026-12-19' }}
-          MODUS: ${{ inputs.modus || 'begge' }}
+          DATOER: ${{ inputs.datoer || '2026-12-05,2026-12-09,2026-12-12,2026-12-15' }}
+          MODUS: ${{ inputs.modus || 'standard' }}
         run: |
           mkdir -p /tmp/pakker
           npx vite-node scratchpad/tracerPakker.mjs --live --start "$START" --datoer "$DATOER" --modus "$MODUS" --ut /tmp/pakker | tee /tmp/pakker/stdout.md

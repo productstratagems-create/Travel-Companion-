@@ -14,6 +14,7 @@
  *   etapper[].datagrunnlag   'bekreftet' (etappen er beregnet av en kilde) · 'ukjent' (kilden feilet/svarte tomt/mangler)
  *   ikkeKontrollert[]        etapper som ikke ble beregnet i det hele tatt (kjeden stoppet før de), med grunn
  */
+import { TILSTANDER, UTFALL, dekningFeil } from './utvalg.js';
 import { MIN, ANTAKELSER, SØK_GYLDIG_MS, KJEDE, RETURSØK_BEGRENSNING } from './konstanter.js';
 
 export const MODELL = 'opplevelsespakke';
@@ -170,4 +171,52 @@ export function validerModell(m) {
   }
   krev(m.proveniens && m.proveniens.returBegrensning && m.proveniens.returBegrensning.arriveBy === false && m.proveniens.returBegrensning.uttømmende === false && Array.isArray(m.proveniens.begrensninger) && m.proveniens.begrensninger.includes('TRIPGQL_STØTTER_IKKE_ARRIVEBY'), 'proveniens: returbegrensningen (arriveBy: false, uttømmende: false) må stå');
   return { ok: f.length === 0, feil: f };
+}
+
+
+/* ── Søkemodellen (1.0.0): hele søket — tilstand, dekning, kostnad og pakkene. Presentasjonsnøytral som pakkemodellen. ───────────────── */
+export const SØKEMODELL = 'opplevelsespakke-søk';
+export const SØKEMODELL_VERSJON = '1.0.0';
+
+/**
+ * @param res        resultatet fra byggPakker ({ start, pakker, forsøk, dekning, tilstand, kostnad })
+ * @param kontekst   { scenario, kjørt }
+ * `tilstand` er avledet av utfallene og dekningen (utvalg.js) og kan ikke sies mer sikkert enn dekningen tillater.
+ */
+export function tilSøkemodell(res, { scenario, kjørt } = {}) {
+  const d = res.dekning, pakker = (res.pakker || []).map(p => tilModell(p, { scenario, kjørt }));
+  return {
+    modell: SØKEMODELL, modellVersjon: SØKEMODELL_VERSJON, kjørt: new Date(Date.parse(kjørt)).toISOString(),
+    startpunkt: { navn: scenario.start.navn ?? null, lat: scenario.start.lat, lon: scenario.start.lon }, dato: scenario.dato ?? null,
+    tilstand: res.tilstand, dekning: JSON.parse(JSON.stringify(d)), budsjett: { ...scenario.utvalg }, grenser: { ...scenario.grenser }, lunsjKontrollgrense: scenario.lunsj.maksKontroll,
+    kostnad: res.kostnad ? JSON.parse(JSON.stringify(res.kostnad)) : null,
+    forsøk: (res.forsøk || []).map(f => ({ kode: f.kode ?? null, retning: f.retning ?? null, utfall: f.utfall, tekst: f.tekst ?? null })),
+    pakker,
+  };
+}
+
+/** Sjekker søkemodellen (kontrakten). Returnerer { ok, feil[] } — som validerModell. Hver pakke valideres med validerModell. */
+export function validerSøkemodell(m) {
+  const feil = [], krev = (b, t) => { if (!b) feil.push(t); };
+  if (!m || typeof m !== 'object') return { ok: false, feil: ['søkemodellen må være et objekt'] };
+  krev(m.modell === SØKEMODELL, 'modell må være ' + SØKEMODELL);
+  const major = String(m.modellVersjon || '').split('.')[0];
+  krev(/^\d+\.\d+\.\d+$/.test(String(m.modellVersjon)), 'modellVersjon må være semver'); krev(major === SØKEMODELL_VERSJON.split('.')[0], 'ukjent major-versjon av søkemodellen');
+  krev(TILSTANDER.includes(m.tilstand), 'tilstand må være en av ' + TILSTANDER.join(', '));
+  const d = m.dekning;
+  if (!d) { krev(false, 'dekning mangler'); return { ok: false, feil }; }
+  for (const f of dekningFeil(d)) krev(false, 'dekning: ' + f);
+  const u = d.utfall || {};
+  krev(m.pakker.length === d.par.undersøkt, 'antall pakker må være lik par.undersøkt');
+  const tell = k => m.pakker.filter(p => ({ GJENNOMFØRBAR: 'GJENNOMFØRBAR', USIKKER: 'USIKKER', 'IKKE GJENNOMFØRBAR': 'IKKE GJENNOMFØRBAR', 'KREVER NY KONTROLL': 'KREVER NY KONTROLL' }[p.status.kode]) === k).length;
+  krev(tell('GJENNOMFØRBAR') === u.GJENNOMFØRBAR, 'utfall.GJENNOMFØRBAR må stemme med pakkene'); krev(tell('IKKE GJENNOMFØRBAR') === u.IKKE_GJENNOMFØRBAR, 'utfall.IKKE_GJENNOMFØRBAR må stemme med pakkene');
+  krev(tell('USIKKER') === u.PAKKE_USIKKER + u.MANGLENDE_DATAGRUNNLAG + u.API_FEIL, 'USIKKER-pakkene må fordele seg på PAKKE_USIKKER + MANGLENDE_DATAGRUNNLAG + API_FEIL');
+  // «Ingen gjennomførbar pakke» er bare lovlig med uttømt dekning og uten usikre/manglende/feil:
+  if (m.tilstand === 'INGEN_GJENNOMFØRBAR_PAKKE') krev(d.status === 'UTTØMT' && !u.GJENNOMFØRBAR && !u.PAKKE_USIKKER && !u.MANGLENDE_DATAGRUNNLAG && !u.API_FEIL, 'INGEN_GJENNOMFØRBAR_PAKKE krever UTTØMT dekning uten gjennomførbare, usikre, manglende eller feil');
+  if (m.tilstand === 'SØK_UFULLSTENDIG') krev(d.status === 'UFULLSTENDIG', 'SØK_UFULLSTENDIG krever UFULLSTENDIG dekning');
+  if (m.tilstand === 'GJENNOMFØRBARE_FUNNET') krev(u.GJENNOMFØRBAR > 0, 'GJENNOMFØRBARE_FUNNET krever minst én gjennomførbar');
+  if (m.tilstand === 'KUN_USIKRE_PAKKER') krev(!u.GJENNOMFØRBAR && u.PAKKE_USIKKER > 0, 'KUN_USIKRE_PAKKER krever usikre og ingen gjennomførbare');
+  m.pakker.forEach((p, i) => { const v = validerModell(p); for (const f of v.feil) krev(false, `pakke ${i}: ${f}`); });
+  krev(m.budsjett && Object.values(m.budsjett).every(Number.isInteger), 'budsjett må være heltall');
+  return { ok: feil.length === 0, feil };
 }

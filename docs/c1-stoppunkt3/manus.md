@@ -4,10 +4,10 @@ Varighet 35–45 min. Én deltaker om gangen. Tenke-høyt. Prototypen endres **i
 
 ## 0. Oppsett-sjekkliste (før hver sesjon)
 - [ ] Testenhet: telefon, stående, 375–414 px bredde, lys modus, varsler av, lysstyrke høy.
-- [ ] Prototypen servert **[PRODUKTEIER AVGJØR: hosting]**. Lokalt eksempel fra repo-roten: `python3 -m http.server 8765` og siden `prototype/pakker/index.html`.
+- [ ] Prototypen servert fra lokal enhet (beslutning: lokal statisk server, ingen publisering). Eksempel fra repo-roten: `python3 -m http.server 8765` og siden `prototype/pakker/index.html`.
 - [ ] Alle URL-ene i §3 åpner uten feil, og det står «Avspilling av innspilt søk – ikke live» øverst.
 - [ ] Samtykke signert/gitt muntlig (se `samtykke.md`). Deltakerkode (P1, P2 …) — **ingen navn i notater**.
-- [ ] Opptak bare hvis samtykket sier det **[PRODUKTEIER AVGJØR]**.
+- [ ] **Ingen opptak** (beslutning: bare notater). Slå av skjermopptak/lydopptak på enheten.
 - [ ] Kodeskjema (`kodeskjema.md`) åpent; ett ark pr. deltaker.
 - [ ] Klokke/stoppeklokke klar (tid brukes bare for oppgave 3 og H6 i oppgave 1).
 
@@ -79,7 +79,7 @@ Alle URL-er har formen `prototype/pakker/index.html?scenario=…&hastighet=steg&
 ## 6. Etter sesjonen
 - Ferdigstill kodeskjemaet samme dag. Sitat først, utfall etterpå.
 - Flagg egne ledende spørsmål.
-- Opptak håndteres etter samtykket og slettefristen **[PRODUKTEIER AVGJØR]**.
+- Notater slettes 30 dager etter at rapporten er ferdig (beslutning). Moderator er produkteier: vær ekstra nøye med reglene i §1 (ikke forklare, ikke bekrefte, ikke korrigere).
 
-## 7. Valgfri tilleggsmodul — skjermleser **[PRODUKTEIER AVGJØR: ja/nei]**
+## 7. Tilleggsmodul — skjermleser (IKKE med i første runde, beslutning: nei)
 To deltakere som bruker VoiceOver/TalkBack. Samme oppgave 1, 4 og 5. Observer: hva leses opp og når, forstår de statusmeldingen («Søket stoppet etter … sekunder. … pakker vurdert: …»)? Egen rekruttering; ikke del av hovedrunden.

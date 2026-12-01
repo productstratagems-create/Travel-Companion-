@@ -10,7 +10,24 @@ Grunnlag: `docs/c1-stoppunkt3-forslag.md`.
 | `samtykke.md` | samtykketekst og informasjon til deltaker (norsk) |
 | `kodeskjema.md` | forhåndsdefinerte utfall pr. oppgave, observasjonsskjema, analyseark, pilotnotat-mal |
 
-## Åpne beslutninger (markert **[PRODUKTEIER AVGJØR]** i dokumentene)
+## Beslutninger tatt av produkteier
+| # | beslutning | valg |
+|---|---|---|
+| 1 | Rekruttering og vederlag | Eget nettverk, uten vederlag (5 deltakere + pilot). Risiko: utvalget kan bli skjevt mot kjente. |
+| 2 | Hosting av prototypen | Lokal enhet (lokal statisk server). Ingen publisering utenfor repoet. |
+| 3 | Skjermleser-tillegg | Nei, ikke i første runde. |
+| 4 | Moderator | Produkteier selv. Manusets regler om ikke å forklare/bekrefte gjelder ekstra strengt. |
+| 5 | Opptak | Bare notater, ingen lyd-/skjermopptak. |
+| 6 | Slettefrist | Notater slettes 30 dager etter at `docs/c1-stoppunkt3.md` er ferdig; rapporten beholder bare anonyme sitater. |
+| 7 | Beslutningsregler (forslaget §7) | Godkjent som foreslått. |
+| 8 | Behandlingsansvarlig/kontaktperson | Produkteier. **Navn og kontaktinfo gjenstår å fylle inn** i `samtykke.md`. |
+
+## Gjenstår
+- Navn og kontaktinfo i samtykket.
+- Pilot (1–2 personer, teller ikke) → pilotnotat → eventuelle formuleringsendringer i manus → manus frosses.
+- Ny godkjenning før hovedrunden gjennomføres.
+
+## Opprinnelig liste over åpne beslutninger (nå besvart, se over)
 1. Rekruttering, antall utover 5 + pilot, vederlag.
 2. Hosting av prototypen for testpersonene (lokal enhet anbefales).
 3. Skjermleser-tillegg: ja/nei.

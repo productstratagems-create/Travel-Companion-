@@ -29,7 +29,7 @@ Utfall: **R** riktig · **D** delvis · **F** feil · **I** ikke vurdert (ikke n
 
 ## 2. Observasjonsark (ett pr. deltaker; kopieres)
 
-**Deltakerkode:** ___  **Dato:** ___  **Moderator:** ___  **Enhet/bredde:** ___  **Opptak:** ja/nei
+**Deltakerkode:** ___  **Dato:** ___  **Moderator:** ___  **Enhet/bredde:** ___  **Opptak:** nei (bare notater)
 **Reiseerfaring (grov):** sjelden / månedlig / ukentlig  ·  **Aldersgruppe:** ___  ·  **Kjenner appen fra før:** ja/nei
 
 | oppgave | sitat (ordrett) | utfall R/D/F/I | hjelp gitt (j/n) | tid (s, kun oppg. 1 og 3) | ledende spørsmål fra moderator (j/n + hvilket) | notat |
@@ -67,7 +67,7 @@ Utfall: **R** riktig · **D** delvis · **F** feil · **I** ikke vurdert (ikke n
 | H6 | | | | | | | | *(rapporteres, ikke port)* |
 | H7 | | | | | | | | *(funn, ikke port)* |
 
-Regler (fra forslaget §7, **[PRODUKTEIER AVGJØR]**): én alvorlig tolkning (H3/H4) → tekstmodellen revideres før integrasjon; ≥ 4/5 på H1, H2, H5 → presentasjonen kan være utgangspunkt; H3b, H4b, H6, H7 gir funn, ikke port. **Ingen prosenter i rapporten.**
+Regler (fra forslaget §7, godkjent av produkteier): én alvorlig tolkning (H3/H4) → tekstmodellen revideres før integrasjon; ≥ 4/5 på H1, H2, H5 → presentasjonen kan være utgangspunkt; H3b, H4b, H6, H7 gir funn, ikke port. **Ingen prosenter i rapporten.**
 
 ## 4. Funnliste
 

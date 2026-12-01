@@ -26,8 +26,9 @@ export async function planlegg(scenario, valg, kilder) {
   const tempo = SPEED_MPN[scenario.gangtempo] || SPEED_MPN.middels, buf = scenario.gangbufferMin, maksGang = scenario.maksGangMin, måltidMin = scenario.måltidMin;
   const etapper = [], gåCache = new Map(), kolCache = new Map();
   let klar = scenario.tidligst, stopp = false, avbrutt = null, retur = null, variant = 'V1';
-  const lunsj = valg.lunsj || { kandidater: [], telling: [], feilOmråder: [] };
-  const logg = { kandidater: 0, kontrollert: 0, forsøk: [], valgt: null, ingen: null, kandidatTelling: lunsj.telling || [], feilOmråder: lunsj.feilOmråder || [] };
+  // BEHOVSSTYRT LUNSJSØK (B2): `valg.lunsj` kan være en async funksjon; den kalles først når kjeden har nådd lunsjen uten å ha blitt avbrutt.
+  let lunsj = { kandidater: [], telling: [], feilOmråder: [] };
+  const logg = { søkt: false, stederKall: 0, kandidater: 0, kontrollert: 0, forsøk: [], valgt: null, ingen: null, kandidatTelling: [], feilOmråder: [] };
   const { p1, p2, A, B } = valg;
   const push = e => { etapper.push(e); return e; };
   const nøk = p => `${(+p.lat).toFixed(5)},${(+p.lon).toFixed(5)}`;
@@ -45,7 +46,14 @@ export async function planlegg(scenario, valg, kilder) {
     if (!kolCache.has(k)) kolCache.set(k, Promise.resolve(kilder.kollektiv(fra, til, ms, n)).catch(e => ({ status: 'feil', feil: String((e && e.message) || e) })));
     return kolCache.get(k);
   };
-  const sjekkGrenser = () => { if (stopp) return; const b = vurderGrenser(etapper, scenario.grenser).brudd[0]; if (b) { stopp = true; avbrutt = { kode: 'AVBRUTT_' + b.kode.replace('BRUDD_', ''), etappe: b.etappe, grense: b.grense }; } };
+  const sjekkGrenser = () => {
+    if (stopp) return;
+    const b = vurderGrenser(etapper, scenario.grenser).brudd[0];
+    if (b) { stopp = true; avbrutt = { kode: 'AVBRUTT_' + b.kode.replace('BRUDD_', ''), etappe: b.etappe, grense: b.grense }; return; }
+    // En gangetappe over maks gangtid er alt et bekreftet brudd (valideringen sier det): ikke bruk flere kall på resten.
+    const g = etapper[etapper.length - 1];
+    if (g && g.type === 'gå' && g.status === 'ok' && g.detalj.gangMin > maksGang) { stopp = true; avbrutt = { kode: 'AVBRUTT_MAKS_GANGTID', etappe: g.id }; }
+  };
 
   /** Stopp→stopp/hjemmefra-etappe (ikke retur). Bygger etappen uten å legge den til. */
   async function byggKol(id, fra, til, krav) {
@@ -93,15 +101,17 @@ export async function planlegg(scenario, valg, kilder) {
   // ── Lunsj: kandidatene fra alle søkeområder, kontrollert mot faktiske ruter, gangtid, åpningstid og kjeden ──
   let valgtL = null;
   if (!stopp) {
+    lunsj = (typeof valg.lunsj === 'function' ? await valg.lunsj() : valg.lunsj) || lunsj;
+    logg.søkt = true; logg.stederKall = lunsj.stederKall ?? (lunsj.telling || []).length; logg.kandidatTelling = lunsj.telling || []; logg.feilOmråder = lunsj.feilOmråder || [];
     const kand = kontrollrekkefølge(lunsj.kandidater || []);
     logg.kandidater = kand.length;
     const arrP1ForV3 = async () => { const g = await rute(A, p1); if (!g.ok) return { feil: 'GANGRUTE_MANGLER_A_STOPP1' }; if (g.min > maksGang) return { feil: 'GANG_FOR_LANG_A_STOPP1', min: g.min };
       const arr = klar + g.min * MIN, e2 = await byggKol('E2', p1, p2, { søkMs: arr + buf * MIN, minAvgang: arr }); return e2.status === 'ok' ? { g, arr, e2 } : { feil: 'V3_E2_' + e2.status.toUpperCase(), e2 }; };
     let v3, fallback = null, funnet = null, manglerRute = 0;
-    const forkast = (k, v, grunn, ekstra = {}) => { logg.forsøk.push({ navn: k.sted.name, områder: k.områder.map(o => o.type), variant: v, utfall: 'forkastet', grunn, ...ekstra }); };
+    const forkast = (k, v, grunn, ekstra = {}) => { logg.forsøk.push({ nr: logg.kontrollert, navn: k.sted.name, områder: k.områder.map(o => o.type), variant: v, utfall: 'forkastet', grunn, ...ekstra }); };
     for (const k of kand) {
       if (funnet) break;
-      if (logg.kontrollert >= scenario.lunsj.maksKontroll) { logg.forsøk.push({ navn: k.sted.name, områder: k.områder.map(o => o.type), utfall: 'ikke_kontrollert', grunn: 'MAKS_KONTROLL_NÅDD' }); continue; }
+      if (logg.kontrollert >= scenario.lunsj.maksKontroll) { logg.forsøk.push({ nr: null, navn: k.sted.name, områder: k.områder.map(o => o.type), utfall: 'ikke_kontrollert', grunn: 'MAKS_KONTROLL_NÅDD', åpningstidKjent: !!k.rawHours }); continue; }
       logg.kontrollert++;
       const typer = new Set(k.områder.map(o => o.type)), L = k.sted, varianter = [];
       if (typer.has('opplevelse') || typer.has('holdeplass1')) varianter.push('V1');
@@ -127,7 +137,7 @@ export async function planlegg(scenario, valg, kilder) {
         if (!g3.ok) { manglerRute++; forkast(k, v, 'GANGRUTE_MANGLER', { etappe: v === 'V1' ? 'lunsj→stopp1' : 'lunsj→B' }); continue; }
         if (g3.min > maksGang) { forkast(k, v, 'GANG_FOR_LANG', { gåMin: g3.min, etappe: v === 'V1' ? 'lunsj→stopp1' : 'lunsj→B' }); continue; }
         const aks = { kandidat: k, variant: v, åpning, gåInnMin: r1.min, gåUtMin: g3.min };
-        logg.forsøk.push({ navn: L.name, områder: [...typer], variant: v, utfall: åpning.status === 'åpen' ? 'akseptert_åpen' : 'akseptert_åpningstid_ukjent', gåMin: r1.min, åpning: åpning.label });
+        logg.forsøk.push({ nr: logg.kontrollert, navn: L.name, områder: [...typer], variant: v, utfall: åpning.status === 'åpen' ? 'akseptert_åpen' : 'akseptert_åpningstid_ukjent', gåMin: r1.min, åpning: åpning.label });
         if (åpning.status === 'åpen') { funnet = aks; break; }
         if (!fallback) fallback = aks;
       }

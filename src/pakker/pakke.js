@@ -26,15 +26,17 @@ export async function byggPakker(scenario, kilder, { maksPakker = 3, maksRetning
     if (!komb.length) { forsøk.push({ retning: r.navn, utfall: 'ingen_pakke', kode: feil ? 'API_FEIL_OPPLEVELSESKILDER' : 'TOMT_FÅ_OPPLEVELSER_VED_ULIKE_STOPP', tekst: feil ? `${feil} av ${r.punkter.length} stopp: kildene feilet` : 'under to stopp med opplevelser i denne retningen' }); continue; }
     for (const k of komb) {
       if (pakker.length >= maksPakker) break;
-      // Lunsjkandidater fra ALLE søkeområder (A, stopp 1, stopp 2), sammenslått uten duplikater.
-      const områder = [];
-      for (const o of lunsjOmråder(k, scenario)) {
-        const st = await kilder.steder(o, scenario.lunsj.radiusM);
-        områder.push({ ...o, status: st.status === 'feil' ? 'feil' : st.status === 'tom' ? 'tom' : 'ok', steder: st.steder || [], feil: st.feil });
-      }
-      const lunsj = slåSammenLunsj(områder);
-      if (lunsj.feilOmråder.length === områder.length) { forsøk.push({ retning: r.navn, utfall: 'ingen_pakke', kode: 'API_FEIL_STEDSSØK', tekst: områder[0] && områder[0].feil || 'alle søkeområdene feilet' }); continue; }
-      const pl = await planlegg(scenario, { ...k, lunsj }, kilder);
+      // Lunsjkandidater fra ALLE søkeområder (A, stopp 1, stopp 2), sammenslått uten duplikater. BEHOVSSTYRT (B2): søket kjøres først når planleggingen
+      // når lunsjen (scenario.lunsj.søk = 'behovsstyrt', standard); 'alltid' gir B1-oppførselen (søk før planlegging) og brukes bare til sammenligning.
+      const lunsjKilde = async () => {
+        const områder = [];
+        for (const o of lunsjOmråder(k, scenario)) {
+          const st = await kilder.steder(o, scenario.lunsj.radiusM);
+          områder.push({ ...o, status: st.status === 'feil' ? 'feil' : st.status === 'tom' ? 'tom' : 'ok', steder: st.steder || [], feil: st.feil });
+        }
+        return { ...slåSammenLunsj(områder), stederKall: områder.length };
+      };
+      const pl = await planlegg(scenario, { ...k, lunsj: scenario.lunsj.søk === 'alltid' ? await lunsjKilde() : lunsjKilde }, kilder);
       const kontroll = valider(pl.etapper, { nå: kilder.nå ? kilder.nå() : Date.now(), søkt, senest: scenario.senest, maksGangMin: scenario.maksGangMin, grenser: scenario.grenser, kjede: pl.kjede, retur: pl.retur, avbrutt: pl.avbrutt });
       const M = pl.etapper.find(e => e.id === 'M');
       pakker.push({ id: `${r.navn}-${k.p1.id}-${k.p2.id}`, retning: r.navn, variant: pl.variant,

@@ -24,3 +24,10 @@ export function lagKjede({ t0 = Date.parse('2026-12-05T09:00:00Z'), e1Min = 50, 
   kol('E3', ventE3, e3Min, { retur: true });
   return es;
 }
+
+/** En analyse-post (som analyse.poster() lager) fra en konstruert kjede. */
+export function lagPost(nøkkel, dato, kjedeO = {}, { ord = 'GJENNOMFØRBAR', lunsj = null } = {}) {
+  const etapper = lagKjede(kjedeO), t0 = etapper[0].start;
+  return { nøkkel, dato, ukedag: 'lørdag', modus: 'analyse', startNavn: nøkkel.split('|')[0], scenario: { senest: t0 + 10 * 60 * MIN, maksGangMin: 15 }, nå: t0 - 60 * MIN,
+    pakke: { id: nøkkel, variant: 'V1', etapper, kontroll: { ord, feil: [], tomt: [], ukjent: [], brudd: [], ufullstendig: false }, retur: null, lunsj, stopp: { p1: { stopId: 'p1' }, p2: { stopId: 'p2' } }, retning: 'sør' } };
+}

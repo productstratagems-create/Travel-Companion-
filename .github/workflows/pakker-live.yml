@@ -11,6 +11,15 @@ on:
         description: 'Startpunkter, kommaskilt (mortensrud, nesttun, ranheim, tretten)'
         required: false
         default: 'mortensrud,nesttun,ranheim,tretten'
+      datoer:
+        description: 'Datoer (YYYY-MM-DD), kommaskilt (B2: repeterbarhet over flere dager)'
+        required: false
+        default: '2026-12-05,2026-12-09,2026-12-12,2026-12-19'
+      modus:
+        description: 'standard (B2-oppførsel), analyse (grenser av, kontrollgrense 20) eller begge'
+        required: false
+        default: 'begge'
+
 
 permissions:
   contents: read
@@ -18,7 +27,7 @@ permissions:
 jobs:
   pakker:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       TZ: Europe/Oslo
     steps:
@@ -30,14 +39,16 @@ jobs:
         env:
           VITE_GEOAPIFY_KEY: ${{ secrets.VITE_GEOAPIFY_KEY }}
           START: ${{ inputs.start || 'mortensrud,nesttun,ranheim,tretten' }}
+          DATOER: ${{ inputs.datoer || '2026-12-05,2026-12-09,2026-12-12,2026-12-19' }}
+          MODUS: ${{ inputs.modus || 'begge' }}
         run: |
           mkdir -p /tmp/pakker
-          npx vite-node scratchpad/tracerPakker.mjs --live --start "$START" --ut /tmp/pakker | tee /tmp/pakker/stdout.md
+          npx vite-node scratchpad/tracerPakker.mjs --live --start "$START" --datoer "$DATOER" --modus "$MODUS" --ut /tmp/pakker | tee /tmp/pakker/stdout.md
       - name: Sammendrag
         if: always()
         run: |
           echo '## Pakker live' >> "$GITHUB_STEP_SUMMARY"
-          if [ -f /tmp/pakker/pakker-sammendrag.md ]; then cat /tmp/pakker/pakker-sammendrag.md >> "$GITHUB_STEP_SUMMARY"; else echo 'Ingen resultatfil (kjøringen feilet før den skrev).' >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f /tmp/pakker/pakker-rapport.md ]; then cat /tmp/pakker/pakker-rapport.md >> "$GITHUB_STEP_SUMMARY"; else echo 'Ingen resultatfil (kjøringen feilet før den skrev).' >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Rå JSON i loggen (for uthenting uten artefakt)
         if: always()
         run: |

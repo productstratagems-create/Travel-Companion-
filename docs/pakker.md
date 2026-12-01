@@ -195,3 +195,107 @@ Kjørt i GitHub Actions mot **ekte** Entur, Valhalla, Overpass/Geoapify (nøkkel
 **Mutasjonstest (B1):** 34 mutanter i de nye kritiske reglene (åpningstid 8 · grenser 5 · retur 5 · lunsj 3 · planlegging 8 · validering 4 · scenario 2; hver mutant ødelegger én regel med vilje og krever at minst én test faller). Første kjøring: 33 fanget, **1 overlevde** (overskriving av åpningstid i `lunsj.js`). Testen ble skjerpet (`åpningstid overskrives aldri …` i `tests/pakker/lunsj.test.js`). **Endelig status ved merge (30.11.2026 kl. 23:23 UTC, hele settet kjørt på nytt): 34 av 34 fanget, 0 overlevde.**
 
 **Kjent datoavhengig test på `main` (ikke B1):** `tests/opplevelseskort.test.js › et valgt kort gir søketid med dato, opplevelseskort og prikker …` feiler på uendret `origin/main` (`e1b050e`, B0-merge, uten B1-endringer; verifisert i en egen worktree 30.11.2026 kl. 23:23 UTC). Testen leser et hardkodet søketidspunkt (24.11.) mot dagens klokke; den var grønn i de hele suitene tidligere samme dag (siste grønne 22:46 UTC) og feilet fra ca. 23:00 UTC, så en tidsavhengighet er sannsynlig men årsaken er **ikke bekreftet** og ikke undersøkt videre. Den er ikke endret av B1 eller B2.
+
+## 15. B2 — repeterbarhet, lat lunsjsøk og resultatmodellen (fortsatt ingen UI)
+
+B2 svarer på ett spørsmål: **er B1-resultatene repeterbare, og hvilken form skal et resultat ha for at en senere skjerm kan bygges på det uten å gjette?** Ingen eksisterende appfil er endret, ingenting i `src` utenfor `src/pakker/*` importerer pakkene, ingen ny datakilde, ingen navigasjon. Live-kjøring: CI-run 46536840903 (4 datoer × 4 startpunkter × to moduser, 0 API-feil), lagret som `tests/fixtures/pakker/live-b2-2026-11-30.json.gz`; fullt resultat i `docs/pakker-live-b2-resultat.md`. Alt under er **rutetid**, ikke sanntid.
+
+### 15.1 Repeterbarhet (samme fire startpunkter, samme scenario; ingen nye testområder)
+Datoer: lørdag 5., onsdag 9. (hverdag), lørdag 12. og 19. desember 2026. Samme nøkkel = start · retning · stopp 1 · stopp 2.
+
+| pakke | 5.12 lør | 9.12 ons | 12.12 lør | 19.12 lør | |
+|---|---|---|---|---|---|
+| **Nesttun nordvest** (V3, lunsj Sushi NamNam) | GJ | GJ | GJ | GJ | 4/4 |
+| **Ranheim nordvest** (V3, lunsj Sponhuset) | GJ | finnes ikke | GJ | GJ | 3/3 av de datoene den ble bygget |
+| Mortensrud (alle) | mangler datagrunnlag | brudd / mangler | mangler datagrunnlag | brudd / mangler | 0 av 4 |
+| Tretten (alle) | mangler datagrunnlag / brudd | brudd | mangler datagrunnlag / brudd | brudd / mangler | 0 av 4 |
+
+- **Nesttun nordvest og Ranheim nordvest gir fortsatt gjennomførbare pakker.** Nesttun også på hverdagen (to gjennomførbare der: V3 372 min og V1 369 min). Samme 376 min / 288 min på alle lørdager (rutetiden er den samme).
+- **Ranheim nordvest ble ikke bygget på onsdag.** Der valgte stoppvalget andre stopp (utreise 117 og 91 min), og de brøt utreisegrensen. Dette er «ingen pakke funnet for disse stoppene», **ikke** «pakken er bevist umulig på hverdager». Hvorfor stoppvalget endret seg på onsdag er **ikke verifisert** (trolig ruteplanen).
+- **Totalt (standardmodus, 48 pakker):** 8 gjennomførbare · 19 usikre · 21 ikke gjennomførbare · 0 krever ny kontroll. B1 hadde 2/7/3/0 på én dato.
+- Åpningstid er det som flytter en pakke mellom GJ og USIKKER: Nesttun V1 (Prego, mangler åpningstid) og Ranheim V1 (Lade pizza & grill, PH-regel) er usikre på alle datoer, mens V3-pakkene med bekreftet åpningstid er gjennomførbare på alle.
+
+### 15.2 Fire utfallsklasser per start og dato (`analyse.pakkeKlasse` / `startKlasse`, aldri slått sammen)
+| klasse | betyr | eksempel i opptaket |
+|---|---|---|
+| `INGEN_PAKKE` | kilden svarte, og det fantes ingen kandidat å bygge | ikke observert |
+| `PAKKE_USIKKER` | komplett kjede, men minst ett ledd er ukjent (åpningstid) | Nesttun V1 «Prego» |
+| `GJENNOMFØRBAR` | komplett kjede, alle ledd bekreftet | Nesttun V3, Ranheim V3 |
+| `MANGLENDE_DATAGRUNNLAG_ELLER_API_FEIL` | tomt/feilet svar, ufullstendig kjede | Mortensrud: tomt Entur-svar, ingen lunsj som passer |
+| (`IKKE_GJENNOMFØRBAR`, `KREVER_NY_KONTROLL`) | bevist brudd / utløpt søk | Tretten sør (utreise 116 min) |
+
+Mortensrud er **ikke** «ingen pakke» og **ikke** «brudd»: den mangler datagrunnlag (ingen lunsj som passer i stoppenes nærhet, tomt Entur-svar), og kan derfor ikke hverken bekreftes eller avvises.
+
+### 15.3 Realismegrensene (90 / 60 / 480) — validert, ikke endret
+Analysemodus kjører med grenser av og kontrollgrense 20; `sveipGrenser` vurderer så de samme 48 pakkene på nytt under alternative grenser (alle verdier finnes, så ingenting skjules av avbrudd). Tallene er i `docs/pakker-live-b2-resultat.md` §3.
+
+| grense | funn | konsekvens |
+|---|---|---|
+| utreise 90 | 75–90 gir identiske tall; 60 ekskluderer Nesttun (utreise 72 min) og gir 3 GJ; 120 slipper inn én hverdagspakke (Ranheim vest, 91 min utreise) | 90 har margin mot Nesttuns 72 og stenger ute 91–117 min som er det eneste mellom |
+| ventetid 60 | 30–90 identiske; først 120 slipper inn én (Tretten nord, 93 min ventetid) | **ikke bærende i dette utvalget**; beholdt, men en dato med lange mellomrom kan flytte den |
+| total 480 | 420–600 identiske; 360 gir 3 GJ (Nesttun 376) | alle gjennomførbare er 288–376 min; grensen stenger ute 490–524 min |
+| ingen grenser | +4 «gjennomførbare» (Ranheim/Tretten hverdag: utreise 91–117 min, total 490–524 min eller ventetid 93 min) | dette er hva grensene stenger ute |
+
+**Standardene endres ikke.** Grunnlaget (B0-verdiene fra §11.1 + disse fire datoene) viser at de ikke avgjør noe i bevegelse mellom 75–90, 420–600 og 30–90; de endres først når en dato viser det motsatte.
+
+### 15.4 Behovsstyrt lunsjsøk
+`scenario.lunsj.søk` er `'behovsstyrt'` (standard) eller `'alltid'` (B1-oppførsel, for sammenligning). Behovsstyrt: lunsjsøket (`valg.lunsj`, en funksjon) kalles **først når kjeden har nådd lunsjen** — altså etter at utreise-, gange- og ventegrenser er passert og opplevelse A er rekt. Den kalles høyst én gang per pakke og registreres i `pakke.lunsj` (`søkt`, `stederKall`).
+- Av 48 standardpakker søkte **34** lunsj; **14 sparte** all lunsjsøking (3 + 6 + 2 + 3 per dato), og ingen av dem har en M-etappe. Test: pakker uten lunsjsøk har `stederKall === 0`.
+- Ytterligere avbrudd: `sjekkGrenser` avbryter også med `AVBRUTT_MAKS_GANGTID` hvis siste gangetappe overstiger maks gangtid, før lunsjkandidater kontrolleres.
+- Effekt på tall: kall `steder` i standardmodus var 27/18/30/27 per dato (analysemodus, der alt søkes: 33/36/33/30), men **kalltallet er ikke et rent mål**: stedssøk er cachet per område/radius og mange kall er cachetreff (se resultatrapport §6).
+
+### 15.5 Kontrollgrensen på 6 lunsjkandidater
+`kontrollgrenseAnalyse` spiller av de samme lunsjforsøkene med grensene 3, 6, 10 og 20 (analysemodus kontrollerer opptil 20).
+
+| grense | åpen funnet | bare ukjent åpningstid | ingen | skjult åpen kandidat |
+|---|---|---|---|---|
+| 3 | 22 | 8 | 9 | 1 (Mortensrud vest 19.12) |
+| **6 (standard)** | 23 | 8 | 8 | **0** |
+| 10 | 23 | 11 | 5 | 0 |
+| 20 | 23 | 11 | 5 | 0 |
+
+**Konklusjon:** grensen 6 skjuler **ingen** åpen, gangbar lunsjkandidat i dette utvalget (39 pakker med lunsjsøk), men 10 og 20 gir tre pakker til «bare ukjent åpningstid» (kandidater uten åpningstid i dataene som 6 aldri nådde). Å øke grensen gir altså bare flere **ukjente**, ikke flere bekreftede, mens hvert ekstra forsøk koster to gangrutekall (Valhalla). Grensen **økes ikke**; hver ukontrollerte kandidat bærer nå `åpningstidKjent` slik at en fremtidig vurdering kan se om en ukontrollert kandidat hadde kjent åpningstid. Standardkjøringene 5. og 12.12 hadde 10 ukontrollerte kandidater, uten at det ga noen tapt åpen kandidat (se over).
+
+### 15.6 Helligdager (PH og SH) forblir ukjent
+Appen har ingen pålitelig helligdagskalender. Derfor er **hele strengen** ukjent så snart den inneholder `PH` eller `SH` — også `Mo-Fr 08:00-16:00; PH off` på en vanlig tirsdag (en helligdagsregel kan også være en åpning, f.eks. `PH 12:00-16:00`, og kan påvirke kommende datoer). `ukjentGrunn(uttrykk)` gir maskinlesbar grunn: `HELLIGDAGSREGEL` · `SOLSTAND` · `ANNET_FORMAT`; resultatet har `ukjentUttrykk` (den delen som ikke kunne tolkes) og `ukjentGrunn`. Test: PH/SH gir aldri åpen eller stengt på hverdag, lørdag eller julaften; uten PH/SH bekreftes åpent fortsatt.
+
+**Slik bør det vises senere (ikke bygget):** ikke «åpent» og ikke «stengt», men det som endrer hva brukeren gjør: «åpningstid på helligdager er ukjent — sjekk før du drar» på selve lunsjraden når datoen kan være helligdag, ellers den vanlige «åpningstid ukjent». Maskinlesbar grunn (`HELLIGDAGSREGEL`) skiller de to. Datoen må komme fra en kalender som er en egen, senere beslutning.
+
+### 15.7 Resultatmodellen, versjon 1.0.0 (`src/pakker/resultatmodell.js`)
+`tilModell(pakke, { scenario, kjørt })` oversetter en pakke fra planleggeren til den stabile modellen; `validerModell(m)` sjekker den. **Presentasjonsnøytral:** ingen farger, ikoner, etiketter for visning eller sortering; alle tider er ISO-8601 UTC; modellen er ren JSON (rundtur uendret, deterministisk).
+
+| felt | innhold |
+|---|---|
+| `modell`, `modellVersjon` | `'opplevelsespakke'`, semver (konsumenten nekter ukjent major, ignorerer ukjente felt, godtar høyere minor) |
+| `id`, `variant` | stabil id (start·retning·stopp 1·stopp 2), `V1`/`V3` |
+| `kontroll` | `kontrollert`, `gyldigTil` (10 min), `gyldighetMin` |
+| `scenario` | tidssone, startpunkt, dato, tidligst avreise, senest hjemkomst, gange, grenser, lunsj, retur, måltidsvarighet, `antakelser` (oppholdstider, merket scenarioantakelse), `overstyrt` |
+| `startpunkt` | navn og koordinat |
+| `opplevelser[]` | rolle A/B, navn, koordinat, grunnlag `{kode, etikett, fakta}`, innendørs, opphold, åpningstid |
+| `måltid` | navn, koordinat, åpningstid (status, kode, ukjentGrunn, vurdert intervall, åpner/stenger) — `null` hvis intet lunsjsted |
+| `etapper[]` | kronologisk: `id`, `nr`, `type` (kollektiv/gå/opphold/måltid), fra/til, start, slutt, varighet, `status` (ok/tom/feil/ukjent), `datagrunnlag` (`bekreftet`/`ukjent`), kilde, rolle (utreise/mellom/retur), kollektiv-/gå-/oppholdsdetaljer, åpningstid, årsak |
+| `ikkeKontrollert[]` | etapper som aldri ble beregnet (avbrudd) med `datagrunnlag: 'ikke_kontrollert'` og `grunn` |
+| `sammendrag` | total-, reise-, gange-, vente-, oppholdsminutter, bytter, `kompletteKjeden` |
+| `status` | `kode` (GJENNOMFØRBAR / USIKKER / IKKE GJENNOMFØRBAR / KREVER NY KONTROLL), `intern` (confirmed/unknown/not_feasible/not_checked), `årsaker[]` (`klasse`: feil/tomt/ukjent/brudd, `kode`, `etappe`, `forklaring`), `grenser`, `ufullstendig`, `avbrutt` |
+| `proveniens` | datakilder, lunsjsøk (søkt, antall kall, kandidater, forsøk), retursøk (forespurte vinduer), `begrensninger[]`, `returBegrensning` `{arriveBy:false, uttømmende:false, optimalisert:false}` |
+
+**Bekreftet / ukjent / ikke kontrollert** skilles på tre nivåer: etappenivå (`datagrunnlag` bekreftet/ukjent), pakkenivå (`ikkeKontrollert`) og årsaksklasse (`feil`/`tomt`/`ukjent`/`brudd`). Linjefarger og ruteikoner er bevisst utelatt (presentasjon). Krav som `validerModell` håndhever: kronologi, unike id-er, `ok` ⇔ `bekreftet`, `GJENNOMFØRBAR` ⇒ ingen årsaker og komplett kjede, `IKKE GJENNOMFØRBAR` ⇒ minst ett brudd, `USIKKER` ⇒ ingen brudd, `intern` konsistent med `kode`, oppholdstid alltid scenarioantakelse, returbegrensningen alltid oppgitt.
+
+Eksempler fra ekte data (Nesttun nordvest, 5.12.): `tests/fixtures/pakker/modell-eksempel-gjennomforbar.json` (V3, Sushi NamNam, 376 min, ingen årsaker) og `modell-eksempel-usikker.json` (V1, Prego, USIKKER, `ÅPNINGSTID_UKJENT_MÅLTID`, åpningstid mangler). Test: lagret fikstur = det modellen bygger av opptaket.
+
+### 15.8 Tester, kall og responstid
+- **Mock/fiksturer (deterministiske):** `tests/pakker/b2.test.js` (40) — behovsstyrt søk (kall telles), PH/SH, analysefunksjoner, utfallsklasser, resultatmodellen og validerModell (hver regel); `tests/tracerPakker.test.js` (B2-delen) — det ekte opptaket revalideres: 4 datoer, repeterbarhet, grenser, lunsj, 48 modeller gyldige. **Live og mock er adskilt** (live bare via CI; sandkassen når ikke Entur/Valhalla/Overpass).
+- **API-kall (hele B2-kjøringen):** retninger 32 kall (snitt 764 ms), opplevelser 198 (710 ms), steder 234 (128 ms, mange cachetreff), gå 489 (448 ms), kollektiv 345 (415 ms); **0 feil**. Kjøretid per dato: 50–74 s (standard), 69–88 s (analyse). Avvist-pakke-sparing: 14 av 48 pakker brukte ingen stedssøk.
+- **Mutasjonstest (B2):** 8 mutanter i de nye reglene (PH/SH-grunn, dobbelt lunsjkall, standard `søk`, sveipverdi, `gyldigTil`, datagrunnlag-domene, kontrollplass `nr`, `alltid`-grenen) — alle drept; én overlevde først (datagrunnlag-domene), og en test ble lagt til.
+
+### 15.9 Nye og gjenstående begrensninger
+1. Fire datoer, én hverdag: repeterbarhet er vist, ikke bevist for hele uken eller andre årstider. Rutetid, ikke sanntid.
+2. **Ranheim nordvest finnes ikke på onsdag** (annet stoppvalg); årsaken er ikke undersøkt.
+3. Ventegrensen 60 og kontrollgrensen 6 er ikke avgjørende i dette utvalget — de er ikke bevist riktige, bare ikke motbevist.
+4. Fremdeles 9 av 16 start/dato-kombinasjoner uten gjennomførbar pakke (Mortensrud ×4, Tretten ×4, Ranheim onsdag): modellen skiller årsakene, men produktet har ikke et svar på «hva gjør vi da».
+5. PH/SH kan ikke bekreftes uten kalender; opplevelser har fremdeles ingen åpningstid.
+6. Modellversjon 1.0.0 er ikke brukt av noen skjerm ennå; endringer før første bruker er fortsatt mulig uten major-hopp.
+7. `tests/opplevelseskort.test.js` feiler fortsatt på uendret `main` (datoavhengig, utenfor B2).
+
+### 15.10 Anbefalt neste steg (krever din godkjenning — ikke startet)
+C1 (skjermene A + B bak én inngang) er ikke startet. Før C1: velg om hverdager er i omfang (Ranheim finnes bare på lørdag), og om «ingen gjennomførbar pakke» skal være et eget svar i skjermen.

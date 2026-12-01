@@ -44,13 +44,13 @@ export function melding(forrige, v) {
 export function lagPakkeSkjerm(doc, rot, opt = {}) {
   const hentStart = opt.hentStart || (() => null), lagKilder = opt.lagKilder || (signal => lagPakkeKilder({ signal })), nå = opt.nå || (() => Date.now());
   const lagring = opt.lagring || { les: () => { try { return JSON.parse(storage.get(LAGRET) || '[]'); } catch { return []; } }, skriv: l => storage.set(LAGRET, JSON.stringify(l)) };
-  const S = { skjerm: 'oppdag', valgt: null, fane: 'tidslinje', filter: null, sortering: 'anbefalt', dato: nesteLørdag(nå()).dato, tid: 10, start: null, stedÅpen: false, søkt: null, søktStart: null, stack: 0 };
+  const S = { skjerm: 'oppdag', valgt: null, fane: 'tidslinje', filter: null, sortering: 'anbefalt', dato: nesteLørdag(nå()).dato, tid: 10, start: null, stedÅpen: false, antall: 2, lunsj: true, søkt: null, søktStart: null, stack: 0 };
   const finnStederStandard = async q => { const [{ geocodeDest }, { loadFreq }] = await Promise.all([import('../api/entur.js'), import('../api/usage.js')]); return geocodeDest(q, { role: 'dep', here: state.homeLL, freq: loadFreq('dep') }); };
   const effektivStart = () => S.start || hentStart(), idag = () => osloDato(nå());
-  const nøkkel = () => { const s = effektivStart(); return JSON.stringify([s ? +s.lat.toFixed(4) : null, s ? +s.lon.toFixed(4) : null, S.dato, S.tid]); };
+  const nøkkel = () => { const s = effektivStart(); return JSON.stringify([s ? +s.lat.toFixed(4) : null, s ? +s.lon.toFixed(4) : null, S.dato, S.tid, S.antall, S.lunsj]); };
   let kjører = false, harStartet = false, modell = null, visning = null, forrigeVisning = null, ac = null, kjøring = 0, feil = false, melding_ = null;
   const turer = new Map(), pakker = new Map();   // id → tur / motorens pakke (for «Start utflukten»)
-  const oppsett = () => { const s = effektivStart(); return { start: s ? (s.navn || 'nærmeste stasjon') : null, min: idag(), dato: S.dato, tider: TIDER, tid: S.tid, stedÅpen: S.stedÅpen, utdatert: harStartet && S.søkt !== null && S.søkt !== nøkkel() }; };
+  const oppsett = () => { const s = effektivStart(); return { start: s ? (s.navn || 'nærmeste stasjon') : null, min: idag(), dato: S.dato, tider: TIDER, tid: S.tid, antall: S.antall, lunsj: S.lunsj, stedÅpen: S.stedÅpen, utdatert: harStartet && S.søkt !== null && S.søkt !== nøkkel() }; };
   const lagrede = () => lagring.les();
   const handlinger = {
     onTilbake: () => { avbryt(); if (opt.tilbake) opt.tilbake(); },
@@ -58,6 +58,9 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
     // Hvilken som helst dato fra i dag (ingen øvre grense): ugyldig/tom verdi ignoreres, en dato før i dag settes til i dag. Datoer langt fram kan mangle rutedata; det sies av søkets egne tilstander.
     onDato: v => { if (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + 'T12:00:00Z'))) S.dato = v < idag() ? idag() : v; tegn(); },
     onTid: v => { S.tid = v; tegn(); },
+    // Antall opplevelser (1–3) og lunsj av/på: oppsett som endrer søket. Ugyldig antall ignoreres; standard er 2 + lunsj (som før).
+    onAntall: n => { if ([1, 2, 3].includes(n)) S.antall = n; tegn(); },
+    onLunsj: () => { S.lunsj = !S.lunsj; tegn(); },
     onStedKnapp: () => { S.stedÅpen = !S.stedÅpen; tegn(); if (S.stedÅpen) { const i = doc.getElementById('uf-sted-input'); if (i) i.focus(); } },
     onVelgSted: r => { if (r && Number.isFinite(r.lat) && Number.isFinite(r.lon)) S.start = { navn: r.label || null, lat: r.lat, lon: r.lon }; S.stedÅpen = false; const i = doc.getElementById('uf-sted-input'); if (i) i.value = ''; tegn(); },
     onNærmeste: () => { S.start = null; S.stedÅpen = false; tegn(); },
@@ -113,7 +116,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
     const mitt = ++kjøring; ac = new AbortController(); kjører = true; harStartet = true; feil = false; modell = null; visning = null; forrigeVisning = null; turer.clear(); pakker.clear(); S.filter = null;
     let iter = null;
     try {
-      const ekstra = opt.scenarioVerdier || {}, sc = lagScenario({ start: { navn: s.navn || null, lat: s.lat, lon: s.lon }, ...oppdaterSøkRammer(S.dato, S.tid, nå()), ...ekstra, utvalg: { variasjonVindu: VARIASJONSVINDU, ...(ekstra.utvalg || {}) } }), kjørt = new Date(nå()).toISOString();
+      const ekstra = opt.scenarioVerdier || {}, sc = lagScenario({ start: { navn: s.navn || null, lat: s.lat, lon: s.lon }, ...oppdaterSøkRammer(S.dato, S.tid, nå()), antallOpplevelser: S.antall, måltid: S.lunsj ? 'lunsj' : 'ingen', ...ekstra, utvalg: { variasjonVindu: VARIASJONSVINDU, ...(ekstra.utvalg || {}) } }), kjørt = new Date(nå()).toISOString();
       const kilder = lagKilder(ac.signal); iter = søkPakker(sc, kilder)[Symbol.asyncIterator](); tegn();
       for (;;) {
         const { value: h, done } = await iter.next(); if (done || mitt !== kjøring) break;

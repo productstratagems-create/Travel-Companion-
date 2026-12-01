@@ -129,3 +129,13 @@ Brukerens krav: reiseetappene må fylle rutefeltene med riktige data, og brukere
 - **Verifisert i nettleser (vite dev, 390 px, mørk):** historikk ut/inn/frem, rutefeltene (`config.dirs[2]`: fra, til, stoppId, toStopId, koordinater) og brikken — `docs/utflukt-nav/resultat.json`.
 - **Ikke verifisert herfra:** at tavla (`v-board`) faktisk viser avgangene for ruten (Entur nås ikke fra sandkassen; tavla var tom i skjermbildet). Det vi har bevist er at rutefeltene og `searchDir`-kallet får riktige data.
 - **Tester:** `tests/c1/tilRute.test.js` (3), `tests/utfluktNavigasjon.test.js` (3), fem nye i `tests/c1/utflukt.test.js`. 13 mutanter, alle døde.
+
+## Antall opplevelser og lunsj (leveranse 3 av 3)
+
+Brukeren bestemmer selv antall opplevelser (1–3) og om lunsj er med. Standard er 2 + lunsj (som før).
+
+- **Motor:** `kjedeFor({antall, lunsj, variant})` er én definisjon av kjeden; `planlegg`, `sammensetning` (`turKombinasjon`), dekningstelling (`permTall`, `turRekkefølge`), `valider`/`resultatmodell` (modell 1.1.0) og kallreservasjonen (`kallPerPakkeFor`: 1 og 2 = 25, 3 = 38; ikke målt live) følger den. Lunsj av = ingen stedssøk. Detaljer og måling: `docs/c1-antall-opplevelser-plan.md`, `docs/c1-antall-opplevelser-maaling.md`.
+- **Tekster:** «Én/To/Tre opplevelser (…)», «, uten lunsj», dagsforløpet uten lunsjledd, sjekklisten uten matrad, `matpauser` 0, «den tredje opplevelsen» og «reisen videre til siste sted» i «Ikke beregnet».
+- **UI (Oppdag):** valggruppe 1/2/3 (`role=radiogroup`, `aria-checked`) og lunsjbryter (`role=switch`, ✓ + tekst, ikke bare farge). Endring etter søk gir «Oppsettet er endret» som for dato og tid; valgene er låst mens søket går. Lenken i Utforsk sier «dagsturer med 1–3 opplevelser».
+- **Ikke verifisert herfra:** kostnad og gjennomførbarhet på ekte data. Fiksturen viser at tre opplevelser ikke koster mer per pakke (hurtigbuffer), men det er et fikstur-funn. Tre opplevelser gir lengre dager og vil på ekte data oftere falle mot grensene for total tid og seneste hjemkomst — det er et vanlig utfall, ikke en feil.
+- **Tester:** `tests/pakker/kjede.test.js` (4), `tests/pakker/antall.test.js` (24), `tests/c1/antallTekster.test.js` (10), fem nye i `tests/c1/utflukt.test.js`. 25 mutanter totalt; ekvivalent mutant fjernet ved å la `turRekkefølge` være eneste definisjon. Eksempelmodellene er regenerert (diff = versjon + to scenariofelt); isolasjonshashen for `visningsmodell.js` er oppdatert bevisst som i tidligere leveranser.

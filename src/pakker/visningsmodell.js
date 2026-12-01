@@ -31,7 +31,7 @@ export function gruppeFor(p) {
   return p.status.ufullstendig || p.status.årsaker.some(a => a.klasse === 'feil' || a.klasse === 'tomt') ? 'ikkeVurdertFerdig' : 'usikre';
 }
 const ROLLE = { utreise: 'Utreisen', mellom: 'Reisen videre', retur: 'Hjemreisen' };
-const DEL = { E1: 'utreisen', E2: 'reisen videre', E3: 'hjemreisen', M: 'lunsjen', O1: 'den første opplevelsen', O2: 'den andre opplevelsen' };
+const DEL = { E1: 'utreisen', E2: 'reisen videre', E3: 'hjemreisen', M: 'lunsjen', O1: 'den første opplevelsen', O2: 'den andre opplevelsen', O3: 'den tredje opplevelsen', E4: 'reisen videre til siste sted' };
 const delNavn = id => DEL[id] || (/^G/.test(id) ? 'gangen mellom stedene' : null);
 const MODUS = { bus: 'buss', tram: 'trikk', rail: 'tog', metro: 'T-bane', water: 'båt', ferry: 'ferge', coach: 'ekspressbuss', air: 'fly', cableway: 'kabelbane', foot: 'gange' };
 const modus = m => MODUS[m] || 'kollektiv';
@@ -149,11 +149,11 @@ export function visPakke(p) {
   });
   // DAGSFORLØP (ikke-tekstlige nøkler til visningen): avreise → opplevelse → (lunsj) → opplevelse → hjemme. Klokkeslett fra SAMME etapper som `tidslinje`; et ledd som ikke er beregnet har klokke null (aldri gjettet).
   const etp = id => p.etapper.find(e => e.id === id), erOk = e => !!e && e.status === 'ok' && e.datagrunnlag === 'bekreftet', ledd = (nøkkel, e, tid, ekstra = {}) => ({ nøkkel, klokke: erOk(e) && tid ? klokke(tid) : null, bekreftet: erOk(e), ...ekstra });
-  const e1 = etp('E1'), eO = [etp('O1'), etp('O2')], eM = etp('M'), retur = [...p.etapper].reverse().find(x => x.type === 'kollektiv' && x.rolle === 'retur');
+  const e1 = etp('E1'), eO = p.opplevelser.map((_, i) => etp('O' + (i + 1))), eM = etp('M'), retur = [...p.etapper].reverse().find(x => x.type === 'kollektiv' && x.rolle === 'retur');
   const dagsforløp = [ledd('avreise', e1, e1 && e1.kollektiv && e1.kollektiv.avgang ? e1.kollektiv.avgang : e1 && e1.start),
     ledd('opplevelse', eO[0], eO[0] && eO[0].start, { type: p.opplevelser[0] ? p.opplevelser[0].grunnlag.etikett : null }),
     ...(eM || p.måltid ? [ledd('lunsj', eM, eM && eM.start)] : []),
-    ledd('opplevelse', eO[1], eO[1] && eO[1].start, { type: p.opplevelser[1] ? p.opplevelser[1].grunnlag.etikett : null }),
+    ...eO.slice(1).map((e, i) => ledd('opplevelse', e, e && e.start, { type: p.opplevelser[i + 1] ? p.opplevelser[i + 1].grunnlag.etikett : null })),
     ledd('hjemme', retur, retur && retur.kollektiv && retur.kollektiv.ankomst)];
   const bekreftet = [], usikkert = [], mangler = [], kildefeil = [];
   for (const e of p.etapper) if (e.type === 'kollektiv' && e.status === 'ok' && e.datagrunnlag === 'bekreftet') bekreftet.push(`${ROLLE[e.rolle] || 'Reisen'} fra ${stor(e.fra.navn)} til ${stor(e.til.navn)} er beregnet med rutedata.`);

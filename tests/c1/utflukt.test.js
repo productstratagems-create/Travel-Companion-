@@ -361,3 +361,32 @@ describe('Navigasjon og kontekst (leveranse 2)', () => {
     expect(etter.turer.map(x => x.id)).toEqual(før.turer.map(x => x.id)); expect(etter.valgt).toEqual({ id: før.turer[0].id, fraLagret: false }); expect(etter.harStartet).toBe(true); expect($('uf-detalj-tittel').textContent).toBe(før.turer[0].navn);
   });
 });
+
+describe('Antall opplevelser og lunsj (leveranse 3b)', () => {
+  const sc = []; const kilderFor = () => kilderMed(stopp(4));
+  it('standard er 2 opplevelser og lunsj på: gruppen er en radiogruppe, bryteren en switch, begge med riktig tilstand og tilgjengelige navn', () => {
+    skjerm(); expect($('uf-antall-2').getAttribute('aria-checked')).toBe('true'); expect($('uf-antall-1').getAttribute('aria-checked')).toBe('false'); expect($('uf-antall-3').getAttribute('aria-checked')).toBe('false');
+    expect(rot.querySelector('[role=radiogroup]').getAttribute('aria-labelledby')).toBe('uf-antall-etikett'); expect($('uf-lunsj').getAttribute('role')).toBe('switch'); expect($('uf-lunsj').getAttribute('aria-checked')).toBe('true'); expect($('uf-lunsj-tekst').textContent).toBe('Med lunsj');
+  });
+  it('valg endrer tilstanden; ugyldig antall ignoreres; bryteren veksler og teksten følger', () => {
+    skjerm(); $('uf-antall-3').click(); expect($('uf-antall-3').getAttribute('aria-checked')).toBe('true'); expect($('uf-antall-2').getAttribute('aria-checked')).toBe('false');
+    $('uf-antall-1').click(); expect($('uf-antall-1').getAttribute('aria-checked')).toBe('true'); $('uf-lunsj').click(); expect($('uf-lunsj').getAttribute('aria-checked')).toBe('false'); expect($('uf-lunsj-tekst').textContent).toBe('Uten lunsj'); $('uf-lunsj').click(); expect($('uf-lunsj-tekst').textContent).toBe('Med lunsj');
+  });
+  it('søket bruker valget: scenarioet får antallOpplevelser og måltid, og turene har riktig antall og lunsj', async () => {
+    for (const [antall, lunsj] of [[1, true], [3, false], [2, true]]) {
+      const s = skjerm(); $('uf-antall-' + antall).click(); if (!lunsj) $('uf-lunsj').click(); await s.start(); const t = s.tilstand();
+      expect(t.modell.pakker.length).toBeGreaterThan(0); expect(t.modell.pakker.every(p => p.scenario.antallOpplevelser === antall && p.scenario.måltid === (lunsj ? 'lunsj' : 'ingen'))).toBe(true);
+      expect(t.turer.length).toBeGreaterThan(0); expect(t.turer.every(x => x.antallOpplevelser === antall && x.matpauser === (lunsj ? 1 : 0))).toBe(true);
+      expect(rot.querySelector('#uf-liste').textContent).toMatch(antall === 1 ? /1 opplevelse/ : new RegExp(antall + ' opplevelser'));
+    }
+  });
+  it('endring etter søk gir «Oppsettet er endret» (som dato/tid) og at du er tilbake på samme oppsett fjerner den; under søk er valgene låst', async () => {
+    const s = skjerm(); await s.start(); expect($('uf-utdatert').hidden).toBe(true); $('uf-antall-3').click(); expect($('uf-utdatert').hidden).toBe(false); $('uf-antall-2').click(); expect($('uf-utdatert').hidden).toBe(true);
+    $('uf-lunsj').click(); expect($('uf-utdatert').hidden).toBe(false); $('uf-lunsj').click(); expect($('uf-utdatert').hidden).toBe(true);
+    const u = skjerm({ lagKilder: () => { const k = kilderFor(); const o = k.retninger; k.retninger = async (...a) => { await new Promise(r => setTimeout(r, 30)); return o(...a); }; return k; } }); const p = u.start(); expect($('uf-antall-1').disabled).toBe(true); expect($('uf-lunsj').disabled).toBe(true); await p; expect($('uf-antall-1').disabled).toBe(false); void sc;
+  });
+  it('ingen tur skjules: ingen nye filter eller sortering avhenger av antallet, og turdetaljene viser riktig antall ledd', async () => {
+    const s = skjerm(); $('uf-antall-3').click(); $('uf-lunsj').click(); await s.start(); const t = s.tilstand().turer.find(x => x.kanStartes); expect(t).toBeTruthy(); s.åpne(t.id);
+    expect(rot.querySelectorAll('.uf-tid-rad--opplevelse').length).toBe(3); expect(rot.querySelectorAll('.uf-tid-rad--mat').length).toBe(0); expect(rot.querySelectorAll('.uf-tid-rute').length).toBe(4);
+  });
+});

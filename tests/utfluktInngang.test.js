@@ -19,7 +19,7 @@ describe('Utflukt: lenken fra Utforsk', () => {
   beforeEach(() => { document.body.innerHTML = '<div id="v-leisure"></div><div id="v-pakker" style="display:none"></div><div id="v-board" style="display:none"></div>'; });
   it('Utforsk viser en synlig lenke øverst (før skjemaet), og et trykk åpner v-pakker og starter oppsettvisningen', async () => {
     const { renderExplore } = await import('../src/views/explore.js'); window._startPakker = vi.fn(); renderExplore();
-    const l = document.getElementById('exp-utflukt'); expect(l).toBeTruthy(); expect(l.textContent).toMatch(/dagsturer med to opplevelser og lunsj/);
+    const l = document.getElementById('exp-utflukt'); expect(l).toBeTruthy(); expect(l.textContent).toMatch(/dagsturer med 1–3 opplevelser/);
     expect(l.compareDocumentPosition(document.querySelector('.exp-form')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();   // lenken står før skjemaet
     l.click(); expect(window._startPakker).toHaveBeenCalled(); expect(document.getElementById('v-pakker').style.display).toBe(''); expect(document.getElementById('v-leisure').style.display).toBe('none');
   });

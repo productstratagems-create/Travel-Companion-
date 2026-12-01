@@ -6,6 +6,7 @@ import { bindPlaceInput } from '../../ui/suggest.js';
 import { SORTERINGER } from '../../pakker/turmodell.js';
 
 export const UF = Object.freeze({
+  antall: 'Antall opplevelser', lunsj: 'Lunsj', lunsjPå: 'Med lunsj', lunsjAv: 'Uten lunsj',
   tittel: 'Utflukt', under: 'Hva kunne du tenke deg å gjøre i dag?', tilbake: 'Tilbake', fra: 'Fra', start: 'Finn dagsturer', avbryt: 'Avbryt søket', pånytt: 'Søk på nytt', dato: 'Dato', tid: 'Starter', alle: 'Alle', sorter: 'Sorter',
   omSoket: 'Om søket', ingenStart: 'Vi vet ikke hvor du er, så vi kan ikke søke ennå. Åpne appen med posisjon på, eller velg et startsted i en annen skjerm først.', kunneIkkeStarte: 'Søket kunne ikke startes. Prøv igjen.',
   ingenMelding: 'Ingen melding ennå.', stedSok: 'Søk etter sted eller adresse', nærmeste: 'Nærmeste stasjon', endreSted: 'Endre startsted', utdatert: 'Oppsettet er endret. Søk på nytt for å oppdatere turene.', åpne: 'Åpne', lagret: 'Lagrede utflukter', lagretNote: 'Lagret — kontroller på nytt før du drar.', saaLangt: 'Så langt:',
@@ -31,7 +32,11 @@ export function byggOppdag(doc, rot, h) {
   const sted = el(doc, 'input', { type: 'search', id: 'uf-sted-input', class: 'uf-sted-input', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: UF.stedSok, 'aria-label': UF.stedSok }), sugg = el(doc, 'div', { class: 'stop-sugg uf-sugg', id: 'uf-sted-sugg', hidden: true });
   sted.addEventListener('keydown', e => { if (e.key === 'Escape') h.onStedLukk(); }); bindPlaceInput(sted, sugg, q => h.finnSteder(q), r => h.onVelgSted(r));
   const panel = el(doc, 'section', { class: 'uf-sted', id: 'uf-sted', hidden: true, 'aria-label': UF.endreSted }, sted, sugg, knapp('uf-sted-nærmeste', 'uf-knapp', UF.nærmeste, () => h.onNærmeste()));
-  const oppsett = el(doc, 'section', { class: 'uf-oppsett', 'aria-label': 'Oppsett' }, fra, panel, el(doc, 'div', { class: 'uf-valgrad' }, datoPille, tidPille), knapp('uf-start', 'uf-knapp uf-knapp--primaer', UF.start, () => h.onStartKnapp()), el(doc, 'p', { class: 'uf-utdatert', id: 'uf-utdatert', role: 'status', hidden: true, text: UF.utdatert }));
+  // Antall opplevelser (1–3) som en gruppe valgknapper, og lunsj som bryter. Begge er oppsett som endrer søket: «Oppsettet er endret» vises som for dato og tid.
+  const antallKnapper = [1, 2, 3].map(n => { const b = el(doc, 'button', { type: 'button', class: 'uf-segment', id: 'uf-antall-' + n, role: 'radio', 'aria-checked': 'false', text: String(n) }); b.addEventListener('click', () => h.onAntall(n)); return b; });
+  const antallGruppe = el(doc, 'div', { class: 'uf-antall', role: 'radiogroup', 'aria-labelledby': 'uf-antall-etikett' }, el(doc, 'span', { class: 'uf-antall-etikett', id: 'uf-antall-etikett', text: UF.antall }), el(doc, 'div', { class: 'uf-segmenter' }, antallKnapper));
+  const lunsjBryter = el(doc, 'button', { type: 'button', class: 'uf-bryter', id: 'uf-lunsj', role: 'switch', 'aria-checked': 'true' }, el(doc, 'span', { class: 'uf-bryter-etikett', text: UF.lunsj }), el(doc, 'span', { class: 'uf-bryter-tekst', id: 'uf-lunsj-tekst', text: UF.lunsjPå })); lunsjBryter.addEventListener('click', () => h.onLunsj());
+  const oppsett = el(doc, 'section', { class: 'uf-oppsett', 'aria-label': 'Oppsett' }, fra, panel, el(doc, 'div', { class: 'uf-valgrad' }, datoPille, tidPille), el(doc, 'div', { class: 'uf-valgrad uf-valgrad--antall' }, antallGruppe, lunsjBryter), knapp('uf-start', 'uf-knapp uf-knapp--primaer', UF.start, () => h.onStartKnapp()), el(doc, 'p', { class: 'uf-utdatert', id: 'uf-utdatert', role: 'status', hidden: true, text: UF.utdatert }));
   const stat = el(doc, 'div', { class: 'uf-statuslinje', id: 'uf-statuslinje', hidden: true }, el(doc, 'strong', { class: 'uf-kicker', id: 'uf-kicker' }), el(doc, 'span', { class: 'uf-teller', id: 'uf-teller', 'aria-hidden': 'true' }));
   const sr = el(doc, 'p', { class: 'pk-sr', id: 'uf-sr' }, el(doc, 'span', { id: 'uf-status', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', text: UF.ingenMelding }));
   const sort = el(doc, 'select', { id: 'uf-sort', class: 'uf-valg', 'aria-label': UF.sorter }, SORTERINGER.map(s => el(doc, 'option', { value: s.id, text: s.navn, title: s.forklaring })));
@@ -68,6 +73,8 @@ export function oppdaterOppdag(doc, { turer, filterValg, filter, sortering, v, k
   $('uf-fra-tekst').textContent = oppsett.start ? `${UF.fra} ${oppsett.start}` : UF.ingenStart;
   const sett = (sel, valg, verdi) => { if (!sel.options.length || sel.dataset.sig !== JSON.stringify(valg)) { sel.textContent = ''; for (const o of valg) sel.append(el(doc, 'option', { value: String(o.v), text: o.l })); sel.dataset.sig = JSON.stringify(valg); } sel.value = String(verdi); };
   sett($('uf-tid'), oppsett.tider, oppsett.tid); { const d = $('uf-dato'); d.min = oppsett.min || ''; if (d.value !== oppsett.dato) d.value = oppsett.dato; d.disabled = $('uf-tid').disabled = $('uf-fra').disabled = kjorer; }
+  for (const n of [1, 2, 3]) { const b = $('uf-antall-' + n); b.setAttribute('aria-checked', String(oppsett.antall === n)); b.disabled = kjorer; }
+  { const b = $('uf-lunsj'); b.setAttribute('aria-checked', String(!!oppsett.lunsj)); b.disabled = kjorer; $('uf-lunsj-tekst').textContent = oppsett.lunsj ? UF.lunsjPå : UF.lunsjAv; }
   $('uf-sted').hidden = !oppsett.stedÅpen || kjorer; $('uf-fra').setAttribute('aria-expanded', String(!!oppsett.stedÅpen && !kjorer)); $('uf-utdatert').hidden = !oppsett.utdatert;
   const st = $('uf-start'); st.dataset.kjorer = kjorer ? 'ja' : 'nei'; st.textContent = kjorer ? UF.avbryt : harStartet ? UF.pånytt : UF.start; st.disabled = !kjorer && !oppsett.start;
   if (melding) { const s = $('uf-status'); if (s.textContent !== melding) s.textContent = melding; }

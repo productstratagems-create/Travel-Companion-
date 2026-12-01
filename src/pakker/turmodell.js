@@ -42,7 +42,7 @@ function rader(p, v) {
   rad('dit', 'Reisen dit', nok(e1) ? 'bekreftet' : 'ikke-bekreftet', nok(e1) ? null : kodeFor(p, a => a.etappe === 'E1' || (e1 && a.etappe === e1.id)));
   const gKode = kodeFor(p, a => /^GANGRUTE/.test(a.kode) || /^G/.test(a.etappe || ''));
   rad('gange', 'Gange mellom stoppene', gå.length && gå.every(nok) ? 'beregnet' : 'ikke-bekreftet', gå.length && gå.every(nok) ? null : gKode);
-  const oÅpen = O.length === 2 && O.every(nok), oKode = kodeFor(p, a => /OPPLEVELSE/.test(a.kode));
+  const oÅpen = O.length === p.opplevelser.length && O.every(nok), oKode = kodeFor(p, a => /OPPLEVELSE/.test(a.kode));
   rad('opplevelser', 'Opplevelsene innenfor tiden', oÅpen ? 'kontrollert' : 'ikke-bekreftet', oÅpen ? null : oKode);
   if (M || p.måltid || (p.ikkeKontrollert || []).some(x => x.id === 'M')) {
     const å = M && M.åpningstid ? M.åpningstid.status : null, ok = nok(M) && å === 'åpen';
@@ -56,7 +56,7 @@ function rader(p, v) {
 export function turFra(p, v) {
   const s = p.sammendrag, komplett = s.kompletteKjeden === true, typer = p.opplevelser.map(o => o.grunnlag.etikett);
   const status = p.status.kode === 'GJENNOMFØRBAR' ? STATUS.GJENNOMFØRBAR : v.gruppe === 'avviste' ? STATUS.AVVIST : v.gruppe === 'usikre' ? STATUS.USIKKER : STATUS.KANDIDAT;
-  const unike = [...new Set(typer)], beskr = (unike.length > 1 ? stor(unike[0]) + ' og ' + unike[1] : `To opplevelser (${unike[0] || 'opplevelse'})`) + (p.måltid ? `, med lunsj på ${p.måltid.navn}` : '');
+  const unike = [...new Set(typer)], antall = p.opplevelser.length, uten = p.scenario && p.scenario.måltid === 'ingen', liste = unike.length > 1 ? stor(unike.slice(0, -1).join(', ')) + ' og ' + unike.at(-1) : `${['', 'Én', 'To', 'Tre'][antall] || antall} ${antall === 1 ? 'opplevelse' : 'opplevelser'} (${unike[0] || 'opplevelse'})`, beskr = liste + (p.måltid ? `, med lunsj på ${p.måltid.navn}` : uten ? ', uten lunsj' : '');
   const bildeFil = (p.opplevelser.find(o => o.bildeFil) || {}).bildeFil;
   const bilde = bildeFil ? { url: 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(bildeFil) + '?width=800', kreditering: 'Foto: Wikimedia Commons', side: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(bildeFil.replace(/ /g, '_')) } : null;
   // Detaljark (leveranse 1): hver opplevelses-etappe bærer det appen alt vet om stedet. Ingen nye kall her; Wikipedia-ingress og kreditert bilde hentes først når arket åpnes (hentBerikelse).

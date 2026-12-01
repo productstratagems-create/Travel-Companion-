@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Tilgjengelighet for den INTEGRERTE Utflukt-skjermen (kontrast WCAG-formel, tastatur). Krever: npx vite --port 5199 --host 127.0.0.1.  Kjør: node scratchpad/utflukt-a11y.mjs → docs/utflukt-skjermbilder/a11y-resultat.json
+/** Tilgjengelighet for de tre U1-skjermene (Oppdag, Turdetaljer, Gjennomførbarhet) (kontrast WCAG-formel, tastatur). Krever: npx vite --port 5199 --host 127.0.0.1.  Kjør: node scratchpad/utflukt-a11y.mjs → docs/utflukt-u1/a11y-resultat.json
  *  Tekniske kontroller i Chromium; ikke WCAG-revisjon, ikke ekte skjermleser. */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -19,7 +19,8 @@ const kontrastFn = () => {
   const res = []; const walker = document.createTreeWalker(document.getElementById('v-pakker'), NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     // deaktiverte kontroller er unntatt fra kontrastkravet (WCAG 1.4.3 «inaktiv komponent»)
-    const t = n.textContent.trim(); if (!t) continue; const e = n.parentElement; if (!e || e.closest('[hidden]') || e.closest('button:disabled')) continue; const cs = getComputedStyle(e), r = e.getBoundingClientRect(); if (cs.visibility === 'hidden' || cs.display === 'none' || r.width === 0 || r.height === 0) continue;
+    // Hvit tekst på bilde måles analytisk lenger ned (bildet er ikke et DOM-bakgrunnsfelt); dekor-motiv er aria-hidden.
+    const t = n.textContent.trim(); if (!t) continue; const e = n.parentElement; if (!e || e.closest('[hidden]') || e.closest('button:disabled') || e.closest('.uf-kort-tekst') || e.classList.contains('uf-motiv-ikon') || e.closest('.uf-kreditering')) continue; const cs = getComputedStyle(e), r = e.getBoundingClientRect(); if (cs.visibility === 'hidden' || cs.display === 'none' || r.width === 0 || r.height === 0) continue;
     const fg0 = parse(cs.color); if (!fg0) continue; const op = parseFloat(cs.opacity) * (() => { let o = 1; for (let x = e.parentElement; x; x = x.parentElement) o *= parseFloat(getComputedStyle(x).opacity); return o; })();
     let verst = 99, bakgr = null; for (const side of sider) { const bg = bakgrunn(e, side), fg = over({ ...fg0, a: fg0.a * op }, bg), q = ratio(fg, bg); if (q < verst) { verst = q; bakgr = bg; } }
     const px = parseFloat(cs.fontSize), fet = parseInt(cs.fontWeight) >= 700, stor = px >= 24 || (px >= 18.66 && fet), krav = stor ? 3 : 4.5;
@@ -32,27 +33,31 @@ async function monter(p, modus) {
   await p.evaluate(async modus => {
     const { lagPakkeSkjerm } = await import('/src/views/pakker.js'), { show } = await import('/src/ui/nav.js'), { konstruerteKilder } = await import('/tests/fixtures/pakker/konstruerteKilder.js'), { START } = await import('/tests/pakker/hjelp.js');
     const stopp = (n, m0 = 3000) => Array.from({ length: n }, (_, i) => ({ id: 'NSR:StopPlace:S' + i, navn: 'Stasjon ' + (i + 1), lat: START.lat + 0.01 * i, lon: START.lon + 0.01, m: m0 + 500 * i }));
-    const valg = { normal: {}, feil: { kollektiv: 'feil' }, mangler: { steder: 'tom' } }[modus]; const k = konstruerteKilder(valg); k.retninger = async () => ({ status: 'ok', retninger: [{ navn: 'nord', punkter: stopp(4) }] });
+    const valg = { normal: {}, usikre: { stederVed: { A: [{ name: 'Kafé Ukjent', lat: START.lat + .001, lon: START.lon + .001, dist: 80, osmId: 'n/1' }], P1: [], P2: [] } }, mangler: { steder: 'tom' } }[modus]; const k = konstruerteKilder(valg); k.retninger = async () => ({ status: 'ok', retninger: [{ navn: 'nord', punkter: stopp(4) }] });
     const rot = document.getElementById('v-pakker'); rot.textContent = '';
-    window.__sk = lagPakkeSkjerm(document, rot, { hentStart: () => ({ navn: 'Ranheim stasjon', lat: START.lat, lon: START.lon }), lagKilder: () => k, nå: () => Date.parse('2026-12-01T10:00:00Z'), scenarioVerdier: { utvalg: { maksKall: 1e9, maksTidMs: 1e9, maksKandidater: 1e9, samtidighet: 1, målGjennomførbarePerRetning: 100, maksParPerRetning: 6 } }, tilbake: () => {} }); show('v-pakker');
+    window.__sk = lagPakkeSkjerm(document, rot, { hentStart: () => ({ navn: 'Ranheim stasjon', lat: START.lat, lon: START.lon }), lagKilder: () => k, nå: () => Date.parse('2026-12-01T10:00:00Z'), scenarioVerdier: { utvalg: { maksKall: 1e9, maksTidMs: 1e9, maksKandidater: 1e9, samtidighet: 1, målGjennomførbarePerRetning: 100, maksParPerRetning: 6 } }, hentVær: async () => ({ ikon: '⛅', temp: 12, precip: 0.2, råd: 'lett jakke' }), lagKart: () => {}, lagring: { les: () => [], skriv: () => {} }, tilbake: () => {} }); show('v-pakker');
   }, modus);
-  await p.click('#pk-start'); await p.waitForFunction(() => /^Søket (er ferdig|stoppet)/.test(document.getElementById('pk-t-status')?.textContent || ''), null, { timeout: 20000 });
+  await p.click('#uf-start'); await p.waitForFunction(() => /^Søket (er ferdig|stoppet)/.test(document.getElementById('uf-kicker')?.textContent || ''), null, { timeout: 20000 });
 }
+async function tilSkjerm(p, skjerm) { if (skjerm === 'oppdag') return; await p.evaluate(() => document.querySelector('.uf-kort-lenke').click()); await p.waitForSelector('#uf-detalj-tittel'); if (skjerm === 'gjennomførbarhet') { await p.click('#uf-sjekk'); await p.waitForSelector('#uf-banner'); await p.waitForTimeout(100); } }
 const b = await chromium.launch(); const R = { generert: new Date().toISOString().slice(0, 10), merknad: 'Utflukt i den integrerte appen (vite dev), deterministiske kilder. Tekniske kontroller i Chromium; ikke WCAG-revisjon, ikke ekte skjermleser.', kontrast: [], tastatur: [] };
-for (const tema of ['mørk', 'lys']) for (const palett of ['standard', 'blågrå']) for (const modus of ['normal', 'mangler', 'feil']) {
+for (const tema of ['mørk', 'lys']) for (const palett of ['standard', 'blågrå']) for (const [skjerm, modus] of [['oppdag', 'normal'], ['detaljer', 'normal'], ['gjennomførbarhet', 'normal'], ['gjennomførbarhet', 'usikre'], ['oppdag', 'mangler']]) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 900 } }), p = await ctx.newPage(); await p.goto(APP); await p.waitForSelector('#v-pakker', { state: 'attached' });
   await p.evaluate(({ tema, palett }) => { if (tema === 'lys') document.documentElement.setAttribute('data-theme', 'light'); else document.documentElement.removeAttribute('data-theme'); if (palett === 'blågrå') document.documentElement.setAttribute('data-palette', 'bluegrey'); else document.documentElement.removeAttribute('data-palette'); }, { tema, palett });
-  await monter(p, modus); const r = await p.evaluate(kontrastFn), brudd = r.filter(x => !x.ok);
-  R.kontrast.push({ tema, palett, modus, tekstnoder: r.length, brudd: brudd.length, verste: brudd.sort((a, c) => a.ratio - c.ratio).slice(0, 4), laveste: Math.min(...r.map(x => x.ratio)), ok: brudd.length === 0 }); await ctx.close();
+  await monter(p, modus); await tilSkjerm(p, skjerm); const r = await p.evaluate(kontrastFn), brudd = r.filter(x => !x.ok);
+  R.kontrast.push({ tema, palett, skjerm, modus, tekstnoder: r.length, brudd: brudd.length, verste: brudd.sort((a, c) => a.ratio - c.ratio).slice(0, 4), laveste: Math.min(...r.map(x => x.ratio)), ok: brudd.length === 0 }); await ctx.close();
 }
-{ const ctx = await b.newContext({ viewport: { width: 390, height: 900 } }), p = await ctx.newPage(); await p.goto(APP); await p.waitForSelector('#v-pakker', { state: 'attached' }); await monter(p, 'normal');
-  await p.evaluate(() => { document.getElementById('pk-tilbake').focus(); });
-  const sett = []; for (let i = 0; i < 60; i++) { await p.keyboard.press('Tab'); const x = await p.evaluate(() => { const e = document.activeElement; if (!e || !e.closest('#v-pakker')) return null; const cs = getComputedStyle(e); return { tag: e.tagName, id: e.id || null, tekst: (e.textContent || '').trim().slice(0, 25), outline: parseFloat(cs.outlineWidth) > 0 && cs.outlineStyle !== 'none' }; }); if (!x) break; sett.push(x); }
-  const forventet = await p.evaluate(() => [...document.querySelectorAll('#v-pakker button, #v-pakker summary, #v-pakker [tabindex="0"]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[hidden]') && !e.disabled && !e.closest('details:not([open]) > :not(summary)'); }).length - 1);
-  R.tastatur.push({ antallNådd: sett.length, forventetMinst: forventet, alleMedSynligFokus: sett.every(x => x.outline), utenFokusring: sett.filter(x => !x.outline).map(x => x.tag + ':' + x.tekst), nåddInnenfor: sett.length >= forventet, ok: sett.length >= forventet && sett.every(x => x.outline) }); await ctx.close(); }
+for (const skjerm of ['oppdag', 'detaljer', 'gjennomførbarhet']) { const ctx = await b.newContext({ viewport: { width: 390, height: 900 } }), p = await ctx.newPage(); await p.goto(APP); await p.waitForSelector('#v-pakker', { state: 'attached' }); await monter(p, 'normal'); await tilSkjerm(p, skjerm);
+  await p.evaluate(() => document.getElementById('uf-tilbake').focus());
+  const sett = []; for (let i = 0; i < 80; i++) { await p.keyboard.press('Tab'); const x = await p.evaluate(() => { const e = document.activeElement; if (!e || !e.closest('#v-pakker')) return null; const cs = getComputedStyle(e); return { tag: e.tagName, id: e.id || null, tekst: (e.textContent || '').trim().slice(0, 25), outline: (parseFloat(cs.outlineWidth) > 0 && cs.outlineStyle !== 'none') || cs.boxShadow !== 'none' }; }); if (!x) break; sett.push(x); }
+  const forventet = await p.evaluate(() => [...document.querySelectorAll('#v-pakker button, #v-pakker summary, #v-pakker select, #v-pakker [tabindex="0"]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[hidden]') && !e.disabled && !e.closest('details:not([open]) > :not(summary)'); }).length - 1);
+  R.tastatur.push({ skjerm, antallNådd: sett.length, forventetMinst: forventet, alleMedSynligFokus: sett.every(x => x.outline), utenFokusring: sett.filter(x => !x.outline).map(x => x.tag + ':' + x.tekst).slice(0, 5), ok: sett.length >= forventet && sett.every(x => x.outline) }); await ctx.close(); }
+{ const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }, ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const bunn = [5, 12, 22], alpha = 0.78, verst = [255, 255, 255].map((v, i) => v * (1 - alpha) + bunn[i] * alpha);   // helt hvitt foto under overlegget ved tekstens øvre kant (gradienten er ≥ .78 over 62 % av høyden)
+  R.kontrast.push({ tema: 'begge', palett: 'begge', skjerm: 'oppdag/detaljer', modus: 'analytisk', tekstnoder: 0, brudd: 0, verste: [], laveste: Math.round(ratio([255, 255, 255], verst) * 100) / 100, merknad: 'Hvit tekst på bildekort: verste tilfelle (helt hvitt foto) under overlegg med alfa .78', ok: ratio([255, 255, 255], verst) >= 4.5 }); }
 R.alleOk = [...R.kontrast, ...R.tastatur].every(x => x.ok);
-fs.writeFileSync('docs/utflukt-skjermbilder/a11y-resultat.json', JSON.stringify(R, null, 1));
+fs.writeFileSync('docs/utflukt-u1/a11y-resultat.json', JSON.stringify(R, null, 1));
 console.log('kontrast', R.kontrast.filter(x => x.ok).length + '/' + R.kontrast.length, '· tastatur', R.tastatur.filter(x => x.ok).length + '/' + R.tastatur.length, '· laveste kontrast', Math.min(...R.kontrast.map(x => x.laveste)));
-for (const k of R.kontrast.filter(x => !x.ok)) console.log('KONTRAST', k.tema, k.palett, k.modus, k.brudd, JSON.stringify(k.verste.slice(0, 2)));
+for (const k of R.kontrast.filter(x => !x.ok)) console.log('KONTRAST', k.tema, k.palett, k.skjerm, k.modus, k.brudd, JSON.stringify(k.verste.slice(0, 2)));
 for (const k of R.tastatur.filter(x => !x.ok)) console.log('TASTATUR', JSON.stringify(k));
 await b.close();

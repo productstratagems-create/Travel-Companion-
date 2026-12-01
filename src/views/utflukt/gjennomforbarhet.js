@@ -1,0 +1,31 @@
+/** GJENNOMFØRBARHET: ærlig svar på om hele turen henger sammen. Én rad pr. kontroll med status og konkret forklaring fra maskinlesbare årsaker. Ren DOM. */
+import { el, forklaringsbokser } from '../pakkerDom.js';
+import { UF } from './oppdag.js';
+
+export const GF = Object.freeze({ tittel: 'Gjennomførbarhet', henger: 'Dette henger sammen', hengerIkke: 'Dette er ikke bekreftet', detaljer: 'Detaljer', start: 'Start utflukten', kanIkke: 'Kan ikke startes før det som mangler er bekreftet.', tilbake: '← tilbake', vær: 'Vær',
+  vært: { laster: 'Henter vær …', ingen: 'Værdata er ikke tilgjengelig. Det påvirker ikke om turen henger sammen.' },
+  banner: { gjennomførbar: ['✓', 'Alle nødvendige deler er kontrollert og sammenhengende.'], usikker: ['?', 'Det finnes en mulig utflukt, men ett eller flere forhold er ikke tilstrekkelig bekreftet.'], kandidat: ['…', 'En interessant kombinasjon som ennå ikke er kontrollert som en gjennomførbar tur.'] },
+  rad: { bekreftet: ['✓', 'Bekreftet'], beregnet: ['✓', 'Beregnet'], kontrollert: ['✓', 'Kontrollert'], 'ikke-bekreftet': ['?', 'Ikke bekreftet'] } });
+
+export function byggGjennom(doc, rot, tur, v, h) {
+  rot.textContent = '';
+  const [tegn, tekst] = GF.banner[tur.status] || GF.banner.kandidat;
+  const k = (id, klasse, t, f, attr = {}) => { const b = el(doc, 'button', { type: 'button', id, class: klasse, text: t, ...attr }); b.addEventListener('click', f); return b; };
+  const hode = el(doc, 'header', { class: 'uf-topp' }, k('uf-tilbake', 'nav-back', GF.tilbake, () => h.onTilbake()), el(doc, 'h2', { class: 'uf-tittel', text: GF.tittel }), el(doc, 'p', { class: 'uf-under', text: tur.navn }));
+  const banner = el(doc, 'div', { class: `uf-banner uf-banner--${tur.status}`, id: 'uf-banner' }, el(doc, 'span', { class: 'uf-banner-tegn', 'aria-hidden': 'true', text: tegn }), el(doc, 'div', {}, el(doc, 'strong', { text: UF.status[tur.status].tekst }), el(doc, 'p', { class: 'uf-p', text: tekst })));
+  const alleOk = tur.sjekkliste.every(r => r.status !== 'ikke-bekreftet');
+  const rader = tur.sjekkliste.map(r => { const [t, s] = GF.rad[r.status]; return el(doc, 'li', { class: `uf-sjekk-rad uf-sjekk-rad--${r.status}`, 'data-nokkel': r.nøkkel, 'data-kode': r.kode || '' },
+    el(doc, 'span', { class: 'uf-sjekk-tegn', 'aria-hidden': 'true', text: t }), el(doc, 'div', {}, el(doc, 'strong', { class: 'uf-sjekk-tittel', text: r.tittel }), ' ', el(doc, 'span', { class: 'uf-sjekk-status', text: s }), r.detalj ? el(doc, 'span', { class: 'uf-sjekk-detalj', text: ' · ' + r.detalj }) : null,
+      r.forklaring ? el(doc, 'p', { class: 'uf-sjekk-forklaring' }, r.forklaring, r.konsekvens ? el(doc, 'span', { class: 'uf-sjekk-konsekvens', text: ' ' + r.konsekvens }) : null) : null)); });
+  const vær = el(doc, 'li', { class: 'uf-sjekk-rad uf-sjekk-rad--vaer', id: 'uf-vær', 'data-nokkel': 'vær' }, el(doc, 'span', { class: 'uf-sjekk-tegn', 'aria-hidden': 'true', text: 'ℹ' }), el(doc, 'div', {}, el(doc, 'strong', { class: 'uf-sjekk-tittel', text: GF.vær }), ' ', el(doc, 'span', { class: 'uf-sjekk-status', id: 'uf-vær-tekst', text: GF.vært.laster })));
+  const kort = el(doc, 'section', { class: 'uf-kort-flate', 'aria-labelledby': 'uf-henger-h' }, el(doc, 'h3', { class: 'uf-h3', id: 'uf-henger-h', text: alleOk ? GF.henger : GF.hengerIkke }), el(doc, 'ul', { class: 'uf-sjekk' }, rader, vær));
+  const bokser = forklaringsbokser(doc, v), detaljer = bokser.length ? el(doc, 'details', { class: 'uf-om', id: 'uf-gf-detaljer', open: !tur.kanStartes }, el(doc, 'summary', { text: GF.detaljer }), bokser) : null;
+  const start = k('uf-startutflukt', 'uf-knapp uf-knapp--primaer uf-knapp--stor', GF.start, () => { if (tur.kanStartes) h.onStart(); }, tur.kanStartes ? {} : { disabled: true, 'aria-disabled': 'true', 'aria-describedby': 'uf-kan-ikke' });
+  rot.append(el(doc, 'div', { class: 'uf uf--gjennom', id: 'uf-rot' }, hode, banner, kort, detaljer, el(doc, 'div', { class: 'uf-handlinger uf-handlinger--bunn' }, start, tur.kanStartes ? null : el(doc, 'p', { class: 'uf-liten', id: 'uf-kan-ikke', text: GF.kanIkke }))));
+}
+
+/** Værraden fylles av kontrolleren (asynkront). `vær` = null → ikke tilgjengelig (påvirker aldri status). */
+export function oppdaterVær(doc, vær) {
+  const t = doc.getElementById('uf-vær-tekst'); if (!t) return;
+  t.textContent = vær ? [vær.ikon ? vær.ikon : null, `${Math.round(vær.temp)}°`, vær.precip != null ? `nedbør ${String(vær.precip).replace('.', ',')} mm` : null, vær.råd].filter(Boolean).join(' · ') : GF.vært.ingen;
+}

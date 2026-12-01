@@ -11,7 +11,7 @@ const TILLATT = new Set(['../reiseberegning.js', '../walkSpeed.js', '../haversin
 
 describe('src/pakker/* er isolert', () => {
   it('modulene finnes (B1: konstanter, tid, scenario, grenser, apning, lunsj, retur, planlegg, valider, sammensetning, pakke, monster, opphold; B2: analyse, resultatmodell; utvalg)', () => {
-    expect(PAKKER.map(f => f.split('/').pop()).sort()).toEqual(['analyse.js', 'apning.js', 'grenser.js', 'hurtigbuffer.js', 'konstanter.js', 'lunsj.js', 'monster.js', 'opphold.js', 'pakke.js', 'planlegg.js', 'resultatmodell.js', 'scenario.js', 'sammensetning.js', 'tid.js', 'utvalg.js', 'valider.js', 'retur.js', 'visningsmodell.js'].sort());   // visningsmodell.js: flyttet hit fra prototype/ ved UI-integrasjonen (rene tekster, importerer ingenting)
+    expect(PAKKER.map(f => f.split('/').pop()).sort()).toEqual(['analyse.js', 'apning.js', 'grenser.js', 'hurtigbuffer.js', 'konstanter.js', 'lunsj.js', 'monster.js', 'opphold.js', 'pakke.js', 'planlegg.js', 'resultatmodell.js', 'scenario.js', 'sammensetning.js', 'tid.js', 'utvalg.js', 'valider.js', 'retur.js', 'visningsmodell.js', 'turmodell.js'].sort());   // visningsmodell.js: flyttet hit fra prototype/ ved UI-integrasjonen (rene tekster, importerer ingenting)
   });
   it('importerer bare hverandre og de tillatte eksisterende rene modulene — ingen API-klienter, views, ui eller lagring', () => {
     for (const f of PAKKER) for (const i of importer(f)) expect(i.startsWith('./') || TILLATT.has(i), f + ' importerer ' + i).toBe(true);
@@ -20,8 +20,8 @@ describe('src/pakker/* er isolert', () => {
     for (const f of PAKKER) { const t = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''); expect(t, f).not.toMatch(/\bfetch\s*\(|enturFetch|XMLHttpRequest|localStorage|sessionStorage|document\.|window\.|navigator\./); }
   });
   it('ingen fil utenfor src/pakker (og ingen annen i src) importerer pakkemodulene', () => {
-    // UI-integrasjonen (produkteiers ordre): NØYAKTIG disse to filene (visning og søkestyring for «Utflukt») får importere pakkemodulene. Alt annet i src/ er fortsatt avskåret.
-    const TILLATT_BRUKERE = new Set(['src/views/pakker.js', 'src/views/pakkerDom.js']);
+    // UI-integrasjonen (produkteiers ordre): NØYAKTIG disse tre filene (søkestyring, Oppdag og tidsrammen for «Utflukt») får importere pakkemodulene. Alt annet i src/ er fortsatt avskåret.
+    const TILLATT_BRUKERE = new Set(['src/views/pakker.js', 'src/views/utflukt/oppdag.js', 'src/views/utflukt/ramme.js']);
     for (const f of walk('src').filter(x => /\.(js|mjs)$/.test(x) && !x.startsWith('src/pakker/') && !TILLATT_BRUKERE.has(x))) for (const i of importer(f)) expect(resolve(dirname(f), i), f).not.toMatch(/src\/pakker\//);
     for (const f of TILLATT_BRUKERE) expect(fs.existsSync(f), f).toBe(true);
     // index.html har bare beholderen #v-pakker (ingen script/lenke til pakkemodulene)

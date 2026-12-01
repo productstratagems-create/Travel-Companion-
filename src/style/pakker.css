@@ -76,5 +76,3 @@
 .pk-kort{animation:pk-inn .18s ease-out both}
 @keyframes pk-inn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.pk-kort{animation:none}}
-/* «← tilbake» (appens .nav-back) gir 4,23:1 i lys blågrå palett (< 4,5:1). Overstyres bare her; den globale stilen er urørt (de andre skjermene har samme verdi). */
-.pk .nav-back,html[data-theme="light"] .pk .nav-back{color:var(--pk-dempet)}

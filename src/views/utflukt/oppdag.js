@@ -1,0 +1,78 @@
+/** OPPDAG: oversikten over foreslåtte utflukter (store kort, filter, sortering, ærlig søkestatus). Ren DOM (tar `doc`); all tekst kommer fra turmodellen, visSøk eller ETIKETTER. */
+import { el } from '../pakkerDom.js';
+import { byggBilde } from './motiv.js';
+import { SORTERINGER } from '../../pakker/turmodell.js';
+
+export const UF = Object.freeze({
+  tittel: 'Utflukt', under: 'Hva kunne du tenke deg å gjøre i dag?', tilbake: '← tilbake', fra: 'Fra', start: 'Finn dagsturer', avbryt: 'Avbryt søket', pånytt: 'Søk på nytt', dato: 'Dato', tid: 'Starter', alle: 'Alle', sorter: 'Sorter',
+  omSoket: 'Om søket', ingenStart: 'Vi vet ikke hvor du er, så vi kan ikke søke ennå. Åpne appen med posisjon på, eller velg et startsted i en annen skjerm først.', kunneIkkeStarte: 'Søket kunne ikke startes. Prøv igjen.',
+  ingenMelding: 'Ingen melding ennå.', åpne: 'Åpne', lagret: 'Lagrede utflukter', lagretNote: 'Lagret — kontroller på nytt før du drar.', saaLangt: 'Så langt:',
+  status: { gjennomførbar: { tegn: '✓', tekst: 'Gjennomførbar' }, usikker: { tegn: '?', tekst: 'Usikker' }, kandidat: { tegn: '…', tekst: 'Kandidat — ikke ferdig kontrollert' } },
+  min: 'min', opplevelser: 'opplevelser', opplevelse: 'opplevelse', matpause: 'matpause', matpauser: 'matpauser', vurdert: 'vurdert', bekreftet: 'bekreftet', sek: 's',
+});
+
+const flertall = (n, en, fl) => (n === 1 ? en : fl);
+
+export function byggOppdag(doc, rot, h) {
+  rot.textContent = '';
+  const knapp = (id, klasse, tekst, f) => { const b = el(doc, 'button', { type: 'button', id, class: klasse, text: tekst }); b.addEventListener('click', f); return b; };
+  const topp = el(doc, 'header', { class: 'uf-topp' }, knapp('uf-tilbake', 'nav-back', UF.tilbake, () => h.onTilbake()), el(doc, 'h2', { class: 'uf-tittel', id: 'uf-tittel', text: UF.tittel }), el(doc, 'p', { class: 'uf-under', text: UF.under }));
+  const dato = el(doc, 'select', { id: 'uf-dato', class: 'uf-valg', 'aria-label': UF.dato }), tid = el(doc, 'select', { id: 'uf-tid', class: 'uf-valg', 'aria-label': UF.tid });
+  dato.addEventListener('change', () => h.onDato(dato.value)); tid.addEventListener('change', () => h.onTid(Number(tid.value)));
+  const oppsett = el(doc, 'section', { class: 'uf-oppsett', 'aria-label': 'Oppsett' }, el(doc, 'p', { class: 'uf-fra', id: 'uf-fra' }), el(doc, 'div', { class: 'uf-valgrad' }, dato, tid), knapp('uf-start', 'uf-knapp uf-knapp--primaer', UF.start, () => h.onStartKnapp()));
+  const stat = el(doc, 'div', { class: 'uf-statuslinje', id: 'uf-statuslinje', hidden: true }, el(doc, 'strong', { class: 'uf-kicker', id: 'uf-kicker' }), el(doc, 'span', { class: 'uf-teller', id: 'uf-teller', 'aria-hidden': 'true' }));
+  const sr = el(doc, 'p', { class: 'pk-sr', id: 'uf-sr' }, el(doc, 'span', { id: 'uf-status', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', text: UF.ingenMelding }));
+  const sort = el(doc, 'select', { id: 'uf-sort', class: 'uf-valg', 'aria-label': UF.sorter }, SORTERINGER.map(s => el(doc, 'option', { value: s.id, text: s.navn, title: s.forklaring })));
+  sort.addEventListener('change', () => h.onSort(sort.value));
+  const verktøy = el(doc, 'div', { class: 'uf-verktøy', id: 'uf-verktøy', hidden: true }, el(doc, 'div', { class: 'uf-filter', id: 'uf-filter', role: 'group', 'aria-label': 'Filter' }), sort, el(doc, 'p', { class: 'uf-sort-forklaring', id: 'uf-sort-forklaring' }));
+  const liste = el(doc, 'div', { class: 'uf-liste', id: 'uf-liste' }), tom = el(doc, 'p', { class: 'uf-tom', id: 'uf-tom', hidden: true });
+  const om = el(doc, 'details', { class: 'uf-om', id: 'uf-om', hidden: true }, el(doc, 'summary', { text: UF.omSoket }), el(doc, 'div', { id: 'uf-om-innhold' }));
+  const lagret = el(doc, 'section', { class: 'uf-lagret', id: 'uf-lagret', hidden: true, 'aria-labelledby': 'uf-lagret-h' }, el(doc, 'h3', { class: 'uf-h3', id: 'uf-lagret-h', text: UF.lagret }), el(doc, 'div', { class: 'uf-liste', id: 'uf-lagret-liste' }));
+  rot.append(el(doc, 'div', { class: 'uf uf--oppdag', id: 'uf-rot' }, topp, oppsett, sr, stat, verktøy, liste, tom, lagret, om));
+}
+
+/** Ett stort kort: bilde/motiv med navn og beskrivelse over, så fakta og status. Hele kortet er klikkbart via tittelknappen (strukket flate). */
+export function byggTurKort(doc, tur, h, { lagret = false } = {}) {
+  const s = UF.status[tur.status], meta = [];
+  if (tur.varighetTekst) meta.push(['⏱', tur.varighetTekst]);
+  meta.push(['★', `${tur.antallOpplevelser} ${flertall(tur.antallOpplevelser, UF.opplevelse, UF.opplevelser)}`]);
+  if (tur.matpauser) meta.push(['☕', `${tur.matpauser} ${flertall(tur.matpauser, UF.matpause, UF.matpauser)}`]);
+  const b = el(doc, 'button', { type: 'button', class: 'uf-kort-lenke', 'data-id': tur.id }, tur.navn); b.addEventListener('click', () => h.onÅpne(tur.id));
+  const a = el(doc, 'article', { class: `uf-kort uf-kort--${tur.status}`, 'data-id': tur.id, 'data-status': tur.status },
+    el(doc, 'div', { class: 'uf-kort-bilde' }, byggBilde(doc, tur), el(doc, 'div', { class: 'uf-kort-tekst' }, el(doc, 'h3', { class: 'uf-kort-tittel' }, b), el(doc, 'p', { class: 'uf-kort-beskr', text: tur.beskrivelse }))),
+    el(doc, 'ul', { class: 'uf-meta' }, meta.map(([i, t]) => el(doc, 'li', {}, el(doc, 'span', { class: 'uf-meta-ikon', 'aria-hidden': 'true', text: i }), ' ', t))),
+    el(doc, 'p', { class: 'uf-transport', text: tur.transport }),
+    el(doc, 'p', { class: `uf-status uf-status--${tur.status}` }, el(doc, 'span', { class: 'uf-status-tegn', 'aria-hidden': 'true', text: s.tegn }), ' ', el(doc, 'span', { class: 'uf-status-tekst', text: s.tekst }), lagret ? el(doc, 'span', { class: 'uf-lagret-note', text: ' · ' + UF.lagretNote }) : null));
+  return a;
+}
+
+/**
+ * Oppdaterer Oppdag. `turer` = ferdig filtrert og sortert (turmodellen); `alle` = alle (for filtervalg).
+ * `oppsett` = { start, datoer:[{v,l}], dato, tider:[{v,l}], tid }.
+ */
+export function oppdaterOppdag(doc, { turer, filterValg, filter, sortering, v, kjorer, harStartet, oppsett, melding, lagrede, h }) {
+  const $ = id => doc.getElementById(id), pågår = !!(v && v.pågår);
+  $('uf-fra').textContent = oppsett.start ? `${UF.fra} ${oppsett.start}` : UF.ingenStart;
+  const sett = (sel, valg, verdi) => { if (!sel.options.length || sel.dataset.sig !== JSON.stringify(valg)) { sel.textContent = ''; for (const o of valg) sel.append(el(doc, 'option', { value: String(o.v), text: o.l })); sel.dataset.sig = JSON.stringify(valg); } sel.value = String(verdi); };
+  sett($('uf-dato'), oppsett.datoer, oppsett.dato); sett($('uf-tid'), oppsett.tider, oppsett.tid); $('uf-dato').disabled = $('uf-tid').disabled = kjorer;
+  const st = $('uf-start'); st.dataset.kjorer = kjorer ? 'ja' : 'nei'; st.textContent = kjorer ? UF.avbryt : harStartet ? UF.pånytt : UF.start; st.disabled = !kjorer && !oppsett.start;
+  if (melding) { const s = $('uf-status'); if (s.textContent !== melding) s.textContent = melding; }
+  $('uf-statuslinje').hidden = !v;
+  if (v) { $('uf-kicker').textContent = v.tilstand.status; $('uf-teller').textContent = pågår ? ` · ${v.oversikt.totalt} ${UF.vurdert} · ${v.oversikt.bekreftet} ${UF.bekreftet}${v.tidSek != null ? ` · ${String(v.tidSek).replace('.', ',')} ${UF.sek}` : ''}` : ''; }
+  // verktøy: filter + sortering (vises når det finnes turer)
+  const vk = $('uf-verktøy'); vk.hidden = !(turer.length || filter); const fe = $('uf-filter'); fe.textContent = '';
+  const chip = (id, tekst) => { const b = el(doc, 'button', { type: 'button', class: 'uf-chip', 'aria-pressed': String((filter || null) === id), 'data-filter': id || '', text: tekst }); b.addEventListener('click', () => h.onFilter(id)); return b; };
+  if (filterValg.length || filter) { fe.append(chip(null, UF.alle), ...filterValg.map(f => chip(f.id, f.navn))); } fe.hidden = !fe.childNodes.length;
+  $('uf-sort').value = sortering; $('uf-sort-forklaring').textContent = (SORTERINGER.find(s => s.id === sortering) || {}).forklaring || '';
+  // kort — nøkkelstyrt (stabil node-identitet; nye kort settes inn, fokus bevares)
+  const liste = $('uf-liste'), har = new Map([...liste.children].map(c => [c.dataset.id, c])), ønsket = turer.map(t => t.id);
+  for (const [id, node] of har) if (!ønsket.includes(id)) node.remove();
+  let forrige = null; for (const t of turer) { let n = har.get(t.id); if (!n) n = byggTurKort(doc, t, h); if (forrige ? forrige.nextSibling !== n : liste.firstChild !== n) liste.insertBefore(n, forrige ? forrige.nextSibling : liste.firstChild); forrige = n; }
+  const tom = $('uf-tom'); tom.hidden = !(v && !pågår && !turer.length); tom.textContent = tom.hidden ? '' : (filter ? 'Ingen av turene passer dette filteret.' : v.tilstand.overskrift);
+  // lagrede
+  const ls = $('uf-lagret'); ls.hidden = !lagrede.length; const ll = $('uf-lagret-liste'); ll.textContent = ''; for (const t of lagrede) ll.append(byggTurKort(doc, t, { onÅpne: id => h.onÅpneLagret(id) }, { lagret: true }));
+  // om søket (omfang og tilstandstekst — ærligheten flyttet hit fra den gamle resultatlisten)
+  const om = $('uf-om'); om.hidden = !v; if (v) { const oi = $('uf-om-innhold'); oi.textContent = ''; oi.append(el(doc, 'p', { class: 'uf-p', text: v.tilstand.tekst }), el(doc, 'ul', { class: 'pk-ul' }, v.omfang.linjer.map(t => el(doc, 'li', { text: t }))));
+    if (v.omfang.stoppårsak) oi.append(el(doc, 'p', { class: 'uf-p', text: v.omfang.stoppårsak })); if (v.omfang.årsaker.length) oi.append(el(doc, 'p', { class: 'uf-liten', text: 'Det som ikke er undersøkt, og hvorfor:' }), el(doc, 'ul', { class: 'pk-ul' }, v.omfang.årsaker.map(a => el(doc, 'li', { text: `${a.tekst} (${a.antallTekst})` }))));
+    if (v.omfang.merknader.length) oi.append(el(doc, 'ul', { class: 'pk-ul' }, v.omfang.merknader.map(t => el(doc, 'li', { text: t })))); }
+}

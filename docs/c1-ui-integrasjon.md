@@ -49,3 +49,41 @@ Presentasjonsarbeid på produkteiers ønske («pen og interessant»). **Tekstmod
 - **Tester først:** 4 + 4 nye tester feilet mot forrige kode. Kortene sammenlignes mot prototypens kort på *tekst* (utseendet er nytt): alle tekstnoder i prototypens kort står i appens, og appens eneste ekstra tekst er dagsforløpet. Mutasjonstest: 10 mutanter drept (én overlevde først: tellerbandet kunne vise «usikre» i stedet for «bekreftet» → testen gjort eksakt).
 - **Tilgjengelighet for den integrerte skjermen (hullet fra forrige runde):** `scratchpad/utflukt-a11y.mjs` → `docs/utflukt-skjermbilder/a11y-resultat.json`. Kontrast (WCAG-formel) 12/12 (lys/mørk × standard/blågrå × tre tilstander; laveste 4,59:1), tastaturtraversering i DOM-rekkefølge med synlig fokus. Funn: appens egen `.nav-back` («← tilbake») har 4,23:1 i lys blågrå palett (< 4,5:1) — overstyrt bare inne i Utflukt; den globale stilen er urørt og har samme verdi på de andre skjermene (ikke rettet her). Reflow (emulert, 188 og 320 CSS-px): 6/6.
 - **Ikke gjort / begrenset:** ikke brukertestet at det er mer forståelig (H1–H7 uprøvd); «omfang» (Hva er undersøkt) står fortsatt åpen og skyver første kort nedover (valgt for å ikke skjule dekningen mens H4 er uprøvd); opptakene har ikke `fakta`, så «hva som er spesielt» vises ikke (ingen oppdiktede beskrivelser); ingen kart eller bilder (ingen kilde); emoji gjengis ulikt på enheter (verifisert bare i Chromium).
+
+## U1: Oppdag → Turdetaljer → Gjennomførbarhet (ny flyt som erstatter resultatlisten)
+Arbeidspakke fra produkteier: gjøre Utflukt til en ferdig, brukbar mobilopplevelse med bildedrevne kort. **Bygger på `src/pakker/*`; ingen ny pakkemotor, ingen nye datakilder, ingen anbefalingsmotor.** Skjermbilder: `docs/utflukt-u1/` (10 PNG, `indeks.json`, `a11y-resultat.json`). PR uten merge.
+
+### Hva som er bygget
+| del | fil |
+|---|---|
+| turmodell (ren presentasjon over motoren) | `src/pakker/turmodell.js`: status, tidslinje (transport/gange/opplevelse/mat), sjekkliste, filter, sortering, bilde |
+| Oppdag | `src/views/utflukt/oppdag.js`: startsted, dato og starttid, filter, sortering, store bildekort, søkestatus, «Om søket» (omfang), lagrede |
+| Turdetaljer | `src/views/utflukt/detaljer.js`, `kart.js`: bilde, tidslinje eller kart (faner), Lagre, «Se hele turen» |
+| Gjennomførbarhet | `src/views/utflukt/gjennomforbarhet.js`: «Dette henger sammen» (dit, gange, opplevelser, lunsj og åpningstid, hjem, vær), forklaringsboksene, «Start utflukten» |
+| bilde/motiv | `src/views/utflukt/motiv.js`: foto fra Commons når motoren har bildefilnavnet, ellers illustrert motiv per type |
+| styring | `src/views/pakker.js` (søkestyring, avbryt, filter, lagre, vær, start), `src/views/utflukt/ramme.js` (tidsrammen), `src/style/utflukt.css` |
+
+### Statuser (motoren er uendret)
+Motoren har GJENNOMFØRBAR / USIKKER / IKKE GJENNOMFØRBAR / KREVER NY KONTROLL. **KANDIDAT finnes ikke i kontrakten:** den vises for en pakke hvis kjede ikke er ferdig vurdert (gruppen «kunne ikke vurderes ferdig»); «Kandidat — ikke ferdig kontrollert». Bare motorens GJENNOMFØRBAR kan startes; usikre og kandidater får avslått knapp med forklaring; en lagret tur kan aldri startes (må kontrolleres på nytt). Manglende vær påvirker ikke status.
+
+### Kontraktsendringer (additive, begrunnet)
+1. `src/pakker/pakke.js` og `resultatmodell.js`: `opplevelser[].bildeFil` følger med fra den eksisterende Wikidata-kilden når den finnes (feltet er ellers fraværende). Nødvendig fordi `pakke.js` bygget opplevelsene på nytt og mistet filnavnet. Kun visning av foto; påvirker aldri kontroll eller status. Testet (`tests/turmodell.test.js`).
+2. `src/pakker/visningsmodell.js`: ren eksport `årsakForklaring` (samme tekster som før). Ingen endret ordlyd. Hashene i `tests/c1/isolasjon.test.js` er oppdatert med begrunnelse.
+Ellers urørt: `parseOpeningHours`, `tripGQL`, API-klienter, «Ett bytte», Fritid, søkemodell, grenser.
+
+### Filtre og sortering (ærlige regler, ingen ny motor)
+Natur = opplevelsestypene turrute/utfartsområde; Rolig tempo = lite gange (≤ 20 % av samlet tid) og høyst ett bytte; Kultur bare hvis typen er museum o.l. (finnes ikke i opptakene). «Mat og drikke» og «Severdigheter» er **ikke** med: alle pakker har lunsj, og kontrakten har ingen severdighetskategori. Filter vises bare når det skiller (treffer noen, men ikke alle). Sortering: anbefalt (gjennomførbare først, så kortest), kortest tid, minst reising, flest opplevelser — hver med en forklaring på skjermen.
+
+### Verifisering
+- **Tester skrevet først** (turmodell feilet før implementasjonen), 19 + 28 nye (`tests/turmodell.test.js`, `tests/c1/utflukt.test.js`): alle tre visninger, status (gjennomførbar, manglende returkontroll, ukjent åpningstid, manglende gangrute, kandidat uten transportgrunnlag), vær (finnes, mangler, feiler), bilde (foto, feilende bilde, motiv), lange navn, tomt søkeresultat, feil ved oppstart, og interaksjon (velge, åpne, kart/tidslinje, lagre, tilbake, starte).
+- **Mutasjonstest:** 21 mutanter av statuslogikk og visning; alle drept bortsett fra to ekvivalente (lagret tur er sperret både i data og visning; «00:00»-fallbacken er uoppnåelig med dagens data). Tre testhull ble tettet etter at mutanter overlevde (tomme tidslinjeledd, lagret tur kan ikke startes).
+- **Sett på ferdig skjerm** i den ekte appen (vite dev, Chromium, lys/mørk, 375/390/414): `docs/utflukt-u1/`. Funn: layoutfeil ved 188 px (valg og banner brakk ikke) og for lav kontrast på de grønne hakene i lys modus (3,1:1) — begge rettet; foto mistet filnavnet i motoren (se over).
+- **Tilgjengelighet** (`scratchpad/utflukt-a11y.mjs`): kontrast 21/21 (laveste 4,59:1; hvit tekst på bildekort måles analytisk mot et helt hvitt foto under overlegget), tastaturtraversering i alle tre skjermer med synlig fokus, emulert reflow (188 og 320 CSS-px × DSF 4) 6/6. «← tilbake» (appens `.nav-back`) har 4,23:1 i lys blågrå palett; overstyrt bare i Utflukt.
+
+### Kjente begrensninger
+- **«Fotoet» i skjermbildene er et simulert testbilde** (Commons nås ikke herfra); uten bilde vises et tydelig illustrert motiv. Fotostien er testet med mock-URL og stille tilbakefall, ikke mot ekte Commons. Foto krever kreditering: «Foto: Wikimedia Commons» med lenke til filsiden i detaljene.
+- **Kartfliser lastes ikke i sandkassen**; kartet viser nummererte markører (start, opplevelser, lunsj, hjem) og **ingen linjer**: søkemodellen bærer ikke rutegeometri, og en rett strek ville lest som en gangrute.
+- Ekte API (Entur, Valhalla, Overpass, Geoapify, Wikidata, vær), ekte enhet og «Start utflukten» (åpner utreisen i tavla via `setActiveRoute`) er ikke verifisert mot ekte data.
+- Dato og starttid kan velges (neste åtte dager, fra kl. 8–14, til kl. 20); startstedet er nærmeste stasjon (ikke fri posisjon) og kan ikke endres i Utflukt ennå.
+- Titlene er opplevelsesnavnene (ingen oppdiktede markedsnavn som «Kyststi og kaffepause»); beskrivelsen er faktisk (typer og lunsjsted). Ingen «hva som er spesielt» (opptakene har ikke `fakta`).
+- Brukerundersøkelsen (H1–H7) er fortsatt ikke gjennomført; pent er ikke det samme som forstått.

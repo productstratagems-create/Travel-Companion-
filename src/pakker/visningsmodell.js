@@ -128,6 +128,8 @@ const IKKE_BEREGNET = Object.freeze({
   kollektiv: 'Reisen her er ikke beregnet.', gå: 'Gangen her er ikke beregnet.', måltid: 'Lunsjen er ikke planlagt.', opphold: 'Oppholdet er ikke planlagt.',
 });
 const GENERISK = Object.freeze({ feil: { tekst: 'En datakilde feilet for en del av pakken.', konsekvens: 'Prøv igjen senere.' }, tomt: { tekst: 'Vi fant ikke det vi trengte for en del av pakken.', konsekvens: 'Vurder dette før du velger.' } });
+/** Konkret forklaring på en maskinlesbar årsakskode (samme tekster som «Usikkert»/«Mangler»/«Datakilde feilet»). Én definisjon; turmodellen leser herfra. */
+export const årsakForklaring = (kode, p) => { const t = USIKKER_TEKST[kode]; return t ? { tekst: t.tekst(p || {}), konsekvens: t.konsekvens } : null; };
 const generisk = klasse => GENERISK[klasse] || ({ tekst: 'Noe i denne pakken er ikke bekreftet.', konsekvens: 'Vurder dette før du velger.' });   // aldri rå forklaringstekst fra modellen
 
 export function visPakke(p) {

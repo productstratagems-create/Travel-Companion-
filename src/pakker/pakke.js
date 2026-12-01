@@ -107,7 +107,8 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true, kal
     const M = pl.etapper.find(e => e.id === 'M');
     return ({ id: `${d.navn}-${k.p1.id}-${k.p2.id}`, retning: d.navn, variant: pl.variant,
       tittel: [opplevelseGrunnlag(k.A).etikett, 'lunsj', opplevelseGrunnlag(k.B).etikett].join(' · '),
-      opplevelser: [k.A, k.B].map(o => ({ navn: o.navn, grunnlag: opplevelseGrunnlag(o), opphold: oppholdFor(o), innendørs: erInnendørs(o) })),
+      // U1 (additivt, dokumentert i docs/c1-ui-integrasjon.md): bildefilnavnet fra den eksisterende Wikidata-kilden følger med (kun visning av foto; påvirker aldri kontroll eller status).
+      opplevelser: [k.A, k.B].map(o => ({ navn: o.navn, grunnlag: opplevelseGrunnlag(o), opphold: oppholdFor(o), innendørs: erInnendørs(o), ...(typeof o.bildeFil === 'string' && o.bildeFil ? { bildeFil: o.bildeFil } : {}) })),
       måltid: M && M.status === 'ok' ? { navn: M.detalj.navn, åpning: M.åpningstid } : null, stopp: { p1: geo(k.p1), p2: geo(k.p2) },
       lunsj: pl.lunsj, retur: pl.retur, avbrutt: pl.avbrutt,
       etapper: pl.etapper.map(e => ({ ...e, detalj: { ...e.detalj, tp: undefined, polylinje: e.detalj && e.detalj.polylinje ? { punkter: e.detalj.polylinje.length } : undefined } })),

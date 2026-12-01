@@ -29,6 +29,6 @@ describe('Utflukt: montering', () => {
   it('monterPakker bygger skjermen i #v-pakker én gang, og søker ikke av seg selv', async () => {
     document.body.innerHTML = '<div id="v-pakker"></div>'; const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(() => { throw new Error('nettverk'); });
     const { monterPakker } = await import('../src/views/pakker.js'); const a = monterPakker(), b = monterPakker();
-    expect(a).toBeTruthy(); expect(b).toBeNull(); expect(document.getElementById('pk-start')).toBeTruthy(); expect(document.getElementById('pk-sok').hidden).toBe(true); expect(fetchSpy).not.toHaveBeenCalled(); fetchSpy.mockRestore();
+    expect(a).toBeTruthy(); expect(b).toBeNull(); expect(document.getElementById('uf-start')).toBeTruthy(); expect(document.getElementById('uf-statuslinje').hidden).toBe(true); expect(fetchSpy).not.toHaveBeenCalled(); fetchSpy.mockRestore();
   });
 });

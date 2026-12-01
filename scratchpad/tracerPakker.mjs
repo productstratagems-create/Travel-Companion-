@@ -133,13 +133,15 @@ const UKEDAG = d => new Date(d + 'T12:00:00Z').toLocaleDateString('nb-NO', { wee
 /** Rammen for én dato: samme som B0/B1 (10:00–20:00 Oslo). */
 export const rammeFor = dato => { const [å, m, d] = dato.split('-').map(Number); return { dato, tidligst: osloMs(å, m, d, 10, 0), senest: osloMs(å, m, d, 20, 0) }; };
 /** Analysemodus: grensene så løse at ingen avbryter (så ALLE verdier finnes og alternative grenser kan sveipes etterpå), og høy kontrollgrense for lunsj. */
+/** B4: ubegrenset = standardgrenser (90/60/480) og standardbudsjett for par/stopp/retning, men INGEN ressursgrenser (kall/tid/kandidater) — baseline for å måle hva grensene koster/sparer. */
+export const UBEGRENSET = Object.freeze({ utvalg: { maksKall: 1e9, maksTidMs: 1e9, maksKandidater: 1e9 } });
 export const ANALYSEMODUS = Object.freeze({ grenser: { maksUtreiseMin: 1e6, maksVentMin: 1e6, maksTotalMin: 1e6 }, lunsj: { maksKontroll: 20 } });
 
 export async function kjørDato({ dato, modus, startnavn, lagKilder, hentPos, nå = Date.now() }) {
   const m = målt(await lagKilder()), ramme = rammeFor(dato), startpunkter = [], t0 = Date.now();
   for (const navn of startnavn) {
     const pos = hentPos(navn); m.nullstill();
-    const sc = lagScenario({ start: { navn, lat: pos.lat, lon: pos.lon }, ...ramme, ...(modus === 'analyse' ? ANALYSEMODUS : {}) });
+    const sc = lagScenario({ start: { navn, lat: pos.lat, lon: pos.lon }, ...ramme, ...(modus === 'analyse' ? ANALYSEMODUS : modus === 'ubegrenset' ? UBEGRENSET : {}) });
     console.error(`▶ ${dato} ${modus} ${navn}`);
     const ts = Date.now(), r = await byggPakker(sc, m.kilder);
     startpunkter.push({ navn, scenario: sc, ...r, kall: m.øyeblikk(), varighetMs: Date.now() - ts });
@@ -157,7 +159,7 @@ export async function main(argv = process.argv.slice(2)) {
   if (!live && !mock) { console.error('Bruk --live, --mock, --sammendrag fil.json eller --rapport fil.json'); process.exit(2); }
   const valgte = String(arg('start', Object.keys(STARTPUNKT).join(','))).split(',').map(s => s.trim()).filter(Boolean);
   const datoer = String(arg('datoer', nesteLørdag(Date.now()).dato)).split(',').map(s => s.trim()).filter(Boolean);
-  const moduser = { standard: ['standard'], analyse: ['analyse'], begge: ['standard', 'analyse'] }[String(arg('modus', 'begge'))] || ['standard', 'analyse'];
+  const moduser = { standard: ['standard'], analyse: ['analyse'], begge: ['standard', 'analyse'], progressiv: ['progressiv'], ubegrenset: ['ubegrenset'], b4: ['progressiv', 'ubegrenset'] }[String(arg('modus', 'begge'))] || ['standard', 'analyse'];
   const ut = String(arg('ut', 'scratchpad/data'));
   const { lastOpptak } = await import('../tests/fixtures/entur/avspilling.js');
   const { _tømOpplevelser } = await import('../src/api/opplevelserKilder.js');
@@ -180,7 +182,7 @@ export async function main(argv = process.argv.slice(2)) {
 /* ── Rapport (B2): per dato og startpunkt, repeterbarhet, grenser, lunsj, kall ─ */
 export function rapportB2(res) {
   const L = [`# Pakker B2 — ${res.modus} (${res.kjørt})`, '', `Standardgrenser: ${JSON.stringify(res.standardgrenser)}. Analysemodus: grenser av, lunsj-kontrollgrense 20. ${res.antakelser.merking}.`, ''];
-  const std = res.kjøringer.filter(k => k.modus === 'standard'), ana = res.kjøringer.filter(k => k.modus === 'analyse');
+  const std = res.kjøringer.filter(k => k.modus === 'standard' || k.modus === 'progressiv'), ana = res.kjøringer.filter(k => k.modus === 'analyse');
   const ps = poster(std), pa = poster(ana);
   L.push('## 1. Resultat per dato og startpunkt (standardmodus)', '', '| dato | ukedag | startpunkt | tilstand | dekning (undersøkt/identifisert, grad) | pakker (GJ/US/IKKE/KNK) | kall |', '|---|---|---|---|---|---|---|');
   for (const k of std) for (const s of k.startpunkter) {
@@ -206,6 +208,14 @@ export function rapportB2(res) {
   for (const k of std) for (const s of k.startpunkter) for (const p of s.pakker) L.push(`- ${k.dato} ${s.navn} ${p.retning} ${p.variant}: **${p.kontroll.ord}** (${pakkeKlasse(p)}) ${p.nøkkeltall.totalMin ?? '–'} min${p.måltid ? ', lunsj ' + p.måltid.navn : ''}${p.avbrutt ? ', avbrutt ' + p.avbrutt.kode : ''}; ${[...['brudd', 'feil', 'tomt', 'ukjent'].flatMap(c => p.kontroll[c].map(x => x.kode))].join(', ') || 'ingen årsaker'}`);
   { const alle = std.flatMap(k => k.startpunkter), av = alle.some(s => s.dekning) ? avkastning(alle) : null;
     if (av) { L.push('', '## 10. Avkastning av parbudsjettet (ulike gjennomførbare opplevelsespar blant de k første pakkene per retning)', '', '| k | ' + Object.keys(av.perK).join(' | ') + ' |', '|---|' + Object.keys(av.perK).map(() => '---|').join(''), '| ulike gjennomførbare | ' + Object.values(av.perK).join(' | ') + ' |', '', `Første gjennomførbare pakke kom senest som nr. ${av.senesteFørste} i en retning.`); } }
+  const prog = res.kjøringer.filter(k => k.modus === 'progressiv'), ubeg = res.kjøringer.filter(k => k.modus === 'ubegrenset');
+  if (prog.length) {
+    const rad = (k, s, u) => `| ${k.dato} ${k.ukedag.slice(0, 3)} | ${s.navn} | ${s.første ? `pakke ${s.første.nr}, ${(s.første.tidMs / 1000).toFixed(1)} s, ${s.første.kall} kall` : 'ingen'} | ${(s.tidMs / 1000).toFixed(1)} s | ${s.kostnad.kallTotalt} | ${s.pakker.length} | ${s.stoppetAv || 'fullført'} | ${s.tilstand} | ${u ? `${u.første ? `pakke ${u.første.nr}, ${(u.første.tidMs / 1000).toFixed(1)} s, ${u.første.kall} kall` : 'ingen'}; ${(u.tidMs / 1000).toFixed(1)} s, ${u.kostnad.kallTotalt} kall, ${u.pakker.length} pakker` : '–'} |`;
+    L.push('', '## 11. Progressivt søk (B4): tid og kall til første gjennomførbare, mot samme søk uten ressursgrenser', '', '| dato | start | første gjennomførbare | total tid | kall | pakker | stoppet av | tilstand | uten ressursgrenser (første; total) |', '|---|---|---|---|---|---|---|---|---|');
+    for (const k of prog) for (const s of k.startpunkter) { const u = (ubeg.find(x => x.dato === k.dato) || { startpunkter: [] }).startpunkter.find(x => x.navn === s.navn); L.push(rad(k, s, u)); }
+    L.push('', '## 12. Hurtigbuffer: treff og bom per kilde (progressive søk)', '', '| dato | start | ' + ['opplevelser', 'steder', 'gå', 'kollektiv'].join(' | ') + ' | nettverkskall spart |', '|---|---|---|---|---|---|---|');
+    for (const k of prog) for (const s of k.startpunkter) { const c = s.kostnad.cache; if (c) L.push(`| ${k.dato} | ${s.navn} | ${['opplevelser', 'steder', 'gå', 'kollektiv'].map(x => `${c[x].treff}/${c[x].treff + c[x].bom}`).join(' | ')} | ${['opplevelser', 'steder', 'gå', 'kollektiv'].reduce((a, x) => a + c[x].treff, 0)} |`); }
+  }
   const med = std.flatMap(k => k.startpunkter.filter(s => s.dekning).map(s => ({ k, s })));
   if (med.length) {
     L.push('', '## 8. Dekning per start og dato (standardmodus)', '', '| dato | start | identifiserte par | undersøkt | bevist avvist via stopp | uten kombinasjon | ikke undersøkt | årsaker (ikke undersøkt) | utfall (undersøkte) | grad |', '|---|---|---|---|---|---|---|---|---|---|');

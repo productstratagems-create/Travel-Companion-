@@ -14,7 +14,7 @@
  *   etapper[].datagrunnlag   'bekreftet' (etappen er beregnet av en kilde) · 'ukjent' (kilden feilet/svarte tomt/mangler)
  *   ikkeKontrollert[]        etapper som ikke ble beregnet i det hele tatt (kjeden stoppet før de), med grunn
  */
-import { TILSTANDER, UTFALL, dekningFeil } from './utvalg.js';
+import { TILSTANDER, UTFALL, dekningFeil, avledTilstand } from './utvalg.js';
 import { MIN, ANTAKELSER, SØK_GYLDIG_MS, KJEDE, RETURSØK_BEGRENSNING } from './konstanter.js';
 
 export const MODELL = 'opplevelsespakke';
@@ -176,7 +176,7 @@ export function validerModell(m) {
 
 /* ── Søkemodellen (1.0.0): hele søket — tilstand, dekning, kostnad og pakkene. Presentasjonsnøytral som pakkemodellen. ───────────────── */
 export const SØKEMODELL = 'opplevelsespakke-søk';
-export const SØKEMODELL_VERSJON = '1.0.0';
+export const SØKEMODELL_VERSJON = '1.2.0';   // 1.2.0 (B4): ressursbrudd.    // 1.1.0 (B4): pågår, stoppetAv, tidMs, førsteGjennomførbar, grenser i budsjettet; dekningen kan ha SØK_PÅGÅR/GRENSE_*
 
 /**
  * @param res        resultatet fra byggPakker ({ start, pakker, forsøk, dekning, tilstand, kostnad })
@@ -188,11 +188,28 @@ export function tilSøkemodell(res, { scenario, kjørt } = {}) {
   return {
     modell: SØKEMODELL, modellVersjon: SØKEMODELL_VERSJON, kjørt: new Date(Date.parse(kjørt)).toISOString(),
     startpunkt: { navn: scenario.start.navn ?? null, lat: scenario.start.lat, lon: scenario.start.lon }, dato: scenario.dato ?? null,
+    ressursbrudd: res.ressursbrudd ? { ...res.ressursbrudd } : null,
+    pågår: res.pågår === true, stoppetAv: res.stoppetAv ?? null, tidMs: res.tidMs ?? null, førsteGjennomførbar: res.første ? { ...res.første } : null,
     tilstand: res.tilstand, dekning: JSON.parse(JSON.stringify(d)), budsjett: { ...scenario.utvalg }, grenser: { ...scenario.grenser }, lunsjKontrollgrense: scenario.lunsj.maksKontroll,
     kostnad: res.kostnad ? JSON.parse(JSON.stringify(res.kostnad)) : null,
     forsøk: (res.forsøk || []).map(f => ({ kode: f.kode ?? null, retning: f.retning ?? null, utfall: f.utfall, tekst: f.tekst ?? null })),
     pakker,
   };
+}
+
+/**
+ * Legger en hendelse fra søkPakker til søkemodellen (ren; gir en NY modell). Modellen er gyldig etter HVER hendelse: nye funn kommer fortløpende, og dekningen viser alltid
+ * hva som er undersøkt og hva som ikke er det (SØK_PÅGÅR mens søket går, GRENSE_* eller budsjettårsaker når det er ferdig).
+ * @param forrige  forrige modell, eller null ved første hendelse
+ */
+export function oppdaterSøkemodell(forrige, h, { scenario, kjørt } = {}) {
+  const base = forrige || tilSøkemodell({ pakker: [], forsøk: [], dekning: h.dekning || h.resultat.dekning, tilstand: h.tilstand || (h.resultat && h.resultat.tilstand), kostnad: null, pågår: true }, { scenario, kjørt });
+  if (h.type === 'ferdig') return { ...tilSøkemodell({ ...h.resultat, pågår: false }, { scenario, kjørt }) };
+  const m = { ...base, ressursbrudd: h.ressursbrudd ? { ...h.ressursbrudd } : null, pågår: true, dekning: JSON.parse(JSON.stringify(h.dekning)), kostnad: JSON.parse(JSON.stringify(h.kostnad)), tidMs: h.tidMs };
+  if (h.type === 'retninger') { m.pakker = []; m.tilstand = avledTilstand(h.dekning.utfall, h.dekning); return m; }
+  m.pakker = [...base.pakker, tilModell(h.pakke, { scenario, kjørt })]; m.tilstand = h.tilstand;
+  if (h.første) m.førsteGjennomførbar = { nr: h.nr, tidMs: h.tidMs, kall: h.kostnad.kallTotalt };
+  return m;
 }
 
 /** Sjekker søkemodellen (kontrakten). Returnerer { ok, feil[] } — som validerModell. Hver pakke valideres med validerModell. */
@@ -218,5 +235,16 @@ export function validerSøkemodell(m) {
   if (m.tilstand === 'KUN_USIKRE_PAKKER') krev(!u.GJENNOMFØRBAR && u.PAKKE_USIKKER > 0, 'KUN_USIKRE_PAKKER krever usikre og ingen gjennomførbare');
   m.pakker.forEach((p, i) => { const v = validerModell(p); for (const f of v.feil) krev(false, `pakke ${i}: ${f}`); });
   krev(m.budsjett && Object.values(m.budsjett).every(Number.isInteger), 'budsjett må være heltall');
+  // Kallkontrakten: nettverkskall ≤ maksKall, forutsatt ≤ 25 kall per forsøk. Et brudd skal være MELDT (ressursbrudd), aldri stille, og tallene skal stemme.
+  const kall = m.kostnad && m.kostnad.kallTotalt, maks = m.budsjett && m.budsjett.maksKall;
+  if (Number.isFinite(kall) && Number.isFinite(maks)) {
+    if (kall > maks) krev(m.ressursbrudd, 'stille brudd: kostnad.kallTotalt overstiger budsjett.maksKall uten ressursbrudd');
+    if (m.ressursbrudd) krev(m.ressursbrudd.kode === 'KALLGRENSE_OVERSKREDET' && m.ressursbrudd.kall === kall && m.ressursbrudd.maksKall === maks && m.ressursbrudd.overskridelse === kall - maks && kall > maks, 'ressursbrudd må stemme med kostnad og budsjett (kall, maksKall, overskridelse = kall − maksKall > 0)');
+  }
+  // B4: pågående søk er alltid UFULLSTENDIG og viser at noe gjenstår; et ferdig søk har ingen SØK_PÅGÅR igjen; en stoppet har en GRENSE_*-årsak.
+  if (m.pågår === true) krev(d.pågår === true, 'pågående søk må ha dekning med pågår = true (og dekningFeil sørger for at den da er UFULLSTENDIG)');
+  if (m.pågår === false) krev((d.ikkeUndersøkt.SØK_PÅGÅR || 0) === 0, 'ferdig søk kan ikke ha SØK_PÅGÅR');
+  if (m.stoppetAv) krev(/^GRENSE_(KALL|TID|KANDIDATER)$/.test(m.stoppetAv) && d.ikkeUndersøkt[m.stoppetAv] > 0 && d.status === 'UFULLSTENDIG', 'stoppetAv må være en GRENSE_* med tilsvarende ikke-undersøkte par');
+  if (m.førsteGjennomførbar) krev(u.GJENNOMFØRBAR > 0 && m.pakker.some(p => p.status.kode === 'GJENNOMFØRBAR'), 'førsteGjennomførbar krever en gjennomførbar pakke');
   return { ok: feil.length === 0, feil };
 }

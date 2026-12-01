@@ -10,15 +10,16 @@ on:
       start:
         description: 'Startpunkter, kommaskilt (mortensrud, nesttun, ranheim, tretten)'
         required: false
-        default: 'mortensrud,nesttun,ranheim,tretten'
+        default: 'mortensrud,ranheim'
       datoer:
         description: 'Datoer (YYYY-MM-DD), kommaskilt — MINST én hverdag (utvalgsmodellen: lør 5.12, ons 9.12, lør 12.12, tir 15.12)'
         required: false
-        default: '2026-12-05,2026-12-09,2026-12-12,2026-12-15'
+        default: '2026-12-09,2026-12-12,2026-12-15'
       modus:
-        description: 'standard (B2-oppførsel), analyse (grenser av, kontrollgrense 20) eller begge'
+        description: 'standard, analyse, begge, progressiv (B4: ressursgrenser), ubegrenset (B4: baseline uten ressursgrenser) eller b4 (begge B4-moduser)'
         required: false
-        default: 'standard'
+        default: 'b4'
+
 
 
 
@@ -40,9 +41,9 @@ jobs:
         timeout-minutes: 75   # under jobbgrensen, så «Rå JSON»-trinnet (if: always) får kjøre selv om tracer-trinnet stoppes
         env:
           VITE_GEOAPIFY_KEY: ${{ secrets.VITE_GEOAPIFY_KEY }}
-          START: ${{ inputs.start || 'mortensrud,nesttun,ranheim,tretten' }}
-          DATOER: ${{ inputs.datoer || '2026-12-05,2026-12-09,2026-12-12,2026-12-15' }}
-          MODUS: ${{ inputs.modus || 'standard' }}
+          START: ${{ inputs.start || 'mortensrud,ranheim' }}
+          DATOER: ${{ inputs.datoer || '2026-12-09,2026-12-12,2026-12-15' }}
+          MODUS: ${{ inputs.modus || 'b4' }}
         run: |
           mkdir -p /tmp/pakker
           npx vite-node scratchpad/tracerPakker.mjs --live --start "$START" --datoer "$DATOER" --modus "$MODUS" --ut /tmp/pakker | tee /tmp/pakker/stdout.md

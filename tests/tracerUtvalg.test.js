@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { dekningFeil, STANDARD_UTVALG } from '../src/pakker/utvalg.js';
+import { dekningFeil } from '../src/pakker/utvalg.js';
 import { tilSøkemodell, validerSøkemodell } from '../src/pakker/resultatmodell.js';
 import { avkastning } from '../src/pakker/analyse.js';
 import { lagScenario } from '../src/pakker/scenario.js';
@@ -18,7 +18,7 @@ const rad = (dato, navn) => alle.find(x => x.k.dato === dato && x.s.navn === nav
 describe('utvalgsopptaket er ekte, har hverdager og er konsistent', () => {
   it('live, standardmodus, 4 datoer med to hverdager (ons 9.12, tir 15.12), 16 start/dato-kombinasjoner, standardbudsjett', () => {
     expect(r.modus).toBe('live'); expect(r.kjøringer.map(k => k.dato + ' ' + k.ukedag)).toEqual(['2026-12-05 lørdag', '2026-12-09 onsdag', '2026-12-12 lørdag', '2026-12-15 tirsdag']); expect(alle).toHaveLength(16);
-    for (const { s } of alle) { expect(s.scenario.utvalg).toEqual(STANDARD_UTVALG); expect(s.scenario.grenser).toMatchObject({ maksUtreiseMin: 90, maksVentMin: 60, maksTotalMin: 480 }); expect(s.scenario.lunsj.maksKontroll).toBe(6); }
+    for (const { s } of alle) { expect(s.scenario.utvalg).toMatchObject({ maksRetninger: 4, maksStoppPerRetning: 8, maksParPerRetning: 12, målGjennomførbarePerRetning: 4 }); expect(s.scenario.grenser).toMatchObject({ maksUtreiseMin: 90, maksVentMin: 60, maksTotalMin: 480 }); expect(s.scenario.lunsj.maksKontroll).toBe(6); }
     for (const k of r.kjøringer) for (const x of Object.values(k.kall)) expect(x.feil).toBe(0);
   });
   it('dekningen er konsistent for alle 16 søk (identifisert = undersøkt + avgjort + ikke undersøkt; utfall = pakker)', () => {
@@ -68,7 +68,7 @@ describe('kostnad for utvidet søk (målt)', () => {
 
 describe('søkemodellen bygget av ekte søk', () => {
   it('alle 16 søk gir gyldige søkemodeller (dekning, tilstand og hver pakke validert), og er ren JSON', () => {
-    for (const { k, s } of alle) { const m = tilSøkemodell(s, { scenario: lagScenario({ ...s.scenario }), kjørt: k.kjørt }); const v = validerSøkemodell(m); expect(v.feil, k.dato + ' ' + s.navn).toEqual([]); expect(JSON.parse(JSON.stringify(m))).toEqual(m); }
+    for (const { k, s } of alle) { const m = tilSøkemodell(s, { scenario: lagScenario({ ...s.scenario, utvalg: { ...s.scenario.utvalg, maksKall: 1e9, maksTidMs: 1e9, maksKandidater: 1e9 } })   /* B3 kjørte uten ressursgrenser */, kjørt: k.kjørt }); const v = validerSøkemodell(m); expect(v.feil, k.dato + ' ' + s.navn).toEqual([]); expect(JSON.parse(JSON.stringify(m))).toEqual(m); }
   });
   it('rapportB2 skriver dekning, kostnad og avkastning fra opptaket', () => { const md = rapportB2(r); expect(md).toMatch(/## 8\. Dekning/); expect(md).toMatch(/## 9\. Kostnad/); expect(md).toMatch(/## 10\. Avkastning/); expect(md).toMatch(/SØK|GJENNOMFØRBARE_FUNNET/); });
 });

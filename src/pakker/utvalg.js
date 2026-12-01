@@ -6,11 +6,12 @@
  *   undersøkt                  en pakke er bygget og vurdert (utfallet telles: gjennomførbar / usikker / ikke gjennomførbar / manglende datagrunnlag / API-feil)
  *   bevistAvvistViaStopp       avgjort uten å bygge: utreisen til stopp 1 er bevist for lang (E1 brøt grensen for et annet par med samme stopp 1)
  *   utenKombinasjon            avgjort: paret kan ikke gi to ulike opplevelser (ingen opplevelse ved ett av stoppene, eller samme eneste)
- *   ikkeUndersøkt + årsak      BUDSJETT_RETNING · BUDSJETT_STOPP · KILDE_FEILET · BUDSJETT_PAR · MÅL_NÅDD
+ *   ikkeUndersøkt + årsak      BUDSJETT_RETNING · BUDSJETT_STOPP · KILDE_FEILET · BUDSJETT_PAR · MÅL_NÅDD · GRENSE_KALL · GRENSE_TID · GRENSE_KANDIDATER (B4: søket stoppet av en
+ *                              ressursgrense) · SØK_PÅGÅR (kun i øyeblikksbilder mens søket pågår)
  * Dekningsgrad = avgjorte par / identifiserte par. DEKNINGEN ER UTTØMT bare når ingen par er «ikke undersøkt», ingen kilde feilet under identifiseringen,
  * og minst ett par er identifisert. Ellers er søket UFULLSTENDIG, og «ingen gjennomførbar pakke» kan IKKE sies.
  */
-export const IKKE_UNDERSØKT_ÅRSAKER = Object.freeze(['BUDSJETT_RETNING', 'BUDSJETT_STOPP', 'KILDE_FEILET', 'BUDSJETT_PAR', 'MÅL_NÅDD']);
+export const IKKE_UNDERSØKT_ÅRSAKER = Object.freeze(['BUDSJETT_RETNING', 'BUDSJETT_STOPP', 'KILDE_FEILET', 'BUDSJETT_PAR', 'MÅL_NÅDD', 'GRENSE_KALL', 'GRENSE_TID', 'GRENSE_KANDIDATER', 'SØK_PÅGÅR']);
 export const UTFALL = Object.freeze(['GJENNOMFØRBAR', 'PAKKE_USIKKER', 'IKKE_GJENNOMFØRBAR', 'MANGLENDE_DATAGRUNNLAG', 'API_FEIL', 'KREVER_NY_KONTROLL']);
 /** Resultattilstand for et helt søk (aldri slått sammen): */
 export const TILSTANDER = Object.freeze(['GJENNOMFØRBARE_FUNNET', 'KUN_USIKRE_PAKKER', 'API_FEIL', 'MANGLENDE_DATAGRUNNLAG', 'INGEN_GJENNOMFØRBAR_PAKKE', 'SØK_UFULLSTENDIG']);
@@ -20,6 +21,10 @@ export const STANDARD_UTVALG = Object.freeze({
   maksRetninger: 4,                 // retninger som undersøkes (nærmeste først)
   maksStoppPerRetning: 8,           // stopp som slås opp (opplevelser), nærmeste først
   maksParPerRetning: 12,            // par som bygges til pakke per retning
+  maksKall: 400,                    // GRENSE (B4): nettverkskall (cache-treff teller ikke); kontrolleres mellom pakker/oppslag, overskridelse ≤ én pakke
+  maksTidMs: 120000,                 // GRENSE (B4): vegg-tid for søket
+  samtidighet: 4,                   // GRENSE (B4): antall retninger som søkes samtidig (kall i parallell mot Entur/Valhalla/Overpass)
+  maksKandidater: 48,               // GRENSE (B4): antall pakker (kandidater) som bygges
   målGjennomførbarePerRetning: 4,   // når så mange gjennomførbare med ULIKE opplevelsespar er funnet i en retning, ikke bygg flere i den
 });
 
@@ -46,10 +51,10 @@ export function nyDekning() {
 
 /** Lukker dekningen: summerer, avleder grad og status. Kalles én gang når søket er ferdig. */
 export function lukkDekning(d) {
-  d.par.ikkeUndersøkt = IKKE_UNDERSØKT_ÅRSAKER.reduce((a, k) => a + d.ikkeUndersøkt[k], 0);
+  d.par.ikkeUndersøkt = IKKE_UNDERSØKT_ÅRSAKER.reduce((a, k) => a + (d.ikkeUndersøkt[k] || 0), 0);
   const avgjort = d.par.undersøkt + d.par.bevistAvvistViaStopp + d.par.utenKombinasjon;
   d.grad = d.par.identifisert ? Math.round((avgjort / d.par.identifisert) * 1000) / 1000 : null;
-  d.status = d.par.identifisert > 0 && d.par.ikkeUndersøkt === 0 && d.grunnlagsfeil.length === 0 ? 'UTTØMT' : 'UFULLSTENDIG';
+  d.status = d.par.identifisert > 0 && d.par.ikkeUndersøkt === 0 && d.grunnlagsfeil.length === 0 && !d.pågår ? 'UTTØMT' : 'UFULLSTENDIG';   // et søk som pågår er aldri uttømt
   return d;
 }
 
@@ -58,10 +63,10 @@ export function dekningFeil(d) {
   const f = [], p = d.par, u = d.utfall, sum = a => a.reduce((x, y) => x + y, 0);
   if (p.identifisert !== p.undersøkt + p.bevistAvvistViaStopp + p.utenKombinasjon + p.ikkeUndersøkt) f.push('par: identifisert ≠ undersøkt + bevist + utenKombinasjon + ikkeUndersøkt');
   if (p.undersøkt !== sum(UTFALL.map(k => u[k]))) f.push('par.undersøkt ≠ sum av utfall');
-  if (p.ikkeUndersøkt !== sum(IKKE_UNDERSØKT_ÅRSAKER.map(k => d.ikkeUndersøkt[k]))) f.push('par.ikkeUndersøkt ≠ sum av årsaker');
+  if (p.ikkeUndersøkt !== sum(IKKE_UNDERSØKT_ÅRSAKER.map(k => d.ikkeUndersøkt[k] || 0))) f.push('par.ikkeUndersøkt ≠ sum av årsaker');
   if (d.retninger.identifisert !== d.retninger.undersøkt + d.retninger.ikkeUndersøkt) f.push('retninger: identifisert ≠ undersøkt + ikkeUndersøkt');
   if (d.stopp.identifisert !== d.stopp.oppslått + d.stopp.ikkeOppslått + d.stopp.kildeFeil) f.push('stopp: identifisert ≠ oppslått + ikkeOppslått + kildeFeil');
-  const uttømt = p.identifisert > 0 && p.ikkeUndersøkt === 0 && d.grunnlagsfeil.length === 0;
+  const uttømt = p.identifisert > 0 && p.ikkeUndersøkt === 0 && d.grunnlagsfeil.length === 0 && !d.pågår;
   if ((d.status === 'UTTØMT') !== uttømt) f.push('status følger ikke regelen for uttømt dekning');
   return f;
 }

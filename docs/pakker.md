@@ -299,3 +299,48 @@ Eksempler fra ekte data (Nesttun nordvest, 5.12.): `tests/fixtures/pakker/modell
 
 ### 15.10 Anbefalt neste steg (krever din godkjenning — ikke startet)
 C1 (skjermene A + B bak én inngang) er ikke startet. Før C1: velg om hverdager er i omfang (Ranheim finnes bare på lørdag), og om «ingen gjennomførbar pakke» skal være et eget svar i skjermen.
+
+## 16. Utvalgsmodell, dekning og resultattilstander (etter Ranheim-funnet; fortsatt ingen UI)
+
+**Problemet (`docs/pakker-ranheim-onsdag.md`):** B2 valgte kandidatene (ett knutepunkt per retning, `spredt(·,3)`, tak på 2 per retning og 3 totalt) før noe ble vurdert, og sa så «ikke gjennomførbar» over utvalget. Et skjult tak ble et tak på produktets evne til å finne muligheter. **Rettelsen er i selve modellen** (`src/pakker/utvalg.js`, `byggPakker` i `pakke.js`), ikke i sorteringen.
+
+### 16.1 Mulighetsrommet og dekningen (én definisjon)
+Mulighetsrommet er **alle ordnede par (stopp 1, stopp 2) av ulike stopp i samme retning**, slik kilden leverer dem — *alle* stedene, ikke et utvalg (tracerens `spredt` er fjernet fra adapteren). Hvert par havner i nøyaktig én kategori, og `dekningFeil()` kontrollerer at summene stemmer:
+
+| kategori | betyr |
+|---|---|
+| undersøkt | pakke bygd og vurdert; utfall telles: GJENNOMFØRBAR · PAKKE_USIKKER · IKKE_GJENNOMFØRBAR · MANGLENDE_DATAGRUNNLAG · API_FEIL · KREVER_NY_KONTROLL |
+| bevist avvist via stopp | utreisen til stopp 1 (E1) brøt grensen for et annet par med samme stopp 1; E1 avhenger ikke av stopp 2, så alle slike par er avgjort uten å bygges |
+| uten kombinasjon | paret kan ikke gi to ulike opplevelser (ingen opplevelse ved et stopp) — strukturelt umulig |
+| ikke undersøkt + årsak | `BUDSJETT_RETNING` · `BUDSJETT_STOPP` · `KILDE_FEILET` · `BUDSJETT_PAR` · `MÅL_NÅDD` |
+
+**Dekningsgrad** = (undersøkt + bevist avvist + uten kombinasjon) / identifiserte par. I tillegg: retninger og stopp (identifisert / oppslått / ikke oppslått / kildefeil), `omfang` (hvor langt de identifiserte og de oppslåtte stoppene strekker seg), kostnad og budsjett.
+**Regel for uttømt dekning:** `UTTØMT` bare når minst ett par er identifisert, **ingen** par er «ikke undersøkt» og ingen kilde feilet under identifiseringen; ellers `UFULLSTENDIG` (`DEKNINGSREGEL`, testet inkludert tre mutanter).
+
+### 16.2 Budsjettene er synlige scenarioverdier (`scenario.utvalg`, standard `STANDARD_UTVALG`)
+`maksRetninger 4` · `maksStoppPerRetning 8` (opplevelsesoppslag, nærmeste først) · `maksParPerRetning 12` · `målGjennomførbarePerRetning 4` (teller **ulike opplevelsespar**, så samme dagsprogram via andre stopp ikke bruker opp målet). Rekkefølge: retninger, stopp og par nærmest først (par med stigende i+j). Det som budsjettene utelater telles og får årsak — det finnes ikke lenger noe skjult tak (gamle «2 per retning, 3 totalt» er borte).
+
+### 16.3 Resultattilstander (`avledTilstand`, én definisjon) og søkemodellen (`resultatmodell.js`, 1.0.0)
+`GJENNOMFØRBARE_FUNNET` · `KUN_USIKRE_PAKKER` · `API_FEIL` · `MANGLENDE_DATAGRUNNLAG` · `INGEN_GJENNOMFØRBAR_PAKKE` · `SØK_UFULLSTENDIG`. Funn teller først. **`INGEN_GJENNOMFØRBAR_PAKKE` kun når dekningen er UTTØMT og ingen pakke er usikker/mangler data/feilet**; ellers `SØK_UFULLSTENDIG` («vi fant ingen i de N undersøkte; M gjenstår»). Manglende datagrunnlag og API-feil er adskilt også på pakkenivå (`utfallKlasse`; B2 slo dem sammen). `tilSøkemodell` + `validerSøkemodell` håndhever at tilstand og dekning er konsistente (en ufullstendig modell kan ikke ha tilstand «ingen gjennomførbar»). Pakkemodellen (1.0.0) er uendret.
+
+### 16.4 Resultater fra live-kjøringen (CI-run 46593049336, rutetid, 0 API-feil; `docs/pakker-live-utvalg-resultat.md`)
+Datoer: lør 5.12, **ons 9.12**, lør 12.12, **tir 15.12** × 4 startpunkter, standardbudsjett og uendrede grenser (90/60/480, lunsj 6).
+- **Hverdagene:** Nesttun og Ranheim har gjennomførbare pakker på **alle fire datoer**; Ranheim onsdag: **16 gjennomførbare** (B2: 0). Mortensrud: gjennomførbare funnet (lør 2, hverdag 7), men første først som pakke nr. 9 i retningen sør. Tretten onsdag `KUN_USIKRE_PAKKER`, tirsdag `MANGLENDE_DATAGRUNNLAG`.
+- **Tilstander (16 søk):** 14 `GJENNOMFØRBARE_FUNNET` · 1 `KUN_USIKRE_PAKKER` · 1 `MANGLENDE_DATAGRUNNLAG` · 0 `INGEN_GJENNOMFØRBAR_PAKKE`.
+- **Dekning:** alle 16 søk er `UFULLSTENDIG`. Mulighetsrommet er **17 000–230 000 par** per søk (Ett bytte gir hundrevis av steder per retning), undersøkt 14–138 par, dekningsgrad **0–0,8 %**. Ikke undersøkt skyldes budsjettene (stopp 17 000–195 000, retning 100–51 000, par 32–159, mål nådd 46) — ingen kilde feilet.
+- **Hva det betyr (ærlig):** med dagens mulighetsrom kan «ingen gjennomførbar pakke» **aldri** dokumenteres i praksis; den tilstanden er bare nåbar der rommet er lite. Modellen hindrer feilen (Ranheim-onsdag), men gir i gjengjeld `SØK_UFULLSTENDIG` når ingenting finnes. For produktet må denne ufullstendigheten uttrykkes som omfang («innen X km, N av M stopp undersøkt»), ikke som en prosent (`dekning.omfang`, `dekning.stopp`).
+- **Kostnad (målt):** 7 581 kall for 648 pakker over 16 søk = **474 kall og ca. 185 s per søk** (sekvensielt; B2: 34 kall per søk, 548 kall for 48 pakker); **11,7 kall per pakke** (B2: 11,4) — kostnaden følger antall pakker. Mortensrud er dyrest (inntil 662 kall, 276 s), Tretten billigst (157 kall, 46 s). Dette er for tungt som produktoppførsel uten progressivt søk.
+- **Avkastning av parbudsjettet** (`analyse.avkastning`): 2 pakker per retning gir 12 ulike gjennomførbare opplevelsespar, 4 → 20, 6 → 36, 8 → 36, **12 → 53**; første gjennomførbare kom senest som nr. 9. **Budsjettet 12 beholdes**; 8 ville skjult Mortensrud sør.
+
+### 16.5 Hverdager i CI og fiksturer
+`pakker-live.yml` har nå standarddatoer lør 5.12, **ons 9.12**, lør 12.12, **tir 15.12** (minst én hverdag), og skriver resultatet etter hver dato (en avbrutt kjøring mister ikke det som er ferdig). Fiksturer: `live-utvalg-2026-12-01.json.gz` (ekte, 16 søk), `live-ranheim-diagnose-2026-12-01.json.gz` (ekte kandidatlister) og en gjengivelse av Ranheim onsdag med konstruert reisetid (`tests/pakker/utvalg.test.js`).
+
+### 16.6 Tester og mutasjonstest
+`tests/pakker/utvalg.test.js` (32: aritmetikk brute-force mot oppramsing, hver dekningskategori, tilstandsregler, søkemodell inkl. negative tilfeller, Ranheim-gjengivelse), `tests/tracerUtvalg.test.js` (13, det ekte opptaket). **Mutasjonstest:** 11 mutanter (uttømt-regel, «ingen gjennomførbar» uten uttømt, API-feil-klasse, parrekkefølge, nærmest-først, bevist-via-stopp, mål-på-ulike-par, tre budsjettkategorier, validatorens uttømt-krav) — alle drept; én overlevde først (validatorens uttømt-krav) og en test ble lagt til.
+
+### 16.7 Nye og gjenstående begrensninger
+1. **Uttømt dekning er praktisk talt uoppnåelig** for et mulighetsrom av denne størrelsen (§16.4); omfangsangivelse og et scopet påstandsgrunnlag (rekkevidde) er en produktbeslutning.
+2. **Kostnaden er for høy for sanntidsbruk** (ca. 185 s per søk sekvensielt); trenger progressivt søk (vis funn fortløpende, stopp ved mål) og parallellisering — ikke bygget.
+3. Mange pakker i tilstanden «mangler datagrunnlag» skyldes manglende lunsjsteder/avganger (`TOMT_INGEN_LUNSJSTEDER`, `KJEDE_UFULLSTENDIG`), ikke utvalget; stedssøket gjentas for lignende par (cache per område).
+4. Konstruert reisetid i Ranheim-gjengivelsen er en modell (12 + 3 min/km), ikke målt.
+5. Fortsatt rutetid, 4 datoer; `tests/opplevelseskort.test.js` feiler fortsatt på uendret `main` (datoavhengig).

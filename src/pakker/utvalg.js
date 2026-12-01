@@ -40,6 +40,7 @@ export function nyDekning() {
   return { regel: DEKNINGSREGEL, status: 'UFULLSTENDIG', grad: null,
     retninger: { identifisert: 0, undersøkt: 0, ikkeUndersøkt: 0 }, stopp: { identifisert: 0, oppslått: 0, ikkeOppslått: 0, kildeFeil: 0 },
     par: { identifisert: 0, undersøkt: 0, bevistAvvistViaStopp: 0, utenKombinasjon: 0, ikkeUndersøkt: 0 },
+    omfang: { identifisertMaksM: 0, oppslåttMaksM: 0 },   // hvor langt (luftlinje fra start) de identifiserte og de oppslåtte stoppene strekker seg: «alle stopp innen X km er slått opp»
     utfall: Object.fromEntries(UTFALL.map(k => [k, 0])), ikkeUndersøkt: Object.fromEntries(IKKE_UNDERSØKT_ÅRSAKER.map(k => [k, 0])), grunnlagsfeil: [] };
 }
 

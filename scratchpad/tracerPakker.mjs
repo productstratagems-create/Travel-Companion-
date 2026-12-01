@@ -21,7 +21,7 @@ import { lagScenario } from '../src/pakker/scenario.js';
 import { byggPakker } from '../src/pakker/pakke.js';
 import { ANTAKELSER, RETURSØK_BEGRENSNING, STANDARD_GRENSER, GRENSE_BEGRUNNELSE } from '../src/pakker/konstanter.js';
 import { nesteLørdag, osloKlokke, osloMs } from '../src/pakker/tid.js';
-import { poster, sveipGrenser, kontrollgrenseAnalyse, repeterbarhet, verdifordeling, pakkeKlasse, startKlasse, SVEIP } from '../src/pakker/analyse.js';
+import { avkastning, poster, sveipGrenser, kontrollgrenseAnalyse, repeterbarhet, verdifordeling, pakkeKlasse, startKlasse, SVEIP } from '../src/pakker/analyse.js';
 import { tilModell, validerModell } from '../src/pakker/resultatmodell.js';
 
 /* ── Sammendrag (markdown, til jobbsammendraget) ──────────────────────── */
@@ -204,6 +204,8 @@ export function rapportB2(res) {
   L.push('', 'Sum alle kjøringer: ' + KILDER.map(x => `${x} ${sum[x].n} kall (snitt ${sum[x].n ? Math.round(sum[x].ms / sum[x].n) : 0} ms, ${sum[x].feil} feil)`).join(' · '));
   L.push('', '## 7. Pakker (standardmodus)');
   for (const k of std) for (const s of k.startpunkter) for (const p of s.pakker) L.push(`- ${k.dato} ${s.navn} ${p.retning} ${p.variant}: **${p.kontroll.ord}** (${pakkeKlasse(p)}) ${p.nøkkeltall.totalMin ?? '–'} min${p.måltid ? ', lunsj ' + p.måltid.navn : ''}${p.avbrutt ? ', avbrutt ' + p.avbrutt.kode : ''}; ${[...['brudd', 'feil', 'tomt', 'ukjent'].flatMap(c => p.kontroll[c].map(x => x.kode))].join(', ') || 'ingen årsaker'}`);
+  { const alle = std.flatMap(k => k.startpunkter), av = alle.some(s => s.dekning) ? avkastning(alle) : null;
+    if (av) { L.push('', '## 10. Avkastning av parbudsjettet (ulike gjennomførbare opplevelsespar blant de k første pakkene per retning)', '', '| k | ' + Object.keys(av.perK).join(' | ') + ' |', '|---|' + Object.keys(av.perK).map(() => '---|').join(''), '| ulike gjennomførbare | ' + Object.values(av.perK).join(' | ') + ' |', '', `Første gjennomførbare pakke kom senest som nr. ${av.senesteFørste} i en retning.`); } }
   const med = std.flatMap(k => k.startpunkter.filter(s => s.dekning).map(s => ({ k, s })));
   if (med.length) {
     L.push('', '## 8. Dekning per start og dato (standardmodus)', '', '| dato | start | identifiserte par | undersøkt | bevist avvist via stopp | uten kombinasjon | ikke undersøkt | årsaker (ikke undersøkt) | utfall (undersøkte) | grad |', '|---|---|---|---|---|---|---|---|---|---|');

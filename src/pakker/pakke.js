@@ -47,6 +47,8 @@ export async function byggPakker(scenario, kilderIn) {
       const o = await kilder.opplevelser(s); ved.set(s.id, o);
       if (o && o.status === 'feil') feil++; else ok.push(s);
     }
+    const maks = xs => xs.reduce((a, s) => (Number.isFinite(s.m) ? Math.max(a, s.m) : a), 0);
+    dekning.omfang.identifisertMaksM = Math.max(dekning.omfang.identifisertMaksM, Math.round(maks(stopp))); dekning.omfang.oppslåttMaksM = Math.max(dekning.omfang.oppslåttMaksM, Math.round(maks(stopp.slice(0, B.maksStoppPerRetning))));
     dekning.stopp.oppslått += ok.length; dekning.stopp.kildeFeil += feil; dekning.stopp.ikkeOppslått += ikkeOppslått;
     const t = parTelling(n, ikkeOppslått, feil);
     dekning.par.identifisert += t.identifisert; dekning.ikkeUndersøkt.BUDSJETT_STOPP += t.budsjettStopp; dekning.ikkeUndersøkt.KILDE_FEILET += t.kildeFeil;

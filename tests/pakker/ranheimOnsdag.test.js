@@ -108,4 +108,3 @@ describe('Ranheim onsdag — reglene som avgjør utvalget, pinnet på enkle kons
     expect(lav.pakker).toHaveLength(3); expect(lav.dekning.ikkeUndersøkt.BUDSJETT_PAR).toBe(lok.length * (lok.length - 1) - 3); expect(lav.dekning.status).toBe('UFULLSTENDIG');
   });
 });
-});

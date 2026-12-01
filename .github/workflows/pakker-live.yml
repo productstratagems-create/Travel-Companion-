@@ -21,13 +21,6 @@ on:
         default: 'standard'
 
 
-  # MIDLERTIDIG (token kan ikke starte workflow_dispatch): kjør også når utvalgsmodellen endres på grenen. Fjernes før merge.
-  push:
-    branches: [claude/hopeful-pasteur-c5yplf]
-    paths:
-      - 'scratchpad/tracerPakker.mjs'
-      - 'src/pakker/**'
-      - '.github/workflows/pakker-live.yml'
 
 permissions:
   contents: read

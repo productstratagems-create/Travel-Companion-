@@ -1,8 +1,8 @@
 /**
- * C1 stoppunkt 1: tekstmodellen (prototype/pakker/visningsmodell.js) mot ti scenarier. Ingen DOM. Språkreglene er tester, ikke ønsker.
+ * C1 stoppunkt 1: tekstmodellen (prototype/pakker/visningsmodell.js) mot elleve scenarier. Ingen DOM. Språkreglene er tester, ikke ønsker.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { visSøk, visPakke, visOmfang, visTilstand, alleTekster, rund, klokke } from '../../prototype/pakker/visningsmodell.js';
+import { visSøk, visPakke, visOmfang, visTilstand, alleTekster, rund, klokke, gruppeFor } from '../../prototype/pakker/visningsmodell.js';
 import { validerSøkemodell } from '../../src/pakker/resultatmodell.js';
 import { lagScenarier, progressivSekvens } from './scenarier.js';
 
@@ -18,7 +18,7 @@ describe('scenariene er gyldige søkemodeller (ellers beviser språktestene inge
   });
 });
 
-describe('SPRÅKREGLER (gjelder alle ti scenarier)', () => {
+describe('SPRÅKREGLER (gjelder alle elleve scenarier)', () => {
   it('R1: ingen prosent, ingen «alle muligheter», ingen «ingen muligheter», og «uttømt» bare ved uttømt dekning', () => {
     for (const k of Object.keys(S)) { const t = tekst(k); expect(t, k).not.toMatch(/%|prosent|dekningsgrad/i); expect(t, k).not.toMatch(/alle (mulige )?muligheter|ingen muligheter|fullstendig søk/i); if (k !== 'S10') expect(t, k).not.toMatch(/uttømt|alle kombinasjonene/i); }
   });
@@ -42,7 +42,7 @@ describe('SPRÅKREGLER (gjelder alle ti scenarier)', () => {
     for (const k of ['S5', 'S6']) expect(tekst(k), k).not.toMatch(/umulig|ingen gjennomførbare/i); expect(V.S5.tilstand.tekst).toMatch(/Det betyr ikke at det ikke finnes noe/); expect(V.S6.tilstand.tekst).toMatch(/Det betyr ikke at det ikke finnes noe/);
   });
   it('R5: hver pakke har status, hva som er bekreftet og hva som er usikkert, og rutetid-/anslagsmerknad', () => {
-    for (const [k, x] of Object.entries(S)) for (const p of V[k].pakker) { expect(p.merknader.join(' ')).toMatch(/rutetid, ikke sanntid/); expect(p.merknader.join(' ')).toMatch(/anslag/); expect(['bekreftet', 'usikker', 'avvist', 'utløpt']).toContain(p.status.nivå); if (p.status.nivå === 'bekreftet') expect(p.usikkert, k).toEqual([]); if (p.status.nivå === 'usikker') expect(p.usikkert.length, k + ' ' + p.id).toBeGreaterThan(0); if (p.status.nivå === 'avvist') expect(p.hvorfor.length).toBeGreaterThan(0); }
+    for (const [k, x] of Object.entries(S)) for (const p of V[k].pakker) { expect(p.merknader.join(' ')).toMatch(/rutetid, ikke sanntid/); expect(p.merknader.join(' ')).toMatch(/anslag/); expect(['bekreftet', 'usikker', 'avvist', 'utløpt', 'ikkeVurdert']).toContain(p.status.nivå); if (p.status.nivå === 'bekreftet') expect(p.usikkert, k).toEqual([]); if (p.status.nivå === 'usikker') expect(p.usikkert.length, k + ' ' + p.id).toBeGreaterThan(0); if (p.status.nivå === 'avvist') expect(p.hvorfor.length).toBeGreaterThan(0); }
   });
 });
 
@@ -77,6 +77,13 @@ describe('ufullstendig beregnede pakker viser ikke tall som ser ferdige ut', () 
   it('med komplett kjede vises samlet tid og hjemkomst som før', () => { const p = V.S1.pakker.find(x => x.status.nivå === 'bekreftet'); expect(p.nøkkeltall[0]).toMatch(/^Samlet tid ca\. \d+ min/); });
 });
 
+describe('gruppeFor: kjeden som ikke er ferdig regnes som «ikke vurdert ferdig», selv uten feil/tomt-årsak', () => {
+  it('ukjent-årsak + ufullstendig kjede → ikkeVurdertFerdig; samme årsak med komplett kjede → usikre', () => {
+    const lag = u => { const p = JSON.parse(JSON.stringify(S.S4.modell.pakker.find(x => x.status.kode === 'USIKKER' && !x.status.ufullstendig))); p.status.årsaker = [{ klasse: 'ukjent', kode: 'ÅPNINGSTID_UKJENT_MÅLTID', etappe: 'M', forklaring: 'x' }]; p.status.ufullstendig = u; return p; };
+    expect(gruppeFor(lag(true))).toBe('ikkeVurdertFerdig'); expect(gruppeFor(lag(false))).toBe('usikre');
+  });
+});
+
 describe('robusthet mot nye årsakskoder og gjentakelser (håndlagde pakker)', () => {
   const pakke = () => { const p = JSON.parse(JSON.stringify(S.S4.modell.pakker.find(p => p.status.kode === 'USIKKER'))); p.ikkeKontrollert = []; return p; };
   it('en ukjent, fremtidig årsakskode gir en generisk tekst og lekker ALDRI modellens forklaringstekst', () => {
@@ -86,7 +93,7 @@ describe('robusthet mot nye årsakskoder og gjentakelser (håndlagde pakker)', (
   it('gjentatte årsaker med samme tekst vises én gang', () => {
     const p = pakke(), a = { klasse: 'ukjent', kode: 'ÅPNINGSTID_UKJENT_MÅLTID', etappe: 'M', forklaring: 'x' }; p.status.årsaker = [a, { ...a }, { ...a }]; expect(visPakke(p).usikkert).toHaveLength(1);
   });
-  it('en pakke uten måltid og med etapper som ikke er beregnet gir tekster, ikke «null»', () => { const p = pakke(); p.måltid = null; for (const e of p.etapper) if (e.type === 'måltid') { e.status = 'tom'; e.start = null; e.slutt = null; e.varighetMin = null; e.årsak = { kode: 'TOMT_INGEN_LUNSJSTEDER' }; } expect(JSON.stringify(visPakke(p))).not.toMatch(/null|undefined|NaN/); });
+  it('en pakke uten måltid og med etapper som ikke er beregnet gir tekster, ikke «null»', () => { const p = pakke(); p.måltid = null; for (const e of p.etapper) if (e.type === 'måltid') { e.status = 'tom'; e.start = null; e.slutt = null; e.varighetMin = null; e.årsak = { kode: 'TOMT_INGEN_LUNSJSTEDER' }; } const strenger = []; JSON.stringify(visPakke(p), (k, v) => { if (typeof v === 'string') strenger.push(v); return v; }); expect(strenger.join(' ¦ ')).not.toMatch(/null|undefined|NaN/); });
 });
 
 describe('scenario for scenario: det brukeren faktisk får se', () => {
@@ -137,10 +144,58 @@ describe('progressiv visning (konstruert strøm): ærlig underveis', () => {
   });
 });
 
+describe('KORRIGERING 2: bekreftelser er pr. reiseetappe — ikke en global påstand', () => {
+  it('ingen global «Avganger og ankomst er hentet fra rutedata»; i stedet én linje pr. beregnet reiseetappe med rolle og steder', () => {
+    for (const k of Object.keys(S)) for (const p of V[k].pakker) expect(p.bekreftet.join(' '), k).not.toMatch(/Avganger og ankomst er hentet/);
+    const p = V.S1.pakker.find(x => x.status.nivå === 'bekreftet'); const reiser = p.bekreftet.filter(x => /beregnet med rutedata/.test(x)); expect(reiser).toHaveLength(3);
+    expect(reiser[0]).toMatch(/^Utreisen fra .+ til .+ er beregnet med rutedata\.$/); expect(reiser[1]).toMatch(/^Reisen videre fra .+ til .+ er beregnet med rutedata\.$/); expect(reiser[2]).toMatch(/^Hjemreisen fra .+ til .+ er beregnet med rutedata\.$/);
+    expect(p.ikkeBeregnet).toEqual([]);
+  });
+  it('delvis beregnede pakker bekrefter BARE det som er beregnet og lister resten som «Ikke beregnet»: S4 (bare utreisen), S6 (ingenting), S10 (utreisen avvist)', () => {
+    for (const k of ['S4', 'S5', 'S6', 'S10', 'S11']) for (const p of V[k].pakker) {
+      const m = S[k].modell.pakker.find(x => x.id === p.id), ok = m.etapper.filter(e => e.type === 'kollektiv' && e.status === 'ok').length;
+      expect(p.bekreftet.filter(x => /beregnet med rutedata/.test(x)).length, k + ' ' + p.id).toBe(ok);
+      if (!m.sammendrag.kompletteKjeden) { expect(p.ikkeBeregnet.length, k + ' ' + p.id).toBeGreaterThan(0); expect(p.ikkeBeregnetTekst).toMatch(/^Ikke beregnet: /); }
+    }
+    const s4 = V.S4.pakker.find(p => p.gruppe === 'ikkeVurdertFerdig' && p.ikkeBeregnet.includes('lunsjen')); expect(s4, 'S4 har pakker uten lunsj').toBeTruthy(); expect(s4.ikkeBeregnetTekst).toMatch(/lunsjen/);
+  });
+  it('en pakke der hjemreisen ikke er beregnet sier «hjemreisen» i «Ikke beregnet», og påstår ikke at hjemreisen er bekreftet', () => {
+    const p = JSON.parse(JSON.stringify(S.S1.modell.pakker.find(x => x.status.kode === 'GJENNOMFØRBAR'))); const e3 = p.etapper.find(e => e.id === 'E3'); e3.status = 'tom'; e3.datagrunnlag = 'ukjent'; e3.årsak = { kode: 'TOMT_RESULTAT_ENTUR' }; p.status.kode = 'USIKKER'; p.status.årsaker = [{ klasse: 'tomt', kode: 'TOMT_RESULTAT_ENTUR', etappe: 'E3', forklaring: 'x' }]; p.sammendrag.kompletteKjeden = false;
+    const v = visPakke(p); expect(v.ikkeBeregnetTekst).toMatch(/hjemreisen/); expect(v.bekreftet.join(' ')).not.toMatch(/Hjemreisen fra/); expect(v.bekreftet.join(' ')).toMatch(/Utreisen fra/);
+  });
+});
+
+describe('KORRIGERING 3: pakkene grupperes riktig, og tallene i overskriften er tallene som vises', () => {
+  const tall = k => { const u = S[k].modell.dekning.utfall; return { bekreftet: u.GJENNOMFØRBAR, usikre: u.PAKKE_USIKKER, ikkeVurdertFerdig: u.MANGLENDE_DATAGRUNNLAG + u.API_FEIL + (u.KREVER_NY_KONTROLL || 0), avviste: u.IKKE_GJENNOMFØRBAR }; };
+  it('gruppestørrelsene er lik dekningens utfall i alle elleve scenarier, og summen er antall pakker', () => {
+    for (const k of Object.keys(S)) { const g = V[k].grupper; expect({ bekreftet: g.bekreftet.length, usikre: g.usikre.length, ikkeVurdertFerdig: g.ikkeVurdertFerdig.length, avviste: g.avviste.length }, k).toEqual(tall(k)); expect(V[k].pakker.length).toBe(S[k].modell.pakker.length); }
+  });
+  it('hver pakke har nøyaktig én gruppe, og «ikke vurdert ferdig» kalles aldri «Mulig, men noe er usikkert»', () => {
+    for (const k of Object.keys(S)) for (const p of V[k].pakker) { expect(['bekreftet', 'usikre', 'ikkeVurdertFerdig', 'avviste'], k).toContain(p.gruppe); if (p.gruppe === 'ikkeVurdertFerdig') expect(p.status.tekst).toBe('Kunne ikke vurderes helt'); if (p.gruppe === 'usikre') expect(p.status.tekst).toBe('Mulig, men noe er usikkert'); }
+  });
+  it('S4: overskriften teller bare de ekte usikre pakkene, og de som ikke kunne vurderes står i en egen setning med eget tall — ikke blandet inn', () => {
+    const g = V.S4.grupper, u = S.S4.modell.dekning.utfall; expect(g.usikre.length).toBe(u.PAKKE_USIKKER); expect(g.ikkeVurdertFerdig.length).toBe(u.MANGLENDE_DATAGRUNNLAG); expect(V.S4.tilstand.overskrift).toBe(`${g.usikre.length} pakke funnet, men ingen er bekreftet gjennomførbar ennå`.replace('pakke funnet', g.usikre.length === 1 ? 'pakke funnet' : 'pakker funnet'));
+    expect(V.S4.tilstand.tekst).toMatch(new RegExp(`${g.ikkeVurdertFerdig.length} (forslag|forslag) kunne ikke vurderes ferdig`)); expect(V.S4.tilstand.tekst).toMatch(/Det betyr ikke at de ikke går/);
+  });
+  it('gjennomførbare-overskriften teller bare bekreftede, og nevner de øvrige gruppene separat når de finnes', () => {
+    for (const k of ['S1', 'S2', 'S3', 'S8', 'S9']) { const n = V[k].grupper.bekreftet.length; expect(V[k].tilstand.overskrift).toMatch(new RegExp('^' + n + ' ')); }
+    expect(V.S1.tilstand.tekst).toMatch(/kunne ikke vurderes ferdig|usikre/);
+  });
+  it('avviste pakker sier at ÉN avgjørende begrensning er nok, og at resten av dagen da ikke er beregnet (når den ikke er det)', () => {
+    for (const k of ['S10', 'S11']) for (const p of V[k].pakker.filter(x => x.gruppe === 'avviste')) { const m = S[k].modell.pakker.find(x => x.id === p.id); if (!m.sammendrag.kompletteKjeden) expect(p.avvistNotat, k).toBe('Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.'); else expect(p.avvistNotat ?? null).toBeNull(); }
+    expect(V.S10.pakker.some(p => p.avvistNotat)).toBe(true);
+  });
+});
+
 describe('hjelpefunksjoner', () => {
-  it('rund() runder alltid NEDOVER og sier «over» for store tall (aldri en overdrevet fullstendighet)', () => {
-    expect(rund(7)).toBe('7'); expect(rund(250)).toBe('over 250'); expect(rund(28530)).toBe('over 28 000'); expect(rund(196438)).toBe('over 190 000'); expect(rund(1000)).toBe('over 1 000');
-    for (const n of [1, 99, 100, 101, 999, 1000, 1234, 9999, 10000, 99999, 123456, 987654]) { const t = rund(n), tall = Number(t.replace(/[^\d]/g, '')); expect(tall, String(n)).toBeLessThanOrEqual(n); if (n >= 100) expect(t).toMatch(/^over /); }
+  it('rund(): «over» bare når tallet faktisk er større; eksakte grensepunkt skrives eksakt (100, 250, 1 000, 28 000)', () => {
+    expect(rund(7)).toBe('7'); expect(rund(99)).toBe('99'); expect(rund(100)).toBe('100'); expect(rund(101)).toBe('over 100'); expect(rund(250)).toBe('250'); expect(rund(251)).toBe('over 250'); expect(rund(999)).toBe('over 990');
+    expect(rund(1000)).toBe('1 000'); expect(rund(1001)).toBe('over 1 000'); expect(rund(28000)).toBe('28 000'); expect(rund(28530)).toBe('over 28 000'); expect(rund(196438)).toBe('over 190 000'); expect(rund(190000)).toBe('190 000');
+  });
+  it('rund(): egenskap for mange n — tallet i teksten er aldri større enn n, «over» betyr strengt mindre, og uten «over» er tallet nøyaktig n', () => {
+    for (const n of [...Array.from({ length: 400 }, (_, i) => i + 1), 1000, 1001, 1234, 9999, 10000, 10001, 99999, 100000, 123456, 987654]) {
+      const t = rund(n), tall = Number(t.replace(/[^\d]/g, '')), over = /^over /.test(t); expect(tall, String(n)).toBeLessThanOrEqual(n); if (over) expect(tall, String(n)).toBeLessThan(n); else expect(tall, String(n)).toBe(n);
+    }
   });
   it('klokkeslett vises i norsk tid (Europe/Oslo), 24 timer', () => { expect(klokke('2026-12-05T09:05:00.000Z')).toBe('10:05'); expect(klokke('2026-06-05T09:05:00.000Z')).toBe('11:05'); });
   it('visPakke og visSøk er rene: samme søkemodell gir samme tekster (og modellen endres ikke)', () => { const m = S.S1.modell, før = JSON.stringify(m); expect(JSON.stringify(visSøk(m))).toBe(JSON.stringify(visSøk(m))); expect(JSON.stringify(m)).toBe(før); expect(visPakke(m.pakker[0]).overskrift.length).toBeGreaterThan(3); });

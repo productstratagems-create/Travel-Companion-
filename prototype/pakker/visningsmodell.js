@@ -2,7 +2,7 @@
  * VISNINGSMODELL (C1, stoppunkt 1): søkemodell 1.2.0 → ferdige norske tekster. REN: ingen DOM, ingen nett, ingen lagring, ingen import fra appen.
  * Prototypen er isolert fra appen (tests/c1/isolasjon.test.js): ingenting i src/ eller index.html peker hit.
  *
- * SPRÅKREGLER (håndheves av tests/c1/visningsmodell.test.js mot ti scenarier):
+ * SPRÅKREGLER (håndheves av tests/c1/visningsmodell.test.js mot elleve scenarier):
  *   1. Ingen dekningsprosent, ingen «alle muligheter», ingen «ingen muligheter». «Uttømt» bare når dekningen er UTTØMT.
  *   2. Konkret omfang i stedet: stoppesteder, kombinasjoner undersøkt / avvist / ikke undersøkt (rundet nedover når tallet er stort).
  *   3. «Ingen gjennomførbare» bare i formuleringen «… i områdene og kombinasjonene vi undersøkte» (eller, ved uttømt dekning, «… alle kombinasjonene i søket»), alltid med omfang og årsak.
@@ -15,15 +15,24 @@ const TZ = 'Europe/Oslo';
 const KLOKKE = new Intl.DateTimeFormat('nb-NO', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 export const klokke = iso => (iso ? KLOKKE.format(new Date(iso)).replace('.', ':') : '–');
 const mellomrom = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-/** Store tall rundes NEDOVER og sies som «over …», så de aldri antyder en prosent eller en fullstendighet. */
+/** Store tall rundes NEDOVER til to gjeldende sifre. «over X» står bare når tallet er strengt større enn X; et eksakt tall skrives eksakt. */
 export function rund(n) {
   if (n < 100) return String(n);
-  if (n < 1000) return 'over ' + Math.floor(n / 10) * 10;
-  const mag = 10 ** (String(Math.floor(n)).length - 2);
-  return 'over ' + mellomrom(Math.floor(n / mag) * mag);
+  const mag = 10 ** (String(Math.floor(n)).length - 2), f = Math.floor(n / mag) * mag;
+  return f === n ? mellomrom(n) : 'over ' + mellomrom(f);   // «over» bare når tallet faktisk er større enn det som står
 }
 const stor = s => (typeof s === 'string' && s ? s[0].toUpperCase() + s.slice(1) : s);
 const flertall = (n, en, flere) => (n === 1 ? en : flere);
+/** Gruppe for én pakke (speiler utvalg.utfallKlasse): bekreftet · usikre (komplett kjede, noe ukjent) · ikkeVurdertFerdig (data manglet / kilde feilet / kjeden ikke ferdig) · avviste. */
+export function gruppeFor(p) {
+  if (p.status.kode === 'GJENNOMFØRBAR') return 'bekreftet';
+  if (p.status.kode === 'IKKE GJENNOMFØRBAR') return 'avviste';
+  if (p.status.kode === 'KREVER NY KONTROLL') return 'ikkeVurdertFerdig';
+  return p.status.ufullstendig || p.status.årsaker.some(a => a.klasse === 'feil' || a.klasse === 'tomt') ? 'ikkeVurdertFerdig' : 'usikre';
+}
+const ROLLE = { utreise: 'Utreisen', mellom: 'Reisen videre', retur: 'Hjemreisen' };
+const DEL = { E1: 'utreisen', E2: 'reisen videre', E3: 'hjemreisen', M: 'lunsjen', O1: 'den første opplevelsen', O2: 'den andre opplevelsen' };
+const delNavn = id => DEL[id] || (/^G/.test(id) ? 'gangen mellom stedene' : null);
 const MODUS = { bus: 'buss', tram: 'trikk', rail: 'tog', metro: 'T-bane', water: 'båt', ferry: 'ferge', coach: 'ekspressbuss', air: 'fly', cableway: 'kabelbane', foot: 'gange' };
 const modus = m => MODUS[m] || 'kollektiv';
 
@@ -61,14 +70,18 @@ export function visOmfang(m) {
 }
 
 /* ── Resultattilstand ───────────────────────────────────────────────────────────────────────────────────────── */
+const antall = m => { const g = { bekreftet: 0, usikre: 0, ikkeVurdertFerdig: 0, avviste: 0 }; for (const p of m.pakker) g[gruppeFor(p)]++; return g; };
+
 export function visTilstand(m) {
-  const gj = (m.dekning.utfall || {}).GJENNOMFØRBAR || 0, usikre = (m.dekning.utfall || {}).PAKKE_USIKKER || 0, pågår = m.pågår === true;
-  const o = visOmfang(m);
+  const g = antall(m), pågår = m.pågår === true, o = visOmfang(m);
+  const ikkeVurdert = g.ikkeVurdertFerdig ? ` ${g.ikkeVurdertFerdig} ${flertall(g.ikkeVurdertFerdig, 'forslag', 'forslag')} kunne ikke vurderes ferdig fordi data manglet eller en datakilde feilet. Det betyr ikke at de ikke går.` : '';
   switch (m.tilstand) {
-    case 'GJENNOMFØRBARE_FUNNET':
-      return { overskrift: `${gj} ${flertall(gj, 'gjennomførbar pakke', 'gjennomførbare pakker')} funnet${pågår ? ' så langt' : ''}`, tekst: pågår ? 'Vi leter videre. Flere forslag kan komme.' : 'Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige.' };
+    case 'GJENNOMFØRBARE_FUNNET': {
+      const usikreTekst = g.usikre ? ` ${g.usikre} ${flertall(g.usikre, 'er', 'er')} mulige, men usikre.` : '';
+      return { overskrift: `${g.bekreftet} ${flertall(g.bekreftet, 'gjennomførbar pakke', 'gjennomførbare pakker')} funnet${pågår ? ' så langt' : ''}`, tekst: (pågår ? 'Vi leter videre. Flere forslag kan komme.' : 'Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige.') + usikreTekst + ikkeVurdert };
+    }
     case 'KUN_USIKRE_PAKKER':
-      return { overskrift: `${usikre} ${flertall(usikre, 'pakke', 'pakker')} funnet, men ingen er bekreftet gjennomførbar ennå`, tekst: 'Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert før du velger.' };
+      return { overskrift: `${g.usikre} ${flertall(g.usikre, 'pakke', 'pakker')} funnet, men ingen er bekreftet gjennomførbar ennå`, tekst: 'Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert før du velger.' + ikkeVurdert };
     case 'API_FEIL':
       return { overskrift: 'Noe gikk galt med en datakilde', tekst: 'Søket er ikke pålitelig akkurat nå. Det betyr ikke at det ikke finnes noe. Prøv igjen.' };
     case 'MANGLENDE_DATAGRUNNLAG':
@@ -126,23 +139,28 @@ export function visPakke(p) {
     return { ...base, tekst: '' };
   });
   const bekreftet = [], usikkert = [];
-  if (p.etapper.some(e => e.type === 'kollektiv' && e.datagrunnlag === 'bekreftet')) bekreftet.push('Avganger og ankomst er hentet fra rutedata.');
+  for (const e of p.etapper) if (e.type === 'kollektiv' && e.status === 'ok' && e.datagrunnlag === 'bekreftet') bekreftet.push(`${ROLLE[e.rolle] || 'Reisen'} fra ${stor(e.fra.navn)} til ${stor(e.til.navn)} er beregnet med rutedata.`);
   if (p.måltid && p.måltid.åpningstid && p.måltid.åpningstid.status === 'åpen') bekreftet.push(`${p.måltid.navn} er åpent hele lunsjen.`);
-  for (const a of p.status.årsaker.filter(x => x.klasse !== 'brudd')) { const t = USIKKER_TEKST[a.kode]; usikkert.push(t ? { tekst: t.tekst(p), konsekvens: t.konsekvens } : generisk()); }
+  // kjedens ufullstendighet sies av «Ikke beregnet» under, ikke her
+  for (const a of p.status.årsaker.filter(x => x.klasse !== 'brudd' && x.kode !== 'KJEDE_UFULLSTENDIG')) { const t = USIKKER_TEKST[a.kode]; usikkert.push(t ? { tekst: t.tekst(p), konsekvens: t.konsekvens } : generisk()); }
   const sett = new Set(); for (let i = usikkert.length - 1; i >= 0; i--) { if (sett.has(usikkert[i].tekst)) usikkert.splice(i, 1); else sett.add(usikkert[i].tekst); }   // samme tekst bare én gang
-  const ikkeBeregnet = (p.ikkeKontrollert || []).length;
-  if (ikkeBeregnet && !usikkert.some(u => /ikke beregnet/.test(u.tekst))) usikkert.push({ tekst: 'Noen deler av dagen er ikke beregnet.', konsekvens: 'Pakken er ikke fullstendig vurdert.' });
+  const deler = []; for (const e of [...p.etapper.filter(x => x.status !== 'ok'), ...(p.ikkeKontrollert || [])]) { const n = delNavn(e.id); if (n && !deler.includes(n)) deler.push(n); }
+  const ikkeBeregnetTekst = deler.length ? `Ikke beregnet: ${deler.length > 1 ? deler.slice(0, -1).join(', ') + ' og ' + deler.at(-1) : deler[0]}.` : null;
   const hvorfor = brudd.map(a => (BRUDD[a.kode] || (() => 'Pakken lar seg ikke gjennomføre.'))(grense(a.kode))).filter((x, i, l) => l.indexOf(x) === i);
-  const status = ok ? { tekst: 'Bekreftet gjennomførbar', nivå: 'bekreftet' } : p.status.kode === 'USIKKER' ? { tekst: komplettKjede ? 'Mulig, men noe er usikkert' : 'Kunne ikke vurderes helt', nivå: 'usikker' } : p.status.kode === 'IKKE GJENNOMFØRBAR' ? { tekst: 'Lar seg ikke gjennomføre', nivå: 'avvist' } : { tekst: 'Må sjekkes på nytt', nivå: 'utløpt' };
+  const gruppe = gruppeFor(p), status = gruppe === 'bekreftet' ? { tekst: 'Bekreftet gjennomførbar', nivå: 'bekreftet' } : gruppe === 'usikre' ? { tekst: 'Mulig, men noe er usikkert', nivå: 'usikker' } : gruppe === 'avviste' ? { tekst: 'Lar seg ikke gjennomføre', nivå: 'avvist' } : p.status.kode === 'KREVER NY KONTROLL' ? { tekst: 'Må sjekkes på nytt', nivå: 'utløpt' } : { tekst: 'Kunne ikke vurderes helt', nivå: 'ikkeVurdert' };
   const sist = [...p.etapper].reverse().find(e => e.type === 'kollektiv' && e.rolle === 'retur');
   const nøkkel = !komplettKjede ? ['Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.'] : [`Samlet tid ca. ${Math.round(s.totalMin)} min`, `${s.bytter} ${flertall(s.bytter, 'bytte', 'bytter')}`, `ventetid ${Math.round(s.ventMin)} min`, `gange ${Math.round(s.gangMin)} min`].concat(sist && sist.kollektiv && sist.kollektiv.ankomst ? [`hjemme ${klokke(sist.kollektiv.ankomst)}`] : []);
-  return { id: p.id, overskrift, status, innhold: [...p.opplevelser.map(o => `${o.rolle === 'A' ? 'Først' : 'Så'}: ${o.navn} (${o.grunnlag.etikett}, ca. ${o.opphold.minutter} min)`), ...(p.måltid ? [`Lunsj: ${p.måltid.navn}`] : [])], tidslinje, nøkkeltall: nøkkel, bekreftet, usikkert, hvorfor,
+  return { id: p.id, gruppe, overskrift, status, innhold: [...p.opplevelser.map(o => `${o.rolle === 'A' ? 'Først' : 'Så'}: ${o.navn} (${o.grunnlag.etikett}, ca. ${o.opphold.minutter} min)`), ...(p.måltid ? [`Lunsj: ${p.måltid.navn}`] : [])], tidslinje, nøkkeltall: nøkkel, bekreftet, ikkeBeregnet: deler, ikkeBeregnetTekst, usikkert, hvorfor,
+    avvistNotat: gruppe === 'avviste' && !komplettKjede ? 'Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.' : null,
     merknader: ['Tidene er rutetid, ikke sanntid.', 'Tid på stedene er anslag, ikke målt.'] };
 }
 
 /** Hele søket: tilstand, omfang og pakker (pakker kan komme fortløpende; kall på hver oppdatert søkemodell). */
 export function visSøk(m) {
-  return { tilstand: visTilstand(m), omfang: visOmfang(m), pågår: m.pågår === true, pakker: m.pakker.map(visPakke), førsteGjennomførbar: m.førsteGjennomførbar ? { nr: m.førsteGjennomførbar.nr, sekunder: Math.round(m.førsteGjennomførbar.tidMs / 100) / 10 } : null };
+  const pakker = m.pakker.map(visPakke), grupper = { bekreftet: [], usikre: [], ikkeVurdertFerdig: [], avviste: [] };
+  for (const p of pakker) grupper[p.gruppe].push(p);
+  const OVERSKRIFT = { bekreftet: 'Bekreftet gjennomførbare', usikre: 'Mulige, men usikre', ikkeVurdertFerdig: 'Kunne ikke vurderes ferdig', avviste: 'Går ikke' };
+  return { tilstand: visTilstand(m), omfang: visOmfang(m), pågår: m.pågår === true, pakker, grupper, gruppeOverskrifter: Object.fromEntries(Object.keys(grupper).map(k => [k, `${OVERSKRIFT[k]} (${grupper[k].length})`])), førsteGjennomførbar: m.førsteGjennomførbar ? { nr: m.førsteGjennomførbar.nr, sekunder: Math.round(m.førsteGjennomførbar.tidMs / 100) / 10 } : null };
 }
 
 /** Alle tekster brukeren ser (for språkreglene). */

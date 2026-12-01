@@ -1,4 +1,4 @@
-/** De ti C1-scenariene som søkemodeller (1.2.0). Innspilt = ekte CI-opptak (rutetid); KONSTRUERT = deterministiske kilder, merket som det. */
+/** De elleve C1-scenariene (ti fra planen + S11) som søkemodeller (1.2.0). Innspilt = ekte CI-opptak (rutetid); KONSTRUERT = deterministiske kilder, merket som det. */
 import fs from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { byggPakker, søkPakker } from '../../src/pakker/pakke.js';

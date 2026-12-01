@@ -1,0 +1,152 @@
+/**
+ * VISNINGSMODELL (C1, stoppunkt 1): søkemodell 1.2.0 → ferdige norske tekster. REN: ingen DOM, ingen nett, ingen lagring, ingen import fra appen.
+ * Prototypen er isolert fra appen (tests/c1/isolasjon.test.js): ingenting i src/ eller index.html peker hit.
+ *
+ * SPRÅKREGLER (håndheves av tests/c1/visningsmodell.test.js mot ti scenarier):
+ *   1. Ingen dekningsprosent, ingen «alle muligheter», ingen «ingen muligheter». «Uttømt» bare når dekningen er UTTØMT.
+ *   2. Konkret omfang i stedet: stoppesteder, kombinasjoner undersøkt / avvist / ikke undersøkt (rundet nedover når tallet er stort).
+ *   3. «Ingen gjennomførbare» bare i formuleringen «… i områdene og kombinasjonene vi undersøkte» (eller, ved uttømt dekning, «… alle kombinasjonene i søket»), alltid med omfang og årsak.
+ *   4. API-feil og manglende datagrunnlag sies aldri som «umulig»; hver har sin egen tekst.
+ *   5. Bekreftet og usikkert holdes adskilt pr. pakke, med hva det betyr for valget. Oppholdstider er anslag. Tidene er rutetid, ikke sanntid.
+ *   6. Ingen interne koder eller tekniske statusord (UFULLSTENDIG, GRENSE_KALL …) i tekst til brukeren.
+ */
+
+const TZ = 'Europe/Oslo';
+const KLOKKE = new Intl.DateTimeFormat('nb-NO', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+export const klokke = iso => (iso ? KLOKKE.format(new Date(iso)).replace('.', ':') : '–');
+const mellomrom = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+/** Store tall rundes NEDOVER og sies som «over …», så de aldri antyder en prosent eller en fullstendighet. */
+export function rund(n) {
+  if (n < 100) return String(n);
+  if (n < 1000) return 'over ' + Math.floor(n / 10) * 10;
+  const mag = 10 ** (String(Math.floor(n)).length - 2);
+  return 'over ' + mellomrom(Math.floor(n / mag) * mag);
+}
+const stor = s => (typeof s === 'string' && s ? s[0].toUpperCase() + s.slice(1) : s);
+const flertall = (n, en, flere) => (n === 1 ? en : flere);
+const MODUS = { bus: 'buss', tram: 'trikk', rail: 'tog', metro: 'T-bane', water: 'båt', ferry: 'ferge', coach: 'ekspressbuss', air: 'fly', cableway: 'kabelbane', foot: 'gange' };
+const modus = m => MODUS[m] || 'kollektiv';
+
+/* ── Søkeomfang ─────────────────────────────────────────────────────────────────────────────────────────────── */
+const ÅRSAK_TEKST = Object.freeze({
+  GRENSE_KALL: 'Søket ble stoppet av grensen for hvor mange oppslag vi gjør mot datakildene.',
+  GRENSE_TID: 'Søket ble stoppet av tidsgrensen.',
+  GRENSE_KANDIDATER: 'Søket ble stoppet av grensen for hvor mange pakker vi vurderer.',
+  BUDSJETT_RETNING: 'Vi undersøker bare de nærmeste retningene.',
+  BUDSJETT_STOPP: 'Vi undersøker bare de nærmeste stoppestedene i hver retning.',
+  BUDSJETT_PAR: 'Vi vurderer bare et begrenset antall kombinasjoner i hver retning.',
+  MÅL_NÅDD: 'Vi sluttet å lete i retninger der vi allerede hadde funnet nok ulike forslag.',
+  KILDE_FEILET: 'En datakilde feilet for noen stoppesteder, så kombinasjoner med dem er ikke vurdert.',
+  SØK_PÅGÅR: 'Søket pågår fortsatt.',
+});
+const GRENSER = ['GRENSE_KALL', 'GRENSE_TID', 'GRENSE_KANDIDATER'];
+
+export function visOmfang(m) {
+  const d = m.dekning, u = d.utfall || {}, å = d.ikkeUndersøkt || {}, p = d.par;
+  const stopp = d.stopp.oppslått, km = d.omfang && d.omfang.oppslåttMaksM > 0 ? Math.max(1, Math.ceil(d.omfang.oppslåttMaksM / 1000)) : null;
+  const avvist = p.bevistAvvistViaStopp + p.utenKombinasjon, uuntatt = p.ikkeUndersøkt, dataHull = (u.MANGLENDE_DATAGRUNNLAG || 0) + (u.KREVER_NY_KONTROLL || 0) + (u.API_FEIL || 0), uttømt = d.status === 'UTTØMT' && dataHull === 0;
+  const linjer = [];
+  linjer.push(stopp > 0 ? `Vi har undersøkt reisemuligheter fra ${stopp} ${flertall(stopp, 'stoppested', 'stoppesteder')}${km ? ` innenfor ca. ${km} km` : ' i nærområdet'}.` : 'Vi har ikke undersøkt noen stoppesteder ennå.');
+  if (p.undersøkt > 0) linjer.push(`${p.undersøkt} ${flertall(p.undersøkt, 'kombinasjon', 'kombinasjoner')} er vurdert i detalj${avvist ? `, og ${avvist} er avvist uten full vurdering` : ''}.`);
+  linjer.push(uttømt ? 'Alle kombinasjonene i søket er undersøkt.' : d.status === 'UTTØMT' ? 'Hver kombinasjon i søket er forsøkt vurdert, men ikke alle lot seg vurdere.' : uuntatt > 0 ? `Flere kombinasjoner gjenstår (${rund(uuntatt)}).` : 'Søket er ikke avsluttet.');
+  const mangler = (u.MANGLENDE_DATAGRUNNLAG || 0) + (u.KREVER_NY_KONTROLL || 0), feil = u.API_FEIL || 0;
+  if (mangler) linjer.push(`For ${mangler} ${flertall(mangler, 'kombinasjon', 'kombinasjoner')} manglet vi data (for eksempel lunsjsteder eller avganger). Det betyr ikke at det ikke finnes noe.`);
+  if (feil) linjer.push(`For ${feil} ${flertall(feil, 'kombinasjon', 'kombinasjoner')} feilet en datakilde. Prøv igjen senere.`);
+  const årsaker = Object.keys(ÅRSAK_TEKST).filter(k => (å[k] || 0) > 0).map(k => ({ tekst: ÅRSAK_TEKST[k], antall: å[k], antallTekst: `${rund(å[k])} ${flertall(å[k], 'kombinasjon', 'kombinasjoner')}` }));
+  const stoppårsak = GRENSER.includes(m.stoppetAv) ? ÅRSAK_TEKST[m.stoppetAv] : null;
+  const merknader = [];
+  if (m.ressursbrudd) merknader.push(`Søket brukte ${m.ressursbrudd.overskridelse} oppslag mer enn grensen. Ingen flere kombinasjoner ble startet etter det.`);
+  if (m.pågår) merknader.push('Søket pågår. Tallene oppdateres underveis.');
+  return { linjer, setning: linjer.join(' '), rader: { undersøkt: p.undersøkt, avvist, ikkeUndersøkt: uuntatt, ikkeUndersøktTekst: uuntatt ? rund(uuntatt) : '0' }, stoppårsak, årsaker, merknader, uttømt };
+}
+
+/* ── Resultattilstand ───────────────────────────────────────────────────────────────────────────────────────── */
+export function visTilstand(m) {
+  const gj = (m.dekning.utfall || {}).GJENNOMFØRBAR || 0, usikre = (m.dekning.utfall || {}).PAKKE_USIKKER || 0, pågår = m.pågår === true;
+  const o = visOmfang(m);
+  switch (m.tilstand) {
+    case 'GJENNOMFØRBARE_FUNNET':
+      return { overskrift: `${gj} ${flertall(gj, 'gjennomførbar pakke', 'gjennomførbare pakker')} funnet${pågår ? ' så langt' : ''}`, tekst: pågår ? 'Vi leter videre. Flere forslag kan komme.' : 'Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige.' };
+    case 'KUN_USIKRE_PAKKER':
+      return { overskrift: `${usikre} ${flertall(usikre, 'pakke', 'pakker')} funnet, men ingen er bekreftet gjennomførbar ennå`, tekst: 'Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert før du velger.' };
+    case 'API_FEIL':
+      return { overskrift: 'Noe gikk galt med en datakilde', tekst: 'Søket er ikke pålitelig akkurat nå. Det betyr ikke at det ikke finnes noe. Prøv igjen.' };
+    case 'MANGLENDE_DATAGRUNNLAG':
+      return { overskrift: 'Vi mangler data for å vurdere pakkene', tekst: 'Det mangler for eksempel lunsjsteder eller avganger. Det betyr ikke at det ikke finnes noe, bare at vi ikke kan si det.' };
+    case 'INGEN_GJENNOMFØRBAR_PAKKE':
+      return { overskrift: 'Vi fant ingen gjennomførbare pakker', tekst: 'Vi har undersøkt alle kombinasjonene i søket, og ingen av dem lar seg gjennomføre innenfor rammene dine.' };
+    default:   // SØK_UFULLSTENDIG (og ukjent): aldri «ingen muligheter»
+      if (pågår && m.pakker.length === 0) return { overskrift: 'Søker …', tekst: 'Vi leter etter forslag. Ingenting er funnet ennå.' };
+      return { overskrift: 'Vi fant ingen gjennomførbare pakker i områdene og kombinasjonene vi undersøkte', tekst: [o.stoppårsak, pågår ? 'Vi leter fortsatt.' : 'Vi har ikke undersøkt alt.'].filter(Boolean).join(' ') };
+  }
+}
+
+/* ── Pakke ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+const BRUDD = Object.freeze({
+  BRUDD_UTREISE_FOR_LANG: g => `Utreisen tar for lang tid${g ? ` (${Math.round(g.verdiMin)} min, grensen er ${g.maksMin} min)` : ''}.`,
+  BRUDD_VENTETID_FOR_LANG: g => `Det er for lang ventetid underveis${g ? ` (${Math.round(g.verdiMin)} min, grensen er ${g.maksMin} min)` : ''}.`,
+  BRUDD_TOTALVARIGHET_FOR_LANG: g => `Dagen blir for lang${g ? ` (${Math.round(g.verdiMin)} min, grensen er ${g.maksMin} min)` : ''}.`,
+  BRUDD_RETUR_FOR_SENT: () => 'Du kommer ikke hjem innen tiden du har satt.',
+  BRUDD_FOR_SENT_FØR_RETUR: () => 'Du rekker ikke siste avgang hjem.',
+  BRUDD_MAKS_GANGTID: () => 'Det blir for lang gange mellom stedene.',
+  BRUDD_ÅPNINGSTID: () => 'Et sted er stengt når du kommer.',
+});
+const USIKKER_TEKST = Object.freeze({
+  ÅPNINGSTID_UKJENT_MÅLTID: { tekst: p => `Vi vet ikke åpningstiden til ${p.måltid ? p.måltid.navn : 'lunsjstedet'}.`, konsekvens: 'Sjekk at stedet er åpent før du drar.' },
+  ÅPNINGSTID_UKJENT_OPPLEVELSE: { tekst: () => 'Vi vet ikke åpningstiden til en av opplevelsene.', konsekvens: 'Sjekk åpningstiden før du drar.' },
+  ÅPNINGSTID_IKKE_TOLKBAR_MÅLTID: { tekst: p => `Åpningstiden til ${p.måltid ? p.måltid.navn : 'lunsjstedet'} har en regel vi ikke kan tolke${p.måltid && p.måltid.åpningstid && p.måltid.åpningstid.ukjentGrunn === 'HELLIGDAGSREGEL' ? ' (den gjelder helligdager)' : ''}.`, konsekvens: 'Sjekk åpningstiden før du drar, særlig hvis dagen kan være en helligdag.' },
+  GANGRUTE_MANGLER: { tekst: () => 'Vi fant ikke gangruten mellom to steder.', konsekvens: 'Gangtiden er ikke bekreftet.' },
+  TOMT_INGEN_LUNSJSTEDER: { tekst: () => 'Vi fant ingen lunsjsteder i nærheten.', konsekvens: 'Du må ordne lunsj selv, eller velge en annen pakke.' },
+  TOMT_INGEN_LUNSJ_SOM_PASSER: { tekst: () => 'Vi fant ikke et lunsjsted som passer (åpent og innen gangavstand).', konsekvens: 'Du må ordne lunsj selv, eller velge en annen pakke.' },
+  TOMT_INGEN_AVGANG_ETTER_KLAR_TID: { tekst: () => 'Vi fant ingen avgang etter at du er klar for neste del av reisen.', konsekvens: 'Reisen er ikke bekreftet.' },
+  TOMT_RESULTAT_ENTUR: { tekst: () => 'Vi fant ingen avgang for en del av reisen.', konsekvens: 'Reisen er ikke bekreftet.' },
+  API_FEIL_ENTUR: { tekst: () => 'Vi fikk ikke avgangsdata for en del av reisen.', konsekvens: 'Reisen er ikke bekreftet. Prøv igjen senere.' },
+  KJEDE_UFULLSTENDIG: { tekst: () => 'Noen deler av dagen er ikke beregnet.', konsekvens: 'Pakken er ikke fullstendig vurdert.' },
+});
+const IKKE_BEREGNET = Object.freeze({
+  TOMT_INGEN_LUNSJSTEDER: 'Vi fant ingen lunsjsteder i nærheten.', TOMT_INGEN_LUNSJ_SOM_PASSER: 'Vi fant ikke et lunsjsted som passer (åpent og innen gangavstand).',
+  TOMT_RESULTAT_ENTUR: 'Vi fant ingen avgang her.', TOMT_INGEN_AVGANG_ETTER_KLAR_TID: 'Vi fant ingen avgang etter at du er klar.', API_FEIL_ENTUR: 'Vi fikk ikke avgangsdata her.', GANGRUTE_MANGLER: 'Vi fant ikke gangruten her.',
+  kollektiv: 'Reisen her er ikke beregnet.', gå: 'Gangen her er ikke beregnet.', måltid: 'Lunsjen er ikke planlagt.', opphold: 'Oppholdet er ikke planlagt.',
+});
+const generisk = () => ({ tekst: 'Noe i denne pakken er ikke bekreftet.', konsekvens: 'Vurder dette før du velger.' });   // aldri rå forklaringstekst fra modellen
+
+export function visPakke(p) {
+  const s = p.sammendrag, komplettKjede = s.kompletteKjeden === true, ok = p.status.kode === 'GJENNOMFØRBAR', brudd = p.status.årsaker.filter(a => a.klasse === 'brudd'), grense = kode => p.status.grenser.find(g => g.status !== 'innenfor' && ({ BRUDD_UTREISE_FOR_LANG: 'utreise', BRUDD_VENTETID_FOR_LANG: 'vent', BRUDD_TOTALVARIGHET_FOR_LANG: 'total' })[kode] === g.navn);
+  const opp = p.opplevelser.map(o => o.navn), overskrift = opp.length ? opp.join(' + ') + (p.måltid ? `, lunsj på ${p.måltid.navn}` : '') : 'Pakke';
+  const tidslinje = p.etapper.map(e => {
+    const base = { klokke: klokke(e.start), bekreftet: e.datagrunnlag === 'bekreftet', type: e.type };
+    if (e.status !== 'ok') return { ...base, bekreftet: false, tekst: IKKE_BEREGNET[e.årsak && e.årsak.kode] || IKKE_BEREGNET[e.type] || 'Denne delen er ikke beregnet.' };
+    if (e.type === 'kollektiv') {
+      const k = e.kollektiv || {}, linjer = (k.linjer || []).map(l => `${modus(l.modus)} ${l.kode}`).join(', bytte til '), ret = e.rolle === 'retur';
+      return { ...base, klokke: k.avgang ? klokke(k.avgang) : base.klokke, tekst: `${ret ? 'Hjemreise' : e.rolle === 'mellom' ? 'Videre' : 'Reis'}: ${linjer || 'kollektiv'} fra ${stor(e.fra.navn)} til ${stor(e.til.navn)}${k.ankomst ? `, ankomst ${klokke(k.ankomst)}` : ''}${k.ventMin > 0 ? ` (ventetid ${Math.round(k.ventMin)} min)` : ''}${k.bytter ? ` – ${k.bytter} ${flertall(k.bytter, 'bytte', 'bytter')}` : ''}.` };
+    }
+    if (e.type === 'gå') return { ...base, tekst: `Gå ${e.gå ? e.gå.minutter : Math.round(e.varighetMin)} min${e.gå ? ` (${e.gå.meter} m)` : ''} fra ${stor(e.fra.navn)} til ${stor(e.til.navn)}.` };
+    if (e.type === 'måltid') { const å = e.åpningstid || {}; return { ...base, tekst: `Lunsj på ${e.opphold && e.opphold.navn || p.måltid && p.måltid.navn} (ca. ${e.varighetMin} min)${å.status === 'åpen' && å.åpenTil ? `, åpent til ${klokke(å.åpenTil)}` : å.status === 'ukjent' ? ', åpningstid ukjent' : ''}.` }; }
+    if (e.type === 'opphold') return { ...base, tekst: `Opplevelse: ${e.til.navn} (ca. ${e.varighetMin} min, et anslag).` };
+    return { ...base, tekst: '' };
+  });
+  const bekreftet = [], usikkert = [];
+  if (p.etapper.some(e => e.type === 'kollektiv' && e.datagrunnlag === 'bekreftet')) bekreftet.push('Avganger og ankomst er hentet fra rutedata.');
+  if (p.måltid && p.måltid.åpningstid && p.måltid.åpningstid.status === 'åpen') bekreftet.push(`${p.måltid.navn} er åpent hele lunsjen.`);
+  for (const a of p.status.årsaker.filter(x => x.klasse !== 'brudd')) { const t = USIKKER_TEKST[a.kode]; usikkert.push(t ? { tekst: t.tekst(p), konsekvens: t.konsekvens } : generisk()); }
+  const sett = new Set(); for (let i = usikkert.length - 1; i >= 0; i--) { if (sett.has(usikkert[i].tekst)) usikkert.splice(i, 1); else sett.add(usikkert[i].tekst); }   // samme tekst bare én gang
+  const ikkeBeregnet = (p.ikkeKontrollert || []).length;
+  if (ikkeBeregnet && !usikkert.some(u => /ikke beregnet/.test(u.tekst))) usikkert.push({ tekst: 'Noen deler av dagen er ikke beregnet.', konsekvens: 'Pakken er ikke fullstendig vurdert.' });
+  const hvorfor = brudd.map(a => (BRUDD[a.kode] || (() => 'Pakken lar seg ikke gjennomføre.'))(grense(a.kode))).filter((x, i, l) => l.indexOf(x) === i);
+  const status = ok ? { tekst: 'Bekreftet gjennomførbar', nivå: 'bekreftet' } : p.status.kode === 'USIKKER' ? { tekst: komplettKjede ? 'Mulig, men noe er usikkert' : 'Kunne ikke vurderes helt', nivå: 'usikker' } : p.status.kode === 'IKKE GJENNOMFØRBAR' ? { tekst: 'Lar seg ikke gjennomføre', nivå: 'avvist' } : { tekst: 'Må sjekkes på nytt', nivå: 'utløpt' };
+  const sist = [...p.etapper].reverse().find(e => e.type === 'kollektiv' && e.rolle === 'retur');
+  const nøkkel = !komplettKjede ? ['Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.'] : [`Samlet tid ca. ${Math.round(s.totalMin)} min`, `${s.bytter} ${flertall(s.bytter, 'bytte', 'bytter')}`, `ventetid ${Math.round(s.ventMin)} min`, `gange ${Math.round(s.gangMin)} min`].concat(sist && sist.kollektiv && sist.kollektiv.ankomst ? [`hjemme ${klokke(sist.kollektiv.ankomst)}`] : []);
+  return { id: p.id, overskrift, status, innhold: [...p.opplevelser.map(o => `${o.rolle === 'A' ? 'Først' : 'Så'}: ${o.navn} (${o.grunnlag.etikett}, ca. ${o.opphold.minutter} min)`), ...(p.måltid ? [`Lunsj: ${p.måltid.navn}`] : [])], tidslinje, nøkkeltall: nøkkel, bekreftet, usikkert, hvorfor,
+    merknader: ['Tidene er rutetid, ikke sanntid.', 'Tid på stedene er anslag, ikke målt.'] };
+}
+
+/** Hele søket: tilstand, omfang og pakker (pakker kan komme fortløpende; kall på hver oppdatert søkemodell). */
+export function visSøk(m) {
+  return { tilstand: visTilstand(m), omfang: visOmfang(m), pågår: m.pågår === true, pakker: m.pakker.map(visPakke), førsteGjennomførbar: m.førsteGjennomførbar ? { nr: m.førsteGjennomførbar.nr, sekunder: Math.round(m.førsteGjennomførbar.tidMs / 100) / 10 } : null };
+}
+
+/** Alle tekster brukeren ser (for språkreglene). */
+export function alleTekster(v) {
+  const ut = [], gå = x => { if (typeof x === 'string') ut.push(x); else if (Array.isArray(x)) x.forEach(gå); else if (x && typeof x === 'object') Object.values(x).forEach(y => { if (typeof y === 'number' || typeof y === 'boolean') return; gå(y); }); };
+  gå({ ...v, pakker: v.pakker.map(p => ({ ...p, id: undefined })) }); return ut;
+}

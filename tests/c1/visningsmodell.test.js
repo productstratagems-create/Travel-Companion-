@@ -1,0 +1,148 @@
+/**
+ * C1 stoppunkt 1: tekstmodellen (prototype/pakker/visningsmodell.js) mot ti scenarier. Ingen DOM. Språkreglene er tester, ikke ønsker.
+ */
+import { describe, it, expect, beforeAll } from 'vitest';
+import { visSøk, visPakke, visOmfang, visTilstand, alleTekster, rund, klokke } from '../../prototype/pakker/visningsmodell.js';
+import { validerSøkemodell } from '../../src/pakker/resultatmodell.js';
+import { lagScenarier, progressivSekvens } from './scenarier.js';
+
+let S, V;
+beforeAll(async () => { S = await lagScenarier(); V = Object.fromEntries(Object.entries(S).map(([k, x]) => [k, visSøk(x.modell)])); }, 120000);
+const tekst = k => alleTekster(V[k]).join(' ¦ ');
+
+describe('scenariene er gyldige søkemodeller (ellers beviser språktestene ingenting)', () => {
+  it('alle ti validerer og har de forventede tilstandene', () => {
+    for (const [k, x] of Object.entries(S)) expect(validerSøkemodell(x.modell).feil, k).toEqual([]);
+    expect(Object.fromEntries(Object.entries(S).map(([k, x]) => [k, x.modell.tilstand]))).toEqual({ S1: 'GJENNOMFØRBARE_FUNNET', S2: 'GJENNOMFØRBARE_FUNNET', S3: 'GJENNOMFØRBARE_FUNNET', S4: 'KUN_USIKRE_PAKKER', S5: 'MANGLENDE_DATAGRUNNLAG', S6: 'API_FEIL', S7: 'KUN_USIKRE_PAKKER', S8: 'GJENNOMFØRBARE_FUNNET', S9: 'GJENNOMFØRBARE_FUNNET', S10: 'INGEN_GJENNOMFØRBAR_PAKKE', S11: 'SØK_UFULLSTENDIG' });
+    expect(S.S7.modell.stoppetAv).toBe('GRENSE_TID'); expect(S.S8.modell.ressursbrudd).not.toBeNull(); expect(S.S10.modell.dekning.status).toBe('UTTØMT');
+  });
+});
+
+describe('SPRÅKREGLER (gjelder alle ti scenarier)', () => {
+  it('R1: ingen prosent, ingen «alle muligheter», ingen «ingen muligheter», og «uttømt» bare ved uttømt dekning', () => {
+    for (const k of Object.keys(S)) { const t = tekst(k); expect(t, k).not.toMatch(/%|prosent|dekningsgrad/i); expect(t, k).not.toMatch(/alle (mulige )?muligheter|ingen muligheter|fullstendig søk/i); if (k !== 'S10') expect(t, k).not.toMatch(/uttømt|alle kombinasjonene/i); }
+  });
+  it('R3: «ingen gjennomførbare» står bare med «i områdene og kombinasjonene vi undersøkte» — eller ved uttømt dekning med «alle kombinasjonene i søket» — og alltid sammen med omfang', () => {
+    for (const [k, x] of Object.entries(S)) { const v = V[k], o = v.tilstand.overskrift.toLowerCase(); if (!/ingen gjennomførbare/.test(o)) continue; if (x.modell.dekning.status === 'UTTØMT') expect(v.tilstand.tekst).toMatch(/alle kombinasjonene i søket/); else expect(v.tilstand.overskrift).toMatch(/i områdene og kombinasjonene vi undersøkte/); expect(v.omfang.linjer.length, k).toBeGreaterThanOrEqual(2); }
+  });
+  it('R6: ingen interne koder eller tekniske statusord i teksten til brukeren', () => {
+    for (const k of Object.keys(S)) expect(tekst(k), k).not.toMatch(/UFULLSTENDIG|UTTØMT|GRENSE_|BUDSJETT_|SØK_PÅGÅR|KILDE_FEILET|MÅL_NÅDD|[A-ZÆØÅ]{3,}_[A-ZÆØÅ_]{2,}|\bnull\b|undefined|NaN|\[object/);
+    for (const k of Object.keys(S)) expect(tekst(k), k).not.toMatch(/kandidat|søkeområde|forkastet|kontrollert|provenanse|etappe|variant|\(er\)|\(r\)/i);   // ingen ingeniørspråk
+  });
+  it('R2: første setning bruker antall OPPSLÅTTE stoppesteder (ikke identifiserte), og hvert usikkert punkt har en konkret konsekvens (hva brukeren bør gjøre)', () => {
+    for (const [k, x] of Object.entries(S)) { const n = x.modell.dekning.stopp.oppslått; if (n > 0) expect(V[k].omfang.linjer[0], k).toMatch(new RegExp(`fra ${n} stoppeste`)); for (const p of V[k].pakker) for (const u of p.usikkert) { expect(u.konsekvens.length, k).toBeGreaterThan(10); if (/åpningstid/i.test(u.tekst)) expect(u.konsekvens).toMatch(/åpent|åpningstid/i); } }
+  });
+  it('R2: omfanget er konkret og summerer: undersøkt + avvist + ikke undersøkt = identifiserte kombinasjoner, og stoppestedene står i første setning', () => {
+    for (const [k, x] of Object.entries(S)) { const d = x.modell.dekning, o = V[k].omfang; expect(o.rader.undersøkt + o.rader.avvist + o.rader.ikkeUndersøkt, k).toBe(d.par.identifisert); expect(o.linjer[0], k).toMatch(/stoppested|Vi har ikke undersøkt noen/); }
+  });
+  it('R2: ufullstendig søk sier at flere gjenstår; uttømt søk sier at alle er undersøkt — men ikke når noen av dem feilet eller manglet data', () => {
+    for (const [k, x] of Object.entries(S)) { const l = V[k].omfang.linjer.join(' '); const u = x.modell.dekning.utfall, hull = (u.API_FEIL || 0) + (u.MANGLENDE_DATAGRUNNLAG || 0) + (u.KREVER_NY_KONTROLL || 0); if (x.modell.dekning.status === 'UTTØMT' && !hull) expect(l).toMatch(/Alle kombinasjonene i søket er undersøkt/); else if (x.modell.dekning.status === 'UTTØMT') expect(l, k + ': uttømt men med feil/manglende data sier ikke «alle er undersøkt»').toMatch(/forsøkt vurdert, men ikke alle lot seg vurdere/); else expect(l, k).toMatch(/Flere kombinasjoner gjenstår|Søket er ikke avsluttet/); }
+  });
+  it('R4: API-feil og manglende datagrunnlag sies aldri som umulighet', () => {
+    for (const k of ['S5', 'S6']) expect(tekst(k), k).not.toMatch(/umulig|ingen gjennomførbare/i); expect(V.S5.tilstand.tekst).toMatch(/Det betyr ikke at det ikke finnes noe/); expect(V.S6.tilstand.tekst).toMatch(/Det betyr ikke at det ikke finnes noe/);
+  });
+  it('R5: hver pakke har status, hva som er bekreftet og hva som er usikkert, og rutetid-/anslagsmerknad', () => {
+    for (const [k, x] of Object.entries(S)) for (const p of V[k].pakker) { expect(p.merknader.join(' ')).toMatch(/rutetid, ikke sanntid/); expect(p.merknader.join(' ')).toMatch(/anslag/); expect(['bekreftet', 'usikker', 'avvist', 'utløpt']).toContain(p.status.nivå); if (p.status.nivå === 'bekreftet') expect(p.usikkert, k).toEqual([]); if (p.status.nivå === 'usikker') expect(p.usikkert.length, k + ' ' + p.id).toBeGreaterThan(0); if (p.status.nivå === 'avvist') expect(p.hvorfor.length).toBeGreaterThan(0); }
+  });
+});
+
+describe('S11 (konstruert): ingen funnet i det som ble undersøkt, men søket er ufullstendig — den sentrale formuleringen', () => {
+  it('overskriften er scopet («i områdene og kombinasjonene vi undersøkte»), omfanget og budsjettårsaken følger, og det står at vi ikke har undersøkt alt', () => {
+    expect(V.S11.tilstand.overskrift).toBe('Vi fant ingen gjennomførbare pakker i områdene og kombinasjonene vi undersøkte'); expect(V.S11.tilstand.tekst).toMatch(/Vi har ikke undersøkt alt/); expect(V.S11.omfang.linjer.join(' ')).toMatch(/Flere kombinasjoner gjenstår/);
+    expect(V.S11.omfang.årsaker.map(a => a.tekst)).toContain('Vi vurderer bare et begrenset antall kombinasjoner i hver retning.'); expect(V.S11.omfang.uttømt).toBe(false); expect(tekst('S11')).not.toMatch(/alle kombinasjonene|uttømt/i);
+  });
+  it('en pågående søkemodell uten funn sier «Søker …», mens den samme modellen ferdig og ufullstendig sier den scopede formuleringen', () => {
+    const m = JSON.parse(JSON.stringify(S.S11.modell)); m.pågår = true; m.dekning.pågår = true; expect(visSøk(m).tilstand.overskrift).not.toMatch(/Søker/); m.pakker = []; expect(visSøk(m).tilstand.overskrift).toBe('Søker …');
+  });
+});
+
+describe('tekstkvalitet funnet ved gjennomlesing av de genererte tekstene', () => {
+  it('stedsnavn skrives med stor forbokstav etter «fra»/«til» (startnavnet i modellen kan være små bokstaver)', () => { for (const k of Object.keys(S)) for (const p of V[k].pakker) for (const r of p.tidslinje) expect(r.tekst, k).not.toMatch(/(?<!bytte) (fra|til) (?!buss|trikk|tog|T-bane|båt|ferge|ekspressbuss|kollektiv|fly|kabelbane)[a-zæøå]/); });
+  it('samme usikkerhet står bare én gang pr. pakke', () => { for (const k of Object.keys(S)) for (const p of V[k].pakker) { const t = p.usikkert.map(u => u.tekst); expect(new Set(t).size, k + ' ' + p.id).toBe(t.length); } });
+  it('«N pakker funnet, men ingen er bekreftet» teller bare pakker som faktisk er usikre — ikke pakker der data manglet', () => {
+    const u = S.S4.modell.dekning.utfall; expect(u.PAKKE_USIKKER).toBeGreaterThan(0); expect(u.MANGLENDE_DATAGRUNNLAG).toBeGreaterThan(0); expect(S.S4.modell.pakker.filter(p => p.status.kode === 'USIKKER').length).toBeGreaterThan(u.PAKKE_USIKKER);
+    expect(V.S4.tilstand.overskrift).toMatch(new RegExp('^' + u.PAKKE_USIKKER + ' pakke')); expect(V.S4.omfang.linjer.join(' ')).toMatch(new RegExp('For ' + u.MANGLENDE_DATAGRUNNLAG + ' kombinasjoner manglet vi data'));
+  });
+  it('alle årsakskoder i de innspilte søkene har en egen brukertekst (ingen faller tilbake til den generiske «Noe i denne pakken er ikke bekreftet»)', () => {
+    for (const k of ['S1', 'S2', 'S3', 'S4', 'S5', 'S7', 'S9']) for (const p of V[k].pakker) for (const u of p.usikkert) expect(u.tekst, k).not.toBe('Noe i denne pakken er ikke bekreftet.');
+    expect(tekst('S4')).toMatch(/Vi fant ingen lunsjsteder i nærheten\./);
+  });
+});
+
+describe('ufullstendig beregnede pakker viser ikke tall som ser ferdige ut', () => {
+  it('uten komplett kjede: ingen samlet tid (aldri «0 min»), og statusen er «Kunne ikke vurderes helt», ikke «Mulig»', () => {
+    for (const k of ['S5', 'S6', 'S4', 'S10']) for (const p of V[k].pakker) { const m = S[k].modell.pakker.find(x => x.id === p.id); if (m.sammendrag.kompletteKjeden) continue; expect(p.nøkkeltall.join(' '), k).not.toMatch(/Samlet tid|\b0 min/); expect(p.nøkkeltall[0]).toMatch(/ikke ferdig planlagt/); if (p.status.nivå === 'usikker') expect(p.status.tekst).toBe('Kunne ikke vurderes helt'); }
+    expect(V.S6.pakker.every(p => p.status.tekst === 'Kunne ikke vurderes helt')).toBe(true);
+  });
+  it('med komplett kjede vises samlet tid og hjemkomst som før', () => { const p = V.S1.pakker.find(x => x.status.nivå === 'bekreftet'); expect(p.nøkkeltall[0]).toMatch(/^Samlet tid ca\. \d+ min/); });
+});
+
+describe('robusthet mot nye årsakskoder og gjentakelser (håndlagde pakker)', () => {
+  const pakke = () => { const p = JSON.parse(JSON.stringify(S.S4.modell.pakker.find(p => p.status.kode === 'USIKKER'))); p.ikkeKontrollert = []; return p; };
+  it('en ukjent, fremtidig årsakskode gir en generisk tekst og lekker ALDRI modellens forklaringstekst', () => {
+    const p = pakke(); p.status.årsaker = [{ klasse: 'ukjent', kode: 'NY_FREMTIDIG_KODE', etappe: 'M', forklaring: 'intern ingeniørtekst 0 kandidat(er)' }]; const v = visPakke(p);
+    expect(v.usikkert).toEqual([{ tekst: 'Noe i denne pakken er ikke bekreftet.', konsekvens: 'Vurder dette før du velger.' }]); expect(JSON.stringify(v)).not.toMatch(/ingeniørtekst|kandidat|NY_FREMTIDIG/);
+  });
+  it('gjentatte årsaker med samme tekst vises én gang', () => {
+    const p = pakke(), a = { klasse: 'ukjent', kode: 'ÅPNINGSTID_UKJENT_MÅLTID', etappe: 'M', forklaring: 'x' }; p.status.årsaker = [a, { ...a }, { ...a }]; expect(visPakke(p).usikkert).toHaveLength(1);
+  });
+  it('en pakke uten måltid og med etapper som ikke er beregnet gir tekster, ikke «null»', () => { const p = pakke(); p.måltid = null; for (const e of p.etapper) if (e.type === 'måltid') { e.status = 'tom'; e.start = null; e.slutt = null; e.varighetMin = null; e.årsak = { kode: 'TOMT_INGEN_LUNSJSTEDER' }; } expect(JSON.stringify(visPakke(p))).not.toMatch(/null|undefined|NaN/); });
+});
+
+describe('scenario for scenario: det brukeren faktisk får se', () => {
+  it('S1/S2/S3 (gjennomførbare funnet): antall, «så langt» eksisterer ikke når søket er ferdig, og dette er forslag fra det som ble undersøkt', () => {
+    for (const k of ['S1', 'S2', 'S3']) { const n = S[k].modell.dekning.utfall.GJENNOMFØRBAR; expect(V[k].tilstand.overskrift).toBe(`${n} ${n === 1 ? 'gjennomførbar pakke' : 'gjennomførbare pakker'} funnet`); expect(V[k].tilstand.tekst).toMatch(/ikke alle mulige/); }
+    expect(V.S3.førsteGjennomførbar.sekunder).toBeGreaterThan(80); expect(V.S2.førsteGjennomførbar.sekunder).toBeLessThan(25);
+  });
+  it('S1: en gjennomførbar pakke viser innhold, tidslinje med klokkeslett, nøkkeltall, hjemkomst og «bekreftet»; ingen usikre punkter', () => {
+    const p = V.S1.pakker.find(x => x.status.nivå === 'bekreftet'); expect(p).toBeTruthy(); expect(p.status.tekst).toBe('Bekreftet gjennomførbar'); expect(p.innhold.length).toBe(3); expect(p.innhold[0]).toMatch(/^Først: /); expect(p.innhold[2]).toMatch(/^Lunsj: /);
+    expect(p.tidslinje.length).toBeGreaterThanOrEqual(11); for (const r of p.tidslinje) { expect(r.klokke).toMatch(/^\d{2}:\d{2}$/); expect(r.tekst.length).toBeGreaterThan(5); }
+    expect(p.tidslinje.some(r => /^Reis: /.test(r.tekst) && /ankomst \d{2}:\d{2}/.test(r.tekst))).toBe(true); expect(p.tidslinje.some(r => /^Hjemreise: /.test(r.tekst))).toBe(true); expect(p.nøkkeltall.join(' ')).toMatch(/hjemme \d{2}:\d{2}/); expect(p.bekreftet.length).toBeGreaterThan(0);
+  });
+  it('S4 (bare usikre): overskriften sier «ingen er bekreftet», og hver usikker pakke sier HVA som er usikkert og hva brukeren bør gjøre', () => {
+    expect(V.S4.tilstand.overskrift).toMatch(/ingen er bekreftet gjennomførbar ennå/); const u = V.S4.pakker.filter(p => p.status.nivå === 'usikker'); expect(u.length).toBeGreaterThan(0); for (const p of u) for (const x of p.usikkert) { expect(x.tekst.length).toBeGreaterThan(10); expect(x.konsekvens).toMatch(/Sjekk|ikke fullstendig|Vurder|ikke bekreftet|ordne lunsj|velge en annen/); }
+    expect(tekst('S4')).not.toMatch(/umulig/i);
+  });
+  it('S5 (manglende datagrunnlag) og S6 (API-feil) har hver sin overskrift og omfangslinje', () => {
+    expect(V.S5.tilstand.overskrift).toBe('Vi mangler data for å vurdere pakkene'); expect(V.S6.tilstand.overskrift).toBe('Noe gikk galt med en datakilde'); expect(V.S6.tilstand.tekst).toMatch(/Prøv igjen/); expect(V.S6.omfang.linjer.join(' ')).toMatch(/feilet en datakilde/); expect(V.S5.omfang.linjer.join(' ')).toMatch(/manglet vi data/);
+  });
+  it('S7 (stoppet av tidsgrensen): stoppårsaken står i klartekst, «ingen gjennomførbare» er scopet, og det står at vi ikke har undersøkt alt', () => {
+    expect(S.S7.modell.pakker.some(p => p.status.kode === 'GJENNOMFØRBAR')).toBe(false); expect(V.S7.omfang.stoppårsak).toBe('Søket ble stoppet av tidsgrensen.'); expect(V.S7.omfang.årsaker.map(a => a.tekst)).toContain('Søket ble stoppet av tidsgrensen.');
+    expect(V.S7.tilstand.overskrift).toMatch(/KUN_USIKRE|usikre|ingen er bekreftet/i); expect(V.S7.omfang.setning).toMatch(/Flere kombinasjoner gjenstår/);
+  });
+  it('S8 (ressursbrudd): bruddet meldes som en merknad med tall, og søket er fortsatt ærlig ufullstendig', () => {
+    expect(V.S8.omfang.merknader.join(' ')).toMatch(/Søket brukte \d+ oppslag mer enn grensen/); expect(V.S8.omfang.stoppårsak).toMatch(/oppslag/);
+  });
+  it('S9 (helligdagsregel): lunsjens usikkerhet forklares som en helligdagsregel, med råd om å sjekke', () => {
+    const p = V.S9.pakker.find(x => x.usikkert.some(u => /helligdag/.test(u.tekst))); expect(p, 'pakke med helligdagsregel').toBeTruthy(); const u = p.usikkert.find(x => /helligdag/.test(x.tekst)); expect(u.tekst).toMatch(/regel vi ikke kan tolke/); expect(u.konsekvens).toMatch(/helligdag/);
+  });
+  it('S10 (uttømt, konstruert): bare her sies «alle kombinasjonene i søket er undersøkt» sammen med «ingen gjennomførbare»', () => {
+    expect(V.S10.tilstand).toEqual({ overskrift: 'Vi fant ingen gjennomførbare pakker', tekst: expect.stringMatching(/alle kombinasjonene i søket/) }); expect(V.S10.omfang.uttømt).toBe(true); expect(V.S10.pakker.every(p => p.status.nivå === 'avvist' && p.hvorfor.length > 0)).toBe(true);
+  });
+  it('avviste pakker sier hvorfor (grensene og tallene), ikke bare «går ikke»', () => {
+    const p = V.S10.pakker[0]; expect(p.hvorfor.join(' ')).toMatch(/Utreisen tar for lang tid \(\d+ min, grensen er 90 min\)/);
+  });
+});
+
+describe('progressiv visning (konstruert strøm): ærlig underveis', () => {
+  it('etter retningssøket: «Søker …» og ingen «ingen funnet»; så fortløpende pakker med «så langt»; til slutt ferdig uten «pågår»', async () => {
+    const seq = await progressivSekvens(), v = seq.map(x => visSøk(x.modell));
+    expect(v[0].tilstand.overskrift).toBe('Søker …'); expect(v[0].omfang.merknader.join(' ')).toMatch(/Søket pågår/); expect(alleTekster(v[0]).join(' ')).not.toMatch(/ingen gjennomførbare/i);
+    const midt = v.filter((x, i) => seq[i].type === 'pakke' && x.pågår); expect(midt.length).toBeGreaterThan(1); for (const x of midt) { expect(x.pågår).toBe(true); expect(x.omfang.setning).not.toMatch(/Alle kombinasjonene i søket er undersøkt/); expect(alleTekster(x).join(' ')).not.toMatch(/%|alle (mulige )?muligheter|ingen muligheter|uttømt/i); }
+    expect(midt.some(x => /så langt/.test(x.tilstand.overskrift))).toBe(true); const sist = v.at(-1); expect(sist.pågår).toBe(false); expect(sist.tilstand.overskrift).not.toMatch(/så langt/);
+    for (let i = 1; i < v.length; i++) expect(v[i].pakker.length).toBeGreaterThanOrEqual(v[i - 1].pakker.length);
+  });
+  it('antall undersøkte kombinasjoner i teksten vokser fortløpende og stemmer med modellen', async () => {
+    const seq = await progressivSekvens(); let forrige = -1; for (const x of seq) { const v = visOmfang(x.modell); expect(v.rader.undersøkt).toBe(x.modell.dekning.par.undersøkt); expect(v.rader.undersøkt).toBeGreaterThanOrEqual(forrige); forrige = v.rader.undersøkt; }
+  });
+});
+
+describe('hjelpefunksjoner', () => {
+  it('rund() runder alltid NEDOVER og sier «over» for store tall (aldri en overdrevet fullstendighet)', () => {
+    expect(rund(7)).toBe('7'); expect(rund(250)).toBe('over 250'); expect(rund(28530)).toBe('over 28 000'); expect(rund(196438)).toBe('over 190 000'); expect(rund(1000)).toBe('over 1 000');
+    for (const n of [1, 99, 100, 101, 999, 1000, 1234, 9999, 10000, 99999, 123456, 987654]) { const t = rund(n), tall = Number(t.replace(/[^\d]/g, '')); expect(tall, String(n)).toBeLessThanOrEqual(n); if (n >= 100) expect(t).toMatch(/^over /); }
+  });
+  it('klokkeslett vises i norsk tid (Europe/Oslo), 24 timer', () => { expect(klokke('2026-12-05T09:05:00.000Z')).toBe('10:05'); expect(klokke('2026-06-05T09:05:00.000Z')).toBe('11:05'); });
+  it('visPakke og visSøk er rene: samme søkemodell gir samme tekster (og modellen endres ikke)', () => { const m = S.S1.modell, før = JSON.stringify(m); expect(JSON.stringify(visSøk(m))).toBe(JSON.stringify(visSøk(m))); expect(JSON.stringify(m)).toBe(før); expect(visPakke(m.pakker[0]).overskrift.length).toBeGreaterThan(3); });
+  it('visTilstand håndterer alle seks tilstandene uten å kaste', () => { const m = JSON.parse(JSON.stringify(S.S1.modell)); for (const t of ['GJENNOMFØRBARE_FUNNET', 'KUN_USIKRE_PAKKER', 'API_FEIL', 'MANGLENDE_DATAGRUNNLAG', 'INGEN_GJENNOMFØRBAR_PAKKE', 'SØK_UFULLSTENDIG']) { m.tilstand = t; const v = visTilstand(m); expect(v.overskrift.length).toBeGreaterThan(5); expect(v.tekst.length).toBeGreaterThan(5); } });
+});

@@ -8,6 +8,7 @@ Grunnlag: `docs/c1-stoppunkt3-forslag.md`.
 |---|---|
 | `manus.md` | oppsett-sjekkliste, moderatormanus (ordrett), URL-er pr. oppgave, regler for moderator |
 | `samtykke.md` | samtykketekst og informasjon til deltaker (norsk) |
+| `forventninger.md` | forhåndsforventninger fra ekstern vurdering — IKKE resultater, skal ikke føres inn i skjemaene |
 | `kodeskjema.md` | forhåndsdefinerte utfall pr. oppgave, observasjonsskjema, analyseark, pilotnotat-mal |
 
 ## Beslutninger tatt av produkteier

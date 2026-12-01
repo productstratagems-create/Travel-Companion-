@@ -41,7 +41,7 @@ describe('Oppdag', () => {
     expect(kort.length).toBe(t.filter(x => x.status !== STATUS.AVVIST).length); expect(kort.length).toBeGreaterThan(1);
     const k = kort[0], tur = t.find(x => x.id === k.dataset.id);
     expect(k.querySelector('.uf-kort-lenke').textContent).toBe(tur.navn); expect(k.querySelector('.uf-kort-beskr').textContent).toBe(tur.beskrivelse); expect(k.querySelector('.uf-meta').textContent).toContain(tur.varighetTekst); expect(k.querySelector('.uf-meta').textContent).toContain('2 opplevelser'); expect(k.querySelector('.uf-meta').textContent).toContain('1 matpause');
-    expect(k.querySelector('.uf-transport').textContent).toBe(tur.transport); expect(k.querySelector('.uf-status-tekst').textContent).toBe(UF.status[tur.status].tekst); expect(k.querySelector('.uf-bilde').dataset.bilde).toBe('motiv'); expect(k.querySelector('.uf-motiv-ikon').getAttribute('aria-hidden')).toBe('true');
+    expect(k.querySelector('.uf-transport').textContent).toBe(tur.transport); expect(k.querySelector('.uf-status-tekst').textContent).toBe(UF.status[tur.status].tekst); expect(k.querySelector('.uf-bilde').dataset.bilde).toBe('motiv'); expect(k.querySelector('svg.uf-scene').getAttribute('aria-hidden')).toBe('true');
   });
   it('kort gjenbrukes mellom hendelser (stabil node-identitet), og sorteringen «anbefalt» setter gjennomførbare først', async () => {
     const noder = new Map(); let ok = true; const s = skjerm({ etterSteg: () => { for (const k of rot.querySelectorAll('#uf-liste .uf-kort')) { if (noder.has(k.dataset.id) && noder.get(k.dataset.id) !== k) ok = false; noder.set(k.dataset.id, k); } } }); await s.start();
@@ -90,10 +90,10 @@ describe('Bilde og motiv', () => {
     const S = await lagScenarier(), p = JSON.parse(JSON.stringify(S.S1.modell.pakker.find(x => x.status.kode === 'GJENNOMFØRBAR'))); p.opplevelser[0].bildeFil = 'Fjord.jpg'; const tur = turFra(p, visPakke(p));
     const { byggBilde } = await import('../../src/views/utflukt/motiv.js'), f = byggBilde(document, tur, { kreditering: true }), img = f.querySelector('img');
     expect(f.dataset.bilde).toBe('foto'); expect(img.src).toContain('Special:FilePath/Fjord.jpg'); expect(img.getAttribute('alt')).toBe(''); expect(f.querySelector('.uf-kreditering a').getAttribute('href')).toBe('https://commons.wikimedia.org/wiki/File:Fjord.jpg');
-    img.dispatchEvent(new Event('error')); expect(f.querySelector('img')).toBeNull(); expect(f.dataset.bilde).toBe('motiv'); expect(f.querySelector('.uf-motiv-ikon')).toBeTruthy();
+    img.dispatchEvent(new Event('error')); expect(f.querySelector('img')).toBeNull(); expect(f.dataset.bilde).toBe('motiv'); expect(f.querySelector('svg.uf-scene')).toBeTruthy();
   });
-  it('motivet er illustrert per opplevelsestype (ikke et foto): turrute og utfartsområde har ulike motiv', async () => {
-    const { motivFor } = await import('../../src/views/utflukt/motiv.js'); expect(motivFor({ typer: ['regional turrute'] }).klasse).not.toBe(motivFor({ typer: ['utfartsområde'] }).klasse); expect(motivFor({ typer: [] }).ikon).toBe('📍');
+  it('scenen er illustrert per opplevelsestype (ikke et foto): turrute og utfartsområde har ulike scener, og ukjent type gir standardscenen', async () => {
+    const { scenenavn } = await import('../../src/views/utflukt/motiv.js'); expect(scenenavn({ typer: ['regional turrute'] })).not.toBe(scenenavn({ typer: ['utfartsområde'] })); expect(scenenavn({ typer: [] })).toBe('standard'); expect(scenenavn({})).toBe('standard');
   });
 });
 
@@ -105,7 +105,7 @@ describe('Turdetaljer', () => {
   });
   it('tidslinjen viser transport, gange, opplevelse og mat med ulike typer og etiketter, i kronologisk rekkefølge, med klokkeslett', async () => {
     const { s, id } = await åpneFørste(); const tur = s.tilstand().turer.find(t => t.id === id), rader = [...rot.querySelectorAll('.uf-tid-rad')];
-    expect(rader.length).toBe(tur.tidslinje.length); expect(new Set(rader.map(r => r.dataset.type))).toEqual(new Set(['transport', 'gange', 'opplevelse', 'mat'])); for (const r of rader) { expect(r.querySelector('.uf-tid-type').textContent.length).toBeGreaterThanOrEqual(3); expect(r.querySelector('.uf-tid-ikon').getAttribute('aria-hidden')).toBe('true'); }
+    expect(rader.length).toBe(tur.tidslinje.length); expect(new Set(rader.map(r => r.dataset.type))).toEqual(new Set(['transport', 'gange', 'opplevelse', 'mat'])); for (const r of rader) { expect(r.querySelector('.uf-tid-type').textContent.length).toBeGreaterThanOrEqual(3); expect(r.querySelector('.uf-tid-ikon svg').getAttribute('aria-hidden')).toBe('true'); }
     const kl = rader.map(r => r.querySelector('.uf-tid-kl').textContent).filter(x => x !== '–'); expect([...kl].sort()).toEqual(kl);
   });
   it('ledd som ikke er beregnet er tomme i tidslinjen (stiplet klasse, «–» som klokke), aldri «00:00» eller et gjettet klokkeslett', async () => {
@@ -140,7 +140,7 @@ describe('Gjennomførbarhet', () => {
   const åpneSjekk = async (o = {}, filter = () => true) => { const s = skjerm(o); await s.start(); const t = s.tilstand().turer.find(filter); s.åpne(t.id); $('uf-sjekk').click(); return { s, t }; };
   it('«Dette henger sammen»: én rad pr. kontroll (dit, gange, opplevelser, mat, hjem) pluss vær, med status og tegn; en gjennomførbar tur kan startes', async () => {
     const { t } = await åpneSjekk({}, x => x.status === STATUS.GJENNOMFØRBAR); const rader = [...rot.querySelectorAll('.uf-sjekk-rad')].map(r => r.dataset.nokkel);
-    for (const n of ['dit', 'gange', 'opplevelser', 'mat', 'hjem', 'vær']) expect(rader).toContain(n); expect(rot.querySelector('#uf-henger-h').textContent).toBe('Dette henger sammen'); expect($('uf-banner').className).toContain('uf-banner--gjennomførbar');
+    for (const n of ['dit', 'gange', 'opplevelser', 'mat', 'hjem']) expect(rader).toContain(n); expect(rader).not.toContain('vær'); expect($('uf-vær')).toBeTruthy(); expect(rot.querySelector('#uf-henger-h').textContent).toBe('Dette henger sammen'); expect($('uf-banner').className).toContain('uf-banner--gjennomførbar');
     expect($('uf-startutflukt').disabled).toBe(false); expect(t.kanStartes).toBe(true); for (const r of rot.querySelectorAll('.uf-sjekk-rad:not(.uf-sjekk-rad--vaer)')) expect(r.querySelector('.uf-sjekk-status').textContent).toMatch(/^(Bekreftet|Beregnet|Kontrollert)$/);
   });
   it('«Start utflukten» kaller start med turen og motorens pakke — bare når turen er gjennomførbar', async () => {
@@ -158,7 +158,7 @@ describe('Gjennomførbarhet', () => {
   });
   it('vær: vises når det finnes (temperatur, nedbør, råd), og manglende vær sier det UTEN å gjøre turen usikker eller blokkere Start', async () => {
     const a = await åpneSjekk({ hentVær: async () => ({ ikon: '⛅', temp: 12, precip: 0.4, råd: 'lett jakke' }) }, x => x.status === STATUS.GJENNOMFØRBAR); await new Promise(r => setTimeout(r, 0));
-    expect($('uf-vær-tekst').textContent).toBe('⛅ · 12° · nedbør 0,4 mm · lett jakke'); expect($('uf-startutflukt').disabled).toBe(false); void a;
+    expect($('uf-vær-tekst').textContent).toBe('12° · nedbør 0,4 mm · lett jakke'); expect($('uf-startutflukt').disabled).toBe(false); void a;
     document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); await åpneSjekk({ hentVær: async () => null }, x => x.status === STATUS.GJENNOMFØRBAR); await new Promise(r => setTimeout(r, 0));
     expect($('uf-vær-tekst').textContent).toMatch(/Værdata er ikke tilgjengelig/); expect($('uf-banner').className).toContain('gjennomførbar'); expect($('uf-startutflukt').disabled).toBe(false);
     document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); await åpneSjekk({ hentVær: () => Promise.reject(new Error('nett')) }, x => x.status === STATUS.GJENNOMFØRBAR); await new Promise(r => setTimeout(r, 0)); expect($('uf-vær-tekst').textContent).toMatch(/ikke tilgjengelig/);
@@ -174,5 +174,62 @@ describe('Forklaringsboksene er de samme som i den godkjente prototypen (én def
     const S = await lagScenarier();
     for (const id of ['S1', 'S4', 'S5', 'S7']) for (const p of visSøk(S[id].modell).pakker) { const d = document.createElement('div'); d.append(...forklaringsbokser(document, p)); const proto = protoKort(document, p), pb = [...proto.querySelectorAll('.pk-boks, .pk-avvistnotat')], dp = document.createElement('div'); dp.append(...pb.map(x => x.cloneNode(true)));
       expect(tekst(d), id).toEqual(tekst(dp)); }
+  });
+});
+
+/* ── Pro-utseende (konseptbildet): piller, hero + rutenett, SVG-ikoner og -scener, kart og vær-kort. Skrevet FØR implementasjonen. ── */
+const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B50}\u{23F1}\u{2615}\u{231A}]/u;
+describe('Pro-utseende: Oppdag', () => {
+  it('oppsettet er piller (ikon + innhold): startsted som fast pille, dato og tid som piller med et tilgjengelig, merket valg inni', () => {
+    skjerm(); const piller = [...rot.querySelectorAll('.uf-oppsett .uf-pille')]; expect(piller.length).toBe(3);
+    expect($('uf-fra').classList.contains('uf-pille')).toBe(true); expect($('uf-fra').querySelector('svg')).toBeTruthy(); expect($('uf-fra').textContent).toBe('Fra Teststopp'); expect($('uf-fra').querySelector('select')).toBeNull();
+    for (const id of ['uf-dato', 'uf-tid']) { const s = $(id); expect(s.closest('.uf-pille')).toBeTruthy(); expect(s.closest('.uf-pille').querySelector('svg')).toBeTruthy(); expect(s.getAttribute('aria-label')).toBeTruthy(); }
+  });
+  it('første kort er hero, resten ligger i et rutenett (hero over hele bredden, to kolonner under)', async () => {
+    const s = skjerm(); await s.start(); const kort = [...rot.querySelectorAll('#uf-liste .uf-kort')]; expect(kort.length).toBeGreaterThan(2);
+    expect(kort[0].classList.contains('uf-kort--hero')).toBe(true); expect(kort.slice(1).every(k => !k.classList.contains('uf-kort--hero'))).toBe(true);
+    const css = (await import('node:fs')).readFileSync('src/style/utflukt.css', 'utf8'); expect(css).toMatch(/\.uf-liste\{[^}]*display:grid[^}]*grid-template-columns:repeat\(2/); expect(css).toMatch(/\.uf-kort--hero\{[^}]*grid-column:1\s*\/\s*-1/);
+  });
+  it('filterchips har SVG-ikon, og sorteringen er en pille («Sorter: …») med et merket valg inni', () => {
+    byggOppdag(document, rot, { onTilbake() {}, onStartKnapp() {}, onDato() {}, onTid() {}, onFilter() {}, onSort() {}, onÅpne() {}, onÅpneLagret() {} });
+    oppdaterOppdag(document, { turer: [{ id: 'x', status: 'gjennomførbar', navn: 'N', beskrivelse: 'b', typer: ['turrute'], bilde: null, varighetTekst: '1 t', antallOpplevelser: 2, matpauser: 1, transport: 'Buss' }], filterValg: [{ id: 'natur', navn: 'Natur' }, { id: 'kultur', navn: 'Kultur' }, { id: 'rolig', navn: 'Rolig tempo' }], filter: null, sortering: 'anbefalt', v: null, kjorer: false, harStartet: false, oppsett: { start: 'X', datoer: [{ v: 'a', l: 'a' }], dato: 'a', tider: [{ v: 10, l: 'x' }], tid: 10 }, melding: null, lagrede: [], h: { onFilter() {} } });
+    for (const c of rot.querySelectorAll('.uf-chip[data-filter]:not([data-filter=""])')) expect(c.querySelector('svg'), c.textContent).toBeTruthy();
+    expect($('uf-sort').closest('.uf-pille')).toBeTruthy(); expect($('uf-sort').getAttribute('aria-label')).toBe('Sorter');
+  });
+});
+
+describe('Pro-utseende: ikoner og scener er SVG, ikke emoji', () => {
+  it('ingen emoji i teksten på noen av de tre skjermene (også når været har et emoji-ikon), og alle ikoner er SVG med aria-hidden', async () => {
+    const s = skjerm({ hentVær: async () => ({ ikon: '⛅', temp: 12, precip: 0.4, råd: 'lett jakke' }) }); await s.start(); expect(rot.textContent).not.toMatch(EMOJI); expect(rot.querySelectorAll('svg').length).toBeGreaterThan(5);
+    for (const x of rot.querySelectorAll('.uf-ikon')) { expect(x.tagName.toLowerCase()).toBe('svg'); expect(x.getAttribute('aria-hidden')).toBe('true'); expect(x.getAttribute('focusable')).toBe('false'); }
+    rot.querySelector('#uf-liste .uf-kort-lenke').click(); expect(rot.textContent).not.toMatch(EMOJI); for (const r of rot.querySelectorAll('.uf-tid-ikon')) expect(r.querySelector('svg.uf-ikon')).toBeTruthy();
+    $('uf-sjekk').click(); await new Promise(r => setTimeout(r, 0)); expect(rot.textContent).not.toMatch(EMOJI); expect($('uf-vær-tekst').textContent).toBe('12° · nedbør 0,4 mm · lett jakke');
+  });
+  it('bilde uten foto er en illustrert SVG-scene (ikke emoji), ulik per type, med unike gradient-id-er og aria-hidden', async () => {
+    const { byggBilde, scenenavn } = await import('../../src/views/utflukt/motiv.js'); const a = byggBilde(document, { typer: ['regional turrute'] }), b = byggBilde(document, { typer: ['utfartsområde'] }), c = byggBilde(document, { typer: ['museum'] }), d = byggBilde(document, { typer: [] });
+    document.body.append(a, b, c, d); const sv = [a, b, c, d].map(f => f.querySelector('svg.uf-scene')); for (const x of sv) { expect(x).toBeTruthy(); expect(x.getAttribute('aria-hidden')).toBe('true'); }
+    expect(new Set(sv.map(x => x.dataset.scene)).size).toBe(4); expect([a, b, c, d].map(f => f.dataset.scene)).toEqual(['skog', 'fjord', 'by', 'standard']); expect(scenenavn({ typer: ['regional turrute'] })).toBe('skog');
+    const ids = [...document.querySelectorAll('svg.uf-scene [id]')].map(e => e.id); expect(ids.length).toBeGreaterThan(3); expect(new Set(ids).size).toBe(ids.length); expect(a.textContent).toBe('');
+  });
+  it('ikonbiblioteket har alle navn visningene bruker, og et ukjent navn gir et nøytralt ikon (ingen kast)', async () => {
+    const { ikon, IKONER, transportIkon } = await import('../../src/views/utflukt/ikoner.js'); for (const n of ['klokke', 'stjerne', 'kopp', 'buss', 'tog', 'gange', 'pin', 'bokmerke', 'hake', 'tilbake', 'sky', 'blad', 'bygning', 'kalender', 'spørsmål', 'info', 'chevron', 'tid', 'kart']) { expect(IKONER[n], n).toBeTruthy(); expect(ikon(document, n).querySelector('*')).toBeTruthy(); }
+    expect(ikon(document, 'finnes-ikke').getAttribute('aria-hidden')).toBe('true'); expect(transportIkon('Buss 73')).toBe('buss'); expect(transportIkon('T-bane 4')).toBe('tog'); expect(transportIkon('Tog 838')).toBe('tog');
+  });
+});
+
+describe('Pro-utseende: Turdetaljer og Gjennomførbarhet', () => {
+  const åpne = async o => { const s = skjerm(o); await s.start(); s.åpne(rot.querySelector('#uf-liste .uf-kort').dataset.id); return s; };
+  it('hero: tittel, beskrivelse og metarad ligger OVER bildet, sammen med runde tilbake- og lagre-knapper', async () => {
+    await åpne(); const hode = rot.querySelector('.uf-detalj-hode'); for (const sel of ['#uf-detalj-tittel', '.uf-detalj-beskr', '.uf-meta--detalj', '#uf-tilbake', '#uf-lagre']) expect(hode.querySelector(sel), sel).toBeTruthy();
+    expect(hode.querySelector('.uf-detalj-over')).toBeTruthy(); expect(hode.querySelectorAll('.uf-meta-ikon svg').length).toBeGreaterThan(1);
+  });
+  it('Gjennomførbarhet har kartkort øverst (monteres med motorens pakke), og været er et eget kort utenfor sjekklisten', async () => {
+    const monterte = []; const s = await åpne({ lagKart: (el, tur, p) => monterte.push({ id: el.id, p }), hentVær: async () => ({ ikon: '', temp: 9, precip: 0, råd: 'jakke' }) }); s.gjennom(rot.querySelector('.uf-detalj-hode') ? s.tilstand().valgt.id : null);
+    expect($('uf-kart-gf')).toBeTruthy(); expect(monterte.some(m => m.id === 'uf-kart-gf' && m.p && m.p.opplevelser.length === 2)).toBe(true); expect($('uf-vær').closest('.uf-sjekk')).toBeNull(); expect($('uf-vær').classList.contains('uf-vaer-kort')).toBe(true);
+    expect([...rot.querySelectorAll('.uf-sjekk-rad')].map(r => r.dataset.nokkel)).not.toContain('vær');
+  });
+  it('sjekklisten har runde ikoner (hake/spørsmål som SVG) og vær-kortet har skyikon; Start er fortsatt bare aktiv for gjennomførbare', async () => {
+    const s = await åpne({ lagKilder: kilderUsikre }); s.gjennom(s.tilstand().valgt.id); for (const t of rot.querySelectorAll('.uf-sjekk-tegn')) expect(t.querySelector('svg.uf-ikon')).toBeTruthy(); expect($('uf-vær').querySelector('svg.uf-ikon')).toBeTruthy();
+    expect($('uf-startutflukten') || $('uf-startutflukt')).toBeTruthy(); expect($('uf-startutflukt').disabled).toBe(true); expect(rot.querySelector('.uf-banner--gjennomførbar')).toBeNull();
   });
 });

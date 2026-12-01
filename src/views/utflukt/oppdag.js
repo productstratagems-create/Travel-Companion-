@@ -1,13 +1,15 @@
 /** OPPDAG: oversikten over foreslåtte utflukter (store kort, filter, sortering, ærlig søkestatus). Ren DOM (tar `doc`); all tekst kommer fra turmodellen, visSøk eller ETIKETTER. */
 import { el } from '../pakkerDom.js';
 import { byggBilde } from './motiv.js';
+import { ikon } from './ikoner.js';
 import { SORTERINGER } from '../../pakker/turmodell.js';
 
 export const UF = Object.freeze({
-  tittel: 'Utflukt', under: 'Hva kunne du tenke deg å gjøre i dag?', tilbake: '← tilbake', fra: 'Fra', start: 'Finn dagsturer', avbryt: 'Avbryt søket', pånytt: 'Søk på nytt', dato: 'Dato', tid: 'Starter', alle: 'Alle', sorter: 'Sorter',
+  tittel: 'Utflukt', under: 'Hva kunne du tenke deg å gjøre i dag?', tilbake: 'Tilbake', fra: 'Fra', start: 'Finn dagsturer', avbryt: 'Avbryt søket', pånytt: 'Søk på nytt', dato: 'Dato', tid: 'Starter', alle: 'Alle', sorter: 'Sorter',
   omSoket: 'Om søket', ingenStart: 'Vi vet ikke hvor du er, så vi kan ikke søke ennå. Åpne appen med posisjon på, eller velg et startsted i en annen skjerm først.', kunneIkkeStarte: 'Søket kunne ikke startes. Prøv igjen.',
   ingenMelding: 'Ingen melding ennå.', åpne: 'Åpne', lagret: 'Lagrede utflukter', lagretNote: 'Lagret — kontroller på nytt før du drar.', saaLangt: 'Så langt:',
-  status: { gjennomførbar: { tegn: '✓', tekst: 'Gjennomførbar' }, usikker: { tegn: '?', tekst: 'Usikker' }, kandidat: { tegn: '…', tekst: 'Kandidat — ikke ferdig kontrollert' } },
+  status: { gjennomførbar: { ikon: 'hake', tekst: 'Gjennomførbar' }, usikker: { ikon: 'spørsmål', tekst: 'Usikker' }, kandidat: { ikon: 'tid', tekst: 'Kandidat — ikke ferdig kontrollert' } },
+  filterIkon: { natur: 'blad', kultur: 'bygning', rolig: 'gange' },
   min: 'min', opplevelser: 'opplevelser', opplevelse: 'opplevelse', matpause: 'matpause', matpauser: 'matpauser', vurdert: 'vurdert', bekreftet: 'bekreftet', sek: 's',
 });
 
@@ -16,15 +18,19 @@ const flertall = (n, en, fl) => (n === 1 ? en : fl);
 export function byggOppdag(doc, rot, h) {
   rot.textContent = '';
   const knapp = (id, klasse, tekst, f) => { const b = el(doc, 'button', { type: 'button', id, class: klasse, text: tekst }); b.addEventListener('click', f); return b; };
-  const topp = el(doc, 'header', { class: 'uf-topp' }, knapp('uf-tilbake', 'nav-back', UF.tilbake, () => h.onTilbake()), el(doc, 'h2', { class: 'uf-tittel', id: 'uf-tittel', text: UF.tittel }), el(doc, 'p', { class: 'uf-under', text: UF.under }));
-  const dato = el(doc, 'select', { id: 'uf-dato', class: 'uf-valg', 'aria-label': UF.dato }), tid = el(doc, 'select', { id: 'uf-tid', class: 'uf-valg', 'aria-label': UF.tid });
+  const tilbake = el(doc, 'button', { type: 'button', id: 'uf-tilbake', class: 'uf-rundknapp uf-rundknapp--topp', 'aria-label': UF.tilbake }, ikon(doc, 'tilbake')); tilbake.addEventListener('click', () => h.onTilbake());
+  const topp = el(doc, 'header', { class: 'uf-topp' }, tilbake, el(doc, 'h2', { class: 'uf-tittel', id: 'uf-tittel', text: UF.tittel }), el(doc, 'p', { class: 'uf-under', text: UF.under }));
+  const valg = (id, ikonNavn, merke) => { const s = el(doc, 'select', { id, class: 'uf-valg', 'aria-label': merke }); return [s, el(doc, 'label', { class: 'uf-pille uf-pille--valg' }, ikon(doc, ikonNavn), s, ikon(doc, 'chevron'))]; };
+  const [dato, datoPille] = valg('uf-dato', 'kalender', UF.dato), [tid, tidPille] = valg('uf-tid', 'klokke', UF.tid);
   dato.addEventListener('change', () => h.onDato(dato.value)); tid.addEventListener('change', () => h.onTid(Number(tid.value)));
-  const oppsett = el(doc, 'section', { class: 'uf-oppsett', 'aria-label': 'Oppsett' }, el(doc, 'p', { class: 'uf-fra', id: 'uf-fra' }), el(doc, 'div', { class: 'uf-valgrad' }, dato, tid), knapp('uf-start', 'uf-knapp uf-knapp--primaer', UF.start, () => h.onStartKnapp()));
+  const fra = el(doc, 'p', { class: 'uf-pille uf-pille--fast', id: 'uf-fra' }, ikon(doc, 'pin'), el(doc, 'span', { id: 'uf-fra-tekst' }));
+  const oppsett = el(doc, 'section', { class: 'uf-oppsett', 'aria-label': 'Oppsett' }, fra, el(doc, 'div', { class: 'uf-valgrad' }, datoPille, tidPille), knapp('uf-start', 'uf-knapp uf-knapp--primaer', UF.start, () => h.onStartKnapp()));
   const stat = el(doc, 'div', { class: 'uf-statuslinje', id: 'uf-statuslinje', hidden: true }, el(doc, 'strong', { class: 'uf-kicker', id: 'uf-kicker' }), el(doc, 'span', { class: 'uf-teller', id: 'uf-teller', 'aria-hidden': 'true' }));
   const sr = el(doc, 'p', { class: 'pk-sr', id: 'uf-sr' }, el(doc, 'span', { id: 'uf-status', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', text: UF.ingenMelding }));
   const sort = el(doc, 'select', { id: 'uf-sort', class: 'uf-valg', 'aria-label': UF.sorter }, SORTERINGER.map(s => el(doc, 'option', { value: s.id, text: s.navn, title: s.forklaring })));
   sort.addEventListener('change', () => h.onSort(sort.value));
-  const verktøy = el(doc, 'div', { class: 'uf-verktøy', id: 'uf-verktøy', hidden: true }, el(doc, 'div', { class: 'uf-filter', id: 'uf-filter', role: 'group', 'aria-label': 'Filter' }), sort, el(doc, 'p', { class: 'uf-sort-forklaring', id: 'uf-sort-forklaring' }));
+  const verktøy = el(doc, 'div', { class: 'uf-verktøy', id: 'uf-verktøy', hidden: true }, el(doc, 'div', { class: 'uf-filter', id: 'uf-filter', role: 'group', 'aria-label': 'Filter' }),
+    el(doc, 'div', { class: 'uf-sortrad' }, el(doc, 'label', { class: 'uf-pille uf-pille--valg uf-pille--sort' }, el(doc, 'span', { class: 'uf-pille-etikett', text: UF.sorter + ':' }), sort, ikon(doc, 'chevron'))), el(doc, 'p', { class: 'uf-sort-forklaring', id: 'uf-sort-forklaring' }));
   const liste = el(doc, 'div', { class: 'uf-liste', id: 'uf-liste' }), tom = el(doc, 'p', { class: 'uf-tom', id: 'uf-tom', hidden: true });
   const om = el(doc, 'details', { class: 'uf-om', id: 'uf-om', hidden: true }, el(doc, 'summary', { text: UF.omSoket }), el(doc, 'div', { id: 'uf-om-innhold' }));
   const lagret = el(doc, 'section', { class: 'uf-lagret', id: 'uf-lagret', hidden: true, 'aria-labelledby': 'uf-lagret-h' }, el(doc, 'h3', { class: 'uf-h3', id: 'uf-lagret-h', text: UF.lagret }), el(doc, 'div', { class: 'uf-liste', id: 'uf-lagret-liste' }));
@@ -34,16 +40,16 @@ export function byggOppdag(doc, rot, h) {
 /** Ett stort kort: bilde/motiv med navn og beskrivelse over, så fakta og status. Hele kortet er klikkbart via tittelknappen (strukket flate). */
 export function byggTurKort(doc, tur, h, { lagret = false } = {}) {
   const s = UF.status[tur.status], meta = [];
-  if (tur.varighetTekst) meta.push(['⏱', tur.varighetTekst]);
-  meta.push(['★', `${tur.antallOpplevelser} ${flertall(tur.antallOpplevelser, UF.opplevelse, UF.opplevelser)}`]);
-  if (tur.matpauser) meta.push(['☕', `${tur.matpauser} ${flertall(tur.matpauser, UF.matpause, UF.matpauser)}`]);
+  if (tur.varighetTekst) meta.push(['klokke', tur.varighetTekst]);
+  meta.push(['stjerne', `${tur.antallOpplevelser} ${flertall(tur.antallOpplevelser, UF.opplevelse, UF.opplevelser)}`]);
+  if (tur.matpauser) meta.push(['kopp', `${tur.matpauser} ${flertall(tur.matpauser, UF.matpause, UF.matpauser)}`]);
   const b = el(doc, 'button', { type: 'button', class: 'uf-kort-lenke', 'data-id': tur.id }, tur.navn); b.addEventListener('click', () => h.onÅpne(tur.id));
-  const a = el(doc, 'article', { class: `uf-kort uf-kort--${tur.status}`, 'data-id': tur.id, 'data-status': tur.status },
+  return el(doc, 'article', { class: `uf-kort uf-kort--${tur.status}`, 'data-id': tur.id, 'data-status': tur.status },
     el(doc, 'div', { class: 'uf-kort-bilde' }, byggBilde(doc, tur), el(doc, 'div', { class: 'uf-kort-tekst' }, el(doc, 'h3', { class: 'uf-kort-tittel' }, b), el(doc, 'p', { class: 'uf-kort-beskr', text: tur.beskrivelse }))),
-    el(doc, 'ul', { class: 'uf-meta' }, meta.map(([i, t]) => el(doc, 'li', {}, el(doc, 'span', { class: 'uf-meta-ikon', 'aria-hidden': 'true', text: i }), ' ', t))),
-    el(doc, 'p', { class: 'uf-transport', text: tur.transport }),
-    el(doc, 'p', { class: `uf-status uf-status--${tur.status}` }, el(doc, 'span', { class: 'uf-status-tegn', 'aria-hidden': 'true', text: s.tegn }), ' ', el(doc, 'span', { class: 'uf-status-tekst', text: s.tekst }), lagret ? el(doc, 'span', { class: 'uf-lagret-note', text: ' · ' + UF.lagretNote }) : null));
-  return a;
+    el(doc, 'div', { class: 'uf-kort-fot' },
+      el(doc, 'ul', { class: 'uf-meta' }, meta.map(([i, t]) => el(doc, 'li', {}, el(doc, 'span', { class: 'uf-meta-ikon' }, ikon(doc, i)), ' ', t))),
+      el(doc, 'p', { class: 'uf-transport', text: tur.transport }),
+      el(doc, 'p', { class: `uf-status uf-status--${tur.status}` }, el(doc, 'span', { class: 'uf-status-tegn' }, ikon(doc, s.ikon)), ' ', el(doc, 'span', { class: 'uf-status-tekst', text: s.tekst }), lagret ? el(doc, 'span', { class: 'uf-lagret-note', text: ' · ' + UF.lagretNote }) : null)));
 }
 
 /**
@@ -52,7 +58,7 @@ export function byggTurKort(doc, tur, h, { lagret = false } = {}) {
  */
 export function oppdaterOppdag(doc, { turer, filterValg, filter, sortering, v, kjorer, harStartet, oppsett, melding, lagrede, h }) {
   const $ = id => doc.getElementById(id), pågår = !!(v && v.pågår);
-  $('uf-fra').textContent = oppsett.start ? `${UF.fra} ${oppsett.start}` : UF.ingenStart;
+  $('uf-fra-tekst').textContent = oppsett.start ? `${UF.fra} ${oppsett.start}` : UF.ingenStart;
   const sett = (sel, valg, verdi) => { if (!sel.options.length || sel.dataset.sig !== JSON.stringify(valg)) { sel.textContent = ''; for (const o of valg) sel.append(el(doc, 'option', { value: String(o.v), text: o.l })); sel.dataset.sig = JSON.stringify(valg); } sel.value = String(verdi); };
   sett($('uf-dato'), oppsett.datoer, oppsett.dato); sett($('uf-tid'), oppsett.tider, oppsett.tid); $('uf-dato').disabled = $('uf-tid').disabled = kjorer;
   const st = $('uf-start'); st.dataset.kjorer = kjorer ? 'ja' : 'nei'; st.textContent = kjorer ? UF.avbryt : harStartet ? UF.pånytt : UF.start; st.disabled = !kjorer && !oppsett.start;
@@ -61,13 +67,14 @@ export function oppdaterOppdag(doc, { turer, filterValg, filter, sortering, v, k
   if (v) { $('uf-kicker').textContent = v.tilstand.status; $('uf-teller').textContent = pågår ? ` · ${v.oversikt.totalt} ${UF.vurdert} · ${v.oversikt.bekreftet} ${UF.bekreftet}${v.tidSek != null ? ` · ${String(v.tidSek).replace('.', ',')} ${UF.sek}` : ''}` : ''; }
   // verktøy: filter + sortering (vises når det finnes turer)
   const vk = $('uf-verktøy'); vk.hidden = !(turer.length || filter); const fe = $('uf-filter'); fe.textContent = '';
-  const chip = (id, tekst) => { const b = el(doc, 'button', { type: 'button', class: 'uf-chip', 'aria-pressed': String((filter || null) === id), 'data-filter': id || '', text: tekst }); b.addEventListener('click', () => h.onFilter(id)); return b; };
+  const chip = (id, tekst) => { const b = el(doc, 'button', { type: 'button', class: 'uf-chip', 'aria-pressed': String((filter || null) === id), 'data-filter': id || '' }, id && UF.filterIkon[id] ? ikon(doc, UF.filterIkon[id]) : null, el(doc, 'span', { text: tekst })); b.addEventListener('click', () => h.onFilter(id)); return b; };
   if (filterValg.length || filter) { fe.append(chip(null, UF.alle), ...filterValg.map(f => chip(f.id, f.navn))); } fe.hidden = !fe.childNodes.length;
   $('uf-sort').value = sortering; $('uf-sort-forklaring').textContent = (SORTERINGER.find(s => s.id === sortering) || {}).forklaring || '';
   // kort — nøkkelstyrt (stabil node-identitet; nye kort settes inn, fokus bevares)
   const liste = $('uf-liste'), har = new Map([...liste.children].map(c => [c.dataset.id, c])), ønsket = turer.map(t => t.id);
   for (const [id, node] of har) if (!ønsket.includes(id)) node.remove();
   let forrige = null; for (const t of turer) { let n = har.get(t.id); if (!n) n = byggTurKort(doc, t, h); if (forrige ? forrige.nextSibling !== n : liste.firstChild !== n) liste.insertBefore(n, forrige ? forrige.nextSibling : liste.firstChild); forrige = n; }
+  [...liste.children].forEach((k, i) => k.classList.toggle('uf-kort--hero', i === 0));   // første kort er hero (bare visuelt)
   const tom = $('uf-tom'); tom.hidden = !(v && !pågår && !turer.length); tom.textContent = tom.hidden ? '' : (filter ? 'Ingen av turene passer dette filteret.' : v.tilstand.overskrift);
   // lagrede
   const ls = $('uf-lagret'); ls.hidden = !lagrede.length; const ll = $('uf-lagret-liste'); ll.textContent = ''; for (const t of lagrede) ll.append(byggTurKort(doc, t, { onÅpne: id => h.onÅpneLagret(id) }, { lagret: true }));

@@ -68,7 +68,7 @@ describe('kostnad for utvidet søk (målt)', () => {
 
 describe('søkemodellen bygget av ekte søk', () => {
   it('alle 16 søk gir gyldige søkemodeller (dekning, tilstand og hver pakke validert), og er ren JSON', () => {
-    for (const { k, s } of alle) { const m = tilSøkemodell(s, { scenario: lagScenario({ ...s.scenario }), kjørt: k.kjørt }); const v = validerSøkemodell(m); expect(v.feil, k.dato + ' ' + s.navn).toEqual([]); expect(JSON.parse(JSON.stringify(m))).toEqual(m); }
+    for (const { k, s } of alle) { const m = tilSøkemodell(s, { scenario: lagScenario({ ...s.scenario, utvalg: { ...s.scenario.utvalg, maksKall: 1e9, maksTidMs: 1e9, maksKandidater: 1e9 } })   /* B3 kjørte uten ressursgrenser */, kjørt: k.kjørt }); const v = validerSøkemodell(m); expect(v.feil, k.dato + ' ' + s.navn).toEqual([]); expect(JSON.parse(JSON.stringify(m))).toEqual(m); }
   });
   it('rapportB2 skriver dekning, kostnad og avkastning fra opptaket', () => { const md = rapportB2(r); expect(md).toMatch(/## 8\. Dekning/); expect(md).toMatch(/## 9\. Kostnad/); expect(md).toMatch(/## 10\. Avkastning/); expect(md).toMatch(/SØK|GJENNOMFØRBARE_FUNNET/); });
 });

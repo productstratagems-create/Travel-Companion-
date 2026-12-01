@@ -61,7 +61,11 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true, kal
    *  (inkl. dette) × kallPerForsøk ≤ maksKall. Dermed kan ikke flere samtidige retninger passere kontrollen og så bruke opp budsjettet hver for seg. */
   const reserver = () => (mål.kall() + (reservert + 1) * kallPerForsøk > B.maksKall ? 'GRENSE_KALL' : (reservert++, null));
   const frigi = () => { reservert--; };
-  const sluttresultat = (retninger) => { const d = øyeblikk(true); return { start, pakker, forsøk, retninger, dekning: d, tilstand: avledTilstand(d.utfall, d), kostnad: kostnad(), tidMs: klokke() - t0, stoppetAv: stoppet, fremdrift,
+  /** SYNLIG BRUDD PÅ KALLKONTRAKTEN. Reservasjonen forutsetter ≤ kallPerForsøk kall per forsøk; det håndheves ikke per forsøk (ikke attribuerbart på tvers av asynkron kode). Telleren er monoton,
+   *  så `kall > maksKall` betyr at forutsetningen er brutt, uansett hvilket forsøk som forårsaket det. Etter bruddet starter reserver() ingen nye forsøk; forsøk i gang fullføres. */
+  const ressursbrudd = () => { const kall = mål.kall(); return kall > B.maksKall ? { kode: 'KALLGRENSE_OVERSKREDET', kall, maksKall: B.maksKall, overskridelse: kall - B.maksKall, kallPerForsøkAntatt: kallPerForsøk,
+    forklaring: 'nettverkskall overskrider maksKall: minst ett forsøk brukte mer enn det reservasjonen forutsetter; nye forsøk startes ikke, forsøk i gang fullføres' } : null; };
+  const sluttresultat = (retninger) => { const d = øyeblikk(true); return { start, pakker, forsøk, retninger, dekning: d, tilstand: avledTilstand(d.utfall, d), kostnad: kostnad(), ressursbrudd: ressursbrudd(), tidMs: klokke() - t0, stoppetAv: stoppet, fremdrift,
     første: første ? { ...første } : null }; };
 
   const rr = await kilder.retninger(start, scenario);
@@ -164,7 +168,7 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true, kal
       const nr = pakker.length, tidMs = klokke() - t0, gj = u.kl === 'GJENNOMFØRBAR', kost = kostnad();
       fremdrift.push({ nr, tidMs, kall: kost.kallTotalt, ord: u.pakke.kontroll.ord, retning: d.navn });
       const førsteNå = gj && !første; if (førsteNå) første = { nr, tidMs, kall: kost.kallTotalt };
-      yield { type: 'pakke', nr, pakke: u.pakke, gjennomførbar: gj, første: førsteNå, tilstand: tilstand(), dekning: øyeblikk(), kostnad: kost, tidMs };
+      yield { type: 'pakke', nr, pakke: u.pakke, gjennomførbar: gj, første: førsteNå, tilstand: tilstand(), dekning: øyeblikk(), kostnad: kost, ressursbrudd: ressursbrudd(), tidMs };
     }
   } finally { avbrutt = true; }   // konsumenten gikk (return/throw): pakker som er i gang avsluttes ved neste grensekontroll
   if (!pakker.length && !forsøk.length) forsøk.push({ utfall: 'ingen_pakke', kode: 'INGEN_KOMBINASJON', tekst: 'ingen retning ga en komplett kombinasjon' });

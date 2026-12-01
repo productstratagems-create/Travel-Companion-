@@ -152,6 +152,36 @@ describe('ressursgrenser under samtidighet 4: samlet arbeid som er i gang er res
     const r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 400 }), k); expect(r.stoppetAv).toBeNull(); expect(r.dekning.par.utenKombinasjon + r.dekning.ikkeUndersøkt.KILDE_FEILET).toBeGreaterThan(10); expect(r.pakker.length).toBeGreaterThan(10); expect(dekningFeil(r.dekning)).toEqual([]);
     const knapp = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 120 }), (() => { const k2 = kilder([stopp(7), stopp(7, 4000)], dårlig({})); const g2 = k2.opplevelser; k2.opplevelser = async s => g2({ ...s, id: s.id.replace(/r1$/, '') }); return k2; })()); expect(knapp.kostnad.kallTotalt).toBeLessThanOrEqual(120); expect(knapp.pakker.length).toBeGreaterThan(2);
   });
+  /** Et TUNGT forsøk: retursøket går gjennom 30 søkevinduer (alle spørres, ingen cache-treff fordi klartidene er ulike) — langt over reservasjonen på 25 kall. */
+  const tung = (o = {}) => scenario({ retur: { vinduerMin: Array.from({ length: 30 }, (_, i) => i * 5) }, utvalg: { ...UBEGR, ...full, ...o } });
+  it('FORUTSETNINGEN BRYTES SYNLIG: et forsøk med > 25 kall (30 returvinduer) gir overskridelse, og den vises som ressursbrudd — ikke i det stille', async () => {
+    const ref = await byggPakker(tung({ samtidighet: 1, maksKandidater: 3 }), fire()); let forrige = 0, maks = 0; for (const f of ref.fremdrift) { maks = Math.max(maks, f.kall - forrige); forrige = f.kall; }
+    expect(maks, 'kall per forsøk i det tunge scenarioet').toBeGreaterThan(KALL_PER_PAKKE_MAKS); expect(ref.ressursbrudd).toBeNull();            // uten grensetrykk er det ingen brudd å melde
+    const r = await byggPakker(tung({ samtidighet: 4, maksKall: 100 }), fire());
+    expect(r.kostnad.kallTotalt).toBeGreaterThan(100); expect(r.ressursbrudd).toMatchObject({ kode: 'KALLGRENSE_OVERSKREDET', kall: r.kostnad.kallTotalt, maksKall: 100, overskridelse: r.kostnad.kallTotalt - 100, kallPerForsøkAntatt: KALL_PER_PAKKE_MAKS });
+    expect(r.stoppetAv).toBe('GRENSE_KALL'); expect(dekningFeil(r.dekning)).toEqual([]); expect(r.dekning.ikkeUndersøkt.SØK_PÅGÅR).toBe(0); expect(r.dekning.status).toBe('UFULLSTENDIG'); expect(r.tilstand).not.toBe('INGEN_GJENNOMFØRBAR_PAKKE');
+  });
+  it('etter bruddet startes ingen nye forsøk: bare forsøk som allerede var i gang fullføres (høyst samtidighet − 1 pakker etter at grensen ble passert)', async () => {
+    const h = []; for await (const x of søkPakker(tung({ samtidighet: 4, maksKall: 100 }), fire())) h.push(x);
+    const pk = h.filter(x => x.type === 'pakke'), første = pk.findIndex(x => x.kostnad.kallTotalt > 100); expect(første).toBeGreaterThanOrEqual(0);
+    expect(pk.length - 1 - første).toBeLessThanOrEqual(3); expect(pk.slice(0, første).every(x => x.ressursbrudd === null)).toBe(true); expect(pk[første].ressursbrudd.overskridelse).toBe(pk[første].kostnad.kallTotalt - 100);
+    expect(h.at(-1).resultat.ressursbrudd.kall).toBe(h.at(-1).resultat.kostnad.kallTotalt);
+  });
+  it('overholdt kontrakt gir ressursbrudd = null: i kappløp og sveip (4 retninger, grenser 26–140) er det aldri satt, og aldri kall > maksKall', async () => {
+    for (const grense of [26, 40, 60, 100, 140]) { const r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: grense }), fire()); expect(r.ressursbrudd, 'grense ' + grense).toBeNull(); expect(r.kostnad.kallTotalt).toBeLessThanOrEqual(grense); }
+    const grensenøyaktig = await byggPakker(søk({ ...full, samtidighet: 1, maksKall: 1e9 }), fire()); expect(grensenøyaktig.ressursbrudd).toBeNull();
+  });
+  it('grensen er inklusiv: et søk som bruker NØYAKTIG maksKall kall er ikke et brudd (kall > maksKall, ikke ≥)', async () => {
+    const lag = () => kilder([stopp(5), stopp(5, 4000)]), full1 = await byggPakker(søk({ ...full, samtidighet: 1, maksKandidater: 12 }), lag()), K = full1.kostnad.kallTotalt;
+    const r = await byggPakker(søk({ ...full, samtidighet: 1, maksKandidater: 12, maksKall: K }), lag(), { kallPerForsøk: 1 }); expect(r.kostnad.kallTotalt).toBe(K); expect(r.ressursbrudd).toBeNull();   // (søket kan stoppe på GRENSE_KALL fordi neste forsøk ikke lenger får plass; det er ikke et brudd)
+  });
+  it('søkemodellen: et brudd må være meldt — modellen avvises hvis kall > maksKall uten ressursbrudd, eller hvis tallene i ressursbruddet ikke stemmer', async () => {
+    const sc = tung({ samtidighet: 4, maksKall: 100 }), ctx = { scenario: sc, kjørt: '2026-12-05T07:00:00.000Z' }, r = await byggPakker(sc, fire()), m = tilSøkemodell(r, ctx);
+    expect(validerSøkemodell(m).feil).toEqual([]); expect(m.ressursbrudd).toMatchObject({ kode: 'KALLGRENSE_OVERSKREDET', overskridelse: r.kostnad.kallTotalt - 100 });
+    const k = () => JSON.parse(JSON.stringify(m)), avvis = (f, re) => { const x = k(); f(x); const v = validerSøkemodell(x); expect(v.ok).toBe(false); expect(v.feil.join('|')).toMatch(re); };
+    avvis(x => { x.ressursbrudd = null; }, /stille brudd/); avvis(x => { x.ressursbrudd.overskridelse += 1; }, /ressursbrudd må stemme/); avvis(x => { x.ressursbrudd.maksKall = 99; }, /ressursbrudd må stemme/);
+    const ok = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 100 }), fire()), mo = tilSøkemodell(ok, { scenario: søk({ ...full, samtidighet: 4, maksKall: 100 }), kjørt: ctx.kjørt }); expect(validerSøkemodell(mo).feil).toEqual([]); const x = JSON.parse(JSON.stringify(mo)); x.ressursbrudd = { kode: 'KALLGRENSE_OVERSKREDET', kall: 1, maksKall: 100, overskridelse: -99 }; expect(validerSøkemodell(x).ok).toBe(false);
+  });
   it('uten reservasjonen ville grensen blitt brutt (mutanttest av selve kontrakten): samme søk med reservasjon 0 overskrider maksKall', async () => {
     // Referanse: samme søk uten ressursgrense viser hvor mange kall fire samtidige pakker bruker når grensen først er passert.
     const grense = 150, r = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: grense }), fire()), u = await byggPakker(søk({ ...full, samtidighet: 4, maksKall: 1e9, maksKandidater: 1e9 }), fire());

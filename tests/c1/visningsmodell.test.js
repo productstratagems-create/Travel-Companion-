@@ -114,6 +114,18 @@ describe('RUNDE 3: gruppeteksten tilskriver ikke alle pakkene samme årsak', () 
     const p = ufullstendigUtenFeil(); p.status.årsaker = [{ klasse: 'ukjent', kode: 'ÅPNINGSTID_UKJENT_MÅLTID', etappe: 'M', forklaring: 'x' }]; const v = visPakke(p);
     expect(v.gruppe).toBe('ikkeVurdertFerdig'); expect(v.usikkert).toHaveLength(1); expect(v.usikkert[0].tekst).toMatch(/åpningstid/i); expect(v.ikkeVurdertForklaring).toBeNull();
   });
+  it('KONTRAKT: konkret usikkerhet og «Ikke beregnet» KAN forekomme samtidig (de beskriver ulike forhold); reservelinjen er den som utelukker begge — og ingen forklaring klassifiseres som en annen', () => {
+    const begge = []; for (const k of Object.keys(S)) for (const p of V[k].pakker) if (p.usikkert.length && p.ikkeBeregnetTekst) begge.push(k + ' ' + p.id);
+    expect(begge.some(x => x.startsWith('S9')), 'S9 har pakker med både usikkerhet og «Ikke beregnet»').toBe(true);
+    for (const k of Object.keys(S)) for (const p of V[k].pakker) {
+      if (p.usikkert.length && p.ikkeBeregnetTekst) { expect(p.ikkeVurdertForklaring, k + ' ' + p.id).toBeNull(); expect(new Set([...p.usikkert.map(u => u.tekst), p.ikkeBeregnetTekst]).size).toBe(p.usikkert.length + 1); }
+      for (const u of p.usikkert) expect(u.tekst, k).not.toMatch(/^Ikke beregnet|Vi fikk ikke vurdert hele dagen/);   // usikkerhet er bare usikkerhet
+      if (p.ikkeBeregnetTekst) expect(p.ikkeBeregnetTekst).toMatch(/^Ikke beregnet: /);
+      if (p.ikkeVurdertForklaring) expect(p.ikkeVurdertForklaring).toBe('Vi fikk ikke vurdert hele dagen.');
+    }
+    const h = (() => { const q = JSON.parse(JSON.stringify(S.S4.modell.pakker.find(x => x.status.kode === 'USIKKER'))); q.status.årsaker = [{ klasse: 'ukjent', kode: 'ÅPNINGSTID_UKJENT_MÅLTID', etappe: 'M', forklaring: 'x' }]; q.status.ufullstendig = true; const e = q.etapper.find(x => x.id === 'E3'); if (e) { e.status = 'tom'; e.datagrunnlag = 'ukjent'; e.årsak = { kode: 'TOMT_RESULTAT_ENTUR' }; } else q.ikkeKontrollert = [{ id: 'E3', type: 'kollektiv', datagrunnlag: 'ikke_kontrollert', grunn: 'x' }]; return visPakke(q); })();
+    expect(h.usikkert).toHaveLength(1); expect(h.ikkeBeregnetTekst).toMatch(/hjemreisen/); expect(h.ikkeVurdertForklaring).toBeNull();
+  });
   it('ingen forklaring gjentas, og reservelinjen står bare når det ikke finnes noen annen forklaring (ikke usikkerhet, ikke «Ikke beregnet»)', () => {
     for (const k of Object.keys(S)) for (const p of V[k].pakker.filter(x => x.gruppe === 'ikkeVurdertFerdig')) {
       const tekster = [...p.usikkert.map(u => u.tekst), p.ikkeBeregnetTekst, p.ikkeVurdertForklaring].filter(Boolean); expect(new Set(tekster).size, k + ' ' + p.id).toBe(tekster.length);

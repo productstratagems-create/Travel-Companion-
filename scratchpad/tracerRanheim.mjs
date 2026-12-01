@@ -72,7 +72,7 @@ export async function diagnoser({ datoer, startNavn = 'ranheim', maksSteder = 6,
       for (const a of kand) for (const b of kand) {
         if (a.id === b.id) continue;
         const k2 = { ...kilder, retninger: async () => ({ status: 'ok', retninger: [{ navn: r.navn, punkter: [a, b] }] }) };
-        const x = await byggPakker(sc, k2, { maksPakker: 1, maksRetninger: 1 });
+        const x = await byggPakker(lagScenario({ start: sc.start, tidligst: sc.tidligst, senest: sc.senest, dato: sc.dato, utvalg: { maksRetninger: 1, maksStoppPerRetning: 2, maksParPerRetning: 1, målGjennomførbarePerRetning: 1 } }), k2);
         const p = x.pakker[0];
         d.utvidet.push({ retning: r.navn, p1: a.id, p1Navn: a.navn, p2: b.id, p2Navn: b.navn, ...(p ? { ord: p.kontroll.ord, klasse: pakkeKlasse(p), variant: p.variant, utreiseMin: Math.round((p.etapper[0].slutt - p.etapper[0].start) / 60000), totalMin: p.nøkkeltall.totalMin, brudd: p.kontroll.brudd.map(z => z.kode), opplevelser: p.opplevelser.map(o => o.navn) } : { ord: null, klasse: 'INGEN_PAKKE', forsøk: x.forsøk.map(f => f.kode) }) });
       }

@@ -76,10 +76,9 @@ const tidFor = (fra, til) => ((fra && fra.id && fra.id.includes(':F')) || (til &
 const kilder = (utvalg) => { const k = konstruerteKilder({ kollektivMin: tidFor }); k.retninger = async () => ({ status: 'ok', retninger: [{ navn: 'nordvest', punkter: utvalg }] }); return k; };
 
 describe('Ranheim onsdag — mekanismen gjengitt med konstruerte kilder', () => {
-  it('før-bildet: med to fjerne steder først i lista gir `spredt(·,3)` en fjern p1 → alle bygde pakker brudd på utreise, selv om fem lokale par ville gått', async () => {
-    const utvalg = spredt(ALLE, 3); expect(utvalg[0].id).toMatch(/:F/);
-    const r = await byggPakker(scenario(), kilder(utvalg)); expect(r.pakker.length).toBeGreaterThan(0);
-    expect(r.pakker.every(p => p.kontroll.ord === 'IKKE GJENNOMFØRBAR' && p.kontroll.brudd.some(b => b.kode === 'BRUDD_UTREISE_FOR_LANG'))).toBe(true); expect(startKlasse(r.pakker, r.forsøk)).toBe('IKKE_GJENNOMFØRBAR');
+  it('før-bildet (B2): tracerens `spredt(·,3)` ga en fjern p1 først — det er årsaken, og utvalgsmodellen bruker det ikke lenger', async () => {
+    const utvalg = spredt(ALLE, 3); expect(utvalg[0].id).toMatch(/:F/);                      // gammel adapter: første = lengst unna
+    const alle = ALLE.map(p => p.id); expect(alle.indexOf(utvalg[0].id)).toBe(0);
   });
   it('etterbildet (diagnose): alle ordnede par blant de lokale stedene gir gjennomførbare pakker under SAMME grenser', async () => {
     const lok = ALLE.filter(p => !p.id.includes(':F')); let g = 0;
@@ -87,9 +86,9 @@ describe('Ranheim onsdag — mekanismen gjengitt med konstruerte kilder', () => 
     expect(g).toBeGreaterThan(0);
   });
   it('grensene 90/60/480 og lunsjgrensen 6 er uendret av undersøkelsen', () => { const s = scenario(); expect(s.grenser).toMatchObject({ maksUtreiseMin: 90, maksVentMin: 60, maksTotalMin: 480 }); expect(s.lunsj.maksKontroll).toBe(6); });
-  // Dokumenterer det som MANGLER (ønsket oppførsel, ikke bygget i denne PR-en): utvalget skal ikke la en fjern outlier bruke opp pakkeplassene når nære steder finnes.
-  it.fails('ØNSKET (ikke bygget): standard utvalg gir minst én ikke-avvist pakke når nære steder finnes i samme retning', async () => {
-    const r = await byggPakker(scenario(), kilder(spredt(ALLE, 3))); expect(r.pakker.some(p => p.kontroll.ord !== 'IKKE GJENNOMFØRBAR')).toBe(true);
+  it('ETTERBILDET (utvalgsmodellen): når ALLE steder leveres (fjerne først i lista) finner byggPakker gjennomførbare pakker og sier hvor mye som er undersøkt', async () => {
+    const r = await byggPakker(scenario(), kilder(ALLE)); expect(r.tilstand).toBe('GJENNOMFØRBARE_FUNNET'); expect(r.pakker.some(p => p.kontroll.ord === 'GJENNOMFØRBAR')).toBe(true);
+    expect(r.dekning.par.identifisert).toBe(ALLE.length * (ALLE.length - 1)); expect(r.dekning.status).toBe('UFULLSTENDIG');
   });
 });
 
@@ -102,10 +101,10 @@ describe('Ranheim onsdag — reglene som avgjør utvalget, pinnet på enkle kons
     const r = ettByttePer(res(veier, ['a', 'b', 'c', 'd', 'e', 'f', 'g']), { lat: 63.43, lon: 10.4 }, 'retning').rader[0];
     expect(r.knute).toBe('K1'); expect(r.antallSteder).toBe(2);                                    // K2 har 5 steder men bare 1 område
   });
-  it('taket: høyst 2 kombinasjoner per retning (kombinasjoner) og høyst 3 pakker totalt (maksPakker) — resten av gode par kuttes', async () => {
-    const lok = ALLE.filter(p => !p.id.includes(':F')), k = konstruerteKilder({ kollektivMin: tidFor });
-    k.retninger = async () => ({ status: 'ok', retninger: [{ navn: 'nordvest', punkter: lok }, { navn: 'vest', punkter: lok.map(p => ({ ...p, id: p.id + 'v' })) }] });
-    const én = await byggPakker(scenario(), kilder(lok)), to = await byggPakker(scenario(), k);
-    expect(én.pakker).toHaveLength(2); expect(to.pakker).toHaveLength(3); expect(lok.length * (lok.length - 1)).toBeGreaterThan(3);
+  it('takene er nå synlige: byggPakker bruker ikke lenger skjulte tak (2 per retning / 3 totalt); budsjettene står i scenarioet og det som utelates telles', async () => {
+    const lok = ALLE.filter(p => !p.id.includes(':F')), r = await byggPakker(scenario({ utvalg: { målGjennomførbarePerRetning: 100 } }), kilder(lok));
+    expect(r.pakker.length).toBeGreaterThan(3); expect(r.dekning.par.identifisert).toBe(lok.length * (lok.length - 1));
+    const lav = await byggPakker(scenario({ utvalg: { maksParPerRetning: 3, målGjennomførbarePerRetning: 100 } }), kilder(lok));
+    expect(lav.pakker).toHaveLength(3); expect(lav.dekning.ikkeUndersøkt.BUDSJETT_PAR).toBe(lok.length * (lok.length - 1) - 3); expect(lav.dekning.status).toBe('UFULLSTENDIG');
   });
 });

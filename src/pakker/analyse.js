@@ -106,3 +106,23 @@ export function startKlasse(pakker, forsøk = []) {
   if (!pakker.length) return forsøk.some(f => /^API_FEIL/.test(f.kode)) ? 'MANGLENDE_DATAGRUNNLAG_ELLER_API_FEIL' : 'INGEN_PAKKE';
   return pakker.map(pakkeKlasse).sort((a, b) => PRIORITET.indexOf(a) - PRIORITET.indexOf(b))[0];
 }
+
+
+/**
+ * Avkastning av parbudsjettet: hvor mange ULIKE gjennomførbare opplevelsespar finnes blant de k første pakkene per retning (rekkefølgen er byggrekkefølgen, altså
+ * nærmest først), og i hvilken byggeposisjon første gjennomførbare kom. Brukes til å begrunne budsjettet, ikke til å velge pakker.
+ * @param startpunkter [{ navn, pakker:[{retning, opplevelser:[{navn}], kontroll:{ord}}] }]
+ */
+export function avkastning(startpunkter, ks = [2, 4, 6, 8, 12]) {
+  const perK = Object.fromEntries(ks.map(k => [k, 0])), førsteGjennomførbare = [];
+  for (const s of startpunkter) {
+    const perRetning = new Map();
+    for (const p of s.pakker) (perRetning.get(p.retning) || perRetning.set(p.retning, []).get(p.retning)).push(p);
+    for (const [retning, ps] of perRetning) {
+      for (const k of ks) perK[k] += new Set(ps.slice(0, k).filter(p => p.kontroll.ord === 'GJENNOMFØRBAR').map(p => p.opplevelser.map(o => o.navn).sort().join('|'))).size;
+      const i = ps.findIndex(p => p.kontroll.ord === 'GJENNOMFØRBAR');
+      førsteGjennomførbare.push({ start: s.navn, retning, posisjon: i < 0 ? null : i + 1, bygde: ps.length });
+    }
+  }
+  return { perK, førsteGjennomførbare, senesteFørste: Math.max(0, ...førsteGjennomførbare.map(x => x.posisjon || 0)) };
+}

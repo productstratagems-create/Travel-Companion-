@@ -2,15 +2,23 @@
 import { velgVisning, erSynlig } from '../opplevelser.js';
 import { utenMat, erMat } from '../opplevelserScore.js';
 
-/** Kombinasjoner (p1,p2) i én retning: A ved p1 og B ved p2 (ulike stopp ⇒ kollektiv mellom dem). */
+/** Opplevelsene som kan brukes i en pakke ved et stopp (ikke mat, synlige). */
+const kandidatVed = (opplevelserVed, id) => utenMat(((opplevelserVed.get(id) && opplevelserVed.get(id).liste) || []).filter(o => !erMat(o) && erSynlig(o)));
+
+/** ÉN kombinasjon for et ordnet par (p1,p2): A ved p1 og B ved p2 (ulike navn). `null` når paret ikke kan lage to ulike opplevelser (strukturelt umulig). */
+export function parKombinasjon(p1, p2, opplevelserVed) {
+  const a = velgVisning(kandidatVed(opplevelserVed, p1.id), 1, null)[0];
+  const b = velgVisning(kandidatVed(opplevelserVed, p2.id).filter(o => !a || o.navn !== a.navn), 1, null)[0];
+  return a && b ? { p1, p2, A: a, B: b } : null;
+}
+
+/** Kombinasjoner (p1,p2) i én retning: A ved p1 og B ved p2 (ulike stopp ⇒ kollektiv mellom dem). Første `maks` i rekkefølgen i, j (B2-oppførsel, beholdt). */
 export function kombinasjoner(stopper, opplevelserVed, maks = 2) {
-  const kandidat = id => utenMat(((opplevelserVed.get(id) && opplevelserVed.get(id).liste) || []).filter(o => !erMat(o) && erSynlig(o)));
   const ut = [];
   for (let i = 0; i < stopper.length; i++) for (let j = 0; j < stopper.length; j++) {
     if (i === j) continue;
-    const a = velgVisning(kandidat(stopper[i].id), 1, null)[0];
-    const b = velgVisning(kandidat(stopper[j].id).filter(o => !a || o.navn !== a.navn), 1, null)[0];
-    if (a && b) ut.push({ p1: stopper[i], p2: stopper[j], A: a, B: b });
+    const k = parKombinasjon(stopper[i], stopper[j], opplevelserVed);
+    if (k) ut.push(k);
     if (ut.length >= maks) return ut;
   }
   return ut;

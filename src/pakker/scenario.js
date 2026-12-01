@@ -3,6 +3,7 @@
  * innstillinger — og hele scenarioet (med hva som er standard og hva som er overstyrt) følger resultatet.
  */
 import { ANTAKELSER, STANDARD_GRENSER, GRENSE_BEGRUNNELSE } from './konstanter.js';
+import { STANDARD_UTVALG } from './utvalg.js';
 
 export const STANDARD_LUNSJ = Object.freeze({
   radiusM: 600,                                                    // som B0 (rundt opplevelse A), nå også rundt stoppene
@@ -27,13 +28,15 @@ export function lagScenario(o = {}) {
   if (!['behovsstyrt', 'alltid'].includes(lunsj.søk)) throw new RangeError('UGYLDIG_SCENARIO: lunsj.søk');
   sjekk('lunsj.radiusM', lunsj.radiusM); sjekk('lunsj.maksKontroll', lunsj.maksKontroll, { heltall: true });
   if (!Array.isArray(lunsj.områder) || !lunsj.områder.length || lunsj.områder.some(x => !STANDARD_LUNSJ.områder.includes(x))) throw new RangeError('UGYLDIG_SCENARIO: lunsj.områder');
+  const utvalg = { ...STANDARD_UTVALG, ...(o.utvalg || {}) };
+  for (const k of Object.keys(STANDARD_UTVALG)) sjekk('utvalg.' + k, utvalg[k], { heltall: true });
   const retur = { ...STANDARD_RETUR, ...(o.retur || {}) };
   if (!Array.isArray(retur.vinduerMin) || !retur.vinduerMin.length || retur.vinduerMin.some(v => !Number.isFinite(v) || v < 0)) throw new RangeError('UGYLDIG_SCENARIO: retur.vinduerMin');
   sjekk('retur.antallPerSøk', retur.antallPerSøk, { heltall: true });
   const s = { start, tidligst, senest, dato: o.dato ?? null, maksGangMin: o.maksGangMin ?? ANTAKELSER.maksGangMin, gangbufferMin: o.gangbufferMin ?? ANTAKELSER.gangbufferMin,
-    gangtempo: o.gangtempo ?? ANTAKELSER.gangtempo, antallOpplevelser: 2, måltid: 'lunsj', måltidMin: o.måltidMin ?? ANTAKELSER.måltidMin, grenser, lunsj, retur };
+    gangtempo: o.gangtempo ?? ANTAKELSER.gangtempo, antallOpplevelser: 2, måltid: 'lunsj', måltidMin: o.måltidMin ?? ANTAKELSER.måltidMin, grenser, lunsj, retur, utvalg };
   for (const k of POSITIV) sjekk(k, s[k]);
-  const overstyrt = [...Object.keys(o.grenser || {}).filter(k => o.grenser[k] !== STANDARD_GRENSER[k]).map(k => 'grenser.' + k), ...Object.keys(o.lunsj || {}).filter(k => JSON.stringify(o.lunsj[k]) !== JSON.stringify(STANDARD_LUNSJ[k])).map(k => 'lunsj.' + k),
+  const overstyrt = [...Object.keys(o.utvalg || {}).filter(k => o.utvalg[k] !== STANDARD_UTVALG[k]).map(k => 'utvalg.' + k), ...Object.keys(o.grenser || {}).filter(k => o.grenser[k] !== STANDARD_GRENSER[k]).map(k => 'grenser.' + k), ...Object.keys(o.lunsj || {}).filter(k => JSON.stringify(o.lunsj[k]) !== JSON.stringify(STANDARD_LUNSJ[k])).map(k => 'lunsj.' + k),
     ...Object.keys(o.retur || {}).filter(k => JSON.stringify(o.retur[k]) !== JSON.stringify(STANDARD_RETUR[k])).map(k => 'retur.' + k), ...['maksGangMin', 'gangbufferMin', 'gangtempo', 'måltidMin'].filter(k => o[k] != null && o[k] !== ANTAKELSER[k === 'måltidMin' ? 'måltidMin' : k])];
   s.provenanse = { standardGrenser: STANDARD_GRENSER, begrunnelse: GRENSE_BEGRUNNELSE, overstyrt };
   return Object.freeze(s);

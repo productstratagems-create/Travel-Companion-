@@ -10,8 +10,8 @@ const PAKKER = walk('src/pakker').filter(f => f.endsWith('.js'));
 const TILLATT = new Set(['../reiseberegning.js', '../walkSpeed.js', '../haversine.js', '../opplevelser.js', '../opplevelserScore.js']);
 
 describe('src/pakker/* er isolert', () => {
-  it('modulene finnes (B1: konstanter, tid, scenario, grenser, apning, lunsj, retur, planlegg, valider, sammensetning, pakke, monster, opphold; B2: analyse, resultatmodell)', () => {
-    expect(PAKKER.map(f => f.split('/').pop()).sort()).toEqual(['analyse.js', 'apning.js', 'grenser.js', 'konstanter.js', 'lunsj.js', 'monster.js', 'opphold.js', 'pakke.js', 'planlegg.js', 'resultatmodell.js', 'scenario.js', 'sammensetning.js', 'tid.js', 'valider.js', 'retur.js'].sort());
+  it('modulene finnes (B1: konstanter, tid, scenario, grenser, apning, lunsj, retur, planlegg, valider, sammensetning, pakke, monster, opphold; B2: analyse, resultatmodell; utvalg)', () => {
+    expect(PAKKER.map(f => f.split('/').pop()).sort()).toEqual(['analyse.js', 'apning.js', 'grenser.js', 'konstanter.js', 'lunsj.js', 'monster.js', 'opphold.js', 'pakke.js', 'planlegg.js', 'resultatmodell.js', 'scenario.js', 'sammensetning.js', 'tid.js', 'utvalg.js', 'valider.js', 'retur.js'].sort());
   });
   it('importerer bare hverandre og de tillatte eksisterende rene modulene — ingen API-klienter, views, ui eller lagring', () => {
     for (const f of PAKKER) for (const i of importer(f)) expect(i.startsWith('./') || TILLATT.has(i), f + ' importerer ' + i).toBe(true);

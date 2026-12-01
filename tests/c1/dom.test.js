@@ -94,14 +94,14 @@ describe('tekst i DOM: bare fra visningsmodellen, hvitelistede UI-etiketter og b
     for (const id of ALLE) for (const i of [-1, ...stegIndekser(id)]) { spillTil(id, i); const t = tekstUtenVelger(); if (/ingen gjennomførbare/i.test(t)) { const v = visSteg(S[id], i).visning, uttømt = v.omfang.uttømt === true; expect(uttømt || /i områdene og kombinasjonene vi undersøkte/.test(t), `${id} ${i}`).toBe(true); if (v.pågår) expect(document.getElementById('pk-t-overskrift').textContent, `${id} ${i}: delresultat må si «så langt»`).toMatch(/^Så langt:/); } }
   });
   it('ingen tekst «ferdig»/«stoppet» i en mellomtilstand (bare etter ferdig-hendelsen)', () => {
-    for (const id of ['S1', 'S3', 'S7']) { const n = S[id].hendelser.length; for (let i = -1; i < n - 1; i++) { spillTil(id, i); expect(document.getElementById('pk-pagar').textContent, `${id} ${i}`).toMatch(/^Søket pågår/); } spillTil(id, n - 1); expect(document.getElementById('pk-pagar').textContent).toMatch(/^Søket (er ferdig|stoppet)/); }
+    for (const id of ['S1', 'S3', 'S7']) { const n = S[id].hendelser.length; for (let i = -1; i < n - 1; i++) { spillTil(id, i); expect(document.getElementById('pk-t-status').textContent, `${id} ${i}`).toMatch(/^Søket pågår/); } spillTil(id, n - 1); expect(document.getElementById('pk-t-status').textContent).toMatch(/^Søket (er ferdig|stoppet)/); }
   });
 });
 
 describe('proveniensmerker i DOM', () => {
-  const merker = () => [...rot.querySelectorAll('[data-proveniens].pk-prov')].filter(e => !e.closest('footer')).map(e => [e.dataset.proveniens, e.textContent, e.closest('#pk-pagar') ? 'pagar' : e.closest('#pk-omfang') ? 'omfang' : e.closest('#pk-logg') ? 'logg' : 'annet']);
+  const merker = () => [...rot.querySelectorAll('[data-proveniens].pk-prov')].filter(e => !e.closest('footer')).map(e => [e.dataset.proveniens, e.textContent, e.closest('#pk-t-status') ? 'status' : e.closest('#pk-omfang') ? 'omfang' : e.closest('#pk-logg') ? 'logg' : 'annet']);
   it('«Søket pågår» har merket «beregnet» i hvert mellomsteg for opptak (aldri «registrert»); sluttresultatet er «registrert»', () => {
-    for (const id of ['S1', 'S2', 'S3', 'S7']) { const n = S[id].hendelser.length; for (let i = -1; i < n - 1; i++) { spillTil(id, i); const m = [...document.getElementById('pk-pagar').querySelectorAll('.pk-prov')].map(e => e.dataset.proveniens); expect(m, `${id} ${i}`).toEqual(['beregnet']); } spillTil(id, n - 1); expect([...document.getElementById('pk-pagar').querySelectorAll('.pk-prov')].map(e => e.dataset.proveniens)).toEqual(['registrert']); }
+    for (const id of ['S1', 'S2', 'S3', 'S7']) { const n = S[id].hendelser.length; for (let i = -1; i < n - 1; i++) { spillTil(id, i); const m = [...document.getElementById('pk-t-status').querySelectorAll('.pk-prov')].map(e => e.dataset.proveniens); expect(m, `${id} ${i}`).toEqual(['beregnet']); } spillTil(id, n - 1); expect([...document.getElementById('pk-t-status').querySelectorAll('.pk-prov')].map(e => e.dataset.proveniens)).toEqual(['registrert']); }
   });
   it('konstruerte scenarier er merket «konstruert» overalt (kildelinje, status, omfang, logg); registrerte aldri', () => {
     for (const id of ['S6', 'S8', 'S10', 'S11']) { spillTil(id, 2); expect(document.getElementById('pk-kilde').textContent).toMatch(/KONSTRUERT/); expect(new Set(merker().map(x => x[0])), id).toEqual(new Set(['konstruert'])); }
@@ -116,5 +116,28 @@ describe('proveniensmerker i DOM', () => {
   });
   it('kildelinjen sier hva slags data scenarioet er (opptak, opptak avspilt fra registrerte pakker, eller konstruert)', () => {
     tegn('S1', 0); expect(document.getElementById('pk-kilde').textContent).toBe(UI_ETIKETTER.kildeRegistrertAvspilt); tegn('S4', 0); expect(document.getElementById('pk-kilde').textContent).toBe(UI_ETIKETTER.kildeRegistrert); tegn('S6', 0); expect(document.getElementById('pk-kilde').textContent).toBe(UI_ETIKETTER.kildeKonstruert);
+  });
+});
+
+describe('RUNDE 6 (DOM): søkestatus som kicker rett over overskriften, og forklaringsboksene følger kategoriene', () => {
+  const tittel = k => [...k.querySelectorAll('.pk-boks-tittel')].map(h => h.textContent);
+  it('kickeren står rett FØR overskriften i samme blokk, og S7 sier at søket stoppet av tidsgrensen i den — uten «ennå» noe sted i tilstandsblokken', () => {
+    spillTil('S7', S.S7.hendelser.length - 1); const t = document.getElementById('pk-tilstand'), kick = document.getElementById('pk-t-status'), h = document.getElementById('pk-t-overskrift');
+    expect(kick.nextElementSibling).toBe(h); expect(kick.textContent).toMatch(/^Søket stoppet av tidsgrensen/); expect(h.textContent).toBe('Ingen er bekreftet gjennomførbar'); expect(t.textContent).not.toMatch(/ennå/i);
+    expect(document.getElementById('pk-status').textContent).toMatch(/8 pakker vurdert: 0 bekreftet gjennomførbare, 3 mulige, men usikre, 3 kunne ikke vurderes ferdig, 2 går ikke/);
+  });
+  it('kickeren er «Søket pågår» i mellomsteg og «Søket er ferdig» ved ferdig-hendelsen', () => {
+    spillTil('S1', 4); expect(document.getElementById('pk-t-status').textContent).toMatch(/^Søket pågår/); spillTil('S1', S.S1.hendelser.length - 1); expect(document.getElementById('pk-t-status').textContent).toMatch(/^Søket er ferdig/);
+  });
+  it('S4: «Mangler opplysninger» (ikke «Usikkert») rommer «Vi fant ingen lunsjsteder…», og «Usikkert» rommer bare det ukjente', () => {
+    spillTil('S4', 0); const kort = [...rot.querySelectorAll('.pk-kort')], mangler = kort.filter(k => k.querySelector('.pk-mangler'));
+    expect(mangler.length).toBeGreaterThan(0);
+    for (const k of kort) { expect(k.querySelector('.pk-usikkert') ? k.querySelector('.pk-usikkert').textContent : '').not.toMatch(/Vi fant ingen|ikke et lunsjsted/); if (k.querySelector('.pk-mangler')) expect(tittel(k)).toContain('Mangler opplysninger'); }
+    expect(mangler.some(k => /ingen lunsjsteder|lunsjsted som passer/.test(k.querySelector('.pk-mangler').textContent))).toBe(true);
+  });
+  it('S6 (API-feil, konstruert): «Datakilde feilet» for avgangsdata — aldri under «Usikkert»', () => {
+    spillTil('S6', S.S6.hendelser.length - 1); const kort = [...rot.querySelectorAll('.pk-kort')]; const med = kort.filter(k => k.querySelector('.pk-kildefeil'));
+    for (const k of kort) expect(k.querySelector('.pk-usikkert') ? k.querySelector('.pk-usikkert').textContent : '').not.toMatch(/avgangsdata/);
+    for (const k of med) expect(tittel(k)).toContain('Datakilde feilet');
   });
 });

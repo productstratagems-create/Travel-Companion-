@@ -11,7 +11,7 @@ export const UI_ETIKETTER = Object.freeze({
   utseende: 'Utseende', lys: 'Lys', mørk: 'Mørk', auto: 'Auto', standard: 'Standard', blågrå: 'Blågrå',
   velgScenario: 'Velg scenario', scenarier: 'Scenarier', avspilling: 'Avspilling', spill: 'Spill', pause: 'Pause', neste: 'Neste hendelse', tilStart: 'Til start', hastighet: 'Hastighet', tempoMerke: 'Pausene mellom hendelsene er avspillingstempo, ikke måledata.',
   sok: 'Søket', statusMelding: 'Siste melding til skjermleser', ingenMelding: 'Ingen melding ennå.', undersokt: 'Hva er undersøkt', hendelser: 'Hendelser', ingenHendelser: 'Ingen hendelser ennå.',
-  tomGruppe: 'Ingen i denne gruppen ennå.', visPakkene: 'Vis pakkene', seHeleDagen: 'Se hele dagen', bekreftet: 'Bekreftet', usikkert: 'Usikkert', ikkeBeregnet: 'Ikke beregnet', ikkeVurdert: 'Ikke vurdert', hvorfor: 'Hvorfor den ikke går', innhold: 'Innhold',
+  tomGruppe: 'Ingen i denne gruppen ennå.', visPakkene: 'Vis pakkene', seHeleDagen: 'Se hele dagen', bekreftet: 'Bekreftet', usikkert: 'Usikkert', mangler: 'Mangler opplysninger', kildefeil: 'Datakilde feilet', ikkeBeregnet: 'Ikke beregnet', ikkeVurdert: 'Ikke vurdert', hvorfor: 'Hvorfor den ikke går', innhold: 'Innhold',
   kildeRegistrert: 'Kilde: registrert opptak (B4/B3).', kildeRegistrertAvspilt: 'Kilde: registrert opptak (B4). Mellomtilstandene er beregnet fra de registrerte pakkene.', kildeKonstruert: 'Kilde: KONSTRUERT strøm fra deterministiske testdata — ikke et opptak av et ekte søk.',
   ikkeUndersoktHvorfor: 'Det som ikke er undersøkt, og hvorfor:', palett: 'Palett', stegForSteg: 'Steg for steg', soketPagar: 'Søket pågår', soketFerdig: 'Søket er ferdig', soketStoppet: 'Søket stoppet', saaLangt: 'Så langt:',
   bunnTittel: 'Om merkene', bunnDesign: 'Designet er en frosset kopi av appens visuelle språk (se DESIGN-KILDE.md).', konstruertTag: 'konstruert', registrertTag: 'registrert',
@@ -40,6 +40,9 @@ export function byggKort(doc, p) {
   const boks = (klasse, tittel, items) => el(doc, 'div', { class: 'pk-boks ' + klasse }, el(doc, 'h4', { class: 'pk-boks-tittel', text: tittel }), items);
   if (p.bekreftet.length) a.append(boks('pk-bekreftet', T.bekreftet, liste(doc, 'pk-ul', p.bekreftet)));
   if (p.usikkert.length) a.append(boks('pk-usikkert', T.usikkert, el(doc, 'ul', { class: 'pk-ul' }, p.usikkert.map(u => el(doc, 'li', {}, el(doc, 'span', { text: u.tekst }), ' ', el(doc, 'span', { class: 'pk-rad', text: u.konsekvens }))))));
+  const medKonsekvens = items => el(doc, 'ul', { class: 'pk-ul' }, items.map(u => el(doc, 'li', {}, el(doc, 'span', { text: u.tekst }), ' ', el(doc, 'span', { class: 'pk-rad', text: u.konsekvens }))));
+  if (p.mangler.length) a.append(boks('pk-mangler', T.mangler, medKonsekvens(p.mangler)));
+  if (p.kildefeil.length) a.append(boks('pk-kildefeil', T.kildefeil, medKonsekvens(p.kildefeil)));
   if (p.ikkeBeregnetTekst) a.append(boks('pk-ikkeberegnet', T.ikkeBeregnet, el(doc, 'p', { class: 'pk-p', text: p.ikkeBeregnetTekst })));
   if (p.ikkeVurdertForklaring) a.append(boks('pk-ikkevurdert', T.ikkeVurdert, el(doc, 'p', { class: 'pk-p', text: p.ikkeVurdertForklaring })));
   if (p.hvorfor.length) a.append(boks('pk-hvorfor', T.hvorfor, liste(doc, 'pk-ul', p.hvorfor)));
@@ -65,7 +68,7 @@ export function byggSkjerm(doc, rot, scenarier, h) {
     el(doc, 'p', { class: 'pk-liten', text: T.tempoMerke }));
   const sok = el(doc, 'section', { class: 'pk-seksjon pk-sok', 'aria-labelledby': 'pk-h-sok' }, el(doc, 'h2', { id: 'pk-h-sok', class: 'pk-h2', text: T.sok }),
     el(doc, 'p', { class: 'pk-statuslinje', id: 'pk-statuslinje' }, el(doc, 'span', { class: 'pk-liten', text: T.statusMelding + ': ' }), el(doc, 'span', { id: 'pk-status', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', text: T.ingenMelding })),
-    el(doc, 'div', { class: 'pk-tilstand', id: 'pk-tilstand' }, el(doc, 'h3', { class: 'pk-h3', id: 'pk-t-overskrift' }), el(doc, 'p', { class: 'pk-p', id: 'pk-t-tekst' }), el(doc, 'p', { class: 'pk-pagar', id: 'pk-pagar' })),
+    el(doc, 'div', { class: 'pk-tilstand', id: 'pk-tilstand' }, el(doc, 'p', { class: 'pk-kicker', id: 'pk-t-status' }), el(doc, 'h3', { class: 'pk-h3', id: 'pk-t-overskrift' }), el(doc, 'p', { class: 'pk-p', id: 'pk-t-tekst' }), el(doc, 'p', { class: 'pk-pagar', id: 'pk-pagar' })),
     el(doc, 'details', { class: 'pk-omfang', id: 'pk-omfang', open: true }, el(doc, 'summary', { text: T.undersokt }), el(doc, 'div', { id: 'pk-omfang-innhold' })),
     el(doc, 'details', { class: 'pk-logg', id: 'pk-logg', open: true }, el(doc, 'summary', { id: 'pk-logg-sammendrag' }), el(doc, 'div', { class: 'pk-logg-rull', tabindex: '0', role: 'region', 'aria-label': T.hendelser }, el(doc, 'ol', { class: 'pk-logg-liste', id: 'pk-logg-liste' }))));
   const resultater = el(doc, 'div', { id: 'pk-resultater', class: 'pk-resultater', tabindex: '-1', 'aria-busy': 'false' }, GRUPPER.map(g => el(doc, 'section', { class: `pk-gruppe pk-gruppe--${g}`, 'data-gruppe': g, 'aria-labelledby': 'pk-g-' + g },
@@ -84,10 +87,11 @@ export function oppdater(doc, { scenario, steg, spiller, melding }) {
   const sålangt = pågår && !/så langt/i.test(v.tilstand.overskrift) && v.tilstand.overskrift !== 'Søker …' && v.tilstand.overskrift !== 'Søket er i gang';
   $('pk-t-overskrift').textContent = sålangt ? `${T.saaLangt} ${v.tilstand.overskrift.charAt(0).toLowerCase()}${v.tilstand.overskrift.slice(1)}` : v.tilstand.overskrift; $('pk-t-tekst').textContent = v.tilstand.tekst;
   const p = v.proveniens || {}, tek = $('pk-t-overskrift'); tek.dataset.proveniens = p.tilstand || '';
+  // Søkets status står som kicker RETT OVER overskriften (så overskriften alltid leses sammen med om søket pågår, er ferdig eller stoppet). «Søket pågår» er beregnet, aldri registrert.
+  const statusTekst = v.tilstand.status || (pågår ? T.soketPagar : v.omfang.stoppårsak ? T.soketStoppet : T.soketFerdig);
+  const kick = $('pk-t-status'); kick.textContent = ''; kick.append(el(doc, 'strong', { text: statusTekst }), ' ', chip(doc, v.status ? v.status.proveniens : pågår ? (scenario.kilde === 'konstruert' ? 'konstruert' : 'beregnet') : (p.tilstand || scenario.kilde)));
   const pagar = $('pk-pagar'); pagar.textContent = '';
-  if (v.status) { pagar.append(el(doc, 'strong', { text: v.status.tekst }), ' ', chip(doc, v.status.proveniens), ' ', el(doc, 'span', { class: 'pk-liten', text: v.status.begrunnelse })); }
-  else if (pågår) pagar.append(el(doc, 'strong', { text: T.soketPagar }), ' ', chip(doc, scenario.kilde === 'konstruert' ? 'konstruert' : 'beregnet'));
-  else pagar.append(el(doc, 'strong', { text: v.omfang.stoppårsak ? T.soketStoppet : T.soketFerdig }), ' ', chip(doc, p.tilstand || scenario.kilde));
+  if (v.status && v.status.begrunnelse) pagar.append(el(doc, 'span', { class: 'pk-liten', text: v.status.begrunnelse }));
   const th = $('pk-tilstand'); th.dataset.pågår = String(pågår);
   // omfang
   const oi = $('pk-omfang-innhold'); oi.textContent = '';

@@ -45,9 +45,11 @@ describe('stoppunkt 2: DOM-prototypen er isolert (HTML, CSS, fonter, data, låst
     expect(sjekk('prototype/pakker/DESIGN-KILDE.md')).toMatch(/SIL Open Font License 1\.1/);
   });
   it('data/avspilling.js er en ren ES-modul (ingen import, ingen fetch) under 3 MB', () => { const d = sjekk('prototype/pakker/data/avspilling.js'); expect(d).not.toMatch(/\bimport\b|\bfetch\b/); expect(fs.statSync('prototype/pakker/data/avspilling.js').size).toBeLessThan(3 * 1024 * 1024); });
+  // Korrigeringsrunde stoppunkt 2 (godkjent av produkteier): visningsmodell.js og visningsmodell.test.js er ÅPNET med begrunnelse (kategorier etter årsaksklasse, felles oversikt, søkestatus; se docs/c1-stoppunkt1.md «Runde 6»).
+  // Hashene er oppdatert til den korrigerte versjonen; tests/c1/scenarier.js er fortsatt byte-identisk med stoppunkt 1 (73300c0c…).
   it('de tre LÅSTE stoppunkt 1-filene er byte-identiske med utgangspunktet (sha256)', async () => {
     const { createHash } = await import('node:crypto'), h = f => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-    expect(h('prototype/pakker/visningsmodell.js')).toBe('f0be73d5dbced22f6ec8067f833744820c62be6850de3e57d9df6ca89ed25637'); expect(h('tests/c1/scenarier.js')).toBe('73300c0c6fe3e2bf7b142123453352821b8979eba6ea017f86f5fcbeea52c910'); expect(h('tests/c1/visningsmodell.test.js')).toBe('9f5154db1dc9de1417e91131c9ff73347f9cadeb0c0b60aef1e3dc83cde71da1');
+    expect(h('prototype/pakker/visningsmodell.js')).toBe('25a30fc28db233bec0b0043acaa2ae29b8acdd870ba198a1d1442c3b63d14604'); expect(h('tests/c1/scenarier.js')).toBe('73300c0c6fe3e2bf7b142123453352821b8979eba6ea017f86f5fcbeea52c910'); expect(h('tests/c1/visningsmodell.test.js')).toBe('4acebf5ccbe9486c7aac49febb6a58f9fde89883414e0104b3178711e2bc5c4e');
   });
   it('byggeskriptet (tests/c1/byggAvspilling.js) er ikke importert av prototypen, og prototypen importerer aldri fra tests/ eller scratchpad/', () => {
     for (const f of PROTO.filter(x => x.endsWith('.js') && !x.includes('/data/'))) for (const i of importer(f)) expect(i, f).not.toMatch(/tests|scratchpad|byggAvspilling/);

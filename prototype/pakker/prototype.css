@@ -53,6 +53,9 @@
 .pk-boks-tittel{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--pk-dempet);margin:0 0 .15rem}
 .pk-usikkert{border-left:2px dashed var(--warn)}
 .pk-ikkeberegnet,.pk-ikkevurdert{border-left:2px dotted var(--text-muted)}
+.pk-mangler{border-left:3px double var(--text-muted)}
+.pk-kildefeil{border-left:3px solid var(--pk-warn)}
+.pk-kicker{margin:0 0 .25rem;font-size:.9rem}
 .pk-hvorfor{border-left:2px double var(--err)}
 .pk-avvistnotat,.pk-merknad{font-size:11px;color:var(--pk-dempet);margin:.35rem 0 0}
 .pk-ikkebekreftet{font-style:italic}

@@ -61,7 +61,7 @@ describe('tekstkvalitet funnet ved gjennomlesing av de genererte tekstene', () =
   it('samme usikkerhet står bare én gang pr. pakke', () => { for (const k of Object.keys(S)) for (const p of V[k].pakker) { const t = p.usikkert.map(u => u.tekst); expect(new Set(t).size, k + ' ' + p.id).toBe(t.length); } });
   it('«N pakker funnet, men ingen er bekreftet» teller bare pakker som faktisk er usikre — ikke pakker der data manglet', () => {
     const u = S.S4.modell.dekning.utfall; expect(u.PAKKE_USIKKER).toBeGreaterThan(0); expect(u.MANGLENDE_DATAGRUNNLAG).toBeGreaterThan(0); expect(S.S4.modell.pakker.filter(p => p.status.kode === 'USIKKER').length).toBeGreaterThan(u.PAKKE_USIKKER);
-    expect(V.S4.tilstand.overskrift).toMatch(new RegExp('^' + u.PAKKE_USIKKER + ' pakke')); expect(V.S4.omfang.linjer.join(' ')).toMatch(new RegExp('For ' + u.MANGLENDE_DATAGRUNNLAG + ' kombinasjoner manglet vi data'));
+    expect(V.S4.tilstand.overskrift).toBe('Ingen er bekreftet gjennomførbar'); expect(V.S4.tilstand.tekst).toContain(`${u.PAKKE_USIKKER} mulige, men usikre`);   // runde 6: overskriften teller ikke en delmengde expect(V.S4.omfang.linjer.join(' ')).toMatch(new RegExp('For ' + u.MANGLENDE_DATAGRUNNLAG + ' kombinasjoner manglet vi data'));
   });
   it('alle årsakskoder i de innspilte søkene har en egen brukertekst (ingen faller tilbake til den generiske «Noe i denne pakken er ikke bekreftet»)', () => {
     for (const k of ['S1', 'S2', 'S3', 'S4', 'S5', 'S7', 'S9']) for (const p of V[k].pakker) for (const u of p.usikkert) expect(u.tekst, k).not.toBe('Noe i denne pakken er ikke bekreftet.');
@@ -89,11 +89,11 @@ describe('RUNDE 3: gruppeteksten tilskriver ikke alle pakkene samme årsak', () 
   const ufullstendigUtenFeil = () => { const p = JSON.parse(JSON.stringify(S.S4.modell.pakker.find(x => x.status.kode === 'USIKKER' && !x.status.ufullstendig))); p.status.årsaker = [{ klasse: 'ukjent', kode: 'KJEDE_UFULLSTENDIG', etappe: 'E2', forklaring: 'x' }]; p.status.ufullstendig = true; p.ikkeKontrollert = []; return p; };
   it('en pakke med ufullstendig kjede uten feil-/tomt-årsak er «ikke vurdert ferdig», og søkets gruppetekst påstår ingen årsak (hverken manglende data eller kildefeil)', () => {
     const m = JSON.parse(JSON.stringify(S.S4.modell)); const p = ufullstendigUtenFeil(); m.pakker = [p]; m.dekning.utfall = { ...m.dekning.utfall, GJENNOMFØRBAR: 0, PAKKE_USIKKER: 0, MANGLENDE_DATAGRUNNLAG: 1, API_FEIL: 0, IKKE_GJENNOMFØRBAR: 0 }; m.tilstand = 'KUN_USIKRE_PAKKER';
-    expect(gruppeFor(p)).toBe('ikkeVurdertFerdig'); const v = visTilstand(m); expect(v.tekst).toMatch(/1 forslag kunne ikke vurderes ferdig/); expect(v.tekst).not.toMatch(ÅRSAKSPÅSTAND); expect(v.tekst).toMatch(/Det betyr ikke at de ikke går/);
+    expect(gruppeFor(p)).toBe('ikkeVurdertFerdig'); const v = visTilstand(m); expect(v.tekst).toMatch(/1 kunne ikke vurderes ferdig/); expect(v.tekst).toMatch(/De som ikke ble vurdert ferdig/); expect(v.tekst).not.toMatch(ÅRSAKSPÅSTAND); expect(v.tekst).toMatch(/Det betyr ikke at de ikke går/);
   });
   it('gruppeteksten er den samme uansett årsak, og peker til pakkene og oversikten for det konkrete', () => {
     for (const k of ['S1', 'S4']) { const t = visTilstand(S[k].modell).tekst; expect(t, k).not.toMatch(ÅRSAKSPÅSTAND); }
-    expect(visTilstand(S.S4.modell).tekst).toMatch(/Hva som mangler står under hvert forslag og i oversikten over søket/);
+    expect(visTilstand(S.S4.modell).tekst).toMatch(/hva som mangler står under hvert forslag og i oversikten over søket/);
   });
   it('hver «ikke vurdert ferdig»-pakke har minst én konkret forklaring — også når verken årsak eller «Ikke beregnet» finnes (nøytral reservelinje)', () => {
     for (const k of Object.keys(S)) for (const p of V[k].pakker.filter(x => x.gruppe === 'ikkeVurdertFerdig')) expect(p.usikkert.length + (p.ikkeBeregnetTekst ? 1 : 0) + (p.ikkeVurdertForklaring ? 1 : 0), k + ' ' + p.id).toBeGreaterThan(0);
@@ -160,7 +160,8 @@ describe('scenario for scenario: det brukeren faktisk får se', () => {
     expect(p.tidslinje.some(r => /^Reis: /.test(r.tekst) && /ankomst \d{2}:\d{2}/.test(r.tekst))).toBe(true); expect(p.tidslinje.some(r => /^Hjemreise: /.test(r.tekst))).toBe(true); expect(p.nøkkeltall.join(' ')).toMatch(/hjemme \d{2}:\d{2}/); expect(p.bekreftet.length).toBeGreaterThan(0);
   });
   it('S4 (bare usikre): overskriften sier «ingen er bekreftet», og hver usikker pakke sier HVA som er usikkert og hva brukeren bør gjøre', () => {
-    expect(V.S4.tilstand.overskrift).toMatch(/ingen er bekreftet gjennomførbar ennå/); const u = V.S4.pakker.filter(p => p.status.nivå === 'usikker'); expect(u.length).toBeGreaterThan(0); for (const p of u) for (const x of p.usikkert) { expect(x.tekst.length).toBeGreaterThan(10); expect(x.konsekvens).toMatch(/Sjekk|ikke fullstendig|Vurder|ikke bekreftet|ordne lunsj|velge en annen/); }
+    expect(V.S4.tilstand.overskrift).toBe('Ingen er bekreftet gjennomførbar');   // ferdig søk: ingen «ennå»
+     const u = V.S4.pakker.filter(p => p.status.nivå === 'usikker'); expect(u.length).toBeGreaterThan(0); for (const p of u) for (const x of p.usikkert) { expect(x.tekst.length).toBeGreaterThan(10); expect(x.konsekvens).toMatch(/Sjekk|ikke fullstendig|Vurder|ikke bekreftet|ordne lunsj|velge en annen/); }
     expect(tekst('S4')).not.toMatch(/umulig/i);
   });
   it('S5 (manglende datagrunnlag) og S6 (API-feil) har hver sin overskrift og omfangslinje', () => {
@@ -177,7 +178,7 @@ describe('scenario for scenario: det brukeren faktisk får se', () => {
     const p = V.S9.pakker.find(x => x.usikkert.some(u => /helligdag/.test(u.tekst))); expect(p, 'pakke med helligdagsregel').toBeTruthy(); const u = p.usikkert.find(x => /helligdag/.test(x.tekst)); expect(u.tekst).toMatch(/regel vi ikke kan tolke/); expect(u.konsekvens).toMatch(/helligdag/);
   });
   it('S10 (uttømt, konstruert): bare her sies «alle kombinasjonene i søket er undersøkt» sammen med «ingen gjennomførbare»', () => {
-    expect(V.S10.tilstand).toEqual({ overskrift: 'Vi fant ingen gjennomførbare pakker', tekst: expect.stringMatching(/alle kombinasjonene i søket/) }); expect(V.S10.omfang.uttømt).toBe(true); expect(V.S10.pakker.every(p => p.status.nivå === 'avvist' && p.hvorfor.length > 0)).toBe(true);
+    expect(V.S10.tilstand).toEqual({ status: 'Søket er ferdig', overskrift: 'Vi fant ingen gjennomførbare pakker', tekst: expect.stringMatching(/alle kombinasjonene i søket/) }); expect(V.S10.omfang.uttømt).toBe(true); expect(V.S10.pakker.every(p => p.status.nivå === 'avvist' && p.hvorfor.length > 0)).toBe(true);
   });
   it('avviste pakker sier hvorfor (grensene og tallene), ikke bare «går ikke»', () => {
     const p = V.S10.pakker[0]; expect(p.hvorfor.join(' ')).toMatch(/Utreisen tar for lang tid \(\d+ min, grensen er 90 min\)/);
@@ -227,8 +228,8 @@ describe('KORRIGERING 3: pakkene grupperes riktig, og tallene i overskriften er 
     for (const k of Object.keys(S)) for (const p of V[k].pakker) { expect(['bekreftet', 'usikre', 'ikkeVurdertFerdig', 'avviste'], k).toContain(p.gruppe); if (p.gruppe === 'ikkeVurdertFerdig') expect(p.status.tekst).toBe('Kunne ikke vurderes helt'); if (p.gruppe === 'usikre') expect(p.status.tekst).toBe('Mulig, men noe er usikkert'); }
   });
   it('S4: overskriften teller bare de ekte usikre pakkene, og de som ikke kunne vurderes står i en egen setning med eget tall — ikke blandet inn', () => {
-    const g = V.S4.grupper, u = S.S4.modell.dekning.utfall; expect(g.usikre.length).toBe(u.PAKKE_USIKKER); expect(g.ikkeVurdertFerdig.length).toBe(u.MANGLENDE_DATAGRUNNLAG); expect(V.S4.tilstand.overskrift).toBe(`${g.usikre.length} pakke funnet, men ingen er bekreftet gjennomførbar ennå`.replace('pakke funnet', g.usikre.length === 1 ? 'pakke funnet' : 'pakker funnet'));
-    expect(V.S4.tilstand.tekst).toMatch(new RegExp(`${g.ikkeVurdertFerdig.length} (forslag|forslag) kunne ikke vurderes ferdig`)); expect(V.S4.tilstand.tekst).toMatch(/Det betyr ikke at de ikke går/);
+    const g = V.S4.grupper, u = S.S4.modell.dekning.utfall; expect(g.usikre.length).toBe(u.PAKKE_USIKKER); expect(g.ikkeVurdertFerdig.length).toBe(u.MANGLENDE_DATAGRUNNLAG); expect(V.S4.tilstand.overskrift).toBe('Ingen er bekreftet gjennomførbar'); expect(V.S4.tilstand.tekst).toContain(`${g.usikre.length} mulige, men usikre`); expect(V.S4.tilstand.tekst).toContain(`${g.ikkeVurdertFerdig.length} kunne ikke vurderes ferdig`);
+    expect(V.S4.tilstand.tekst).toMatch(/Det betyr ikke at de ikke går/);
   });
   it('gjennomførbare-overskriften teller bare bekreftede, og nevner de øvrige gruppene separat når de finnes', () => {
     for (const k of ['S1', 'S2', 'S3', 'S8', 'S9']) { const n = V[k].grupper.bekreftet.length; expect(V[k].tilstand.overskrift).toMatch(new RegExp('^' + n + ' ')); }
@@ -253,4 +254,59 @@ describe('hjelpefunksjoner', () => {
   it('klokkeslett vises i norsk tid (Europe/Oslo), 24 timer', () => { expect(klokke('2026-12-05T09:05:00.000Z')).toBe('10:05'); expect(klokke('2026-06-05T09:05:00.000Z')).toBe('11:05'); });
   it('visPakke og visSøk er rene: samme søkemodell gir samme tekster (og modellen endres ikke)', () => { const m = S.S1.modell, før = JSON.stringify(m); expect(JSON.stringify(visSøk(m))).toBe(JSON.stringify(visSøk(m))); expect(JSON.stringify(m)).toBe(før); expect(visPakke(m.pakker[0]).overskrift.length).toBeGreaterThan(3); });
   it('visTilstand håndterer alle seks tilstandene uten å kaste', () => { const m = JSON.parse(JSON.stringify(S.S1.modell)); for (const t of ['GJENNOMFØRBARE_FUNNET', 'KUN_USIKRE_PAKKER', 'API_FEIL', 'MANGLENDE_DATAGRUNNLAG', 'INGEN_GJENNOMFØRBAR_PAKKE', 'SØK_UFULLSTENDIG']) { m.tilstand = t; const v = visTilstand(m); expect(v.overskrift.length).toBeGreaterThan(5); expect(v.tekst.length).toBeGreaterThan(5); } });
+});
+
+/* ── RUNDE 6 (funn fra stoppunkt 2): kategorier, tall og søkestatus ───────────────────────────────────────────────
+ * Skrevet FØR rettelsen og feilet mot den (se docs/c1-stoppunkt1.md, «Runde 6»). Årsaksklassen i modellen avgjør kategorien:
+ *   feil → kildefeil · tomt → mangler · ukjent → usikkert · brudd → hvorfor · kjeden ikke ferdig → ikkeBeregnet. */
+describe('RUNDE 6 A1: årsaksklassen avgjør kategorien (ikke tekstmønsteret)', () => {
+  const årsakerAv = m => m.pakker.flatMap(p => p.status.årsaker.filter(a => a.kode !== 'KJEDE_UFULLSTENDIG').map(a => ({ p, ...a })));
+  it('funnene finnes i scenariene (ellers beviser testen ingenting): både tomt og ukjent forekommer', () => {
+    const k = new Set(Object.values(S).flatMap(x => årsakerAv(x.modell).map(a => a.klasse)));
+    expect(k.has('tomt')).toBe(true); expect(k.has('ukjent')).toBe(true);
+  });
+  it('hver pakke: antall tomt-forklaringer havner i «mangler», feil i «kildefeil», ukjent i «usikkert» — og ingen krysser', () => {
+    for (const [navn, x] of Object.entries(S)) for (const p of x.modell.pakker) {
+      const v = visPakke(p), ut = ['feil', 'tomt', 'ukjent'].map(kl => new Set(p.status.årsaker.filter(a => a.klasse === kl && a.kode !== 'KJEDE_UFULLSTENDIG').map(a => a.kode)));
+      expect(v.kildefeil.length > 0, navn + ' kildefeil').toBe(ut[0].size > 0); expect(v.mangler.length > 0, navn + ' mangler').toBe(ut[1].size > 0); expect(v.usikkert.length > 0, navn + ' usikkert').toBe(ut[2].size > 0);
+      expect(v.usikkert.map(u => u.tekst).join(' '), navn).not.toMatch(/Vi fant ingen|ikke et lunsjsted|Vi fikk ikke avgangsdata/);
+    }
+  });
+  it('S4: «Vi fant ingen lunsjsteder…» står under «Mangler», ikke under «Usikkert»', () => {
+    const tomt = V.S4.pakker.filter(p => p.mangler.some(m => /ingen lunsjsteder|lunsjsted som passer/.test(m.tekst)));
+    expect(tomt.length).toBeGreaterThan(0); for (const p of tomt) expect(p.usikkert.some(u => /lunsjsted/.test(u.tekst) && /Vi fant/.test(u.tekst))).toBe(false);
+  });
+  it('reserveforklaringen («Vi fikk ikke vurdert hele dagen») står bare når ingen av de fire forklaringsformene finnes', () => {
+    for (const k of Object.keys(S)) for (const p of V[k].pakker) if (p.ikkeVurdertForklaring) { expect(p.usikkert.length + p.mangler.length + p.kildefeil.length, k).toBe(0); expect(p.ikkeBeregnetTekst, k).toBeNull(); }
+  });
+});
+
+describe('RUNDE 6 A2: oversikten og tallene er de samme overalt', () => {
+  const tall = s => (s.match(/\d+/g) || []).map(Number);
+  it('oversikt = gruppetallene, og totalt = alle pakkene', () => {
+    for (const k of Object.keys(S)) { const o = V[k].oversikt, g = V[k].grupper; expect(o, k).toEqual({ totalt: V[k].pakker.length, bekreftet: g.bekreftet.length, usikre: g.usikre.length, ikkeVurdertFerdig: g.ikkeVurdertFerdig.length, avviste: g.avviste.length }); }
+  });
+  it('hvert tall i overskrift og brødtekst er et gruppetall eller totalt — og overskriften teller aldri en delmengde uten benevnelse', () => {
+    for (const k of Object.keys(S)) { const o = V[k].oversikt, lov = new Set(Object.values(o)); for (const n of tall(V[k].tilstand.overskrift + ' ' + V[k].tilstand.tekst)) expect(lov.has(n), `${k}: ${n}`).toBe(true); }
+    for (const k of ['S4', 'S7']) expect(V[k].tilstand.overskrift, k).not.toMatch(/^\d+ pakke/);
+  });
+  it('S7 (stoppet): overskriften teller ikke «3», brødteksten har alle gruppene med samme tall som gruppeoverskriftene', () => {
+    const v = V.S7, o = v.oversikt; expect(v.tilstand.overskrift).toBe('Ingen er bekreftet gjennomførbar');
+    for (const [g, n] of [['bekreftet', o.bekreftet], ['usikre', o.usikre], ['ikkeVurdertFerdig', o.ikkeVurdertFerdig], ['avviste', o.avviste]]) { expect(v.gruppeOverskrifter[g]).toMatch(new RegExp(`\\(${n}\\)$`)); expect(v.tilstand.tekst).toContain(String(n)); }
+    expect(v.tilstand.tekst).toContain(`${o.totalt} pakker vurdert`);
+  });
+  it('S4 (ferdig, bare usikre) og GJENNOMFØRBARE_FUNNET: de benevnte delmengdene er riktige', () => {
+    expect(V.S1.tilstand.overskrift).toBe(`${V.S1.oversikt.bekreftet} gjennomførbare pakker funnet`);
+    expect(V.S4.tilstand.overskrift).toBe('Ingen er bekreftet gjennomførbar');
+  });
+});
+
+describe('RUNDE 6 A3: «ennå» bare mens søket pågår, og søkestatus står i overskriftsområdet', () => {
+  it('ingen «ennå» i noen ferdig eller stoppet tilstand', () => { for (const k of Object.keys(S)) expect(V[k].tilstand.overskrift + ' ' + V[k].tilstand.tekst, k).not.toMatch(/ennå/i); });
+  it('tilstand.status: stoppet → «Søket stoppet …» med årsaken; ferdig → «Søket er ferdig»; pågår → «Søket pågår»', () => {
+    expect(V.S7.tilstand.status).toBe('Søket stoppet av tidsgrensen'); expect(V.S1.tilstand.status).toMatch(/^Søket (er ferdig|stoppet)/);
+    for (const k of Object.keys(S)) expect(V[k].tilstand.status, k).toMatch(V[k].omfang.stoppårsak ? /^Søket stoppet av /: /^Søket er ferdig$/);
+    expect(visSøk({ ...S.S1.modell, pågår: true }).tilstand.status).toBe('Søket pågår');
+  });
+  it('«ennå» tilbake i KUN_USIKRE mens søket pågår', () => { expect(visSøk({ ...S.S4.modell, pågår: true }).tilstand.overskrift).toBe('Ingen er bekreftet gjennomførbar ennå'); });
 });

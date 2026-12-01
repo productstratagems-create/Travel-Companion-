@@ -72,25 +72,31 @@ export function visOmfang(m) {
 /* ── Resultattilstand ───────────────────────────────────────────────────────────────────────────────────────── */
 const antall = m => { const g = { bekreftet: 0, usikre: 0, ikkeVurdertFerdig: 0, avviste: 0 }; for (const p of m.pakker) g[gruppeFor(p)]++; return g; };
 
+/** Én definisjon av tallene: gruppetallene + totalt. Overskrift, brødtekst, gruppeoverskrifter og skjermleserstatus leser alle herfra. */
+export const oversiktFra = g => ({ totalt: g.bekreftet + g.usikre + g.ikkeVurdertFerdig + g.avviste, bekreftet: g.bekreftet, usikre: g.usikre, ikkeVurdertFerdig: g.ikkeVurdertFerdig, avviste: g.avviste });
+export const oversiktTekst = o => `${o.totalt} ${flertall(o.totalt, 'pakke', 'pakker')} vurdert: ${o.bekreftet} bekreftet gjennomførbare, ${o.usikre} mulige, men usikre, ${o.ikkeVurdertFerdig} kunne ikke vurderes ferdig, ${o.avviste} går ikke.`;
+/** Søkets status i ett uttrykk (står rett over overskriften). «pågår» er beregnet av kallerens `pågår`, aldri registrert. */
+export const søkestatus = (m, stoppårsak) => (m.pågår === true ? 'Søket pågår' : stoppårsak ? `Søket stoppet av ${STOPP_NAVN[m.stoppetAv] || 'en grense'}` : 'Søket er ferdig');
+const STOPP_NAVN = Object.freeze({ GRENSE_TID: 'tidsgrensen', GRENSE_KALL: 'grensen for oppslag', GRENSE_KANDIDATER: 'grensen for antall pakker' });
+
 export function visTilstand(m) {
-  const g = antall(m), pågår = m.pågår === true, o = visOmfang(m);
-  const ikkeVurdert = g.ikkeVurdertFerdig ? ` ${g.ikkeVurdertFerdig} ${flertall(g.ikkeVurdertFerdig, 'forslag', 'forslag')} kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.` : '';
+  const g = antall(m), pågår = m.pågår === true, o = visOmfang(m), ov = oversiktFra(g), status = søkestatus(m, o.stoppårsak);
+  const ikkeVurdert = g.ikkeVurdertFerdig ? ' De som ikke ble vurdert ferdig: hva som mangler står under hvert forslag og i oversikten over søket. Det betyr ikke at de ikke går.' : '';
   switch (m.tilstand) {
     case 'GJENNOMFØRBARE_FUNNET': {
-      const usikreTekst = g.usikre ? ` ${g.usikre} ${flertall(g.usikre, 'er', 'er')} mulige, men usikre.` : '';
-      return { overskrift: `${g.bekreftet} ${flertall(g.bekreftet, 'gjennomførbar pakke', 'gjennomførbare pakker')} funnet${pågår ? ' så langt' : ''}`, tekst: (pågår ? 'Vi leter videre. Flere forslag kan komme.' : 'Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige.') + usikreTekst + ikkeVurdert };
+      return { status, overskrift: `${g.bekreftet} ${flertall(g.bekreftet, 'gjennomførbar pakke', 'gjennomførbare pakker')} funnet${pågår ? ' så langt' : ''}`, tekst: (pågår ? 'Vi leter videre. Flere forslag kan komme. ' : 'Dette er forslag fra de kombinasjonene vi undersøkte, ikke alle mulige. ') + oversiktTekst(ov) + ikkeVurdert };
     }
     case 'KUN_USIKRE_PAKKER':
-      return { overskrift: `${g.usikre} ${flertall(g.usikre, 'pakke', 'pakker')} funnet, men ingen er bekreftet gjennomførbar ennå`, tekst: 'Noe i hver pakke er usikkert, for eksempel åpningstid. Se hva som er usikkert før du velger.' + ikkeVurdert };
+      return { status, overskrift: `Ingen er bekreftet gjennomførbar${pågår ? ' ennå' : ''}`, tekst: oversiktTekst(ov) + ' Se hva som er usikkert eller mangler under hver pakke før du velger.' + ikkeVurdert };
     case 'API_FEIL':
-      return { overskrift: 'Noe gikk galt med en datakilde', tekst: 'Søket er ikke pålitelig akkurat nå. Det betyr ikke at det ikke finnes noe. Prøv igjen.' };
+      return { status, overskrift: 'Noe gikk galt med en datakilde', tekst: 'Søket er ikke pålitelig akkurat nå. Det betyr ikke at det ikke finnes noe. Prøv igjen.' };
     case 'MANGLENDE_DATAGRUNNLAG':
-      return { overskrift: 'Vi mangler data for å vurdere pakkene', tekst: 'Det mangler for eksempel lunsjsteder eller avganger. Det betyr ikke at det ikke finnes noe, bare at vi ikke kan si det.' };
+      return { status, overskrift: 'Vi mangler data for å vurdere pakkene', tekst: 'Det mangler for eksempel lunsjsteder eller avganger. Det betyr ikke at det ikke finnes noe, bare at vi ikke kan si det.' };
     case 'INGEN_GJENNOMFØRBAR_PAKKE':
-      return { overskrift: 'Vi fant ingen gjennomførbare pakker', tekst: 'Vi har undersøkt alle kombinasjonene i søket, og ingen av dem lar seg gjennomføre innenfor rammene dine.' };
+      return { status, overskrift: 'Vi fant ingen gjennomførbare pakker', tekst: 'Vi har undersøkt alle kombinasjonene i søket, og ingen av dem lar seg gjennomføre innenfor rammene dine.' };
     default:   // SØK_UFULLSTENDIG (og ukjent): aldri «ingen muligheter»
-      if (pågår && m.pakker.length === 0) return { overskrift: 'Søker …', tekst: 'Vi leter etter forslag. Ingenting er funnet ennå.' };
-      return { overskrift: 'Vi fant ingen gjennomførbare pakker i områdene og kombinasjonene vi undersøkte', tekst: [o.stoppårsak, pågår ? 'Vi leter fortsatt.' : 'Vi har ikke undersøkt alt.'].filter(Boolean).join(' ') };
+      if (pågår && m.pakker.length === 0) return { status, overskrift: 'Søker …', tekst: 'Vi leter etter forslag. Ingenting er funnet ennå.' };
+      return { status, overskrift: 'Vi fant ingen gjennomførbare pakker i områdene og kombinasjonene vi undersøkte', tekst: [o.stoppårsak, pågår ? 'Vi leter fortsatt.' : 'Vi har ikke undersøkt alt.'].filter(Boolean).join(' ') };
   }
 }
 
@@ -121,7 +127,8 @@ const IKKE_BEREGNET = Object.freeze({
   TOMT_RESULTAT_ENTUR: 'Vi fant ingen avgang her.', TOMT_INGEN_AVGANG_ETTER_KLAR_TID: 'Vi fant ingen avgang etter at du er klar.', API_FEIL_ENTUR: 'Vi fikk ikke avgangsdata her.', GANGRUTE_MANGLER: 'Vi fant ikke gangruten her.',
   kollektiv: 'Reisen her er ikke beregnet.', gå: 'Gangen her er ikke beregnet.', måltid: 'Lunsjen er ikke planlagt.', opphold: 'Oppholdet er ikke planlagt.',
 });
-const generisk = () => ({ tekst: 'Noe i denne pakken er ikke bekreftet.', konsekvens: 'Vurder dette før du velger.' });   // aldri rå forklaringstekst fra modellen
+const GENERISK = Object.freeze({ feil: { tekst: 'En datakilde feilet for en del av pakken.', konsekvens: 'Prøv igjen senere.' }, tomt: { tekst: 'Vi fant ikke det vi trengte for en del av pakken.', konsekvens: 'Vurder dette før du velger.' } });
+const generisk = klasse => GENERISK[klasse] || ({ tekst: 'Noe i denne pakken er ikke bekreftet.', konsekvens: 'Vurder dette før du velger.' });   // aldri rå forklaringstekst fra modellen
 
 export function visPakke(p) {
   const s = p.sammendrag, komplettKjede = s.kompletteKjeden === true, ok = p.status.kode === 'GJENNOMFØRBAR', brudd = p.status.årsaker.filter(a => a.klasse === 'brudd'), grense = kode => p.status.grenser.find(g => g.status !== 'innenfor' && ({ BRUDD_UTREISE_FOR_LANG: 'utreise', BRUDD_VENTETID_FOR_LANG: 'vent', BRUDD_TOTALVARIGHET_FOR_LANG: 'total' })[kode] === g.navn);
@@ -138,21 +145,23 @@ export function visPakke(p) {
     if (e.type === 'opphold') return { ...base, tekst: `Opplevelse: ${e.til.navn} (ca. ${e.varighetMin} min, et anslag).` };
     return { ...base, tekst: '' };
   });
-  const bekreftet = [], usikkert = [];
+  const bekreftet = [], usikkert = [], mangler = [], kildefeil = [];
   for (const e of p.etapper) if (e.type === 'kollektiv' && e.status === 'ok' && e.datagrunnlag === 'bekreftet') bekreftet.push(`${ROLLE[e.rolle] || 'Reisen'} fra ${stor(e.fra.navn)} til ${stor(e.til.navn)} er beregnet med rutedata.`);
   if (p.måltid && p.måltid.åpningstid && p.måltid.åpningstid.status === 'åpen') bekreftet.push(`${p.måltid.navn} er åpent hele lunsjen.`);
   // kjedens ufullstendighet sies av «Ikke beregnet» under, ikke her
-  for (const a of p.status.årsaker.filter(x => x.klasse !== 'brudd' && x.kode !== 'KJEDE_UFULLSTENDIG')) { const t = USIKKER_TEKST[a.kode]; usikkert.push(t ? { tekst: t.tekst(p), konsekvens: t.konsekvens } : generisk()); }
-  const sett = new Set(); for (let i = usikkert.length - 1; i >= 0; i--) { if (sett.has(usikkert[i].tekst)) usikkert.splice(i, 1); else sett.add(usikkert[i].tekst); }   // samme tekst bare én gang
+  // Årsaksklassen (ikke teksten) avgjør kategorien: feil → kildefeil · tomt → mangler · ukjent → usikkert. «brudd» hører til «hvorfor».
+  const BOKS = { feil: kildefeil, tomt: mangler, ukjent: usikkert };
+  for (const a of p.status.årsaker.filter(x => x.klasse !== 'brudd' && x.kode !== 'KJEDE_UFULLSTENDIG')) { const t = USIKKER_TEKST[a.kode], boks = BOKS[a.klasse] || usikkert; boks.push(t ? { tekst: t.tekst(p), konsekvens: t.konsekvens } : generisk(a.klasse)); }
+  for (const liste of [usikkert, mangler, kildefeil]) { const sett = new Set(); for (let i = liste.length - 1; i >= 0; i--) { if (sett.has(liste[i].tekst)) liste.splice(i, 1); else sett.add(liste[i].tekst); } }   // samme tekst bare én gang
   const deler = []; for (const e of [...p.etapper.filter(x => x.status !== 'ok'), ...(p.ikkeKontrollert || [])]) { const n = delNavn(e.id); if (n && !deler.includes(n)) deler.push(n); }
   const ikkeBeregnetTekst = deler.length ? `Ikke beregnet: ${deler.length > 1 ? deler.slice(0, -1).join(', ') + ' og ' + deler.at(-1) : deler[0]}.` : null;
   // En ufullstendig vurdering er ikke en usikkerhet: reserveforklaringen har egen plass og står bare når ingen annen forklaring (usikkerhet eller «Ikke beregnet») finnes.
-  const ikkeVurdertForklaring = gruppeFor(p) === 'ikkeVurdertFerdig' && !usikkert.length && !ikkeBeregnetTekst ? 'Vi fikk ikke vurdert hele dagen.' : null;
+  const ikkeVurdertForklaring = gruppeFor(p) === 'ikkeVurdertFerdig' && !usikkert.length && !mangler.length && !kildefeil.length && !ikkeBeregnetTekst ? 'Vi fikk ikke vurdert hele dagen.' : null;
   const hvorfor = brudd.map(a => (BRUDD[a.kode] || (() => 'Pakken lar seg ikke gjennomføre.'))(grense(a.kode))).filter((x, i, l) => l.indexOf(x) === i);
   const gruppe = gruppeFor(p), status = gruppe === 'bekreftet' ? { tekst: 'Bekreftet gjennomførbar', nivå: 'bekreftet' } : gruppe === 'usikre' ? { tekst: 'Mulig, men noe er usikkert', nivå: 'usikker' } : gruppe === 'avviste' ? { tekst: 'Lar seg ikke gjennomføre', nivå: 'avvist' } : p.status.kode === 'KREVER NY KONTROLL' ? { tekst: 'Må sjekkes på nytt', nivå: 'utløpt' } : { tekst: 'Kunne ikke vurderes helt', nivå: 'ikkeVurdert' };
   const sist = [...p.etapper].reverse().find(e => e.type === 'kollektiv' && e.rolle === 'retur');
   const nøkkel = !komplettKjede ? ['Dagen er ikke ferdig planlagt, så vi viser ingen samlet tid.'] : [`Samlet tid ca. ${Math.round(s.totalMin)} min`, `${s.bytter} ${flertall(s.bytter, 'bytte', 'bytter')}`, `ventetid ${Math.round(s.ventMin)} min`, `gange ${Math.round(s.gangMin)} min`].concat(sist && sist.kollektiv && sist.kollektiv.ankomst ? [`hjemme ${klokke(sist.kollektiv.ankomst)}`] : []);
-  return { id: p.id, gruppe, overskrift, status, innhold: [...p.opplevelser.map(o => `${o.rolle === 'A' ? 'Først' : 'Så'}: ${o.navn} (${o.grunnlag.etikett}, ca. ${o.opphold.minutter} min)`), ...(p.måltid ? [`Lunsj: ${p.måltid.navn}`] : [])], tidslinje, nøkkeltall: nøkkel, bekreftet, ikkeBeregnet: deler, ikkeBeregnetTekst, ikkeVurdertForklaring, usikkert, hvorfor,
+  return { id: p.id, gruppe, overskrift, status, innhold: [...p.opplevelser.map(o => `${o.rolle === 'A' ? 'Først' : 'Så'}: ${o.navn} (${o.grunnlag.etikett}, ca. ${o.opphold.minutter} min)`), ...(p.måltid ? [`Lunsj: ${p.måltid.navn}`] : [])], tidslinje, nøkkeltall: nøkkel, bekreftet, ikkeBeregnet: deler, ikkeBeregnetTekst, ikkeVurdertForklaring, usikkert, mangler, kildefeil, hvorfor,
     avvistNotat: gruppe === 'avviste' && !komplettKjede ? 'Pakken går ikke på grunn av dette. Resten av dagen er derfor ikke beregnet.' : null,
     merknader: ['Tidene er rutetid, ikke sanntid.', 'Tid på stedene er anslag, ikke målt.'] };
 }
@@ -162,7 +171,7 @@ export function visSøk(m) {
   const pakker = m.pakker.map(visPakke), grupper = { bekreftet: [], usikre: [], ikkeVurdertFerdig: [], avviste: [] };
   for (const p of pakker) grupper[p.gruppe].push(p);
   const OVERSKRIFT = { bekreftet: 'Bekreftet gjennomførbare', usikre: 'Mulige, men usikre', ikkeVurdertFerdig: 'Kunne ikke vurderes ferdig', avviste: 'Går ikke' };
-  return { tilstand: visTilstand(m), omfang: visOmfang(m), pågår: m.pågår === true, pakker, grupper, gruppeOverskrifter: Object.fromEntries(Object.keys(grupper).map(k => [k, `${OVERSKRIFT[k]} (${grupper[k].length})`])), førsteGjennomførbar: m.førsteGjennomførbar ? { nr: m.førsteGjennomførbar.nr, sekunder: Math.round(m.førsteGjennomførbar.tidMs / 100) / 10 } : null };
+  return { tilstand: visTilstand(m), omfang: visOmfang(m), pågår: m.pågår === true, oversikt: oversiktFra(Object.fromEntries(Object.keys(grupper).map(k => [k, grupper[k].length]))), pakker, grupper, gruppeOverskrifter: Object.fromEntries(Object.keys(grupper).map(k => [k, `${OVERSKRIFT[k]} (${grupper[k].length})`])), førsteGjennomførbar: m.førsteGjennomførbar ? { nr: m.førsteGjennomførbar.nr, sekunder: Math.round(m.førsteGjennomførbar.tidMs / 100) / 10 } : null };
 }
 
 /** Alle tekster brukeren ser (for språkreglene). */

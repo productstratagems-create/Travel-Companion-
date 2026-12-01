@@ -124,7 +124,7 @@ describe('avspilleren: hopper mellom hendelser, ingen mellomtilstander, ingen in
 describe('statusmeldinger til skjermleser: få, korte, bare milepæler — aldri hele listen', () => {
   const meldinger = id => { const ut = []; let forrige = null; const n = S[id].visning === 'sluttresultat' ? 1 : S[id].hendelser.length; for (let i = -1; i < n; i++) { const st = visSteg(S[id], S[id].visning === 'sluttresultat' ? 0 : i), t = skjermleserTall(st), m = statusForSkjermleser(forrige, t); forrige = t; if (m) ut.push(m); } return ut; };
   it('ingen scenario gir mer enn 3 meldinger, og ingen er lang eller lister pakker', () => { for (const id of Object.keys(S)) { const m = meldinger(id); expect(m.length, id).toBeLessThanOrEqual(3); for (const x of m) { expect(x.length, id).toBeLessThan(200); expect(x, id).not.toMatch(/Pilegrim|Strandsone|lunsj på/i); } } });
-  it('S1: første pakke → første bekreftede → ferdig (nøyaktig disse tre, i den rekkefølgen)', () => { const m = meldinger('S1'); expect(m).toHaveLength(3); expect(m[0]).toMatch(/^Første pakke funnet etter 15,1 sekunder\. Den er ikke bekreftet/); expect(m[1]).toMatch(/^Første bekreftet gjennomførbare pakke funnet etter 63,7 sekunder/); expect(m[2]).toMatch(/^Søket er ferdig etter 125,5 sekunder\. 48 pakker funnet, 16 bekreftet/); });
+  it('S1: første pakke → første bekreftede → ferdig (nøyaktig disse tre, i den rekkefølgen)', () => { const m = meldinger('S1'); expect(m).toHaveLength(3); expect(m[0]).toMatch(/^Første pakke funnet etter 15,1 sekunder\. Den er ikke bekreftet/); expect(m[1]).toMatch(/^Første bekreftet gjennomførbare pakke funnet etter 63,7 sekunder/); expect(m[2]).toMatch(/^Søket er ferdig etter 125,5 sekunder\. 48 pakker vurdert: 16 bekreftet/); });
   it('S7 stoppet: meldingen sier «stoppet» og at ikke alt er undersøkt; ingen melding om bekreftet', () => { const m = meldinger('S7'); expect(m.at(-1)).toMatch(/^Søket stoppet etter .* Ikke alt er undersøkt\./); expect(m.join(' ')).not.toMatch(/Første bekreftet/); });
   it('hver milepæl sies bare én gang, og uendrede tall gir ingen melding', () => { expect(statusForSkjermleser({ n: 5, bekreftet: 1, ferdig: false }, { n: 6, bekreftet: 1, ferdig: false })).toBeNull(); expect(statusForSkjermleser(null, null)).toBeNull(); const t = { n: 1, bekreftet: 0, ferdig: false, tidMs: 1000 }; expect(statusForSkjermleser(null, t)).toBeTruthy(); expect(statusForSkjermleser(t, t)).toBeNull(); });
 });
@@ -136,3 +136,20 @@ describe('visDelvis er ærlig om hva som mangler (håndlaget)', () => {
   });
   it('loggFor for steg −1 er tom (ingen hendelser diktes opp før første registrerte)', () => { for (const id of ['S1', 'S6']) expect(loggFor(S[id], -1)).toEqual([]); });
 });
+
+describe('RUNDE 6: skjermleserstatus og mellomtilstander bruker samme oversikt som overskriften', () => {
+  const slutt = id => { const n = S[id].visning === 'sluttresultat' ? 0 : S[id].hendelser.length - 1; return visSteg(S[id], n); };
+  const sluttmelding = id => { const st = slutt(id), forrige = S[id].visning === 'sluttresultat' ? null : skjermleserTall(visSteg(S[id], S[id].hendelser.length - 2)); return statusForSkjermleser(forrige, skjermleserTall(st)); };
+  it('S7: skjermleseren sier «8 pakker vurdert: 0 bekreftet … 3 mulige … 3 kunne ikke … 2 går ikke» — samme tall som overskriftens brødtekst og gruppene', () => {
+    const v = slutt('S7').visning, o = v.oversikt, m = sluttmelding('S7');
+    expect(o.totalt).toBe(8); expect(m).toContain(oversiktTekstForTest(o)); expect(v.tilstand.tekst).toContain(oversiktTekstForTest(o)); expect(m).toMatch(/^Søket stoppet etter /); expect(m).not.toMatch(/\d+ pakker funnet/);
+  });
+  it('alle scenarier: hvert tall i sluttmeldingen er et oversiktstall eller tiden, og meldingen har «vurdert» (ikke «funnet») for pakketallet', () => {
+    for (const id of Object.keys(S)) { const st = slutt(id), o = st.visning.oversikt, m = sluttmelding(id); if (!m || !st.ferdig) continue; const tid = (m.match(/etter ([\d,]+) sekunder/) || [])[1]; const lov = new Set(Object.values(o).map(String)); for (const n of (m.replace(/etter [\d,]+ sekunder/, '').match(/\d+/g) || [])) expect(lov.has(n), `${id}: ${n} i «${m}»`).toBe(true); expect(tid === undefined || /^[\d,]+$/.test(tid)).toBe(true); }
+  });
+  it('mellomtilstander (visDelvis og start): oversikt og status «Søket pågår», aldri «ennå» som overstyrer', () => {
+    const st = visSteg(S.S1, 3).visning; expect(st.oversikt.totalt).toBe(st.pakker.length); expect(st.tilstand.status).toBe('Søket pågår'); expect(st.oversikt.bekreftet).toBe(st.grupper.bekreftet.length);
+    const start = visSteg(S.S1, -1).visning; expect(start.oversikt).toEqual({ totalt: 0, bekreftet: 0, usikre: 0, ikkeVurdertFerdig: 0, avviste: 0 }); expect(start.tilstand.status).toBe('Søket pågår');
+  });
+});
+import { oversiktTekst as oversiktTekstForTest } from '../../prototype/pakker/visningsmodell.js';

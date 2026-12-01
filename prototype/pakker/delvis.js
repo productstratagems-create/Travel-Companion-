@@ -8,7 +8,7 @@
  *
  * FORBUDT (testet): dekningsøyeblikk, tilstand eller «gjenstår»-tall for opptakene mellom hendelsene (de ble ikke registrert); hendelser som ikke står i opptaket; interpolert tid; prosent.
  */
-import { visSøk, visPakke, rund, klokke } from './visningsmodell.js';
+import { visSøk, visPakke, rund, klokke, oversiktFra, oversiktTekst } from './visningsmodell.js';
 
 export const PROVENIENS = Object.freeze(['registrert', 'beregnet', 'konstruert']);
 export const PROVENIENS_FORKLARING = Object.freeze({
@@ -28,7 +28,7 @@ export const stempel = (visning, proveniens) => ({ ...visning, proveniens });
 export function visStart(scenario) {
   const p = scenario.kilde === 'konstruert' ? 'konstruert' : 'beregnet';
   return { delvis: true, startet: false, pågår: true, pakker: [], grupper: { bekreftet: [], usikre: [], ikkeVurdertFerdig: [], avviste: [] }, gruppeOverskrifter: gruppeOverskrifter({ bekreftet: [], usikre: [], ikkeVurdertFerdig: [], avviste: [] }),
-    tilstand: { overskrift: 'Søket er i gang', tekst: 'Ingenting er funnet ennå.' }, omfang: { linjer: ['Ingen kombinasjoner er vurdert ennå.'], årsaker: [], merknader: [], stoppårsak: null, uttømt: false },
+    oversikt: oversiktFra({ bekreftet: 0, usikre: 0, ikkeVurdertFerdig: 0, avviste: 0 }), tilstand: { status: 'Søket pågår', overskrift: 'Søket er i gang', tekst: 'Ingenting er funnet ennå.' }, omfang: { linjer: ['Ingen kombinasjoner er vurdert ennå.'], årsaker: [], merknader: [], stoppårsak: null, uttømt: false },
     status: { tekst: 'Søket pågår', proveniens: 'beregnet', begrunnelse: 'Avspillingen har ikke nådd noen registrert hendelse.' }, proveniens: { tilstand: p, omfang: p, grupper: p }, tall: tallFor([], null) };
 }
 
@@ -52,8 +52,8 @@ export function visDelvis(hendelse, pakkerHittil, { førsteNr = null } = {}) {
   if (g.usikre) tekst.push(`${g.usikre} ${flertall(g.usikre, 'er', 'er')} mulige, men usikre.`);
   if (g.ikkeVurdertFerdig) tekst.push(`${g.ikkeVurdertFerdig} kunne ikke vurderes ferdig. Hva som mangler står under hvert forslag.`);
   if (g.avviste) tekst.push(`${g.avviste} går ikke.`);
-  return { delvis: true, startet: true, pågår: true, pakker, grupper, gruppeOverskrifter: gruppeOverskrifter(grupper),
-    tilstand: { overskrift: `${n} ${flertall(n, 'pakke', 'pakker')} funnet så langt`, tekst: ['Søket pågår. Dette er ikke et ferdig resultat.', ...tekst].join(' ') },
+  return { delvis: true, startet: true, pågår: true, pakker, grupper, oversikt: oversiktFra(g), gruppeOverskrifter: gruppeOverskrifter(grupper),
+    tilstand: { status: 'Søket pågår', overskrift: `${n} ${flertall(n, 'pakke', 'pakker')} funnet så langt`, tekst: ['Søket pågår. Dette er ikke et ferdig resultat.', ...tekst].join(' ') },
     omfang: { linjer: [`${n} ${flertall(n, 'kombinasjon', 'kombinasjoner')} er vurdert så langt.`, `Etter ${sek(hendelse.tidMs)} s og ${hendelse.kall} oppslag mot datakildene.`,
       'Fullt søkeomfang (stoppesteder og kombinasjoner som gjenstår) ble ikke registrert underveis i opptaket. Det vises først når søket er ferdig.'], årsaker: [], merknader: [], stoppårsak: null, uttømt: false },
     status: { tekst: 'Søket pågår', proveniens: 'beregnet', begrunnelse: 'Avspillingen har ikke nådd opptakets sluttresultat.' },
@@ -98,13 +98,15 @@ function visSteg_(scenario, i) {
 /** Milepæl for skjermleser: bare noen få, korte meldinger (aldri hele listen). `tall` kommer fra visning.tall/derivert. */
 export function skjermleserTall(steg) {
   const v = steg.visning;
-  if (v.tall) return { n: v.tall.n, bekreftet: v.tall.bekreftet, ferdig: false, stoppetAv: null, tidMs: v.tall.tidMs, simulert: !!steg.simulert };
-  const g = v.grupper; return { n: v.pakker.length, bekreftet: g.bekreftet.length, ferdig: steg.ferdig, stoppetAv: steg.ferdig ? (v.omfang.stoppårsak ? 'grense' : null) : null, tidMs: steg.hendelse ? (steg.hendelse.tidMs ?? (steg.hendelse.modell && steg.hendelse.modell.tidMs)) : null, simulert: !!steg.simulert };
+  if (v.tall) return { n: v.tall.n, bekreftet: v.tall.bekreftet, oversikt: v.oversikt, ferdig: false, stoppetAv: null, tidMs: v.tall.tidMs, simulert: !!steg.simulert };
+  const g = v.grupper; return { n: v.pakker.length, bekreftet: g.bekreftet.length, oversikt: v.oversikt, ferdig: steg.ferdig, stoppetAv: steg.ferdig ? (v.omfang.stoppårsak ? 'grense' : null) : null, tidMs: steg.hendelse ? (steg.hendelse.tidMs ?? (steg.hendelse.modell && steg.hendelse.modell.tidMs)) : null, simulert: !!steg.simulert };
 }
 export function statusForSkjermleser(forrige, neste) {
   if (!neste) return null;
   const tid = neste.tidMs != null ? ` etter ${sek(neste.tidMs)} sekunder${neste.simulert ? ' (simulert tid)' : ''}` : '';
-  if (neste.ferdig && !(forrige && forrige.ferdig)) return neste.stoppetAv ? `Søket stoppet${tid}. ${neste.n} pakker funnet, ${neste.bekreftet} bekreftet gjennomførbare. Ikke alt er undersøkt.` : `Søket er ferdig${tid}. ${neste.n} pakker funnet, ${neste.bekreftet} bekreftet gjennomførbare. Ikke alt er nødvendigvis undersøkt.`;
+  // Samme oversikt som overskriften og gruppene (oversiktTekst): «8 pakker vurdert: …», aldri et delmengdetall uten navn.
+  const oversikt = neste.oversikt ? oversiktTekst(neste.oversikt) : `${neste.n} pakker funnet, ${neste.bekreftet} bekreftet gjennomførbare.`;
+  if (neste.ferdig && !(forrige && forrige.ferdig)) return neste.stoppetAv ? `Søket stoppet${tid}. ${oversikt} Ikke alt er undersøkt.` : `Søket er ferdig${tid}. ${oversikt} Ikke alt er nødvendigvis undersøkt.`;
   if (neste.n >= 1 && (!forrige || forrige.n === 0)) return neste.bekreftet ? `Første pakke funnet${tid}, og den er bekreftet gjennomførbar.` : `Første pakke funnet${tid}. Den er ikke bekreftet gjennomførbar.`;
   if (neste.bekreftet >= 1 && (!forrige || forrige.bekreftet === 0)) return `Første bekreftet gjennomførbare pakke funnet${tid}.`;
   return null;

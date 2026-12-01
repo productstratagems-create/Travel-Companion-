@@ -235,7 +235,7 @@ export function validerSøkemodell(m) {
   m.pakker.forEach((p, i) => { const v = validerModell(p); for (const f of v.feil) krev(false, `pakke ${i}: ${f}`); });
   krev(m.budsjett && Object.values(m.budsjett).every(Number.isInteger), 'budsjett må være heltall');
   // B4: pågående søk er alltid UFULLSTENDIG og viser at noe gjenstår; et ferdig søk har ingen SØK_PÅGÅR igjen; en stoppet har en GRENSE_*-årsak.
-  if (m.pågår === true) krev(d.status === 'UFULLSTENDIG' && d.pågår === true, 'pågående søk må ha UFULLSTENDIG dekning med pågår = true');
+  if (m.pågår === true) krev(d.pågår === true, 'pågående søk må ha dekning med pågår = true (og dekningFeil sørger for at den da er UFULLSTENDIG)');
   if (m.pågår === false) krev((d.ikkeUndersøkt.SØK_PÅGÅR || 0) === 0, 'ferdig søk kan ikke ha SØK_PÅGÅR');
   if (m.stoppetAv) krev(/^GRENSE_(KALL|TID|KANDIDATER)$/.test(m.stoppetAv) && d.ikkeUndersøkt[m.stoppetAv] > 0 && d.status === 'UFULLSTENDIG', 'stoppetAv må være en GRENSE_* med tilsvarende ikke-undersøkte par');
   if (m.førsteGjennomførbar) krev(u.GJENNOMFØRBAR > 0 && m.pakker.some(p => p.status.kode === 'GJENNOMFØRBAR'), 'førsteGjennomførbar krever en gjennomførbar pakke');

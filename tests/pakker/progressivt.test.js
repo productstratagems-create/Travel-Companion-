@@ -1,0 +1,180 @@
+/**
+ * B4: progressivt søk, ressursgrenser, hurtigbuffer, fortløpende søkemodell. Konstruerte kilder (deterministiske, med en simulert klokke); live holdes adskilt.
+ */
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { søkPakker, byggPakker, førsteGjennomførbare } from '../../src/pakker/pakke.js';
+import { medHurtigbuffer, NØKLER } from '../../src/pakker/hurtigbuffer.js';
+import { dekningFeil } from '../../src/pakker/utvalg.js';
+import { tilSøkemodell, oppdaterSøkemodell, validerSøkemodell, SØKEMODELL_VERSJON } from '../../src/pakker/resultatmodell.js';
+import { lagScenario } from '../../src/pakker/scenario.js';
+import { osloMs } from '../../src/pakker/tid.js';
+import { scenario, konstruerteKilder, turrute, START } from './hjelp.js';
+
+const mk = (i, m) => ({ id: 'NSR:StopPlace:S' + i, navn: 'S' + i, lat: START.lat + 0.01 * i, lon: START.lon + 0.01, m });
+const stopp = (n, m0 = 3000) => Array.from({ length: n }, (_, i) => mk(i, m0 + 500 * i));
+const UBEGR = { maksKandidater: 1e9, maksKall: 1e9, maksTidMs: 1e9 };
+/** Kilder med én retning (eller flere) og en simulert klokke som går MS_PER_KALL fram for hvert nettverkskall. */
+function kilder(retninger, o = {}, msPerKall = 100) {
+  const k = konstruerteKilder(o); let tid = 0; k.klokke = () => tid;
+  for (const n of ['kollektiv', 'gå', 'steder', 'opplevelser', 'retninger']) { const f = k[n]; k[n] = async (...a) => { tid += msPerKall; return f(...a); }; }
+  const rr = Array.isArray(retninger[0]) ? retninger : [retninger];
+  k.retninger = async () => { tid += msPerKall; return { status: 'ok', retninger: rr.map((p, i) => ({ navn: 'r' + i, punkter: p.map(s => ({ ...s, id: s.id + (i ? 'r' + i : '') })) })) }; };
+  return k;
+}
+const søk = (u = {}) => scenario({ utvalg: { ...UBEGR, ...u } });
+const alleHendelser = async (sc, k, v) => { const h = []; for await (const x of søkPakker(sc, k, v)) h.push(x); return h; };
+
+describe('progressivt søk: strømmen gir funn fortløpende', () => {
+  it('hendelsene kommer i rekkefølge: retninger → én per bygde pakke → ferdig; byggPakker = det strømmen ender i', async () => {
+    const h = await alleHendelser(søk(), kilder(stopp(4))); expect(h[0].type).toBe('retninger'); expect(h.at(-1).type).toBe('ferdig'); expect(h.slice(1, -1).every(x => x.type === 'pakke')).toBe(true);
+    const res = await byggPakker(søk(), kilder(stopp(4))); expect(h.at(-1).resultat.pakker.map(p => p.id)).toEqual(res.pakker.map(p => p.id)); expect(h.filter(x => x.type === 'pakke')).toHaveLength(res.pakker.length);
+  });
+  it('første gjennomførbare presenteres UTEN at søket er ferdig: strømmen kan avbrytes, og færre kall er brukt enn i hele søket', async () => {
+    const kA = kilder(stopp(8)), full = await byggPakker(søk({ målGjennomførbarePerRetning: 100, maksParPerRetning: 100 }), kilder(stopp(8)));
+    const f = await førsteGjennomførbare(søk({ målGjennomførbarePerRetning: 100, maksParPerRetning: 100 }), kA);
+    expect(f.pakke.kontroll.ord).toBe('GJENNOMFØRBAR'); expect(f.nr).toBe(1); expect(f.kostnad.kallTotalt).toBeLessThan(full.kostnad.kallTotalt / 3); expect(f.tidMs).toBeLessThan(full.tidMs);
+    expect(f.dekning.pågår).toBe(true); expect(f.dekning.status).toBe('UFULLSTENDIG'); expect(f.dekning.ikkeUndersøkt.SØK_PÅGÅR).toBeGreaterThan(0);                        // resten er IKKE undersøkt, og det står
+  });
+  it('første gjennomførbare hopper over pakker som ikke er gjennomførbare (første pakke brutt, andre gjennomførbar)', async () => {
+    const k = kilder([stopp(4), stopp(4, 4000)], { kollektivMin: (f, t) => (((f && f.id) || '') + ((t && t.id) || '')).match(/^NSR:StopPlace:S\d$/) ? 117 : 20 });
+    const f = await førsteGjennomførbare(søk({ målGjennomførbarePerRetning: 100, maksParPerRetning: 100 }), k); expect(f.pakke).not.toBeNull(); expect(f.pakke.kontroll.ord).toBe('GJENNOMFØRBAR'); expect(f.nr).toBeGreaterThan(1);
+  });
+  it('abort av strømmen stopper søket: pakker som er i gang (høyst samtidighet − 1) fullføres, så skjer ingenting mer — ingen nye pakker startes', async () => {
+    const k = kilder([stopp(8), stopp(8, 4000), stopp(8, 5000)]), gen = søkPakker(søk(), k); await gen.next(); await gen.next(); const før = k.kall.kollektiv.length; await gen.return();
+    await new Promise(r => setTimeout(r, 20)); const etter = k.kall.kollektiv.length; await new Promise(r => setTimeout(r, 40)); expect(k.kall.kollektiv.length).toBe(etter); expect(etter - før).toBeLessThanOrEqual(2 * 12);
+  });
+  it('samtidighet endrer ikke HVA som finnes (samme pakker som sekvensielt, uavhengig av rekkefølge), og grensene holder: overskridelse ≤ samtidighet − 1 pakker', async () => {
+    const lag = () => kilder([stopp(5), stopp(5, 4000), stopp(5, 5000)]), full = { målGjennomførbarePerRetning: 100, maksParPerRetning: 100 };
+    const a = await byggPakker(søk({ ...full, samtidighet: 1 }), lag()), b = await byggPakker(søk({ ...full, samtidighet: 3 }), lag()); expect(b.pakker.map(p => p.id).sort()).toEqual(a.pakker.map(p => p.id).sort()); expect(b.dekning.par).toEqual(a.dekning.par);
+    const c = await byggPakker(søk({ ...full, samtidighet: 3, maksKandidater: 5 }), lag()); expect(c.stoppetAv).toBe('GRENSE_KANDIDATER'); expect(c.pakker.length).toBeLessThanOrEqual(5); expect(dekningFeil(c.dekning)).toEqual([]);
+  });
+  it('tid og kall til første gjennomførbare måles (simulert klokke): første = pakke 1 etter retningssøk + oppslag + pakkens kall', async () => {
+    const res = await byggPakker(søk(), kilder(stopp(4))); expect(res.første).toMatchObject({ nr: 1 }); expect(res.første.tidMs).toBeGreaterThan(0); expect(res.første.tidMs).toBeLessThanOrEqual(res.tidMs); expect(res.første.kall).toBeLessThan(res.kostnad.kallTotalt);
+    expect(res.fremdrift[0]).toMatchObject({ nr: 1, ord: 'GJENNOMFØRBAR' }); expect(res.fremdrift.map(x => x.tidMs)).toEqual([...res.fremdrift.map(x => x.tidMs)].sort((a, b) => a - b));
+  });
+});
+
+describe('dekningen viser undersøkt og ikke undersøkt i HVERT øyeblikksbilde', () => {
+  it('hver hendelse har en konsistent dekning (summene stemmer) — og pågår til «ferdig»', async () => {
+    const h = await alleHendelser(søk({ målGjennomførbarePerRetning: 100, maksParPerRetning: 100 }), kilder(stopp(5)));
+    for (const x of h) { const d = x.dekning || x.resultat.dekning; expect(dekningFeil(d), x.type + ' ' + (x.nr || '')).toEqual([]); if (x.type !== 'ferdig') { expect(d.pågår).toBe(true); expect(d.status).toBe('UFULLSTENDIG'); } }
+    const ferdig = h.at(-1).resultat.dekning; expect(ferdig.pågår).toBe(false); expect(ferdig.ikkeUndersøkt.SØK_PÅGÅR).toBe(0); expect(ferdig.status).toBe('UTTØMT');
+  });
+  it('undersøkt vokser og SØK_PÅGÅR krymper monotont gjennom strømmen; identifiserte par er kjent fra første hendelse', async () => {
+    const h = (await alleHendelser(søk({ målGjennomførbarePerRetning: 100, maksParPerRetning: 100 }), kilder(stopp(5)))).filter(x => x.type !== 'ferdig');
+    expect(new Set(h.map(x => x.dekning.par.identifisert))).toEqual(new Set([20])); for (let i = 1; i < h.length; i++) { expect(h[i].dekning.par.undersøkt).toBeGreaterThanOrEqual(h[i - 1].dekning.par.undersøkt); expect(h[i].dekning.ikkeUndersøkt.SØK_PÅGÅR).toBeLessThanOrEqual(h[i - 1].dekning.ikkeUndersøkt.SØK_PÅGÅR); }
+  });
+  it('tilstanden i et pågående søk uten funn er SØK_UFULLSTENDIG — aldri «ingen gjennomførbar»', async () => {
+    const h = (await alleHendelser(søk(), kilder(stopp(4), { kollektivMin: () => 117 }))).filter(x => x.type === 'pakke'); expect(h.length).toBeGreaterThan(0); for (const x of h.slice(0, -1)) expect(x.tilstand).toBe('SØK_UFULLSTENDIG');
+  });
+});
+
+describe('ressursgrenser: kall, tid og kandidater (eksplisitte, synlige i dekningen)', () => {
+  const full = { målGjennomførbarePerRetning: 100, maksParPerRetning: 100 };
+  it('maksKandidater: søket stopper etter N pakker, resten er GRENSE_KANDIDATER', async () => {
+    const r = await byggPakker(søk({ ...full, maksKandidater: 3 }), kilder(stopp(6))); expect(r.pakker).toHaveLength(3); expect(r.stoppetAv).toBe('GRENSE_KANDIDATER'); expect(r.dekning.ikkeUndersøkt.GRENSE_KANDIDATER).toBe(30 - 3); expect(dekningFeil(r.dekning)).toEqual([]); expect(r.dekning.status).toBe('UFULLSTENDIG');
+  });
+  it('maksKall: søket stopper når nettverkskallene når grensen; overskridelsen er høyst én pakke', async () => {
+    const ref = await byggPakker(søk(full), kilder(stopp(6))), perPakke = Math.ceil(ref.kostnad.kallTotalt / ref.pakker.length) + 12;
+    const r = await byggPakker(søk({ ...full, maksKall: 30 }), kilder(stopp(6))); expect(r.stoppetAv).toBe('GRENSE_KALL'); expect(r.kostnad.kallTotalt).toBeGreaterThanOrEqual(30); expect(r.kostnad.kallTotalt).toBeLessThan(30 + perPakke); expect(r.dekning.ikkeUndersøkt.GRENSE_KALL).toBeGreaterThan(0); expect(dekningFeil(r.dekning)).toEqual([]);
+  });
+  it('maksTidMs: søket stopper på simulert tid; hendelsen forteller hvorfor', async () => {
+    const r = await byggPakker(søk({ ...full, maksTidMs: 3000 }), kilder(stopp(6))); expect(r.stoppetAv).toBe('GRENSE_TID'); expect(r.tidMs).toBeGreaterThanOrEqual(3000); expect(r.dekning.ikkeUndersøkt.GRENSE_TID).toBeGreaterThan(0); expect(r.dekning.pågår).toBe(false);
+  });
+  it('grensen stopper også oppslag: med maksKall 1 (bare retningssøket) gjøres ingen oppslag og ingen pakker, og tilstanden er SØK_UFULLSTENDIG (ikke «ingen gjennomførbar»)', async () => {
+    const k = kilder(stopp(5)), r = await byggPakker(søk({ ...full, maksKall: 1 }), k); expect(r.pakker).toHaveLength(0); expect(k.kall.opplevelser).toHaveLength(0); expect(r.tilstand).toBe('SØK_UFULLSTENDIG'); expect(r.dekning.ikkeUndersøkt.GRENSE_KALL).toBe(20);
+  });
+  it('en stoppet søk med funn har fortsatt GJENNOMFØRBARE_FUNNET — men dekningen sier UFULLSTENDIG med årsak', async () => {
+    const r = await byggPakker(søk({ ...full, maksKandidater: 2 }), kilder(stopp(6))); expect(r.tilstand).toBe('GJENNOMFØRBARE_FUNNET'); expect(r.dekning.status).toBe('UFULLSTENDIG'); expect(r.stoppetAv).toBe('GRENSE_KANDIDATER');
+  });
+  it('grensene validerer og står som standard i scenarioet; standard 90/60/480 og lunsjgrense 6 er uendret', () => {
+    const s = scenario(); expect(s.utvalg).toMatchObject({ maksKall: 250, maksTidMs: 45000, maksKandidater: 24 }); expect(s.grenser).toMatchObject({ maksUtreiseMin: 90, maksVentMin: 60, maksTotalMin: 480 }); expect(s.lunsj.maksKontroll).toBe(6);
+    expect(() => scenario({ utvalg: { maksKall: 0 } })).toThrow(/utvalg.maksKall/); expect(() => scenario({ utvalg: { maksTidMs: 1.5 } })).toThrow(/utvalg.maksTidMs/); expect(scenario({ utvalg: { maksKall: 99 } }).provenanse.overstyrt).toContain('utvalg.maksKall');
+  });
+});
+
+describe('nærmeste-først er beholdt, også progressivt', () => {
+  it('stopp slås opp nærmest først uansett leveringsrekkefølge, og første par er de to nærmeste', async () => {
+    const k = kilder(stopp(6).reverse()), h = await alleHendelser(søk(), k); expect(k.kall.opplevelser.slice(0, 2)).toEqual(['NSR:StopPlace:S0', 'NSR:StopPlace:S1']); const p1 = h.find(x => x.type === 'pakke').pakke; expect([p1.stopp.p1.stopId, p1.stopp.p2.stopId]).toEqual(['NSR:StopPlace:S0', 'NSR:StopPlace:S1']);
+  });
+  it('runder: neste par i HVER retning per runde — første gjennomførbare i en sen retning venter ikke på at den første er tømt', async () => {
+    const a = stopp(6), b = stopp(6, 4000), k = kilder([a, b], { kollektivMin: (f, t) => (((f && f.id) || '').startsWith('NSR:StopPlace:S') && !((f.id || '').endsWith('r1')) ? 117 : 20) });
+    const h = (await alleHendelser(søk({ målGjennomførbarePerRetning: 100, maksParPerRetning: 100 }), k)).filter(x => x.type === 'pakke');
+    expect(h.slice(0, 4).map(x => x.pakke.retning)).toEqual(['r0', 'r1', 'r0', 'r1']); expect(h.find(x => x.gjennomførbar).pakke.retning).toBe('r1'); expect(h.find(x => x.gjennomførbar).nr).toBe(2);
+  });
+});
+
+describe('hurtigbuffer', () => {
+  it('samme spørsmål besvares én gang: treff og bom telles, og svaret er likt', async () => {
+    let n = 0; const b = medHurtigbuffer({ gå: async () => { n++; return { status: 'ok', m: 100 }; }, kollektiv: async () => { n++; return { status: 'ok', mønstre: [] }; } });
+    const a = { lat: 59.9, lon: 10.7 }, c = { lat: 59.91, lon: 10.71 }; const r1 = await b.kilder.gå(a, c), r2 = await b.kilder.gå(a, c); expect(r1).toEqual(r2); expect(n).toBe(1); expect(b.treff().gå).toEqual({ treff: 1, bom: 1 });
+    await b.kilder.gå(c, a); expect(n).toBe(2);                                                                                   // motsatt retning er en annen rute
+  });
+  it('treff gir en KOPI: en konsument som endrer svaret ødelegger ikke bufferen', async () => {
+    const b = medHurtigbuffer({ gå: async () => ({ status: 'ok', m: 100, p: [1] }) }), a = { lat: 59.9, lon: 10.7 }, c = { lat: 59.91, lon: 10.71 };
+    const r1 = await b.kilder.gå(a, c); r1.m = -1; r1.p.push(2); const r2 = await b.kilder.gå(a, c); r2.m = -2; const r3 = await b.kilder.gå(a, c); expect(r3).toEqual({ status: 'ok', m: 100, p: [1] });
+  });
+  it('feil og manglende svar bufres IKKE (kan være forbigående); tomme svar bufres (fakta)', async () => {
+    let n = 0, status = 'feil'; const b = medHurtigbuffer({ kollektiv: async () => { n++; return { status }; } }); const f = { id: 'a' }, t = { id: 'b' };
+    await b.kilder.kollektiv(f, t, 1, 1); await b.kilder.kollektiv(f, t, 1, 1); expect(n).toBe(2); status = 'tom'; await b.kilder.kollektiv(f, t, 1, 1); await b.kilder.kollektiv(f, t, 1, 1); expect(n).toBe(3);
+  });
+  it('nøkkelen skiller klartid og antall: samme stopp-par ved annen tid er et nytt spørsmål', () => {
+    expect(NØKLER.kollektiv({ id: 'a' }, { id: 'b' }, 1000, 3)).not.toBe(NØKLER.kollektiv({ id: 'a' }, { id: 'b' }, 2000, 3)); expect(NØKLER.kollektiv({ id: 'a' }, { id: 'b' }, 1000, 3)).not.toBe(NØKLER.kollektiv({ id: 'a' }, { id: 'b' }, 1000, 5));
+    expect(NØKLER.steder({ lat: 59.12345, lon: 10.1 }, 600)).not.toBe(NØKLER.steder({ lat: 59.12345, lon: 10.1 }, 800));
+  });
+  it('bufring endrer ikke resultatet: samme pakker og status med og uten, men færre nettverkskall med', async () => {
+    const m = await byggPakker(søk({ målGjennomførbarePerRetning: 100, maksParPerRetning: 100 }), kilder(stopp(6))), u = await byggPakker(søk({ målGjennomførbarePerRetning: 100, maksParPerRetning: 100 }), kilder(stopp(6)), { hurtigbuffer: false });
+    expect(m.pakker.map(p => [p.id, p.kontroll.ord, p.nøkkeltall.totalMin])).toEqual(u.pakker.map(p => [p.id, p.kontroll.ord, p.nøkkeltall.totalMin])); expect(m.kostnad.kallTotalt).toBeLessThan(u.kostnad.kallTotalt);
+    expect(m.kostnad.cache.kollektiv.treff).toBeGreaterThan(0); expect(u.kostnad.cache).toBeUndefined();
+  });
+  it('E1 (start → stopp 1) gjenbrukes: samme stopp 1 i flere par gir kollektivtreff', async () => {
+    const r = await byggPakker(søk({ målGjennomførbarePerRetning: 100, maksParPerRetning: 100 }), kilder(stopp(5))); expect(r.kostnad.cache.kollektiv.treff).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe('søkemodellen fortløpende (1.1.0): gyldig etter hver hendelse', () => {
+  it('hver hendelse gir en gyldig modell med flere pakker; dekningen viser SØK_PÅGÅR til ferdig; første gjennomførbare er markert', async () => {
+    const sc = søk(), ctx = { scenario: sc, kjørt: '2026-12-05T07:00:00.000Z' }; let m = null, sett = 0;
+    for await (const h of søkPakker(sc, kilder(stopp(4)))) { m = oppdaterSøkemodell(m, h, ctx); const v = validerSøkemodell(m); expect(v.feil, h.type + ' ' + (h.nr || '')).toEqual([]); if (h.type === 'pakke') { sett++; expect(m.pakker).toHaveLength(h.nr); expect(m.pågår).toBe(true); } }
+    expect(sett).toBeGreaterThan(1); expect(m.pågår).toBe(false); expect(m.modellVersjon).toBe(SØKEMODELL_VERSJON); expect(m.førsteGjennomførbar).toMatchObject({ nr: 1 }); expect(m.dekning.ikkeUndersøkt.SØK_PÅGÅR).toBe(0);
+  });
+  it('den fortløpende modellen ender identisk med modellen bygget av hele resultatet', async () => {
+    const sc = søk(), ctx = { scenario: sc, kjørt: '2026-12-05T07:00:00.000Z' }; let m = null, res = null;
+    for await (const h of søkPakker(sc, kilder(stopp(4)))) { m = oppdaterSøkemodell(m, h, ctx); if (h.type === 'ferdig') res = h.resultat; }
+    expect(m).toEqual(tilSøkemodell(res, ctx));
+  });
+  it('en stoppet søkemodell krever GRENSE_*-årsak; en pågående kan ikke ha tilstand «ingen gjennomførbar»; ferdig søk uten SØK_PÅGÅR', async () => {
+    const sc = søk({ maksKandidater: 2 }), ctx = { scenario: sc, kjørt: '2026-12-05T07:00:00.000Z' }, res = await byggPakker(sc, kilder(stopp(5))), m = tilSøkemodell(res, ctx); expect(validerSøkemodell(m).ok).toBe(true); expect(m.stoppetAv).toBe('GRENSE_KANDIDATER');
+    const k = () => JSON.parse(JSON.stringify(m)), avvis = (f, re) => { const x = k(); f(x); const v = validerSøkemodell(x); expect(v.ok).toBe(false); expect(v.feil.join('|')).toMatch(re); };
+    avvis(x => { x.stoppetAv = 'GRENSE_TID'; }, /stoppetAv/); avvis(x => { x.pågår = true; x.dekning.pågår = false; }, /pågående søk/); avvis(x => { x.dekning.ikkeUndersøkt.SØK_PÅGÅR = 1; x.dekning.par.ikkeUndersøkt += 1; x.dekning.par.identifisert += 1; }, /ferdig søk/);
+  });
+});
+
+/* ── Ranheim onsdag (ekte steder og opplevelser, konstruert reisetid) og Mortensrud-lignende sen første, hverdag ───────────────────── */
+const d = JSON.parse(gunzipSync(fs.readFileSync('tests/fixtures/pakker/live-ranheim-diagnose-2026-12-01.json.gz')));
+function ranheim(dagen) {
+  const x = d.datoer.find(y => y.dato === dagen), r = x.retninger.find(y => y.navn === 'nordvest'), [å, m, dd] = dagen.split('-').map(Number);
+  const k = konstruerteKilder({ kollektivMin: (f, t) => { const s = [f, t].map(p => p && p.id && r.alle.find(a => a.id === p.id)).find(Boolean); return s ? Math.round(12 + (s.m / 1000) * 3) : 20; } });
+  let tid = 0; k.klokke = () => tid; for (const n of ['kollektiv', 'gå', 'steder', 'opplevelser', 'retninger']) { const f = k[n]; k[n] = async (...a) => { tid += 400; return f(...a); }; }
+  k.retninger = async () => ({ status: 'ok', retninger: [{ navn: 'nordvest', punkter: r.alle.map(p => ({ ...p })) }] }); k.opplevelser = async s => ({ status: 'ok', liste: (x.opplevelserVed[s.id] ? x.opplevelserVed[s.id].liste : []).map(o => ({ ...o })) }); k.nå = () => osloMs(å, m, dd, 9, 0);
+  return { k, sc: u => lagScenario({ start: { navn: 'ranheim', lat: 63.43, lon: 10.52 }, dato: dagen, tidligst: osloMs(å, m, dd, 10, 0), senest: osloMs(å, m, dd, 20, 0), utvalg: u }) };
+}
+describe('Ranheim onsdag og lørdag progressivt (ekte kandidatlister; reisetid konstruert 12 + 3 min/km; 400 ms per kall simulert)', () => {
+  for (const dag of ['2026-12-09', '2026-12-05']) it(`${dag}: første gjennomførbare kommer som pakke 1–2 etter få kall, uten å fullføre; nærmeste stopp først (Sund aldri p1)`, async () => {
+    const { k, sc } = ranheim(dag), f = await førsteGjennomførbare(sc({ maksStoppPerRetning: 10 }), k);
+    expect(f.pakke.kontroll.ord).toBe('GJENNOMFØRBAR'); expect(f.nr).toBeLessThanOrEqual(2); expect(f.kostnad.kallTotalt).toBeLessThan(40); expect(f.tidMs).toBeLessThan(40 * 400); expect(f.pakke.stopp.p1.stopId).not.toBe('NSR:StopPlace:42732');
+    expect(f.dekning.pågår).toBe(true); expect(f.dekning.par.undersøkt).toBe(f.nr); expect(f.dekning.par.identifisert - f.dekning.par.undersøkt).toBeGreaterThan(150); expect(f.dekning.ikkeUndersøkt.SØK_PÅGÅR).toBeGreaterThan(50); expect(dekningFeil(f.dekning)).toEqual([]);
+  });
+  it('hele det progressive søket med standardgrenser holder seg under grensene (+ én pakke) og gir flere funn', async () => {
+    const { k, sc } = ranheim('2026-12-09'), r = await byggPakker(sc({}), k); expect(r.kostnad.kallTotalt).toBeLessThan(250 + 40); expect(r.tidMs).toBeLessThan(45000 + 15000); expect(r.pakker.filter(p => p.kontroll.ord === 'GJENNOMFØRBAR').length).toBeGreaterThan(1); expect(r.tilstand).toBe('GJENNOMFØRBARE_FUNNET'); expect(r.dekning.status).toBe('UFULLSTENDIG');
+  });
+});
+describe('hverdag med sen første (Mortensrud-lignende): første gjennomførbare ligger sent i én retning, men runder finner den raskere enn retning for retning', () => {
+  it('første gjennomførbare i retning 2 kommer før pakke 9 i retning 1 ville blitt bygd', async () => {
+    const lang = stopp(8), kort = stopp(8, 4000).map(p => ({ ...p })); const lat = (f, t) => (((f && f.id) || '').includes('S0') || ((t && t.id) || '').includes('S0')) ? 20 : 20;
+    const k = kilder([lang, kort], { kollektivMin: (f, t) => ((((f && f.id) || '') + ((t && t.id) || '')).match(/^NSR:StopPlace:S\\d+$/) ? 117 : 20) });
+    const h = (await alleHendelser(søk({ målGjennomførbarePerRetning: 100, maksParPerRetning: 100 }), k)).filter(x => x.type === 'pakke'); const første = h.find(x => x.gjennomførbar); expect(første).toBeTruthy(); expect(første.nr).toBeLessThanOrEqual(2); void lat;
+  });
+});

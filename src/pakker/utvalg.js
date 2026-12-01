@@ -23,6 +23,7 @@ export const STANDARD_UTVALG = Object.freeze({
   maksParPerRetning: 12,            // par som bygges til pakke per retning
   maksKall: 250,                    // GRENSE (B4): nettverkskall (cache-treff teller ikke); kontrolleres mellom pakker/oppslag, overskridelse ≤ én pakke
   maksTidMs: 45000,                 // GRENSE (B4): vegg-tid for søket
+  samtidighet: 3,                   // GRENSE (B4): antall retninger som søkes samtidig (kall i parallell mot Entur/Valhalla/Overpass)
   maksKandidater: 24,               // GRENSE (B4): antall pakker (kandidater) som bygges
   målGjennomførbarePerRetning: 4,   // når så mange gjennomførbare med ULIKE opplevelsespar er funnet i en retning, ikke bygg flere i den
 });
@@ -53,7 +54,7 @@ export function lukkDekning(d) {
   d.par.ikkeUndersøkt = IKKE_UNDERSØKT_ÅRSAKER.reduce((a, k) => a + (d.ikkeUndersøkt[k] || 0), 0);
   const avgjort = d.par.undersøkt + d.par.bevistAvvistViaStopp + d.par.utenKombinasjon;
   d.grad = d.par.identifisert ? Math.round((avgjort / d.par.identifisert) * 1000) / 1000 : null;
-  d.status = d.par.identifisert > 0 && d.par.ikkeUndersøkt === 0 && d.grunnlagsfeil.length === 0 ? 'UTTØMT' : 'UFULLSTENDIG';
+  d.status = d.par.identifisert > 0 && d.par.ikkeUndersøkt === 0 && d.grunnlagsfeil.length === 0 && !d.pågår ? 'UTTØMT' : 'UFULLSTENDIG';   // et søk som pågår er aldri uttømt
   return d;
 }
 
@@ -65,7 +66,7 @@ export function dekningFeil(d) {
   if (p.ikkeUndersøkt !== sum(IKKE_UNDERSØKT_ÅRSAKER.map(k => d.ikkeUndersøkt[k] || 0))) f.push('par.ikkeUndersøkt ≠ sum av årsaker');
   if (d.retninger.identifisert !== d.retninger.undersøkt + d.retninger.ikkeUndersøkt) f.push('retninger: identifisert ≠ undersøkt + ikkeUndersøkt');
   if (d.stopp.identifisert !== d.stopp.oppslått + d.stopp.ikkeOppslått + d.stopp.kildeFeil) f.push('stopp: identifisert ≠ oppslått + ikkeOppslått + kildeFeil');
-  const uttømt = p.identifisert > 0 && p.ikkeUndersøkt === 0 && d.grunnlagsfeil.length === 0;
+  const uttømt = p.identifisert > 0 && p.ikkeUndersøkt === 0 && d.grunnlagsfeil.length === 0 && !d.pågår;
   if ((d.status === 'UTTØMT') !== uttømt) f.push('status følger ikke regelen for uttømt dekning');
   return f;
 }

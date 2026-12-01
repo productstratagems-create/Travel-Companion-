@@ -5,7 +5,8 @@
  */
 import { opplevelseGrunnlag } from '../opplevelserScore.js';
 import { parKombinasjon, lunsjOmråder } from './sammensetning.js';
-import { nyDekning, lukkDekning, parRekkefølge, parTelling, utfallKlasse, avledTilstand } from './utvalg.js';
+import { nyDekning, lukkDekning, parRekkefølge, utfallKlasse, avledTilstand, IKKE_UNDERSØKT_ÅRSAKER } from './utvalg.js';
+import { medHurtigbuffer } from './hurtigbuffer.js';
 import { slåSammenLunsj } from './lunsj.js';
 import { planlegg } from './planlegg.js';
 import { valider, nøkkeltall } from './valider.js';
@@ -13,83 +14,161 @@ import { oppholdFor, erInnendørs } from './opphold.js';
 
 const geo = p => ({ navn: p.navn || p.name, lat: p.lat, lon: p.lon, ...(p.id ? { stopId: p.id } : {}) });
 const KILDENAVN = ['retninger', 'opplevelser', 'steder', 'gå', 'kollektiv'];
-/** Teller kall per kilde (og tid) uten å endre hva kildene svarer. Kostnaden følger resultatet. */
-function målKilder(kilder) {
-  const kall = Object.fromEntries(KILDENAVN.map(k => [k, 0])), ms = Object.fromEntries(KILDENAVN.map(k => [k, 0])), m = { ...kilder };
-  for (const k of KILDENAVN) if (typeof kilder[k] === 'function') m[k] = async (...a) => { kall[k]++; const t0 = Date.now(); try { return await kilder[k](...a); } finally { ms[k] += Date.now() - t0; } };
-  return { kilder: m, kostnad: () => ({ kall: { ...kall }, ms: { ...ms }, kallTotalt: KILDENAVN.reduce((a, k) => a + kall[k], 0) }) };
-}
 const nærmestFørst = (a, b) => (Number.isFinite(a.m) ? a.m : Infinity) - (Number.isFinite(b.m) ? b.m : Infinity);
 
+/** Teller NETTVERKSKALL per kilde (og tid) rett over kildene. Hurtigbufferen ligger utenpå, så treff i den ikke telles som kall. */
+function målKilder(kilder, klokke) {
+  const kall = Object.fromEntries(KILDENAVN.map(k => [k, 0])), ms = Object.fromEntries(KILDENAVN.map(k => [k, 0])), m = { ...kilder };
+  for (const k of KILDENAVN) if (typeof kilder[k] === 'function') m[k] = async (...a) => { kall[k]++; const t0 = klokke(); try { return await kilder[k](...a); } finally { ms[k] += klokke() - t0; } };
+  return { kilder: m, kall: () => KILDENAVN.reduce((a, k) => a + kall[k], 0), kostnad: () => ({ kall: { ...kall }, ms: { ...ms }, kallTotalt: KILDENAVN.reduce((a, k) => a + kall[k], 0) }) };
+}
+
 /**
- * Søker i mulighetsrommet (src/pakker/utvalg.js) og forteller hvor mye som ble undersøkt. Rekkefølge: retninger nærmest først, stopp nærmest først,
- * par nærmest først (stigende i+j). Budsjettene (scenario.utvalg) er SYNLIGE tak: alt de utelater telles som «ikke undersøkt» med årsak.
- * Returnerer { start, pakker, forsøk, retninger, dekning, tilstand, kostnad }.
+ * PROGRESSIVT SØK. Samme mulighetsrom og samme regler som før (utvalg.js), men resultatet kommer fortløpende som en asynkron strøm:
+ *   { type:'retninger', dekning }                              etter retningssøket (alle identifiserte par er kjent da)
+ *   { type:'pakke', nr, pakke, gjennomførbar, første, tilstand, dekning, kostnad, tidMs }   etter HVER bygde pakke
+ *   { type:'ferdig', resultat }                                til slutt (også når en grense stoppet søket)
+ * Hver `dekning` er et øyeblikksbilde: det som ennå ikke er undersøkt står som SØK_PÅGÅR (aldri som avgjort). Rekkefølgen er nærmest først, men reiser
+ * RUNDT i retningene (neste par i hver retning per runde), slik at første gjennomførbare ikke venter på at en retning er tømt. Opplevelsesoppslag
+ * gjøres LATE (først når et par trenger stoppet). GRENSER (scenario.utvalg.maksKall / maksTidMs / maksKandidater) kontrolleres mellom pakker og
+ * mellom oppslag; en pakke som er i gang fullføres, så grensene kan overskrides med høyst én pakke. Det som gjenstår får årsak GRENSE_KALL/TID/KANDIDATER.
+ * Hurtigbuffer (hurtigbuffer.js) gjelder bare dette søket.
  */
-export async function byggPakker(scenario, kilderIn) {
-  const { kilder, kostnad } = målKilder(kilderIn), forsøk = [], pakker = [], start = scenario.start, B = scenario.utvalg, dekning = nyDekning();
+export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true } = {}) {
+  const klokke = kilderIn.klokke ? () => kilderIn.klokke() : () => Date.now(), t0 = klokke();
+  const mål = målKilder(kilderIn, klokke), cache = hurtigbuffer ? medHurtigbuffer(mål.kilder) : null, kilder = cache ? cache.kilder : mål.kilder;
+  const forsøk = [], pakker = [], fremdrift = [], start = scenario.start, B = scenario.utvalg, dekning = nyDekning();
   const søkt = kilder.nå ? kilder.nå() : Date.now();
-  const ferdig = (retninger) => { lukkDekning(dekning); return { start, pakker, forsøk, retninger, dekning, tilstand: avledTilstand(dekning.utfall, dekning), kostnad: kostnad() }; };
+  const kostnad = () => ({ ...mål.kostnad(), ...(cache ? { cache: cache.treff() } : {}) });
+  let touched = 0, oppslått = 0, kildeFeil = 0, første = null, stoppet = null;
+  /** Øyeblikksbilde: det som ikke er avgjort eller tildelt en årsak står som SØK_PÅGÅR (eller som grensen som stoppet søket). */
+  const øyeblikk = (ferdig = false) => {
+    const d = JSON.parse(JSON.stringify(dekning)), id = d.par.identifisert;
+    d.retninger.undersøkt = touched; d.retninger.ikkeUndersøkt = d.retninger.identifisert - touched;
+    d.stopp.oppslått = oppslått; d.stopp.kildeFeil = kildeFeil; d.stopp.ikkeOppslått = d.stopp.identifisert - oppslått - kildeFeil;
+    const avgjort = d.par.undersøkt + d.par.bevistAvvistViaStopp + d.par.utenKombinasjon, tildelt = IKKE_UNDERSØKT_ÅRSAKER.reduce((a, k) => a + d.ikkeUndersøkt[k], 0);
+    d.ikkeUndersøkt[ferdig && stoppet ? stoppet : 'SØK_PÅGÅR'] += id - avgjort - tildelt;
+    d.pågår = !ferdig; d.stoppetAv = ferdig ? stoppet : null;
+    return lukkDekning(d);
+  };
+  const tilstand = () => avledTilstand(dekning.utfall, øyeblikk());
+  const grense = (bygger = false) => (mål.kall() >= B.maksKall ? 'GRENSE_KALL' : klokke() - t0 >= B.maksTidMs ? 'GRENSE_TID' : bygger && pakker.length >= B.maksKandidater ? 'GRENSE_KANDIDATER' : null);
+  const sluttresultat = (retninger) => { const d = øyeblikk(true); return { start, pakker, forsøk, retninger, dekning: d, tilstand: avledTilstand(d.utfall, d), kostnad: kostnad(), tidMs: klokke() - t0, stoppetAv: stoppet, fremdrift,
+    første: første ? { ...første } : null }; };
+
   const rr = await kilder.retninger(start, scenario);
-  if (!rr || rr.status === 'feil') { forsøk.push({ utfall: 'ingen_pakke', kode: 'API_FEIL_ETT_BYTTE', tekst: (rr && rr.feil) || 'utforskeren feilet' }); dekning.grunnlagsfeil.push({ klasse: 'feil', kode: 'API_FEIL_ETT_BYTTE', tekst: (rr && rr.feil) || 'utforskeren feilet' }); return ferdig(0); }
-  if (!rr.retninger.length) { forsøk.push({ utfall: 'ingen_pakke', kode: 'TOMT_INGEN_RETNINGER', tekst: 'ett bytte ga ingen steder herfra' }); return ferdig(0); }
+  if (!rr || rr.status === 'feil') { const tekst = (rr && rr.feil) || 'utforskeren feilet'; forsøk.push({ utfall: 'ingen_pakke', kode: 'API_FEIL_ETT_BYTTE', tekst }); dekning.grunnlagsfeil.push({ klasse: 'feil', kode: 'API_FEIL_ETT_BYTTE', tekst }); yield { type: 'ferdig', resultat: sluttresultat(0) }; return; }
+  if (!rr.retninger.length) { forsøk.push({ utfall: 'ingen_pakke', kode: 'TOMT_INGEN_RETNINGER', tekst: 'ett bytte ga ingen steder herfra' }); yield { type: 'ferdig', resultat: sluttresultat(0) }; return; }
+  // Alt er identifisert nå: parene, stoppene og retningene. Resten av søket avgjør dem ett etter ett.
   dekning.retninger.identifisert = rr.retninger.length;
+  const aktive = [];
   for (const [ri, r] of rr.retninger.entries()) {
-    const n = r.punkter.length, tell = x => { dekning.stopp.identifisert += n; return x; };
-    tell(0);
-    if (ri >= B.maksRetninger) { dekning.retninger.ikkeUndersøkt++; dekning.stopp.ikkeOppslått += n; const t = parTelling(n, n, 0); dekning.par.identifisert += t.identifisert; dekning.ikkeUndersøkt.BUDSJETT_RETNING += t.identifisert; continue; }
-    dekning.retninger.undersøkt++;
-    // 1. stopp nærmest først; opplevelsesoppslag innenfor budsjettet
-    const stopp = r.punkter.slice().sort(nærmestFørst), ved = new Map(), ok = [];
-    let feil = 0, ikkeOppslått = 0;
-    for (const [si, s] of stopp.entries()) {
-      if (si >= B.maksStoppPerRetning) { ikkeOppslått++; continue; }
-      const o = await kilder.opplevelser(s); ved.set(s.id, o);
-      if (o && o.status === 'feil') feil++; else ok.push(s);
-    }
-    const maks = xs => xs.reduce((a, s) => (Number.isFinite(s.m) ? Math.max(a, s.m) : a), 0);
-    dekning.omfang.identifisertMaksM = Math.max(dekning.omfang.identifisertMaksM, Math.round(maks(stopp))); dekning.omfang.oppslåttMaksM = Math.max(dekning.omfang.oppslåttMaksM, Math.round(maks(stopp.slice(0, B.maksStoppPerRetning))));
-    dekning.stopp.oppslått += ok.length; dekning.stopp.kildeFeil += feil; dekning.stopp.ikkeOppslått += ikkeOppslått;
-    const t = parTelling(n, ikkeOppslått, feil);
-    dekning.par.identifisert += t.identifisert; dekning.ikkeUndersøkt.BUDSJETT_STOPP += t.budsjettStopp; dekning.ikkeUndersøkt.KILDE_FEILET += t.kildeFeil;
-    if (feil) dekning.grunnlagsfeil.push({ klasse: 'feil', kode: 'API_FEIL_OPPLEVELSESKILDER', retning: r.navn, tekst: `${feil} av ${n} stopp: kildene feilet` });
-    // 2. par blant stoppene som er slått opp og ok: nærmest først, med synlige tak
-    const avvistP1 = new Set(); const unike = new Set(); let bygd = 0, gjennomførbare = 0, bevist = 0, utenK = 0, budsjettPar = 0, målNådd = 0;
-    for (const [i, j] of parRekkefølge(ok.length)) {
-      const p1 = ok[i], p2 = ok[j], k = parKombinasjon(p1, p2, ved);
-      if (!k) { utenK++; continue; }
-      if (avvistP1.has(p1.id)) { bevist++; continue; }
-      if (unike.size >= B.målGjennomførbarePerRetning) { målNådd++; continue; }
-      if (bygd >= B.maksParPerRetning) { budsjettPar++; continue; }
-      bygd++;
-      // Lunsjkandidater fra ALLE søkeområder (A, stopp 1, stopp 2), sammenslått uten duplikater. BEHOVSSTYRT (B2): søket kjøres først når planleggingen
-      // når lunsjen (scenario.lunsj.søk = 'behovsstyrt', standard); 'alltid' gir B1-oppførselen (søk før planlegging) og brukes bare til sammenligning.
-      const lunsjKilde = async () => {
-        const områder = [];
-        for (const o of lunsjOmråder(k, scenario)) {
-          const st = await kilder.steder(o, scenario.lunsj.radiusM);
-          områder.push({ ...o, status: st.status === 'feil' ? 'feil' : st.status === 'tom' ? 'tom' : 'ok', steder: st.steder || [], feil: st.feil });
-        }
-        return { ...slåSammenLunsj(områder), stederKall: områder.length };
-      };
-      const pl = await planlegg(scenario, { ...k, lunsj: scenario.lunsj.søk === 'alltid' ? await lunsjKilde() : lunsjKilde }, kilder);
-      const kontroll = valider(pl.etapper, { nå: kilder.nå ? kilder.nå() : Date.now(), søkt, senest: scenario.senest, maksGangMin: scenario.maksGangMin, grenser: scenario.grenser, kjede: pl.kjede, retur: pl.retur, avbrutt: pl.avbrutt });
-      const M = pl.etapper.find(e => e.id === 'M');
-      const pk = ({ id: `${r.navn}-${k.p1.id}-${k.p2.id}`, retning: r.navn, variant: pl.variant,
-        tittel: [opplevelseGrunnlag(k.A).etikett, 'lunsj', opplevelseGrunnlag(k.B).etikett].join(' · '),
-        opplevelser: [k.A, k.B].map(o => ({ navn: o.navn, grunnlag: opplevelseGrunnlag(o), opphold: oppholdFor(o), innendørs: erInnendørs(o) })),
-        måltid: M && M.status === 'ok' ? { navn: M.detalj.navn, åpning: M.åpningstid } : null, stopp: { p1: geo(k.p1), p2: geo(k.p2) },
-        lunsj: pl.lunsj, retur: pl.retur, avbrutt: pl.avbrutt,
-        etapper: pl.etapper.map(e => ({ ...e, detalj: { ...e.detalj, tp: undefined, polylinje: e.detalj && e.detalj.polylinje ? { punkter: e.detalj.polylinje.length } : undefined } })),
-        nøkkeltall: nøkkeltall(pl.etapper), kontroll });
+    const n = r.punkter.length, stopp = r.punkter.slice().sort(nærmestFørst), S = Math.min(n, B.maksStoppPerRetning), maks = xs => xs.reduce((a, s) => (Number.isFinite(s.m) ? Math.max(a, s.m) : a), 0);
+    dekning.stopp.identifisert += n; dekning.par.identifisert += n * (n - 1) + 0; dekning.omfang.identifisertMaksM = Math.max(dekning.omfang.identifisertMaksM, Math.round(maks(stopp)));
+    if (ri >= B.maksRetninger) { dekning.ikkeUndersøkt.BUDSJETT_RETNING += n * (n - 1) + 0; continue; }
+    dekning.ikkeUndersøkt.BUDSJETT_STOPP += n * (n - 1) - S * (S - 1) + 0;
+    aktive.push({ r, navn: r.navn, n, stopp, S, order: parRekkefølge(S), ptr: 0, opp: new Map(), avvist: new Set(), unike: new Set(), bygd: 0, rørt: false, feil: false, ved: new Map() });
+  }
+  yield { type: 'retninger', dekning: øyeblikk(), kostnad: kostnad(), tidMs: klokke() - t0 };
+
+  /** Slår opp opplevelser for stopp i (late og én gang). Returnerer 'ok' | 'feil'. */
+  const slåOpp = async (d, i) => {
+    if (d.opp.has(i)) return d.opp.get(i);
+    const s = d.stopp[i], o = await kilder.opplevelser(s); d.ved.set(s.id, o);
+    const status = o && o.status === 'feil' ? 'feil' : 'ok'; d.opp.set(i, status);
+    if (status === 'ok') { oppslått++; dekning.omfang.oppslåttMaksM = Math.max(dekning.omfang.oppslåttMaksM, Math.round(Number.isFinite(s.m) ? s.m : 0)); } else { kildeFeil++; if (!d.feil) { d.feil = true; dekning.grunnlagsfeil.push({ klasse: 'feil', kode: 'API_FEIL_OPPLEVELSESKILDER', retning: d.navn, tekst: 'kildene feilet ved minst ett stopp' }); } }
+    return status;
+  };
+  const bygg = async (d, k) => {
+    // Lunsjkandidater fra ALLE søkeområder (A, stopp 1, stopp 2), sammenslått uten duplikater. BEHOVSSTYRT (B2): søket kjøres først når planleggingen
+    // når lunsjen (scenario.lunsj.søk = 'behovsstyrt', standard); 'alltid' gir B1-oppførselen (søk før planlegging) og brukes bare til sammenligning.
+    const lunsjKilde = async () => {
+      const områder = [];
+      for (const o of lunsjOmråder(k, scenario)) {
+        const st = await kilder.steder(o, scenario.lunsj.radiusM);
+        områder.push({ ...o, status: st.status === 'feil' ? 'feil' : st.status === 'tom' ? 'tom' : 'ok', steder: st.steder || [], feil: st.feil });
+      }
+      return { ...slåSammenLunsj(områder), stederKall: områder.length };
+    };
+    const pl = await planlegg(scenario, { ...k, lunsj: scenario.lunsj.søk === 'alltid' ? await lunsjKilde() : lunsjKilde }, kilder);
+    const kontroll = valider(pl.etapper, { nå: kilder.nå ? kilder.nå() : Date.now(), søkt, senest: scenario.senest, maksGangMin: scenario.maksGangMin, grenser: scenario.grenser, kjede: pl.kjede, retur: pl.retur, avbrutt: pl.avbrutt });
+    const M = pl.etapper.find(e => e.id === 'M');
+    return ({ id: `${d.navn}-${k.p1.id}-${k.p2.id}`, retning: d.navn, variant: pl.variant,
+      tittel: [opplevelseGrunnlag(k.A).etikett, 'lunsj', opplevelseGrunnlag(k.B).etikett].join(' · '),
+      opplevelser: [k.A, k.B].map(o => ({ navn: o.navn, grunnlag: opplevelseGrunnlag(o), opphold: oppholdFor(o), innendørs: erInnendørs(o) })),
+      måltid: M && M.status === 'ok' ? { navn: M.detalj.navn, åpning: M.åpningstid } : null, stopp: { p1: geo(k.p1), p2: geo(k.p2) },
+      lunsj: pl.lunsj, retur: pl.retur, avbrutt: pl.avbrutt,
+      etapper: pl.etapper.map(e => ({ ...e, detalj: { ...e.detalj, tp: undefined, polylinje: e.detalj && e.detalj.polylinje ? { punkter: e.detalj.polylinje.length } : undefined } })),
+      nøkkeltall: nøkkeltall(pl.etapper), kontroll });
+  };
+
+  /** Én tur i én retning: avgjør par til ETT er bygd (eller retningen er tom). Returnerer { pakke } | { ferdig } | { stopp: grunn }. */
+  const tur = async (d) => {
+    d.rørt || (d.rørt = true, touched++);
+    while (d.ptr < d.order.length) {
+      const rest = d.order.length - d.ptr;
+      if (d.unike.size >= B.målGjennomførbarePerRetning) { dekning.ikkeUndersøkt.MÅL_NÅDD += rest; d.ptr = d.order.length; break; }
+      if (d.bygd >= B.maksParPerRetning) { dekning.ikkeUndersøkt.BUDSJETT_PAR += rest; d.ptr = d.order.length; break; }
+      const [i, j] = d.order[d.ptr], p1 = d.stopp[i], p2 = d.stopp[j];
+      if (d.avvist.has(p1.id)) { dekning.par.bevistAvvistViaStopp++; d.ptr++; continue; }
+      let g = grense(); if (g) return { stopp: g };
+      const a = await slåOpp(d, i); g = grense(); if (g && !d.opp.has(j)) return { stopp: g };
+      const b = await slåOpp(d, j);
+      if (a === 'feil' || b === 'feil') { dekning.ikkeUndersøkt.KILDE_FEILET++; d.ptr++; continue; }
+      const k = parKombinasjon(p1, p2, d.ved);
+      if (!k) { dekning.par.utenKombinasjon++; d.ptr++; continue; }
+      g = grense(true); if (g) return { stopp: g };
+      d.bygd++; d.ptr++;
+      const pk = await bygg(d, k);
       pakker.push(pk); dekning.par.undersøkt++;
-      const kl = utfallKlasse(pk); dekning.utfall[kl]++; if (kl === 'GJENNOMFØRBAR') { gjennomførbare++; unike.add([k.A.navn, k.B.navn].sort().join('|')); }   // målet teller ULIKE opplevelsespar, ikke samme dagsprogram via andre stopp
+      const kl = utfallKlasse(pk); dekning.utfall[kl]++;
+      if (kl === 'GJENNOMFØRBAR') d.unike.add([k.A.navn, k.B.navn].sort().join('|'));
       // Utreisen til stopp 1 (E1) avhenger ikke av stopp 2: brudd der avgjør ALLE par med samme stopp 1.
-      if (pk.avbrutt && pk.avbrutt.kode === 'AVBRUTT_UTREISE_FOR_LANG') avvistP1.add(p1.id);
+      if (pk.avbrutt && pk.avbrutt.kode === 'AVBRUTT_UTREISE_FOR_LANG') d.avvist.add(p1.id);
+      return { pakke: pk, kl };
     }
-    dekning.par.utenKombinasjon += utenK; dekning.par.bevistAvvistViaStopp += bevist; dekning.ikkeUndersøkt.BUDSJETT_PAR += budsjettPar; dekning.ikkeUndersøkt.MÅL_NÅDD += målNådd;
-    if (!bygd) forsøk.push({ retning: r.navn, utfall: 'ingen_pakke', kode: feil ? 'API_FEIL_OPPLEVELSESKILDER' : 'TOMT_FÅ_OPPLEVELSER_VED_ULIKE_STOPP', tekst: feil ? `${feil} av ${n} stopp: kildene feilet` : 'under to stopp med opplevelser i denne retningen' });
+    if (!d.bygd) forsøk.push({ retning: d.navn, utfall: 'ingen_pakke', kode: d.feil ? 'API_FEIL_OPPLEVELSESKILDER' : 'TOMT_FÅ_OPPLEVELSER_VED_ULIKE_STOPP', tekst: d.feil ? 'kildene feilet ved minst ett stopp' : 'under to stopp med opplevelser i denne retningen' });
+    return { ferdig: true };
+  };
+
+  let igjen = aktive.slice();
+  while (igjen.length && !stoppet) {
+    const neste = [];
+    for (const d of igjen) {
+      if (stoppet) { neste.push(d); continue; }
+      const u = await tur(d);
+      if (u.stopp) { stoppet = u.stopp; neste.push(d); continue; }
+      if (u.ferdig) continue;
+      neste.push(d);
+      const nr = pakker.length, tidMs = klokke() - t0, gj = u.kl === 'GJENNOMFØRBAR', kost = kostnad();
+      fremdrift.push({ nr, tidMs, kall: kost.kallTotalt, ord: u.pakke.kontroll.ord, retning: d.navn });
+      const førsteNå = gj && !første; if (førsteNå) første = { nr, tidMs, kall: kost.kallTotalt };
+      yield { type: 'pakke', nr, pakke: u.pakke, gjennomførbar: gj, første: førsteNå, tilstand: tilstand(), dekning: øyeblikk(), kostnad: kost, tidMs };
+    }
+    igjen = neste;
   }
   if (!pakker.length && !forsøk.length) forsøk.push({ utfall: 'ingen_pakke', kode: 'INGEN_KOMBINASJON', tekst: 'ingen retning ga en komplett kombinasjon' });
-  return ferdig(rr.retninger.length);
+  yield { type: 'ferdig', resultat: sluttresultat(rr.retninger.length) };
+}
+
+/** Hele søket på én gang (samme resultat som strømmen ender i). Bakoverkompatibel med B2/utvalgsmodellen. */
+export async function byggPakker(scenario, kilder, valg) {
+  let slutt = null;
+  for await (const h of søkPakker(scenario, kilder, valg)) if (h.type === 'ferdig') slutt = h.resultat;
+  return slutt;
+}
+
+/**
+ * Første gjennomførbare pakke uten å fullføre søket: leser strømmen til første gjennomførbare og avbryter. Returnerer { pakke, dekning, tilstand, kostnad, tidMs }
+ * (dekningen viser at resten ikke er undersøkt), eller { pakke: null, resultat } hvis søket tok slutt uten en gjennomførbar.
+ */
+export async function førsteGjennomførbare(scenario, kilder, valg) {
+  const gen = søkPakker(scenario, kilder, valg);
+  try {
+    for await (const h of gen) {
+      if (h.type === 'pakke' && h.gjennomførbar) return { pakke: h.pakke, nr: h.nr, tilstand: h.tilstand, dekning: h.dekning, kostnad: h.kostnad, tidMs: h.tidMs };
+      if (h.type === 'ferdig') return { pakke: null, resultat: h.resultat, tilstand: h.resultat.tilstand, dekning: h.resultat.dekning, kostnad: h.resultat.kostnad, tidMs: h.resultat.tidMs };
+    }
+  } finally { await gen.return(); }
+  return null;
 }

@@ -2,12 +2,13 @@
 import { el } from '../pakkerDom.js';
 import { byggBilde } from './motiv.js';
 import { ikon } from './ikoner.js';
+import { bindPlaceInput } from '../../ui/suggest.js';
 import { SORTERINGER } from '../../pakker/turmodell.js';
 
 export const UF = Object.freeze({
   tittel: 'Utflukt', under: 'Hva kunne du tenke deg å gjøre i dag?', tilbake: 'Tilbake', fra: 'Fra', start: 'Finn dagsturer', avbryt: 'Avbryt søket', pånytt: 'Søk på nytt', dato: 'Dato', tid: 'Starter', alle: 'Alle', sorter: 'Sorter',
   omSoket: 'Om søket', ingenStart: 'Vi vet ikke hvor du er, så vi kan ikke søke ennå. Åpne appen med posisjon på, eller velg et startsted i en annen skjerm først.', kunneIkkeStarte: 'Søket kunne ikke startes. Prøv igjen.',
-  ingenMelding: 'Ingen melding ennå.', åpne: 'Åpne', lagret: 'Lagrede utflukter', lagretNote: 'Lagret — kontroller på nytt før du drar.', saaLangt: 'Så langt:',
+  ingenMelding: 'Ingen melding ennå.', stedSok: 'Søk etter sted eller adresse', nærmeste: 'Nærmeste stasjon', endreSted: 'Endre startsted', utdatert: 'Oppsettet er endret. Søk på nytt for å oppdatere turene.', åpne: 'Åpne', lagret: 'Lagrede utflukter', lagretNote: 'Lagret — kontroller på nytt før du drar.', saaLangt: 'Så langt:',
   status: { gjennomførbar: { ikon: 'hake', tekst: 'Gjennomførbar' }, usikker: { ikon: 'spørsmål', tekst: 'Usikker' }, kandidat: { ikon: 'tid', tekst: 'Kandidat — ikke ferdig kontrollert' } },
   filterIkon: { natur: 'blad', kultur: 'bygning', rolig: 'gange' },
   min: 'min', opplevelser: 'opplevelser', opplevelse: 'opplevelse', matpause: 'matpause', matpauser: 'matpauser', vurdert: 'vurdert', bekreftet: 'bekreftet', sek: 's',
@@ -21,10 +22,16 @@ export function byggOppdag(doc, rot, h) {
   const tilbake = el(doc, 'button', { type: 'button', id: 'uf-tilbake', class: 'uf-rundknapp uf-rundknapp--topp', 'aria-label': UF.tilbake }, ikon(doc, 'tilbake')); tilbake.addEventListener('click', () => h.onTilbake());
   const topp = el(doc, 'header', { class: 'uf-topp' }, tilbake, el(doc, 'h2', { class: 'uf-tittel', id: 'uf-tittel', text: UF.tittel }), el(doc, 'p', { class: 'uf-under', text: UF.under }));
   const valg = (id, ikonNavn, merke) => { const s = el(doc, 'select', { id, class: 'uf-valg', 'aria-label': merke }); return [s, el(doc, 'label', { class: 'uf-pille uf-pille--valg' }, ikon(doc, ikonNavn), s, ikon(doc, 'chevron'))]; };
-  const [dato, datoPille] = valg('uf-dato', 'kalender', UF.dato), [tid, tidPille] = valg('uf-tid', 'klokke', UF.tid);
-  dato.addEventListener('change', () => h.onDato(dato.value)); tid.addEventListener('change', () => h.onTid(Number(tid.value)));
-  const fra = el(doc, 'p', { class: 'uf-pille uf-pille--fast', id: 'uf-fra' }, ikon(doc, 'pin'), el(doc, 'span', { id: 'uf-fra-tekst' }));
-  const oppsett = el(doc, 'section', { class: 'uf-oppsett', 'aria-label': 'Oppsett' }, fra, el(doc, 'div', { class: 'uf-valgrad' }, datoPille, tidPille), knapp('uf-start', 'uf-knapp uf-knapp--primaer', UF.start, () => h.onStartKnapp()));
+  const [tid, tidPille] = valg('uf-tid', 'klokke', UF.tid); tid.addEventListener('change', () => h.onTid(Number(tid.value)));
+  // Dato: en ekte datovelger (hvilken som helst dato fra i dag, ingen øvre grense).
+  const dato = el(doc, 'input', { type: 'date', id: 'uf-dato', class: 'uf-valg uf-valg--dato', 'aria-label': UF.dato }); dato.addEventListener('change', () => h.onDato(dato.value));
+  const datoPille = el(doc, 'label', { class: 'uf-pille uf-pille--valg' }, ikon(doc, 'kalender'), dato);
+  // Startsted: pillen åpner et søkepanel (samme stedssøk som Utforsk). Tastaturstyrt, Escape lukker.
+  const fra = el(doc, 'button', { type: 'button', class: 'uf-pille uf-pille--fast', id: 'uf-fra', 'aria-expanded': 'false', 'aria-controls': 'uf-sted' }, ikon(doc, 'pin'), el(doc, 'span', { id: 'uf-fra-tekst' }), ikon(doc, 'chevron')); fra.addEventListener('click', () => h.onStedKnapp());
+  const sted = el(doc, 'input', { type: 'search', id: 'uf-sted-input', class: 'uf-sted-input', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: UF.stedSok, 'aria-label': UF.stedSok }), sugg = el(doc, 'div', { class: 'stop-sugg uf-sugg', id: 'uf-sted-sugg', hidden: true });
+  sted.addEventListener('keydown', e => { if (e.key === 'Escape') h.onStedLukk(); }); bindPlaceInput(sted, sugg, q => h.finnSteder(q), r => h.onVelgSted(r));
+  const panel = el(doc, 'section', { class: 'uf-sted', id: 'uf-sted', hidden: true, 'aria-label': UF.endreSted }, sted, sugg, knapp('uf-sted-nærmeste', 'uf-knapp', UF.nærmeste, () => h.onNærmeste()));
+  const oppsett = el(doc, 'section', { class: 'uf-oppsett', 'aria-label': 'Oppsett' }, fra, panel, el(doc, 'div', { class: 'uf-valgrad' }, datoPille, tidPille), knapp('uf-start', 'uf-knapp uf-knapp--primaer', UF.start, () => h.onStartKnapp()), el(doc, 'p', { class: 'uf-utdatert', id: 'uf-utdatert', role: 'status', hidden: true, text: UF.utdatert }));
   const stat = el(doc, 'div', { class: 'uf-statuslinje', id: 'uf-statuslinje', hidden: true }, el(doc, 'strong', { class: 'uf-kicker', id: 'uf-kicker' }), el(doc, 'span', { class: 'uf-teller', id: 'uf-teller', 'aria-hidden': 'true' }));
   const sr = el(doc, 'p', { class: 'pk-sr', id: 'uf-sr' }, el(doc, 'span', { id: 'uf-status', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', text: UF.ingenMelding }));
   const sort = el(doc, 'select', { id: 'uf-sort', class: 'uf-valg', 'aria-label': UF.sorter }, SORTERINGER.map(s => el(doc, 'option', { value: s.id, text: s.navn, title: s.forklaring })));
@@ -60,7 +67,8 @@ export function oppdaterOppdag(doc, { turer, filterValg, filter, sortering, v, k
   const $ = id => doc.getElementById(id), pågår = !!(v && v.pågår);
   $('uf-fra-tekst').textContent = oppsett.start ? `${UF.fra} ${oppsett.start}` : UF.ingenStart;
   const sett = (sel, valg, verdi) => { if (!sel.options.length || sel.dataset.sig !== JSON.stringify(valg)) { sel.textContent = ''; for (const o of valg) sel.append(el(doc, 'option', { value: String(o.v), text: o.l })); sel.dataset.sig = JSON.stringify(valg); } sel.value = String(verdi); };
-  sett($('uf-dato'), oppsett.datoer, oppsett.dato); sett($('uf-tid'), oppsett.tider, oppsett.tid); $('uf-dato').disabled = $('uf-tid').disabled = kjorer;
+  sett($('uf-tid'), oppsett.tider, oppsett.tid); { const d = $('uf-dato'); d.min = oppsett.min || ''; if (d.value !== oppsett.dato) d.value = oppsett.dato; d.disabled = $('uf-tid').disabled = $('uf-fra').disabled = kjorer; }
+  $('uf-sted').hidden = !oppsett.stedÅpen || kjorer; $('uf-fra').setAttribute('aria-expanded', String(!!oppsett.stedÅpen && !kjorer)); $('uf-utdatert').hidden = !oppsett.utdatert;
   const st = $('uf-start'); st.dataset.kjorer = kjorer ? 'ja' : 'nei'; st.textContent = kjorer ? UF.avbryt : harStartet ? UF.pånytt : UF.start; st.disabled = !kjorer && !oppsett.start;
   if (melding) { const s = $('uf-status'); if (s.textContent !== melding) s.textContent = melding; }
   $('uf-statuslinje').hidden = !v;

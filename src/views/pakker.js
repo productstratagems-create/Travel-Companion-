@@ -6,7 +6,7 @@
 import { søkPakker } from '../pakker/pakke.js';
 import { lagScenario } from '../pakker/scenario.js';
 import { oppdaterSøkemodell } from '../pakker/resultatmodell.js';
-import { nesteLørdag, osloDato, osloMs } from '../pakker/tid.js';
+import { nesteLørdag, osloDato } from '../pakker/tid.js';
 import { visSøk } from '../pakker/visningsmodell.js';
 import { turFra, sorter, tilFilter, STATUS } from '../pakker/turmodell.js';
 import { lagPakkeKilder } from '../pakkeKilder.js';
@@ -18,7 +18,6 @@ import { byggDetaljer } from './utflukt/detaljer.js';
 import { byggGjennom, oppdaterVær } from './utflukt/gjennomforbarhet.js';
 import { oppdaterSøkRammer } from './utflukt/ramme.js';
 
-const DAG = new Intl.DateTimeFormat('nb-NO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Oslo' });
 const LAGRET = 'utflukt_lagret';
 const TIDER = [8, 9, 10, 11, 12, 13, 14].map(t => ({ v: t, l: `fra kl. ${String(t).padStart(2, '0')}` }));
 
@@ -41,16 +40,25 @@ export function melding(forrige, v) {
 export function lagPakkeSkjerm(doc, rot, opt = {}) {
   const hentStart = opt.hentStart || (() => null), lagKilder = opt.lagKilder || (signal => lagPakkeKilder({ signal })), nå = opt.nå || (() => Date.now());
   const lagring = opt.lagring || { les: () => { try { return JSON.parse(storage.get(LAGRET) || '[]'); } catch { return []; } }, skriv: l => storage.set(LAGRET, JSON.stringify(l)) };
-  const S = { skjerm: 'oppdag', valgt: null, fane: 'tidslinje', filter: null, sortering: 'anbefalt', dato: nesteLørdag(nå()).dato, tid: 10 };
+  const S = { skjerm: 'oppdag', valgt: null, fane: 'tidslinje', filter: null, sortering: 'anbefalt', dato: nesteLørdag(nå()).dato, tid: 10, start: null, stedÅpen: false, søkt: null };
+  const finnStederStandard = async q => { const [{ geocodeDest }, { loadFreq }] = await Promise.all([import('../api/entur.js'), import('../api/usage.js')]); return geocodeDest(q, { role: 'dep', here: state.homeLL, freq: loadFreq('dep') }); };
+  const effektivStart = () => S.start || hentStart(), idag = () => osloDato(nå());
+  const nøkkel = () => { const s = effektivStart(); return JSON.stringify([s ? +s.lat.toFixed(4) : null, s ? +s.lon.toFixed(4) : null, S.dato, S.tid]); };
   let kjører = false, harStartet = false, modell = null, visning = null, forrigeVisning = null, ac = null, kjøring = 0, feil = false, melding_ = null;
   const turer = new Map(), pakker = new Map();   // id → tur / motorens pakke (for «Start utflukten»)
-  const datoer = () => Array.from({ length: 8 }, (_, i) => { const ms = nå() + i * 86_400_000; return { v: osloDato(ms), l: DAG.format(new Date(ms)) }; });
-  const oppsett = () => { const s = hentStart(); return { start: s ? (s.navn || 'nærmeste stasjon') : null, datoer: datoer(), dato: S.dato, tider: TIDER, tid: S.tid }; };
+  const oppsett = () => { const s = effektivStart(); return { start: s ? (s.navn || 'nærmeste stasjon') : null, min: idag(), dato: S.dato, tider: TIDER, tid: S.tid, stedÅpen: S.stedÅpen, utdatert: harStartet && S.søkt !== null && S.søkt !== nøkkel() }; };
   const lagrede = () => lagring.les();
   const handlinger = {
     onTilbake: () => { avbryt(); if (opt.tilbake) opt.tilbake(); },
     onStartKnapp: () => { if (kjører) avbryt(); else start(); },
-    onDato: v => { S.dato = v; }, onTid: v => { S.tid = v; },
+    // Hvilken som helst dato fra i dag (ingen øvre grense): ugyldig/tom verdi ignoreres, en dato før i dag settes til i dag. Datoer langt fram kan mangle rutedata; det sies av søkets egne tilstander.
+    onDato: v => { if (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + 'T12:00:00Z'))) S.dato = v < idag() ? idag() : v; tegn(); },
+    onTid: v => { S.tid = v; tegn(); },
+    onStedKnapp: () => { S.stedÅpen = !S.stedÅpen; tegn(); if (S.stedÅpen) { const i = doc.getElementById('uf-sted-input'); if (i) i.focus(); } },
+    onVelgSted: r => { if (r && Number.isFinite(r.lat) && Number.isFinite(r.lon)) S.start = { navn: r.label || null, lat: r.lat, lon: r.lon }; S.stedÅpen = false; const i = doc.getElementById('uf-sted-input'); if (i) i.value = ''; tegn(); },
+    onNærmeste: () => { S.start = null; S.stedÅpen = false; tegn(); },
+    onStedLukk: () => { S.stedÅpen = false; tegn(); const f = doc.getElementById('uf-fra'); if (f) f.focus(); },
+    finnSteder: q => Promise.resolve().then(() => (opt.finnSteder || finnStederStandard)(q)).then(r => r || []).catch(() => []),
     onFilter: id => { S.filter = id; tegn(); }, onSort: id => { S.sortering = id; tegn(); },
     onÅpne: id => åpne(id), onÅpneLagret: id => åpne(id, true),
   };
@@ -85,7 +93,8 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
   const window_rull = y => { try { doc.defaultView && doc.defaultView.scrollTo && doc.defaultView.scrollTo(0, y); } catch { /* jsdom */ } };
 
   async function start() {
-    if (kjører) return; const s = hentStart(); if (!s) { tegn(); return; }
+    if (kjører) return; const s = effektivStart(); if (!s) { tegn(); return; }
+    S.søkt = nøkkel(); S.stedÅpen = false;
     const mitt = ++kjøring; ac = new AbortController(); kjører = true; harStartet = true; feil = false; modell = null; visning = null; forrigeVisning = null; turer.clear(); pakker.clear(); S.filter = null;
     let iter = null;
     try {
@@ -110,7 +119,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
   function avbryt() { if (kjører && ac) ac.abort(); }
 
   visOppdag();
-  return { start, avbryt, oppdaterOppsett: () => { if (S.skjerm === 'oppdag') tegn(); }, tilstand: () => ({ kjører, harStartet, visning, modell, feil, skjerm: S.skjerm, valgt: S.valgt, filter: S.filter, sortering: S.sortering, turer: [...turer.values()] }), åpne, gjennom: id => { const t = turer.get(id); if (t) { S.valgt = { id, fraLagret: false }; gjennom(t); } } };
+  return { start, avbryt, finnSteder: handlinger.finnSteder, oppdaterOppsett: () => { if (S.skjerm === 'oppdag') tegn(); }, tilstand: () => ({ kjører, harStartet, visning, modell, feil, skjerm: S.skjerm, valgt: S.valgt, filter: S.filter, sortering: S.sortering, turer: [...turer.values()] }), åpne, gjennom: id => { const t = turer.get(id); if (t) { S.valgt = { id, fraLagret: false }; gjennom(t); } } };
 }
 
 /** Monterer skjermen i #v-pakker (én gang ved oppstart). Startpunktet er nærmeste stasjon (samme som Utforsk) — aldri en gjetning. */

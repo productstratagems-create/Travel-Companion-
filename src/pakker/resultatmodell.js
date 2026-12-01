@@ -18,7 +18,7 @@ import { TILSTANDER, UTFALL, dekningFeil, avledTilstand } from './utvalg.js';
 import { MIN, ANTAKELSER, SØK_GYLDIG_MS, KJEDE, RETURSØK_BEGRENSNING } from './konstanter.js';
 
 export const MODELL = 'opplevelsespakke';
-export const MODELL_VERSJON = '1.0.0';
+export const MODELL_VERSJON = '1.1.0';   // 1.1.0 (leveranse 3): 1–3 opplevelser (roller A/B/C i rekkefølge), scenario.antallOpplevelser og scenario.måltid. Modeller med 2 opplevelser og lunsj er uendret gyldige.
 export const STATUS_KODER = Object.freeze(['GJENNOMFØRBAR', 'USIKKER', 'IKKE GJENNOMFØRBAR', 'KREVER NY KONTROLL']);
 export const STATUS_INTERN = Object.freeze({ 'GJENNOMFØRBAR': 'confirmed', 'USIKKER': 'unknown', 'IKKE GJENNOMFØRBAR': 'not_feasible', 'KREVER NY KONTROLL': 'not_checked' });
 export const ÅRSAKSKLASSER = Object.freeze(['feil', 'tomt', 'ukjent', 'brudd']);
@@ -76,7 +76,7 @@ function etappe(e, nr) {
  */
 export function tilModell(pakke, { scenario, kjørt } = {}) {
   const es = pakke.etapper || [], k = pakke.kontroll, søkt = Number.isFinite(k.søkt) ? k.søkt : Date.parse(kjørt);
-  const ids = new Set(es.map(e => e.id)), forventet = KJEDE[pakke.variant] || KJEDE.V1;
+  const ids = new Set(es.map(e => e.id)), forventet = pakke.kjede || KJEDE[pakke.variant] || KJEDE.V1;
   const grunnAvbrudd = pakke.avbrutt ? pakke.avbrutt.kode : (es.length ? 'FORRIGE_ETAPPE_IKKE_OK' : 'INGEN_ETAPPER');
   const ikkeKontrollert = forventet.filter(id => !ids.has(id)).map(id => ({ id, type: TYPE_AV_ID[id[0]], datagrunnlag: 'ikke_kontrollert', grunn: grunnAvbrudd }));
   const tid = (t) => es.filter(e => e.type === t && e.status === 'ok');
@@ -84,7 +84,7 @@ export function tilModell(pakke, { scenario, kjørt } = {}) {
   const kol = tid('kollektiv'), ok = es.filter(e => e.status === 'ok' && Number.isFinite(e.start) && Number.isFinite(e.slutt));
   const kjedeFerdig = es.length > 0 && es[es.length - 1].id === 'E3' && es[es.length - 1].status === 'ok';
   const årsaker = [...['brudd', 'feil', 'tomt', 'ukjent'].flatMap(kl => (k[kl] || []).map(x => ({ klasse: kl, kode: x.kode, etappe: x.etappe ?? null, forklaring: x.tekst ?? null })))];
-  const opplevelser = (pakke.opplevelser || []).map((o, i) => { const oe = es.find(e => e.id === (i === 0 ? 'O1' : 'O2')); return { rolle: i === 0 ? 'A' : 'B', navn: o.navn, ...(oe ? { koordinat: { lat: oe.fra.lat, lon: oe.fra.lon } } : {}),
+  const opplevelser = (pakke.opplevelser || []).map((o, i) => { const oe = es.find(e => e.id === 'O' + (i + 1)); return { rolle: 'ABC'[i], navn: o.navn, ...(oe ? { koordinat: { lat: oe.fra.lat, lon: oe.fra.lon } } : {}),
     grunnlag: { kode: GRUNNLAGKODE[o.grunnlag.etikett] || 'UKJENT_TYPE', etikett: o.grunnlag.etikett, fakta: o.grunnlag.fakta || [] }, innendørs: !!o.innendørs,
     opphold: { minutter: o.opphold.min, type: o.opphold.type, kilde: o.opphold.kilde }, åpningstid: oe ? åpning(oe.åpningstid) : null,
     // U1 (additivt): bildefilnavnet fra den eksisterende Wikidata-kilden (hentOpplevelser), når det finnes. Brukes bare til å vise et foto fra Commons; påvirker aldri status.
@@ -96,7 +96,7 @@ export function tilModell(pakke, { scenario, kjørt } = {}) {
     kontroll: { kontrollert: iso(søkt), gyldigTil: iso(søkt + SØK_GYLDIG_MS), gyldighetMin: SØK_GYLDIG_MS / MIN },
     scenario: scenario ? { tidssone: 'Europe/Oslo', startpunkt: { navn: scenario.start.navn ?? null, lat: scenario.start.lat, lon: scenario.start.lon }, dato: scenario.dato ?? null, tidligstAvreise: iso(scenario.tidligst), senestHjemkomst: iso(scenario.senest),
       gange: { maksMinutter: scenario.maksGangMin, bufferMinutter: scenario.gangbufferMin, tempo: scenario.gangtempo }, grenser: { ...scenario.grenser }, lunsj: { radiusMeter: scenario.lunsj.radiusM, områder: [...scenario.lunsj.områder], maksKontroll: scenario.lunsj.maksKontroll, søk: scenario.lunsj.søk },
-      retur: { vinduerMin: [...scenario.retur.vinduerMin], antallPerSøk: scenario.retur.antallPerSøk }, måltidMinutter: scenario.måltidMin,
+      retur: { vinduerMin: [...scenario.retur.vinduerMin], antallPerSøk: scenario.retur.antallPerSøk }, måltidMinutter: scenario.måltidMin, antallOpplevelser: scenario.antallOpplevelser ?? 2, måltid: scenario.måltid ?? 'lunsj',
       antakelser: { merking: ANTAKELSER.merking, oppholdMin: { ...ANTAKELSER.oppholdMin }, måltidMin: ANTAKELSER.måltidMin }, overstyrt: [...(scenario.provenanse ? scenario.provenanse.overstyrt : [])] } : null,
     startpunkt: scenario ? { navn: scenario.start.navn ?? null, lat: scenario.start.lat, lon: scenario.start.lon } : null,
     opplevelser, måltid: M && M.status === 'ok' ? { navn: M.detalj.navn, koordinat: { lat: M.fra.lat, lon: M.fra.lon }, ...(M.detalj.osmId ? { osmId: M.detalj.osmId } : {}), opphold: { minutter: M.detalj.opphold.min, type: M.detalj.opphold.type, kilde: M.detalj.opphold.kilde }, åpningstid: åpning(M.åpningstid) } : null,
@@ -139,8 +139,8 @@ export function validerModell(m) {
   krev(sc && sc.grenser && ['maksUtreiseMin', 'maksVentMin', 'maksTotalMin'].every(k => erTall(sc.grenser[k]) && sc.grenser[k] > 0), 'scenario.grenser må ha de tre grensene');
   krev(sc && sc.antakelser && sc.antakelser.oppholdMin && sc.antakelser.merking, 'scenario.antakelser (oppholdstidene er scenarioantakelser) påkrevd');
   krev(erKoord(m.startpunkt), 'startpunkt mangler');
-  krev(Array.isArray(m.opplevelser) && m.opplevelser.length === 2, 'nøyaktig to opplevelser');
-  for (const o of m.opplevelser || []) krev(o && ['A', 'B'].includes(o.rolle) && o.navn && o.grunnlag && o.grunnlag.kode && o.opphold && erTall(o.opphold.minutter) && o.opphold.kilde === 'scenarioantakelse', 'opplevelse: rolle, navn, grunnlag.kode og opphold (scenarioantakelse) påkrevd');
+  krev(Array.isArray(m.opplevelser) && m.opplevelser.length >= 1 && m.opplevelser.length <= 3, 'én til tre opplevelser');
+  for (const [i, o] of (m.opplevelser || []).entries()) krev(o && o.rolle === 'ABC'[i] && o.navn && o.grunnlag && o.grunnlag.kode && o.opphold && erTall(o.opphold.minutter) && o.opphold.kilde === 'scenarioantakelse', 'opplevelse: rolle, navn, grunnlag.kode og opphold (scenarioantakelse) påkrevd');
   krev(m.måltid === null || (m.måltid && m.måltid.navn && m.måltid.opphold && m.måltid.åpningstid && ÅPNINGSTATUS.includes(m.måltid.åpningstid.status)), 'måltid må være null eller ha navn, opphold og åpningstid');
   krev(Array.isArray(m.etapper) && m.etapper.length > 0, 'etapper påkrevd');
   const ids = new Set();

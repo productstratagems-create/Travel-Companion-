@@ -11,7 +11,7 @@
  */
 import { canCatch } from '../reiseberegning.js';
 import { SPEED_MPN } from '../walkSpeed.js';
-import { MIN, KJEDE } from './konstanter.js';
+import { MIN, kjedeFor } from './konstanter.js';
 import { mønsterTider } from './monster.js';
 import { velgRetur } from './retur.js';
 import { åpningVedMåltid } from './apning.js';
@@ -29,7 +29,7 @@ export async function planlegg(scenario, valg, kilder) {
   // BEHOVSSTYRT LUNSJSØK (B2): `valg.lunsj` kan være en async funksjon; den kalles først når kjeden har nådd lunsjen uten å ha blitt avbrutt.
   let lunsj = { kandidater: [], telling: [], feilOmråder: [] };
   const logg = { søkt: false, stederKall: 0, kandidater: 0, kontrollert: 0, forsøk: [], valgt: null, ingen: null, kandidatTelling: [], feilOmråder: [] };
-  const { p1, p2, A, B } = valg;
+  const { p1, p2, p3, A, B, C } = valg, n = scenario.antallOpplevelser ?? 2, medLunsj = scenario.måltid !== 'ingen', pSist = n === 1 ? p1 : n === 2 ? p2 : p3;
   const push = e => { etapper.push(e); return e; };
   const nøk = p => `${(+p.lat).toFixed(5)},${(+p.lon).toFixed(5)}`;
 
@@ -100,7 +100,7 @@ export async function planlegg(scenario, valg, kilder) {
 
   // ── Lunsj: kandidatene fra alle søkeområder, kontrollert mot faktiske ruter, gangtid, åpningstid og kjeden ──
   let valgtL = null;
-  if (!stopp) {
+  if (!stopp && medLunsj) {
     lunsj = (typeof valg.lunsj === 'function' ? await valg.lunsj() : valg.lunsj) || lunsj;
     logg.søkt = true; logg.stederKall = lunsj.stederKall ?? (lunsj.telling || []).length; logg.kandidatTelling = lunsj.telling || []; logg.feilOmråder = lunsj.feilOmråder || [];
     const kand = kontrollrekkefølge(lunsj.kandidater || []);
@@ -115,7 +115,7 @@ export async function planlegg(scenario, valg, kilder) {
       logg.kontrollert++;
       const typer = new Set(k.områder.map(o => o.type)), L = k.sted, varianter = [];
       if (typer.has('opplevelse') || typer.has('holdeplass1')) varianter.push('V1');
-      if (typer.has('holdeplass2')) varianter.push('V3');
+      if (typer.has('holdeplass2') && n >= 2) varianter.push('V3');
       for (const v of varianter) {
         let ank, r1, r2, g3;
         if (v === 'V1') {
@@ -156,33 +156,32 @@ export async function planlegg(scenario, valg, kilder) {
     }
   }
 
-  // ── Resten av kjeden ──
-  if (valgtL && !stopp) {
-    const L = valgtL.kandidat.sted;
-    if (variant === 'V1') {
-      await gå('G2', A, L); if (!stopp) måltid(L, valgtL.åpning, klar);
-      await gå('G3', L, p1);
-      await leggKol('E2', p1, p2, { søkMs: klar + buf * MIN, minAvgang: klar });
-      await gå('G4', p2, B);
-    } else {
-      await gå('G2', A, p1);
-      await leggKol('E2', p1, p2, { søkMs: klar + buf * MIN, minAvgang: klar });
-      await gå('G3', p2, L); if (!stopp) måltid(L, valgtL.åpning, klar);
-      await gå('G4', L, B);
-    }
-    opphold('O2', B, B);
-    await gå('G5', B, p2);
+  // ── Resten av kjeden ── (gangetappene nummereres fortløpende, som i kjedeFor)
+  if ((valgtL || !medLunsj) && !stopp) {
+    const L = valgtL ? valgtL.kandidat.sted : null; let gn = 2; const G = (fra, til) => gå('G' + gn++, fra, til), hopp = id => (id === 'E2' ? leggKol('E2', p1, p2, { søkMs: klar + buf * MIN, minAvgang: klar }) : leggKol('E4', p2, p3, { søkMs: klar + buf * MIN, minAvgang: klar }));
+    if (n === 1) {
+      if (L) { await G(A, L); if (!stopp) måltid(L, valgtL.åpning, klar); await G(L, p1); } else await G(A, p1);
+    } else if (L && variant === 'V1') {
+      await G(A, L); if (!stopp) måltid(L, valgtL.åpning, klar);
+      await G(L, p1); await hopp('E2'); await G(p2, B); opphold('O2', B, B); await G(B, p2);
+    } else if (L) {
+      await G(A, p1); await hopp('E2');
+      await G(p2, L); if (!stopp) måltid(L, valgtL.åpning, klar);
+      await G(L, B); opphold('O2', B, B); await G(B, p2);
+    } else { await G(A, p1); await hopp('E2'); await G(p2, B); opphold('O2', B, B); await G(B, p2); }
+    if (n === 3) { await hopp('E4'); await G(p3, C); opphold('O3', C, C); await G(C, p3); }
   }
   // ── Retur: flere søkevinduer, faktisk ankomst mot seneste hjemkomst ──
-  if (!stopp && etapper.some(e => e.id === 'G5' && e.status === 'ok')) {
-    const r = await velgRetur({ fra: p2, til: scenario.start, klarMs: klar, bufferMin: buf, senestMs: scenario.senest, kollektiv: kol, vinduerMin: scenario.retur.vinduerMin, antall: scenario.retur.antallPerSøk });
+  const kjede = kjedeFor({ antall: n, lunsj: medLunsj, variant }), sisteGå = kjede[kjede.length - 2];
+  if (!stopp && etapper.some(e => e.id === sisteGå && e.status === 'ok')) {
+    const r = await velgRetur({ fra: pSist, til: scenario.start, klarMs: klar, bufferMin: buf, senestMs: scenario.senest, kollektiv: kol, vinduerMin: scenario.retur.vinduerMin, antall: scenario.retur.antallPerSøk });
     retur = r.provenanse;
-    const base = { id: 'E3', type: 'kollektiv', retur: true, fra: geo(p2), til: geo(scenario.start), kilde: 'entur' };
+    const base = { id: 'E3', type: 'kollektiv', retur: true, fra: geo(pSist), til: geo(scenario.start), kilde: 'entur' };
     if (r.status === 'ok') {
       const t = r.valgt.t;
       push({ ...base, start: klar, slutt: t.slutt, status: 'ok', sanntid: t.sanntid, detalj: { avgang: t.avgang, ankomst: t.slutt, klarMs: klar, bufferMin: buf, ventMin: Math.max(0, Math.round((t.avgang - klar) / MIN)), linjer: t.linjer, bytter: t.bytter, innenforRamme: r.valgt.innenforRamme, returFraVindu: retur.valgt && retur.valgt.fraSøkVinduMin, tp: r.valgt.tp } });
       klar = t.slutt;
     } else push({ ...base, start: klar, slutt: null, status: r.status, detalj: { kode: r.kode, ...(r.feil ? { feil: r.feil } : { tekst: 'ikke bevis på at ingen retur finnes' }) } });
   }
-  return { etapper, kjede: variant === 'V3' ? KJEDE.V3 : KJEDE.V1, variant, lunsj: logg, retur, avbrutt };
+  return { etapper, kjede, variant, lunsj: logg, retur, avbrutt };
 }

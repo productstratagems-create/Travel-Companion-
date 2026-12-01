@@ -28,7 +28,7 @@ export function poster(kjøringer) {
 /** Ordet pakken får med gitte grenser (samme valideringsfunksjon som ellers; ingen ny regel). */
 export function ordMed(post, grenser) {
   const p = post.pakke, s = post.scenario;
-  return valider(p.etapper, { nå: post.nå, søkt: post.nå, senest: s.senest, maksGangMin: s.maksGangMin, grenser, kjede: KJEDE[p.variant] || KJEDE.V1, retur: p.retur, avbrutt: null });
+  return valider(p.etapper, { nå: post.nå, søkt: post.nå, senest: s.senest, maksGangMin: s.maksGangMin, grenser, kjede: p.kjede || KJEDE[p.variant] || KJEDE.V1, retur: p.retur, avbrutt: null });
 }
 
 const TELL = ['GJENNOMFØRBAR', 'USIKKER', 'IKKE GJENNOMFØRBAR', 'KREVER NY KONTROLL'];

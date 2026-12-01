@@ -142,7 +142,7 @@ describe('resultatmodellen (versjonert skjermkontrakt)', () => {
   const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
   it('gjennomførbar pakke: gyldig modell, versjon, kontrolltidspunkt og gyldighet, status og komplett kjede', async () => {
     const m = await mod(); expect(validerModell(m)).toEqual({ ok: true, feil: [] });
-    expect(m.modell).toBe('opplevelsespakke'); expect(m.modellVersjon).toBe(MODELL_VERSJON); expect(MODELL_VERSJON).toBe('1.0.0');
+    expect(m.modell).toBe('opplevelsespakke'); expect(m.modellVersjon).toBe(MODELL_VERSJON); expect(MODELL_VERSJON).toBe('1.1.0');   // leveranse 3: 1–3 opplevelser (bevisst minor-økning)
     expect(m.status).toMatchObject({ kode: 'GJENNOMFØRBAR', intern: 'confirmed', årsaker: [], ufullstendig: false }); expect(m.ikkeKontrollert).toEqual([]); expect(m.sammendrag.kompletteKjeden).toBe(true);
     expect(Date.parse(m.kontroll.gyldigTil) - Date.parse(m.kontroll.kontrollert)).toBe(10 * MIN); expect(m.etapper.every(e => e.datagrunnlag === 'bekreftet')).toBe(true);
   });
@@ -205,7 +205,7 @@ describe('validerModell avviser ugyldige modeller (hver regel en test)', () => {
     await avvis(m => { m.kontroll.gyldigTil = m.kontroll.kontrollert; }, /gyldigTil/); await avvis(m => { m.scenario.tidssone = 'UTC'; }, /scenario/); await avvis(m => { m.scenario.grenser.maksVentMin = 0; }, /grenser/); await avvis(m => { delete m.scenario.antakelser; }, /antakelser/);
   });
   it('opplevelser, måltid og etapper', async () => {
-    await avvis(m => { m.opplevelser.pop(); }, /to opplevelser/); await avvis(m => { m.opplevelser[0].opphold.kilde = 'målt'; }, /scenarioantakelse/); await avvis(m => { m.måltid.åpningstid.status = 'kanskje'; }, /måltid/);
+    await avvis(m => { m.opplevelser.length = 0; }, /én til tre opplevelser/); await avvis(m => { m.opplevelser.push({ ...m.opplevelser[0], rolle: 'C' }, { ...m.opplevelser[0], rolle: 'D' }); }, /én til tre opplevelser/); await avvis(m => { m.opplevelser[1].rolle = 'A'; }, /opplevelse: rolle/); expect(validerModell(await grunn()).ok).toBe(true); await avvis(m => { m.opplevelser[0].opphold.kilde = 'målt'; }, /scenarioantakelse/); await avvis(m => { m.måltid.åpningstid.status = 'kanskje'; }, /måltid/);
     await avvis(m => { m.etapper[3].start = m.etapper[2].start; }, /kronologi/); await avvis(m => { m.etapper[1].datagrunnlag = 'ukjent'; }, /datagrunnlag/); await avvis(m => { m.etapper[0].type = 'fly'; }, /type, status/); await avvis(m => { m.etapper[0].datagrunnlag = 'kanskje'; }, /datagrunnlag må være gyldige/); await avvis(m => { m.etapper[1].id = m.etapper[0].id; }, /unik/);
     await avvis(m => { delete m.etapper[1].gå; }, /gangdetaljer/); await avvis(m => { m.etapper[0].rolle = 'x'; }, /kollektivdetaljer/); await avvis(m => { m.etapper[2].opphold.kilde = 'målt'; }, /scenarioantakelse/);
     await avvis(m => { m.etapper[1].status = 'feil'; m.etapper[1].datagrunnlag = 'ukjent'; }, /årsakskode/); await avvis(m => { m.ikkeKontrollert.push({ id: m.etapper[0].id, type: 'kollektiv', datagrunnlag: 'ikke_kontrollert', grunn: 'x' }); }, /ikkeKontrollert/);

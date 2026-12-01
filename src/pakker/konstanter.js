@@ -43,8 +43,28 @@ export const RETURSØK_BEGRENSNING = Object.freeze({
   merknad: 'tripGQL støtter ikke arriveBy. Returen søkes framover fra klar tid + gangbuffer, i flere søkevinduer, og den FAKTISKE ankomsttiden kontrolleres mot seneste hjemkomst. Søkene ser bare reisene Entur returnerer (numTripPatterns per søk): det kan finnes en senere avgang som også rekker, en raskere vei eller et annet bytte vi ikke så. «Retur for sent» gjelder derfor de reisene søkene fant, ikke alle mulige.',
 });
 
-/** Forventet rekkefølge på etappene. V1: lunsj nær opplevelse A eller stopp 1. V3: lunsj nær stopp 2 (etter reisen dit). */
+/**
+ * KJEDEN (leveranse 3): etappe-id-ene i rekkefølge for et antall opplevelser (1–3), med/uten lunsj og lunsjvariant. ÉN definisjon; KJEDE.V1/V3 er avledet (2 + lunsj).
+ * Gange nummereres fortløpende (G1, G2, …), første kollektivhopp mellom stopp er E2, andre E4, returen alltid E3. Opplevelser O1..O3, måltid M.
+ * V1: lunsj etter første opplevelse (nær A eller stopp 1). V3: lunsj etter første hopp (nær stopp 2); finnes bare med ≥ 2 opplevelser. Uten lunsj er variant uten betydning.
+ */
+export function kjedeFor({ antall = 2, lunsj = true, variant = 'V1' } = {}) {
+  if (![1, 2, 3].includes(antall)) throw new RangeError('UGYLDIG_KJEDE: antall = ' + antall);
+  let g = 1; const G = () => 'G' + g++, ut = ['E1', G(), 'O1'];
+  const v3 = lunsj && variant === 'V3' && antall >= 2;
+  if (antall === 1) { ut.push(G()); if (lunsj) ut.push('M', G()); }
+  else {
+    ut.push(G());
+    if (lunsj && !v3) ut.push('M', G());
+    ut.push('E2', G());
+    if (v3) ut.push('M', G());
+    ut.push('O2', G());
+    if (antall === 3) ut.push('E4', G(), 'O3', G());
+  }
+  ut.push('E3'); return Object.freeze(ut);
+}
+/** Forventet rekkefølge på etappene for standard (2 opplevelser + lunsj). V1: lunsj nær opplevelse A eller stopp 1. V3: lunsj nær stopp 2 (etter reisen dit). */
 export const KJEDE = Object.freeze({
-  V1: Object.freeze(['E1', 'G1', 'O1', 'G2', 'M', 'G3', 'E2', 'G4', 'O2', 'G5', 'E3']),
-  V3: Object.freeze(['E1', 'G1', 'O1', 'G2', 'E2', 'G3', 'M', 'G4', 'O2', 'G5', 'E3']),
+  V1: kjedeFor({ antall: 2, lunsj: true, variant: 'V1' }),
+  V3: kjedeFor({ antall: 2, lunsj: true, variant: 'V3' }),
 });

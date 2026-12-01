@@ -22,8 +22,17 @@
 2. **Med Wikidata i spillet** er kandidatmengden i B4-utvalget omtrent dobbelt så stor, og kultur/park/topp kommer med. Det betyr også **flere USIKRE turer** (åpningstid ukjent for kirker, museer og kulturminner) og flere oppslag/mer tid å måle på nytt.
 3. **Det svelgede feilsporet er en feil i seg selv:** brukeren kan miste en hel kildeklasse uten at noe sier det («si hva du ikke vet»).
 
-## Forslag (ikke gjort; hver bør ha egen beslutning og test)
-- **A. Rett CI-adapteren** (`scratchpad/tracerPakker.mjs`, `liveKilder`) til å sende en User-Agent som oppfyller Wikimedias policy, og la `pakker-live` kjøre på nytt. Endrer målegrunnlaget for B-seriens tall, så resultatene må føres inn på nytt.
-- **B. Lagre kildestatus per stopp i opptakene** (turrute/miljodir/wikidata ok/feil), så en stille feil aldri igjen ser ut som «null treff».
+## Utført: A og B (live-traceren; ingen endring i appen)
+**A — User-Agent.** `scratchpad/tracerPakker.mjs` sender nå `User-Agent: pakker-live/1.0` på alle opplevelseskallene (`KLIENT_UA`, `hentHoder`, `lagHentere`). Et generisk produktnavn med versjon: Wikimedia godtar det (HTTP 200, 20 treff, testet), og det sendes ingen prosjekt-, bruker- eller kontaktopplysninger til eksterne tjenester. Appen er upåvirket (nettleseren sender selv UA). Ende-til-ende mot ekte nett: med ny UA er alle tre kilder `ok`; med gammel oppførsel (uten UA) gir Wikidata `feil`.
+
+**B — kildestatus i opptakene.** `målt()` teller nå `ok/feil/mangler` pr. *underkilde* (turrute, miljodir, wikidata) fra opplevelser-svaret, og adapteren loggfører feilgrunner pr. vert (`lagHentere().feilgrunner()`, f.eks. `query.wikidata.org: HTTP 403 ×32`). Hvert startpunkt i opptaket får `kildestatus`, `feilgrunner` og `advarsler`; `tracerRanheim.mjs` lagrer `kilder` pr. stopp. **Rapportene (`rapportB2`, `sammendragMd`) åpner med en «ADVARSEL: kilder feilet»-seksjon og en kildetabell** når en kilde har feilet helt eller delvis, og traceren skriver advarselen til stderr (synlig i CI-loggen). Totalstatusen er uendret (en delvis feil gir fortsatt «ok» på totalen, det er nettopp derfor underkildene telles). Jobben feiler ikke på advarsel; det er en bevisst grense (forbigående feil skal ikke velte en 90-minutters kjøring).
+
+**Testet:** `tests/tracerKilder.test.js` (11 tester: UA på hver forespørsel, 403 og nettverksfeil loggføres pr. vert, delvis feil synlig selv om totalen er ok, nullstilling, advarselstekst, advarselsseksjon før resultatene, ingen seksjon når alt er ok eller opptaket er eldre); 11 mutanter drept.
+
+**Ikke gjort:** `pakker-live` er **ikke kjørt på nytt** (kjøring bruker GitHub Actions i opptil 90 min og kaller Entur, Valhalla, Overpass, Wikidata m.fl.; den nye kjøringen endrer målegrunnlaget for B-seriens tall, så resultatene må føres inn bevisst). Den må dispatches fra denne grenen for å få med rettelsen. De eksisterende opptakene er uendret og mangler fortsatt Wikidata og kildestatus.
+
+## Forslag (A og B er gjort; C og D gjenstår, hver bør ha egen beslutning og test)
+- **A. (gjort, uten ny kjøring)** Rett CI-adapteren (`scratchpad/tracerPakker.mjs`, `liveKilder`) til å sende en User-Agent som oppfyller Wikimedias policy, og la `pakker-live` kjøre på nytt. Endrer målegrunnlaget for B-seriens tall, så resultatene må føres inn på nytt.
+- **B. (gjort)** Lagre kildestatus per stopp i opptakene** (turrute/miljodir/wikidata ok/feil), så en stille feil aldri igjen ser ut som «null treff».
 - **C. Vis kildefeil i søkemodellen** (dekning: «Wikidata feilet for N stopp»), slik at en tom kildeklasse sies høyt i appen. Det er en kontraktsendring, så den krever egen plan.
 - **D. Mål trakten på nytt** med Wikidata (flere typer, flere usikre) før topp-N og stoppbredde vurderes.

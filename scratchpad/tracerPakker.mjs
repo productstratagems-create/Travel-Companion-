@@ -25,9 +25,18 @@ import { avkastning, poster, sveipGrenser, kontrollgrenseAnalyse, repeterbarhet,
 import { tilModell, validerModell } from '../src/pakker/resultatmodell.js';
 
 /* ── Sammendrag (markdown, til jobbsammendraget) ──────────────────────── */
+/** Kildestatus-seksjonen (B): ADVARSEL-blokk øverst når en underkilde har feilet; tabell med ok/feil/mangler pr. kilde og startpunkt. Tom når ingen opptak har kildestatus (eldre opptak) eller alt er ok. */
+export function kildeSeksjon(poster) {
+  const med = poster.filter(p => p.s.kildestatus && Object.keys(p.s.kildestatus).length), adv = poster.flatMap(p => (p.s.advarsler || []).map(a => `${p.dato || ''} ${p.s.navn}: ${a}`.trim()));
+  if (!adv.length) return [];
+  const L = ['## ADVARSEL: kilder feilet (kandidater tapt uten at søket stoppet)', '', ...adv.map(a => `- ${a}`), '', '| startpunkt | kilde | ok | feil | mangler |', '|---|---|---|---|---|'];
+  for (const p of med) for (const [n, s] of Object.entries(p.s.kildestatus)) L.push(`| ${p.dato ? p.dato + ' ' : ''}${p.s.navn} | ${n} | ${s.ok} | ${s.feil} | ${s.mangler} |`);
+  return [...L, ''];
+}
 export function sammendragMd(res) {
   const L = [`# Pakker — ${res.modus} (${res.kjørt})`, '', `**Antakelser** (${ANTAKELSER.merking}): opphold ${JSON.stringify(ANTAKELSER.oppholdMin)}, måltid ${ANTAKELSER.måltidMin} min, buffer ${ANTAKELSER.gangbufferMin} min, maks gange ${ANTAKELSER.maksGangMin} min.`,
     `**Realismegrenser** (standard, valgt etter B0): ${JSON.stringify(res.grenser || STANDARD_GRENSER)}.`, '', `**Retursøk:** ${RETURSØK_BEGRENSNING.merknad}`, ''];
+  L.push(...kildeSeksjon(res.startpunkter.map(s => ({ s }))));
   for (const s of res.startpunkter) {
     L.push(`## ${s.navn} — ${s.scenario ? s.scenario.dato + ' ' + osloKlokke(s.scenario.tidligst) + '–' + osloKlokke(s.scenario.senest) : ''}`);
     if (!s.pakker.length) L.push('_ingen pakke_');
@@ -50,20 +59,36 @@ export function sammendragMd(res) {
 export const spredt = (xs, n) => (xs.length <= n ? xs.slice() : Array.from({ length: n }, (_, i) => xs[Math.round(i * (xs.length - 1) / (n - 1))]));
 
 /* ── Live-adaptere (bare i live-kjøring; leser eksisterende moduler uten å endre dem) ─ */
+/**
+ * A: Wikimedia (Wikidata) svarer 403 («Please set a user-agent») på Nodes standard User-Agent («node») og på tom UA — se docs/wikidata-avklaring.md. Nettleseren sender sin egen UA, så appen er upåvirket;
+ * live-traceren kjører i Node og må sende en. Generisk produktnavn/versjon: ingen kontakt- eller prosjektopplysninger sendes til eksterne tjenester.
+ */
+export const KLIENT_UA = 'pakker-live/1.0';
+export const hentHoder = accept => ({ 'User-Agent': KLIENT_UA, ...(accept ? { Accept: accept } : {}) });
+/**
+ * json()/tekst() for opplevelseskildene: sender UA, kaster «HTTP n» ved feil, og LOGGER feilgrunnene pr. vert (B). `fetchFn` injiseres (tester). Feilene kastes videre som før: det er hentOpplevelser som svelger dem
+ * (Promise.allSettled), og det var nettopp derfor Wikidata-feilen var usynlig i opptakene.
+ */
+export function lagHentere(fetchFn) {
+  const grunner = {};
+  const logg = (url, e) => { let v = 'ukjent'; try { v = new URL(url).host; } catch { /* ugyldig URL: «ukjent» */ } const g = (grunner[v] = grunner[v] || {}), t = String((e && e.message) || e).slice(0, 60); g[t] = (g[t] || 0) + 1; };
+  const hent = async (url, accept, les) => { try { const r = await fetchFn(url, { headers: hentHoder(accept) }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r[les](); } catch (e) { logg(url, e); throw e; } };
+  return { json: url => hent(url, 'application/json', 'json'), tekst: url => hent(url, null, 'text'), feilgrunner: () => JSON.parse(JSON.stringify(grunner)) };
+}
 export async function liveKilder() {
   const [{ enturFetch, fetchMedFrist }, { tripGQL }, { fetchWalkRoute }, { measurePath }, { fetchNearbyPlaces, PLACE_CATS }, { utforsk }, ett, ok] = await Promise.all([
     import('../src/api/http.js'), import('../src/api/queries.js'), import('../src/api/route.js'), import('../src/ui/path.js'), import('../src/api/places.js'),
     import('../src/nettverksutforsker.js'), import('../src/ettBytte.js'), import('../src/api/opplevelserKilder.js')]);
   const hentEntur = (_n, req) => enturFetch(req.url, { method: req.method, body: req.body, headers: req.body ? { 'Content-Type': 'application/json' } : {} })
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-  const json = url => fetchMedFrist(url, { headers: { Accept: 'application/json' } }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-  const tekst = url => fetchMedFrist(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+  const { json, tekst, feilgrunner } = lagHentere(fetchMedFrist);
   let siste = null;   // diagnose (tracerRanheim.mjs): siste utforsk-resultat og ettByttePer-svar
   const URL = 'https://api.entur.io/journey-planner/v3/graphql';
   const lunsj = PLACE_CATS.find(c => c.label === 'lunsj').amenities;
   const stedCache = new Map();
   return {
     nå: () => Date.now(),
+    feilgrunner,
     siste: () => siste,
     async retninger(start, sc) {
       try {
@@ -81,7 +106,7 @@ export async function liveKilder() {
         const r = await ok.hentOpplevelser(stopp, { hent: { json, tekst, smil: async () => ({ rader: [], mangler: true }) } });
         if (!r) return { status: 'feil', liste: [] };
         const alleFeil = ['turrute', 'miljodir', 'wikidata'].every(k => r.status && r.status[k] === 'feil');
-        return { status: alleFeil ? 'feil' : (r.liste.length ? 'ok' : 'tom'), liste: r.liste, kilder: r.status };
+        return { status: alleFeil ? 'feil' : (r.liste.length ? 'ok' : 'tom'), liste: r.liste, kilder: r.status, delvisFeil: Object.keys(r.status || {}).filter(k => r.status[k] === 'feil') };
       } catch (e) { return { status: 'feil', liste: [], feil: String(e && e.message || e) }; }
     },
     /** Lunsjsøk rundt ett søkeområde (opplevelse A, stopp 1 eller stopp 2) via fetchNearbyPlaces (Geoapify + Overpass). */
@@ -114,16 +139,22 @@ const RASK_MS = 15;   // under dette antas et svar å komme fra en cache (fetchN
 /** Pakker kildene inn og teller kall, feil, responstid og antatte cachetreff. */
 export function målt(kilder) {
   const t = Object.fromEntries(KILDER.map(k => [k, { n: 0, feil: 0, mangler: 0, ms: 0, maksMs: 0, raske: 0 }]));
-  const wrap = Object.assign({}, kilder);
+  const wrap = Object.assign({}, kilder), ukilder = {};
   for (const k of KILDER) wrap[k] = async (...a) => {
     const t0 = Date.now(); let r, kastet = false;
-    try { r = await kilder[k](...a); } catch (e) { kastet = true; throw e; } finally {
+    // B: status pr. UNDERKILDE (turrute/miljodir/wikidata) — en delvis feil gir ellers «ok» på totalen og er usynlig.
+    try { r = await kilder[k](...a); if (k === 'opplevelser' && r && r.kilder) for (const [n, s] of Object.entries(r.kilder)) { const u = (ukilder[n] = ukilder[n] || { ok: 0, feil: 0, mangler: 0 }); u[s === 'feil' ? 'feil' : s === 'mangler' ? 'mangler' : 'ok']++; } } catch (e) { kastet = true; throw e; } finally {
       const ms = Date.now() - t0, x = t[k]; x.n++; x.ms += ms; x.maksMs = Math.max(x.maksMs, ms); if (ms < RASK_MS) x.raske++;
       if (kastet || (r && r.status === 'feil')) x.feil++; else if (r && r.status === 'mangler') x.mangler++;
     }
     return r;
   };
-  return { kilder: wrap, øyeblikk: () => JSON.parse(JSON.stringify(t)), nullstill: () => { for (const k of KILDER) t[k] = { n: 0, feil: 0, mangler: 0, ms: 0, maksMs: 0, raske: 0 }; } };
+  return { kilder: wrap, øyeblikk: () => JSON.parse(JSON.stringify(t)), kildestatus: () => JSON.parse(JSON.stringify(ukilder)), feilgrunner: () => (kilder.feilgrunner ? kilder.feilgrunner() : {}), nullstill: () => { for (const k of KILDER) t[k] = { n: 0, feil: 0, mangler: 0, ms: 0, maksMs: 0, raske: 0 }; for (const n of Object.keys(ukilder)) delete ukilder[n]; } };
+}
+/** Advarsler om kilder som feilet helt eller delvis (ellers stille tap av kandidater). Tom liste når alt er ok. `grunner` = { vert: { feilmelding: antall } } (kumulativt for kjøringen). */
+export function kildeAdvarsler(ks, grunner = {}) {
+  const g = Object.entries(grunner).flatMap(([v, m]) => Object.entries(m).map(([e, n]) => `${v}: ${e} ×${n}`)).join('; ');
+  return Object.entries(ks || {}).filter(([, s]) => s.feil > 0).map(([n, s]) => `ADVARSEL: ${n} feilet for ${s.feil} av ${s.ok + s.feil + s.mangler} oppslag — kandidater fra kilden er tapt uten at søket stoppet${g ? ` (årsaker, kumulativt: ${g})` : ''}.`);
 }
 const sumKall = lister => { const u = Object.fromEntries(KILDER.map(k => [k, { n: 0, feil: 0, mangler: 0, ms: 0, maksMs: 0, raske: 0 }])); for (const l of lister) for (const k of KILDER) for (const f of Object.keys(u[k])) u[k][f] = f === 'maksMs' ? Math.max(u[k][f], l[k][f]) : u[k][f] + l[k][f]; return u; };
 
@@ -144,7 +175,9 @@ export async function kjørDato({ dato, modus, startnavn, lagKilder, hentPos, n�
     const sc = lagScenario({ start: { navn, lat: pos.lat, lon: pos.lon }, ...ramme, ...(modus === 'analyse' ? ANALYSEMODUS : modus === 'ubegrenset' ? UBEGRENSET : {}) });
     console.error(`▶ ${dato} ${modus} ${navn}`);
     const ts = Date.now(), r = await byggPakker(sc, m.kilder);
-    startpunkter.push({ navn, scenario: sc, ...r, kall: m.øyeblikk(), varighetMs: Date.now() - ts });
+    const kildestatus = m.kildestatus(), feilgrunner = m.feilgrunner(), advarsler = kildeAdvarsler(kildestatus, feilgrunner);
+    for (const a of advarsler) console.error(`⚠ ${dato} ${navn}: ${a}`);
+    startpunkter.push({ navn, scenario: sc, ...r, kall: m.øyeblikk(), kildestatus, feilgrunner, advarsler, varighetMs: Date.now() - ts });
   }
   return { dato, ukedag: UKEDAG(dato), modus, kjørt: new Date(nå).toISOString(), startpunkter, kall: sumKall(startpunkter.map(s => s.kall)), varighetMs: Date.now() - t0 };
 }
@@ -182,6 +215,7 @@ export async function main(argv = process.argv.slice(2)) {
 /* ── Rapport (B2): per dato og startpunkt, repeterbarhet, grenser, lunsj, kall ─ */
 export function rapportB2(res) {
   const L = [`# Pakker B2 — ${res.modus} (${res.kjørt})`, '', `Standardgrenser: ${JSON.stringify(res.standardgrenser)}. Analysemodus: grenser av, lunsj-kontrollgrense 20. ${res.antakelser.merking}.`, ''];
+  L.push(...kildeSeksjon(res.kjøringer.flatMap(k => k.startpunkter.map(s => ({ s, dato: k.dato })))));
   const std = res.kjøringer.filter(k => k.modus === 'standard' || k.modus === 'progressiv'), ana = res.kjøringer.filter(k => k.modus === 'analyse');
   const ps = poster(std), pa = poster(ana);
   L.push('## 1. Resultat per dato og startpunkt (standardmodus)', '', '| dato | ukedag | startpunkt | tilstand | dekning (undersøkt/identifisert, grad) | pakker (GJ/US/IKKE/KNK) | kall |', '|---|---|---|---|---|---|---|');

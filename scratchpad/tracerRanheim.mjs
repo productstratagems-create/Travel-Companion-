@@ -61,7 +61,7 @@ export async function diagnoser({ datoer, startNavn = 'ranheim', maksSteder = 6,
     for (const r of brukbare) for (const p of r.alle) {
       if (d.opplevelserVed[p.id]) continue;
       const o = await kilder.opplevelser(p);
-      d.opplevelserVed[p.id] = { status: o.status, antall: (o.liste || []).length, liste: (o.liste || []).map(x => ({ ...x })) };
+      d.opplevelserVed[p.id] = { status: o.status, antall: (o.liste || []).length, kilder: o.kilder || null, liste: (o.liste || []).map(x => ({ ...x })) };   // kilder = status pr. underkilde (turrute/miljodir/wikidata): en svelget kildefeil skal ikke se ut som «ingen treff»
     }
     // (4) standard utvalg = B2-oppførsel
     const std = await byggPakker(sc, kilder);

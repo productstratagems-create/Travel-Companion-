@@ -11,7 +11,8 @@ describe('prototype/ er isolert', () => {
   it('visningsmodellen finnes og importerer INGENTING (ren funksjon av søkemodellen)', () => { expect(PROTO.some(f => f.endsWith('visningsmodell.js'))).toBe(true); expect(importer('prototype/pakker/visningsmodell.js')).toEqual([]); });
   it('ingen kode i prototype/ importerer fra src/ (stoppunkt 1: søkemodellen er data, ikke en avhengighet)', () => { for (const f of PROTO.filter(x => x.endsWith('.js'))) for (const i of importer(f)) expect(i.startsWith('./') , f + ' importerer ' + i).toBe(true); });
   it('ingen nettverkskall, DOM, lagring eller tilfeldighet/tid i prototypens JS (kilder og klokke injiseres)', () => {
-    for (const f of PROTO.filter(x => x.endsWith('.js'))) { const t = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''); expect(t, f).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|WebSocket|localStorage|sessionStorage|indexedDB|document\.|window\.|navigator\.|Math\.random|Date\.now\(|process\.env/); }
+    for (const f of PROTO.filter(x => x.endsWith('.js') && !x.endsWith('/data/avspilling.js'))) { const t = fs.readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, ''); const oppstart = f.endsWith('/app.js');   // oppstartsfilen (app.js) er den ENESTE som får røre document/window/location/setTimeout; de andre tar `doc` og planlegger som parametre
+      expect(t, f).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|WebSocket|localStorage|sessionStorage|indexedDB|navigator\.|Math\.random|Date\.now\(|process\.env|\bimport\(/); if (!oppstart) expect(t, f).not.toMatch(/\bdocument\.|\bwindow\.|\blocation\b|\bsetTimeout\b|\bsetInterval\b|\brequestAnimationFrame\b/); }
   });
   it('ingen fil i src/ (og ingen annen) importerer prototype/, og index.html, package.json og vite-oppsettet nevner den ikke', () => {
     for (const f of walk('src').filter(x => /\.(js|mjs)$/.test(x))) for (const i of importer(f)) expect(resolve(dirname(f), i), f).not.toMatch(/[\\/]prototype[\\/]/);
@@ -20,3 +21,37 @@ describe('prototype/ er isolert', () => {
   });
   it('src/ er urørt av C1: ingen ny navigasjon, ingen NAV-referanse til pakker/utflukt', () => { const nav = fs.readFileSync('src/ui/nav.js', 'utf8'); expect(nav).not.toMatch(/pakker|utflukt/i); });
 });
+
+describe('stoppunkt 2: DOM-prototypen er isolert (HTML, CSS, fonter, data, låste filer)', () => {
+  const sjekk = f => fs.readFileSync(f, 'utf8'), uten = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '');
+  const CSS = ['prototype/pakker/design.frozen.css', 'prototype/pakker/prototype.css'];
+  it('index.html: bare relative lenker til prototypens egne filer og ett modulskript (./app.js); ingen absolutte URL-er, ingen src/', () => {
+    const h = uten(sjekk('prototype/pakker/index.html')); expect(h).not.toMatch(/https?:\/\/|\/\/[a-z]+\.[a-z]+|\bsrc\/|\.\.\//i); const skript = [...h.matchAll(/<script[^>]*>/g)].map(m => m[0]); expect(skript).toEqual(['<script type="module" src="./app.js">']);
+    expect([...h.matchAll(/<link[^>]*href="([^"]+)"/g)].map(m => m[1]).sort()).toEqual(['./design.frozen.css', './prototype.css']);
+  });
+  it('CSS: ingen @import, url() bare til ./fonts/ innen prototypen, og strengen src/ finnes ikke utenfor kommentarer (ingen lenke til appens stilfiler)', () => {
+    for (const f of CSS) { const c = uten(sjekk(f)); expect(c, f).not.toMatch(/@import/); expect(c, f).not.toMatch(/\bsrc\/|\.\.\//); for (const m of c.matchAll(/url\(([^)]+)\)/g)) expect(m[1].replace(/['"]/g, ''), f).toMatch(/^\.\/fonts\/[a-z0-9-]+\.woff2$/); }
+  });
+  it('den frosne designkopien dokumenterer kilde, commit og dato i filhodet og i DESIGN-KILDE.md; ingen synkronisering finnes', () => {
+    const c = sjekk(CSS[0]), d = sjekk('prototype/pakker/DESIGN-KILDE.md'); expect(c).toMatch(/FROSSET DESIGNKOPI/); expect(c).toMatch(/ingen synkronisering/i);
+    for (const kilde of ['src/style/tokens.css', 'src/style/base.css', 'src/style/fonts.css']) { expect(c).toContain(kilde); expect(d).toContain(kilde); expect(c).toMatch(new RegExp(kilde.replace(/[./]/g, '\\$&') + ' — [0-9a-f]{7} \\d{4}-\\d{2}-\\d{2} — [0-9a-f]{16}')); }
+    expect(d).toMatch(/[0-9a-f]{40}/); expect(d).toMatch(/Ingenting skjer her/); expect(walk('prototype').filter(f => /sync|synk/i.test(f))).toEqual([]);
+  });
+  it('fontene følger med SIL Open Font License 1.1 og opphavsrettsmerknader (JetBrains Mono og Bebas Neue), og alle fire woff2-filene finnes', () => {
+    const jb = sjekk('prototype/pakker/fonts/OFL-JetBrainsMono.txt'), bb = sjekk('prototype/pakker/fonts/OFL-BebasNeue.txt');
+    for (const l of [jb, bb]) { expect(l).toMatch(/SIL OPEN FONT LICENSE Version 1\.1/); expect(l).toMatch(/PERMISSION & CONDITIONS/); expect(l).toMatch(/^Copyright/m); expect(l).toMatch(/Reserved Font Name|OFL/); }
+    expect(jb).toMatch(/JetBrains Mono Project Authors/); expect(bb).toMatch(/Dharma Type/);
+    for (const f of ['jetbrains-mono-latin', 'jetbrains-mono-latin-ext', 'bebas-neue-latin', 'bebas-neue-latin-ext']) expect(fs.statSync(`prototype/pakker/fonts/${f}.woff2`).size).toBeGreaterThan(5000);
+    expect(sjekk('prototype/pakker/DESIGN-KILDE.md')).toMatch(/SIL Open Font License 1\.1/);
+  });
+  it('data/avspilling.js er en ren ES-modul (ingen import, ingen fetch) under 3 MB', () => { const d = sjekk('prototype/pakker/data/avspilling.js'); expect(d).not.toMatch(/\bimport\b|\bfetch\b/); expect(fs.statSync('prototype/pakker/data/avspilling.js').size).toBeLessThan(3 * 1024 * 1024); });
+  it('de tre LÅSTE stoppunkt 1-filene er byte-identiske med utgangspunktet (sha256)', async () => {
+    const { createHash } = await import('node:crypto'), h = f => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+    expect(h('prototype/pakker/visningsmodell.js')).toBe('f0be73d5dbced22f6ec8067f833744820c62be6850de3e57d9df6ca89ed25637'); expect(h('tests/c1/scenarier.js')).toBe('73300c0c6fe3e2bf7b142123453352821b8979eba6ea017f86f5fcbeea52c910'); expect(h('tests/c1/visningsmodell.test.js')).toBe('9f5154db1dc9de1417e91131c9ff73347f9cadeb0c0b60aef1e3dc83cde71da1');
+  });
+  it('byggeskriptet (tests/c1/byggAvspilling.js) er ikke importert av prototypen, og prototypen importerer aldri fra tests/ eller scratchpad/', () => {
+    for (const f of PROTO.filter(x => x.endsWith('.js') && !x.includes('/data/'))) for (const i of importer(f)) expect(i, f).not.toMatch(/tests|scratchpad|byggAvspilling/);
+  });
+  it('ingen CSS/JS i prototypen er knyttet til appens klassenavn eller DOM-id-er (appens leisure.css-klasser, #v-leisure)', () => { for (const f of [...CSS, ...PROTO.filter(x => x.endsWith('.js') && !x.includes('/data/'))]) expect(uten(sjekk(f)), f).not.toMatch(/v-leisure|\blei-|#v-selected|onboard-chip/); });
+});
+

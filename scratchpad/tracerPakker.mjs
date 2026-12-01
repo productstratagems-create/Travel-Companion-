@@ -167,8 +167,9 @@ export async function main(argv = process.argv.slice(2)) {
   const nå = Date.now();
   const resultat = { kjørt: new Date(nå).toISOString(), versjon: 'B2', modus: live ? 'live' : 'mock (konstruerte kilder, ingen nett)', antakelser: ANTAKELSER, standardgrenser: STANDARD_GRENSER, grensebegrunnelse: GRENSE_BEGRUNNELSE, retursøk: RETURSØK_BEGRENSNING,
     miljø: { tz: process.env.TZ || null, geoapifyNøkkelFinnes: !!process.env.VITE_GEOAPIFY_KEY, noder: process.version }, kjøringer: [] };
-  for (const dato of datoer) for (const modus of moduser) resultat.kjøringer.push(await kjørDato({ dato, modus, startnavn: valgte, lagKilder, hentPos }));
   fs.mkdirSync(ut, { recursive: true });
+  // Skriv etter HVER dato: en kjøring som stoppes av tidsgrensen skal ikke miste det som er ferdig.
+  for (const dato of datoer) for (const modus of moduser) { resultat.kjøringer.push(await kjørDato({ dato, modus, startnavn: valgte, lagKilder, hentPos })); fs.writeFileSync(path.join(ut, 'pakker-resultat.json'), JSON.stringify(resultat, null, 2)); }
   fs.writeFileSync(path.join(ut, 'pakker-resultat.json'), JSON.stringify(resultat, null, 2));
   const md = rapportB2(resultat);
   fs.writeFileSync(path.join(ut, 'pakker-rapport.md'), md);

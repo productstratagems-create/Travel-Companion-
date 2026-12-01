@@ -44,6 +44,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - name: Tracer live
+        timeout-minutes: 75   # under jobbgrensen, så «Rå JSON»-trinnet (if: always) får kjøre selv om tracer-trinnet stoppes
         env:
           VITE_GEOAPIFY_KEY: ${{ secrets.VITE_GEOAPIFY_KEY }}
           START: ${{ inputs.start || 'mortensrud,nesttun,ranheim,tretten' }}

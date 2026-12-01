@@ -150,6 +150,10 @@ describe('søkemodellen (1.0.0)', () => {
     avvis(x => { x.tilstand = 'INGEN_GJENNOMFØRBAR_PAKKE'; }, /krever UTTØMT/); avvis(x => { x.dekning.par.identifisert += 1; }, /dekning/); avvis(x => { x.pakker.pop(); }, /antall pakker/); avvis(x => { x.tilstand = 'KANSKJE'; }, /tilstand/);
     avvis(x => { x.modellVersjon = '2.0.0'; }, /major/); avvis(x => { x.dekning.status = 'UTTØMT'; }, /dekning/); avvis(x => { x.tilstand = 'SØK_UFULLSTENDIG'; x.dekning.status = 'UTTØMT'; }, /./);
   });
+  it('en ufullstendig søkemodell der alle undersøkte er brutt kan IKKE endres til INGEN_GJENNOMFØRBAR_PAKKE (valideringen fanger det)', async () => {
+    const sc = scenario({ utvalg: { maksParPerRetning: 2, målGjennomførbarePerRetning: 100 } }), r = await byggPakker(sc, med(stopp(6), { kollektivMin: () => 117 })), m = tilSøkemodell(r, { scenario: sc, kjørt: '2026-12-05T07:00:00.000Z' });
+    expect(m.tilstand).toBe('SØK_UFULLSTENDIG'); expect(validerSøkemodell(m).ok).toBe(true); m.tilstand = 'INGEN_GJENNOMFØRBAR_PAKKE'; const v = validerSøkemodell(m); expect(v.ok).toBe(false); expect(v.feil.join('|')).toMatch(/krever UTTØMT/);
+  });
   it('INGEN_GJENNOMFØRBAR_PAKKE i en modell er lovlig bare når dekningen er uttømt', async () => {
     const sc = scenario({ utvalg: { maksParPerRetning: 100, målGjennomførbarePerRetning: 100 } }), r = await byggPakker(sc, med(stopp(3), { kollektivMin: () => 117 })), m = tilSøkemodell(r, { scenario: sc, kjørt: '2026-12-05T07:00:00.000Z' });
     expect(m.tilstand).toBe('INGEN_GJENNOMFØRBAR_PAKKE'); expect(validerSøkemodell(m).ok).toBe(true);

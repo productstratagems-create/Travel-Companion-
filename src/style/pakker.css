@@ -53,3 +53,5 @@
 .pk-knapp:disabled{opacity:.55;cursor:default}
 .pk-oppsett{margin:.4rem 0 .6rem}
 .pk-statuslinje{background:rgba(var(--accent-rgb),.07);border-radius:6px;padding:.4rem .55rem;margin:.3rem 0 .6rem;color:var(--text)}
+.exp-utflukt{display:block;width:100%;text-align:left;font-family:inherit;font-size:13px;color:var(--text);background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--border-rgb),.35);border-radius:6px;padding:.6rem .8rem;min-height:2.75rem;margin:.2rem 0 .6rem;cursor:pointer}
+.exp-utflukt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

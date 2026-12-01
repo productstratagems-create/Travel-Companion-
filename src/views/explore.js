@@ -258,6 +258,7 @@ export function renderExplore() {
     + '<button class="hdr-more-btn" data-more type="button" aria-haspopup="true"'
     + ' aria-expanded="false" aria-label="Mer">⋮</button>'
     + '</div>'
+    + '<button type="button" class="exp-utflukt" id="exp-utflukt">🥾 dagsturer med to opplevelser og lunsj →</button>'
     + _askHtml()
     + '<div class="exp-form">'
     + _placeHtml('from', _from)
@@ -274,6 +275,8 @@ export function renderExplore() {
 }
 
 function _attach(el) {
+  const utflukt = document.getElementById('exp-utflukt');
+  if (utflukt) utflukt.addEventListener('click', () => { show('v-pakker'); window._startPakker && window._startPakker(); });
   const back = document.getElementById('exp-back');
   if (back) back.addEventListener('click', () => {
     if (state.jny) { show('v-track'); }

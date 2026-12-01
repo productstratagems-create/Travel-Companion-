@@ -10,6 +10,8 @@ import { oppdaterSøkemodell } from '../pakker/resultatmodell.js';
 import { nesteLørdag } from '../pakker/tid.js';
 import { visSøk } from '../pakker/visningsmodell.js';
 import { lagPakkeKilder } from '../pakkeKilder.js';
+import { state } from '../state.js';
+import { goBack } from '../ui/nav.js';
 import { byggSkjerm, oppdater, melding, oppsettTekst, ETIKETTER } from './pakkerDom.js';
 
 const NORSK_DATO = new Intl.DateTimeFormat('nb-NO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Oslo' });
@@ -63,4 +65,14 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
   byggSkjerm(doc, rot, { onStart: () => { start(); }, onAvbryt: avbryt, onTilbake: () => { avbryt(); if (opt.tilbake) opt.tilbake(); } });
   tegn();
   return { start, avbryt, oppdaterOppsett: () => tegn(), tilstand: () => ({ kjører, harStartet, visning, modell, feil }) };
+}
+
+/** Monterer skjermen i #v-pakker (én gang ved oppstart). Startpunktet er nærmeste stasjon (samme som Utforsk) — aldri en gjetning. */
+export function monterPakker() {
+  if (typeof document === 'undefined') return null;
+  const rot = document.getElementById('v-pakker'); if (!rot || rot._pakker) return null;
+  const hentStart = () => { const s = state.nearestStation; return s && Number.isFinite(s.lat) && Number.isFinite(s.lon) ? { navn: s.name || null, lat: s.lat, lon: s.lon } : null; };
+  const skjerm = lagPakkeSkjerm(document, rot, { hentStart, tilbake: () => goBack('v-prefs') });
+  rot._pakker = skjerm; window._startPakker = () => skjerm.oppdaterOppsett(); window._pakkerSkjerm = skjerm;
+  return skjerm;
 }

@@ -4,10 +4,10 @@ import { byggBilde } from './motiv.js';
 import { UF } from './oppdag.js';
 import { ikon, transportIkon } from './ikoner.js';
 import { SYMBOLER, tidslinjeSymbol } from './symboler.js';
-import { byggOppslag } from './oppslag.js';
+import { byggOppslag, byggStedHandlinger, OPPSLAG } from './oppslag.js';
 
 export const DT = Object.freeze({ tidslinje: 'Tidslinje', kart: 'Kart', seHele: 'Se hele turen', lagre: 'Lagre', visIReiser: 'Vis i reiser', lagret: 'Lagret', sjekk: 'Sjekk at det henger sammen', fane: 'Visning', program: 'Dagsprogram',
-  typer: { transport: 'Transport', gange: 'Gange', opplevelse: 'Opplevelse', mat: 'Mat' }, ikkeBeregnet: 'ikke beregnet', kartNote: 'Markørene viser stedene på turen i rekkefølge. Stiplede linjer er gangrutene appen har målt tiden på; transport er ikke tegnet.', gangrute: 'Gangruta', visPåKartet: 'Vis på kartet', kartappNote: 'Kartappen beregner sin egen rute og tid, som kan avvike litt.' });
+  typer: { transport: 'Transport', gange: 'Gange', opplevelse: 'Opplevelse', mat: 'Mat' }, ikkeBeregnet: 'ikke beregnet', kartNote: 'Markørene viser stedene på turen i rekkefølge. Stiplede linjer er gangrutene appen har målt tiden på; transport er ikke tegnet.', gangrute: 'Gangruta', visPåKartet: OPPSLAG.visPåKartet, kartappNote: 'Kartappen beregner sin egen rute og tid, som kan avvike litt.' });
 const flertall = (n, en, fl) => (n === 1 ? en : fl);
 
 /** Ikonnavn for et tidslinjeledd (type + tittel). */
@@ -36,6 +36,7 @@ export function byggDetaljer(doc, rot, tur, { lagret = false, fane = 'tidslinje'
     el(doc, 'div', { class: 'uf-tid-innhold' }, el(doc, 'div', { class: 'uf-tid-topp' }, el(doc, 'span', { class: 'uf-tid-kl', text: e.klokke || '–' }), e.opplevelse ? k(null, 'uf-tid-tittel uf-tid-tittel--knapp', e.tittel, () => h.onOpplevelse && h.onOpplevelse(e.opplevelse), { 'aria-haspopup': 'dialog', 'aria-label': `${e.tittel}: vis detaljer` }) : e.sted ? k(null, 'uf-tid-tittel uf-tid-tittel--knapp', e.tittel, () => h.onMat && h.onMat(e.sted), { 'aria-haspopup': 'dialog', 'aria-label': `${e.tittel}: vis detaljer om spisestedet` }) : el(doc, 'strong', { class: 'uf-tid-tittel', text: e.tittel })),
       el(doc, 'span', { class: 'uf-tid-type', text: DT.typer[e.type] }), el(doc, 'span', { class: 'uf-tid-tekst', text: e.tekst }), e.varighetMin ? el(doc, 'span', { class: 'uf-tid-varighet', text: ` ${e.varighetMin} min` }) : null,
       e.type === 'mat' ? byggOppslag(doc, e.lenker, e.rå) : null,
+      e.opplevelse ? byggStedHandlinger(doc, e.opplevelse, () => h.onStedKart && h.onStedKart('opplevelse', e.opplevelse.navn)) : e.sted ? byggStedHandlinger(doc, e.sted, () => h.onStedKart && h.onStedKart('lunsj', e.sted.navn)) : null,
       e.gange ? el(doc, 'div', { class: 'uf-oppslag uf-oppslag--gange', role: 'group', 'aria-label': DT.gangrute }, el(doc, 'div', { class: 'uf-oppslag-knapper' }, e.gange.rute ? k(null, 'uf-lenkeknapp uf-lenkeknapp--vis', DT.visPåKartet, () => h.onGangKart && h.onGangKart(i), { 'aria-label': `${DT.visPåKartet}: ${e.tittel} ${e.gange.min} min` }) : null, e.gange.lenke ? byggOppslag(doc, [e.gange.lenke], null).querySelector('a') : null), e.gange.lenke ? el(doc, 'p', { class: 'uf-liten', text: DT.kartappNote }) : null) : null,
       e.rute ? k(null, 'uf-tid-rute', DT.visIReiser, () => h.onRute && h.onRute(e.rute), { 'data-etappe': e.rute, 'aria-label': `${e.tittel}: ${DT.visIReiser.toLowerCase()}` }) : null))));
   const panelTid = el(doc, 'div', { id: 'uf-panel-tidslinje', role: 'tabpanel', 'aria-labelledby': 'uf-fane-tidslinje', hidden: fane !== 'tidslinje' }, tid);

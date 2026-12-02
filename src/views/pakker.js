@@ -80,8 +80,8 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
   const visOppdag = () => { S.skjerm = 'oppdag'; byggOppdag(doc, rot, handlinger); tegn(); window_rull(0); };
   // Trinnhistorikk (leveranse 2): hvert dypere trinn får en historikkoppføring, så tilbake-knappen i nettleseren/telefonen går ett trinn. Uten nav (tester) er alt direkte.
   // Arkene (spisested og opplevelse): én definisjon, brukt av tidslinjen og av gjenoppretting. `S.ark` = { type, navn } slik at arket kan åpnes igjen.
-  const åpneMatArk = s => { S.ark = { type: 'mat', navn: s.navn }; byggMatArk(doc, rot, s, { onLukk: () => { S.ark = null; } }); };
-  const åpneOpplevelseArk = o => { S.ark = { type: 'opplevelse', navn: o.navn }; byggOpplevelseArk(doc, rot, o, { onLukk: () => { S.ark = null; }, berik: opt.berik || (x => import('../api/opplevelserKilder.js').then(m => m.hentBerikelse(x))) }); };
+  const åpneMatArk = s => { S.ark = { type: 'mat', navn: s.navn }; byggMatArk(doc, rot, s, { onLukk: () => { S.ark = null; }, onKart: () => onStedKart('lunsj', s.navn) }); };
+  const åpneOpplevelseArk = o => { S.ark = { type: 'opplevelse', navn: o.navn }; byggOpplevelseArk(doc, rot, o, { onLukk: () => { S.ark = null; }, onKart: () => onStedKart('opplevelse', o.navn), berik: opt.berik || (x => import('../api/opplevelserKilder.js').then(m => m.hentBerikelse(x))) }); };
   // «Fortsett utflukten»: det som trengs for å komme tilbake til åpen tur etter en omlasting (se api/utfluktFortsett.js). null uten åpen tur med pakke (lagrede turer har ingen pakke).
   function fortsettSnap() {
     if (!S.valgt || S.valgt.fraLagret || (S.skjerm !== 'detaljer' && S.skjerm !== 'gjennom')) return null;
@@ -118,6 +118,8 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
     const tur = fraLagret ? lagrede().find(t => t.id === id) : turer.get(id); if (!tur) return; S.valgt = { id, fraLagret }; S.skjerm = 'detaljer'; S.fane = 'tidslinje'; detaljer(tur); trinnInn('detaljer'); window_rull(0);
   }
   const erLagret = id => lagrede().some(t => t.id === id);
+  // «Vis på kartet» på en opplevelse eller lunsj (raden eller arket): Kart-fanen med akkurat det stedet i fokus. Turen er den som er åpen.
+  const onStedKart = (nøkkel, navn) => { const v = S.valgt, tur = v && (v.fraLagret ? lagrede().find(t => t.id === v.id) : turer.get(v.id)); if (!tur) return; S.fane = 'kart'; S.kartFokus = null; S.kartSted = { nøkkel, navn }; detaljer(tur); window_rull(0); };
   function detaljer(tur) {
     const fraLagret = S.valgt && S.valgt.fraLagret; byggDetaljer(doc, rot, tur, { lagret: erLagret(tur.id), fane: S.fane }, {
       onTilbake: () => tilbakeEtt(() => visOppdag()),
@@ -126,12 +128,13 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
       onMat: s => åpneMatArk(s),
       onRute: id => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, id, S.søktStart, S.dato); },
       onOpplevelse: o => åpneOpplevelseArk(o),
-      onFane: (f, o = {}) => { S.fane = f; S.kartFokus = null; detaljer(tur); if (o.rull) window_rull(0); },
+      onFane: (f, o = {}) => { S.fane = f; S.kartFokus = null; S.kartSted = null; detaljer(tur); if (o.rull) window_rull(0); },
       // «Vis på kartet» på et gange-ledd: bytt til Kart-fanen og fokuser akkurat den målte ruta.
       onGangKart: i => { S.fane = 'kart'; S.kartFokus = i; detaljer(tur); window_rull(0); },
+      onStedKart: (nøkkel, navn) => onStedKart(nøkkel, navn),
     }); if (S.fane === 'kart') kart(tur); void fraLagret;
   }
-  const kart = (tur, id = 'uf-kart') => { const el = doc.getElementById(id); if (el && opt.lagKart) opt.lagKart(el, tur, pakker.get(tur.id) || null, { fokus: S.kartFokus ?? null }); };
+  const kart = (tur, id = 'uf-kart') => { const el = doc.getElementById(id); if (el && opt.lagKart) opt.lagKart(el, tur, pakker.get(tur.id) || null, { fokus: S.kartFokus ?? null, sted: S.kartSted ?? null }); };
   function gjennom(tur, fraHistorikk = false) {
     if (!fraHistorikk) trinnInn('gjennom'); S.skjerm = 'gjennom'; const vp = (visning && visning.pakker.find(p => p.id === tur.id)) || (pakker.get(tur.id) ? visPakke(pakker.get(tur.id)) : null), eff = S.valgt && S.valgt.fraLagret ? { ...tur, kanStartes: false } : tur;
     byggGjennom(doc, rot, eff, vp, { onTilbake: () => tilbakeEtt(() => { S.skjerm = 'detaljer'; detaljer(tur); }), onStart: () => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, 'E1', S.søktStart, S.dato); } });

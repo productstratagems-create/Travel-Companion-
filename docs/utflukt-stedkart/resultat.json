@@ -1,0 +1,56 @@
+{
+ "mørk": {
+  "arkLukket": true,
+  "kartFane": "true",
+  "fokus": [
+   {
+    "k": "uf-markør uf-markør--opplevelse uf-markør--sirkel uf-markør--fokus",
+    "tittel": "Opplevelse: Turrute ved Ranheim stasjon",
+    "w": 38
+   }
+  ],
+  "ring": "rgb(255, 255, 255) 0px 0px 0px 3px, rgb(37, 99, 235) 0px 0px 0px 6px",
+  "ark": {
+   "knapper": [
+    {
+     "t": "Vis på kartet",
+     "h": 44,
+     "synlig": true
+    },
+    {
+     "t": "Åpne i kartapp",
+     "h": 44,
+     "synlig": true
+    }
+   ]
+  },
+  "jsFeil": []
+ },
+ "lys": {
+  "arkLukket": true,
+  "kartFane": "true",
+  "fokus": [
+   {
+    "k": "uf-markør uf-markør--opplevelse uf-markør--sirkel uf-markør--fokus",
+    "tittel": "Opplevelse: Turrute ved Ranheim stasjon",
+    "w": 38
+   }
+  ],
+  "ring": "rgb(255, 255, 255) 0px 0px 0px 3px, rgb(37, 99, 235) 0px 0px 0px 6px",
+  "ark": {
+   "knapper": [
+    {
+     "t": "Vis på kartet",
+     "h": 44,
+     "synlig": true
+    },
+    {
+     "t": "Åpne i kartapp",
+     "h": 44,
+     "synlig": true
+    }
+   ]
+  },
+  "jsFeil": []
+ }
+}

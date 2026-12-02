@@ -226,3 +226,14 @@ Rapportert (skjermbilder av kart og tidslinje): kartet viste nummererte, fargede
 - **Gangrutene** på kartet er stiplet/prikket som gange-ikonet i tidslinjen.
 - **Ikke verifisert herfra:** lesbarhet på ekte telefon i sollys og kontrast mot ekte kartfliser (sandkassen når ikke fliser; skjermbildene bruker tomt kartlerret). Start og hjem deler symbol fordi de er samme sted; tidslinjen har ingen egen rad for dem.
 - **Tester:** `tests/utfluktSymboler.test.js` (8). 19 mutanter, alle døde. Skjermbilder: `docs/utflukt-symboler/` (lys og mørk, 390 px, ingen horisontal skroll).
+
+## Opplevelser og lunsj i kart og kartapp
+
+Ønsket: opplevelsene skal også kunne vises i kart eller åpnes i kartapp (som gangrutene).
+
+- **To handlinger, samme mønster som gange:** «Vis på kartet» (appens eget kart, Kart-fanen, stedet fremhevet og zoomet til) og «Åpne i kartapp» (Google Maps-søk på navn + koordinater, ny fane, `noopener noreferrer`). De står under raden på hver opplevelse og på lunsjen, og i begge arkene (opplevelsesarket og spisestedarket). «Vis på kartet» i et ark lukker arket først (og nullstiller arkets tilstand, så «fortsett» ikke åpner det igjen).
+- **Én definisjon:** `kartSøk()` i `src/pakker/lenker.js` bygger kartsøket; åpningstid-lenken («Se åpningstid i kart») og `stedLenke` («Åpne i kartapp») deler den. `byggStedHandlinger` (`src/views/utflukt/oppslag.js`) bygger knappene for rad og ark. Egne klasser (`uf-sted-handlinger`, `uf-lenkeknapp--stedvis`) så begrepet ikke blandes med åpningstid-oppslag og gange-knapper.
+- **Modellen:** `tidslinje[].opplevelse` og `tidslinje[].sted` bærer `koordinat` og `kartLenke`, fra data appen allerede har (opplevelsens koordinat; lunsjens fra etappen). Ingen gjetting: uten koordinat finnes ingen «Vis på kartet», uten navn + koordinat ingen kartlenke, og uten begge ingen handlingsrad.
+- **Kartet:** `tegnTurKart(…, { fokus, sted })`. `sted = { nøkkel, navn }` fremhever markøren (ring + større, `.uf-markør--fokus`; ikke bare farge) og zoomer til punktet (maks zoom 16). Sted vinner over gangrute-fokus. Finnes stedet ikke, vises hele turen. Fane-bytte nullstiller fokuset.
+- **Ikke verifisert herfra:** kartfliser (sandkassen når dem ikke; skjermbildene har tomt kartlerret) og hvordan kartappen på iOS/Android åpner lenken.
+- **Tester:** `tests/utfluktStedKart.test.js` (7) og seks i `tests/c1/utflukt.test.js`. 14 mutanter: tre overlevde først: én var en ekvivalent mutant (overflødig nullstilling i `onGangKart`, fjernet), to avslørte at testen ikke sjekket at arkets tilstand nullstilles («fortsett» kunne åpne arket igjen); testen er skjerpet og begge er drept. Skjermbilder: `docs/utflukt-stedkart/` (lys og mørk, 390 px).

@@ -1,0 +1,34 @@
+[
+ {
+  "fil": "ark-uten-bilde-390-lys.png",
+  "tema": "lys",
+  "jsFeil": []
+ },
+ {
+  "tema": "lys",
+  "top": 515.875,
+  "bunn": 788,
+  "vh": 844,
+  "scrollW": 390,
+  "bredde": 390,
+  "lukkH": 44,
+  "overlapp": false,
+  "tekst": "Turrute ved Ranheim stasjon\nregional turrute\n4 min å gå fra Ranheim stasjon\nca. "
+ },
+ {
+  "fil": "ark-uten-bilde-390-mørk.png",
+  "tema": "mørk",
+  "jsFeil": []
+ },
+ {
+  "tema": "mørk",
+  "top": 515.875,
+  "bunn": 788,
+  "vh": 844,
+  "scrollW": 390,
+  "bredde": 390,
+  "lukkH": 44,
+  "overlapp": false,
+  "tekst": "Turrute ved Ranheim stasjon\nregional turrute\n4 min å gå fra Ranheim stasjon\nca. "
+ }
+]

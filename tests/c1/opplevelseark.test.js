@@ -72,3 +72,13 @@ describe('gjennom motoren: wikiTittel og qid når fram til turen, og validerer',
     const u = tilSøkemodell(await byggPakker(s, kilderMed(stopp)), { scenario: s, kjørt: '2026-12-05T07:00:00.000Z' }); expect(u.pakker.flatMap(p => p.opplevelser).some(x => 'wikiTittel' in x || 'qid' in x)).toBe(false);
   });
 });
+
+import fs from 'node:fs';
+describe('lukkeknappen skjuler aldri tittelen (rapportert: pilen lå over «Rondanestien» uten bilde)', () => {
+  it('uten bilde står knappen i flyten over tittelen (CSS-regel bundet), og med bilde ligger den over bildet', async () => {
+    const css = fs.readFileSync('src/style/utflukt.css', 'utf8');
+    expect(css).toMatch(/\.uf-ark-lukk\{position:absolute/); expect(css).toMatch(/\.uf-ark-bilde\[data-tilstand=ingen\]~\.uf-ark-lukk\{position:static/); expect(css).toMatch(/\.uf-ark-bilde\[data-tilstand=ingen\]\{display:none\}/);
+    const d = dok(), rot = d.getElementById('r'), a = byggOpplevelseArk(d, rot, O, { berik: () => null }); await a.ferdig;
+    const bilde = rot.querySelector('.uf-ark-bilde'); expect(bilde.getAttribute('data-tilstand')).toBe('ingen'); expect(bilde.nextElementSibling.id).toBe('uf-ark-lukk');   // knappen følger rett etter bildeboksen: sibling-regelen treffer
+  });
+});

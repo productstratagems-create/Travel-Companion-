@@ -21,3 +21,10 @@ export function åpningsLenker({ navn, lat, lon, website, phone } = {}) {
   if (p) ut.push({ type: 'telefon', tekst: LENKETEKST.telefon, href: 'tel:' + p });
   return ut;
 }
+
+/** «Åpne gangruta i kartapp»: Google Maps med fra, til og gange. Bare koordinater (ingen gjetting av adresser); 5 desimaler. null uten gyldige punkter. Kartappen beregner sin egen rute og tid, som kan avvike fra tiden i turen. */
+export function gangLenke(fra, til) {
+  const ok = p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon), f = p => `${+p.lat.toFixed(5)},${+p.lon.toFixed(5)}`;
+  if (!ok(fra) || !ok(til)) return null;
+  return { type: 'gangrute', tekst: 'Åpne i kartapp', href: 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(f(fra)) + '&destination=' + encodeURIComponent(f(til)) + '&travelmode=walking' };
+}

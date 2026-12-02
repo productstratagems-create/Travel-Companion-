@@ -404,7 +404,7 @@ describe('Åpningstid-oppslag (lenker der åpningstiden er ukjent)', () => {
   });
   it('Tidslinjen: lunsjleddet har samme lenker; andre ledd har ingen', async () => {
     const { s, t } = await turMedMat({}); s.åpne(t.id); expect(rot.querySelectorAll('.uf-tid-rad--mat .uf-oppslag a').length).toBe(1);   // uten nettside/telefon: bare kart
-    expect(rot.querySelectorAll('.uf-tid-rad:not(.uf-tid-rad--mat) .uf-oppslag').length).toBe(0);
+    expect(rot.querySelectorAll('.uf-tid-rad:not(.uf-tid-rad--mat):not(.uf-tid-rad--gange) .uf-oppslag').length).toBe(0);   // gange-leddene har egne handlinger (gangruta)
   });
   it('råtekst vises ordrett når åpningstiden ikke kan tolkes', async () => {
     const { s, t } = await turMedMat({ rawHours: 'Mo-Fr sunrise-sunset; PH off' }); s.åpne(t.id); $('uf-sjekk').click(); expect(rot.querySelector('.uf-sjekk-rad[data-nokkel=mat] .uf-oppslag-rå q').textContent).toBe('Mo-Fr sunrise-sunset; PH off');
@@ -490,5 +490,41 @@ describe('Fortsett utflukten etter omlasting (leveranse: konteksten overlever en
     const l = []; const s = skjerm({ fortsett: { lagre: x => l.push(JSON.parse(JSON.stringify(x))) } }); await s.start(); s.åpne(s.tilstand().turer[0].id); $('uf-sjekk').click(); s.lagreFortsett();
     document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); const ny = skjerm(); expect(ny.gjenopprett(l[0])).toBe(true); expect(ny.tilstand().skjerm).toBe('gjennom'); expect($('uf-banner')).toBeTruthy();
     document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); const ny2 = skjerm(); for (const dårlig of [null, {}, { pakke: {} }, { pakke: { id: 'x', etapper: 'ikke-liste' } }]) { expect(ny2.kanGjenopprette(dårlig)).toBe(false); expect(ny2.gjenopprett(dårlig)).toBe(false); } expect(ny2.tilstand().skjerm).toBe('oppdag');
+  });
+});
+
+import { gangRuter, turPunkter } from '../../src/views/utflukt/kart.js';
+describe('Gangruta på kartet (Vis på kartet + Åpne i kartapp)', () => {
+  const åpneTur = async (o = {}) => { const kart = []; const s = skjerm({ lagKart: (...a) => kart.push(a), ...o }); await s.start(); const t = s.tilstand().turer.find(x => x.tidslinje.some(e => e.gange && e.gange.rute)); expect(t).toBeTruthy(); s.åpne(t.id); return { s, t, kart }; };
+  it('hvert gange-ledd med målt rute har «Vis på kartet» og «Åpne i kartapp» (ny fane, noopener); andre ledd har ingen', async () => {
+    const { t } = await åpneTur(); const gange = [...rot.querySelectorAll('.uf-tid-rad--gange')], medRute = t.tidslinje.filter(e => e.gange && e.gange.rute).length;
+    expect(gange.length).toBeGreaterThan(0); expect(rot.querySelectorAll('.uf-lenkeknapp--vis').length).toBe(medRute);
+    const a = rot.querySelector('.uf-tid-rad--gange a.uf-lenkeknapp--gangrute'); expect(a.textContent).toBe('Åpne i kartapp'); expect(a.getAttribute('href')).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&origin=.*&destination=.*&travelmode=walking$/); expect(a.getAttribute('target')).toBe('_blank'); expect(a.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(rot.querySelectorAll('.uf-tid-rad:not(.uf-tid-rad--gange) .uf-lenkeknapp--vis, .uf-tid-rad:not(.uf-tid-rad--gange) .uf-lenkeknapp--gangrute').length).toBe(0); expect(rot.textContent).toMatch(/Kartappen beregner sin egen rute og tid/);
+  });
+  it('«Vis på kartet» bytter til Kart-fanen og gir kartet akkurat det leddet som fokus; Tidslinje-fanen nullstiller fokus', async () => {
+    const { t, kart } = await åpneTur(); const i = t.tidslinje.findIndex(e => e.gange && e.gange.rute); const knapp = rot.querySelectorAll('.uf-tid-rad')[i].querySelector('.uf-lenkeknapp--vis'); knapp.click();
+    expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true'); expect(kart.at(-1)[3]).toEqual({ fokus: i }); expect($('uf-kart')).toBeTruthy();
+    $('uf-fane-tidslinje').click(); $('uf-fane-kart').click(); expect(kart.at(-1)[3]).toEqual({ fokus: null });
+  });
+  it('gangRuter: bare ledd med målt rute; turPunkter: alle opplevelser (1–3) med lunsj etter første', async () => {
+    const { t } = await åpneTur(); const r = gangRuter(t); expect(r.length).toBe(t.tidslinje.filter(e => e.gange && e.gange.rute).length); expect(r.every(x => x.rute.length >= 2 && Number.isFinite(x.rute[0][0]))).toBe(true);
+    expect(gangRuter({ tidslinje: [{ gange: { rute: null } }, {}, { gange: { rute: [[1, 2], [3, 4]], meter: 5, min: 1 } }] })).toEqual([{ i: 2, rute: [[1, 2], [3, 4]], meter: 5, min: 1 }]); expect(gangRuter(null)).toEqual([]);
+    const tre = { etapper: [{ fra: { lat: 1, lon: 1 }, type: 'kollektiv', rolle: 'utreise' }, { type: 'kollektiv', rolle: 'retur', til: { lat: 9, lon: 9 } }], opplevelser: [1, 2, 3].map(n => ({ navn: 'O' + n, koordinat: { lat: n, lon: n } })), måltid: { navn: 'M', koordinat: { lat: 5, lon: 5 } } };
+    expect(turPunkter(tre).map(x => x.nøkkel)).toEqual(['start', 'opplevelse', 'lunsj', 'opplevelse', 'opplevelse', 'hjem']);
+  });
+  it('uten målt rute (null) finnes «Åpne i kartapp», men ingen «Vis på kartet» og ingen oppdiktet linje', async () => {
+    const s = skjerm({ lagKart: () => {} }); await s.start(); const t = s.tilstand().turer[0]; const uten = { ...t, tidslinje: t.tidslinje.map(e => (e.gange ? { ...e, gange: { ...e.gange, rute: null } } : e)) };
+    expect(gangRuter(uten)).toEqual([]); expect(uten.tidslinje.some(e => e.gange && e.gange.lenke)).toBe(true);
+  });
+});
+
+import { byggDetaljer } from '../../src/views/utflukt/detaljer.js';
+describe('Gange-handlinger uten målt rute (DOM)', () => {
+  it('uten rute: ingen «Vis på kartet», men «Åpne i kartapp» står; uten lenke: ingen kartapp-handling', async () => {
+    const s = skjerm(); await s.start(); const t = s.tilstand().turer[0], h = { onTilbake() {}, onLagre() {}, onSjekk() {}, onFane() {} };
+    const uten = { ...t, tidslinje: t.tidslinje.map(e => (e.gange ? { ...e, gange: { ...e.gange, rute: null } } : e)) }; byggDetaljer(document, rot, uten, {}, h);
+    expect(rot.querySelectorAll('.uf-lenkeknapp--vis')).toHaveLength(0); expect(rot.querySelectorAll('.uf-lenkeknapp--gangrute').length).toBeGreaterThan(0);
+    const ingen = { ...t, tidslinje: t.tidslinje.map(e => (e.gange ? { ...e, gange: { ...e.gange, lenke: null } } : e)) }; byggDetaljer(document, rot, ingen, {}, h); expect(rot.querySelectorAll('.uf-lenkeknapp--gangrute')).toHaveLength(0); expect(rot.querySelectorAll('.uf-lenkeknapp--vis').length).toBeGreaterThan(0); expect(rot.textContent).not.toMatch(/Kartappen beregner/);
   });
 });

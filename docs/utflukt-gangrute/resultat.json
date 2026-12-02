@@ -1,0 +1,82 @@
+{
+ "mørk": {
+  "knapper": [
+   [
+    "Vis på kartet",
+    "Åpne i kartapp -> https://www.google.com/maps/dir/?api=1&origin=59.88%2C10.86&destinatio"
+   ],
+   [
+    "Vis på kartet",
+    "Åpne i kartapp -> https://www.google.com/maps/dir/?api=1&origin=59.882%2C10.862&destinat"
+   ]
+  ],
+  "kart": {
+   "fane": "true",
+   "linjer": [
+    {
+     "w": "6",
+     "dash": null
+    },
+    {
+     "w": "3",
+     "dash": "2 7"
+    },
+    {
+     "w": "3",
+     "dash": "2 7"
+    },
+    {
+     "w": "3",
+     "dash": "2 7"
+    },
+    {
+     "w": "3",
+     "dash": "2 7"
+    }
+   ],
+   "markører": 5,
+   "scrollW": 390
+  },
+  "jsFeil": []
+ },
+ "lys": {
+  "knapper": [
+   [
+    "Vis på kartet",
+    "Åpne i kartapp -> https://www.google.com/maps/dir/?api=1&origin=59.88%2C10.86&destinatio"
+   ],
+   [
+    "Vis på kartet",
+    "Åpne i kartapp -> https://www.google.com/maps/dir/?api=1&origin=59.882%2C10.862&destinat"
+   ]
+  ],
+  "kart": {
+   "fane": "true",
+   "linjer": [
+    {
+     "w": "6",
+     "dash": null
+    },
+    {
+     "w": "3",
+     "dash": "2 7"
+    },
+    {
+     "w": "3",
+     "dash": "2 7"
+    },
+    {
+     "w": "3",
+     "dash": "2 7"
+    },
+    {
+     "w": "3",
+     "dash": "2 7"
+    }
+   ],
+   "markører": 5,
+   "scrollW": 390
+  },
+  "jsFeil": []
+ }
+}

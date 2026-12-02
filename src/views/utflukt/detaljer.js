@@ -6,7 +6,7 @@ import { ikon, transportIkon } from './ikoner.js';
 import { byggOppslag } from './oppslag.js';
 
 export const DT = Object.freeze({ tidslinje: 'Tidslinje', kart: 'Kart', seHele: 'Se hele turen', lagre: 'Lagre', visIReiser: 'Vis i reiser', lagret: 'Lagret', sjekk: 'Sjekk at det henger sammen', fane: 'Visning', program: 'Dagsprogram',
-  typer: { transport: 'Transport', gange: 'Gange', opplevelse: 'Opplevelse', mat: 'Mat' }, ikkeBeregnet: 'ikke beregnet', kartNote: 'Markørene viser stedene på turen i rekkefølge. Kartet viser ikke gange- eller transportruten.' });
+  typer: { transport: 'Transport', gange: 'Gange', opplevelse: 'Opplevelse', mat: 'Mat' }, ikkeBeregnet: 'ikke beregnet', kartNote: 'Markørene viser stedene på turen i rekkefølge. Stiplede linjer er gangrutene appen har målt tiden på; transport er ikke tegnet.', gangrute: 'Gangruta', visPåKartet: 'Vis på kartet', kartappNote: 'Kartappen beregner sin egen rute og tid, som kan avvike litt.' });
 const flertall = (n, en, fl) => (n === 1 ? en : fl);
 
 /** Ikonnavn for et tidslinjeledd (type + tittel). */
@@ -24,11 +24,12 @@ export function byggDetaljer(doc, rot, tur, { lagret = false, fane = 'tidslinje'
   const info = el(doc, 'section', { class: 'uf-detalj-info' }, el(doc, 'p', { class: 'uf-transport', text: tur.transport }),
     el(doc, 'p', { class: `uf-status uf-status--${tur.status}` }, el(doc, 'span', { class: 'uf-status-tegn' }, ikon(doc, UF.status[tur.status].ikon)), ' ', el(doc, 'span', { class: 'uf-status-tekst', text: UF.status[tur.status].tekst })));
   const faner = el(doc, 'div', { class: 'uf-faner', role: 'tablist', 'aria-label': DT.fane }, [['tidslinje', DT.tidslinje], ['kart', DT.kart]].map(([id, t]) => k('uf-fane-' + id, 'uf-fane', t, () => h.onFane(id), { role: 'tab', 'aria-selected': String(fane === id), 'aria-controls': 'uf-panel-' + id })));
-  const tid = el(doc, 'ol', { class: 'uf-tid', 'aria-label': DT.program }, tur.tidslinje.map(e => el(doc, 'li', { class: `uf-tid-rad uf-tid-rad--${e.type}${e.bekreftet ? '' : ' uf-tid-rad--tomt'}`, 'data-type': e.type },
+  const tid = el(doc, 'ol', { class: 'uf-tid', 'aria-label': DT.program }, tur.tidslinje.map((e, i) => el(doc, 'li', { class: `uf-tid-rad uf-tid-rad--${e.type}${e.bekreftet ? '' : ' uf-tid-rad--tomt'}`, 'data-type': e.type },
     el(doc, 'span', { class: 'uf-tid-ikon' }, ikon(doc, ikonNavnFor(e))),
     el(doc, 'div', { class: 'uf-tid-innhold' }, el(doc, 'div', { class: 'uf-tid-topp' }, el(doc, 'span', { class: 'uf-tid-kl', text: e.klokke || '–' }), e.opplevelse ? k(null, 'uf-tid-tittel uf-tid-tittel--knapp', e.tittel, () => h.onOpplevelse && h.onOpplevelse(e.opplevelse), { 'aria-haspopup': 'dialog', 'aria-label': `${e.tittel}: vis detaljer` }) : e.sted ? k(null, 'uf-tid-tittel uf-tid-tittel--knapp', e.tittel, () => h.onMat && h.onMat(e.sted), { 'aria-haspopup': 'dialog', 'aria-label': `${e.tittel}: vis detaljer om spisestedet` }) : el(doc, 'strong', { class: 'uf-tid-tittel', text: e.tittel })),
       el(doc, 'span', { class: 'uf-tid-type', text: DT.typer[e.type] }), el(doc, 'span', { class: 'uf-tid-tekst', text: e.tekst }), e.varighetMin ? el(doc, 'span', { class: 'uf-tid-varighet', text: ` ${e.varighetMin} min` }) : null,
       e.type === 'mat' ? byggOppslag(doc, e.lenker, e.rå) : null,
+      e.gange ? el(doc, 'div', { class: 'uf-oppslag uf-oppslag--gange', role: 'group', 'aria-label': DT.gangrute }, el(doc, 'div', { class: 'uf-oppslag-knapper' }, e.gange.rute ? k(null, 'uf-lenkeknapp uf-lenkeknapp--vis', DT.visPåKartet, () => h.onGangKart && h.onGangKart(i), { 'aria-label': `${DT.visPåKartet}: ${e.tittel} ${e.gange.min} min` }) : null, e.gange.lenke ? byggOppslag(doc, [e.gange.lenke], null).querySelector('a') : null), e.gange.lenke ? el(doc, 'p', { class: 'uf-liten', text: DT.kartappNote }) : null) : null,
       e.rute ? k(null, 'uf-tid-rute', DT.visIReiser, () => h.onRute && h.onRute(e.rute), { 'data-etappe': e.rute, 'aria-label': `${e.tittel}: ${DT.visIReiser.toLowerCase()}` }) : null))));
   const panelTid = el(doc, 'div', { id: 'uf-panel-tidslinje', role: 'tabpanel', 'aria-labelledby': 'uf-fane-tidslinje', hidden: fane !== 'tidslinje' }, tid);
   const panelKart = el(doc, 'div', { id: 'uf-panel-kart', role: 'tabpanel', 'aria-labelledby': 'uf-fane-kart', hidden: fane !== 'kart' }, el(doc, 'div', { id: 'uf-kart', class: 'uf-kart', role: 'img', 'aria-label': 'Kart over turen' }), el(doc, 'p', { class: 'uf-liten', text: DT.kartNote }));

@@ -126,10 +126,12 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
       onMat: s => åpneMatArk(s),
       onRute: id => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, id, S.søktStart, S.dato); },
       onOpplevelse: o => åpneOpplevelseArk(o),
-      onFane: (f, o = {}) => { S.fane = f; detaljer(tur); if (o.rull) window_rull(0); },
+      onFane: (f, o = {}) => { S.fane = f; S.kartFokus = null; detaljer(tur); if (o.rull) window_rull(0); },
+      // «Vis på kartet» på et gange-ledd: bytt til Kart-fanen og fokuser akkurat den målte ruta.
+      onGangKart: i => { S.fane = 'kart'; S.kartFokus = i; detaljer(tur); window_rull(0); },
     }); if (S.fane === 'kart') kart(tur); void fraLagret;
   }
-  const kart = (tur, id = 'uf-kart') => { const el = doc.getElementById(id); if (el && opt.lagKart) opt.lagKart(el, tur, pakker.get(tur.id) || null); };
+  const kart = (tur, id = 'uf-kart') => { const el = doc.getElementById(id); if (el && opt.lagKart) opt.lagKart(el, tur, pakker.get(tur.id) || null, { fokus: S.kartFokus ?? null }); };
   function gjennom(tur, fraHistorikk = false) {
     if (!fraHistorikk) trinnInn('gjennom'); S.skjerm = 'gjennom'; const vp = (visning && visning.pakker.find(p => p.id === tur.id)) || (pakker.get(tur.id) ? visPakke(pakker.get(tur.id)) : null), eff = S.valgt && S.valgt.fraLagret ? { ...tur, kanStartes: false } : tur;
     byggGjennom(doc, rot, eff, vp, { onTilbake: () => tilbakeEtt(() => { S.skjerm = 'detaljer'; detaljer(tur); }), onStart: () => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, 'E1', S.søktStart, S.dato); } });
@@ -188,7 +190,7 @@ export function monterPakker(over = {}) {
 }
 
 /* Appens egne komponenter lastes først når de trengs (kart og vær), så modulen kan testes uten Leaflet. */
-async function lagKartDefault(el, tur, p) { const { tegnTurKart } = await import('./utflukt/kart.js'); tegnTurKart(el, tur, p); }
+async function lagKartDefault(el, tur, p, valg) { const { tegnTurKart } = await import('./utflukt/kart.js'); tegnTurKart(el, tur, p, valg); }
 async function hentVærDefault(lat, lon, iso) {
   try { const w = await import('../api/weather.js'), d = await w.fetchWeather(lat, lon), e = w.forecastAt(d && d.forecast, iso); return e ? { ikon: e.icon || '', temp: e.temp, precip: e.precip, råd: w.weatherAdvice(e.temp, e.precip, e.wind, { feels: e.feels, precipProb: e.precipProb }) } : null; } catch { return null; }
 }

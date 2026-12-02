@@ -14,7 +14,7 @@ export function hm(min) {
 }
 
 const MODUS = Object.freeze({ bus: 'buss', coach: 'ekspressbuss', rail: 'tog', metro: 'T-bane', tram: 'trikk', water: 'ferje', taxi: 'taxi', air: 'fly' });
-import { åpningsLenker } from './lenker.js';
+import { åpningsLenker, gangLenke } from './lenker.js';
 import { cuisineLabel } from '../kjokken.js';
 const stor = t => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 /** Transportformene i en pakke i rekkefølge, uten duplikater, «gange» sist: «Buss, tog og gange». Ukjent modus → «kollektiv». */
@@ -56,6 +56,11 @@ function matSted(p, e, i) {
 }
 /** Kjøkken inn i lunsjlinjen: «Lunsj på X (ca. 60 min)…» → «Lunsj på X (asiatisk, ca. 60 min)…». Uendret når kjøkken mangler. */
 function medKjøkken(tekst, p) { const k = cuisineLabel(p.måltid && p.måltid.profil && p.måltid.profil.kjøkken); return k && typeof tekst === 'string' ? tekst.replace(/^(Lunsj på .+?) \(ca\. /, `$1 (${k}, ca. `) : tekst; }
+/** Gangleddet slik kartet og tidslinjen bruker det: den MÅLTE ruta (forenklet) hvis den finnes — aldri en rett strek —, lengde/tid, kilde og lenke til kartapp (som beregner sin egen rute). */
+function gangFra(e) {
+  const pkt = x => ({ navn: x.navn ?? null, lat: x.lat, lon: x.lon });
+  return { fra: pkt(e.fra), til: pkt(e.til), rute: Array.isArray(e.gå.rute) && e.gå.rute.length >= 2 ? e.gå.rute : null, meter: e.gå.meter, min: e.gå.minutter, kilde: e.kilde || null, ...(e.gå.tilNærmesteSti ? { tilNærmesteSti: true } : {}), lenke: gangLenke(e.fra, e.til) };
+}
 function rader(p, v) {
   const E = p.etapper, ut = [], rad = (nøkkel, tittel, status, kode, ekstra = {}) => { const f = kode ? årsakForklaring(kode, p) : null; ut.push({ nøkkel, tittel, status, kode: kode || null, forklaring: f ? f.tekst : null, konsekvens: f ? f.konsekvens : null, ...ekstra }); };
   const e1 = E.find(e => e.id === 'E1'), retur = [...E].reverse().find(e => e.type === 'kollektiv' && e.rolle === 'retur'), gå = E.filter(e => e.type === 'gå'), O = E.filter(e => e.type === 'opphold'), M = E.find(e => e.type === 'måltid');
@@ -89,7 +94,7 @@ export function turFra(p, v) {
       åpning: å ? { status: å.status, åpenTil: å.åpenTil || null } : null, ...(å && å.status === 'ukjent' ? { lenker: åpningsLenker({ navn: o.navn, lat: (o.koordinat || e.fra || {}).lat, lon: (o.koordinat || e.fra || {}).lon }) } : {}), koordinat: o.koordinat || (e.fra && Number.isFinite(e.fra.lat) ? { lat: e.fra.lat, lon: e.fra.lon } : null),
       ...(o.wikiTittel ? { wikiTittel: o.wikiTittel } : {}), ...(o.qid ? { qid: o.qid } : {}), ...(o.bildeFil ? { bildeFil: o.bildeFil } : {}) };
   };
-  const mat = matOppslag(p), tidslinje = p.etapper.map((e, i) => ({ opplevelse: opplevelseFor(e, i), ...(e.type === 'måltid' ? { sted: matSted(p, e, i) } : {}), ...(e.type === 'måltid' && mat && mat.lenker.length ? { lenker: mat.lenker } : {}), ...(e.type === 'måltid' && mat && mat.rå ? { rå: mat.rå } : {}), rute: e.type === 'kollektiv' && e.status === 'ok' ? e.id : null, type: TYPE[e.type] || 'transport', klokke: v.tidslinje[i].klokke, tekst: e.type === 'måltid' ? medKjøkken(v.tidslinje[i].tekst, p) : v.tidslinje[i].tekst, bekreftet: v.tidslinje[i].bekreftet, varighetMin: Math.round(e.varighetMin || 0),
+  const mat = matOppslag(p), tidslinje = p.etapper.map((e, i) => ({ opplevelse: opplevelseFor(e, i), ...(e.type === 'måltid' ? { sted: matSted(p, e, i) } : {}), ...(e.type === 'gå' && e.status === 'ok' && e.gå ? { gange: gangFra(e) } : {}), ...(e.type === 'måltid' && mat && mat.lenker.length ? { lenker: mat.lenker } : {}), ...(e.type === 'måltid' && mat && mat.rå ? { rå: mat.rå } : {}), rute: e.type === 'kollektiv' && e.status === 'ok' ? e.id : null, type: TYPE[e.type] || 'transport', klokke: v.tidslinje[i].klokke, tekst: e.type === 'måltid' ? medKjøkken(v.tidslinje[i].tekst, p) : v.tidslinje[i].tekst, bekreftet: v.tidslinje[i].bekreftet, varighetMin: Math.round(e.varighetMin || 0),
     tittel: e.type === 'opphold' ? (e.opphold && e.opphold.navn) || e.til.navn : e.type === 'måltid' ? (e.opphold && e.opphold.navn) || (p.måltid && p.måltid.navn) || 'Lunsj' : e.type === 'gå' ? 'Gange' : (((e.kollektiv && e.kollektiv.linjer) || []).map(l => `${stor(MODUS[l.modus] || 'kollektiv')} ${l.kode || ''}`.trim()).join(' → ') || 'Kollektiv') }));
   const filter = [], natur = typer.length > 0 && typer.every(x => /turrute|utfartsområde/.test(x)), kultur = typer.some(x => /museum|galleri|kirke|kultur|slott|festning|severdighet/i.test(x));
   if (natur) filter.push('natur'); if (kultur) filter.push('kultur');

@@ -38,8 +38,8 @@ export async function planlegg(scenario, valg, kilder) {
     const k = nøk(fra) + '>' + nøk(til);
     if (!gåCache.has(k)) gåCache.set(k, Promise.resolve(kilder.gå(fra, til)).catch(() => null));
     const r = await gåCache.get(k);
-    if (!r || r.status !== 'ok' || !Number.isFinite(r.m)) return { ok: false };
-    return { ok: true, m: r.m, min: Math.max(1, Math.ceil(r.m / tempo)), polylinje: r.polylinje || null };
+    if (!r || r.status !== 'ok' || !Number.isFinite(r.m)) return { ok: false, årsak: (r && r.årsak) || null };
+    return { ok: true, m: r.m, min: Math.max(1, Math.ceil(r.m / tempo)), polylinje: r.polylinje || null, kilde: r.kilde || 'valhalla' };
   }
   const kol = (fra, til, ms, n) => {
     const k = `${fra.id || nøk(fra)}>${til.id || nøk(til)}|${ms}|${n}`;
@@ -75,9 +75,9 @@ export async function planlegg(scenario, valg, kilder) {
 
   async function gå(id, fra, til) {
     if (stopp) return null;
-    const r = await rute(fra, til), base = { id, type: 'gå', fra: geo(fra), til: geo(til), kilde: 'valhalla' };
-    if (!r.ok) { stopp = true; return push({ ...base, start: klar, slutt: null, status: 'ukjent', detalj: { kode: 'GANGRUTE_MANGLER', tekst: 'ingen gangrute fra Valhalla (feil og «ingen rute» kan ikke skilles) — ikke bevis på at stedet ikke kan nås til fots' } }); }
-    const e = push({ ...base, start: klar, slutt: (klar += r.min * MIN), status: 'ok', detalj: { gangM: Math.round(r.m), gangMin: r.min, tempoMpMin: tempo, polylinje: r.polylinje } });
+    const r = await rute(fra, til), base = { id, type: 'gå', fra: geo(fra), til: geo(til), kilde: r.ok ? r.kilde : 'valhalla' };
+    if (!r.ok) { stopp = true; return push({ ...base, start: klar, slutt: null, status: 'ukjent', detalj: { kode: 'GANGRUTE_MANGLER', ...(r.årsak ? { årsak: r.årsak } : {}), tekst: 'ingen gangrute fra Valhalla (feil og «ingen rute» kan ikke skilles) — ikke bevis på at stedet ikke kan nås til fots' } }); }
+    const e = push({ ...base, start: klar, slutt: (klar += r.min * MIN), status: 'ok', detalj: { gangM: Math.round(r.m), gangMin: r.min, tempoMpMin: tempo, polylinje: r.polylinje, ...(r.kilde === 'valhalla-radius' ? { tilNærmesteSti: true } : {}) } });
     sjekkGrenser(); return e;
   }
   function opphold(id, o, sted) {

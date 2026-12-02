@@ -18,7 +18,7 @@ import { TILSTANDER, UTFALL, dekningFeil, avledTilstand } from './utvalg.js';
 import { MIN, ANTAKELSER, SØK_GYLDIG_MS, KJEDE, RETURSØK_BEGRENSNING } from './konstanter.js';
 
 export const MODELL = 'opplevelsespakke';
-export const MODELL_VERSJON = '1.1.0';   // 1.1.0 (leveranse 3): 1–3 opplevelser (roller A/B/C i rekkefølge), scenario.antallOpplevelser og scenario.måltid. Modeller med 2 opplevelser og lunsj er uendret gyldige.
+export const MODELL_VERSJON = '1.2.0';   // 1.2.0 (gangtrappen): gå.tilNærmesteSti og årsak.gangÅrsak (additive); etappe.kilde kan være valhalla | valhalla-radius | entur. 1.1.0: 1–3 opplevelser.   // 1.1.0 (leveranse 3): 1–3 opplevelser (roller A/B/C i rekkefølge), scenario.antallOpplevelser og scenario.måltid. Modeller med 2 opplevelser og lunsj er uendret gyldige.
 export const STATUS_KODER = Object.freeze(['GJENNOMFØRBAR', 'USIKKER', 'IKKE GJENNOMFØRBAR', 'KREVER NY KONTROLL']);
 export const STATUS_INTERN = Object.freeze({ 'GJENNOMFØRBAR': 'confirmed', 'USIKKER': 'unknown', 'IKKE GJENNOMFØRBAR': 'not_feasible', 'KREVER NY KONTROLL': 'not_checked' });
 export const ÅRSAKSKLASSER = Object.freeze(['feil', 'tomt', 'ukjent', 'brudd']);
@@ -63,10 +63,10 @@ function etappe(e, nr) {
         linjer: (d.linjer || []).map(l => ({ kode: l.kode ?? null, modus: l.modus ?? null, fra: l.fra ?? null, til: l.til ?? null })) };
     }
   }
-  if (e.type === 'gå' && e.status === 'ok') ut.gå = { meter: d.gangM, minutter: d.gangMin, tempoMeterPerMin: d.tempoMpMin ?? null };
+  if (e.type === 'gå' && e.status === 'ok') ut.gå = { meter: d.gangM, minutter: d.gangMin, tempoMeterPerMin: d.tempoMpMin ?? null, ...(d.tilNærmesteSti ? { tilNærmesteSti: true } : {}) };
   if ((e.type === 'opphold' || e.type === 'måltid') && d.opphold) ut.opphold = { minutter: d.opphold.min, type: d.opphold.type, kilde: d.opphold.kilde, navn: d.navn ?? null, ...(d.osmId ? { osmId: d.osmId } : {}) };
   if (e.åpningstid) ut.åpningstid = åpning(e.åpningstid);
-  if (e.status !== 'ok' && d.kode) ut.årsak = { kode: d.kode, forklaring: d.tekst || d.feil || null };
+  if (e.status !== 'ok' && d.kode) ut.årsak = { kode: d.kode, forklaring: d.tekst || d.feil || null, ...(d.årsak ? { gangÅrsak: d.årsak } : {}) };
   return ut;
 }
 
@@ -106,7 +106,7 @@ export function tilModell(pakke, { scenario, kjørt } = {}) {
     status: { kode: k.ord, intern: k.status, årsaker, grenser: (k.grenser || []).map(g => ({ navn: g.navn, maksMin: g.maksMin, verdiMin: g.verdiMin, status: g.status, ...(g.etappe ? { etappe: g.etappe } : {}), ...(g.grunn ? { grunn: g.grunn } : {}) })),
       ufullstendig: !!k.ufullstendig, ...(pakke.avbrutt ? { avbrutt: { kode: pakke.avbrutt.kode, etappe: pakke.avbrutt.etappe ?? null } } : {}) },
     proveniens: {
-      datakilder: { kollektiv: 'Entur Journey Planner (tripGQL)', gange: 'Valhalla (fetchWalkRoute)', steder: 'fetchNearbyPlaces (Geoapify + Overpass)', opplevelser: 'Kartverket, Miljødirektoratet, Wikidata, OSM (hentOpplevelser)' },
+      datakilder: { kollektiv: 'Entur Journey Planner (tripGQL)', gange: 'Valhalla, ellers Entur (directMode foot) — gangtrappen', steder: 'fetchNearbyPlaces (Geoapify + Overpass)', opplevelser: 'Kartverket, Miljødirektoratet, Wikidata, OSM (hentOpplevelser)' },
       lunsj: pakke.lunsj ? { søkt: pakke.lunsj.søkt !== false, stederKall: pakke.lunsj.stederKall ?? null, kandidatTelling: (pakke.lunsj.kandidatTelling || []).map(t => ({ ...t })), kandidater: pakke.lunsj.kandidater ?? null, kontrollert: pakke.lunsj.kontrollert,
         forsøk: (pakke.lunsj.forsøk || []).map(f => ({ nr: f.nr ?? null, navn: f.navn, områder: f.områder, variant: f.variant ?? null, utfall: f.utfall, grunn: f.grunn ?? null, gåMinutter: f.gåMin ?? null })), valgt: pakke.lunsj.valgt ? { navn: pakke.lunsj.valgt.navn, variant: pakke.lunsj.valgt.variant, områder: pakke.lunsj.valgt.områder.map(o => ({ ...o })), kilder: pakke.lunsj.valgt.kilder.map(x => ({ ...x })), åpning: pakke.lunsj.valgt.åpning, rå: pakke.lunsj.valgt.rawHours } : null } : null,
       retur: pakke.retur ? { forespurt: pakke.retur.forespurt.map(f => ({ søkt: iso(f.søkMs), vinduMin: f.vinduMin, antall: f.antall, status: f.status, funnet: f.funnet })), antallAlternativer: pakke.retur.antallAlternativer, førsteReturnerteErValgt: !!pakke.retur.førsteReturnerteErValgt,

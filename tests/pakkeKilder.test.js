@@ -23,3 +23,16 @@ describe('lagPakkeKilder', () => {
     expect((await k.kollektiv(P, P, Date.now(), 3)).status).toBe('feil'); expect((await k.retninger(P, { tidligst: Date.now() })).status).toBe('feil');
   });
 });
+
+import { encodePolyline6 } from './fixtures/polyline.js';
+describe('gå() bruker gangtrappen (Valhalla → gjentak → radius → Entur) og gir årsak når alt feiler', () => {
+  const PTS = [[63.43, 10.4], [63.435, 10.405], [63.44, 10.41]], Q = { lat: 63.44, lon: 10.41, id: 'NSR:StopPlace:2', navn: 'Mål' };
+  const valhallaOk = () => new Response(JSON.stringify({ trip: { legs: [{ shape: encodePolyline6(PTS) }] } }), { status: 200 });
+  it('REPRODUSERT: ett 429 fra Valhalla skal ikke gi «mangler» (før: ingen gjentak, én feil stoppet turen)', async () => {
+    let n = 0; vi.spyOn(globalThis, 'fetch').mockImplementation(async url => { if (String(url).includes('valhalla')) { n++; return n === 1 ? new Response('{}', { status: 429 }) : valhallaOk(); } throw new Error('uventet ' + url); });
+    const r = await lagPakkeKilder().gå(P, Q); expect(r).toMatchObject({ status: 'ok', kilde: 'valhalla' }); expect(r.m).toBeGreaterThan(500); expect(r.polylinje.length).toBe(3); expect(n).toBe(2);
+  });
+  it('alt feiler: «mangler» med årsak (RATE), uten avstand', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('{}', { status: 429 })); const r = await lagPakkeKilder().gå(P, Q); expect(r).toEqual({ status: 'mangler', årsak: 'RATE' });
+  });
+});

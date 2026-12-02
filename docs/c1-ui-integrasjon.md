@@ -150,3 +150,11 @@ Rapportert (skjermbilde): knappen i tidslinjen må føre til faktiske avgangsdet
 - **Verifisert i nettleser** (vite dev, 390 px, lys og mørk) mot en SIMULERT Entur-respons med fire mønstre (avgang −10, 0, +10 min og en annen linje på minuttet): riktig rad åpnes (linje 73, riktig tid), `resultat.json` og skjermbilder i `docs/utflukt-avgang/`. Nettleseren i prøven kjører UTC, derfor viser detaljene 09:15 der Utflukt sier 10:15 (Oslo).
 - **Ikke verifisert herfra:** ekte Entur (nås ikke fra sandkassen). Sanntidsforsinkelse over 3 min fra rutetid gir «Fant ikke … Viser tavla» i stedet for riktig rad (samme toleranse som for lagrede avganger), og at Entur faktisk svarer for en dato langt frem er ikke prøvd.
 - **Tester:** `tests/c1/tilRute.test.js` (+2), `tests/utfluktNavigasjon.test.js`, `tests/favAvgang.test.js` (+2). 11 mutanter; én overlevde (språkformat på klokkeslett) og ble fjernet ved å formatere uavhengig av nettleserens språk.
+
+### Rettelse: første reise i en pakke feilet alltid («Fant ikke 3 kl. 10:09 …»)
+
+Rapportert med tre skjermbilder (datoene var riktige, men raden ble aldri funnet). Årsak: utreisen begynner med gange fra startstedet (her 5–9 min til T-banen), men ruten ble hentet fra T-banens AVGANGSTID. Entur dømmer da toget som uoppnåelig (gangen rekkes ikke) og tar det ut av svaret, så raden fantes ikke. Senere ledd starter fra et stopp og var ikke berørt; derfor feilet «alltid den første».
+
+- **Rettelse:** `tilRute` gir nå `startMs` (etappens start = når du går, aldri senere enn avgangen) i tillegg til `ms` (første kollektivavgang). Ruten hentes fra `startMs − 2 min`; raden som åpnes er fortsatt avgangen (`ms`).
+- **Reprodusert først** (test mot dagens kode feilet), 4 mutanter (3 døde; `Math.min` var ikke bundet og fikk egen test).
+- **Ikke verifisert herfra:** ekte Entur. Er brukerens gangtempo i appen tregere enn tempoet pakken ble bygget med, kan Entur fortsatt dømme toget som uoppnåelig; da gir tavla «Fant ikke … Viser tavla» (med dato) i stedet for riktig rad.

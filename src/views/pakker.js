@@ -159,12 +159,12 @@ async function lagKartDefault(el, tur, p) { const { tegnTurKart } = await import
 async function hentVærDefault(lat, lon, iso) {
   try { const w = await import('../api/weather.js'), d = await w.fetchWeather(lat, lon), e = w.forecastAt(d && d.forecast, iso); return e ? { ikon: e.icon || '', temp: e.temp, precip: e.precip, råd: w.weatherAdvice(e.temp, e.precip, e.wind, { feels: e.feels, precipProb: e.precipProb }) } : null; } catch { return null; }
 }
-/** «Vis i reiser»: åpner AVGANGEN pakken er bygget på (ikke bare tavla). Samme dør som lagrede avganger og planlagte ledd: tavla henter ruten fra to minutter før avgangen (riktig dato)
+/** «Vis i reiser»: åpner AVGANGEN pakken er bygget på (ikke bare tavla). Samme dør som lagrede avganger og planlagte ledd: tavla henter ruten fra to minutter før du går (riktig dato; ikke fra avgangen, ellers er toget uoppnåelig etter gangen)
  *  og åpner raden med samme linje innenfor 3 min av tidspunktet (`_åpneBestiltFav` i board.js). Uten treff står tavla med en tekst som sier det, inkl. dato. */
 export async function startDefault(tur, p, etappeId = 'E1', start = null, dato = null) {
   const r = tilRute(p, etappeId, start); if (!r) return;
   const { searchDir } = await import('./explore.js'), dir = searchDir(r.fra, r.til); if (!dir) return;
   window._utfluktKontekst = { id: tur.id, navn: tur.navn, etappeId };
   window._åpneFavAvgang = { fav: { line: r.linje, departureHHMM: r.hhmm, ...(dato ? { dato } : {}), from: r.fra.label, to: r.til.label }, målMs: r.ms, utløper: Date.now() + 60_000 };
-  if (window._useRouteDir) window._useRouteDir({ ...dir, atMs: r.ms - 2 * 60_000 }, null, { chosen: true });
+  if (window._useRouteDir) window._useRouteDir({ ...dir, atMs: r.startMs - 2 * 60_000 }, null, { chosen: true });   // søk fra når du GÅR (ikke fra avgangen): gangen til holdeplassen skal rekkes
 }

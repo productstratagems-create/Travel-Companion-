@@ -181,3 +181,14 @@ Spørsmål fra produkteier (skjermbilde: «Vi vet ikke åpningstiden til Pizzaba
 - **Personvern:** appen sender ingenting selv; navn og posisjon går til kartleverandøren først når brukeren trykker.
 - **Ikke verifisert herfra:** at kartleverandøren har åpningstid for stedet, og kvaliteten på OSM-feltene `website`/`phone` (mange steder mangler dem; da står «Se åpningstid i kart» alene). Kartleverandør er Google Maps (fungerer på iOS, Android og desktop); Apple Maps som ekstra valg er ikke lagt inn.
 - **Tester:** `tests/lenker.test.js` (7), `tests/c1/åpningLenker.test.js` (6), fem i `tests/c1/utflukt.test.js`, én i `tests/c1/opplevelseark.test.js`. 17 mutanter; to overlevde først (råtekst-vilkåret var overflødig og er forenklet; «bare ukjent»-vilkåret for opplevelser var ikke bundet fordi alle fiksturopplevelser var innendørs) og ble drept med skjerpede tester. Skjermbilder: `docs/utflukt-oppslag/`.
+
+## Spisestedet: mer informasjon med ett trykk
+
+Spørsmål fra produkteier (skjermbilde: «Lunsj på Asian Corner (ca. 60 min), åpent til 16:00»): hvordan gir vi litt mer info og lar brukeren enkelt finne den?
+
+- **Lunsjtittelen er en knapp** (som opplevelsene) som åpner et spisestedark over bunnmenyen; Utflukt-tilstanden står urørt. Arket viser bare det vi vet: type/kjøkken («asiatisk»), «N min å gange fra <forrige sted>», åpningstid (status, og kartdata-teksten ordrett), egenskaper som tekst (Rullestolvennlig, Toalett, Uteservering, Take-away), adresse og handlingene Nettside / Se åpningstid i kart / Ring. Kilde: OpenStreetMap / Geoapify. Felt vi ikke har utelates (ingen rader med «ukjent»). Et sted med bare navn gir navn, åpningstid og kartlenke.
+- **Kjøkken i selve raden:** «Lunsj på Asian Corner (asiatisk, ca. 60 min), åpent til 22:00.»
+- **Data:** stedskildene leverte allerede kjøkken, type og egenskaper, men motoren kastet dem. `planlegg.js` tar nå med `profil` ({type, kjøkken, rullestol, toalett, uteservering, take-away}, bare det som finnes) sammen med `kontakt`; modellen er 1.4.0 (`måltid.profil`, additivt; eksempelmodellene regenerert, diff = versjonen). Kjøkkenetikettene er flyttet til ren `src/kjokken.js` (delt av `fmt.js` og pakketekstene).
+- **Ikke gjort (bevisst):** Mattilsynets smilefjes for spisestedet. Dataene finnes i appen, men er koblet til opplevelseskandidater, ikke lunsjkandidater; en navne-/avstandskobling kan gi feil treff og bør være egen, målt leveranse.
+- **Ikke verifisert herfra:** hvor mange steder i virkeligheten har kjøkken, nettside, telefon og åpningstid (OSM-dekningen varierer; mange har bare navn), og kvaliteten på Geoapify/Overpass. Skjermbilder med simulerte kilder: `docs/utflukt-mat/` (fullt, minimalt, ukjent åpningstid; lys og mørk, 390 px, ingen overlapp).
+- **Tester:** `tests/c1/matSted.test.js` (6), fire i `tests/c1/utflukt.test.js`. 17 mutanter, alle døde.

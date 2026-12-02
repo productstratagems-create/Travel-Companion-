@@ -138,22 +138,8 @@ export function makeSuggBtn(label, cats, onClick) {
   return btn;
 }
 
-// Norwegian labels for the OSM cuisine values that actually turn up in Oslo.
-const CUISINE_NO = {
-  italian: 'italiensk', pizza: 'pizza', sushi: 'sushi', japanese: 'japansk',
-  chinese: 'kinesisk', thai: 'thai', indian: 'indisk', vietnamese: 'vietnamesisk',
-  kebab: 'kebab', burger: 'burger', mexican: 'meksikansk', greek: 'gresk',
-  french: 'fransk', spanish: 'spansk', american: 'amerikansk', asian: 'asiatisk',
-  seafood: 'sjømat', vegetarian: 'vegetarisk', vegan: 'vegansk',
-  coffee_shop: 'kaffebar', sandwich: 'smørbrød', bakery: 'bakeri',
-  regional: 'lokal', international: 'internasjonal',
-};
-
-export function cuisineLabel(c) {
-  if (!c) return null;
-  const first = String(c).split(/[;,]/)[0].trim().toLowerCase();
-  return CUISINE_NO[first] || first.replace(/_/g, ' ');
-}
+import { cuisineLabel } from '../kjokken.js';
+export { cuisineLabel };
 
 /**
  * Compact facts about a venue, from tags both place sources already return.

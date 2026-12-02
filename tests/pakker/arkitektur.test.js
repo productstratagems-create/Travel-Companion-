@@ -7,7 +7,7 @@ const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(x => (x.isD
 const importer = (sti, kilde = fs.readFileSync(sti, 'utf8')) => [...kilde.matchAll(/(?:^|\n)\s*(?:import|export)\s[^;]*?from\s+['"]([^'"]+)['"]|(?:^|\n)\s*import\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)].map(m => m[1] || m[2] || m[3]);
 const PAKKER = walk('src/pakker').filter(f => f.endsWith('.js'));
 /** De eneste modulene utenfor src/pakker som pakkene får lese (rene eller eksisterende forretningslogikk; ingen API-klienter). */
-const TILLATT = new Set(['../reiseberegning.js', '../walkSpeed.js', '../haversine.js', '../opplevelser.js', '../opplevelserScore.js']);
+const TILLATT = new Set(['../reiseberegning.js', '../walkSpeed.js', '../haversine.js', '../opplevelser.js', '../opplevelserScore.js', '../kjokken.js']);   // kjokken.js: ren etikettliste for kjøkken (spisested-ark)
 
 describe('src/pakker/* er isolert', () => {
   it('modulene finnes (B1: konstanter, tid, scenario, grenser, apning, lunsj, retur, planlegg, valider, sammensetning, pakke, monster, opphold; B2: analyse, resultatmodell; utvalg)', () => {

@@ -417,3 +417,28 @@ describe('Åpningstid-oppslag (lenker der åpningstiden er ukjent)', () => {
     const k = byggOppslag(document, [{ type: 'kart', tekst: 'Se åpningstid i kart', href: 'https://www.google.com/maps/search/?api=1&query=x' }], null); expect(k.querySelectorAll('a')).toHaveLength(1); expect(k.querySelector('.uf-oppslag-rå')).toBeNull();
   });
 });
+
+describe('Spisestedark (lunsjen)', () => {
+  const med = o => () => kilderMed(stopp(4), { stederVed: { A: [{ ...kafé('Asian Corner', START, { rawHours: 'Mo-Su 08:00-22:00' }), ...o }], P1: [], P2: [] } });
+  const åpneTur = async o => { const s = skjerm({ lagKilder: med(o) }); await s.start(); const t = s.tilstand().turer.find(x => x.tidslinje.some(e => e.sted)); expect(t).toBeTruthy(); s.åpne(t.id); return t; };   // ukjent åpningstid gir en usikker tur (kanStartes = false): ikke krev den
+  it('lunsjtittelen er en knapp; trykk åpner arket med navn, kjøkken, gange, åpningstid, egenskaper, adresse, lenker og kilde', async () => {
+    await åpneTur({ type: 'restaurant', cuisine: 'asian', wheelchair: 'yes', outdoor: true, website: 'https://asiancorner.no', phone: '+47 55 12 34 56', address: 'Fjellveien 2' });
+    const knapp = rot.querySelector('.uf-tid-rad--mat button.uf-tid-tittel--knapp'); expect(knapp.textContent).toBe('Asian Corner'); expect(knapp.getAttribute('aria-label')).toMatch(/vis detaljer om spisestedet/); knapp.click();
+    expect($('uf-ark-tittel').textContent).toBe('Asian Corner'); const ark = $('uf-ark').textContent;
+    expect(ark).toMatch(/asiatisk/); expect(ark).toMatch(/min å gå fra/); expect(ark).toMatch(/Åpent hele lunsjen/); expect(ark).toMatch(/Rullestolvennlig/); expect(ark).toMatch(/Uteservering/); expect(ark).toContain('Fjellveien 2'); expect(ark).toContain('Kilde: OpenStreetMap / Geoapify');
+    const a = [...$('uf-ark').querySelectorAll('.uf-oppslag a')]; expect(a.map(x => x.className.match(/--(\w+)/)[1])).toEqual(['nettside', 'kart', 'telefon']); for (const x of a.slice(0, 2)) expect(x.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+  it('sted med bare navn: ark med åpningstid og kartlenke, uten tomme rader eller «ukjent» for manglende felt', async () => {
+    await åpneTur({}); rot.querySelector('.uf-tid-rad--mat button.uf-tid-tittel--knapp').click(); const ark = $('uf-ark');
+    expect(ark.querySelectorAll('.uf-oppslag a')).toHaveLength(1); expect(ark.querySelector('.uf-egenskaper')).toBeNull(); expect(ark.textContent).not.toMatch(/ukjent/i); expect(ark.querySelectorAll('li').length).toBeLessThanOrEqual(4);   // gange, opphold, åpningstid (+ ev. type)
+  });
+  it('ukjent åpningstid: arket sier det, viser råteksten ordrett og har kartlenken; Escape og lukkeknapp lukker; tidslinjen står igjen', async () => {
+    await åpneTur({ rawHours: 'Mo-Fr sunrise-sunset; PH off' }); rot.querySelector('.uf-tid-rad--mat button.uf-tid-tittel--knapp').click();
+    expect($('uf-ark').textContent).toMatch(/Åpningstid ukjent/); expect($('uf-ark').querySelector('.uf-oppslag-rå q').textContent).toBe('Mo-Fr sunrise-sunset; PH off');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); expect($('uf-ark')).toBeNull(); expect(rot.querySelector('.uf-tid')).toBeTruthy();
+    rot.querySelector('.uf-tid-rad--mat button.uf-tid-tittel--knapp').click(); $('uf-ark-lukk').click(); expect($('uf-ark')).toBeNull();
+  });
+  it('andre ledd er uendret: opplevelsene åpner fortsatt sitt ark, og gange/transport har ingen tittelknapp', async () => {
+    await åpneTur({}); expect(rot.querySelectorAll('.uf-tid-rad--opplevelse button.uf-tid-tittel--knapp').length).toBeGreaterThan(0); expect(rot.querySelectorAll('.uf-tid-rad--gange button.uf-tid-tittel--knapp, .uf-tid-rad--transport button.uf-tid-tittel--knapp').length).toBe(0);
+  });
+});

@@ -4,7 +4,7 @@
  * Transport tegnes ikke (søkemodellen bærer ikke kollektivgeometri).
  */
 import L from 'leaflet';
-import { createMap, fitPadding } from '../../ui/map.js';
+import { createMap, fitPadding, topoLag } from '../../ui/map.js';
 import { ikon } from './ikoner.js';
 import { SYMBOLER } from './symboler.js';
 
@@ -20,9 +20,10 @@ export function turPunkter(p) {
 /** Gangrutene som kan tegnes: [{ i: tidslinjeindeks, rute: [[lat, lon], …], meter, min }] — bare ledd med målt rute. Ren funksjon (testet). */
 export function gangRuter(tur) { return ((tur && tur.tidslinje) || []).map((e, i) => (e.gange && e.gange.rute ? { i, rute: e.gange.rute, meter: e.gange.meter, min: e.gange.min } : null)).filter(Boolean); }
 
-export function tegnTurKart(el, tur, p, { fokus = null, sted = null } = {}) {
+export function tegnTurKart(el, tur, p, { fokus = null, sted = null, stil = 'standard' } = {}) {
   const punkter = turPunkter(p); if (!punkter.length) { el.textContent = 'Kartet er ikke tilgjengelig for denne turen.'; return null; }
   const map = createMap(el, {});
+  if (stil === 'topo') topoLag().addTo(map);   // oppå grunnkartet: utenfor Norge og ved flisefeil vises grunnkartet
   // Markør = samme symbol som tidslinjen og tegnforklaringen (glyf + form + ord); rekkefølgenummeret står som et lite tall. Aldri bare farge.
   const markørIkon = (nr, nøkkel, fremhevet = false) => { const s = SYMBOLER[nøkkel] || SYMBOLER.start; return L.divIcon({ className: `uf-markør uf-markør--${nøkkel} uf-markør--${s.form}${fremhevet ? ' uf-markør--fokus' : ''}`, html: `<span class="uf-symbol uf-symbol--${s.form} uf-symbol--t-${nøkkel}">${ikon(document, s.ikon).outerHTML}</span><b class="uf-markør-nr">${nr}</b>`, iconSize: [34, 34], iconAnchor: [17, 17] }); };
   const ruter = gangRuter(tur), valgt = ruter.find(r => r.i === fokus) || null;

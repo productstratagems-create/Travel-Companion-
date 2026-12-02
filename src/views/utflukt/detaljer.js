@@ -1,14 +1,14 @@
 /** TURDETALJER: hele dagsprogrammet kronologisk (tidslinje) eller på kart. Ren DOM; tekst fra turmodellen. Kartet monteres av kontrolleren (Leaflet, appens egne kartkomponenter). */
 import { el } from '../pakkerDom.js';
 import { byggBilde } from './motiv.js';
-import { UF } from './oppdag.js';
+import { UF, tidTekst } from './oppdag.js';
 import { ikon, transportIkon } from './ikoner.js';
 import { SYMBOLER, tidslinjeSymbol } from './symboler.js';
 import { byggOppslag, byggStedHandlinger, OPPSLAG } from './oppslag.js';
 import { værTekst } from './gjennomforbarhet.js';
 
 export const DT = Object.freeze({ tidslinje: 'Tidslinje', kart: 'Kart', seHele: 'Se hele turen', lagre: 'Lagre', visIReiser: 'Vis i reiser', lagret: 'Lagret', sjekk: 'Sjekk at det henger sammen', fane: 'Visning', program: 'Dagsprogram',
-  typer: { transport: 'Transport', gange: 'Gange', opplevelse: 'Opplevelse', mat: 'Mat' }, ikkeBeregnet: 'ikke beregnet', kartNote: 'Markørene viser stedene på turen i rekkefølge. Stiplede linjer er gangrutene appen har målt tiden på; transport er ikke tegnet.', gangrute: 'Gangruta', visPåKartet: OPPSLAG.visPåKartet, kartappNote: 'Kartappen beregner sin egen rute og tid, som kan avvike litt.', vær: { tittel: 'Vær', laster: 'Henter værvarsel …', ingen: 'Værvarsel er ikke tilgjengelig for datoen.' } });
+  typer: { transport: 'Transport', gange: 'Gange', opplevelse: 'Opplevelse', mat: 'Mat' }, ikkeBeregnet: 'ikke beregnet', kartNote: 'Markørene viser stedene på turen i rekkefølge. Stiplede linjer er gangrutene appen har målt tiden på; transport er ikke tegnet.', gangrute: 'Gangruta', visPåKartet: OPPSLAG.visPåKartet, kartstil: { gruppe: 'Kartstil', standard: 'Standard', topo: 'Topografisk', note: 'Topografisk kart: © Kartverket (CC BY 4.0). Dekker Norge; utenfor og når fliser ikke lastes, vises standardkartet.' }, kartappNote: 'Kartappen beregner sin egen rute og tid, som kan avvike litt.', vær: { tittel: 'Vær', laster: 'Henter værvarsel …', ingen: 'Værvarsel er ikke tilgjengelig for datoen.' } });
 /** Værkortet over tidslinja fylles av kontrolleren (asynkront). null → ikke tilgjengelig (sies, ikke tiet). */
 export function oppdaterDetaljVær(doc, vær) { const t = doc.getElementById('uf-vær-detalj'); if (t) t.textContent = vær ? værTekst(vær) : DT.vær.ingen; }
 const flertall = (n, en, fl) => (n === 1 ? en : fl);
@@ -22,10 +22,10 @@ function forklaring(doc, tur) {
   return el(doc, 'ul', { class: 'uf-forklaring', 'aria-label': 'Tegnforklaring' }, rader.map(([n]) => el(doc, 'li', { 'data-symbol': n }, el(doc, 'span', { class: `uf-symbol uf-symbol--${SYMBOLER[n].form} uf-symbol--t-${n}` }, ikon(doc, SYMBOLER[n].ikon)), el(doc, 'span', { text: SYMBOLER[n].forklaring }))));
 }
 
-export function byggDetaljer(doc, rot, tur, { lagret = false, fane = 'tidslinje' } = {}, h) {
+export function byggDetaljer(doc, rot, tur, { lagret = false, fane = 'tidslinje', kartstil = 'standard' } = {}, h) {
   rot.textContent = '';
   const k = (id, klasse, tekst, f, attr = {}, ...barn) => { const b = el(doc, 'button', { type: 'button', id, class: klasse, text: tekst || null, ...attr }, ...barn); b.addEventListener('click', f); return b; };
-  const meta = [tur.dato ? ['kalender', tur.dato] : null, ['klokke', tur.varighetTekst], ['stjerne', `${tur.antallOpplevelser} ${flertall(tur.antallOpplevelser, UF.opplevelse, UF.opplevelser)}`], tur.matpauser ? ['kopp', `${tur.matpauser} ${flertall(tur.matpauser, UF.matpause, UF.matpauser)}`] : null].filter(x => x && x[1]);
+  const meta = [tur.dato ? ['kalender', tur.dato] : null, ['klokke', tur.varighetTekst ? tidTekst(tur) : null], ['stjerne', `${tur.antallOpplevelser} ${flertall(tur.antallOpplevelser, UF.opplevelse, UF.opplevelser)}`], tur.matpauser ? ['kopp', `${tur.matpauser} ${flertall(tur.matpauser, UF.matpause, UF.matpauser)}`] : null].filter(x => x && x[1]);
   const bilde = byggBilde(doc, tur, { kreditering: true, klasse: 'uf-bilde--stor' }), kreditt = bilde.querySelector('.uf-kreditering');   // kreditten flyttes ut av bildet og inn i overlegget: aldri oppå teksten
   const hode = el(doc, 'header', { class: 'uf-detalj-hode' }, bilde,
     k('uf-tilbake', 'uf-rundknapp', null, () => h.onTilbake(), { 'aria-label': 'Tilbake til oversikten' }, ikon(doc, 'tilbake')),
@@ -45,7 +45,9 @@ export function byggDetaljer(doc, rot, tur, { lagret = false, fane = 'tidslinje'
       e.gange ? el(doc, 'div', { class: 'uf-oppslag uf-oppslag--gange', role: 'group', 'aria-label': DT.gangrute }, el(doc, 'div', { class: 'uf-oppslag-knapper' }, e.gange.rute ? k(null, 'uf-lenkeknapp uf-lenkeknapp--vis', DT.visPåKartet, () => h.onGangKart && h.onGangKart(i), { 'aria-label': `${DT.visPåKartet}: ${e.tittel} ${e.gange.min} min` }) : null, e.gange.lenke ? byggOppslag(doc, [e.gange.lenke], null).querySelector('a') : null), e.gange.lenke ? el(doc, 'p', { class: 'uf-liten', text: DT.kartappNote }) : null) : null,
       e.rute ? k(null, 'uf-tid-rute', DT.visIReiser, () => h.onRute && h.onRute(e.rute), { 'data-etappe': e.rute, 'aria-label': `${e.tittel}: ${DT.visIReiser.toLowerCase()}` }) : null))));
   const panelTid = el(doc, 'div', { id: 'uf-panel-tidslinje', role: 'tabpanel', 'aria-labelledby': 'uf-fane-tidslinje', hidden: fane !== 'tidslinje' }, tid);
-  const panelKart = el(doc, 'div', { id: 'uf-panel-kart', role: 'tabpanel', 'aria-labelledby': 'uf-fane-kart', hidden: fane !== 'kart' }, el(doc, 'div', { id: 'uf-kart', class: 'uf-kart', role: 'img', 'aria-label': 'Kart over turen' }), el(doc, 'p', { class: 'uf-liten', text: DT.kartNote }), forklaring(doc, tur));
+  const stil = kartstil;
+  const stilvalg = el(doc, 'div', { class: 'uf-kartstil', role: 'radiogroup', 'aria-label': DT.kartstil.gruppe }, ['standard', 'topo'].map(id => k(null, `uf-kartstil-valg${stil === id ? ' uf-kartstil-valg--på' : ''}`, DT.kartstil[id], () => { if (stil !== id && h.onKartstil) h.onKartstil(id); }, { role: 'radio', 'aria-checked': String(stil === id) })));
+  const panelKart = el(doc, 'div', { id: 'uf-panel-kart', role: 'tabpanel', 'aria-labelledby': 'uf-fane-kart', hidden: fane !== 'kart' }, stilvalg, el(doc, 'div', { id: 'uf-kart', class: 'uf-kart', role: 'img', 'aria-label': 'Kart over turen' }), el(doc, 'p', { class: 'uf-liten', text: DT.kartNote }), stil === 'topo' ? el(doc, 'p', { class: 'uf-liten', text: DT.kartstil.note }) : null, forklaring(doc, tur));
   const handl = el(doc, 'div', { class: 'uf-handlinger' }, k('uf-sjekk', 'uf-knapp uf-knapp--primaer', DT.sjekk, () => h.onSjekk()), k('uf-sehele', 'uf-knapp', DT.seHele, () => h.onFane('tidslinje', { rull: true })));
   rot.append(el(doc, 'div', { class: 'uf uf--detalj', id: 'uf-rot' }, hode, info, vær, faner, panelTid, panelKart, handl));
 }

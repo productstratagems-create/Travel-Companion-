@@ -50,10 +50,12 @@ export function byggOppdag(doc, rot, h) {
 }
 
 /** Ett stort kort: bilde/motiv med navn og beskrivelse over, så fakta og status. Hele kortet er klikkbart via tittelknappen (strukket flate). */
+/** «10:15–13:47 (3 t 15 min)»: start og slutt foran varigheten; uten dem bare varigheten (ingen oppdiktet tid). Kort og hero deler den. */
+export const tidTekst = tur => (tur.start && tur.slutt ? `${tur.start}–${tur.slutt} (${tur.varighetTekst})` : tur.varighetTekst);
 export function byggTurKort(doc, tur, h, { lagret = false } = {}) {
   const s = UF.status[tur.status], meta = [];
   if (tur.dato) meta.push(['kalender', tur.dato]);
-  if (tur.varighetTekst) meta.push(['klokke', tur.varighetTekst]);
+  if (tur.varighetTekst) meta.push(['klokke', tidTekst(tur)]);
   meta.push(['stjerne', `${tur.antallOpplevelser} ${flertall(tur.antallOpplevelser, UF.opplevelse, UF.opplevelser)}`]);
   if (tur.matpauser) meta.push(['kopp', `${tur.matpauser} ${flertall(tur.matpauser, UF.matpause, UF.matpauser)}`]);
   const b = el(doc, 'button', { type: 'button', class: 'uf-kort-lenke', 'data-id': tur.id }, tur.navn); b.addEventListener('click', () => h.onÅpne(tur.id));

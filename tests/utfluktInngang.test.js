@@ -4,8 +4,8 @@ import fs from 'node:fs';
 
 describe('Utflukt: inngang og navigasjon', () => {
   it('index.html har v-pakker (skjult) rett etter v-leisure', () => { const h = fs.readFileSync('index.html', 'utf8'); expect(h).toMatch(/<div id="v-leisure"[^>]*><\/div>[\s\S]{0,200}<div id="v-pakker" tabindex="-1" style="display:none"><\/div>/); });
-  it('bunnmenyen er uendret (ingen ny fane); Utflukt ligger bare under innstillinger', async () => {
-    const nav = fs.readFileSync('src/ui/nav.js', 'utf8'); const items = nav.match(/export const NAV_ITEMS = \[[\s\S]*?\];/)[0]; expect(items).not.toMatch(/pakker|utflukt/i);
+  it('Utflukt står i menylinjen (endret med vilje 2.12.: tok plassen til ett bytte unna) og er fortsatt under innstillinger', async () => {
+    const nav = fs.readFileSync('src/ui/nav.js', 'utf8'); const items = nav.match(/export const NAV_ITEMS = \[[\s\S]*?\];/)[0]; expect(items).toMatch(/v-pakker[\s\S]*utflukt/);
     expect(nav.match(/export const NAV_UNDER_INNSTILLINGER = \[[\s\S]*?\];/)[0]).toMatch(/v-pakker[\s\S]*utflukt/);
   });
   it('show() viser bare v-pakker og skjuler de andre; state.view = pakker', async () => {

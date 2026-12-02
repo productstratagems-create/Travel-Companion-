@@ -3,7 +3,7 @@
  * Skrevet FØR implementasjonen. Ingen pakkelogikk i UI: alt avledes fra feltene motoren allerede har.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { turFra, hm, STATUS, tilFilter, sorter, SORTERINGER, FILTER, transportEtiketter } from '../src/pakker/turmodell.js';
+import { turFra, klokkeTekst, hm, STATUS, tilFilter, sorter, SORTERINGER, FILTER, transportEtiketter } from '../src/pakker/turmodell.js';
 import { visPakke } from '../src/pakker/visningsmodell.js';
 import { lagScenarier } from './c1/scenarier.js';
 
@@ -114,5 +114,13 @@ describe('søkemodellen bærer bildefilnavnet (additivt) fra kilden, og bare nå
     const s = sc({ utvalg: { maksKall: 1e9, maksTidMs: 1e9, maksKandidater: 1e9, maksParPerRetning: 3 } }), m = tilSøkemodell(await byggPakker(s, k), { scenario: s, kjørt: '2026-12-05T07:00:00.000Z' });
     expect(validerSøkemodell(m).feil).toEqual([]); const med = m.pakker.flatMap(p => p.opplevelser).filter(o => o.bildeFil); expect(med.length).toBeGreaterThan(0); expect(med.every(o => o.bildeFil === 'Fjord.jpg')).toBe(true);
     const uten = tilSøkemodell(await byggPakker(s, kilderMed(stopp)), { scenario: s, kjørt: '2026-12-05T07:00:00.000Z' }); expect(uten.pakker.flatMap(p => p.opplevelser).some(o => 'bildeFil' in o)).toBe(false);   // uten bilde: feltet er fraværende (aldri null/tom)
+  });
+});
+
+describe('start og slutt: bare når kjeden er komplett (som varigheten)', () => {
+  it('komplett kjede: start/slutt fra første og siste etappe; ufullstendig kjede: ingen oppdiktet tid', () => {
+    const p = klone(S.S1.modell.pakker.find(x => x.sammendrag.kompletteKjeden === true)); const t = bygg(p);
+    expect(t.start).toBe(klokkeTekst(p.etapper[0].start)); expect(t.slutt).toBe(klokkeTekst(p.etapper.at(-1).slutt)); expect(t.start).not.toBeNull();
+    p.sammendrag.kompletteKjeden = false; const u = bygg(p); expect(u.start).toBeNull(); expect(u.slutt).toBeNull(); expect(u.varighetTekst).toBeNull();
   });
 });

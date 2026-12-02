@@ -214,12 +214,15 @@ export const NAV_ITEMS = [
   { view: 'v-track',   icon: '🚆', label: 'underveis' },
   // Helt til høyre, bare når valgt i innstillinger (v1.218.123).
   { view: 'v-autotavle', icon: '🧪', label: 'auto-tavle' },
-  // «Ett bytte unna» er en modus av Auto-tavla (v1.218.321), ved siden av den i menylinjen.
-  { view: 'v-bytte', icon: '🧭', label: 'ett bytte unna' },
+  // Utflukt (dagsturer) tok plassen til «ett bytte unna» i menylinjen; valget står i innstillinger (`utfluktIMeny`). Ett bytte unna bor under innstillinger.
+  { view: 'v-pakker', icon: '🥾', label: 'utflukt' },
 ];
 
 /** Valget i innstillinger: Auto-tavle i menylinjen (v1.218.123). */
 const AUTOTAVLE_MENY_KEY = 't.autoTavleIMeny';
+/** Valget i innstillinger: Utflukt i menylinjen. Standard på; et valg lagres uttrykkelig ('på'/'av'). */
+const UTFLUKT_MENY_KEY = 't.utfluktIMeny';
+export const UTFLUKT_STANDARD = true;
 /** Valget i innstillinger: Auto-reise i menylinjen (v1.218.125). */
 const AUTOREISE_MENY_KEY = 't.autoReiseIMeny';
 /* STANDARD (v1.218.182): Auto-reise AV, Auto-tavle PÅ. Fravær = standard;
@@ -236,6 +239,8 @@ export function settAutoReiseIMeny(på) { try { storage.set(AUTOREISE_MENY_KEY, 
  */
 export function bareAutoTavle() { return !autoReiseIMeny() && autoTavleIMeny(); }
 export function autoTavleIMeny() { try { return lesValg(AUTOTAVLE_MENY_KEY, AUTOTAVLE_STANDARD); } catch { return AUTOTAVLE_STANDARD; } }
+export function utfluktIMeny() { try { return lesValg(UTFLUKT_MENY_KEY, UTFLUKT_STANDARD); } catch { return UTFLUKT_STANDARD; } }
+export function settUtfluktIMeny(på) { try { storage.set(UTFLUKT_MENY_KEY, på ? 'på' : 'av'); } catch { /* */ } }
 export function settAutoTavleIMeny(på) { try { storage.set(AUTOTAVLE_MENY_KEY, på ? 'på' : 'av'); } catch { /* */ } }
 
 /**
@@ -244,7 +249,8 @@ export function settAutoTavleIMeny(på) { try { storage.set(AUTOTAVLE_MENY_KEY, 
  * er underveis, vises heller ikke menypunktet.» (v1.218.118)
  */
 export function navSynlig(id) {
-  if (id === 'v-autotavle' || id === 'v-bytte') return autoTavleIMeny();
+  if (id === 'v-autotavle') return autoTavleIMeny();
+  if (id === 'v-pakker') return utfluktIMeny();
   if (id === 'v-auto') return autoReiseIMeny();
   return _reachable(id);
 }
@@ -262,6 +268,8 @@ export const NAV_UNDER_INNSTILLINGER = [
   { view: 'v-pakker', icon: '🥾', label: 'utflukt' },
   // Testsiden (v1.218.107): auto-reise-skjermen i modusen «Auto-tavle».
   { view: 'v-autotavle', icon: '🧪', label: 'Auto-tavle' },
+  // «Ett bytte unna» (eksperiment) er en modus av Auto-tavla; menypunktet flyttet hit da Utflukt tok plassen i menylinjen. Samme navTo og modus som før.
+  { view: 'v-bytte', icon: '🧭', label: 'ett bytte unna' },
 ];
 
 /** Knappene i innstillinger, fra lista over. */
@@ -277,10 +285,12 @@ export function tegnSkjermerIInnstillinger(el) {
   gr.innerHTML = '<legend>menylinjen</legend>'
     + '<label class="pref-check"><input type="checkbox" id="pref-autoreise-meny"' + (autoReiseIMeny() ? ' checked' : '') + '> ⚡ Auto-reise</label>'
     + '<label class="pref-check"><input type="checkbox" id="pref-autotavle-meny"' + (autoTavleIMeny() ? ' checked' : '') + '> 🧪 Auto-tavle</label>'
+    + '<label class="pref-check"><input type="checkbox" id="pref-utflukt-meny"' + (utfluktIMeny() ? ' checked' : '') + '> 🥾 Utflukt</label>'
     + '<div class="pref-meny-merk">Rute står alltid. Underveis kommer når en reise er i gang.</div>';
   el.appendChild(gr);
   gr.querySelector('#pref-autoreise-meny').addEventListener('change', e => { settAutoReiseIMeny(e.target.checked); _renderNav(); });
   gr.querySelector('#pref-autotavle-meny').addEventListener('change', e => { settAutoTavleIMeny(e.target.checked); _renderNav(); });
+  gr.querySelector('#pref-utflukt-meny').addEventListener('change', e => { settUtfluktIMeny(e.target.checked); _renderNav(); });
   // HJEMOVER (v1.218.146): stoppene som betyr «hjemover» i Auto-tavle,
   // valgt med Entur-geokoderens forslag.
   tegnHjemover(el);

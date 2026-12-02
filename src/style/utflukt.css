@@ -311,3 +311,7 @@
 .uf-markør--fokus .uf-symbol{transform:scale(1.25);box-shadow:0 0 0 3px #fff,0 0 0 6px #2563eb}
 .uf-markør--fokus{z-index:1000!important}
 .uf-detalj-info+.uf-vaer-kort{margin:.2rem 0 .8rem}
+/* Kartstil: Standard / Topografisk (radiogruppe over kartet) */
+.uf-kartstil{display:flex;gap:.4rem;margin:.2rem 0 .6rem}
+.uf-kartstil-valg{flex:1;min-height:44px;border:1px solid rgba(var(--border-rgb),.5);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:600}
+.uf-kartstil-valg--på{background:var(--accent);color:var(--bg);border-color:var(--accent)}

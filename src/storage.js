@@ -107,6 +107,10 @@ const ALL_KEYS = [
   // «Fortsett utflukten» (v1.218.x): oppsettet og den ene åpne turen, høyst 30 min, skrevet bare når brukeren forlater Utflukt med en tur åpen, slik at en omlasting ikke kaster hen til Auto-reise.
   // Inneholder startstedet og en tur, så den følger profilen og slettes med den (og av «slett alt appen husker»).
   't.utfluktFortsett',
+  // Turene brukeren har merket i Utflukt (bokmerket): hele tur-objektet, lokalt på enheten. Manglet her, så «slett alt» og profilsletting tok dem ikke med.
+  'utflukt_lagret',
+  // Utflukt i menylinjen (på/av) og valgt kartstil på Utflukt-kartet (standard/topo). Nivå 1.
+  't.utfluktIMeny', 't.utfluktKartstil',
 ];
 
 const PROFILES_KEY = '__profiles';

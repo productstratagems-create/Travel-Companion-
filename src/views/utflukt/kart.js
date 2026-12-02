@@ -5,6 +5,8 @@
  */
 import L from 'leaflet';
 import { createMap, fitPadding } from '../../ui/map.js';
+import { ikon } from './ikoner.js';
+import { SYMBOLER } from './symboler.js';
 
 /** Stedene i rekkefølge: [{ nøkkel, navn, lat, lon }] — bare ledd med koordinater. Ren funksjon (testet). */
 export function turPunkter(p) {
@@ -20,9 +22,11 @@ export function gangRuter(tur) { return ((tur && tur.tidslinje) || []).map((e, i
 
 export function tegnTurKart(el, tur, p, { fokus = null } = {}) {
   const punkter = turPunkter(p); if (!punkter.length) { el.textContent = 'Kartet er ikke tilgjengelig for denne turen.'; return null; }
-  const map = createMap(el, {}); const ikon = (nr, nøkkel) => L.divIcon({ className: 'uf-markør uf-markør--' + nøkkel, html: `<span>${nr}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+  const map = createMap(el, {});
+  // Markør = samme symbol som tidslinjen og tegnforklaringen (glyf + form + ord); rekkefølgenummeret står som et lite tall. Aldri bare farge.
+  const markørIkon = (nr, nøkkel) => { const s = SYMBOLER[nøkkel] || SYMBOLER.start; return L.divIcon({ className: `uf-markør uf-markør--${nøkkel} uf-markør--${s.form}`, html: `<span class="uf-symbol uf-symbol--${s.form} uf-symbol--t-${nøkkel}">${ikon(document, s.ikon).outerHTML}</span><b class="uf-markør-nr">${nr}</b>`, iconSize: [34, 34], iconAnchor: [17, 17] }); };
   const ruter = gangRuter(tur), valgt = ruter.find(r => r.i === fokus) || null;
   for (const r of ruter) L.polyline(r.rute, r.i === (valgt && valgt.i) ? { color: '#2563eb', weight: 6, opacity: 0.95, lineCap: 'round' } : { color: '#64748b', weight: 3, opacity: 0.7, dashArray: '2 7', lineCap: 'round' }).addTo(map);
-  punkter.forEach((x, i) => L.marker([x.lat, x.lon], { icon: ikon(i + 1, x.nøkkel), title: x.navn || x.nøkkel, keyboard: false }).addTo(map));
+  punkter.forEach((x, i) => L.marker([x.lat, x.lon], { icon: markørIkon(i + 1, x.nøkkel), title: x.navn ? `${(SYMBOLER[x.nøkkel] || SYMBOLER.start).ord}: ${x.navn}` : (SYMBOLER[x.nøkkel] || SYMBOLER.start).ord, keyboard: false }).addTo(map));
   const b = L.latLngBounds(valgt ? valgt.rute : punkter.map(x => [x.lat, x.lon])); map.fitBounds(b, { padding: [fitPadding(el.clientHeight || 220), fitPadding(el.clientHeight || 220)], maxZoom: valgt ? 17 : 15 }); setTimeout(() => map.invalidateSize(), 0); return map;
 }

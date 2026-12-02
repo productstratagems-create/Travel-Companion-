@@ -216,3 +216,13 @@ Spørsmål fra produkteier (skjermbilde: Gange-leddene i tidslinjen): hvordan le
 - **Funnet underveis:** kartet viste bare to opplevelser (`turPunkter` hadde `O[0]` og `O[1]`); det viser nå alle 1–3, med lunsj etter den første.
 - **Ikke verifisert herfra:** ekte ruteformer fra Valhalla/Entur (fiksturen bruker enkle linjer), flisene (sandkassen når ikke kartfliser), og hvordan kartappen på iOS/Android åpner lenken.
 - **Tester:** `tests/gangrute.test.js` (6), `tests/utfluktKart.test.js` (4), `tests/c1/gangRuteModell.test.js` (3), fem i `tests/c1/utflukt.test.js`. 19 mutanter: tre overlevde først (zoom til valgt rute, «Vis på kartet» uten rute, komma-koding) og to ble drept med skjerpede tester; kommakodingen er ekvivalent. Skjermbilder: `docs/utflukt-gangrute/`.
+
+## Samme symbol i tidslinje og kart (betydningen står i formen, ikke bare i fargen)
+
+Rapportert (skjermbilder av kart og tidslinje): kartet viste nummererte, fargede sirkler, mens tidslinjen brukte ikoner. Farge alene er ingen konvensjon, og de to skjermene sa ikke det samme.
+
+- **Én definisjon** (`src/views/utflukt/symboler.js`): hvert symbol har en **glyf** (ikon), en **form** og et **ord**. Opplevelse = stjerne i sirkel; Lunsj = kopp i avrundet firkant; Start og hjem = hus i sirkel (nytt ikon); Gange = gående figur, prikket; Transport = buss/tog i sirkel. Ingen to symboler har samme glyf og form, så de kan skilles uten farge (bundet av test).
+- **Tidslinjen** (`ikonNavnFor`), **kartmarkørene** (`kart.js`) og en ny **tegnforklaring** under kartet (`ul.uf-forklaring`, «Tegnforklaring», bare symboler som finnes på turen) bruker samme tabell, samme glyf og samme form (`.uf-symbol` i CSS). Rekkefølgenummeret står som et lite tall på markøren (ikke lenger som eneste innhold). Markørens tilgjengelige navn: «Opplevelse: Fossen», «Lunsj: Burger King», «Start: …», «Hjem: …».
+- **Gangrutene** på kartet er stiplet/prikket som gange-ikonet i tidslinjen.
+- **Ikke verifisert herfra:** lesbarhet på ekte telefon i sollys og kontrast mot ekte kartfliser (sandkassen når ikke fliser; skjermbildene bruker tomt kartlerret). Start og hjem deler symbol fordi de er samme sted; tidslinjen har ingen egen rad for dem.
+- **Tester:** `tests/utfluktSymboler.test.js` (8). 19 mutanter, alle døde. Skjermbilder: `docs/utflukt-symboler/` (lys og mørk, 390 px, ingen horisontal skroll).

@@ -1,0 +1,104 @@
+{
+ "mørk": {
+  "markører": [
+   {
+    "k": "uf-markør uf-markør--start uf-markør--sirkel",
+    "svg": true,
+    "nr": "1",
+    "radius": "50%",
+    "w": 30
+   },
+   {
+    "k": "uf-markør uf-markør--opplevelse uf-markør--sirkel",
+    "svg": true,
+    "nr": "2",
+    "radius": "50%",
+    "w": 30
+   },
+   {
+    "k": "uf-markør uf-markør--lunsj uf-markør--rute",
+    "svg": true,
+    "nr": "3",
+    "radius": "9px",
+    "w": 30
+   },
+   {
+    "k": "uf-markør uf-markør--opplevelse uf-markør--sirkel",
+    "svg": true,
+    "nr": "4",
+    "radius": "50%",
+    "w": 30
+   },
+   {
+    "k": "uf-markør uf-markør--hjem uf-markør--sirkel",
+    "svg": true,
+    "nr": "5",
+    "radius": "50%",
+    "w": 30
+   }
+  ],
+  "forklaring": [
+   "start: Start og hjem 50%",
+   "opplevelse: Opplevelse 50%",
+   "lunsj: Lunsj 9px",
+   "gange: Gange 50%"
+  ],
+  "tidslinje": [
+   "opplevelse radius 50%",
+   "mat radius 12px"
+  ],
+  "scrollW": 390,
+  "jsFeil": []
+ },
+ "lys": {
+  "markører": [
+   {
+    "k": "uf-markør uf-markør--start uf-markør--sirkel",
+    "svg": true,
+    "nr": "1",
+    "radius": "50%",
+    "w": 30
+   },
+   {
+    "k": "uf-markør uf-markør--opplevelse uf-markør--sirkel",
+    "svg": true,
+    "nr": "2",
+    "radius": "50%",
+    "w": 30
+   },
+   {
+    "k": "uf-markør uf-markør--lunsj uf-markør--rute",
+    "svg": true,
+    "nr": "3",
+    "radius": "9px",
+    "w": 30
+   },
+   {
+    "k": "uf-markør uf-markør--opplevelse uf-markør--sirkel",
+    "svg": true,
+    "nr": "4",
+    "radius": "50%",
+    "w": 30
+   },
+   {
+    "k": "uf-markør uf-markør--hjem uf-markør--sirkel",
+    "svg": true,
+    "nr": "5",
+    "radius": "50%",
+    "w": 30
+   }
+  ],
+  "forklaring": [
+   "start: Start og hjem 50%",
+   "opplevelse: Opplevelse 50%",
+   "lunsj: Lunsj 9px",
+   "gange: Gange 50%"
+  ],
+  "tidslinje": [
+   "opplevelse radius 50%",
+   "mat radius 12px"
+  ],
+  "scrollW": 390,
+  "jsFeil": []
+ }
+}

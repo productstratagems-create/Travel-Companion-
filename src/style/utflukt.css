@@ -88,9 +88,6 @@
 .uf-tid-tittel{font-size:14px;overflow-wrap:anywhere}
 .uf-tid-tekst,.uf-tid-varighet{font-size:12.5px;color:var(--pk-dempet);overflow-wrap:anywhere}
 .uf-kart{height:19rem;border-radius:14px;overflow:hidden;background:var(--surface);border:1px solid rgba(var(--border-rgb),.25);margin-bottom:.4rem}
-.uf-markør span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--bg);font-weight:800;font-size:13px;border:2px solid #fff}
-.uf-markør--opplevelse span{background:var(--ok);color:#06210f}
-.uf-markør--lunsj span{background:var(--warn);color:#2b1a00}
 .uf-handlinger{display:grid;gap:.6rem;margin:1.1rem 0}
 .uf-handlinger--bunn{position:sticky;bottom:4.2rem;background:linear-gradient(to top,var(--bg) 70%,transparent);padding:.8rem 0 .2rem}
 /* gjennomførbarhet */
@@ -212,7 +209,6 @@
 .uf-vaer-kort>div{min-width:0}
 .uf-banner-tegn{background:currentColor;border:0}
 .uf-banner-tegn .uf-ikon{color:var(--bg);width:1.2rem;height:1.2rem;stroke-width:3}
-.uf-markør span{font-family:inherit}
 
 /* finpuss etter første visuelle gjennomgang */
 .uf-pille .uf-valg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -296,3 +292,16 @@
 .uf-ark-lukk--flyt{position:static;margin:.6rem 0 0 .6rem}
 .uf-egenskaper{list-style:none;display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 0;padding:0}
 .uf-egenskap{padding:.2rem .7rem;border:1px solid rgba(var(--border-rgb),.5);border-radius:999px;font-size:12.5px}
+
+/* SYMBOLER: samme glyf + form + ord i tidslinje, kart og tegnforklaring (symboler.js); betydningen står ikke bare i farge. */
+.uf-symbol{display:inline-grid;place-items:center;width:30px;height:30px;flex:none;background:var(--accent);color:var(--bg);border:2px solid #fff;box-sizing:border-box}
+.uf-symbol .uf-ikon{width:16px;height:16px}
+.uf-symbol--sirkel{border-radius:50%}
+.uf-symbol--rute{border-radius:9px}
+.uf-symbol--prikket{border-radius:50%;background:var(--surface);color:var(--pk-dempet);border:2px dotted var(--pk-dempet)}
+.uf-symbol--t-opplevelse{background:var(--uf-ok,var(--ok));color:var(--bg)}
+.uf-symbol--t-lunsj{background:var(--uf-warn,var(--warn));color:var(--bg)}
+.uf-markør{position:relative}
+.uf-markør-nr{position:absolute;top:-3px;right:-3px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#fff;color:#111;font-size:10px;line-height:15px;text-align:center;font-weight:800;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.uf-forklaring{list-style:none;display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin:.5rem 0 0;padding:0;font-size:13px}
+.uf-forklaring li{display:flex;align-items:center;gap:.45rem}

@@ -3,6 +3,7 @@ import { el } from '../pakkerDom.js';
 import { byggBilde } from './motiv.js';
 import { UF } from './oppdag.js';
 import { ikon, transportIkon } from './ikoner.js';
+import { SYMBOLER, tidslinjeSymbol } from './symboler.js';
 import { byggOppslag } from './oppslag.js';
 
 export const DT = Object.freeze({ tidslinje: 'Tidslinje', kart: 'Kart', seHele: 'Se hele turen', lagre: 'Lagre', visIReiser: 'Vis i reiser', lagret: 'Lagret', sjekk: 'Sjekk at det henger sammen', fane: 'Visning', program: 'Dagsprogram',
@@ -10,7 +11,13 @@ export const DT = Object.freeze({ tidslinje: 'Tidslinje', kart: 'Kart', seHele: 
 const flertall = (n, en, fl) => (n === 1 ? en : fl);
 
 /** Ikonnavn for et tidslinjeledd (type + tittel). */
-export const ikonNavnFor = e => (e.type === 'transport' ? transportIkon(e.tittel) : e.type === 'gange' ? 'gange' : e.type === 'opplevelse' ? 'stjerne' : 'kopp');
+/** Tidslinjens ikon per radtype, fra den felles symboltabellen (samme glyf som kartet); transport velger buss/tog/ferje etter tittelen. */
+export const ikonNavnFor = e => (e.type === 'transport' ? transportIkon(e.tittel) : (SYMBOLER[tidslinjeSymbol(e.type)] || SYMBOLER.lunsj).ikon);
+/** Tegnforklaring under kartet: samme glyf og form som markørene og tidslinjen, med ord. Bare symboler som finnes på turen. */
+function forklaring(doc, tur) {
+  const rader = [['start'], ...(tur.antallOpplevelser > 0 ? [['opplevelse']] : []), ...(tur.matpauser > 0 ? [['lunsj']] : []), ['gange']];
+  return el(doc, 'ul', { class: 'uf-forklaring', 'aria-label': 'Tegnforklaring' }, rader.map(([n]) => el(doc, 'li', { 'data-symbol': n }, el(doc, 'span', { class: `uf-symbol uf-symbol--${SYMBOLER[n].form} uf-symbol--t-${n}` }, ikon(doc, SYMBOLER[n].ikon)), el(doc, 'span', { text: SYMBOLER[n].forklaring }))));
+}
 
 export function byggDetaljer(doc, rot, tur, { lagret = false, fane = 'tidslinje' } = {}, h) {
   rot.textContent = '';
@@ -32,7 +39,7 @@ export function byggDetaljer(doc, rot, tur, { lagret = false, fane = 'tidslinje'
       e.gange ? el(doc, 'div', { class: 'uf-oppslag uf-oppslag--gange', role: 'group', 'aria-label': DT.gangrute }, el(doc, 'div', { class: 'uf-oppslag-knapper' }, e.gange.rute ? k(null, 'uf-lenkeknapp uf-lenkeknapp--vis', DT.visPåKartet, () => h.onGangKart && h.onGangKart(i), { 'aria-label': `${DT.visPåKartet}: ${e.tittel} ${e.gange.min} min` }) : null, e.gange.lenke ? byggOppslag(doc, [e.gange.lenke], null).querySelector('a') : null), e.gange.lenke ? el(doc, 'p', { class: 'uf-liten', text: DT.kartappNote }) : null) : null,
       e.rute ? k(null, 'uf-tid-rute', DT.visIReiser, () => h.onRute && h.onRute(e.rute), { 'data-etappe': e.rute, 'aria-label': `${e.tittel}: ${DT.visIReiser.toLowerCase()}` }) : null))));
   const panelTid = el(doc, 'div', { id: 'uf-panel-tidslinje', role: 'tabpanel', 'aria-labelledby': 'uf-fane-tidslinje', hidden: fane !== 'tidslinje' }, tid);
-  const panelKart = el(doc, 'div', { id: 'uf-panel-kart', role: 'tabpanel', 'aria-labelledby': 'uf-fane-kart', hidden: fane !== 'kart' }, el(doc, 'div', { id: 'uf-kart', class: 'uf-kart', role: 'img', 'aria-label': 'Kart over turen' }), el(doc, 'p', { class: 'uf-liten', text: DT.kartNote }));
+  const panelKart = el(doc, 'div', { id: 'uf-panel-kart', role: 'tabpanel', 'aria-labelledby': 'uf-fane-kart', hidden: fane !== 'kart' }, el(doc, 'div', { id: 'uf-kart', class: 'uf-kart', role: 'img', 'aria-label': 'Kart over turen' }), el(doc, 'p', { class: 'uf-liten', text: DT.kartNote }), forklaring(doc, tur));
   const handl = el(doc, 'div', { class: 'uf-handlinger' }, k('uf-sjekk', 'uf-knapp uf-knapp--primaer', DT.sjekk, () => h.onSjekk()), k('uf-sehele', 'uf-knapp', DT.seHele, () => h.onFane('tidslinje', { rull: true })));
   rot.append(el(doc, 'div', { class: 'uf uf--detalj', id: 'uf-rot' }, hode, info, faner, panelTid, panelKart, handl));
 }

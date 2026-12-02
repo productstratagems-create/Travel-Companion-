@@ -21,3 +21,27 @@ describe('tilRute: etappe → rutefelt', () => {
     const t = JSON.parse(JSON.stringify(p)); const e = t.etapper.find(x => x.id === 'E2'); e.start = null; if (e.kollektiv) e.kollektiv.avgang = null; expect(tilRute(t, 'E2')).toBeNull();
   });
 });
+
+describe('tilRute: linje og klokkeslett til «åpne akkurat denne avgangen»', () => {
+  it('linje = første kollektivlinje på etappen, hhmm = avgangen i Oslo-tid, begge fra SAMME etappe', async () => {
+    const p = await gj();
+    for (const id of rutbareEtapper(p)) { const e = p.etapper.find(x => x.id === id), r = tilRute(p, id), kode = e.kollektiv.linjer[0] && e.kollektiv.linjer[0].kode;
+      expect(r.linje).toBe(kode ?? null); expect(r.hhmm).toBe(new Date(r.ms).toLocaleTimeString('nb-NO', { timeZone: 'Europe/Oslo', hour: '2-digit', minute: '2-digit' }).replace('.', ':')); expect(r.hhmm).toMatch(/^\d{2}:\d{2}$/); }
+    const q = JSON.parse(JSON.stringify(p)); q.etapper.find(e => e.id === 'E2').kollektiv.linjer = []; expect(tilRute(q, 'E2').linje).toBeNull();
+  });
+});
+
+import { finnFavAvgang } from '../../src/api/usual.js';
+import { adaptTripPattern } from '../../src/api/adapt.js';
+import { mønster } from '../fixtures/pakker/konstruerteKilder.js';
+describe('gjennom pipeline: tavlas treffregel velger akkurat pakkens avgang', () => {
+  it('for hvert kollektivledd: riktig linje og tid blant tripmønstre fra Entur-formen, ikke naboavgangen 10 min unna og ikke en annen linje på minuttet', async () => {
+    const p = await gj();
+    for (const id of rutbareEtapper(p)) {
+      const r = tilRute(p, id), linje = r.linje || '73', MIN = 60000, mk = (dt, kode) => adaptTripPattern(mønster({ avgang: r.ms + dt * MIN, varMin: 20, kode }));
+      const rader = [mk(-10, linje), mk(0, linje), mk(0, linje === '99' ? '98' : '99'), mk(10, linje)], fav = { line: r.linje, departureHHMM: r.hhmm };
+      const hit = finnFavAvgang(fav, rader, r.ms); expect(r.linje, id).toBeTruthy(); expect(hit, id).toBe(rader[1]);
+      expect(finnFavAvgang(fav, [rader[0], rader[3]], r.ms)).toBeNull();   // bare naboer 10 min unna: ingen treff (tavla sier det i stedet for å åpne feil tog)
+    }
+  });
+});

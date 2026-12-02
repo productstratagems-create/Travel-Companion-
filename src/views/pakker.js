@@ -94,7 +94,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
       onTilbake: () => tilbakeEtt(() => visOppdag()),
       onLagre: () => { const l = lagrede(); lagring.skriv(erLagret(tur.id) ? l.filter(t => t.id !== tur.id) : [...l, { ...tur, kanStartes: false, lagretDato: S.dato }]); detaljer(tur); },
       onSjekk: () => gjennom(tur),
-      onRute: id => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, id, S.søktStart); },
+      onRute: id => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, id, S.søktStart, S.dato); },
       onOpplevelse: o => { S.ark = o.navn; byggOpplevelseArk(doc, rot, o, { onLukk: () => { S.ark = null; }, berik: opt.berik || (x => import('../api/opplevelserKilder.js').then(m => m.hentBerikelse(x))) }); },
       onFane: (f, o = {}) => { S.fane = f; detaljer(tur); if (o.rull) window_rull(0); },
     }); if (S.fane === 'kart') kart(tur); void fraLagret;
@@ -102,7 +102,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
   const kart = (tur, id = 'uf-kart') => { const el = doc.getElementById(id); if (el && opt.lagKart) opt.lagKart(el, tur, pakker.get(tur.id) || null); };
   function gjennom(tur, fraHistorikk = false) {
     if (!fraHistorikk) trinnInn('gjennom'); S.skjerm = 'gjennom'; const vp = (visning && visning.pakker.find(p => p.id === tur.id)) || null, eff = S.valgt && S.valgt.fraLagret ? { ...tur, kanStartes: false } : tur;
-    byggGjennom(doc, rot, eff, vp, { onTilbake: () => tilbakeEtt(() => { S.skjerm = 'detaljer'; detaljer(tur); }), onStart: () => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, 'E1', S.søktStart); } });
+    byggGjennom(doc, rot, eff, vp, { onTilbake: () => tilbakeEtt(() => { S.skjerm = 'detaljer'; detaljer(tur); }), onStart: () => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, 'E1', S.søktStart, S.dato); } });
     kart(tur, 'uf-kart-gf');
     const p = pakker.get(tur.id), kord = p && p.opplevelser[0] && p.opplevelser[0].koordinat, tid = p && p.etapper[0] && p.etapper[0].start;
     if (!opt.hentVær || !kord || !tid) { oppdaterVær(doc, null); return; }
@@ -159,8 +159,12 @@ async function lagKartDefault(el, tur, p) { const { tegnTurKart } = await import
 async function hentVærDefault(lat, lon, iso) {
   try { const w = await import('../api/weather.js'), d = await w.fetchWeather(lat, lon), e = w.forecastAt(d && d.forecast, iso); return e ? { ikon: e.icon || '', temp: e.temp, precip: e.precip, råd: w.weatherAdvice(e.temp, e.precip, e.wind, { feels: e.feels, precipProb: e.precipProb }) } : null; } catch { return null; }
 }
-export async function startDefault(tur, p, etappeId = 'E1', start = null) {
+/** «Vis i reiser»: åpner AVGANGEN pakken er bygget på (ikke bare tavla). Samme dør som lagrede avganger og planlagte ledd: tavla henter ruten fra to minutter før avgangen (riktig dato)
+ *  og åpner raden med samme linje innenfor 3 min av tidspunktet (`_åpneBestiltFav` i board.js). Uten treff står tavla med en tekst som sier det, inkl. dato. */
+export async function startDefault(tur, p, etappeId = 'E1', start = null, dato = null) {
   const r = tilRute(p, etappeId, start); if (!r) return;
-  const [{ searchDir }, { setActiveRoute }] = await Promise.all([import('./explore.js'), import('./settings.js')]), dir = searchDir(r.fra, r.til, r.ms);
-  if (!dir) return; window._utfluktKontekst = { id: tur.id, navn: tur.navn, etappeId }; setActiveRoute(dir, { chosen: true }); state.deps = []; show('v-board'); window._startBoard && window._startBoard();
+  const { searchDir } = await import('./explore.js'), dir = searchDir(r.fra, r.til); if (!dir) return;
+  window._utfluktKontekst = { id: tur.id, navn: tur.navn, etappeId };
+  window._åpneFavAvgang = { fav: { line: r.linje, departureHHMM: r.hhmm, ...(dato ? { dato } : {}), from: r.fra.label, to: r.til.label }, målMs: r.ms, utløper: Date.now() + 60_000 };
+  if (window._useRouteDir) window._useRouteDir({ ...dir, atMs: r.ms - 2 * 60_000 }, null, { chosen: true });
 }

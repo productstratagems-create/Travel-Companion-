@@ -33,12 +33,13 @@
  * Rute (med «Din rute»-kortet, v1.218.261) er for den som slo auto-reise av. Absence
  * of a preference is not that — see autoModePref in geo.js.
  *
- * @returns {'journey'|'deeplink'|'auto'|'leisure'|'stored'|'legacy'|'rute'}
+ * @returns {'journey'|'deeplink'|'utflukt'|'auto'|'leisure'|'stored'|'legacy'|'rute'}
  */
 export function landingChoice(o) {
   const s = o || {};
   if (s.hasJourney) return 'journey';
   if (s.hasDeepLink) return 'deeplink';
+  if (s.hasUtfluktFortsett) return 'utflukt';   // en Utflukt pågikk (en omlasting kaster ellers brukeren til Auto-reise); en reise og en delt lenke går likevel foran
   if (s.autoPref === 'on') return 'auto';
   if (s.weekend) return 'leisure';
   if (s.storedRoute) return 'stored';

@@ -1,0 +1,62 @@
+{
+ "mørk": {
+  "lagret": {
+   "trinn": "detaljer",
+   "ark": {
+    "type": "mat",
+    "navn": "Asian Corner"
+   },
+   "antallNøkler": "ark,fane,lagret,oppsett,pakke,trinn,v,valgt",
+   "størrelseKB": 12.8,
+   "harTurliste": false
+  },
+  "etterOmlasting": {
+   "synligeSkjermer": [
+    "v-pakker"
+   ],
+   "detaljTittel": "Turrute ved Ranheim stasjon + Turrute ved Skovgård, lunsj på Asian Corner",
+   "ark": "Asian Corner",
+   "lagretIgjen": false,
+   "visIReiser": 3
+  },
+  "sammeTur": true,
+  "tilbakeTilOppdag": "Finn dagsturer",
+  "andreOmlasting": {
+   "synlige": [
+    "v-auto"
+   ],
+   "tur": false
+  },
+  "jsFeil": []
+ },
+ "lys": {
+  "lagret": {
+   "trinn": "detaljer",
+   "ark": {
+    "type": "mat",
+    "navn": "Asian Corner"
+   },
+   "antallNøkler": "ark,fane,lagret,oppsett,pakke,trinn,v,valgt",
+   "størrelseKB": 12.8,
+   "harTurliste": false
+  },
+  "etterOmlasting": {
+   "synligeSkjermer": [
+    "v-pakker"
+   ],
+   "detaljTittel": "Turrute ved Ranheim stasjon + Turrute ved Skovgård, lunsj på Asian Corner",
+   "ark": "Asian Corner",
+   "lagretIgjen": false,
+   "visIReiser": 3
+  },
+  "sammeTur": true,
+  "tilbakeTilOppdag": "Finn dagsturer",
+  "andreOmlasting": {
+   "synlige": [
+    "v-auto"
+   ],
+   "tur": false
+  },
+  "jsFeil": []
+ }
+}

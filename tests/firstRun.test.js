@@ -75,3 +75,17 @@ describe('landingChoice and auto-reise', () => {
     expect(landingChoice({ autoPref: 'on', hasDeepLink: true })).toBe('deeplink');
   });
 });
+
+describe('landingChoice: pågående Utflukt (hasUtfluktFortsett)', async () => {
+  const { landingChoice } = await import('../src/firstRun.js');
+  const alt = { hasJourney: false, hasDeepLink: false, autoPref: 'on', weekend: true, storedRoute: true, savedDest: { x: 1 }, hasUtfluktFortsett: true };
+  it('går foran auto, leisure, stored, legacy og rute', () => {
+    expect(landingChoice(alt)).toBe('utflukt'); expect(landingChoice({ ...alt, autoPref: 'off', weekend: false })).toBe('utflukt'); expect(landingChoice({ hasUtfluktFortsett: true })).toBe('utflukt');
+  });
+  it('men en pågående reise og en delt lenke går alltid foran', () => {
+    expect(landingChoice({ ...alt, hasJourney: true })).toBe('journey'); expect(landingChoice({ ...alt, hasDeepLink: true })).toBe('deeplink'); expect(landingChoice({ ...alt, hasJourney: true, hasDeepLink: true })).toBe('journey');
+  });
+  it('uten pågående Utflukt er stigen som før', () => {
+    expect(landingChoice({ ...alt, hasUtfluktFortsett: false })).toBe('auto'); expect(landingChoice({ ...alt, hasUtfluktFortsett: undefined, autoPref: null, weekend: false })).toBe('stored'); expect(landingChoice({})).toBe('auto');
+  });
+});

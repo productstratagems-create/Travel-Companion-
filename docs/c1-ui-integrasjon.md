@@ -139,3 +139,14 @@ Brukeren bestemmer selv antall opplevelser (1–3) og om lunsj er med. Standard 
 - **UI (Oppdag):** valggruppe 1/2/3 (`role=radiogroup`, `aria-checked`) og lunsjbryter (`role=switch`, ✓ + tekst, ikke bare farge). Endring etter søk gir «Oppsettet er endret» som for dato og tid; valgene er låst mens søket går. Lenken i Utforsk sier «dagsturer med 1–3 opplevelser».
 - **Ikke verifisert herfra:** kostnad og gjennomførbarhet på ekte data. Fiksturen viser at tre opplevelser ikke koster mer per pakke (hurtigbuffer), men det er et fikstur-funn. Tre opplevelser gir lengre dager og vil på ekte data oftere falle mot grensene for total tid og seneste hjemkomst — det er et vanlig utfall, ikke en feil.
 - **Tester:** `tests/pakker/kjede.test.js` (4), `tests/pakker/antall.test.js` (24), `tests/c1/antallTekster.test.js` (10), fem nye i `tests/c1/utflukt.test.js`. 25 mutanter totalt; ekvivalent mutant fjernet ved å la `turRekkefølge` være eneste definisjon. Eksempelmodellene er regenerert (diff = versjon + to scenariofelt); isolasjonshashen for `visningsmodell.js` er oppdatert bevisst som i tidligere leveranser.
+
+## «Vis i reiser» åpner selve avgangen
+
+Rapportert (skjermbilde): knappen i tidslinjen må føre til faktiske avgangsdetaljer for riktig dato og tidspunkt, ikke bare til tavla.
+
+- **Samme dør som lagrede avganger og planlagte ledd:** `startDefault` setter `window._åpneFavAvgang = { fav: { line, departureHHMM, dato, from, to }, målMs, utløper }` og kaller `window._useRouteDir({ …dir, atMs: avgang − 2 min })`. Tavla henter ruten fra riktig tidspunkt (riktig dato) og `_åpneBestiltFav` åpner raden med samme linje innenfor 3 min av avgangen (`finnFavAvgang`) → avgangsdetaljene. Linje og klokkeslett kommer fra SAMME etappe som rutefeltene (`tilRute`: `linje`, `hhmm`).
+- **Uten treff:** tavla står med «Fant ikke 73 kl. 10:15 den 2026-12-05 blant avgangene. Viser tavla.» — datoen er med, så feil dag er synlig. Flagget utløper etter 60 s, slik at en mislykket henting aldri åpner en avgang senere.
+- **Brikken «Tilbake til utflukten»** står også på avgangsdetaljene.
+- **Verifisert i nettleser** (vite dev, 390 px, lys og mørk) mot en SIMULERT Entur-respons med fire mønstre (avgang −10, 0, +10 min og en annen linje på minuttet): riktig rad åpnes (linje 73, riktig tid), `resultat.json` og skjermbilder i `docs/utflukt-avgang/`. Nettleseren i prøven kjører UTC, derfor viser detaljene 09:15 der Utflukt sier 10:15 (Oslo).
+- **Ikke verifisert herfra:** ekte Entur (nås ikke fra sandkassen). Sanntidsforsinkelse over 3 min fra rutetid gir «Fant ikke … Viser tavla» i stedet for riktig rad (samme toleranse som for lagrede avganger), og at Entur faktisk svarer for en dato langt frem er ikke prøvd.
+- **Tester:** `tests/c1/tilRute.test.js` (+2), `tests/utfluktNavigasjon.test.js`, `tests/favAvgang.test.js` (+2). 11 mutanter; én overlevde (språkformat på klokkeslett) og ble fjernet ved å formatere uavhengig av nettleserens språk.

@@ -1,0 +1,154 @@
+{
+ "mørk": {
+  "view": "selected",
+  "valgtLinje": "73",
+  "valgtTid": "2026-12-05T09:15:00.000Z",
+  "brikke": "← Tilbake til utflukten: Turrute ved Ran",
+  "feiltekst": null,
+  "flagg": {
+   "line": "73",
+   "departureHHMM": "10:15",
+   "dato": "2026-12-05",
+   "from": "Ranheim stasjon",
+   "to": "Ranheim stasjon",
+   "målMs": 1796462100000
+  },
+  "selTekst": "← AVGANGER\nAVGANGSDETALJER\n⋮\nvet ikke hvor du er — ingen retning til stoppet\n73\nTil B\nRanheim stasjon\nspor 1\n09:15\nSANNTID\n→\nRanheim stasjon\n09:35\n20 min\nlaster vær…\nREISEPLAN · TIL B\n← 09:05\nreis →\n0",
+  "knappTekst": "10:15\nBuss 73\nTRANSPORT\nReis: buss 73 fra Ranheim stasjon til Ranheim stasjon, ankomst 10:35.\n25 min\nVis i reiser",
+  "enturKall": [
+   {
+    "dateTime": "2026-12-05T09:11:00.000Z",
+    "harFlagg": true
+   },
+   {
+    "dateTime": "2026-12-05T09:11:00.000Z",
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   }
+  ],
+  "jsFeil": []
+ },
+ "lys": {
+  "view": "selected",
+  "valgtLinje": "73",
+  "valgtTid": "2026-12-05T09:15:00.000Z",
+  "brikke": "← Tilbake til utflukten: Turrute ved Ran",
+  "feiltekst": null,
+  "flagg": {
+   "line": "73",
+   "departureHHMM": "10:15",
+   "dato": "2026-12-05",
+   "from": "Ranheim stasjon",
+   "to": "Ranheim stasjon",
+   "målMs": 1796462100000
+  },
+  "selTekst": "← AVGANGER\nAVGANGSDETALJER\n⋮\nvet ikke hvor du er — ingen retning til stoppet\n73\nTil B\nRanheim stasjon\nspor 1\n09:15\nSANNTID\n→\nRanheim stasjon\n09:35\n20 min\nlaster vær…\nREISEPLAN · TIL B\n← 09:05\nreis →\n0",
+  "knappTekst": "10:15\nBuss 73\nTRANSPORT\nReis: buss 73 fra Ranheim stasjon til Ranheim stasjon, ankomst 10:35.\n25 min\nVis i reiser",
+  "enturKall": [
+   {
+    "dateTime": "2026-12-05T09:11:00.000Z",
+    "harFlagg": true
+   },
+   {
+    "dateTime": "2026-12-05T09:11:00.000Z",
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   }
+  ],
+  "jsFeil": []
+ },
+ "mørk-uten-treff": {
+  "view": "board",
+  "valgtLinje": null,
+  "valgtTid": null,
+  "brikke": "← Tilbake til utflukten: Turrute ved Ran",
+  "feiltekst": "Fant ikke 73 kl. 10:15 den 2026-12-05 blant avgangene. Viser tavla.",
+  "flagg": {
+   "line": "73",
+   "departureHHMM": "10:15",
+   "dato": "2026-12-05",
+   "from": "Ranheim stasjon",
+   "to": "Ranheim stasjon",
+   "målMs": 1796480100000
+  },
+  "selTekst": null,
+  "knappTekst": "10:15\nBuss 73\nTRANSPORT\nReis: buss 73 fra Ranheim stasjon til Ranheim stasjon, ankomst 10:35.\n25 min\nVis i reiser",
+  "enturKall": [
+   {
+    "dateTime": "2026-12-05T09:11:00.000Z",
+    "harFlagg": true
+   },
+   {
+    "dateTime": "2026-12-05T09:11:00.000Z",
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   },
+   {
+    "dateTime": null,
+    "harFlagg": true
+   }
+  ],
+  "jsFeil": []
+ }
+}

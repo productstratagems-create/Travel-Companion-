@@ -4175,12 +4175,13 @@ export function _åpneBestiltFav(dir) {
   const b = typeof window !== 'undefined' ? window._åpneFavAvgang : null;
   if (!b) return null;
   window._åpneFavAvgang = null;
+  if (b.utløper && Date.now() > b.utløper) return null;   // en henting som feilet skal ikke åpne en avgang minutter senere
   if (dir && dir.atMs) delete dir.atMs;   // tavla viser «nå» igjen etterpå
   const rad = finnFavAvgang(b.fav, state.deps, b.målMs);
   if (rad) { window.tap && window.tap(rad); return rad; }
   const el = document.getElementById('board-error');
   if (el) {
-    el.textContent = 'Fant ikke ' + (b.fav.line || '') + ' kl. ' + b.fav.departureHHMM + ' blant avgangene. Viser tavla.';
+    el.textContent = 'Fant ikke ' + (b.fav.line || '') + ' kl. ' + b.fav.departureHHMM + (b.fav.dato ? ' den ' + b.fav.dato : '') + ' blant avgangene. Viser tavla.';
     el.style.display = 'block';
   }
   return null;

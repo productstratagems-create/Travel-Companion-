@@ -45,6 +45,16 @@ describe('tavla åpner bestillingen', async () => {
     expect(window.tap).toHaveBeenCalledWith(r);
     expect(_åpneBestiltFav({})).toBeNull();
   });
+  it('utløpt flagg åpner ingenting og fjernes (en mislykket henting skal ikke åpne en avgang senere)', () => {
+    state.deps = [rad('3', 8, 39)]; window.tap = vi.fn(); window._åpneFavAvgang = { fav: FAV, målMs: L(6, 8, 39), utløper: Date.now() - 1 };
+    expect(_åpneBestiltFav({})).toBeNull(); expect(window.tap).not.toHaveBeenCalled(); expect(window._åpneFavAvgang).toBeNull();
+    window._åpneFavAvgang = { fav: FAV, målMs: L(6, 8, 39), utløper: Date.now() + 60000 }; expect(_åpneBestiltFav({})).toBe(state.deps[0]);
+  });
+  it('feilteksten tar med datoen når den er gitt (feil dato er synlig), og er uendret ellers', () => {
+    document.body.innerHTML = '<div id="board-error" style="display:none"></div>'; state.deps = [rad('3', 9, 30)]; window.tap = vi.fn();
+    window._åpneFavAvgang = { fav: { ...FAV, dato: '2026-12-09' }, målMs: L(6, 8, 39) }; _åpneBestiltFav({}); expect(document.getElementById('board-error').textContent).toBe('Fant ikke 3 kl. 08:39 den 2026-12-09 blant avgangene. Viser tavla.');
+    window._åpneFavAvgang = { fav: FAV, målMs: L(6, 8, 39) }; _åpneBestiltFav({}); expect(document.getElementById('board-error').textContent).toBe('Fant ikke 3 kl. 08:39 blant avgangene. Viser tavla.');
+  });
   it('uten treff: sier det', () => {
     document.body.innerHTML = '<div id="board-error" style="display:none"></div>';
     state.deps = [rad('3', 9, 30)]; window.tap = vi.fn();

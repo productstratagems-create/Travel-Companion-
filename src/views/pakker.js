@@ -17,6 +17,7 @@ import { tilRute } from '../pakker/tilRute.js';
 import { byggOppdag, oppdaterOppdag, UF } from './utflukt/oppdag.js';
 import { byggDetaljer } from './utflukt/detaljer.js';
 import { byggOpplevelseArk } from './utflukt/opplevelseark.js';
+import { byggMatArk } from './utflukt/matark.js';
 import { byggGjennom, oppdaterVær } from './utflukt/gjennomforbarhet.js';
 import { oppdaterSøkRammer } from './utflukt/ramme.js';
 
@@ -94,6 +95,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
       onTilbake: () => tilbakeEtt(() => visOppdag()),
       onLagre: () => { const l = lagrede(); lagring.skriv(erLagret(tur.id) ? l.filter(t => t.id !== tur.id) : [...l, { ...tur, kanStartes: false, lagretDato: S.dato }]); detaljer(tur); },
       onSjekk: () => gjennom(tur),
+      onMat: s => { S.ark = s.navn; byggMatArk(doc, rot, s, { onLukk: () => { S.ark = null; } }); },
       onRute: id => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, id, S.søktStart, S.dato); },
       onOpplevelse: o => { S.ark = o.navn; byggOpplevelseArk(doc, rot, o, { onLukk: () => { S.ark = null; }, berik: opt.berik || (x => import('../api/opplevelserKilder.js').then(m => m.hentBerikelse(x))) }); },
       onFane: (f, o = {}) => { S.fane = f; detaljer(tur); if (o.rull) window_rull(0); },

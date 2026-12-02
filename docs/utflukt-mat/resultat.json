@@ -1,0 +1,40 @@
+{
+ "fullt": {
+  "rad": "Lunsj på Asian Corner (asiatisk, ca. 60 min), åpent til 22:00.",
+  "tekst": "Asian Corner | asiatisk | 2 min å gå fra Turrute ved Ranheim stasjon | ca. 60 min der (et anslag) | Åpent hele lunsjen (til 22:00) | Fjellveien 2 | Rullestolvennlig | Toalett | Uteservering | Take-away | Slik står det i kartdata: Mo-Su 08:00-22:00 | Nettside | Se åpningstid i kart | Ring | Kilde: OpenStreetMap / Geoapify",
+  "knapper": [
+   "Nettside https://asiancorner.no/ h=44",
+   "Se åpningstid i kart https://www.google.com/maps/search/?api= h=44",
+   "Ring tel:+4755123456 h=44"
+  ],
+  "overlapp": false,
+  "bunn": 788,
+  "vh": 844,
+  "scrollW": 390,
+  "jsFeil": []
+ },
+ "minimalt": {
+  "rad": "Lunsj på Asian Corner (ca. 60 min), åpent til 22:00.",
+  "tekst": "Asian Corner | 2 min å gå fra Turrute ved Ranheim stasjon | ca. 60 min der (et anslag) | Åpent hele lunsjen (til 22:00) | Slik står det i kartdata: Mo-Su 08:00-22:00 | Se åpningstid i kart | Kilde: OpenStreetMap / Geoapify",
+  "knapper": [
+   "Se åpningstid i kart https://www.google.com/maps/search/?api= h=44"
+  ],
+  "overlapp": false,
+  "bunn": 788,
+  "vh": 844,
+  "scrollW": 390,
+  "jsFeil": []
+ },
+ "ukjent-tid": {
+  "rad": "Lunsj på Asian Corner (sushi, ca. 60 min), åpningstid ukjent.",
+  "tekst": "Asian Corner | sushi | 2 min å gå fra Turrute ved Ranheim stasjon | ca. 60 min der (et anslag) | Åpningstid ukjent – sjekk før du drar | Slik står det i kartdata: Mo-Fr sunrise-sunset; PH off | Se åpningstid i kart | Kilde: OpenStreetMap / Geoapify",
+  "knapper": [
+   "Se åpningstid i kart https://www.google.com/maps/search/?api= h=44"
+  ],
+  "overlapp": false,
+  "bunn": 788,
+  "vh": 844,
+  "scrollW": 390,
+  "jsFeil": []
+ }
+}

@@ -36,7 +36,7 @@ Gjenbrukt uten endring: `utforsk` + `ettByttePer` (steder med ett bytte), `hentO
 | **ukjent** | data vi ikke har; beholdes som ukjent | `ÅPNINGSTID_UKJENT_MÅLTID`, `ÅPNINGSTID_IKKE_TOLKBAR_MÅLTID`, `ÅPNINGSTID_UKJENT_OPPLEVELSE`, `GANGRUTE_MANGLER`, `STOPP_ID_MANGLER`, `KJEDE_UFULLSTENDIG` | USIKKER |
 | **brudd** | **bekreftet**: leddene er dokumentert og kjeden holder ikke | `BRUDD_KRONOLOGI_OVERLAPP`, `BRUDD_KRONOLOGI_NEGATIV`, `BRUDD_OPPHOLD_FOR_KORT`, `BRUDD_REKKER_IKKE_AVGANG`, `BRUDD_MAKS_GANGTID`, `BRUDD_ÅPNINGSTID`, `BRUDD_RETUR_FOR_SENT`, `BRUDD_FOR_SENT_FØR_RETUR` | IKKE GJENNOMFØRBAR |
 
-Valhalla skiller ikke «ingen rute» fra «feil» (`fetchWalkRoute` returnerer `null` for begge), så manglende gangrute er **ukjent** (`GANGRUTE_MANGLER`), aldri brudd.
+Valhalla skiller ikke «ingen rute» fra «feil» (`fetchWalkRoute` returnerer `null` for begge), så manglende gangrute er **ukjent** (`GANGRUTE_MANGLER`), aldri brudd. **Oppdatert (gangtrappen, `src/api/gangtrapp.js`):** Utflukt skiller nå årsakene (`RATE`, `INGEN_STI`, `TIDSAVBRUDD`, `NETT`, `ANNET`) og følger en trapp Valhalla → gjentak → snap-radius → Entur; manglende gangrute er fortsatt **ukjent**, aldri brudd, men årsaken står på etappen (`årsak.gangÅrsak`).
 
 ## 4. Oppholdstider er scenarioantakelser
 

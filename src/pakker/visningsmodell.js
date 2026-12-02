@@ -32,6 +32,10 @@ export function gruppeFor(p) {
 }
 const ROLLE = { utreise: 'Utreisen', mellom: 'Reisen videre', retur: 'Hjemreisen' };
 const DEL = { E1: 'utreisen', E2: 'reisen videre', E3: 'hjemreisen', M: 'lunsjen', O1: 'den første opplevelsen', O2: 'den andre opplevelsen', O3: 'den tredje opplevelsen', E4: 'reisen videre til siste sted' };
+/** Hva som skjedde med gangruten, sagt som følge (ikke som måling): tjenesten svarte ikke → søk på nytt; stedet ligger ikke ved en sti. Ukjent årsak gir ingen følge. */
+const GANGFØLGE = Object.freeze({ RATE: 'Gangrute-tjenesten svarte ikke akkurat nå – søk på nytt.', TIDSAVBRUDD: 'Gangrute-tjenesten svarte ikke akkurat nå – søk på nytt.', NETT: 'Vi fikk ikke kontakt med gangrute-tjenesten – søk på nytt.', INGEN_STI: 'Stedet ligger langt fra en sti vi kan rute til.' });
+const gangFølge = å => (GANGFØLGE[å] ? ' ' + GANGFØLGE[å] : '');
+const gangÅrsakI = p => { const e = ((p && p.etapper) || []).find(x => x.årsak && x.årsak.kode === 'GANGRUTE_MANGLER' && x.årsak.gangÅrsak); return e ? e.årsak.gangÅrsak : null; };
 const delNavn = id => DEL[id] || (/^G/.test(id) ? 'gangen mellom stedene' : null);
 const MODUS = { bus: 'buss', tram: 'trikk', rail: 'tog', metro: 'T-bane', water: 'båt', ferry: 'ferge', coach: 'ekspressbuss', air: 'fly', cableway: 'kabelbane', foot: 'gange' };
 const modus = m => MODUS[m] || 'kollektiv';
@@ -114,7 +118,7 @@ const USIKKER_TEKST = Object.freeze({
   ÅPNINGSTID_UKJENT_MÅLTID: { tekst: p => `Vi vet ikke åpningstiden til ${p.måltid ? p.måltid.navn : 'lunsjstedet'}.`, konsekvens: 'Sjekk at stedet er åpent før du drar.' },
   ÅPNINGSTID_UKJENT_OPPLEVELSE: { tekst: () => 'Vi vet ikke åpningstiden til en av opplevelsene.', konsekvens: 'Sjekk åpningstiden før du drar.' },
   ÅPNINGSTID_IKKE_TOLKBAR_MÅLTID: { tekst: p => `Åpningstiden til ${p.måltid ? p.måltid.navn : 'lunsjstedet'} har en regel vi ikke kan tolke${p.måltid && p.måltid.åpningstid && p.måltid.åpningstid.ukjentGrunn === 'HELLIGDAGSREGEL' ? ' (den gjelder helligdager)' : ''}.`, konsekvens: 'Sjekk åpningstiden før du drar, særlig hvis dagen kan være en helligdag.' },
-  GANGRUTE_MANGLER: { tekst: () => 'Vi fant ikke gangruten mellom to steder.', konsekvens: 'Gangtiden er ikke bekreftet.' },
+  GANGRUTE_MANGLER: { tekst: p => 'Vi fant ikke gangruten mellom to steder.' + gangFølge(gangÅrsakI(p)), konsekvens: 'Gangtiden er ikke bekreftet.' },
   TOMT_INGEN_LUNSJSTEDER: { tekst: () => 'Vi fant ingen lunsjsteder i nærheten.', konsekvens: 'Du må ordne lunsj selv, eller velge en annen pakke.' },
   TOMT_INGEN_LUNSJ_SOM_PASSER: { tekst: () => 'Vi fant ikke et lunsjsted som passer (åpent og innen gangavstand).', konsekvens: 'Du må ordne lunsj selv, eller velge en annen pakke.' },
   TOMT_INGEN_AVGANG_ETTER_KLAR_TID: { tekst: () => 'Vi fant ingen avgang etter at du er klar for neste del av reisen.', konsekvens: 'Reisen er ikke bekreftet.' },
@@ -137,12 +141,12 @@ export function visPakke(p) {
   const opp = p.opplevelser.map(o => o.navn), overskrift = opp.length ? opp.join(' + ') + (p.måltid ? `, lunsj på ${p.måltid.navn}` : '') : 'Pakke';
   const tidslinje = p.etapper.map(e => {
     const base = { klokke: klokke(e.start), bekreftet: e.datagrunnlag === 'bekreftet', type: e.type };
-    if (e.status !== 'ok') return { ...base, bekreftet: false, tekst: IKKE_BEREGNET[e.årsak && e.årsak.kode] || IKKE_BEREGNET[e.type] || 'Denne delen er ikke beregnet.' };
+    if (e.status !== 'ok') return { ...base, bekreftet: false, tekst: (IKKE_BEREGNET[e.årsak && e.årsak.kode] || IKKE_BEREGNET[e.type] || 'Denne delen er ikke beregnet.') + (e.årsak && e.årsak.kode === 'GANGRUTE_MANGLER' ? gangFølge(e.årsak.gangÅrsak) : '') };
     if (e.type === 'kollektiv') {
       const k = e.kollektiv || {}, linjer = (k.linjer || []).map(l => `${modus(l.modus)} ${l.kode}`).join(', bytte til '), ret = e.rolle === 'retur';
       return { ...base, klokke: k.avgang ? klokke(k.avgang) : base.klokke, tekst: `${ret ? 'Hjemreise' : e.rolle === 'mellom' ? 'Videre' : 'Reis'}: ${linjer || 'kollektiv'} fra ${stor(e.fra.navn)} til ${stor(e.til.navn)}${k.ankomst ? `, ankomst ${klokke(k.ankomst)}` : ''}${k.ventMin > 0 ? ` (ventetid ${Math.round(k.ventMin)} min)` : ''}${k.bytter ? ` – ${k.bytter} ${flertall(k.bytter, 'bytte', 'bytter')}` : ''}.` };
     }
-    if (e.type === 'gå') return { ...base, tekst: `Gå ${e.gå ? e.gå.minutter : Math.round(e.varighetMin)} min${e.gå ? ` (${e.gå.meter} m)` : ''} fra ${stor(e.fra.navn)} til ${stor(e.til.navn)}.` };
+    if (e.type === 'gå') return { ...base, tekst: `Gå ${e.gå ? e.gå.minutter : Math.round(e.varighetMin)} min${e.gå ? ` (${e.gå.meter} m)` : ''} fra ${stor(e.fra.navn)} til ${stor(e.til.navn)}${e.gå && e.gå.tilNærmesteSti ? ' (gange til nærmeste sti)' : ''}.` };
     if (e.type === 'måltid') { const å = e.åpningstid || {}; return { ...base, tekst: `Lunsj på ${e.opphold && e.opphold.navn || p.måltid && p.måltid.navn} (ca. ${e.varighetMin} min)${å.status === 'åpen' && å.åpenTil ? `, åpent til ${klokke(å.åpenTil)}` : å.status === 'ukjent' ? ', åpningstid ukjent' : ''}.` }; }
     if (e.type === 'opphold') return { ...base, tekst: `Opplevelse: ${e.til.navn} (ca. ${e.varighetMin} min, et anslag).` };
     return { ...base, tekst: '' };

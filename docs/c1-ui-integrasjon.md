@@ -158,3 +158,14 @@ Rapportert med tre skjermbilder (datoene var riktige, men raden ble aldri funnet
 - **Rettelse:** `tilRute` gir nå `startMs` (etappens start = når du går, aldri senere enn avgangen) i tillegg til `ms` (første kollektivavgang). Ruten hentes fra `startMs − 2 min`; raden som åpnes er fortsatt avgangen (`ms`).
 - **Reprodusert først** (test mot dagens kode feilet), 4 mutanter (3 døde; `Math.min` var ikke bundet og fikk egen test).
 - **Ikke verifisert herfra:** ekte Entur. Er brukerens gangtempo i appen tregere enn tempoet pakken ble bygget med, kan Entur fortsatt dømme toget som uoppnåelig; da gir tavla «Fant ikke … Viser tavla» (med dato) i stedet for riktig rad.
+
+## Gangtrappen: turene ble ikke komplette («Vi fant ikke gangruten her»)
+
+Rapportert (skjermbilde, Båntjern + Hoffsevlen-langs): første reise beregnet, så «Vi fant ikke gangruten her», og turen sto som «Kandidat — ikke ferdig kontrollert». Én manglende gangrute stopper hele kjeden.
+
+- **Funn:** `pakkeKilder.gå()` brukte bare Valhalla (offentlig demo-server) via `fetchWalkRoute`, som svarer `null` for ALT (429/5xx, tidsavbrudd, nettfeil, «ingen sti nær stedet»), uten gjentak og uten samtidighetsgrense. Appen hadde en Entur-reserve som Utflukt ikke brukte.
+- **Rettelse:** `src/api/gangtrapp.js`: Valhalla med maks 3 samtidige kall og ett gjentak → ved «ingen sti nær stedet» (400/171) nytt kall med snap-radius 300 m → Entur gangrute → ellers `mangler` MED årsak. Aldri luftlinje.
+- **Si hva vi ikke vet:** tidslinjen sier hva som skjedde («Gangrute-tjenesten svarte ikke akkurat nå – søk på nytt» / «Stedet ligger langt fra en sti vi kan rute til»). En snappet rute merkes «(gange til nærmeste sti)» — gangen er til stien, ikke til selve punktet (tjern, topp). Modellen er 1.2.0 (`gå.tilNærmesteSti`, `årsak.gangÅrsak`, etappekilde `valhalla` | `valhalla-radius` | `entur`); eksempelmodellene er regenerert (diff = versjon og proveniensteksten).
+- **Reprodusert først:** to tester mot gammel `pakkeKilder` (ett 429 ga «mangler») feilet og er grønne med trappen. 16 mutanter, to overlevde: ett ekvivalent (dobbel avbruddssjekk, fjernet) og ett som viste at feilkode 171 og meldingen aldri var prøvd hver for seg (egen test).
+- **IKKE verifisert herfra:** hvilken årsak som faktisk rammet brukeren (rate-begrensning eller «ingen sti nær tjernet»). Sandkassen når ikke Valhalla/Entur, og CI går fra GitHub-servere, ikke fra en telefon. Neste skjermbilde sier nå årsaken i klartekst. Entur-reserven (OTP) kan også mangle en rute til et punkt midt i et tjern. `pakker-live` må startes manuelt for å se hvor mange gangetapper som ender i `valhalla-radius`/`entur`/`mangler`.
+- **Skjermbilder:** `docs/utflukt-gang/` (simulerte kilder: RATE, INGEN_STI, radius).

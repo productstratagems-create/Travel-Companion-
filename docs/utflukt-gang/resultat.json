@@ -1,0 +1,27 @@
+{
+ "RATE": {
+  "status": "Kandidat — ikke ferdig kontrollert",
+  "gange": [
+   "Vi fant ikke gangruten her. Gangrute-tjenesten svarte ikke akkurat nå – søk på nytt."
+  ],
+  "scrollW": 390,
+  "jsFeil": []
+ },
+ "INGEN_STI": {
+  "status": "Kandidat — ikke ferdig kontrollert",
+  "gange": [
+   "Vi fant ikke gangruten her. Stedet ligger langt fra en sti vi kan rute til."
+  ],
+  "scrollW": 390,
+  "jsFeil": []
+ },
+ "radius": {
+  "status": "Gjennomførbar",
+  "gange": [
+   "Gå 4 min (311 m) fra Ranheim stasjon til Turrute ved Ranheim stasjon (gange til nærmeste sti).",
+   "Gå 2 min (98 m) fra Turrute ved Ranheim stasjon til Kafé Åpen (gange til nærmeste sti)."
+  ],
+  "scrollW": 390,
+  "jsFeil": []
+ }
+}

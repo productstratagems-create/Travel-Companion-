@@ -6,7 +6,9 @@
  */
 import { enturFetch, fetchMedFrist } from './api/http.js';
 import { tripGQL } from './api/queries.js';
-import { fetchWalkRoute } from './api/route.js';
+import { fetchFootRouteEntur } from './api/route.js';
+import { lagGangtrapp } from './api/gangtrapp.js';
+import config from './config.js';
 import { measurePath } from './ui/path.js';
 import { fetchNearbyPlaces, PLACE_CATS } from './api/places.js';
 import { utforsk } from './nettverksutforsker.js';
@@ -21,6 +23,7 @@ export function lagPakkeKilder({ signal } = {}) {
   const URL = 'https://api.entur.io/journey-planner/v3/graphql';
   const lunsj = PLACE_CATS.find(c => c.label === 'lunsj').amenities;
   const stedCache = new Map();
+  const gangtrapp = lagGangtrapp({ signal, entur: (a, b) => fetchFootRouteEntur(enturFetch, config.api.journeyPlanner, a, b) });
   const kilder = {
     nå: () => Date.now(),
     async retninger(start, sc) {
@@ -48,9 +51,11 @@ export function lagPakkeKilder({ signal } = {}) {
       return stedCache.get(k);
     },
     async gå(fra, til) {
-      const linje = await fetchWalkRoute({ lat: fra.lat, lon: fra.lon }, { lat: til.lat, lon: til.lon });
-      const mål = linje && linje.length ? measurePath(linje) : null;
-      return mål && Number.isFinite(mål.total) ? { status: 'ok', m: mål.total, polylinje: linje } : { status: 'mangler' };
+      // Gangtrappen (src/api/gangtrapp.js): Valhalla med samtidighetsgrense og gjentak → snap-radius → Entur → «mangler» MED årsak. Aldri luftlinje.
+      const r = await gangtrapp({ lat: fra.lat, lon: fra.lon }, { lat: til.lat, lon: til.lon });
+      if (r.status !== 'ok') return { status: 'mangler', årsak: r.årsak };
+      const mål = r.polylinje && r.polylinje.length ? measurePath(r.polylinje) : null;
+      return mål && Number.isFinite(mål.total) ? { status: 'ok', m: mål.total, polylinje: r.polylinje, kilde: r.kilde } : { status: 'mangler', årsak: 'ANNET' };
     },
     async kollektiv(fra, til, ms, n) {
       // Samme argumentliste som reisesøkGql (src/reisebekreftelse.js): minimal, keepTime, coach, ider.

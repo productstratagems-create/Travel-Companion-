@@ -1,6 +1,6 @@
 {
  "modell": "opplevelsespakke",
- "modellVersjon": "1.1.0",
+ "modellVersjon": "1.2.0",
  "id": "nordvest-NSR:StopPlace:30278-NSR:StopPlace:31987",
  "variant": "V3",
  "kontroll": {
@@ -549,7 +549,7 @@
  "proveniens": {
   "datakilder": {
    "kollektiv": "Entur Journey Planner (tripGQL)",
-   "gange": "Valhalla (fetchWalkRoute)",
+   "gange": "Valhalla, ellers Entur (directMode foot) — gangtrappen",
    "steder": "fetchNearbyPlaces (Geoapify + Overpass)",
    "opplevelser": "Kartverket, Miljødirektoratet, Wikidata, OSM (hentOpplevelser)"
   },

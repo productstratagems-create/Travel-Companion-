@@ -20,6 +20,8 @@ import { oppholdFor, erInnendørs } from './opphold.js';
 import { vurderGrenser } from './grenser.js';
 
 const geo = p => ({ navn: p.navn || p.name, lat: p.lat, lon: p.lon, ...(p.id ? { stopId: p.id } : {}) });
+/** Det kandidaten allerede bærer fra stedskildene (OSM): nettside, telefon, adresse — bare det som finnes. Brukes til å la brukeren slå opp åpningstiden. */
+const kontaktFra = L => { const k = {}; for (const [a, b] of [['website', 'nettside'], ['phone', 'telefon'], ['address', 'adresse']]) if (typeof L[a] === 'string' && L[a].trim()) k[b] = L[a].trim(); return Object.keys(k).length ? { kontakt: k } : {}; };
 const kodeÅpning = (å, ending) => (å.status === 'ukjent' ? (å.årsak === 'MANGLER' ? 'ÅPNINGSTID_UKJENT_' : 'ÅPNINGSTID_IKKE_TOLKBAR_') + ending : undefined);
 
 export async function planlegg(scenario, valg, kilder) {
@@ -89,7 +91,7 @@ export async function planlegg(scenario, valg, kilder) {
   }
   function måltid(L, åpning, ankomst) {
     const e = push({ id: 'M', type: 'måltid', fra: geo(L), til: geo(L), kilde: 'plan', start: ankomst, slutt: ankomst + måltidMin * MIN, status: 'ok',
-      detalj: { opphold: { min: måltidMin, type: 'måltid', kilde: 'scenarioantakelse' }, navn: L.name, ...(L.osmId ? { osmId: L.osmId } : {}) }, åpningstid: { ...åpning, ...(kodeÅpning(åpning, 'MÅLTID') ? { kode: kodeÅpning(åpning, 'MÅLTID') } : {}) } });
+      detalj: { opphold: { min: måltidMin, type: 'måltid', kilde: 'scenarioantakelse' }, navn: L.name, ...(L.osmId ? { osmId: L.osmId } : {}), ...kontaktFra(L) }, åpningstid: { ...åpning, ...(kodeÅpning(åpning, 'MÅLTID') ? { kode: kodeÅpning(åpning, 'MÅLTID') } : {}) } });
     klar = e.slutt; sjekkGrenser(); return e;
   }
 

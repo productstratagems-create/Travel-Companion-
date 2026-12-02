@@ -1,0 +1,23 @@
+/**
+ * ÅPNINGSTID-LENKER (ren): hva brukeren kan trykke på for å slå opp åpningstiden til et sted med ukjent åpningstid. Én definisjon som sjekkliste, tidslinje og opplevelsesark deler.
+ * Bare det vi har: nettside (kun http/https; skjema uten https får https), kart (navn + koordinater, kodet) og telefon (renset). Aldri en lenke med farlig skjema, aldri en gjettet adresse.
+ * Appen sender ingenting selv; navn og posisjon går til kartleverandøren først når brukeren trykker.
+ * @returns [{ type: 'nettside'|'kart'|'telefon', tekst, href }] i rekkefølgen nettside, kart, telefon.
+ */
+export const LENKETEKST = Object.freeze({ nettside: 'Nettside', kart: 'Se åpningstid i kart', telefon: 'Ring' });
+
+const nettside = w => {
+  if (typeof w !== 'string') return null; const t = w.trim(); if (!t) return null;
+  const medSkjema = /^[a-z][a-z0-9+.-]*:/i.test(t) && !/^[a-z0-9.-]+:\d+(\/|$)/i.test(t);   // «sted.no:8080» er en vert med port, ikke et skjema
+  try { const u = new URL(medSkjema ? t : 'https://' + t.replace(/^\/\//, '')); return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null; } catch { return null; }
+};
+const telefon = p => { if (typeof p !== 'string') return null; const t = p.split(/[;,]/)[0].replace(/[^\d+]/g, '').replace(/(?!^)\+/g, ''); return t.replace(/\D/g, '').length >= 5 ? t : null; };
+
+export function åpningsLenker({ navn, lat, lon, website, phone } = {}) {
+  const ut = [], w = nettside(website), p = telefon(phone);
+  if (w) ut.push({ type: 'nettside', tekst: LENKETEKST.nettside, href: w });
+  // Koordinater med 5 desimaler (≈1 m): ingen flyttallsstøy i lenken.
+  if (typeof navn === 'string' && navn.trim() && Number.isFinite(lat) && Number.isFinite(lon)) ut.push({ type: 'kart', tekst: LENKETEKST.kart, href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${navn.trim()} ${+lat.toFixed(5)},${+lon.toFixed(5)}`) });
+  if (p) ut.push({ type: 'telefon', tekst: LENKETEKST.telefon, href: 'tel:' + p });
+  return ut;
+}

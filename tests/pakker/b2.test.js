@@ -142,7 +142,7 @@ describe('resultatmodellen (versjonert skjermkontrakt)', () => {
   const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
   it('gjennomførbar pakke: gyldig modell, versjon, kontrolltidspunkt og gyldighet, status og komplett kjede', async () => {
     const m = await mod(); expect(validerModell(m)).toEqual({ ok: true, feil: [] });
-    expect(m.modell).toBe('opplevelsespakke'); expect(m.modellVersjon).toBe(MODELL_VERSJON); expect(MODELL_VERSJON).toBe('1.2.0');   // gangtrappen: tilNærmesteSti + gangÅrsak (bevisst minor-økning; 1.1.0 var 1–3 opplevelser)
+    expect(m.modell).toBe('opplevelsespakke'); expect(m.modellVersjon).toBe(MODELL_VERSJON); expect(MODELL_VERSJON).toBe('1.3.0');   // åpningstid-lenker: måltid.kontakt (bevisst minor-økning; 1.2.0 var gangtrappen, 1.1.0 var 1–3 opplevelser)
     expect(m.status).toMatchObject({ kode: 'GJENNOMFØRBAR', intern: 'confirmed', årsaker: [], ufullstendig: false }); expect(m.ikkeKontrollert).toEqual([]); expect(m.sammendrag.kompletteKjeden).toBe(true);
     expect(Date.parse(m.kontroll.gyldigTil) - Date.parse(m.kontroll.kontrollert)).toBe(10 * MIN); expect(m.etapper.every(e => e.datagrunnlag === 'bekreftet')).toBe(true);
   });

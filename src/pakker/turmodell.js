@@ -14,6 +14,7 @@ export function hm(min) {
 }
 
 const MODUS = Object.freeze({ bus: 'buss', coach: 'ekspressbuss', rail: 'tog', metro: 'T-bane', tram: 'trikk', water: 'ferje', taxi: 'taxi', air: 'fly' });
+import { åpningsLenker } from './lenker.js';
 const stor = t => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 /** Transportformene i en pakke i rekkefølge, uten duplikater, «gange» sist: «Buss, tog og gange». Ukjent modus → «kollektiv». */
 export function transportEtiketter(etapper) {
@@ -36,6 +37,12 @@ export const SORTERINGER = Object.freeze([
   { id: 'flest', navn: 'Flest opplevelser', forklaring: 'Flest opplevelser først, så kortest tid.' },
 ]);
 
+/** Lunsjstedet med ukjent åpningstid: lenker for å slå den opp (nettside/kart/telefon) og råteksten fra kartdata når vi har den men ikke kan tolke den. null når åpningstiden er kjent. */
+function matOppslag(p) {
+  const M = p.etapper.find(e => e.type === 'måltid'), å = M && M.åpningstid; if (!å || å.status !== 'ukjent') return null;
+  const k = (p.måltid && p.måltid.kontakt) || {}, navn = (p.måltid && p.måltid.navn) || (M.opphold && M.opphold.navn) || null;
+  return { lenker: åpningsLenker({ navn, lat: M.fra.lat, lon: M.fra.lon, website: k.nettside, phone: k.telefon }), rå: typeof å.rå === 'string' && å.rå.trim() ? å.rå.trim() : null };   // råtekst finnes bare når kartdata hadde en tekst vi ikke kunne tolke
+}
 function rader(p, v) {
   const E = p.etapper, ut = [], rad = (nøkkel, tittel, status, kode, ekstra = {}) => { const f = kode ? årsakForklaring(kode, p) : null; ut.push({ nøkkel, tittel, status, kode: kode || null, forklaring: f ? f.tekst : null, konsekvens: f ? f.konsekvens : null, ...ekstra }); };
   const e1 = E.find(e => e.id === 'E1'), retur = [...E].reverse().find(e => e.type === 'kollektiv' && e.rolle === 'retur'), gå = E.filter(e => e.type === 'gå'), O = E.filter(e => e.type === 'opphold'), M = E.find(e => e.type === 'måltid');
@@ -46,7 +53,7 @@ function rader(p, v) {
   rad('opplevelser', 'Opplevelsene innenfor tiden', oÅpen ? 'kontrollert' : 'ikke-bekreftet', oÅpen ? null : oKode);
   if (M || p.måltid || (p.ikkeKontrollert || []).some(x => x.id === 'M')) {
     const å = M && M.åpningstid ? M.åpningstid.status : null, ok = nok(M) && å === 'åpen';
-    rad('mat', 'Lunsj og åpningstid', ok ? 'kontrollert' : 'ikke-bekreftet', ok ? null : kodeFor(p, a => /MÅLTID|LUNSJ/.test(a.kode) || a.etappe === 'M') || (M && M.åpningstid && M.åpningstid.kode) || null);
+    rad('mat', 'Lunsj og åpningstid', ok ? 'kontrollert' : 'ikke-bekreftet', ok ? null : kodeFor(p, a => /MÅLTID|LUNSJ/.test(a.kode) || a.etappe === 'M') || (M && M.åpningstid && M.åpningstid.kode) || null, matOppslag(p) || {});
   }
   rad('hjem', 'Reisen hjem', nok(retur) ? 'bekreftet' : 'ikke-bekreftet', nok(retur) ? null : kodeFor(p, a => a.etappe === 'E3' || (retur && a.etappe === retur.id)), nok(retur) && retur.kollektiv && retur.kollektiv.avgang ? { detalj: 'avgang ' + v.tidslinje[E.indexOf(retur)].klokke } : {});
   return ut;
@@ -66,10 +73,10 @@ export function turFra(p, v) {
     const o = p.opplevelser[oi++]; if (!o) return null;
     const før = p.etapper[i - 1], gå = før && før.type === 'gå' && før.status === 'ok' ? Math.round(før.varighetMin || 0) : null, å = e.åpningstid || o.åpningstid || null;
     return { navn: o.navn, etikett: o.grunnlag.etikett, fakta: o.grunnlag.fakta || [], gåMin: gå, gåFra: gå != null && før.fra ? før.fra.navn : null, oppholdMin: Math.round(e.varighetMin || (o.opphold && o.opphold.minutter) || 0),
-      åpning: å ? { status: å.status, åpenTil: å.åpenTil || null } : null, koordinat: o.koordinat || (e.fra && Number.isFinite(e.fra.lat) ? { lat: e.fra.lat, lon: e.fra.lon } : null),
+      åpning: å ? { status: å.status, åpenTil: å.åpenTil || null } : null, ...(å && å.status === 'ukjent' ? { lenker: åpningsLenker({ navn: o.navn, lat: (o.koordinat || e.fra || {}).lat, lon: (o.koordinat || e.fra || {}).lon }) } : {}), koordinat: o.koordinat || (e.fra && Number.isFinite(e.fra.lat) ? { lat: e.fra.lat, lon: e.fra.lon } : null),
       ...(o.wikiTittel ? { wikiTittel: o.wikiTittel } : {}), ...(o.qid ? { qid: o.qid } : {}), ...(o.bildeFil ? { bildeFil: o.bildeFil } : {}) };
   };
-  const tidslinje = p.etapper.map((e, i) => ({ opplevelse: opplevelseFor(e, i), rute: e.type === 'kollektiv' && e.status === 'ok' ? e.id : null, type: TYPE[e.type] || 'transport', klokke: v.tidslinje[i].klokke, tekst: v.tidslinje[i].tekst, bekreftet: v.tidslinje[i].bekreftet, varighetMin: Math.round(e.varighetMin || 0),
+  const mat = matOppslag(p), tidslinje = p.etapper.map((e, i) => ({ opplevelse: opplevelseFor(e, i), ...(e.type === 'måltid' && mat && mat.lenker.length ? { lenker: mat.lenker } : {}), ...(e.type === 'måltid' && mat && mat.rå ? { rå: mat.rå } : {}), rute: e.type === 'kollektiv' && e.status === 'ok' ? e.id : null, type: TYPE[e.type] || 'transport', klokke: v.tidslinje[i].klokke, tekst: v.tidslinje[i].tekst, bekreftet: v.tidslinje[i].bekreftet, varighetMin: Math.round(e.varighetMin || 0),
     tittel: e.type === 'opphold' ? (e.opphold && e.opphold.navn) || e.til.navn : e.type === 'måltid' ? (e.opphold && e.opphold.navn) || (p.måltid && p.måltid.navn) || 'Lunsj' : e.type === 'gå' ? 'Gange' : (((e.kollektiv && e.kollektiv.linjer) || []).map(l => `${stor(MODUS[l.modus] || 'kollektiv')} ${l.kode || ''}`.trim()).join(' → ') || 'Kollektiv') }));
   const filter = [], natur = typer.length > 0 && typer.every(x => /turrute|utfartsområde/.test(x)), kultur = typer.some(x => /museum|galleri|kirke|kultur|slott|festning|severdighet/i.test(x));
   if (natur) filter.push('natur'); if (kultur) filter.push('kultur');

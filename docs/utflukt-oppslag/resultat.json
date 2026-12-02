@@ -1,0 +1,58 @@
+{
+ "alt": {
+  "a": [
+   {
+    "tekst": "Nettside",
+    "href": "https://pizzabakeren.no/ulsrud",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "h": 44
+   },
+   {
+    "tekst": "Se åpningstid i kart",
+    "href": "https://www.google.com/maps/search/?api=1&query=Pizzabakeren%20Ulsrud%2059.881%2C10.861",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "h": 44
+   },
+   {
+    "tekst": "Ring",
+    "href": "tel:+4722123456",
+    "target": null,
+    "rel": null,
+    "h": 44
+   }
+  ],
+  "rå": null,
+  "scrollW": 390,
+  "jsFeil": []
+ },
+ "kart-alene": {
+  "a": [
+   {
+    "tekst": "Se åpningstid i kart",
+    "href": "https://www.google.com/maps/search/?api=1&query=Pizzabakeren%20Ulsrud%2059.881%2C10.861",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "h": 44
+   }
+  ],
+  "rå": null,
+  "scrollW": 390,
+  "jsFeil": []
+ },
+ "rå": {
+  "a": [
+   {
+    "tekst": "Se åpningstid i kart",
+    "href": "https://www.google.com/maps/search/?api=1&query=Pizzabakeren%20Ulsrud%2059.881%2C10.861",
+    "target": "_blank",
+    "rel": "noopener noreferrer",
+    "h": 44
+   }
+  ],
+  "rå": "Mo-Fr sunrise-sunset; PH off",
+  "scrollW": 390,
+  "jsFeil": []
+ }
+}

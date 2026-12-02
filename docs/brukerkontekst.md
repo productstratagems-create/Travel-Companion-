@@ -52,7 +52,7 @@ Rettelse: `bekreftetVed` + `HOLD_MS`; kalibrering på nytt med **mulberry32 og 3
 
 **Metode:** samme `målSpor` som steg 3 (én definisjon av netto forflytning, Δt og σD, nå utskilt fra `inferBevegelse`). Fart med usikkerhetsbånd (vNed/vOpp = D ∓ 2·σD over Δt) og fartens 90-persentil fra fikserpar ≥ 10 s fra hverandre. `walking`: vNed ≥ 0,6, vOpp ≤ 2,6 og v90 ≤ 3,2 m/s. `vehicle`: vNed ≥ 4,5 m/s. Alt annet `unknown` (dødsone: en bekreftet forrige tilstand holdes høyst `HOLD_MS`). `confidence` er styrken på grunnlaget, ikke en sannsynlighet.
 
-**Brukerens «ombord»-svar veier tyngre enn fart:** `onboard` ⇒ `mode: 'vehicle'` (kilde `brukerens-svar`); `ombord-tvil` og `vet-ikke` endrer ingenting.
+**RETTET (steg 5):** formuleringen «brukerens ombord-svar» var feil. `ombord()` (`src/api/ombord.js`) er en INFERENS (sporet mot kjøretøyets forventede posisjon), altså ekstern kontekst, ikke et brukersvar. Se steg 5 under.
 
 ### Konfusjonsmatrise (seedet, KONSTRUERT støy, 30 seeds × σ 3/5/8 m, 60 fikser à 1 s — ikke ekte GPS)
 | scenario | resultat |
@@ -66,3 +66,17 @@ Rettelse: `bekreftetVed` + `HOLD_MS`; kalibrering på nytt med **mulberry32 og 3
 
 ### Måling av grunnlaget (drift-målingen, eksport versjon 3)
 For å kunne kalibrere mot ekte turer registrerer drift-målingen nå også, per minutt og som histogrammer (ingen koordinater): **rettlinjethet** (netto/banelengde: < 0,3 · 0,3–0,6 · 0,6–0,85 · ≥ 0,85) og **fart-skifter** sakte ↔ rask (< 0,5 / > 2 m/s mellom aksepterte posisjoner; gangfart ligger i dødsonen og teller ikke). Sammen med eksisterende banelengde per minutt gir det fartsklasse, retning og stopp-og-start per netto-forflytningsbøtte. For å få data: slå på «appen husker», gå en tur, kjør buss/T-bane, og kopier målingen.
+
+
+## Steg 5 (#809): ferdselsmåte som samarbeid — sensor, ekstern kontekst og brukerens bekreftelse
+`src/ferdselVurdering.js` (ren, ingen UI, ingen konsument utenom `userContext`): `vurderFerdsel`, `sporEpisode` og `børSpørre`. Appen estimerer; brukeren kan bekrefte eller korrigere; og appen kan la være å spørre.
+
+**Tre kilder:** `sensor` (`inferFerdsel`), `ekstern` (`ombord()`: kjøretøyets posisjon mot valgt avgang; fersk < 60 s og konfidens ≥ 0,6) og `bruker` (`{ type: 'bekreftet' | 'korrigert', mode, gittVed, sensorVedSvar, episodeVedSvar }`). Prioritet: gjeldende brukersvar > sikker ekstern > sensor > `unknown`. Er ekstern og sensor tydelig uenige, er svaret `unknown` (ingen gjetning; en buss i kø ser ut som gange i sensoren). Resultatet bærer `kilde` (`sensor` | `ekstern` | `bruker-bekreftet` | `bruker-korrigert` | `ingen`), begrunnelse, `gjelderTil`, `utløpt` og `konflikt` (en sikker ekstern er uenig med brukerens svar; til senere spørsmålslogikk).
+
+**Rettledningen er ikke permanent** (produkteierens valg): et brukersvar gjelder til en NY tydelig tilstand er identifisert (`sporEpisode`: en annen tydelig sensortilstand holdt i 15 s) ELLER 20 min etter svaret, det som kommer først. Utløpt svar faller tilbake til sensor/ekstern, aldri til «ikke ombord». «Jeg sitter på» gjør ingen til «ombord» resten av dagen. Bekreftet (appen hadde rett) og korrigert (appen tok feil) har samme utløp, men bekreftet kan bare styrke et estimat.
+
+**Når bør appen spørre (`børSpørre`, spør aldri selv; UI venter):** konkret hypotese (sensor ≥ 0,25), utilstrekkelig konfidens (< 0,8), svaret endrer atferd (`harBetydning` oppgis av kalleren; mangler den, spørres det ikke), ingen relevant bekreftelse gjelder, og pause: 10 min etter besvart og 20 min etter ignorert spørsmål.
+
+**Ikke bygget (bevisst):** spørregrensesnittet, lagring av svar, og kobling til `auto.js`/rangering. `userContext.movement` har nå `mode`, `modeConfidence`, `modeReason`, `modeKilde`, `modeGjelderTil`, `modeUtløpt`, `modeKonflikt`, og tar `ferdselBruker` og `ferdselEpisode` som valgfri input.
+**Ikke validert:** alle tall (20 min, 15 s, 0,5/0,6/0,8/0,9, pausene) er hypoteser. Ekte telefondata og brukeratferd mangler; spørsmålsfrekvensen må måles før noe vises.
+**Tester:** `tests/ferdselVurdering.test.js` (21, inkl. et helt forløp gange → buss → gange med sensorestimat fra seedede spor), tre i `tests/userContext.test.js`. 24 mutanter, to overlevde først (grenser som ikke var testet) og ble drept.

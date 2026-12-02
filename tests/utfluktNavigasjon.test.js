@@ -56,3 +56,17 @@ describe('pushTrinn', () => {
     expect(nav.pushTrinn('v-pakker', 'detaljer')).toBe(false); expect(push).not.toHaveBeenCalled();
   });
 });
+
+describe('siden skjules mens en tur er åpen i Utflukt (monterPakker)', () => {
+  it('visibilitychange → hidden lagrer bare når Utflukt vises og en tur er åpen', async () => {
+    document.body.innerHTML = VIEWS.map(v => `<div id="${v}" style="display:none"></div>`).join(''); vi.resetModules();
+    const lagret = []; const { kilderMed } = await import('./c1/scenarier.js'), { START } = await import('./pakker/hjelp.js'), { konstruerteKilder } = await import('./fixtures/pakker/konstruerteKilder.js'); void konstruerteKilder;
+    const { monterPakker } = await import('../src/views/pakker.js'), { show } = await import('../src/ui/nav.js'), { state } = await import('../src/state.js');
+    const stopp = Array.from({ length: 4 }, (_, i) => ({ id: 'NSR:StopPlace:S' + i, navn: 'S' + i, lat: START.lat + 0.01 * i, lon: START.lon + 0.01, m: 3000 + 500 * i }));
+    monterPakker({ tving: true, hentStart: () => ({ navn: 'Teststopp', lat: START.lat, lon: START.lon }), lagKilder: () => kilderMed(stopp), fortsett: { lagre: s => lagret.push(s) } });
+    const sk = window._pakkerSkjerm, skjul = () => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+    show('v-pakker'); await sk.start(); skjul(); expect(lagret).toHaveLength(0);   // ingen åpen tur
+    const t = sk.tilstand().turer[0]; sk.åpne(t.id); skjul(); expect(lagret).toHaveLength(1); expect(lagret[0].valgt.id).toBe(t.id);
+    show('v-board'); expect(state.view).toBe('board'); skjul(); expect(lagret).toHaveLength(1);   // ikke når en annen skjerm vises
+  });
+});

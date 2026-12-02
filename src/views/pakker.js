@@ -7,13 +7,14 @@ import { søkPakker } from '../pakker/pakke.js';
 import { lagScenario } from '../pakker/scenario.js';
 import { oppdaterSøkemodell } from '../pakker/resultatmodell.js';
 import { nesteLørdag, osloDato } from '../pakker/tid.js';
-import { visSøk } from '../pakker/visningsmodell.js';
+import { visSøk, visPakke } from '../pakker/visningsmodell.js';
 import { turFra, sorter, tilFilter, STATUS } from '../pakker/turmodell.js';
 import { lagPakkeKilder } from '../pakkeKilder.js';
 import { state } from '../state.js';
 import { storage } from '../storage.js';
 import { goBack, show, pushTrinn } from '../ui/nav.js';
 import { tilRute } from '../pakker/tilRute.js';
+import { lagreFortsett } from '../api/utfluktFortsett.js';
 import { byggOppdag, oppdaterOppdag, UF } from './utflukt/oppdag.js';
 import { byggDetaljer } from './utflukt/detaljer.js';
 import { byggOpplevelseArk } from './utflukt/opplevelseark.js';
@@ -78,6 +79,33 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
   }
   const visOppdag = () => { S.skjerm = 'oppdag'; byggOppdag(doc, rot, handlinger); tegn(); window_rull(0); };
   // Trinnhistorikk (leveranse 2): hvert dypere trinn får en historikkoppføring, så tilbake-knappen i nettleseren/telefonen går ett trinn. Uten nav (tester) er alt direkte.
+  // Arkene (spisested og opplevelse): én definisjon, brukt av tidslinjen og av gjenoppretting. `S.ark` = { type, navn } slik at arket kan åpnes igjen.
+  const åpneMatArk = s => { S.ark = { type: 'mat', navn: s.navn }; byggMatArk(doc, rot, s, { onLukk: () => { S.ark = null; } }); };
+  const åpneOpplevelseArk = o => { S.ark = { type: 'opplevelse', navn: o.navn }; byggOpplevelseArk(doc, rot, o, { onLukk: () => { S.ark = null; }, berik: opt.berik || (x => import('../api/opplevelserKilder.js').then(m => m.hentBerikelse(x))) }); };
+  // «Fortsett utflukten»: det som trengs for å komme tilbake til åpen tur etter en omlasting (se api/utfluktFortsett.js). null uten åpen tur med pakke (lagrede turer har ingen pakke).
+  function fortsettSnap() {
+    if (!S.valgt || S.valgt.fraLagret || (S.skjerm !== 'detaljer' && S.skjerm !== 'gjennom')) return null;
+    const p = pakker.get(S.valgt.id); if (!p) return null;
+    return { oppsett: { dato: S.dato, tid: S.tid, antall: S.antall, lunsj: S.lunsj, start: effektivStart() }, valgt: { id: S.valgt.id, fraLagret: false }, pakke: p, fane: S.fane, trinn: S.skjerm, ark: S.ark };
+  }
+  const lagreFortsettNå = () => { const s = fortsettSnap(); if (s && opt.fortsett) opt.fortsett.lagre(s); };
+  // Ekte lenke ut av appen (nettside, kart, ring): lagre FØR navigasjonen (capture, synkront).
+  rot.addEventListener('click', e => { const a = e.target && e.target.closest && e.target.closest('a[target="_blank"], a[href^="tel:"]'); if (a) lagreFortsettNå(); }, true);
+  /** Kan snapshotet gjenopprettes (rene funksjoner, ingen DOM)? Brukes av landingsvalget slik at det bare velger Utflukt når det vil virke. */
+  function kanGjenopprette(snap) { try { const p = snap && snap.pakke; return !!(p && p.id && Array.isArray(p.etapper) && turFra(p, visPakke(p)).id === p.id); } catch { return false; } }
+  /** Gjenoppretter oppsett, åpen tur, fane, trinn og ark. Er rutetidene passert (kontroll.gyldigTil) står turen som «må sjekkes på nytt» (motorens eget ord), ikke som bekreftet. */
+  function gjenopprett(snap) {
+    if (!kanGjenopprette(snap)) return false;
+    const o = snap.oppsett || {}; if (typeof o.dato === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.dato)) S.dato = o.dato; if (Number.isFinite(o.tid)) S.tid = o.tid; if ([1, 2, 3].includes(o.antall)) S.antall = o.antall; if (typeof o.lunsj === 'boolean') S.lunsj = o.lunsj;
+    if (o.start && Number.isFinite(o.start.lat) && Number.isFinite(o.start.lon)) S.start = { navn: o.start.navn ?? null, lat: o.start.lat, lon: o.start.lon, ...(o.start.id ? { id: o.start.id } : {}) };
+    let p = snap.pakke; const gyldigTil = p.kontroll && Date.parse(p.kontroll.gyldigTil);
+    if (Number.isFinite(gyldigTil) && nå() >= gyldigTil && p.status) p = { ...p, status: { ...p.status, kode: 'KREVER NY KONTROLL', intern: 'not_checked' } };
+    const tur = turFra(p, visPakke(p)); turer.set(tur.id, tur); pakker.set(tur.id, p);
+    S.valgt = { id: tur.id, fraLagret: false }; S.fane = snap.fane === 'kart' ? 'kart' : 'tidslinje';
+    gåTilTrinn(snap.trinn === 'gjennom' ? 'gjennom' : 'detaljer');
+    if (snap.trinn !== 'gjennom' && snap.ark) { const e = tur.tidslinje.find(x => snap.ark.type === 'mat' ? (x.sted && x.sted.navn === snap.ark.navn) : (x.opplevelse && x.opplevelse.navn === snap.ark.navn)); if (e) { if (snap.ark.type === 'mat') åpneMatArk(e.sted); else åpneOpplevelseArk(e.opplevelse); } }
+    return true;
+  }
   const trinnInn = t => { if (opt.pushTrinn && opt.pushTrinn(t)) S.stack++; };
   const tilbakeEtt = direkte => { if (S.stack > 0 && opt.backTrinn && opt.backTrinn() !== false) S.stack--; else direkte(); };
   // Brikken «Tilbake til utflukten» legger en ny oppføring for Utflukt; bygg trinnene opp igjen så tilbake går ett trinn også da.
@@ -95,15 +123,15 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
       onTilbake: () => tilbakeEtt(() => visOppdag()),
       onLagre: () => { const l = lagrede(); lagring.skriv(erLagret(tur.id) ? l.filter(t => t.id !== tur.id) : [...l, { ...tur, kanStartes: false, lagretDato: S.dato }]); detaljer(tur); },
       onSjekk: () => gjennom(tur),
-      onMat: s => { S.ark = s.navn; byggMatArk(doc, rot, s, { onLukk: () => { S.ark = null; } }); },
+      onMat: s => åpneMatArk(s),
       onRute: id => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, id, S.søktStart, S.dato); },
-      onOpplevelse: o => { S.ark = o.navn; byggOpplevelseArk(doc, rot, o, { onLukk: () => { S.ark = null; }, berik: opt.berik || (x => import('../api/opplevelserKilder.js').then(m => m.hentBerikelse(x))) }); },
+      onOpplevelse: o => åpneOpplevelseArk(o),
       onFane: (f, o = {}) => { S.fane = f; detaljer(tur); if (o.rull) window_rull(0); },
     }); if (S.fane === 'kart') kart(tur); void fraLagret;
   }
   const kart = (tur, id = 'uf-kart') => { const el = doc.getElementById(id); if (el && opt.lagKart) opt.lagKart(el, tur, pakker.get(tur.id) || null); };
   function gjennom(tur, fraHistorikk = false) {
-    if (!fraHistorikk) trinnInn('gjennom'); S.skjerm = 'gjennom'; const vp = (visning && visning.pakker.find(p => p.id === tur.id)) || null, eff = S.valgt && S.valgt.fraLagret ? { ...tur, kanStartes: false } : tur;
+    if (!fraHistorikk) trinnInn('gjennom'); S.skjerm = 'gjennom'; const vp = (visning && visning.pakker.find(p => p.id === tur.id)) || (pakker.get(tur.id) ? visPakke(pakker.get(tur.id)) : null), eff = S.valgt && S.valgt.fraLagret ? { ...tur, kanStartes: false } : tur;
     byggGjennom(doc, rot, eff, vp, { onTilbake: () => tilbakeEtt(() => { S.skjerm = 'detaljer'; detaljer(tur); }), onStart: () => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, 'E1', S.søktStart, S.dato); } });
     kart(tur, 'uf-kart-gf');
     const p = pakker.get(tur.id), kord = p && p.opplevelser[0] && p.opplevelser[0].koordinat, tid = p && p.etapper[0] && p.etapper[0].start;
@@ -139,7 +167,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
   function avbryt() { if (kjører && ac) ac.abort(); }
 
   visOppdag();
-  return { trinn: gåTilTrinn, gjenopprettHistorikk, start, avbryt, finnSteder: handlinger.finnSteder, oppdaterOppsett: () => { if (S.skjerm === 'oppdag') tegn(); }, tilstand: () => ({ kjører, harStartet, visning, modell, feil, skjerm: S.skjerm, valgt: S.valgt, filter: S.filter, sortering: S.sortering, turer: [...turer.values()] }), åpne, gjennom: id => { const t = turer.get(id); if (t) { S.valgt = { id, fraLagret: false }; gjennom(t); } } };
+  return { trinn: gåTilTrinn, gjenopprettHistorikk, gjenopprett, kanGjenopprette, lagreFortsett: lagreFortsettNå, start, avbryt, finnSteder: handlinger.finnSteder, oppdaterOppsett: () => { if (S.skjerm === 'oppdag') tegn(); }, tilstand: () => ({ kjører, harStartet, visning, modell, feil, skjerm: S.skjerm, valgt: S.valgt, filter: S.filter, sortering: S.sortering, turer: [...turer.values()] }), åpne, gjennom: id => { const t = turer.get(id); if (t) { S.valgt = { id, fraLagret: false }; gjennom(t); } } };
 }
 
 /** Monterer skjermen i #v-pakker (én gang ved oppstart). Startpunktet er nærmeste stasjon (samme som Utforsk) — aldri en gjetning. */
@@ -147,12 +175,15 @@ export function monterPakker(over = {}) {
   if (typeof document === 'undefined') return null;
   const rot = document.getElementById('v-pakker'); if (!rot || (rot._pakker && !over.tving)) return null;
   const hentStart = () => { const s = state.nearestStation; return s && Number.isFinite(s.lat) && Number.isFinite(s.lon) ? { navn: s.name || null, lat: s.lat, lon: s.lon, ...(s.id ? { id: s.id } : {}) } : null; };
-  const skjerm = lagPakkeSkjerm(document, rot, { hentStart, tilbake: () => goBack('v-prefs'), lagKart: lagKartDefault, hentVær: hentVærDefault, start: startDefault, pushTrinn: t => pushTrinn('v-pakker', t), backTrinn: () => { const st = history.state; if (!(st && st.v === 'v-pakker' && st.t)) return false; goBack('v-pakker'); return true; }, ...over });
+  const skjerm = lagPakkeSkjerm(document, rot, { hentStart, tilbake: () => goBack('v-prefs'), lagKart: lagKartDefault, hentVær: hentVærDefault, start: startDefault, fortsett: { lagre: s => lagreFortsett(s) }, pushTrinn: t => pushTrinn('v-pakker', t), backTrinn: () => { const st = history.state; if (!(st && st.v === 'v-pakker' && st.t)) return false; goBack('v-pakker'); return true; }, ...over });
   // «Tilbake til utflukten»: etter «Vis i reiser» står en liten brikke på de andre skjermene. Utflukt-tilstanden (oppsett, resultater, filter, åpent trinn) ligger i skjermen og er urørt.
   const chip = document.getElementById('uf-tilbake-brikke') || document.createElement('button'); chip.type = 'button'; chip.id = 'uf-tilbake-brikke'; chip.className = 'uf-tilbake-brikke'; chip.hidden = true; document.body.append(chip);
   chip.onclick = () => { chip.hidden = true; show('v-pakker'); const t = skjerm.tilstand(); if (t.skjerm === 'oppdag') skjerm.oppdaterOppsett(); else skjerm.gjenopprettHistorikk(); };
   window._oppdaterUtfluktChip = () => { const k = window._utfluktKontekst; chip.hidden = !k || state.view === 'pakker'; if (k) chip.textContent = '← Tilbake til utflukten' + (k.navn ? ': ' + k.navn : ''); if (state.view === 'pakker') window._utfluktKontekst = null; };
-  rot._pakker = skjerm; window._startPakker = () => skjerm.oppdaterOppsett(); window._pakkerSkjerm = skjerm; window._pakkerTrinn = t => skjerm.trinn(t); void show;
+  rot._pakker = skjerm; window._startPakker = () => skjerm.oppdaterOppsett(); window._pakkerSkjerm = skjerm; window._pakkerTrinn = t => skjerm.trinn(t); window._pakkerGjenopprett = snap => skjerm.gjenopprett(snap); window._pakkerKanGjenopprette = snap => skjerm.kanGjenopprette(snap); void show;
+  // Siden skjules (appen i bakgrunnen, Safari-visning) mens en tur er åpen i Utflukt: lagre hvor brukeren var, for en eventuell omlasting.
+  const skjult = () => { if (state.view === 'pakker') skjerm.lagreFortsett(); };
+  try { document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') skjult(); }); window.addEventListener('pagehide', skjult); } catch { /* */ }
   return skjerm;
 }
 

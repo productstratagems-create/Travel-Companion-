@@ -14,6 +14,7 @@ import { loadFreq, trackPlace, glemAlleSteder } from '../api/usage.js';
 import { logEvent, recentEvents, describeEvent, clearEvents, MEMORY_DAYS } from '../api/eventLog.js';
 import { rangering, rangeringTekst, glemKnappebruk } from '../api/knappebruk.js';
 import { clearRecentDests } from '../api/recentDests.js';
+import { slettFortsett } from '../api/utfluktFortsett.js';
 import { loadConsent, saveConsent } from '../api/consent.js';
 import { fikstaktRader, fikstaktStatistikk, slettFikstakt, oppdaterFikstaktSamtykke } from '../api/fikstakt.js';
 import { driftRader, driftStatistikk, slettDrift, oppdaterDrift } from '../api/driftmaling.js';
@@ -1141,6 +1142,7 @@ export function initMemory() {
   if (clr) clr.addEventListener('click', () => {
     clearEvents();
     clearRecentDests();
+    slettFortsett();   // «fortsett utflukten» (kortlevd) hører også til det appen husker
     /* OG REISEHISTORIKKEN. Den sto igjen.
      *
      * Knappen sier «slett alt appen husker», og `t.freqArr`/`t.freqDep` er

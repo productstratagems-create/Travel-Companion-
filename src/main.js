@@ -28,6 +28,7 @@ import { initDebugToggle, logMsg } from './ui/log.js';
 import { trengerPosForklaring } from './fasteStopp.js';
 const POS_FORKLART_KEY = 't.posForklart';
 import { landingChoice } from './firstRun.js';
+import { lesFortsett, slettFortsett } from './api/utfluktFortsett.js';
 import { nærmesteDir, erNærmeste, erEgenRute } from './dinRute.js';
 import { locateUser, updateWalkDbg, loadWeekendMode, loadAutoMode, autoModePref, saveAutoMode } from './geo.js';
 import { startRenderLoop } from './scheduler.js';
@@ -160,7 +161,9 @@ const restored = loadJny();
 const _lagret = loadActiveRoute();
 const stored = erEgenRute(_lagret) ? _lagret : null;
 const savedDest = loadDest();
+const fortsettSnap = (() => { const s = lesFortsett(); return s && window._pakkerKanGjenopprette && window._pakkerKanGjenopprette(s) ? s : null; })();
 const landing = landingChoice({
+  hasUtfluktFortsett: !!fortsettSnap,
   hasJourney: !!restored,
   hasDeepLink: prefilledRoute,
   autoPref: autoModePref(),
@@ -222,6 +225,9 @@ if (landing === 'journey') {
   renderAuto();
   show('v-auto');
 
+} else if (landing === 'utflukt') {
+  // En Utflukt pågikk da appen ble lastet på nytt (typisk etter en ekstern lenke på iOS): rett tilbake til den åpne turen i stedet for Auto-reise.
+  show('v-pakker'); window._pakkerGjenopprett(fortsettSnap); slettFortsett();
 } else if (landing === 'leisure') {
   renderExplore();
   show('v-leisure');

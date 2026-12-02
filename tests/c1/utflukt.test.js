@@ -442,3 +442,53 @@ describe('Spisestedark (lunsjen)', () => {
     await åpneTur({}); expect(rot.querySelectorAll('.uf-tid-rad--opplevelse button.uf-tid-tittel--knapp').length).toBeGreaterThan(0); expect(rot.querySelectorAll('.uf-tid-rad--gange button.uf-tid-tittel--knapp, .uf-tid-rad--transport button.uf-tid-tittel--knapp').length).toBe(0);
   });
 });
+
+describe('Fortsett utflukten etter omlasting (leveranse: konteksten overlever en nettside)', () => {
+  const kilder = o => () => kilderMed(stopp(4), { stederVed: { A: [{ ...kafé('Mamma Pizza', START, { rawHours: 'Mo-Su 08:00-22:00' }), website: 'https://mammapizza.no', phone: '+47 55 12 34 56', ...o }], P1: [], P2: [] } });
+  const åpneMedArk = async (ekstra = {}) => { const lagret = []; const s = skjerm({ lagKilder: kilder(ekstra), fortsett: { lagre: x => lagret.push(JSON.parse(JSON.stringify(x))) } }); await s.start(); const t = s.tilstand().turer.find(x => x.tidslinje.some(e => e.sted)); s.åpne(t.id); return { s, t, lagret }; };
+  it('trykk på ekstern lenke (nettside) eller ring lagrer synkront: oppsett, den åpne turen med pakke, trinn, fane og åpent ark — ikke resultatlisten', async () => {
+    const { t, lagret } = await åpneMedArk(); rot.querySelector('.uf-tid-rad--mat button.uf-tid-tittel--knapp').click();
+    const nett = $('uf-ark').querySelector('a[href="https://mammapizza.no/"]'); nett.addEventListener('click', e => e.preventDefault()); nett.click();
+    expect(lagret).toHaveLength(1); expect(lagret[0]).toMatchObject({ valgt: { id: t.id, fraLagret: false }, trinn: 'detaljer', fane: 'tidslinje', ark: { type: 'mat', navn: 'Mamma Pizza' }, oppsett: { antall: 2, lunsj: true } });
+    expect(lagret[0].pakke.id).toBe(t.id); expect(lagret[0].pakke.etapper.length).toBeGreaterThan(3); expect(Object.keys(lagret[0]).sort()).toEqual(['ark', 'fane', 'oppsett', 'pakke', 'trinn', 'valgt']);
+    const tel = $('uf-ark').querySelector('a[href^="tel:"]'); tel.addEventListener('click', e => e.preventDefault()); tel.click(); expect(lagret).toHaveLength(2);
+  });
+  it('ingenting lagres uten åpen tur (Oppdag) og ikke for interne knapper', async () => {
+    const lagret = []; const s = skjerm({ fortsett: { lagre: x => lagret.push(x) } }); await s.start(); s.lagreFortsett(); expect(lagret).toHaveLength(0);
+    const t = s.tilstand().turer[0]; s.åpne(t.id); rot.querySelector('.uf-tid-tittel--knapp')?.click(); $('uf-sjekk').click(); expect(lagret).toHaveLength(0);   // «Sjekk» er en intern knapp
+    s.lagreFortsett(); expect(lagret).toHaveLength(1); expect(lagret[0].trinn).toBe('gjennom');   // siden skjules mens turen er åpen
+  });
+  it('tilbake på Oppdag etter å ha sett på en tur: ingenting lagres (brukeren er ikke lenger «inne» i turen)', async () => {
+    const lagret = []; const s = skjerm({ fortsett: { lagre: x => lagret.push(x) } }); await s.start(); s.åpne(s.tilstand().turer[0].id); $('uf-tilbake').click(); expect(s.tilstand().skjerm).toBe('oppdag'); s.lagreFortsett(); expect(lagret).toHaveLength(0);
+  });
+  it('REPRODUSERT: en ny skjerm (omlasting) står på Oppdag uten tur; gjenopprett(snapshot) gir samme tur, trinn og ark igjen', async () => {
+    const { t, lagret } = await åpneMedArk(); rot.querySelector('.uf-tid-rad--mat button.uf-tid-tittel--knapp').click(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); rot.querySelector('.uf-tid-rad--mat button.uf-tid-tittel--knapp').click();
+    const a = $('uf-ark').querySelector('a'); a.addEventListener('click', e => e.preventDefault()); a.click(); const snap = lagret[0];
+    document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); const kall = [];
+    const ny = skjerm({ start: (...x) => kall.push(x) }); expect(ny.tilstand().skjerm).toBe('oppdag'); expect(ny.tilstand().turer).toHaveLength(0); expect($('uf-detalj-tittel')).toBeNull();   // slik står det i dag etter omlasting
+    expect(ny.kanGjenopprette(snap)).toBe(true); expect(ny.gjenopprett(snap)).toBe(true);
+    expect(ny.tilstand()).toMatchObject({ skjerm: 'detaljer', valgt: { id: t.id, fraLagret: false } }); expect($('uf-detalj-tittel').textContent).toBe(t.navn); expect($('uf-ark-tittel').textContent).toBe('Mamma Pizza');
+    $('uf-ark-lukk').click(); rot.querySelector('.uf-tid-rute').click(); expect(kall).toHaveLength(1); expect(kall[0][1].id).toBe(t.id); expect(kall[0][2]).toBe('E1');   // «Vis i reiser» virker (pakken er med)
+    $('uf-tilbake').click(); expect(ny.tilstand().skjerm).toBe('oppdag'); expect($('uf-start').textContent).toBe('Finn dagsturer');   // tilbake: Oppdag, ingen gamle resultater påstått
+  });
+  it('oppsettet gjenopprettes (dato, tid, antall, lunsj, startsted) og ugyldige verdier ignoreres', async () => {
+    const { lagret } = await åpneMedArk(); const snap = { ...lagret.length ? lagret[0] : null }; void snap;
+    const l = []; const s = skjerm({ lagKilder: kilder({}), fortsett: { lagre: x => l.push(JSON.parse(JSON.stringify(x))) } }); $('uf-antall-3').click(); $('uf-lunsj').click(); await s.start(); s.åpne(s.tilstand().turer[0].id); s.lagreFortsett();
+    document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); const ny = skjerm(); ny.gjenopprett({ ...l[0], oppsett: { ...l[0].oppsett, antall: 9, lunsj: 'x', dato: 'ikke-dato' } }); $('uf-tilbake').click();
+    expect($('uf-antall-2').getAttribute('aria-checked')).toBe('true'); expect($('uf-lunsj').getAttribute('aria-checked')).toBe('true');
+    // (ugyldige verdier ignorert: standard står)
+    document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); const ny2 = skjerm(); ny2.gjenopprett(l[0]); $('uf-tilbake').click();
+    expect($('uf-antall-3').getAttribute('aria-checked')).toBe('true'); expect($('uf-lunsj').getAttribute('aria-checked')).toBe('false'); expect($('uf-fra').textContent).toMatch(/Teststopp/);
+  });
+  it('rutetidene er passert (kontroll.gyldigTil): turen står som «må sjekkes på nytt», ikke som bekreftet', async () => {
+    const { lagret, s } = await åpneMedArk(); s.lagreFortsett(); const snap = JSON.parse(JSON.stringify(lagret[0] || { })); void snap;
+    const l = []; const s2 = skjerm({ lagKilder: kilder({}), fortsett: { lagre: x => l.push(JSON.parse(JSON.stringify(x))) } }); await s2.start(); s2.åpne(s2.tilstand().turer.find(x => x.kanStartes).id); s2.lagreFortsett();
+    const gammel = { ...l[0], pakke: { ...l[0].pakke, kontroll: { ...l[0].pakke.kontroll, gyldigTil: '2000-01-01T00:00:00.000Z' } } };
+    document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); const ny = skjerm(); ny.gjenopprett(gammel); expect(ny.tilstand().turer[0].kanStartes).toBe(false); expect(ny.tilstand().turer[0].status).not.toBe('gjennomførbar');
+  });
+  it('gjennomførbarhet-trinnet gjenopprettes; ugyldig snapshot gjenopprettes ikke og lar Oppdag stå', async () => {
+    const l = []; const s = skjerm({ fortsett: { lagre: x => l.push(JSON.parse(JSON.stringify(x))) } }); await s.start(); s.åpne(s.tilstand().turer[0].id); $('uf-sjekk').click(); s.lagreFortsett();
+    document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); const ny = skjerm(); expect(ny.gjenopprett(l[0])).toBe(true); expect(ny.tilstand().skjerm).toBe('gjennom'); expect($('uf-banner')).toBeTruthy();
+    document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); const ny2 = skjerm(); for (const dårlig of [null, {}, { pakke: {} }, { pakke: { id: 'x', etapper: 'ikke-liste' } }]) { expect(ny2.kanGjenopprette(dårlig)).toBe(false); expect(ny2.gjenopprett(dårlig)).toBe(false); } expect(ny2.tilstand().skjerm).toBe('oppdag');
+  });
+});

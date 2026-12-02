@@ -104,6 +104,9 @@ const ALL_KEYS = [
   // personal key here — and it belongs in this list for exactly the reason
   // the list exists: a key missing from it survives a profile deletion.
   't.events', 't.memoryConsent',
+  // «Fortsett utflukten» (v1.218.x): oppsettet og den ene åpne turen, høyst 30 min, skrevet bare når brukeren forlater Utflukt med en tur åpen, slik at en omlasting ikke kaster hen til Auto-reise.
+  // Inneholder startstedet og en tur, så den følger profilen og slettes med den (og av «slett alt appen husker»).
+  't.utfluktFortsett',
 ];
 
 const PROFILES_KEY = '__profiles';

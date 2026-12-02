@@ -504,8 +504,8 @@ describe('Gangruta på kartet (Vis på kartet + Åpne i kartapp)', () => {
   });
   it('«Vis på kartet» bytter til Kart-fanen og gir kartet akkurat det leddet som fokus; Tidslinje-fanen nullstiller fokus', async () => {
     const { t, kart } = await åpneTur(); const i = t.tidslinje.findIndex(e => e.gange && e.gange.rute); const knapp = rot.querySelectorAll('.uf-tid-rad')[i].querySelector('.uf-lenkeknapp--vis'); knapp.click();
-    expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true'); expect(kart.at(-1)[3]).toEqual({ fokus: i }); expect($('uf-kart')).toBeTruthy();
-    $('uf-fane-tidslinje').click(); $('uf-fane-kart').click(); expect(kart.at(-1)[3]).toEqual({ fokus: null });
+    expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true'); expect(kart.at(-1)[3]).toEqual({ fokus: i, sted: null }); expect($('uf-kart')).toBeTruthy();
+    $('uf-fane-tidslinje').click(); $('uf-fane-kart').click(); expect(kart.at(-1)[3]).toEqual({ fokus: null, sted: null });
   });
   it('gangRuter: bare ledd med målt rute; turPunkter: alle opplevelser (1–3) med lunsj etter første', async () => {
     const { t } = await åpneTur(); const r = gangRuter(t); expect(r.length).toBe(t.tidslinje.filter(e => e.gange && e.gange.rute).length); expect(r.every(x => x.rute.length >= 2 && Number.isFinite(x.rute[0][0]))).toBe(true);
@@ -528,3 +528,42 @@ describe('Gange-handlinger uten målt rute (DOM)', () => {
     const ingen = { ...t, tidslinje: t.tidslinje.map(e => (e.gange ? { ...e, gange: { ...e.gange, lenke: null } } : e)) }; byggDetaljer(document, rot, ingen, {}, h); expect(rot.querySelectorAll('.uf-lenkeknapp--gangrute')).toHaveLength(0); expect(rot.querySelectorAll('.uf-lenkeknapp--vis').length).toBeGreaterThan(0); expect(rot.textContent).not.toMatch(/Kartappen beregner/);
   });
 });
+
+describe('Opplevelser og lunsj: Vis på kartet + Åpne i kartapp', () => {
+  const åpne = async (o = {}) => { const kart = []; const s = skjerm({ lagKart: (...a) => kart.push(a), ...o }); await s.start(); const t = s.tilstand().turer.find(x => x.tidslinje.some(e => e.opplevelse && e.opplevelse.koordinat) && x.tidslinje.some(e => e.sted)); expect(t).toBeTruthy(); s.åpne(t.id); return { s, t, kart }; };
+  it('modellen: opplevelse og lunsj bærer koordinat og kartLenke fra samme data (navn + koordinat i lenken)', async () => {
+    const { t } = await åpne(); for (const e of t.tidslinje.filter(x => x.opplevelse || x.sted)) { const x = e.opplevelse || e.sted; if (!x.koordinat) { expect(x.kartLenke).toBeNull(); continue; } const q = new URL(x.kartLenke.href).searchParams.get('query'); expect(q).toBe(`${x.navn} ${+x.koordinat.lat.toFixed(5)},${+x.koordinat.lon.toFixed(5)}`); expect(x.kartLenke.type).toBe('sted'); }
+  });
+  it('raden: «Vis på kartet» og «Åpne i kartapp» på hver opplevelse og lunsj med koordinat; ingen på andre rader', async () => {
+    const { t } = await åpne(); const stedene = t.tidslinje.filter(e => (e.opplevelse || e.sted) && (e.opplevelse || e.sted).koordinat).length; expect(stedene).toBeGreaterThan(1);
+    expect(rot.querySelectorAll('.uf-sted-handlinger .uf-lenkeknapp--stedvis')).toHaveLength(stedene); const a = rot.querySelector('.uf-sted-handlinger a.uf-lenkeknapp--sted'); expect(a.textContent).toBe('Åpne i kartapp'); expect(a.getAttribute('target')).toBe('_blank'); expect(a.getAttribute('rel')).toBe('noopener noreferrer'); expect(a.getAttribute('href')).toMatch(/^https:\/\/www\.google\.com\/maps\/search\//);
+    expect(rot.querySelectorAll('.uf-tid-rad--transport .uf-sted-handlinger, .uf-tid-rad--gange .uf-sted-handlinger')).toHaveLength(0);
+  });
+  it('«Vis på kartet» på en opplevelse: Kart-fanen med akkurat det stedet som fokus; Tidslinje-fanen nullstiller', async () => {
+    const { t, kart } = await åpne(); const i = t.tidslinje.findIndex(e => e.opplevelse && e.opplevelse.koordinat); rot.querySelectorAll('.uf-tid-rad')[i].querySelector('.uf-sted-handlinger .uf-lenkeknapp--stedvis').click();
+    expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true'); expect(kart.at(-1)[3]).toEqual({ fokus: null, sted: { nøkkel: 'opplevelse', navn: t.tidslinje[i].opplevelse.navn } });
+    $('uf-fane-tidslinje').click(); $('uf-fane-kart').click(); expect(kart.at(-1)[3]).toEqual({ fokus: null, sted: null });
+  });
+  it('«Vis på kartet» på lunsjen gir nøkkel «lunsj»', async () => {
+    const { t, kart } = await åpne(); const i = t.tidslinje.findIndex(e => e.sted && e.sted.koordinat); rot.querySelectorAll('.uf-tid-rad')[i].querySelector('.uf-sted-handlinger .uf-lenkeknapp--stedvis').click(); expect(kart.at(-1)[3].sted).toEqual({ nøkkel: 'lunsj', navn: t.tidslinje[i].sted.navn });
+  });
+  it('arkene: samme to handlinger; «Vis på kartet» lukker arket og viser kartet med stedet', async () => {
+    const { t, kart } = await åpne({ berik: async () => null }); const i = t.tidslinje.findIndex(e => e.opplevelse && e.opplevelse.koordinat);
+    rot.querySelectorAll('.uf-tid-rad')[i].querySelector('.uf-tid-tittel--knapp').click(); const ark = $('uf-ark'); expect(ark.querySelector('a.uf-lenkeknapp--sted').textContent).toBe('Åpne i kartapp'); ark.querySelector('.uf-lenkeknapp--stedvis').click();
+    expect($('uf-ark')).toBeNull(); expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true'); expect(kart.at(-1)[3].sted).toEqual({ nøkkel: 'opplevelse', navn: t.tidslinje[i].opplevelse.navn });
+    const j = t.tidslinje.findIndex(e => e.sted && e.sted.koordinat); $('uf-fane-tidslinje').click(); rot.querySelectorAll('.uf-tid-rad')[j].querySelector('.uf-tid-tittel--knapp').click(); const ma = $('uf-ark'); expect(ma.querySelector('a.uf-lenkeknapp--sted')).toBeTruthy(); ma.querySelector('.uf-lenkeknapp--stedvis').click(); expect(kart.at(-1)[3].sted.nøkkel).toBe('lunsj');
+  });
+  it('«Vis på kartet» fra arket nullstiller arkets tilstand: «fortsett»-snapshotet åpner ikke arket igjen ved retur', async () => {
+    const lagret = []; const { s, t } = await åpne({ berik: async () => null, fortsett: { lagre: x => lagret.push(JSON.parse(JSON.stringify(x))) } }); const i = t.tidslinje.findIndex(e => e.opplevelse && e.opplevelse.koordinat), j = t.tidslinje.findIndex(e => e.sted && e.sted.koordinat);
+    for (const rad of [i, j]) { $('uf-fane-tidslinje').click(); rot.querySelectorAll('.uf-tid-rad')[rad].querySelector('.uf-tid-tittel--knapp').click(); s.lagreFortsett(); expect(lagret.at(-1).ark).toBeTruthy(); $('uf-ark').querySelector('.uf-lenkeknapp--stedvis').click(); expect($('uf-ark')).toBeNull(); s.lagreFortsett(); expect(lagret.at(-1).ark).toBeNull(); expect(lagret.at(-1).fane).toBe('kart'); }
+  });
+  it('uten koordinat: ingen «Vis på kartet» og ingen kartapp-lenke, hverken på raden eller i arket', async () => {
+    const s = skjerm({ lagKart: () => {} }); await s.start(); const t = s.tilstand().turer[0], h = { onTilbake() {}, onLagre() {}, onSjekk() {}, onFane() {} };
+    const uten = { ...t, tidslinje: t.tidslinje.map(e => ({ ...e, ...(e.opplevelse ? { opplevelse: { ...e.opplevelse, koordinat: null, kartLenke: null } } : {}), ...(e.sted ? { sted: { ...e.sted, koordinat: null, kartLenke: null } } : {}) })) };
+    byggDetaljer(document, rot, uten, {}, h); expect(rot.querySelectorAll('.uf-sted-handlinger')).toHaveLength(0);
+    byggOpplevelseArk(document, rot, { navn: 'X', etikett: 'e', fakta: [], gåMin: null, oppholdMin: 0, åpning: null, koordinat: null, kartLenke: null }, { onKart() {} }); expect($('uf-ark').querySelector('.uf-lenkeknapp--stedvis, .uf-lenkeknapp--sted')).toBeNull();
+    byggMatArk(document, rot, { navn: 'M', oppholdMin: 0, åpning: {}, egenskaper: [], lenker: [], koordinat: null, kartLenke: null }, { onKart() {} }); expect($('uf-ark').querySelector('.uf-lenkeknapp--stedvis, .uf-lenkeknapp--sted')).toBeNull();
+  });
+});
+import { byggOpplevelseArk } from '../../src/views/utflukt/opplevelseark.js';
+import { byggMatArk } from '../../src/views/utflukt/matark.js';

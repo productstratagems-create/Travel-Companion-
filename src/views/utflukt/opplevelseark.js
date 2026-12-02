@@ -2,13 +2,13 @@
  *  kreditert bilde + Wikipedia-ingress når `berik` (hentBerikelse) svarer. Svikter henting, står det som er kjent — arket tomt for ingress sier det ikke som feil. */
 import { el } from '../pakkerDom.js';
 import { ikon } from './ikoner.js';
-import { byggOppslag } from './oppslag.js';
+import { byggOppslag, byggStedHandlinger } from './oppslag.js';
 
 export const OA = Object.freeze({ lukk: 'Lukk', gange: m => `${m} min å gå`, gangeFra: (m, fra) => `${m} min å gå fra ${fra}`, opphold: m => `ca. ${m} min der (et anslag)`, lesMer: 'Les mer på Wikipedia', laster: 'Henter bilde og tekst …',
   ingenTekst: 'Vi har ikke mer tekst om stedet.', åpning: { åpen: 'Åpent når du kommer', ukjent: 'Åpningstid ukjent – sjekk før du drar', stengt: 'Stengt når du kommer' }, kilde: 'Kilde' });
 const klokke = ms => { try { return new Date(ms).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Oslo' }); } catch { return ''; } };
 
-/** @param o turmodellens `tidslinje[].opplevelse`  @param h { onLukk, berik: (o)=>Promise<{ingress,bilde}|null> }  @returns { lukk(), ferdig: Promise } */
+/** @param o turmodellens `tidslinje[].opplevelse`  @param h { onLukk, onKart (stedet i kart; arket lukkes først), berik: (o)=>Promise<{ingress,bilde}|null> }  @returns { lukk(), ferdig: Promise } */
 export function byggOpplevelseArk(doc, rot, o, h) {
   rot.querySelector('#uf-ark')?.remove();
   const å = o.åpning, ånøkkel = å && (å.status === 'åpen' || å.status === 'stengt') ? å.status : 'ukjent';
@@ -20,7 +20,7 @@ export function byggOpplevelseArk(doc, rot, o, h) {
   const lenke = el(doc, 'div', { class: 'uf-ark-lenker' });
   const ark = el(doc, 'section', { class: 'uf-ark', id: 'uf-ark', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'uf-ark-tittel' }, bildeBoks, lukk,
     el(doc, 'div', { class: 'uf-ark-innhold' }, el(doc, 'h3', { id: 'uf-ark-tittel', class: 'uf-ark-tittel', text: o.navn }),
-      el(doc, 'ul', { class: 'uf-meta uf-meta--detalj' }, fakta.map(([i, t]) => el(doc, 'li', {}, el(doc, 'span', { class: 'uf-meta-ikon' }, ikon(doc, i)), ' ', t))), tekstBoks, lenke, byggOppslag(doc, o.lenker, null), kilder));
+      el(doc, 'ul', { class: 'uf-meta uf-meta--detalj' }, fakta.map(([i, t]) => el(doc, 'li', {}, el(doc, 'span', { class: 'uf-meta-ikon' }, ikon(doc, i)), ' ', t))), tekstBoks, lenke, byggStedHandlinger(doc, o, h.onKart ? () => { lukkArk(); h.onKart(); } : null), byggOppslag(doc, o.lenker, null), kilder));
   const lukkArk = () => { ark.remove(); doc.removeEventListener('keydown', esc); if (h.onLukk) h.onLukk(); };
   const esc = e => { if (e.key === 'Escape') lukkArk(); };
   lukk.addEventListener('click', lukkArk); doc.addEventListener('keydown', esc);

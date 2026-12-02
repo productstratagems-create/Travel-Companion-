@@ -18,7 +18,7 @@ import { TILSTANDER, UTFALL, dekningFeil, avledTilstand } from './utvalg.js';
 import { MIN, ANTAKELSER, SØK_GYLDIG_MS, KJEDE, RETURSØK_BEGRENSNING } from './konstanter.js';
 
 export const MODELL = 'opplevelsespakke';
-export const MODELL_VERSJON = '1.2.0';   // 1.2.0 (gangtrappen): gå.tilNærmesteSti og årsak.gangÅrsak (additive); etappe.kilde kan være valhalla | valhalla-radius | entur. 1.1.0: 1–3 opplevelser.   // 1.1.0 (leveranse 3): 1–3 opplevelser (roller A/B/C i rekkefølge), scenario.antallOpplevelser og scenario.måltid. Modeller med 2 opplevelser og lunsj er uendret gyldige.
+export const MODELL_VERSJON = '1.3.0';   // 1.3.0 (åpningstid-lenker): måltid.kontakt { nettside?, telefon?, adresse? } (additiv). 1.2.0: gangtrappen. 1.1.0: 1–3 opplevelser.   // 1.2.0 (gangtrappen): gå.tilNærmesteSti og årsak.gangÅrsak (additive); etappe.kilde kan være valhalla | valhalla-radius | entur. 1.1.0: 1–3 opplevelser.   // 1.1.0 (leveranse 3): 1–3 opplevelser (roller A/B/C i rekkefølge), scenario.antallOpplevelser og scenario.måltid. Modeller med 2 opplevelser og lunsj er uendret gyldige.
 export const STATUS_KODER = Object.freeze(['GJENNOMFØRBAR', 'USIKKER', 'IKKE GJENNOMFØRBAR', 'KREVER NY KONTROLL']);
 export const STATUS_INTERN = Object.freeze({ 'GJENNOMFØRBAR': 'confirmed', 'USIKKER': 'unknown', 'IKKE GJENNOMFØRBAR': 'not_feasible', 'KREVER NY KONTROLL': 'not_checked' });
 export const ÅRSAKSKLASSER = Object.freeze(['feil', 'tomt', 'ukjent', 'brudd']);
@@ -99,7 +99,7 @@ export function tilModell(pakke, { scenario, kjørt } = {}) {
       retur: { vinduerMin: [...scenario.retur.vinduerMin], antallPerSøk: scenario.retur.antallPerSøk }, måltidMinutter: scenario.måltidMin, antallOpplevelser: scenario.antallOpplevelser ?? 2, måltid: scenario.måltid ?? 'lunsj',
       antakelser: { merking: ANTAKELSER.merking, oppholdMin: { ...ANTAKELSER.oppholdMin }, måltidMin: ANTAKELSER.måltidMin }, overstyrt: [...(scenario.provenanse ? scenario.provenanse.overstyrt : [])] } : null,
     startpunkt: scenario ? { navn: scenario.start.navn ?? null, lat: scenario.start.lat, lon: scenario.start.lon } : null,
-    opplevelser, måltid: M && M.status === 'ok' ? { navn: M.detalj.navn, koordinat: { lat: M.fra.lat, lon: M.fra.lon }, ...(M.detalj.osmId ? { osmId: M.detalj.osmId } : {}), opphold: { minutter: M.detalj.opphold.min, type: M.detalj.opphold.type, kilde: M.detalj.opphold.kilde }, åpningstid: åpning(M.åpningstid) } : null,
+    opplevelser, måltid: M && M.status === 'ok' ? { navn: M.detalj.navn, koordinat: { lat: M.fra.lat, lon: M.fra.lon }, ...(M.detalj.osmId ? { osmId: M.detalj.osmId } : {}), ...(M.detalj.kontakt ? { kontakt: { ...M.detalj.kontakt } } : {}), opphold: { minutter: M.detalj.opphold.min, type: M.detalj.opphold.type, kilde: M.detalj.opphold.kilde }, åpningstid: åpning(M.åpningstid) } : null,
     etapper: es.map((e, i) => etappe(e, i + 1)), ikkeKontrollert,
     sammendrag: { totalMin: es.length && ok.length ? dur(es[0].start, ok[ok.length - 1].slutt) : null, kompletteKjeden: kjedeFerdig, reiseMin: sum(kol, e => (e.slutt - e.start) / MIN), gangMin: sum(tid('gå'), e => (e.slutt - e.start) / MIN),
       ventMin: sum(kol, e => (e.detalj.avgang - (e.detalj.klarMs ?? e.detalj.avgang)) / MIN), oppholdMin: sum([...tid('opphold'), ...tid('måltid')], e => (e.slutt - e.start) / MIN), bytter: kol.reduce((a, e) => a + (e.detalj.bytter || 0), 0) },

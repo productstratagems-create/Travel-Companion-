@@ -82,3 +82,11 @@ describe('lukkeknappen skjuler aldri tittelen (rapportert: pilen lå over «Rond
     const bilde = rot.querySelector('.uf-ark-bilde'); expect(bilde.getAttribute('data-tilstand')).toBe('ingen'); expect(bilde.nextElementSibling.id).toBe('uf-ark-lukk');   // knappen følger rett etter bildeboksen: sibling-regelen treffer
   });
 });
+
+describe('arket: åpningstid ukjent gir kartlenke (bare det vi har)', () => {
+  it('lenker vises under faktaene når opplevelsen har dem; ingen oppslag uten lenker', async () => {
+    const d = dok(), rot = d.getElementById('r'); const a = byggOpplevelseArk(d, rot, { ...O, lenker: [{ type: 'kart', tekst: 'Se åpningstid i kart', href: 'https://www.google.com/maps/search/?api=1&query=Testfossen' }] }, { berik: () => null }); await a.ferdig;
+    const l = rot.querySelector('.uf-oppslag a'); expect(l.getAttribute('href')).toContain('google.com/maps'); expect(l.getAttribute('rel')).toBe('noopener noreferrer'); expect(l.getAttribute('target')).toBe('_blank');
+    const d2 = dok(), rot2 = d2.getElementById('r'); await byggOpplevelseArk(d2, rot2, O, { berik: () => null }).ferdig; expect(rot2.querySelector('.uf-oppslag')).toBeNull();
+  });
+});

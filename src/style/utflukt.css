@@ -283,3 +283,11 @@
 .uf-bryter[aria-checked=true] .uf-bryter-tekst::before{content:'✓ '}
 .uf-bryter[aria-checked=false] .uf-bryter-tekst{color:var(--pk-dempet)}
 .uf-segment:disabled,.uf-bryter:disabled{opacity:.6;cursor:default}
+
+/* Åpningstid-oppslag (nettside, kart, telefon) der åpningstiden er ukjent */
+.uf-oppslag{display:flex;flex-direction:column;gap:.5rem;margin-top:.6rem}
+.uf-oppslag-rå{margin:0;font-size:12.5px;color:var(--pk-dempet);overflow-wrap:anywhere}
+.uf-oppslag-rå q{color:var(--text);quotes:none}
+.uf-oppslag-knapper{display:flex;flex-wrap:wrap;gap:.5rem}
+.uf-lenkeknapp{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.4rem .9rem;border:1px solid rgba(var(--border-rgb),.5);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:600;text-decoration:none}
+.uf-lenkeknapp--kart{border-color:var(--ok)}

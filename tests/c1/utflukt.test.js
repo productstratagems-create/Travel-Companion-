@@ -390,3 +390,30 @@ describe('Antall opplevelser og lunsj (leveranse 3b)', () => {
     expect(rot.querySelectorAll('.uf-tid-rad--opplevelse').length).toBe(3); expect(rot.querySelectorAll('.uf-tid-rad--mat').length).toBe(0); expect(rot.querySelectorAll('.uf-tid-rute').length).toBe(4);
   });
 });
+
+import { byggOppslag } from '../../src/views/utflukt/oppslag.js';
+describe('Åpningstid-oppslag (lenker der åpningstiden er ukjent)', () => {
+  const med = o => () => kilderMed(stopp(4), { stederVed: { A: [{ ...kafé('Pizzabakeren Ulsrud', START, { rawHours: null }), ...o }], P1: [], P2: [] } });
+  const turMedMat = async o => { const s = skjerm({ lagKilder: med(o) }); await s.start(); const t = s.tilstand().turer.find(x => x.sjekkliste.some(r => r.nøkkel === 'mat')); expect(t).toBeTruthy(); return { s, t }; };
+  it('Gjennomførbarhet: under «Sjekk at stedet er åpent» står nettside, kart og telefon; eksterne lenker åpner i ny fane med noopener, telefon ikke', async () => {
+    const { s, t } = await turMedMat({ website: 'https://pizzabakeren.no/ulsrud', phone: '+47 22 12 34 56' }); s.åpne(t.id); $('uf-sjekk').click();
+    const rad = rot.querySelector('.uf-sjekk-rad[data-nokkel=mat]'), a = [...rad.querySelectorAll('.uf-oppslag a')]; expect(a.map(x => x.className.match(/--(\w+)/)[1])).toEqual(['nettside', 'kart', 'telefon']);
+    expect(a[0].getAttribute('href')).toBe('https://pizzabakeren.no/ulsrud'); expect(a[1].getAttribute('href')).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Pizzabakeren%20Ulsrud%20/); expect(a[2].getAttribute('href')).toBe('tel:+4722123456');
+    for (const x of a.slice(0, 2)) { expect(x.getAttribute('target')).toBe('_blank'); expect(x.getAttribute('rel')).toBe('noopener noreferrer'); expect(x.getAttribute('aria-label')).toMatch(/åpner i ny fane/); } expect(a[2].hasAttribute('target')).toBe(false);
+    expect(rad.querySelector('.uf-sjekk-forklaring').compareDocumentPosition(rad.querySelector('.uf-oppslag')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();   // lenkene står UNDER forklaringen
+  });
+  it('Tidslinjen: lunsjleddet har samme lenker; andre ledd har ingen', async () => {
+    const { s, t } = await turMedMat({}); s.åpne(t.id); expect(rot.querySelectorAll('.uf-tid-rad--mat .uf-oppslag a').length).toBe(1);   // uten nettside/telefon: bare kart
+    expect(rot.querySelectorAll('.uf-tid-rad:not(.uf-tid-rad--mat) .uf-oppslag').length).toBe(0);
+  });
+  it('råtekst vises ordrett når åpningstiden ikke kan tolkes', async () => {
+    const { s, t } = await turMedMat({ rawHours: 'Mo-Fr sunrise-sunset; PH off' }); s.åpne(t.id); $('uf-sjekk').click(); expect(rot.querySelector('.uf-sjekk-rad[data-nokkel=mat] .uf-oppslag-rå q').textContent).toBe('Mo-Fr sunrise-sunset; PH off');
+  });
+  it('åpningstid kjent og åpen: ingen oppslag', async () => {
+    const s = skjerm({ lagKilder: () => kilderMed(stopp(4), { stederVed: { A: [kafé('Åpen', START, { rawHours: 'Mo-Su 08:00-22:00' })], P1: [], P2: [] } }) }); await s.start(); const t = s.tilstand().turer.find(x => x.kanStartes); s.åpne(t.id); $('uf-sjekk').click(); expect(rot.querySelectorAll('.uf-oppslag').length).toBe(0);
+  });
+  it('byggOppslag: null uten noe å vise; kart alene; telefon uten target', () => {
+    expect(byggOppslag(document, [], null)).toBeNull(); expect(byggOppslag(document, undefined, '')).toBeNull();
+    const k = byggOppslag(document, [{ type: 'kart', tekst: 'Se åpningstid i kart', href: 'https://www.google.com/maps/search/?api=1&query=x' }], null); expect(k.querySelectorAll('a')).toHaveLength(1); expect(k.querySelector('.uf-oppslag-rå')).toBeNull();
+  });
+});

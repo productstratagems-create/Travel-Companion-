@@ -2,6 +2,7 @@
 import { el, forklaringsbokser } from '../pakkerDom.js';
 import { UF } from './oppdag.js';
 import { ikon } from './ikoner.js';
+import { byggOppslag } from './oppslag.js';
 
 export const GF = Object.freeze({ tittel: 'Gjennomførbarhet', henger: 'Dette henger sammen', hengerIkke: 'Dette er ikke bekreftet', detaljer: 'Detaljer', start: 'Start utflukten', kanIkke: 'Kan ikke startes før det som mangler er bekreftet.', tilbake: 'Tilbake', kartNote: 'Markørene viser stedene på turen i rekkefølge.', vær: 'Vær',
   vært: { laster: 'Henter vær …', ingen: 'Værdata er ikke tilgjengelig. Det påvirker ikke om turen henger sammen.' },
@@ -18,7 +19,8 @@ export function byggGjennom(doc, rot, tur, v, h) {
   const alleOk = tur.sjekkliste.every(r => r.status !== 'ikke-bekreftet');
   const rader = tur.sjekkliste.map(r => { const [t, s] = GF.rad[r.status]; return el(doc, 'li', { class: `uf-sjekk-rad uf-sjekk-rad--${r.status}`, 'data-nokkel': r.nøkkel, 'data-kode': r.kode || '' },
     el(doc, 'span', { class: 'uf-sjekk-tegn' }, ikon(doc, t)), el(doc, 'div', {}, el(doc, 'strong', { class: 'uf-sjekk-tittel', text: r.tittel }), ' ', el(doc, 'span', { class: 'uf-sjekk-status', text: s }), r.detalj ? el(doc, 'span', { class: 'uf-sjekk-detalj', text: ' · ' + r.detalj }) : null,
-      r.forklaring ? el(doc, 'p', { class: 'uf-sjekk-forklaring' }, r.forklaring, r.konsekvens ? el(doc, 'span', { class: 'uf-sjekk-konsekvens', text: ' ' + r.konsekvens }) : null) : null)); });
+      r.forklaring ? el(doc, 'p', { class: 'uf-sjekk-forklaring' }, r.forklaring, r.konsekvens ? el(doc, 'span', { class: 'uf-sjekk-konsekvens', text: ' ' + r.konsekvens }) : null) : null,
+      byggOppslag(doc, r.lenker, r.rå))); });
   const vær = el(doc, 'section', { class: 'uf-vaer-kort', id: 'uf-vær', 'aria-label': GF.vær }, el(doc, 'span', { class: 'uf-vaer-ikon' }, ikon(doc, 'sky')), el(doc, 'div', {}, el(doc, 'strong', { class: 'uf-sjekk-tittel', text: GF.vær }), ' ', el(doc, 'span', { class: 'uf-sjekk-status', id: 'uf-vær-tekst', text: GF.vært.laster })));
   const kort = el(doc, 'section', { class: 'uf-kort-flate', 'aria-labelledby': 'uf-henger-h' }, el(doc, 'h3', { class: 'uf-h3', id: 'uf-henger-h', text: alleOk ? GF.henger : GF.hengerIkke }), el(doc, 'ul', { class: 'uf-sjekk' }, rader));
   const bokser = forklaringsbokser(doc, v), detaljer = bokser.length ? el(doc, 'details', { class: 'uf-om', id: 'uf-gf-detaljer', open: !tur.kanStartes }, el(doc, 'summary', { text: GF.detaljer }), bokser) : null;

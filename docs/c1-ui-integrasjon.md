@@ -248,3 +248,13 @@ Rapportert (skjermbilde av turdetaljer): standard skal være 1 opplevelse; dato 
 - **Fotokreditt:** flyttet fra bildet til siste linje i tekstoverlegget (i flyten), så den aldri dekker metalinjene. Målt i Chromium (390 px, lys/mørk): ingen overlapp, ingen horisontal skroll.
 - **Ikke verifisert herfra:** ekte værdata (sandkassen når ikke værtjenesten; stubbet svar i skjermbildene) og foto fra Commons (skjermbildene viser illustrert motiv).
 - **Tester:** sju nye i `tests/c1/utflukt.test.js`; seks eksisterende som antok standard 2 er endret bevisst. 12 mutanter: to overlevde først (en redundant vakt, fjernet; manglende cache-test, lagt til), alle drept. Skjermbilder: `docs/utflukt-datovaer/`.
+
+## Menylinje, start/slutt på kortene, topografisk kart og lagrede turer
+
+Rapportert: «Hvor lagres de turene som er merket?», Utflukt i menylinjen i stedet for Ett bytte unna (valg i innstillinger), start- og sluttidspunkt på kortene, og et alternativ med bedre topografisk kart.
+
+- **Lagrede turer:** lokalt på enheten (localStorage), nøkkel `utflukt_lagret`; ingenting går til server, og andre enheter ser dem ikke. **Funn og retting:** nøkkelen manglet i `ALL_KEYS`, så «slett alt» og profilsletting tok dem ikke med. Nå i listen sammen med de nye nøklene.
+- **Menylinjen:** `NAV_ITEMS` har Utflukt (🥾) i stedet for Ett bytte unna. Valget «Utflukt» i innstillinger (`t.utfluktIMeny`, standard på). Ett bytte unna er flyttet til listen under innstillinger og virker som før (samme `navTo`, samme modus), så ingenting er slettet. To arkitekturtester som sa «Utflukt bare under innstillinger» er endret bevisst (menypunktet er fortsatt uten import av pakkemodulene).
+- **Start og slutt:** `klokkeTekst` (samme formatering som tidslinjen) gir `tur.start`/`tur.slutt` bare når kjeden er komplett (som varigheten). Kort og hero viser «10:10–13:25 (3 t 15 min)»; uten dem bare varigheten.
+- **Topografisk kart:** bryter «Standard / Topografisk» over Utflukt-kartet (radiogruppe, 44 px), valget husket (`t.utfluktKartstil`). Topo er Kartverkets åpne WMTS (`TOPO_URL` i `ui/map.js`, «© Kartverket», CC BY 4.0) lagt OPPÅ grunnkartet: utenfor Norge og ved flisefeil vises grunnkartet. Kilde og dekning står under kartet. Verifisert i sandkassen at flisene lastes og at markørene er lesbare mot topo i lys og mørk; ikke verifisert: lesbarhet i sol på ekte telefon, og belastning/policy for Kartverkets flistjeneste ved stor bruk.
+- **Tester:** `tests/utfluktMeny.test.js`, `tests/utfluktKartstil.test.js`, nye i `tests/c1/utflukt.test.js`, `tests/turmodell.test.js` og `tests/map.test.js`. 15 mutanter, én overlevde først (start uten komplett-krav); testen er skjerpet og alle er drept. Skjermbilder: `docs/utflukt-meny/`.

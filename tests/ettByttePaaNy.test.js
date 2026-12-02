@@ -43,12 +43,11 @@ describe('ett bytte unna', () => {
 });
 
 describe('ett bytte unna er en modus i menylinjen (v1.218.321)', () => {
-  it('menypunktet står ved siden av Auto-tavla, og knappen er borte fra retningsknappene', async () => {
+  it('menypunktet er flyttet til innstillinger, og knappen er borte fra retningsknappene', async () => {
     const { NAV_ITEMS, navSynlig } = await import('../src/ui/nav.js');
-    const v = NAV_ITEMS.map(i => i.view);
-    expect(v.indexOf('v-bytte')).toBe(v.indexOf('v-autotavle') + 1);
-    expect(NAV_ITEMS.find(i => i.view === 'v-bytte').label).toBe('ett bytte unna');
-    expect(navSynlig('v-bytte')).toBe(navSynlig('v-autotavle'));
+    // ENDRET MED VILJE: Utflukt tok plassen i menylinjen; ett bytte unna bor under innstillinger (samme navTo og modus).
+    const { NAV_UNDER_INNSTILLINGER } = await import('../src/ui/nav.js');
+    expect(NAV_ITEMS.some(i => i.view === 'v-bytte')).toBe(false); expect(NAV_UNDER_INNSTILLINGER.find(i => i.view === 'v-bytte').label).toBe('ett bytte unna'); void navSynlig;
     const src = fs.readFileSync('src/views/auto.js', 'utf8');
     expect(src).toContain("knappValg.filter(k => k !== ETT_BYTTE_VALG");
     expect(src).toContain('window._settEttBytte = settEttBytte');

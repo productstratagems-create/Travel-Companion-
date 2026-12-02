@@ -3,7 +3,7 @@
  * (søkemodellens pakke + visPakke); ingen pakkelogikk, ingen nye kilder, ingen skjulte antakelser. Status følger motoren: bare motorens GJENNOMFØRBAR kan startes.
  * KANDIDAT finnes ikke i motorens kontrakt; den er visningen av en pakke hvis kjede ikke er ferdig vurdert (gruppen «kunne ikke vurderes ferdig»).
  */
-import { årsakForklaring } from './visningsmodell.js';
+import { årsakForklaring, klokke } from './visningsmodell.js';
 
 export const STATUS = Object.freeze({ GJENNOMFØRBAR: 'gjennomførbar', USIKKER: 'usikker', KANDIDAT: 'kandidat', AVVIST: 'avvist' });
 
@@ -101,7 +101,7 @@ export function turFra(p, v) {
   if (natur) filter.push('natur'); if (kultur) filter.push('kultur');
   if (komplett && s.totalMin > 0 && s.gangMin <= 0.2 * s.totalMin && s.bytter <= 1) filter.push('rolig');
   return { id: p.id, status, kanStartes: status === STATUS.GJENNOMFØRBAR, navn: v.overskrift, beskrivelse: beskr, typer, filter, bilde,
-    dato: datoTekst(p.etapper[0] && p.etapper[0].start), varighetMin: komplett && s.totalMin != null ? Math.round(s.totalMin) : null, varighetTekst: komplett && s.totalMin != null ? hm(s.totalMin) : null, reiseMin: komplett ? s.reiseMin + s.ventMin : null,
+    dato: datoTekst(p.etapper[0] && p.etapper[0].start), start: komplett ? klokkeTekst(p.etapper[0] && p.etapper[0].start) : null, slutt: komplett ? klokkeTekst(p.etapper[p.etapper.length - 1] && p.etapper[p.etapper.length - 1].slutt) : null, varighetMin: komplett && s.totalMin != null ? Math.round(s.totalMin) : null, varighetTekst: komplett && s.totalMin != null ? hm(s.totalMin) : null, reiseMin: komplett ? s.reiseMin + s.ventMin : null,
     antallOpplevelser: p.opplevelser.length, matpauser: p.måltid ? 1 : 0, transport: transportEtiketter(p.etapper), tidslinje, sjekkliste: rader(p, v), gruppe: v.gruppe };
 }
 
@@ -109,6 +109,11 @@ export function turFra(p, v) {
 export function datoTekst(t) {
   const ms = typeof t === 'number' ? t : typeof t === 'string' ? Date.parse(t) : NaN; if (!Number.isFinite(ms)) return null;
   try { return new Date(ms).toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Oslo' }); } catch { return null; }
+}
+
+/** «10:15»: klokkeslett i norsk tid (samme formatering som tidslinjen: `klokke` i visningsmodellen). null uten gyldig tid (ms eller ISO). */
+export function klokkeTekst(t) {
+  const ms = typeof t === 'number' ? t : typeof t === 'string' ? Date.parse(t) : NaN; return Number.isFinite(ms) ? klokke(ms) : null;
 }
 
 /** Filtrene som vises: bare de som treffer minst én tur, men ikke alle (et filter som ikke skiller har ingen nytte). */

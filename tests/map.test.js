@@ -14,7 +14,7 @@ vi.mock('../src/ui/themeTokens.js', () => ({
 }));
 vi.mock('../src/ui/mapCompass.js', () => ({ addCompass: vi.fn() }));
 
-import { currentTileUrl, drawStopLine, corridorStyle, stopsReadable, drawLeg, drawJourneyPoints, mergeNearby, fitPadding, ROUTE_STOP_MIN_GAP_PX } from '../src/ui/map.js';
+import { TOPO_URL, topoLag, currentTileUrl, drawStopLine, corridorStyle, stopsReadable, drawLeg, drawJourneyPoints, mergeNearby, fitPadding, ROUTE_STOP_MIN_GAP_PX } from '../src/ui/map.js';
 
 beforeEach(() => document.documentElement.removeAttribute('data-theme'));
 
@@ -352,5 +352,13 @@ describe('drawing against a map with no view yet', () => {
     ], boom);
     expect(out).toHaveLength(2);
     expect(out.map(p => p.name)).toEqual(['A', 'B']);
+  });
+});
+
+describe('topoLag (Kartverkets topografiske kart, valgfritt for Utflukt)', () => {
+  it('Kartverkets åpne WMTS-flis (z/y/x), opak, kreditert «© Kartverket» (CC BY 4.0), maks zoom 18; grunnkartet står under, så utenfor dekningen vises det', async () => {
+    const L = (await import('leaflet')).default; L.tileLayer.mockClear(); L.tileLayer.mockReturnValue({}); topoLag();
+    expect(TOPO_URL).toBe('https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png');
+    const [url, o] = L.tileLayer.mock.calls[0]; expect(url).toBe(TOPO_URL); expect(o.attribution).toMatch(/Kartverket/); expect(o.attribution).toMatch(/CC BY 4\.0/); expect(o.maxNativeZoom).toBe(18); expect(o.className).toBe('topo-tiles');
   });
 });

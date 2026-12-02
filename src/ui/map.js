@@ -67,6 +67,17 @@ export function sporLag() {
     className: 'spor-tiles', attribution: SPOR_ATTR });
 }
 
+/**
+ * TOPOGRAFISK KART (valgfritt for Utflukt): Kartverkets åpne WMTS «topo» (høydekurver, stier, vann), lagt OPPÅ grunnkartet. Dekker Norge; utenfor dekningen og
+ * når en flis feiler står grunnkartet under, så kartet aldri blir tomt. Åpent uten nøkkel, CC BY 4.0 («© Kartverket»).
+ * PROBE: flisene kan ikke hentes herfra; skjermbildene viser tomt lerret.
+ */
+export const TOPO_URL = 'https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png';
+const TOPO_ATTR = 'topografisk kart © <a href="https://www.kartverket.no/" target="_blank" rel="noopener">Kartverket</a> (CC BY 4.0)';
+export function topoLag() {
+  return L.tileLayer(TOPO_URL, { maxZoom: 20, maxNativeZoom: 18, className: 'topo-tiles', attribution: TOPO_ATTR });
+}
+
 function tileLayer() {
   return L.tileLayer(currentTileUrl(), {
     // The URL carries {r}; without detectRetina Leaflet substitutes an empty

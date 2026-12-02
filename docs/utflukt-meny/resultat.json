@@ -1,0 +1,44 @@
+{
+ "mørk": {
+  "valg": [
+   {
+    "t": "Standard",
+    "h": 44,
+    "checked": "false"
+   },
+   {
+    "t": "Topografisk",
+    "h": 44,
+    "checked": "true"
+   }
+  ],
+  "lag": 1,
+  "kilde": "© OSM · © OpenMapTiles · © Stadia Maps, © OpenRailwayMap (CC-BY-SA), topografisk kart © Kartverket (CC BY 4.0)",
+  "note": "Topografisk kart: © Kartverket (CC BY 4.0). Dekker Norge; utenfor og når fliser ikke lastes, vises standardkartet.",
+  "scrollW": 390,
+  "vp": 390,
+  "lagret": null,
+  "jsFeil": []
+ },
+ "lys": {
+  "valg": [
+   {
+    "t": "Standard",
+    "h": 44,
+    "checked": "false"
+   },
+   {
+    "t": "Topografisk",
+    "h": 44,
+    "checked": "true"
+   }
+  ],
+  "lag": 1,
+  "kilde": "© OSM · © OpenMapTiles · © Stadia Maps, © OpenRailwayMap (CC-BY-SA), topografisk kart © Kartverket (CC BY 4.0)",
+  "note": "Topografisk kart: © Kartverket (CC BY 4.0). Dekker Norge; utenfor og når fliser ikke lastes, vises standardkartet.",
+  "scrollW": 390,
+  "vp": 390,
+  "lagret": null,
+  "jsFeil": []
+ }
+}

@@ -18,6 +18,8 @@ import { lagreFortsett } from '../api/utfluktFortsett.js';
 import { byggOppdag, oppdaterOppdag, UF } from './utflukt/oppdag.js';
 import { byggDetaljer, oppdaterDetaljVær } from './utflukt/detaljer.js';
 import { lesKartstil, settKartstil, kartstilFor } from './utflukt/kartstil.js';
+import { lagreScore, turScore } from '../pakker/stedScore.js';
+import { STED_SCORE } from '../pakker/stedScoreFrø.js';
 import { byggOpplevelseArk } from './utflukt/opplevelseark.js';
 import { byggMatArk } from './utflukt/matark.js';
 import { byggGjennom, oppdaterVær } from './utflukt/gjennomforbarhet.js';
@@ -55,6 +57,9 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
   const turer = new Map(), pakker = new Map();   // id → tur / motorens pakke (for «Start utflukten»)
   const oppsett = () => { const s = effektivStart(); return { start: s ? (s.navn || 'nærmeste stasjon') : null, min: idag(), dato: S.dato, tider: TIDER, tid: S.tid, antall: S.antall, lunsj: S.lunsj, stedÅpen: S.stedÅpen, utdatert: harStartet && S.søkt !== null && S.søkt !== nøkkel() }; };
   const lagrede = () => lagring.les();
+  // Score: +1 pr. sted hver gang en tur lagres (lokalt, `t.utfluktScore`); summeres med scoren fra koden og brukes av «Anbefalt».
+  const scoreLager = opt.score || { les: () => { try { return JSON.parse(storage.get('t.utfluktScore') || '{}'); } catch { return {}; } }, skriv: o => storage.set('t.utfluktScore', JSON.stringify(o)) };
+  const medScore = l => { const lokal = scoreLager.les(); return l.map(t => ({ ...t, score: turScore(t.stedNøkler, lokal, STED_SCORE) })); };
   const handlinger = {
     onTilbake: () => { avbryt(); if (opt.tilbake) opt.tilbake(); },
     onStartKnapp: () => { if (kjører) avbryt(); else start(); },
@@ -72,7 +77,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
     onFilter: id => { S.filter = id; tegn(); }, onSort: id => { S.sortering = id; tegn(); },
     onÅpne: id => åpne(id), onÅpneLagret: id => åpne(id, true),
   };
-  function synlige() { const alle = [...turer.values()], valg = tilFilter(alle); if (S.filter && !valg.some(f => f.id === S.filter)) S.filter = null; return { alle, valg, vis: sorter(S.filter ? alle.filter(t => t.filter.includes(S.filter)) : alle, S.sortering).filter(t => t.status !== STATUS.AVVIST) }; }
+  function synlige() { const alle = [...turer.values()], valg = tilFilter(alle); if (S.filter && !valg.some(f => f.id === S.filter)) S.filter = null; return { alle, valg, vis: sorter(medScore(S.filter ? alle.filter(t => t.filter.includes(S.filter)) : alle), S.sortering).filter(t => t.status !== STATUS.AVVIST) }; }
   function tegn(mel = null) {
     if (mel) melding_ = mel; if (S.skjerm !== 'oppdag') return; const { valg, vis } = synlige();
     oppdaterOppdag(doc, { turer: vis, filterValg: valg, filter: S.filter, sortering: S.sortering, v: visning, kjorer: kjører, harStartet, oppsett: oppsett(), melding: mel, lagrede: lagrede(), h: handlinger });
@@ -125,7 +130,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
     const fraLagret = S.valgt && S.valgt.fraLagret; byggDetaljer(doc, rot, tur, { lagret: erLagret(tur.id), fane: S.fane, kartstil: kartstilFor(tur, lesKartstil()) }, {
       onKartstil: stil => { settKartstil(stil); detaljer(tur); },
       onTilbake: () => tilbakeEtt(() => visOppdag()),
-      onLagre: () => { const l = lagrede(); lagring.skriv(erLagret(tur.id) ? l.filter(t => t.id !== tur.id) : [...l, { ...tur, kanStartes: false, lagretDato: S.dato }]); detaljer(tur); },
+      onLagre: () => { const l = lagrede(), var_ = erLagret(tur.id); lagring.skriv(var_ ? l.filter(t => t.id !== tur.id) : [...l, { ...tur, kanStartes: false, lagretDato: S.dato }]); if (!var_) lagreScore(scoreLager, tur.stedNøkler); detaljer(tur); },
       onSjekk: () => gjennom(tur),
       onMat: s => åpneMatArk(s),
       onRute: id => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, id, S.søktStart, S.dato); },

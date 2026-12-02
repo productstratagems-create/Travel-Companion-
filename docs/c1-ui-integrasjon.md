@@ -262,3 +262,14 @@ Rapportert: «Hvor lagres de turene som er merket?», Utflukt i menylinjen i ste
 ## Topografisk kart er standard for turrute-turer
 
 Bestilt: topografisk kart som standard for turrute-turer. `kartstilFor(tur, valgt)` (`views/utflukt/kartstil.js`) er den ene definisjonen: brukerens uttrykkelige valg vinner alltid; uten valg er standarden «topo» for natur-turer (alle opplevelser er turrute/utfartsområde, filteret «natur») og «standard» ellers. `lesKartstil()` gir `null` når brukeren aldri har valgt (ingen skjult standard), og bryteren og kartet bruker samme funksjon. Valgfri overstyring: trykker brukeren «Standard» huskes det og gjelder alle turer. «Turrute-turer» er tolket som «natur»; si fra om bare ren turrute (ikke utfartsområde) skal ha det. Tester: `tests/utfluktKartstil.test.js`, tre nye i `tests/c1/utflukt.test.js`; tre eldre tester som antok standardkart på en natur-tur er endret bevisst. 5 mutanter, alle drept.
+
+## Score for steder: mest lagrede øverst under «Anbefalt»
+
+Bestilt: score for kort, +1 hver gang et kort lagres, og de mest lagrede skal ligge øverst under «Anbefalt». Avklart med produkteier: scoren følger **selve stedet** (ikke tur-id, som bare er retning + stopp), telles **lokalt** på enheten, og i tillegg finnes en **score-fil i koden**.
+
+- **Stedsnøkkel** (`stedNøkkel`, `src/pakker/stedScore.js`): `q:<Wikidata-id>` om den finnes, ellers `navn|lat4,lon4` (små bokstaver, 4 desimaler); ellers ingen nøkkel (ingen gjetting). Turen bærer `stedNøkler`.
+- **Teller:** `lagreScore` gir +1 pr. sted i turen **hver gang turen lagres** (lagre → +1; fjerne lagring teller ikke; lagre igjen → +1). Lagres lokalt i `t.utfluktScore` (følger profilen via `ALL_KEYS`), høyst 300 steder (de sist lagrede).
+- **Score fra koden:** `src/pakker/stedScoreFrø.js` (`STED_SCORE`, frosset, **starter tom**: ingen oppdiktede tall). Format `{ nøkkel: { navn, score } }`; produkteier oppdaterer den via commit, og den sendes med appen til alle. Det er den eneste «felles» kilden: koden kan ikke endre seg av at brukere trykker lagre, og ekte felles score på tvers av brukere krever en tjeneste (eget prosjekt).
+- **Sortering:** «Anbefalt» = status først (gjennomførbare foran), så høyest score (`turScore` = enhetens teller + score fra koden, summert over turens steder), så kortest tid. Forklaringsteksten i UI sier regelen. Uten score er rekkefølgen som før; andre sorteringer ignorerer score. Ingen merking på kortet (ikke bestilt).
+- **Ikke verifisert herfra:** at brukere lagrer ofte nok til at scoren betyr noe, og effekten på ekte data. Skjermbilde ikke tatt: UI er uendret bortsett fra rekkefølgen, som testes i DOM.
+- **Tester:** `tests/stedScore.test.js` (8) og to i `tests/c1/utflukt.test.js`; arkitekturtesten for `src/pakker/*` oppdatert med de to nye modulene. 13 mutanter, alle drept.

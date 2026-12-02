@@ -657,3 +657,23 @@ describe('Topografisk kart er standard for turrute-turer', () => {
   });
 });
 import { kartstilFor, lesKartstil } from '../../src/views/utflukt/kartstil.js';
+
+import { STED_SCORE } from '../../src/pakker/stedScoreFrø.js';
+describe('Score: lagring teller, «Anbefalt» legger de mest lagrede øverst', () => {
+  beforeEach(() => { storage.remove('t.utfluktScore'); });
+  const lokal = () => { try { return JSON.parse(storage.get('t.utfluktScore') || '{}'); } catch { return {}; } };
+  it('lagre gir +1 pr. sted i turen; fjerne lagring teller ikke; lagre igjen gir +1', async () => {
+    const s = skjerm({ hentVær: async () => null }); await s.start(); const t = s.tilstand().turer[0]; expect(t.stedNøkler.length).toBeGreaterThan(0); s.åpne(t.id);
+    $('uf-lagre').click(); for (const k of t.stedNøkler) expect(lokal()[k]).toBe(1);
+    $('uf-lagre').click(); for (const k of t.stedNøkler) expect(lokal()[k]).toBe(1);   // fjernet: ingen endring
+    $('uf-lagre').click(); for (const k of t.stedNøkler) expect(lokal()[k]).toBe(2);
+  });
+  it('kortrekkefølgen følger scoren: et høyt scoret sted flytter turen øverst (uten at gjennomførbarhet endres), og en tur uten score ligger som før', async () => {
+    const første = skjerm({ hentVær: async () => null }); await første.start(); const rekkefølge = [...rot.querySelectorAll('.uf-kort')].map(k => k.dataset.id); expect(rekkefølge.length).toBeGreaterThan(1);
+    const sist = første.tilstand().turer.find(x => x.id === rekkefølge.at(-1)); expect(sist.stedNøkler.length).toBeGreaterThan(0);
+    document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); storage.set('t.utfluktScore', JSON.stringify(Object.fromEntries(sist.stedNøkler.map(k => [k, 5]))));
+    const andre = skjerm({ hentVær: async () => null }); await andre.start(); const ny = [...rot.querySelectorAll('.uf-kort')].map(k => k.dataset.id);
+    const t0 = andre.tilstand().turer.find(x => x.id === ny[0]); expect(t0.stedNøkler.some(k => sist.stedNøkler.includes(k))).toBe(true); expect(ny.length).toBe(rekkefølge.length);
+    expect(STED_SCORE).toBeTruthy();
+  });
+});

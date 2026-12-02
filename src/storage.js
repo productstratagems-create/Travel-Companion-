@@ -111,6 +111,8 @@ const ALL_KEYS = [
   'utflukt_lagret',
   // Utflukt i menylinjen (på/av) og valgt kartstil på Utflukt-kartet (standard/topo). Nivå 1.
   't.utfluktIMeny', 't.utfluktKartstil',
+  // Hvor mange ganger hvert sted er lagret (score for «Anbefalt», høyst 300 steder). Nivå 1.
+  't.utfluktScore',
 ];
 
 const PROFILES_KEY = '__profiles';

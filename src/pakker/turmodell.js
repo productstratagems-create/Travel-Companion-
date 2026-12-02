@@ -16,6 +16,7 @@ export function hm(min) {
 const MODUS = Object.freeze({ bus: 'buss', coach: 'ekspressbuss', rail: 'tog', metro: 'T-bane', tram: 'trikk', water: 'ferje', taxi: 'taxi', air: 'fly' });
 import { åpningsLenker, gangLenke, stedLenke } from './lenker.js';
 import { cuisineLabel } from '../kjokken.js';
+import { stedNøkkel } from './stedScore.js';
 const stor = t => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 /** Transportformene i en pakke i rekkefølge, uten duplikater, «gange» sist: «Buss, tog og gange». Ukjent modus → «kollektiv». */
 export function transportEtiketter(etapper) {
@@ -32,7 +33,7 @@ const kodeFor = (p, test) => { const a = (p.status.årsaker || []).find(x => x.k
 const FILTER_NAVN = Object.freeze({ natur: 'Natur', kultur: 'Kultur', rolig: 'Rolig tempo' });
 export const FILTER = FILTER_NAVN;
 export const SORTERINGER = Object.freeze([
-  { id: 'anbefalt', navn: 'Anbefalt', forklaring: 'Gjennomførbare først, så kortest total tid.' },
+  { id: 'anbefalt', navn: 'Anbefalt', forklaring: 'Gjennomførbare først, så de mest lagrede stedene, så kortest total tid.' },
   { id: 'kortest', navn: 'Kortest tid', forklaring: 'Kortest samlet varighet først.' },
   { id: 'minstReise', navn: 'Minst reising', forklaring: 'Minst tid på transport og venting først.' },
   { id: 'flest', navn: 'Flest opplevelser', forklaring: 'Flest opplevelser først, så kortest tid.' },
@@ -101,7 +102,7 @@ export function turFra(p, v) {
   if (natur) filter.push('natur'); if (kultur) filter.push('kultur');
   if (komplett && s.totalMin > 0 && s.gangMin <= 0.2 * s.totalMin && s.bytter <= 1) filter.push('rolig');
   return { id: p.id, status, kanStartes: status === STATUS.GJENNOMFØRBAR, navn: v.overskrift, beskrivelse: beskr, typer, filter, bilde,
-    dato: datoTekst(p.etapper[0] && p.etapper[0].start), start: komplett ? klokkeTekst(p.etapper[0] && p.etapper[0].start) : null, slutt: komplett ? klokkeTekst(p.etapper[p.etapper.length - 1] && p.etapper[p.etapper.length - 1].slutt) : null, varighetMin: komplett && s.totalMin != null ? Math.round(s.totalMin) : null, varighetTekst: komplett && s.totalMin != null ? hm(s.totalMin) : null, reiseMin: komplett ? s.reiseMin + s.ventMin : null,
+    stedNøkler: p.opplevelser.map(o => stedNøkkel(o)).filter(Boolean), dato: datoTekst(p.etapper[0] && p.etapper[0].start), start: komplett ? klokkeTekst(p.etapper[0] && p.etapper[0].start) : null, slutt: komplett ? klokkeTekst(p.etapper[p.etapper.length - 1] && p.etapper[p.etapper.length - 1].slutt) : null, varighetMin: komplett && s.totalMin != null ? Math.round(s.totalMin) : null, varighetTekst: komplett && s.totalMin != null ? hm(s.totalMin) : null, reiseMin: komplett ? s.reiseMin + s.ventMin : null,
     antallOpplevelser: p.opplevelser.length, matpauser: p.måltid ? 1 : 0, transport: transportEtiketter(p.etapper), tidslinje, sjekkliste: rader(p, v), gruppe: v.gruppe };
 }
 
@@ -124,7 +125,7 @@ const sist = x => (x == null ? Infinity : x);
 /** Sorterer turene (avviste utelates). Alle regler er navngitt og forklart i SORTERINGER. */
 export function sorter(turer, regel = 'anbefalt') {
   const l = turer.filter(t => t.status !== STATUS.AVVIST), c = {
-    anbefalt: (a, b) => RANG[a.status] - RANG[b.status] || sist(a.varighetMin) - sist(b.varighetMin),
+    anbefalt: (a, b) => RANG[a.status] - RANG[b.status] || (b.score || 0) - (a.score || 0) || sist(a.varighetMin) - sist(b.varighetMin),
     kortest: (a, b) => sist(a.varighetMin) - sist(b.varighetMin),
     minstReise: (a, b) => sist(a.reiseMin) - sist(b.reiseMin),
     flest: (a, b) => b.antallOpplevelser - a.antallOpplevelser || sist(a.varighetMin) - sist(b.varighetMin),

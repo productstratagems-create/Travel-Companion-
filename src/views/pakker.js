@@ -17,7 +17,7 @@ import { tilRute } from '../pakker/tilRute.js';
 import { lagreFortsett } from '../api/utfluktFortsett.js';
 import { byggOppdag, oppdaterOppdag, UF } from './utflukt/oppdag.js';
 import { byggDetaljer, oppdaterDetaljVær } from './utflukt/detaljer.js';
-import { lesKartstil, settKartstil } from './utflukt/kartstil.js';
+import { lesKartstil, settKartstil, kartstilFor } from './utflukt/kartstil.js';
 import { byggOpplevelseArk } from './utflukt/opplevelseark.js';
 import { byggMatArk } from './utflukt/matark.js';
 import { byggGjennom, oppdaterVær } from './utflukt/gjennomforbarhet.js';
@@ -122,7 +122,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
   // «Vis på kartet» på en opplevelse eller lunsj (raden eller arket): Kart-fanen med akkurat det stedet i fokus. Turen er den som er åpen.
   const onStedKart = (nøkkel, navn) => { const v = S.valgt, tur = v && (v.fraLagret ? lagrede().find(t => t.id === v.id) : turer.get(v.id)); if (!tur) return; S.fane = 'kart'; S.kartFokus = null; S.kartSted = { nøkkel, navn }; detaljer(tur); window_rull(0); };
   function detaljer(tur) {
-    const fraLagret = S.valgt && S.valgt.fraLagret; byggDetaljer(doc, rot, tur, { lagret: erLagret(tur.id), fane: S.fane, kartstil: lesKartstil() }, {
+    const fraLagret = S.valgt && S.valgt.fraLagret; byggDetaljer(doc, rot, tur, { lagret: erLagret(tur.id), fane: S.fane, kartstil: kartstilFor(tur, lesKartstil()) }, {
       onKartstil: stil => { settKartstil(stil); detaljer(tur); },
       onTilbake: () => tilbakeEtt(() => visOppdag()),
       onLagre: () => { const l = lagrede(); lagring.skriv(erLagret(tur.id) ? l.filter(t => t.id !== tur.id) : [...l, { ...tur, kanStartes: false, lagretDato: S.dato }]); detaljer(tur); },
@@ -138,7 +138,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
     // Elementet finnes bare på turdetaljene: et sent svar andre steder er et no-op.
     vær(tur).then(v => { oppdaterDetaljVær(doc, v); }); if (S.fane === 'kart') kart(tur); void fraLagret;
   }
-  const kart = (tur, id = 'uf-kart') => { const el = doc.getElementById(id); if (el && opt.lagKart) opt.lagKart(el, tur, pakker.get(tur.id) || null, { fokus: S.kartFokus ?? null, sted: S.kartSted ?? null, stil: lesKartstil() }); };
+  const kart = (tur, id = 'uf-kart') => { const el = doc.getElementById(id); if (el && opt.lagKart) opt.lagKart(el, tur, pakker.get(tur.id) || null, { fokus: S.kartFokus ?? null, sted: S.kartSted ?? null, stil: kartstilFor(tur, lesKartstil()) }); };
   function gjennom(tur, fraHistorikk = false) {
     if (!fraHistorikk) trinnInn('gjennom'); S.skjerm = 'gjennom'; const vp = (visning && visning.pakker.find(p => p.id === tur.id)) || (pakker.get(tur.id) ? visPakke(pakker.get(tur.id)) : null), eff = S.valgt && S.valgt.fraLagret ? { ...tur, kanStartes: false } : tur;
     byggGjennom(doc, rot, eff, vp, { onTilbake: () => tilbakeEtt(() => { S.skjerm = 'detaljer'; detaljer(tur); }), onStart: () => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, 'E1', S.søktStart, S.dato); } });

@@ -17,7 +17,8 @@
   "note": "Topografisk kart: © Kartverket (CC BY 4.0). Dekker Norge; utenfor og når fliser ikke lastes, vises standardkartet.",
   "scrollW": 390,
   "vp": 390,
-  "lagret": null,
+  "filter": null,
+  "valgt": "Topografisk",
   "jsFeil": []
  },
  "lys": {
@@ -38,7 +39,8 @@
   "note": "Topografisk kart: © Kartverket (CC BY 4.0). Dekker Norge; utenfor og når fliser ikke lastes, vises standardkartet.",
   "scrollW": 390,
   "vp": 390,
-  "lagret": null,
+  "filter": null,
+  "valgt": "Topografisk",
   "jsFeil": []
  }
 }

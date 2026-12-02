@@ -30,6 +30,7 @@ import { fetchFootRouteEntur } from './route.js';
 import { enturFetch } from './http.js';
 import { logMsg } from '../ui/log.js';
 import { driftHendelse } from './driftmaling.js';
+import { walkKeyÅrsak } from './walkKeyÅrsak.js';
 
 /**
  * Close enough that you are already there.
@@ -49,20 +50,27 @@ import { driftHendelse } from './driftmaling.js';
 
 let _key = null;
 let _pts = null;
+// Diagnostikk (drift): forrige nøkkelbytte, i minnet, for å klassifisere ÅRSAKEN til neste. Aldri lagret, aldri eksportert; bare kategorien telles.
+let _sist = null, _forrigeNøkkel = null, _forrigeTid = 0;
+const TILBAKE_MS = 120_000;
 
 /** Test seam: the guard is module state, and a test must be able to clear it. */
-export function resetApproach() { _key = null; _pts = null; }
+export function resetApproach() { _key = null; _pts = null; _sist = null; _forrigeNøkkel = null; _forrigeTid = 0; }
 export function approachPoints() { return _pts; }
 export function approachKey() { return _key; }
 
 export function ensureApproach(fromLL, stopLL) {
-  if (!fromLL || !stopLL) { _key = null; _pts = null; return; }
+  if (!fromLL || !stopLL) { _key = null; _pts = null; _sist = null; return; }
   const crow = haver(fromLL.lat, fromLL.lon, stopLL.lat, stopLL.lon);
-  if (crow < AT_STOP_M) { _key = null; _pts = null; return; }
+  if (crow < AT_STOP_M) { _key = null; _pts = null; _sist = null; return; }
 
   const key = walkKey(fromLL, stopLL);
   if (_key === key) return;
-  try { driftHendelse('walkKey'); } catch { /* diagnostikk (drift, #809) */ }
+  try {
+    const nå = Date.now(), ny = { fra: { lat: fromLL.lat, lon: fromLL.lon }, stopp: { lat: stopLL.lat, lon: stopLL.lon } };
+    driftHendelse('walkKey', nå, walkKeyÅrsak({ forrige: _sist, ny, tilbake: !!_sist && _forrigeNøkkel === key && nå - _forrigeTid <= TILBAKE_MS }));
+    _forrigeNøkkel = _key; _forrigeTid = nå; _sist = ny;
+  } catch { /* diagnostikk (drift, #809) */ }
   _key = key;
   _pts = null;
 

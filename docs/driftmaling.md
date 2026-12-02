@@ -42,3 +42,13 @@ Hooks er kun diagnostikk: 5 kall i `geo.js` og 1 i `api/approach.js`, alle i try
 - Bøttekantene er hypoteser. Ingen data fra ekte telefoner er samlet ennå; testene bruker konstruerte sekvenser.
 - Én eller få enheter; plattformklasse lar oss skille når flere måler.
 - Målingen utløser ingen endring av `geo.js`-logikk, `posTrail`, Auto-tavla eller rangering. Eventuelle tiltak (hysterese/terskler på lag 1–2) er en egen beslutning etter data.
+
+## Tracer: hvorfor byttet gangnøkkelen? (årsakskategorier)
+
+Bakgrunn: tredje måling (ni minutter, null stoppoppslag) viste mange `walkKey`-endringer også ved liten nettoforflytning, uten at målingen kunne si hvorfor. `walkKey` er posisjonen avrundet til fire desimaler (≈ 11 m rutenett); et bytte er et nytt gangrutekall. Mistanken er at stille brukere nær en rutenettgrense får nøkkelen flippet av GPS-støy. Dette er en hypotese, ikke et funn.
+
+- **Hva som telles:** ved hvert nøkkelbytte registrerer `approach.js` bare en **årsakskategori** (ren funksjon `src/api/walkKeyÅrsak.js`): `FØRSTE` (ingen forrige nøkkel), `MÅL` (stoppet byttet), `TILBAKE` (samme nøkkel som før forrige bytte innen 120 s, A→B→A), `FLIPP` (< 5 m mellom punktene, men nøkkelen byttet), `SMÅ_STEG` (5–11 m), `BEVEGELSE` (≥ 11 m eller ukjent avstand). Prioritet i den rekkefølgen.
+- **Hvor:** per netto-forflytningsbøtte, som sum per kategori (`b.wkå`, vist i «alt som lagres vises» og i eksporten som `walkKeyÅrsaker`). Eksporten er versjon 2. Eldre lagrede døgn uten feltet leses som null.
+- **Personvern og nøytralitet:** ingen koordinater, tidspunkt eller rekkefølge lagres eller eksporteres; forrige punkt holdes bare i minnet. Samme samtykke og sperrer som før. Oppførselen til `ensureApproach` er uendret (diagnostikken er i `try/catch`, bundet av test).
+- **Slik leses det:** mange `FLIPP`/`TILBAKE` i bøttene «under 5 m» og «5–15 m» betyr at nøkkelbyttene er avrundingsstøy (unødvendige rutekall); dominerer `BEVEGELSE`, er uroen reell bevegelse eller hopp. Først da er hysterese/utjevning av nøkkelen et alternativ, som egen leveranse med egen måling. Dette skiller ikke ennå mellom gange og kjøretøy (nettoforflytning er ikke det samme som stillstand).
+- **Ikke verifisert herfra:** ekte telefoner (iOS/Android), `pos.timestamp`, og om nøkkelbytter faktisk utløser omtegning av UI (målingen teller nøkkelbytter/rutekall, ikke redraw).

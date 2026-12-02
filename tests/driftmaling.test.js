@@ -132,9 +132,9 @@ describe('lagring: ikke i GPS-veien, 7 døgn, feil svelges, alt vises', () => {
 });
 
 describe('isolasjon og innstillinger', () => {
-  it('driftmaling.js importerer bare storage, haversine, onboarding og fikstakt; bare geo.js, approach.js og settings.js importerer den', () => {
+  it('driftmaling.js importerer bare storage, haversine, onboarding, fikstakt og den rene kategorilisten (walkKeyÅrsak); bare geo.js, approach.js og settings.js importerer den', () => {
     const kilde = fs.readFileSync('src/api/driftmaling.js', 'utf8');
-    expect([...kilde.matchAll(/^import .* from '([^']+)'/gm)].map(m => m[1]).sort()).toEqual(['../haversine.js', '../onboarding.js', '../storage.js', './fikstakt.js']);
+    expect([...kilde.matchAll(/^import .* from '([^']+)'/gm)].map(m => m[1]).sort()).toEqual(['../haversine.js', '../onboarding.js', '../storage.js', './fikstakt.js', './walkKeyÅrsak.js']);
     const ALLE = fs.readdirSync('src', { recursive: true }).filter(f => String(f).endsWith('.js')).map(f => 'src/' + f);
     expect(ALLE.filter(f => f !== 'src/api/driftmaling.js' && /driftmaling\.js/.test(fs.readFileSync(f, 'utf8'))).sort()).toEqual(['src/api/approach.js', 'src/geo.js', 'src/views/settings.js']);
   });
@@ -145,9 +145,30 @@ describe('isolasjon og innstillinger', () => {
     const g = fs.readFileSync('src/geo.js', 'utf8'), a = fs.readFileSync('src/api/approach.js', 'utf8'), set = fs.readFileSync('src/views/settings.js', 'utf8'), html = fs.readFileSync('index.html', 'utf8');
     expect((g.match(/try \{ drift(Rå|Akseptert|Hendelse)\(/g) || []).length).toBe(5);
     expect((g.match(/drift(Rå|Akseptert|Hendelse)\(/g) || []).length).toBe(5); expect(g).not.toMatch(/=\s*drift(Rå|Akseptert|Hendelse)\(/);
-    expect(a).toMatch(/try \{ driftHendelse\('walkKey'\); \} catch/);
+    expect(a).toMatch(/driftHendelse\('walkKey', nå, walkKeyÅrsak\(/); expect(a).toMatch(/\} catch \{ \/\* diagnostikk/);
     for (const id of ['mem-drift', 'drift-kopier', 'drift-slett']) expect(html).toContain('id="' + id + '"');
     expect(set).toContain('oppdaterDrift(); if (!on) slettDrift();'); expect(set).toContain('slettFikstakt(); slettDrift();');
     expect(fs.readFileSync('src/storage.js', 'utf8')).toContain("'t.driftmaling'"); expect(fs.readFileSync('public/privacy.html', 'utf8')).toMatch(/Drift i posisjonen \(måling\)/);
+  });
+});
+
+describe('walkKey-årsaker (tracer for hvorfor nøkkelen byttet)', () => {
+  const hent = () => tab();
+  it('driftHendelse(walkKey, nå, årsak): kategorien telles, ukjent/manglende årsak telles bare som walkKey-endring', () => {
+    slå(true); let t = NÅ;
+    for (let i = 0; i < 60; i++) { driftRå({ latitude: LAT, longitude: LON, accuracy: 6 }, t + i * 1000); driftAkseptert(LAT, LON, t + i * 1000); if (i === 3) { driftHendelse('walkKey', t + i * 1000, 'FLIPP'); driftHendelse('walkKey', t + i * 1000, 'FLIPP'); driftHendelse('walkKey', t + i * 1000, 'TILBAKE'); driftHendelse('walkKey', t + i * 1000, 'IKKE_EN_ÅRSAK'); driftHendelse('walkKey', t + i * 1000); } }
+    minutt(t + 60_000, {}); skrivDrift();
+    const r = hent()['under 5 m']; expect(r.antallMinutter).toBeGreaterThan(0); expect(r.walkKeyÅrsaker).toEqual({ FØRSTE: 0, MÅL: 0, TILBAKE: 1, FLIPP: 2, SMÅ_STEG: 0, BEVEGELSE: 0 });
+    expect(r.histogrammer.walkKeyPerMinutt.reduce((a, b) => a + b, 0)).toBe(r.antallMinutter);   // alle fem endringene teller i walkKey-histogrammet
+  });
+  it('lagres og vises: årsaksfeltet finnes i «alt som lagres vises», og eksporten er versjon 2 uten koordinater', () => {
+    slå(true); minutt(NÅ, {}); minutt(NÅ + 60_000, {}); skrivDrift();
+    expect(Object.keys(DRIFT_BUCKET_FELT)).toContain('wkå'); expect(driftRader(NÅ + 3_600_000).some(r => r.felt === 'b.wkå')).toBe(true); expect(driftStatistikk(NÅ + 3_600_000).versjon).toBe(2);
+    const lagret = JSON.parse(lager.get('t.driftmaling')); for (const b of Object.values(lagret.dager[0].b)) expect(b.wkå).toHaveLength(6);
+    expect(JSON.stringify(driftStatistikk(NÅ + 3_600_000))).not.toMatch(/59\.9|10\.75/);
+  });
+  it('eldre lagrede døgn uten wkå leses og foldes uten feil', () => {
+    lager.set('t.driftmaling', JSON.stringify({ v: 1, dager: [{ dag: '2026-11-29', plattform: 'ios', acc: [0, 0, 0, 0, 0, 0, 0, 0], minForkastet: 0, b: { 0: { n: 2, fiks: 120, wk: [2, 0, 0, 0, 0, 0], bane: [2, 0, 0, 0, 0, 0, 0], stopp: [2, 0, 0, 0], s5: 0, s11: 0, s25: 0, gated: 0, hopp: 0, rawN: 0, raw10: 0, raw25: 0, raw50: 0 } } }] }));
+    slå(true); _nullstillDriftMinne(); const r = hent(); expect(r['under 5 m'].walkKeyÅrsaker).toEqual({ FØRSTE: 0, MÅL: 0, TILBAKE: 0, FLIPP: 0, SMÅ_STEG: 0, BEVEGELSE: 0 });
   });
 });

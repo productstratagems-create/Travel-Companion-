@@ -204,3 +204,15 @@ Rapportert (skjermbilde, «Nettside» i spisestedarket): etter retur fra nettsid
 - **Verifisert i nettleser** (vite dev, 390 px, lys og mørk): trykk Nettside (popup), last siden på nytt → v-pakker med samme tur og åpent ark, snapshot brukt opp (12,8 KB før bruk), tilbake → Oppdag, andre omlasting → vanlig landing (`docs/utflukt-fortsett/`).
 - **Ikke verifisert herfra:** hva iOS faktisk gjør ved retur fra en ekstern lenke i PWA-en (omlasting, kald start eller bare minneopprydding). Løsningen er laget for å virke i alle tilfellene, men må prøves på telefonen etter deploy.
 - **Tester:** `tests/utfluktFortsett.test.js` (10), tre i `tests/firstRun.test.js`, syv i `tests/c1/utflukt.test.js`, én i `tests/utfluktNavigasjon.test.js`. 20 mutanter; fire overlevde først (ugyldig trinn, «bare ved åpen tur» m.fl.) og ble drept med skjerpede tester.
+
+## Gangruta på kartet: «Vis på kartet» og «Åpne i kartapp»
+
+Spørsmål fra produkteier (skjermbilde: Gange-leddene i tidslinjen): hvordan lenker vi til et kart som viser gangruta? Valgt løsning: begge deler.
+
+- **Vis på kartet (i appen):** hvert gange-ledd med målt rute får en knapp som bytter til Kart-fanen og viser NØYAKTIG ruta appen har målt tiden på (Valhalla / snappet / Entur, se gangtrappen): valgt rute hel og tykk, øvrige gangruter stiplet, kartet zoomer til valgt rute. Tilbake til Tidslinje nullstiller fokus.
+- **Åpne i kartapp:** lenke til Google Maps med fra, til og gange (koordinater, ingen gjetting; 5 desimaler), for å gå etter. Kartappen beregner sin egen rute og tid, som kan avvike litt fra tiden i turen; det står under knappen. Åpnes i ny fane (`noopener`); «fortsett utflukten» dekker retur.
+- **Data:** gangruta ble tidligere kastet etter at tiden var regnet (bare antall punkter beholdt). Den forenklede linja (`src/pakker/rute.js`: Douglas–Peucker 4 m, høyst 150 punkter, 5 desimaler) følger nå gangetappen til modellen (`gå.rute`, modell 1.5.0, additivt; eksempelmodellene regenerert, diff = versjonen) og til turmodellen (`tidslinje[].gange`).
+- **Ingen rett strek:** uten målt rute (kilden ga ingen linje) tegnes ingenting og «Vis på kartet» vises ikke; kartapp-lenken finnes likevel. Transport tegnes ikke (ingen kollektivgeometri i modellen).
+- **Funnet underveis:** kartet viste bare to opplevelser (`turPunkter` hadde `O[0]` og `O[1]`); det viser nå alle 1–3, med lunsj etter den første.
+- **Ikke verifisert herfra:** ekte ruteformer fra Valhalla/Entur (fiksturen bruker enkle linjer), flisene (sandkassen når ikke kartfliser), og hvordan kartappen på iOS/Android åpner lenken.
+- **Tester:** `tests/gangrute.test.js` (6), `tests/utfluktKart.test.js` (4), `tests/c1/gangRuteModell.test.js` (3), fem i `tests/c1/utflukt.test.js`. 19 mutanter: tre overlevde først (zoom til valgt rute, «Vis på kartet» uten rute, komma-koding) og to ble drept med skjerpede tester; kommakodingen er ekvivalent. Skjermbilder: `docs/utflukt-gangrute/`.

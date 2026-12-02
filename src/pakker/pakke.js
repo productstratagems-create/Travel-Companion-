@@ -10,6 +10,7 @@ import { medHurtigbuffer } from './hurtigbuffer.js';
 import { slåSammenLunsj } from './lunsj.js';
 import { planlegg } from './planlegg.js';
 import { valider, nøkkeltall } from './valider.js';
+import { forenkleRute } from './rute.js';
 import { oppholdFor, erInnendørs } from './opphold.js';
 
 const geo = p => ({ navn: p.navn || p.name, lat: p.lat, lon: p.lon, ...(p.id ? { stopId: p.id } : {}) });
@@ -114,7 +115,7 @@ export async function* søkPakker(scenario, kilderIn, { hurtigbuffer = true, kal
       opplevelser: k.opplevelser.map(o => ({ navn: o.navn, grunnlag: opplevelseGrunnlag(o), opphold: oppholdFor(o), innendørs: erInnendørs(o), ...(typeof o.bildeFil === 'string' && o.bildeFil ? { bildeFil: o.bildeFil } : {}), ...(typeof o.wikiTittel === 'string' && o.wikiTittel ? { wikiTittel: o.wikiTittel } : {}), ...(typeof o.qid === 'string' && o.qid ? { qid: o.qid } : {}) })),
       måltid: M && M.status === 'ok' ? { navn: M.detalj.navn, åpning: M.åpningstid } : null, stopp: { p1: geo(k.p1), ...(k.p2 ? { p2: geo(k.p2) } : {}), ...(k.p3 ? { p3: geo(k.p3) } : {}) },
       lunsj: pl.lunsj, retur: pl.retur, avbrutt: pl.avbrutt,
-      etapper: pl.etapper.map(e => ({ ...e, detalj: { ...e.detalj, tp: undefined, polylinje: e.detalj && e.detalj.polylinje ? { punkter: e.detalj.polylinje.length } : undefined } })),
+      etapper: pl.etapper.map(e => ({ ...e, detalj: { ...e.detalj, tp: undefined, polylinje: e.detalj && e.detalj.polylinje ? { punkter: e.detalj.polylinje.length } : undefined, ...(e.type === 'gå' && e.detalj && e.detalj.polylinje && forenkleRute(e.detalj.polylinje) ? { rute: forenkleRute(e.detalj.polylinje) } : {}) } })),
       nøkkeltall: nøkkeltall(pl.etapper), kontroll });
   };
 

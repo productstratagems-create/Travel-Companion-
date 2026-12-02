@@ -18,7 +18,7 @@ import { TILSTANDER, UTFALL, dekningFeil, avledTilstand } from './utvalg.js';
 import { MIN, ANTAKELSER, SØK_GYLDIG_MS, KJEDE, RETURSØK_BEGRENSNING } from './konstanter.js';
 
 export const MODELL = 'opplevelsespakke';
-export const MODELL_VERSJON = '1.4.0';   // 1.4.0 (spisested-ark): måltid.profil { type?, kjøkken?, rullestol?, toalett?, uteservering?, takeaway? } (additiv). 1.3.0: måltid.kontakt.   // 1.3.0 (åpningstid-lenker): måltid.kontakt { nettside?, telefon?, adresse? } (additiv). 1.2.0: gangtrappen. 1.1.0: 1–3 opplevelser.   // 1.2.0 (gangtrappen): gå.tilNærmesteSti og årsak.gangÅrsak (additive); etappe.kilde kan være valhalla | valhalla-radius | entur. 1.1.0: 1–3 opplevelser.   // 1.1.0 (leveranse 3): 1–3 opplevelser (roller A/B/C i rekkefølge), scenario.antallOpplevelser og scenario.måltid. Modeller med 2 opplevelser og lunsj er uendret gyldige.
+export const MODELL_VERSJON = '1.5.0';   // 1.5.0 (gangruta på kartet): gå.rute [[lat, lon], …] (forenklet, målt rute; additiv). 1.4.0: måltid.profil. 1.3.0: måltid.kontakt.   // 1.4.0 (spisested-ark): måltid.profil { type?, kjøkken?, rullestol?, toalett?, uteservering?, takeaway? } (additiv). 1.3.0: måltid.kontakt.   // 1.3.0 (åpningstid-lenker): måltid.kontakt { nettside?, telefon?, adresse? } (additiv). 1.2.0: gangtrappen. 1.1.0: 1–3 opplevelser.   // 1.2.0 (gangtrappen): gå.tilNærmesteSti og årsak.gangÅrsak (additive); etappe.kilde kan være valhalla | valhalla-radius | entur. 1.1.0: 1–3 opplevelser.   // 1.1.0 (leveranse 3): 1–3 opplevelser (roller A/B/C i rekkefølge), scenario.antallOpplevelser og scenario.måltid. Modeller med 2 opplevelser og lunsj er uendret gyldige.
 export const STATUS_KODER = Object.freeze(['GJENNOMFØRBAR', 'USIKKER', 'IKKE GJENNOMFØRBAR', 'KREVER NY KONTROLL']);
 export const STATUS_INTERN = Object.freeze({ 'GJENNOMFØRBAR': 'confirmed', 'USIKKER': 'unknown', 'IKKE GJENNOMFØRBAR': 'not_feasible', 'KREVER NY KONTROLL': 'not_checked' });
 export const ÅRSAKSKLASSER = Object.freeze(['feil', 'tomt', 'ukjent', 'brudd']);
@@ -63,7 +63,7 @@ function etappe(e, nr) {
         linjer: (d.linjer || []).map(l => ({ kode: l.kode ?? null, modus: l.modus ?? null, fra: l.fra ?? null, til: l.til ?? null })) };
     }
   }
-  if (e.type === 'gå' && e.status === 'ok') ut.gå = { meter: d.gangM, minutter: d.gangMin, tempoMeterPerMin: d.tempoMpMin ?? null, ...(d.tilNærmesteSti ? { tilNærmesteSti: true } : {}) };
+  if (e.type === 'gå' && e.status === 'ok') ut.gå = { meter: d.gangM, minutter: d.gangMin, tempoMeterPerMin: d.tempoMpMin ?? null, ...(d.tilNærmesteSti ? { tilNærmesteSti: true } : {}), ...(Array.isArray(d.rute) && d.rute.length >= 2 ? { rute: d.rute.map(p => [p[0], p[1]]) } : {}) };
   if ((e.type === 'opphold' || e.type === 'måltid') && d.opphold) ut.opphold = { minutter: d.opphold.min, type: d.opphold.type, kilde: d.opphold.kilde, navn: d.navn ?? null, ...(d.osmId ? { osmId: d.osmId } : {}) };
   if (e.åpningstid) ut.åpningstid = åpning(e.åpningstid);
   if (e.status !== 'ok' && d.kode) ut.årsak = { kode: d.kode, forklaring: d.tekst || d.feil || null, ...(d.årsak ? { gangÅrsak: d.årsak } : {}) };
@@ -155,7 +155,7 @@ export function validerModell(m) {
       if (forrigeSlutt != null && erIso(e.start)) krev(Date.parse(e.start) >= forrigeSlutt, `etappe ${e.id} begynner før forrige er ferdig (kronologi)`);
       if (erIso(e.slutt)) forrigeSlutt = Date.parse(e.slutt);
       if (e.type === 'kollektiv') krev(e.kollektiv && erIso(e.kollektiv.avgang) && erIso(e.kollektiv.ankomst) && erTall(e.kollektiv.ventMin) && Array.isArray(e.kollektiv.linjer) && ['utreise', 'mellom', 'retur'].includes(e.rolle), `etappe ${e.id}: kollektivdetaljer og rolle`);
-      if (e.type === 'gå') krev(e.gå && erTall(e.gå.meter) && erTall(e.gå.minutter), `etappe ${e.id}: gangdetaljer`);
+      if (e.type === 'gå') { krev(e.gå && erTall(e.gå.meter) && erTall(e.gå.minutter), `etappe ${e.id}: gangdetaljer`); if (e.gå && e.gå.rute !== undefined) krev(Array.isArray(e.gå.rute) && e.gå.rute.length >= 2 && e.gå.rute.every(p => Array.isArray(p) && erTall(p[0]) && erTall(p[1])), `etappe ${e.id}: gå.rute må være en liste av [lat, lon]`); }
       if (e.type === 'opphold' || e.type === 'måltid') krev(e.opphold && erTall(e.opphold.minutter) && e.opphold.kilde === 'scenarioantakelse', `etappe ${e.id}: opphold er en scenarioantakelse`);
     } else krev(e && e.årsak && e.årsak.kode, `etappe ${e && e.id}: etappe som ikke er ok må ha årsakskode`);
   }

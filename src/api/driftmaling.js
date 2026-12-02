@@ -33,6 +33,9 @@ export const KANT_WK = Object.freeze([1, 2, 3, 6, 11]);       // 0 · 1 · 2 · 
 export const KANT_BANE = Object.freeze([5, 15, 50, 100, 200, 500]);
 export const KANT_STOPP = Object.freeze([1, 2, 3]);
 export const KANT_ACC = Object.freeze([3, 5, 8, 12, 20, 40, 100]);
+export const KANT_RETT = Object.freeze([0.3, 0.6, 0.85]);    // rettlinjethet (netto/banelengde) per minutt: <0,3 · 0,3–0,6 · 0,6–0,85 · ≥0,85
+export const KANT_SG = Object.freeze([1, 2, 3]);              // fart-skifter (sakte ↔ rask) per minutt: 0 · 1 · 2 · ≥3
+export const SAKTE_MPS = 0.5, RASK_MPS = 2;                 // HYPOTESER: under/over dette regnes som sakte/rask mellom to aksepterte posisjoner
 
 /** Alt som kan lagres per døgn, og navnet et menneske ser. */
 export const DRIFT_FELT = Object.freeze({ dag: 'døgn (dato)', plattform: 'plattformklasse', acc: 'nøyaktighet ± m (histogram)', minForkastet: 'minutter forkastet (for få fikser)', b: 'minutter per netto forflytning (tabell)' });
@@ -42,15 +45,16 @@ export const DRIFT_BUCKET_FELT = Object.freeze({
   s5: 'steg > 5 m', s11: 'steg > 11 m', s25: 'steg > 25 m', gated: 'fikser forkastet av nøyaktighetsporten', hopp: 'fikser holdt tilbake som hopp',
   rawN: 'rå steg', raw10: 'rå steg > 10 m', raw25: 'rå steg > 25 m', raw50: 'rå steg > 50 m',
   wkå: 'walkKey-endringer per årsak (FØRSTE, MÅL, TILBAKE, FLIPP, SMÅ_STEG, BEVEGELSE)',
+  rett: 'rettlinjethet per minutt (histogram)', sg: 'fart-skifter sakte↔rask per minutt (histogram)',
 });
 const nyÅrsaker = () => new Array(ÅRSAKER.length).fill(0);
 const nyHist = k => new Array(k.length + 1).fill(0);
-const nyBucket = () => ({ n: 0, fiks: 0, wk: nyHist(KANT_WK), bane: nyHist(KANT_BANE), stopp: nyHist(KANT_STOPP), s5: 0, s11: 0, s25: 0, gated: 0, hopp: 0, rawN: 0, raw10: 0, raw25: 0, raw50: 0, wkå: nyÅrsaker() });
+const nyBucket = () => ({ n: 0, fiks: 0, wk: nyHist(KANT_WK), bane: nyHist(KANT_BANE), stopp: nyHist(KANT_STOPP), s5: 0, s11: 0, s25: 0, gated: 0, hopp: 0, rawN: 0, raw10: 0, raw25: 0, raw50: 0, wkå: nyÅrsaker(), rett: nyHist(KANT_RETT), sg: nyHist(KANT_SG) });
 const nyDag = (dag, p) => ({ dag, plattform: p, acc: nyHist(KANT_ACC), minForkastet: 0, b: {} });
-const nyMin = start => ({ start, n: 0, første: null, siste: null, bane: 0, s5: 0, s11: 0, s25: 0, wk: 0, stopp: 0, gated: 0, hopp: 0, rawN: 0, raw10: 0, raw25: 0, raw50: 0, wkå: nyÅrsaker() });
+const nyMin = start => ({ start, n: 0, første: null, siste: null, bane: 0, s5: 0, s11: 0, s25: 0, wk: 0, stopp: 0, gated: 0, hopp: 0, rawN: 0, raw10: 0, raw25: 0, raw50: 0, wkå: nyÅrsaker(), sg: 0 });
 
 let _dager = null, _dirty = false, _timer = null, _bundet = false;
-let _min = null, _forrigeRå = null, _forrigeAkseptert = null;
+let _min = null, _forrigeRå = null, _forrigeAkseptert = null, _fartTilstand = null;
 const dagNøkkel = ms => { const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const platt = () => { try { return plattform(navigator.userAgent, navigator.maxTouchPoints); } catch { return 'annet'; } };
 
@@ -64,7 +68,7 @@ function skriv() {
   if (!_dirty) return;
   try { storage.set(KEY, JSON.stringify({ v: 1, dager: pruneFikstakt(les(), Date.now()) })); _dirty = false; } catch { /* data kan gå tapt */ }
 }
-function nullstill() { _min = null; _forrigeRå = null; _forrigeAkseptert = null; }
+function nullstill() { _min = null; _forrigeRå = null; _forrigeAkseptert = null; _fartTilstand = null; }
 function bind() {
   if (_bundet || typeof document === 'undefined') return;
   _bundet = true;
@@ -86,6 +90,8 @@ function foldMinutt(m, nå) {
   b.n++; b.fiks += m.n; b.wk[bøtte(KANT_WK, m.wk)]++; b.bane[bøtte(KANT_BANE, m.bane)]++; b.stopp[bøtte(KANT_STOPP, m.stopp)]++;
   for (const f of ['s5', 's11', 's25', 'gated', 'hopp', 'rawN', 'raw10', 'raw25', 'raw50']) b[f] += m[f];
   b.wkå = sumArr(b.wkå || nyÅrsaker(), m.wkå);   // eldre lagrede døgn har ikke feltet
+  const rett = m.bane > 0 ? Math.min(1, netto / m.bane) : 1;
+  (b.rett || (b.rett = nyHist(KANT_RETT)))[bøtte(KANT_RETT, rett)]++; (b.sg || (b.sg = nyHist(KANT_SG)))[bøtte(KANT_SG, m.sg)]++;
   _dirty = true;
 }
 function rull(nå) {
@@ -119,7 +125,11 @@ export function driftAkseptert(lat, lon, nå) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || !Number.isFinite(nå) || !maalingAktiv(nå)) return;
     rull(nå); const m = _min, p = { lat, lon, nå };
     if (!m.første) m.første = p;
-    if (_forrigeAkseptert && nå - _forrigeAkseptert.nå <= AVBRUDD_MS) { const s = metresBetween(_forrigeAkseptert, p); m.bane += s; if (s > 5) m.s5++; if (s > 11) m.s11++; if (s > 25) m.s25++; }
+    if (_forrigeAkseptert && nå - _forrigeAkseptert.nå <= AVBRUDD_MS) { const s = metresBetween(_forrigeAkseptert, p); m.bane += s; if (s > 5) m.s5++; if (s > 11) m.s11++; if (s > 25) m.s25++;
+      // Fart-skifter (sakte ↔ rask) mellom to aksepterte posisjoner: grunnlag for stopp-og-start (buss/lysstopp) mot jevn gange. Bare en teller.
+      const dtS = (nå - _forrigeAkseptert.nå) / 1000;
+      if (dtS >= 0.5) { const v = s / dtS, t = v < SAKTE_MPS ? 'sakte' : v > RASK_MPS ? 'rask' : null; if (t) { if (_fartTilstand && _fartTilstand !== t) m.sg++; _fartTilstand = t; } } }
+    else _fartTilstand = null;
     m.siste = p; _forrigeAkseptert = p; _dirty = true;
   } catch { /* */ }
 }
@@ -154,23 +164,23 @@ export function driftStatistikk(nå = Date.now()) {
   for (let i = 0; i < 5; i++) {
     const rader = dager.map(d => d.b[String(i)]).filter(Boolean);
     const T = rader.reduce((a, r) => ({ n: a.n + r.n, fiks: a.fiks + r.fiks, wk: sumArr(a.wk, r.wk), bane: sumArr(a.bane, r.bane), stopp: sumArr(a.stopp, r.stopp),
-      s5: a.s5 + r.s5, s11: a.s11 + r.s11, s25: a.s25 + r.s25, gated: a.gated + r.gated, hopp: a.hopp + r.hopp, rawN: a.rawN + r.rawN, raw10: a.raw10 + r.raw10, raw25: a.raw25 + r.raw25, raw50: a.raw50 + r.raw50, wkå: sumArr(a.wkå, r.wkå || nyÅrsaker()) }), nyBucket());
+      s5: a.s5 + r.s5, s11: a.s11 + r.s11, s25: a.s25 + r.s25, gated: a.gated + r.gated, hopp: a.hopp + r.hopp, rawN: a.rawN + r.rawN, raw10: a.raw10 + r.raw10, raw25: a.raw25 + r.raw25, raw50: a.raw50 + r.raw50, wkå: sumArr(a.wkå, r.wkå || nyÅrsaker()), rett: sumArr(a.rett, r.rett || nyHist(KANT_RETT)), sg: sumArr(a.sg, r.sg || nyHist(KANT_SG)) }), nyBucket());
     const n = T.n;
     tabell[NETTO_NAVN[i]] = { antallMinutter: n, snittPerMinutt: n ? { fikser: avr(T.fiks / n, 1), steg5m: avr(T.s5 / n, 2), steg11m: avr(T.s11 / n, 2), steg25m: avr(T.s25 / n, 2), walkKeyEndringer: avr(T.wk.reduce((s, x, j) => s + x * [0, 1, 2, 4, 8, 11][j], 0) / n, 2), stoppoppslag: avr(T.stopp.reduce((s, x, j) => s + x * [0, 1, 2, 3][j], 0) / n, 2), forkastetAvNøyaktighetsporten: avr(T.gated / n, 2), hoppHoldtTilbake: avr(T.hopp / n, 3) } : null,
       andelMinutterMedMinstEnWalkKeyEndring: n ? avr(1 - T.wk[0] / n) : null, andelMinutterMedMinstEttStoppoppslag: n ? avr(1 - T.stopp[0] / n) : null,
       andelRåStegOver: T.rawN ? { '10m': avr(T.raw10 / T.rawN), '25m': avr(T.raw25 / T.rawN), '50m': avr(T.raw50 / T.rawN) } : null,
       walkKeyÅrsaker: Object.fromEntries(ÅRSAKER.map((a, j) => [a, T.wkå[j]])),
-      histogrammer: { walkKeyPerMinutt: T.wk, banelengdePerMinutt: T.bane, stoppoppslagPerMinutt: T.stopp } };
+      histogrammer: { walkKeyPerMinutt: T.wk, banelengdePerMinutt: T.bane, stoppoppslagPerMinutt: T.stopp, rettlinjethetPerMinutt: T.rett, fartSkifterPerMinutt: T.sg } };
   }
   const acc = dager.reduce((a, d) => sumArr(a, d.acc), nyHist(KANT_ACC));
   return {
-    type: 'gps-drift', versjon: 2,   // 2: walkKeyÅrsaker per bøtte (årsakskategori, ingen koordinater)
+    type: 'gps-drift', versjon: 3,   // 3: rettlinjethet og fart-skifter per minutt (histogrammer); 2: walkKeyÅrsaker per bøtte (kategorier, ingen koordinater)
     merknader: ['Måling i FORGRUNNEN (GPS-watchen stoppes i bakgrunnen).', 'pos.timestamp er ikke validert på faktiske iOS- og Android-enheter.',
       'Måler hva appen FAKTISK gjorde ved drift, ikke om endringene var riktige; «stille» skilles bare grovt via minuttets netto forflytning.',
       'Bare tellere og histogrammer per døgn; ingen koordinater, enkeltminutter, klokkeslett eller rekkefølge er lagret eller eksportert.', 'Minutter med færre enn ' + MIN_FIKSER_MINUTT + ' fikser er forkastet.'],
     dager: dager.map(d => d.dag), antallDager: dager.length, plattformer,
     minutterForkastet: dager.reduce((s, d) => s + d.minForkastet, 0),
-    kanter: { nettoForflytningM: KANT_NETTO, walkKeyPerMinutt: KANT_WK, banelengdeM: KANT_BANE, stoppoppslagPerMinutt: KANT_STOPP, nøyaktighetM: KANT_ACC },
+    kanter: { nettoForflytningM: KANT_NETTO, walkKeyPerMinutt: KANT_WK, banelengdeM: KANT_BANE, rettlinjethet: KANT_RETT, fartSkifterPerMinutt: KANT_SG, stoppoppslagPerMinutt: KANT_STOPP, nøyaktighetM: KANT_ACC },
     nøyaktighet: { n: tot(acc), histogram: acc },
     perNettoForflytning: tabell,
   };

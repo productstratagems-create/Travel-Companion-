@@ -215,9 +215,9 @@ describe('de sju baseline-forløpene fra steg 1 gjennom inferensen (korte spor, 
 });
 
 describe('isolert', () => {
-  it('ingen andre enn userContext importerer bevegelse.js; auto.js, geo.js, pickStop er urørt', () => {
+  it('ingen andre enn userContext og ferdsel.js (steg 4) importerer bevegelse.js; auto.js, geo.js, pickStop er urørt', () => {
     const ALLE = fs.readdirSync('src', { recursive: true }).filter(f => String(f).endsWith('.js')).map(f => 'src/' + f);
-    expect(ALLE.filter(f => !['src/bevegelse.js', 'src/userContext.js'].includes(f) && /bevegelse\.js|inferBevegelse/.test(fs.readFileSync(f, 'utf8')))).toEqual([]);
+    expect(ALLE.filter(f => !['src/bevegelse.js', 'src/userContext.js', 'src/ferdsel.js'].includes(f) && /bevegelse\.js|inferBevegelse/.test(fs.readFileSync(f, 'utf8')))).toEqual([]);
     for (const f of ['src/views/auto.js', 'src/geo.js', 'src/api/ombord.js', 'src/trail.js', 'src/position.js']) expect(fs.readFileSync(f, 'utf8')).not.toMatch(/inferBevegelse|userContext/);
   });
 });

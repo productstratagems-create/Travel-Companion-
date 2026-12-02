@@ -46,3 +46,23 @@ Rettelse: `bekreftetVed` + `HOLD_MS`; kalibrering på nytt med **mulberry32 og 3
 - `SIGMA_GULV_M` er i praksis overlappet av «urolig»-vakten og V_OPP-kravet (mutanten felles ikke av en egen test); gulvet beholdes som forsvar.
 
 **Ikke validert:** målefrekvens, støyfordeling i bykløfter/innendørs, strupet bakgrunnsmodus, tunneler, stillestående busser. Alle terskler (`Z_OPP`, `Z_NED`, `V_OPP`, `HOLD_MS`, `MIN_FIKSER`, `MIN_SPENN_MS`, `BEVEGELSE_MAKS_ACC_M`, …) er **hypoteser** kalibrert mot simuleringen. Faktisk GPS-fikstakt er ikke målt (egen diagnostikk via reiseloggen kommer før historikkens lengde låses).
+
+## Steg 4 (#809): går eller kjører
+`src/ferdsel.js` (`inferFerdsel`) gir `walking` | `vehicle` | `unknown` og er koblet inn som **skyggeverdi** i `userContext.movement` (`mode`, `modeConfidence`, `modeReason`); fortsatt **ingen konsument** (ikke `auto.js`, `geo.js`, `pickStop` eller rangering), ingen lagring. Gjelder bare når bevegelse er bekreftet (`moving`); stillstand gir `unknown`/`ro`.
+
+**Metode:** samme `målSpor` som steg 3 (én definisjon av netto forflytning, Δt og σD, nå utskilt fra `inferBevegelse`). Fart med usikkerhetsbånd (vNed/vOpp = D ∓ 2·σD over Δt) og fartens 90-persentil fra fikserpar ≥ 10 s fra hverandre. `walking`: vNed ≥ 0,6, vOpp ≤ 2,6 og v90 ≤ 3,2 m/s. `vehicle`: vNed ≥ 4,5 m/s. Alt annet `unknown` (dødsone: en bekreftet forrige tilstand holdes høyst `HOLD_MS`). `confidence` er styrken på grunnlaget, ikke en sannsynlighet.
+
+**Brukerens «ombord»-svar veier tyngre enn fart:** `onboard` ⇒ `mode: 'vehicle'` (kilde `brukerens-svar`); `ombord-tvil` og `vet-ikke` endrer ingenting.
+
+### Konfusjonsmatrise (seedet, KONSTRUERT støy, 30 seeds × σ 3/5/8 m, 60 fikser à 1 s — ikke ekte GPS)
+| scenario | resultat |
+|---|---|
+| gange 1,0 / 1,4 / 1,8 m/s, gange med lysstopp | walking 100 % ved σ ≤ 5; ved σ 8 mer unknown; **aldri vehicle** |
+| sykkel 5,5 m/s, buss 8–10 m/s med stopp | vehicle 100 % (alle σ), **aldri walking** |
+| løping 3,0 m/s, buss 4 m/s | **unknown** (bevisst), aldri walking eller vehicle |
+| **buss i kø 1 m/s i rett linje** | **walking (KJENT GRENSE)** — kan ikke skilles fra gange med fart alene (bundet som test) |
+
+**Grenser (må sies høyt):** terskler er hypoteser kalibrert mot simulering, ikke mot telefoner; stillestående buss og buss i kø ser ut som gange/stillstand; tunneler, strupet bakgrunnsmodus, `pos.timestamp` på iOS og Android er ikke målt. Det sikreste signalet for «ombord» er brukerens svar eller kjøretøyets posisjon (egen leveranse, ikke bygget).
+
+### Måling av grunnlaget (drift-målingen, eksport versjon 3)
+For å kunne kalibrere mot ekte turer registrerer drift-målingen nå også, per minutt og som histogrammer (ingen koordinater): **rettlinjethet** (netto/banelengde: < 0,3 · 0,3–0,6 · 0,6–0,85 · ≥ 0,85) og **fart-skifter** sakte ↔ rask (< 0,5 / > 2 m/s mellom aksepterte posisjoner; gangfart ligger i dødsonen og teller ikke). Sammen med eksisterende banelengde per minutt gir det fartsklasse, retning og stopp-og-start per netto-forflytningsbøtte. For å få data: slå på «appen husker», gå en tur, kjør buss/T-bane, og kopier målingen.

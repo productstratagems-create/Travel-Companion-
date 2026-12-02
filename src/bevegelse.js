@@ -68,6 +68,30 @@ export function renset(spor, nå) {
 }
 
 /**
+ * ÉN DEFINISJON av det som måles på et renset spor (brukes av inferBevegelse og av ferdsel.js): robust netto forflytning D (median av par tidlig→sen halvdel), Δt mellom halvdelenes tyngdepunkt,
+ * støy σ og σD, banelengde, rettlinjethet og median-steg. null når Δt ikke er positiv. Ren.
+ */
+export function målSpor(l) {
+  const n = l.length;
+  if (n < 2) return null;
+  const mLat = 111_320, mLon = 111_320 * Math.cos(l[0].lat * Math.PI / 180);
+  const p = l.map(f => ({ e: (f.lon - l[0].lon) * mLon, n: (f.lat - l[0].lat) * mLat, at: f.at, acc: f.acc }));
+  const k = n >> 1;                                              // punkter per halvdel (midtpunkt utelates ved oddetall)
+  const første = p.slice(0, k), andre = p.slice(n - k);
+  const dE = [], dN = [];
+  for (const a of første) for (const b of andre) { dE.push(b.e - a.e); dN.push(b.n - a.n); }
+  const D = Math.hypot(median(dE), median(dN));
+  const snitt = xs => xs.reduce((s, x) => s + x, 0) / xs.length;
+  const dt = (snitt(andre.map(x => x.at)) - snitt(første.map(x => x.at))) / 1000;
+  if (!(dt > 0)) return null;
+  const sigma = Math.max(SIGMA_GULV_M, Math.sqrt(snitt(l.map(f => f.acc * f.acc))));
+  const sigmaD = SIGMA_FAKTOR * sigma / Math.sqrt(k);
+  let bane = 0; const steg = []; for (let i = 1; i < n; i++) { const d = metresBetween(l[i - 1], l[i]); bane += d; steg.push(d); }
+  const rett = bane > 0 ? D / bane : 1, midtSteg = median(steg);   // MEDIAN-steg: ett løgnaktig hopp skal ikke velte et ellers rolig spor
+  return { n, k, D, dt, sigma, sigmaD, bane, rett, midtSteg };
+}
+
+/**
  * @param {{spor:Array<{lat,lon,at,acc}>, fartMS?:number|null, nå?:number, forrige?:{state:string, bekreftetVed?:number|null}|null}} o
  * @returns {{state, speedMps:number|null, confidence:number, windowSeconds:number, evidenceCount:number, reason:string}}
  */
@@ -83,26 +107,13 @@ export function inferBevegelse(o) {
   if (n < MIN_FIKSER) return unknown('for-faa-fikser', felles);
   if (spennMs < MIN_SPENN_MS) return unknown('for-kort-spenn', felles);
 
-  // Lokale meter fra første fiks.
-  const mLat = 111_320, mLon = 111_320 * Math.cos(l[0].lat * Math.PI / 180);
-  const p = l.map(f => ({ e: (f.lon - l[0].lon) * mLon, n: (f.lat - l[0].lat) * mLat, at: f.at, acc: f.acc }));
-  const k = n >> 1;                                              // punkter per halvdel (midtpunkt utelates ved oddetall)
-  const første = p.slice(0, k), andre = p.slice(n - k);
-  const dE = [], dN = [];
-  for (const a of første) for (const b of andre) { dE.push(b.e - a.e); dN.push(b.n - a.n); }
-  const D = Math.hypot(median(dE), median(dN));
-  const snitt = xs => xs.reduce((s, x) => s + x, 0) / xs.length;
-  const dt = (snitt(andre.map(x => x.at)) - snitt(første.map(x => x.at))) / 1000;
-  if (!(dt > 0)) return unknown('for-kort-spenn', felles);
-  const sigma = Math.max(SIGMA_GULV_M, Math.sqrt(snitt(l.map(f => f.acc * f.acc))));
-  const sigmaD = SIGMA_FAKTOR * sigma / Math.sqrt(k);
+  const m = målSpor(l);
+  if (!m) return unknown('for-kort-spenn', felles);
+  const { D, dt, sigma, sigmaD, bane, rett, midtSteg } = m;
   const z = D / sigmaD, vD = D / dt;
   const kalman = Number.isFinite(c.fartMS) && c.fartMS >= 0 ? c.fartMS : null;
   const speedMps = Math.round(vD * 10) / 10;   // OBSERVERT forflytningsfart over vinduet — ikke sann hastighet (Kalman-farten er for urolig i ro, se docs)
-  // Urolig: lange steg uten retning (tilfeldige hopp), ikke en rett strek.
-  let bane = 0; for (let i = 1; i < n; i++) bane += metresBetween(l[i - 1], l[i]);
-  const steg = []; for (let i = 1; i < n; i++) steg.push(metresBetween(l[i - 1], l[i]));
-  const rett = bane > 0 ? D / bane : 1, midtSteg = median(steg);   // MEDIAN-steg: ett løgnaktig hopp skal ikke velte et ellers rolig spor
+  // Urolig: lange steg uten retning (tilfeldige hopp), ikke en rett strek (rett og midtSteg kommer fra målSpor).
   const ut = (state, margin, reason, bekreftetVed = nå) => {
     const data = Math.min(1, n / FULL_FIKSER) * Math.min(1, spennMs / 1000 / FULL_SPENN_S);
     return { state, speedMps, confidence: state === 'unknown' ? 0 : rund05(Math.max(0, Math.min(data, margin))), ...felles, reason, bekreftetVed };

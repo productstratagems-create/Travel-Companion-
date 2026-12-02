@@ -109,9 +109,31 @@ describe('isolert: ingen konsument (userContext og bevegelse), og baselinen er u
   it('auto.js, geo.js, ombord.js og trail.js importerer ikke userContext (ingen anbefaling, rangering eller visning leser den)', () => {
     for (const fil of ['src/views/auto.js', 'src/geo.js', 'src/api/ombord.js', 'src/trail.js', 'src/position.js']) expect(fs.readFileSync(fil, 'utf8')).not.toMatch(/userContext/);
     const ALLE = fs.readdirSync('src', { recursive: true }).filter(f => String(f).endsWith('.js')).map(f => 'src/' + f);
-    expect(ALLE.filter(f => f !== 'src/userContext.js' && /userContext/.test(fs.readFileSync(f, 'utf8')))).toEqual([]);
+    expect(ALLE.filter(f => !['src/userContext.js', 'src/ferdsel.js'].includes(f) && /userContext/.test(fs.readFileSync(f, 'utf8')))).toEqual([]);   // ferdsel.js nevner userContext bare i kommentaren (steg 4); ingen konsument
   });
   it('rangeringen kontrolleres av de EKSISTERENDE baseline-testene (tests/posisjonBaseline.test.js), ikke av denne modulen', () => {
     expect(fs.existsSync('tests/posisjonBaseline.test.js')).toBe(true);
+  });
+});
+
+describe('gange eller kjøretøy i movement (steg 4, skyggeverdi)', () => {
+  const sp = o => støyspor({ sigma: 5, n: 60, seed: 4, ...o }), nå = s => s[s.length - 1].at + 500;
+  const ctx = (spor, ekstra = {}) => { const p = spor[spor.length - 1]; return byggUserContext({ pos: p, posTilstand: { kind: 'ok', usable: true }, spor, nå: nå(spor), ...ekstra }); };
+  it('tom/ukjent kontekst: mode unknown; stillstand: mode unknown (reason ro); gange: walking; hurtig bevegelse: vehicle', () => {
+    expect(byggUserContext({ pos: null, posTilstand: { kind: 'avslatt', usable: false }, nå: 1 }).movement).toMatchObject({ mode: 'unknown', modeConfidence: 0, modeReason: 'ingen-grunnlag' });
+    expect(ctx(sp({ x: () => 0, seed: 3 })).movement).toMatchObject({ state: 'stationary', mode: 'unknown', modeReason: 'ro' });
+    expect(ctx(sp({ x: t => 1.4 * t })).movement).toMatchObject({ state: 'moving', mode: 'walking' }); expect(ctx(sp({ x: t => 1.4 * t })).movement.modeConfidence).toBeGreaterThan(0);
+    expect(ctx(sp({ x: t => 10 * t })).movement).toMatchObject({ state: 'moving', mode: 'vehicle' });
+  });
+  it('uten spor: mode unknown (ingen gjetning fra fart alene)', () => { const s = sp({ x: t => 1.4 * t }), p = s[s.length - 1]; expect(byggUserContext({ pos: p, posTilstand: { kind: 'ok', usable: true }, fartMS: 1.4, nå: nå(s) }).movement.mode).toBe('unknown'); });
+  it('brukerens «ombord»-svar veier tyngre enn fart: gangspor + ombord ⇒ vehicle (kilde brukerens-svar); ombord-tvil og vet-ikke endrer ingenting', () => {
+    const s = sp({ x: t => 1.4 * t });
+    expect(ctx(s, { ombord: { kind: 'ombord' } }).movement).toMatchObject({ mode: 'vehicle', modeConfidence: null, modeReason: 'brukerens-svar' });
+    for (const k of ['ombord-tvil', 'vet-ikke', 'ny-ukjent-verdi']) expect(ctx(s, { ombord: { kind: k } }).movement).toMatchObject({ mode: 'walking', modeReason: 'fart' });
+  });
+  it('utløpt posisjon: tom kontekst, mode unknown', () => { const s = sp({ x: t => 1.4 * t }), p = s[s.length - 1]; expect(byggUserContext({ pos: p, posTilstand: { kind: 'ok', usable: true }, spor: s, nå: p.at + KONTEKST_UTLØP_MS + 1 }).movement.mode).toBe('unknown'); });
+  it('forrigeFerdsel sendes videre: dødsonen holder en bekreftet walking høyst HOLD_MS', () => {
+    const s = sp({ x: t => 3 * t, seed: 9 }), n = nå(s); expect(ctx(s).movement.mode).toBe('unknown');
+    expect(ctx(s, { forrigeFerdsel: { mode: 'walking', bekreftetVed: n - 5000 } }).movement).toMatchObject({ mode: 'walking', modeReason: 'dødsone' });
   });
 });

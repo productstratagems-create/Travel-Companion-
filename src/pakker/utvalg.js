@@ -36,6 +36,16 @@ export function parRekkefølge(n) {
   return ut.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]) || a[0] - b[0]);
 }
 
+/** Antall ordnede k-tupler (alle ulike) blant n elementer: n·(n−1)·…; for k = 2 er det n·(n−1) som før. */
+export const permTall = (n, k) => { let p = 1; for (let i = 0; i < k; i++) p *= Math.max(0, n - i); return p + 0; };
+/** Rekkefølgen turene (ordnede k-tupler av stopp-indekser) avgjøres i: k = 2 gir nøyaktig parRekkefølge (bundet av test); stigende indekssum (nærmest først), så leksikografisk. k = 1: [0],[1],… */
+export function turRekkefølge(n, k = 2) {
+  let ut = [[]];
+  for (let d = 0; d < k; d++) ut = ut.flatMap(t => Array.from({ length: n }, (_, i) => i).filter(i => !t.includes(i)).map(i => [...t, i]));
+  const sum = t => t.reduce((a, b) => a + b, 0);
+  return ut.sort((a, b) => sum(a) - sum(b) || cmp(a, b));
+}
+const cmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
 /** Antall ordnede par (a,b), a≠b, blant n stopp med u ikke slått opp, f der oppslaget feilet og resten ok. Forrang: budsjett → kildefeil → (begge ok). */
 export function parTelling(n, u, f) {
   const o = n - u - f, alle = n * (n - 1), blantSlåttOpp = (n - u) * (n - u - 1);

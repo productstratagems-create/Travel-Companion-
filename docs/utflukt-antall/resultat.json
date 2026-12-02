@@ -1,0 +1,62 @@
+{
+ "lys": {
+  "antall": [
+   "false",
+   "false",
+   "true"
+  ],
+  "lunsj": "false",
+  "kort": 6,
+  "første": "Turrute ved Ranheim stasjon + Turrute ved Skovgård + Turrute ved Charlottenlund\n\nTre opplevelser (regional turrute), uten lunsj\n\n5 t\n3 opplevelser\n\nBuss og gang",
+  "scrollW": 390,
+  "segH": 44,
+  "brH": 49.5,
+  "tidslinje": [
+   "transport",
+   "gange",
+   "opplevelse",
+   "gange",
+   "transport",
+   "gange",
+   "opplevelse",
+   "gange",
+   "transport",
+   "gange",
+   "opplevelse",
+   "gange",
+   "transport"
+  ],
+  "beskr": "Tre opplevelser (regional turrute), uten lunsj",
+  "jsFeil": []
+ },
+ "mørk": {
+  "antall": [
+   "false",
+   "false",
+   "true"
+  ],
+  "lunsj": "false",
+  "kort": 6,
+  "første": "Turrute ved Ranheim stasjon + Turrute ved Skovgård + Turrute ved Charlottenlund\n\nTre opplevelser (regional turrute), uten lunsj\n\n5 t\n3 opplevelser\n\nBuss og gang",
+  "scrollW": 390,
+  "segH": 44,
+  "brH": 49.5,
+  "tidslinje": [
+   "transport",
+   "gange",
+   "opplevelse",
+   "gange",
+   "transport",
+   "gange",
+   "opplevelse",
+   "gange",
+   "transport",
+   "gange",
+   "opplevelse",
+   "gange",
+   "transport"
+  ],
+  "beskr": "Tre opplevelser (regional turrute), uten lunsj",
+  "jsFeil": []
+ }
+}

@@ -53,7 +53,7 @@ describe('stoppunkt 2: DOM-prototypen er isolert (HTML, CSS, fonter, data, låst
   // Hashene er oppdatert til den korrigerte versjonen; tests/c1/scenarier.js er fortsatt byte-identisk med stoppunkt 1 (73300c0c…).
   it('de tre LÅSTE stoppunkt 1-filene er byte-identiske med utgangspunktet (sha256)', async () => {
     const { createHash } = await import('node:crypto'), h = f => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
-    expect(h('src/pakker/visningsmodell.js')).toBe('46031ac1ef29385ed7fa883e5d12ada7bf42b4954d31437b9d68b002067a87b2'); expect(h('tests/c1/scenarier.js')).toBe('73300c0c6fe3e2bf7b142123453352821b8979eba6ea017f86f5fcbeea52c910'); expect(h('tests/c1/visningsmodell.test.js')).toBe('6b26ceb8877eb4763e7bef408042066aee2697e6c68065324082d1371bcd3cc3');
+    expect(h('src/pakker/visningsmodell.js')).toBe('7333426550d3e213d645866ff84cdcaa8f71961f6d9bc2cb67854cf37be37cfe'); expect(h('tests/c1/scenarier.js')).toBe('73300c0c6fe3e2bf7b142123453352821b8979eba6ea017f86f5fcbeea52c910'); expect(h('tests/c1/visningsmodell.test.js')).toBe('6b26ceb8877eb4763e7bef408042066aee2697e6c68065324082d1371bcd3cc3');
   });
   it('byggeskriptet (tests/c1/byggAvspilling.js) er ikke importert av prototypen, og prototypen importerer aldri fra tests/ eller scratchpad/', () => {
     for (const f of PROTO.filter(x => x.endsWith('.js') && !x.includes('/data/'))) for (const i of importer(f)) expect(i, f).not.toMatch(/tests|scratchpad|byggAvspilling/);

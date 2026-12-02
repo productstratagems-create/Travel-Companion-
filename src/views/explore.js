@@ -258,7 +258,7 @@ export function renderExplore() {
     + '<button class="hdr-more-btn" data-more type="button" aria-haspopup="true"'
     + ' aria-expanded="false" aria-label="Mer">⋮</button>'
     + '</div>'
-    + '<button type="button" class="exp-utflukt" id="exp-utflukt">🥾 dagsturer med to opplevelser og lunsj →</button>'
+    + '<button type="button" class="exp-utflukt" id="exp-utflukt">🥾 dagsturer med 1–3 opplevelser →</button>'
     + _askHtml()
     + '<div class="exp-form">'
     + _placeHtml('from', _from)

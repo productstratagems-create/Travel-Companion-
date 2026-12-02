@@ -1,6 +1,6 @@
 {
  "modell": "opplevelsespakke",
- "modellVersjon": "1.0.0",
+ "modellVersjon": "1.1.0",
  "id": "nordvest-NSR:StopPlace:30278-NSR:StopPlace:31429",
  "variant": "V1",
  "kontroll": {
@@ -48,6 +48,8 @@
    "antallPerSøk": 5
   },
   "måltidMinutter": 60,
+  "antallOpplevelser": 2,
+  "måltid": "lunsj",
   "antakelser": {
    "merking": "scenarioantakelser — ikke målt eller bekreftet",
    "oppholdMin": {

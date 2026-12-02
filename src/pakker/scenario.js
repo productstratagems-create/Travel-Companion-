@@ -33,11 +33,14 @@ export function lagScenario(o = {}) {
   const retur = { ...STANDARD_RETUR, ...(o.retur || {}) };
   if (!Array.isArray(retur.vinduerMin) || !retur.vinduerMin.length || retur.vinduerMin.some(v => !Number.isFinite(v) || v < 0)) throw new RangeError('UGYLDIG_SCENARIO: retur.vinduerMin');
   sjekk('retur.antallPerSøk', retur.antallPerSøk, { heltall: true });
+  const antall = o.antallOpplevelser ?? 2, måltid = o.måltid ?? 'lunsj';
+  if (![1, 2, 3].includes(antall)) throw new RangeError('UGYLDIG_SCENARIO: antallOpplevelser = ' + antall);
+  if (!['lunsj', 'ingen'].includes(måltid)) throw new RangeError('UGYLDIG_SCENARIO: måltid = ' + måltid);
   const s = { start, tidligst, senest, dato: o.dato ?? null, maksGangMin: o.maksGangMin ?? ANTAKELSER.maksGangMin, gangbufferMin: o.gangbufferMin ?? ANTAKELSER.gangbufferMin,
-    gangtempo: o.gangtempo ?? ANTAKELSER.gangtempo, antallOpplevelser: 2, måltid: 'lunsj', måltidMin: o.måltidMin ?? ANTAKELSER.måltidMin, grenser, lunsj, retur, utvalg };
+    gangtempo: o.gangtempo ?? ANTAKELSER.gangtempo, antallOpplevelser: antall, måltid, måltidMin: o.måltidMin ?? ANTAKELSER.måltidMin, grenser, lunsj, retur, utvalg };
   for (const k of POSITIV) sjekk(k, s[k]);
   const overstyrt = [...Object.keys(o.utvalg || {}).filter(k => o.utvalg[k] !== STANDARD_UTVALG[k]).map(k => 'utvalg.' + k), ...Object.keys(o.grenser || {}).filter(k => o.grenser[k] !== STANDARD_GRENSER[k]).map(k => 'grenser.' + k), ...Object.keys(o.lunsj || {}).filter(k => JSON.stringify(o.lunsj[k]) !== JSON.stringify(STANDARD_LUNSJ[k])).map(k => 'lunsj.' + k),
-    ...Object.keys(o.retur || {}).filter(k => JSON.stringify(o.retur[k]) !== JSON.stringify(STANDARD_RETUR[k])).map(k => 'retur.' + k), ...['maksGangMin', 'gangbufferMin', 'gangtempo', 'måltidMin'].filter(k => o[k] != null && o[k] !== ANTAKELSER[k === 'måltidMin' ? 'måltidMin' : k])];
+    ...(o.antallOpplevelser != null && o.antallOpplevelser !== 2 ? ['antallOpplevelser'] : []), ...(o.måltid != null && o.måltid !== 'lunsj' ? ['måltid'] : []), ...Object.keys(o.retur || {}).filter(k => JSON.stringify(o.retur[k]) !== JSON.stringify(STANDARD_RETUR[k])).map(k => 'retur.' + k), ...['maksGangMin', 'gangbufferMin', 'gangtempo', 'måltidMin'].filter(k => o[k] != null && o[k] !== ANTAKELSER[k === 'måltidMin' ? 'måltidMin' : k])];
   s.provenanse = { standardGrenser: STANDARD_GRENSER, begrunnelse: GRENSE_BEGRUNNELSE, overstyrt };
   return Object.freeze(s);
 }

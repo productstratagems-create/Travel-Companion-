@@ -266,3 +266,17 @@
 /* Rute-ledd og tilbake-brikke (leveranse 2) */
 .uf-tid-rute{display:inline-block;margin-top:.3rem;min-height:44px;padding:.3rem .8rem;border:1px solid var(--border,currentColor);border-radius:999px;background:none;color:inherit;font:inherit;font-size:.85rem;cursor:pointer}
 .uf-tilbake-brikke{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--app-nav-h,56px) + env(safe-area-inset-bottom,0px) + .6rem);z-index:40;max-width:calc(100vw - 2rem);min-height:44px;padding:.45rem 1rem;border-radius:999px;border:1px solid var(--border,currentColor);background:var(--card,var(--bg));color:var(--text);font:inherit;font-size:.9rem;box-shadow:0 4px 16px rgba(0,0,0,.25);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Antall opplevelser og lunsj (leveranse 3) */
+.uf-valgrad--antall{align-items:center;justify-content:space-between;gap:.75rem}
+.uf-antall{display:flex;flex-direction:column;gap:.25rem}
+.uf-antall-etikett,.uf-bryter-etikett{font-size:11.5px;color:var(--pk-dempet)}
+.uf-segmenter{display:inline-flex;border:1px solid rgba(var(--border-rgb),.4);border-radius:10px;overflow:hidden}
+.uf-segment{min-width:2.75rem;min-height:2.75rem;border:0;background:var(--surface);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.uf-segment+.uf-segment{border-left:1px solid rgba(var(--border-rgb),.4)}
+.uf-segment[aria-checked=true]{background:rgba(var(--accent-rgb),.18);box-shadow:inset 0 -3px 0 var(--ok)}
+.uf-bryter{display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;min-height:2.75rem;padding:.3rem .75rem;border:1px solid rgba(var(--border-rgb),.4);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.uf-bryter-tekst{font-size:13px;font-weight:700}
+.uf-bryter[aria-checked=true] .uf-bryter-tekst::before{content:'✓ '}
+.uf-bryter[aria-checked=false] .uf-bryter-tekst{color:var(--pk-dempet)}
+.uf-segment:disabled,.uf-bryter:disabled{opacity:.6;cursor:default}

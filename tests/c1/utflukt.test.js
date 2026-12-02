@@ -505,8 +505,8 @@ describe('Gangruta på kartet (Vis på kartet + Åpne i kartapp)', () => {
   });
   it('«Vis på kartet» bytter til Kart-fanen og gir kartet akkurat det leddet som fokus; Tidslinje-fanen nullstiller fokus', async () => {
     const { t, kart } = await åpneTur(); const i = t.tidslinje.findIndex(e => e.gange && e.gange.rute); const knapp = rot.querySelectorAll('.uf-tid-rad')[i].querySelector('.uf-lenkeknapp--vis'); knapp.click();
-    expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true'); expect(kart.at(-1)[3]).toEqual({ fokus: i, sted: null, stil: 'standard' }); expect($('uf-kart')).toBeTruthy();
-    $('uf-fane-tidslinje').click(); $('uf-fane-kart').click(); expect(kart.at(-1)[3]).toEqual({ fokus: null, sted: null, stil: 'standard' });
+    expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true'); expect(kart.at(-1)[3]).toEqual({ fokus: i, sted: null, stil: 'topo' }); expect($('uf-kart')).toBeTruthy();
+    $('uf-fane-tidslinje').click(); $('uf-fane-kart').click(); expect(kart.at(-1)[3]).toEqual({ fokus: null, sted: null, stil: 'topo' });
   });
   it('gangRuter: bare ledd med målt rute; turPunkter: alle opplevelser (1–3) med lunsj etter første', async () => {
     const { t } = await åpneTur(); const r = gangRuter(t); expect(r.length).toBe(t.tidslinje.filter(e => e.gange && e.gange.rute).length); expect(r.every(x => x.rute.length >= 2 && Number.isFinite(x.rute[0][0]))).toBe(true);
@@ -542,8 +542,8 @@ describe('Opplevelser og lunsj: Vis på kartet + Åpne i kartapp', () => {
   });
   it('«Vis på kartet» på en opplevelse: Kart-fanen med akkurat det stedet som fokus; Tidslinje-fanen nullstiller', async () => {
     const { t, kart } = await åpne(); const i = t.tidslinje.findIndex(e => e.opplevelse && e.opplevelse.koordinat); rot.querySelectorAll('.uf-tid-rad')[i].querySelector('.uf-sted-handlinger .uf-lenkeknapp--stedvis').click();
-    expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true'); expect(kart.at(-1)[3]).toEqual({ fokus: null, sted: { nøkkel: 'opplevelse', navn: t.tidslinje[i].opplevelse.navn }, stil: 'standard' });
-    $('uf-fane-tidslinje').click(); $('uf-fane-kart').click(); expect(kart.at(-1)[3]).toEqual({ fokus: null, sted: null, stil: 'standard' });
+    expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true'); expect(kart.at(-1)[3]).toEqual({ fokus: null, sted: { nøkkel: 'opplevelse', navn: t.tidslinje[i].opplevelse.navn }, stil: 'topo' });
+    $('uf-fane-tidslinje').click(); $('uf-fane-kart').click(); expect(kart.at(-1)[3]).toEqual({ fokus: null, sted: null, stil: 'topo' });
   });
   it('«Vis på kartet» på lunsjen gir nøkkel «lunsj»', async () => {
     const { t, kart } = await åpne(); const i = t.tidslinje.findIndex(e => e.sted && e.sted.koordinat); rot.querySelectorAll('.uf-tid-rad')[i].querySelector('.uf-sted-handlinger .uf-lenkeknapp--stedvis').click(); expect(kart.at(-1)[3].sted).toEqual({ nøkkel: 'lunsj', navn: t.tidslinje[i].sted.navn });
@@ -624,13 +624,13 @@ describe('Start og slutt på kortene', () => {
 
 describe('Kartstil: standard eller topografisk (Kartverket) på Utflukt-kartet', () => {
   beforeEach(() => { storage.remove('t.utfluktKartstil'); });
-  it('Kart-fanen har en radiogruppe «Kartstil» (Standard / Topografisk), standard er valgt; kartet tegnes med stil «standard»', async () => {
-    const kart = []; const s = skjerm({ lagKart: (...a) => kart.push(a), hentVær: async () => null }); await s.start(); s.åpne(s.tilstand().turer[0].id); $('uf-fane-kart').click();
+  it('Kart-fanen har en radiogruppe «Kartstil» (Standard / Topografisk); en tur uten natur-preg har standard valgt og kartet tegnes med stil «standard»', async () => {
+    storage.set('t.utfluktKartstil', 'standard'); const kart = []; const s = skjerm({ lagKart: (...a) => kart.push(a), hentVær: async () => null }); await s.start(); s.åpne(s.tilstand().turer[0].id); $('uf-fane-kart').click();
     const g = rot.querySelector('#uf-panel-kart [role=radiogroup]'); expect(g.getAttribute('aria-label')).toBe('Kartstil'); const r = [...g.querySelectorAll('[role=radio]')]; expect(r.map(x => x.textContent)).toEqual(['Standard', 'Topografisk']);
     expect(r.map(x => x.getAttribute('aria-checked'))).toEqual(['true', 'false']); expect(kart.at(-1)[3].stil).toBe('standard'); expect(rot.querySelector('#uf-panel-kart').textContent).not.toMatch(/© Kartverket/);
   });
   it('«Topografisk» huskes, tegner kartet på nytt med stil «topo» (fokus beholdes) og viser kilde og dekning; «Standard» tilbake', async () => {
-    const kart = []; const s = skjerm({ lagKart: (...a) => kart.push(a), hentVær: async () => null }); await s.start(); const t = s.tilstand().turer[0]; s.åpne(t.id);
+    storage.set('t.utfluktKartstil', 'standard'); const kart = []; const s = skjerm({ lagKart: (...a) => kart.push(a), hentVær: async () => null }); await s.start(); const t = s.tilstand().turer[0]; s.åpne(t.id);
     const i = t.tidslinje.findIndex(e => e.opplevelse && e.opplevelse.koordinat); rot.querySelectorAll('.uf-tid-rad')[i].querySelector('.uf-sted-handlinger .uf-lenkeknapp--stedvis').click();
     rot.querySelector('#uf-panel-kart [role=radio]:nth-child(2)').click(); expect(storage.get('t.utfluktKartstil')).toBe('topo'); expect(kart.at(-1)[3]).toEqual({ fokus: null, sted: { nøkkel: 'opplevelse', navn: t.tidslinje[i].opplevelse.navn }, stil: 'topo' });
     expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true'); expect([...rot.querySelectorAll('#uf-panel-kart [role=radio]')].map(x => x.getAttribute('aria-checked'))).toEqual(['false', 'true']);
@@ -641,3 +641,19 @@ describe('Kartstil: standard eller topografisk (Kartverket) på Utflukt-kartet',
     storage.set('t.utfluktKartstil', 'topo'); const kart = []; const s = skjerm({ lagKart: (...a) => kart.push(a), hentVær: async () => null }); await s.start(); s.åpne(s.tilstand().turer[0].id); $('uf-fane-kart').click(); expect(kart.at(-1)[3].stil).toBe('topo');
   });
 });
+
+describe('Topografisk kart er standard for turrute-turer', () => {
+  beforeEach(() => { storage.remove('t.utfluktKartstil'); });
+  const åpneKart = async () => { const kart = []; const s = skjerm({ lagKart: (...a) => kart.push(a), hentVær: async () => null }); await s.start(); const t = s.tilstand().turer.find(x => x.filter.includes('natur')); expect(t).toBeTruthy(); s.åpne(t.id); $('uf-fane-kart').click(); return { kart, t }; };
+  it('en turrute-tur åpner kartet med topo valgt og tegnet som topo, uten at noe er lagret; kilden står under kartet', async () => {
+    const { kart } = await åpneKart(); expect(kart.at(-1)[3].stil).toBe('topo'); expect([...rot.querySelectorAll('#uf-panel-kart [role=radio]')].map(x => x.getAttribute('aria-checked'))).toEqual(['false', 'true']); expect(storage.get('t.utfluktKartstil')).toBeNull(); expect(rot.querySelector('#uf-panel-kart').textContent).toMatch(/© Kartverket/);
+  });
+  it('en annen tur (uten natur-preg) får standardkartet', async () => {
+    const s = skjerm({ lagKart: () => {}, hentVær: async () => null }); await s.start(); const t = { ...s.tilstand().turer[0], filter: ['kultur'] }; byggDetaljer(document, rot, t, { fane: 'kart', kartstil: kartstilFor(t, lesKartstil()) }, { onTilbake() {}, onLagre() {}, onSjekk() {}, onFane() {} });
+    expect([...rot.querySelectorAll('#uf-panel-kart [role=radio]')].map(x => x.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+  });
+  it('brukerens valg «Standard» overstyrer og huskes', async () => {
+    const { kart } = await åpneKart(); rot.querySelector('#uf-panel-kart [role=radio]:nth-child(1)').click(); expect(storage.get('t.utfluktKartstil')).toBe('standard'); expect(kart.at(-1)[3].stil).toBe('standard');
+  });
+});
+import { kartstilFor, lesKartstil } from '../../src/views/utflukt/kartstil.js';

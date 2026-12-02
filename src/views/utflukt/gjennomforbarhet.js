@@ -31,5 +31,7 @@ export function byggGjennom(doc, rot, tur, v, h) {
 /** Værraden fylles av kontrolleren (asynkront). `vær` = null → ikke tilgjengelig (påvirker aldri status). */
 export function oppdaterVær(doc, vær) {
   const t = doc.getElementById('uf-vær-tekst'); if (!t) return;
-  t.textContent = vær ? [`${Math.round(vær.temp)}°`, vær.precip != null ? `nedbør ${String(vær.precip).replace('.', ',')} mm` : null, vær.råd].filter(Boolean).join(' · ') : GF.vært.ingen;
+  t.textContent = vær ? værTekst(vær) : GF.vært.ingen;
 }
+/** Værlinjen («6° · nedbør 0,2 mm · lett jakke»): én definisjon for Gjennomførbarhet og værkortet over tidslinja. */
+export function værTekst(vær) { return [`${Math.round(vær.temp)}°`, vær.precip != null ? `nedbør ${String(vær.precip).replace('.', ',')} mm` : null, vær.råd].filter(Boolean).join(' · '); }

@@ -237,3 +237,14 @@ Rapportert (skjermbilder av kart og tidslinje): kartet viste nummererte, fargede
 - **Kartet:** `tegnTurKart(…, { fokus, sted })`. `sted = { nøkkel, navn }` fremhever markøren (ring + større, `.uf-markør--fokus`; ikke bare farge) og zoomer til punktet (maks zoom 16). Sted vinner over gangrute-fokus. Finnes stedet ikke, vises hele turen. Fane-bytte nullstiller fokuset.
 - **Ikke verifisert herfra:** kartfliser (sandkassen når dem ikke; skjermbildene har tomt kartlerret) og hvordan kartappen på iOS/Android åpner lenken.
 - **Tester:** `tests/utfluktStedKart.test.js` (7) og seks i `tests/c1/utflukt.test.js`. 14 mutanter: tre overlevde først: én var en ekvivalent mutant (overflødig nullstilling i `onGangKart`, fjernet), to avslørte at testen ikke sjekket at arkets tilstand nullstilles («fortsett» kunne åpne arket igjen); testen er skjerpet og begge er drept. Skjermbilder: `docs/utflukt-stedkart/` (lys og mørk, 390 px).
+
+## Standard 1 opplevelse, dato og vær på kortene, kreditt som ikke skjuler
+
+Rapportert (skjermbilde av turdetaljer): standard skal være 1 opplevelse; dato på kortene; værvarsel for datoen over tidslinja; fotokrediteringen lå oppå «1 matpause» og skjulte informasjon.
+
+- **Standard 1:** `antall: 1` i kontrolleren (søk, nøkkel og oppsett bruker samme verdi). En lagret «fortsett»-verdi vinner fortsatt.
+- **Dato:** `datoTekst()` i `turmodell.js` («lør. 5. des.», norsk tid, fra første etappes starttid; `null` uten gyldig tid). Første metapunkt (kalenderikon) på kortet og i heroen.
+- **Vær over tidslinja:** eget værkort på turdetaljene («Vær lør. 5. des.: 6° · nedbør 0,2 mm · lett jakke»; uten svar: «Værvarsel er ikke tilgjengelig for datoen.»). Samme kall (første opplevelses sted, turens starttid) og samme tekst (`værTekst`) som Gjennomførbarhet; ett kall pr. tur (cache), også når fanene byttes.
+- **Fotokreditt:** flyttet fra bildet til siste linje i tekstoverlegget (i flyten), så den aldri dekker metalinjene. Målt i Chromium (390 px, lys/mørk): ingen overlapp, ingen horisontal skroll.
+- **Ikke verifisert herfra:** ekte værdata (sandkassen når ikke værtjenesten; stubbet svar i skjermbildene) og foto fra Commons (skjermbildene viser illustrert motiv).
+- **Tester:** sju nye i `tests/c1/utflukt.test.js`; seks eksisterende som antok standard 2 er endret bevisst. 12 mutanter: to overlevde først (en redundant vakt, fjernet; manglende cache-test, lagt til), alle drept. Skjermbilder: `docs/utflukt-datovaer/`.

@@ -23,6 +23,7 @@
 import { POS_STALE_MS } from './position.js';
 import { inferBevegelse } from './bevegelse.js';
 import { inferFerdsel } from './ferdsel.js';
+import { vurderFerdsel } from './ferdselVurdering.js';
 
 export const KONTEKST_UTLØP_MS = POS_STALE_MS;   // FORELØPIG, ikke målt
 /** `ombord().kind` → transit.state. `vet-ikke` er `unknown`, ikke «ikke ombord». */
@@ -31,7 +32,7 @@ export const TRANSIT_AV_OMBORD = Object.freeze({ ombord: 'onboard', 'ombord-tvil
 const posisjonTom = kind => ({ available: false, lat: null, lon: null, accuracyM: null, observedAt: null, ageMs: null, kind, usable: false });
 const bunn = (position, nå, expiresAt = null) => ({
   position,
-  movement: { state: 'unknown', fartMS: null, forflytningMps: null, confidence: 0, windowSeconds: 0, evidenceCount: 0, reason: 'ingen-grunnlag', mode: 'unknown', modeConfidence: 0, modeReason: 'ingen-grunnlag' },
+  movement: { state: 'unknown', fartMS: null, forflytningMps: null, confidence: 0, windowSeconds: 0, evidenceCount: 0, reason: 'ingen-grunnlag', mode: 'unknown', modeConfidence: 0, modeReason: 'ingen-grunnlag', modeKilde: 'ingen', modeGjelderTil: null, modeUtløpt: null, modeKonflikt: false },
   transit: { state: 'unknown', confidence: null },
   stopRelation: { state: 'unknown', stopId: null },
   updatedAt: nå, expiresAt,
@@ -39,7 +40,7 @@ const bunn = (position, nå, expiresAt = null) => ({
 
 /**
  * @param {{pos?:{lat,lon,at,acc}|null, posTilstand?:{kind,usable}|null, fartMS?:number|null, spor?:Array, forrigeBevegelse?:{state}|null,
- *          forrigeFerdsel?:{mode,bekreftetVed}|null, ombord?:{kind:string}|null, nå?:number, utløpMs?:number}} o
+ *          forrigeFerdsel?:{mode,bekreftetVed}|null, ferdselBruker?:{type,mode,gittVed,sensorVedSvar,episodeVedSvar}|null, ferdselEpisode?:number, ombord?:{kind:string}|null, nå?:number, utløpMs?:number}} o
  *   `posTilstand` er svaret fra `posState()` (kalleren kjører den) — kvaliteten avgjøres der, ikke her.
  * @returns userContext (se toppen). Aldri null.
  */
@@ -66,11 +67,15 @@ export function byggUserContext(o) {
     Object.assign(ctx.movement, { state: b.state, forflytningMps: b.speedMps, confidence: b.confidence, windowSeconds: b.windowSeconds, evidenceCount: b.evidenceCount, reason: b.reason });
     // Gange eller kjøretøy (steg 4): bare når bevegelse er bekreftet; skyggeverdi, ingen konsument.
     const f = inferFerdsel({ spor: c.spor, nå, bevegelse: b, forrige: c.forrigeFerdsel });
-    Object.assign(ctx.movement, { mode: f.mode, modeConfidence: f.confidence, modeReason: f.reason });
+    ctx.movement._sensor = f;
   }
   ctx.transit.state = TRANSIT_AV_OMBORD[c.ombord && c.ombord.kind] || 'unknown';
-  // Brukerens eget «ombord»-svar veier tyngre enn fartssignalet: da er ferdselsmåten kjøretøy (kilde: brukeren, ikke fart). «ombord-tvil» og «vet-ikke» endrer ingenting.
-  if (ctx.transit.state === 'onboard') Object.assign(ctx.movement, { mode: 'vehicle', modeConfidence: null, modeReason: 'brukerens-svar' });
+  // Ferdselsmåte = sensor (inferFerdsel) + EKSTERN kontekst (`ombord()`: sporet mot kjøretøyets forventede posisjon — en inferens, ikke et brukersvar) + brukerens bekreftelse/korreksjon (`c.ferdselBruker`, tidsavgrenset;
+  // se ferdselVurdering.js). Tydelig uenighet mellom ekstern og sensor gir unknown, ikke en gjetning.
+  const f = ctx.movement._sensor || { mode: 'unknown', confidence: 0, reason: 'ingen-spor' }; delete ctx.movement._sensor;
+  const ekstern = ctx.transit.state === 'onboard' ? { mode: 'vehicle', confidence: 0.9, observertVed: nå } : ctx.transit.state === 'uncertain' ? { mode: 'vehicle', confidence: 0.4, observertVed: nå } : null;
+  const v = vurderFerdsel({ sensor: { mode: f.mode, confidence: f.confidence }, ekstern, bruker: c.ferdselBruker, episode: c.ferdselEpisode, nå });
+  Object.assign(ctx.movement, { mode: v.mode, modeConfidence: v.confidence, modeReason: v.kilde === 'sensor' || v.begrunnelse === 'ingen-grunnlag' ? f.reason : v.begrunnelse, modeKilde: v.kilde, modeGjelderTil: v.gjelderTil, modeUtløpt: v.utløpt, modeKonflikt: v.konflikt });
   return ctx;
 }
 /** Gyldig akkurat nå? Utløpet selv (`nå === expiresAt`) er utløpt. Tom kontekst er aldri gyldig. */

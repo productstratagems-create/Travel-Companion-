@@ -163,12 +163,38 @@ describe('walkKey-årsaker (tracer for hvorfor nøkkelen byttet)', () => {
   });
   it('lagres og vises: årsaksfeltet finnes i «alt som lagres vises», og eksporten er versjon 2 uten koordinater', () => {
     slå(true); minutt(NÅ, {}); minutt(NÅ + 60_000, {}); skrivDrift();
-    expect(Object.keys(DRIFT_BUCKET_FELT)).toContain('wkå'); expect(driftRader(NÅ + 3_600_000).some(r => r.felt === 'b.wkå')).toBe(true); expect(driftStatistikk(NÅ + 3_600_000).versjon).toBe(2);
+    expect(Object.keys(DRIFT_BUCKET_FELT)).toContain('wkå'); expect(driftRader(NÅ + 3_600_000).some(r => r.felt === 'b.wkå')).toBe(true); expect(driftStatistikk(NÅ + 3_600_000).versjon).toBe(3);
     const lagret = JSON.parse(lager.get('t.driftmaling')); for (const b of Object.values(lagret.dager[0].b)) expect(b.wkå).toHaveLength(6);
     expect(JSON.stringify(driftStatistikk(NÅ + 3_600_000))).not.toMatch(/59\.9|10\.75/);
   });
   it('eldre lagrede døgn uten wkå leses og foldes uten feil', () => {
     lager.set('t.driftmaling', JSON.stringify({ v: 1, dager: [{ dag: '2026-11-29', plattform: 'ios', acc: [0, 0, 0, 0, 0, 0, 0, 0], minForkastet: 0, b: { 0: { n: 2, fiks: 120, wk: [2, 0, 0, 0, 0, 0], bane: [2, 0, 0, 0, 0, 0, 0], stopp: [2, 0, 0, 0], s5: 0, s11: 0, s25: 0, gated: 0, hopp: 0, rawN: 0, raw10: 0, raw25: 0, raw50: 0 } } }] }));
     slå(true); _nullstillDriftMinne(); const r = hent(); expect(r['under 5 m'].walkKeyÅrsaker).toEqual({ FØRSTE: 0, MÅL: 0, TILBAKE: 0, FLIPP: 0, SMÅ_STEG: 0, BEVEGELSE: 0 });
+  });
+});
+
+describe('rettlinjethet og fart-skifter per minutt (grunnlag for gange / kjøretøy)', () => {
+  const kjør = (drift, antall = 2) => { slå(true); let t = NÅ; for (let k = 0; k < antall; k++) t = minutt(t, { drift }); skrivDrift(); };
+  const hist = (b = 'under 5 m') => tab()[b].histogrammer;
+  const sum = h => h.reduce((a, b) => a + b, 0);
+  it('rett gange (1,4 m/s nordover): rettlinjethet ≥ 0,85 (siste klasse) og ingen fart-skifter', () => {
+    kjør(i => 1.4 * i); const t = tab(); const b = Object.keys(t).find(k => t[k].antallMinutter > 0); const h = hist(b);
+    expect(h.rettlinjethetPerMinutt).toEqual([0, 0, 0, t[b].antallMinutter]); expect(h.fartSkifterPerMinutt).toEqual([t[b].antallMinutter, 0, 0, 0]);
+  });
+  it('fram og tilbake (±40 m, 80 m periode): lav rettlinjethet', () => {
+    kjør(i => 40 * Math.sin(i / 3)); const t = tab(), b = Object.keys(t).find(k => t[k].antallMinutter > 0), h = hist(b).rettlinjethetPerMinutt;
+    expect(h[3]).toBe(0); expect(h[0] + h[1]).toBeGreaterThan(0);
+  });
+  it('stopp-og-start som en buss (10 s i 8 m/s, 10 s i ro, gjentatt): flere fart-skifter per minutt; gangfart (1,4 m/s) ligger i dødsonen og teller ikke', () => {
+    kjør(i => { const c = Math.floor(i / 20), r = i - c * 20; return c * 80 + Math.min(r, 10) * 8; }); const t = tab(), b = Object.keys(t).find(k => t[k].antallMinutter > 0), h = hist(b).fartSkifterPerMinutt;
+    expect(h[0]).toBe(0); expect(h[3]).toBeGreaterThan(0);   // ≥ 3 skifter per minutt
+  });
+  it('hver foldet minutt havner i nøyaktig én klasse av hver histogram (summene stemmer med antall minutter)', () => {
+    kjør(i => 1.4 * i, 3); const t = tab(); for (const k of Object.keys(t)) { const n = t[k].antallMinutter; expect(sum(t[k].histogrammer.rettlinjethetPerMinutt)).toBe(n); expect(sum(t[k].histogrammer.fartSkifterPerMinutt)).toBe(n); }
+  });
+  it('lagres og vises, og eldre døgn uten feltene leses uten feil; ingen koordinater i eksporten', () => {
+    kjør(i => 1.4 * i); expect(Object.keys(DRIFT_BUCKET_FELT)).toEqual(expect.arrayContaining(['rett', 'sg'])); expect(driftRader(NÅ + 3_600_000).filter(r => ['b.rett', 'b.sg'].includes(r.felt))).toHaveLength(2);
+    lager.set('t.driftmaling', JSON.stringify({ v: 1, dager: [{ dag: '2026-11-29', plattform: 'ios', acc: [0, 0, 0, 0, 0, 0, 0, 0], minForkastet: 0, b: { 0: { n: 1, fiks: 60, wk: [1, 0, 0, 0, 0, 0], bane: [1, 0, 0, 0, 0, 0, 0], stopp: [1, 0, 0, 0], s5: 0, s11: 0, s25: 0, gated: 0, hopp: 0, rawN: 0, raw10: 0, raw25: 0, raw50: 0 } } }] }));
+    _nullstillDriftMinne(); slå(true); expect(sum(tab()['under 5 m'].histogrammer.rettlinjethetPerMinutt)).toBe(0); expect(JSON.stringify(driftStatistikk(NÅ + 3_600_000))).not.toMatch(/59\.9|10\.75/);
   });
 });

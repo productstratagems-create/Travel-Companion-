@@ -45,3 +45,18 @@ describe('gjennom pipeline: tavlas treffregel velger akkurat pakkens avgang', ()
     }
   });
 });
+
+describe('tilRute: startMs (når du går hjemmefra) er adskilt fra ms (første kollektivavgang)', () => {
+  it('startMs = etappens start; for utreisen med gange først er den tidligere enn avgangen; ellers aldri senere', async () => {
+    const p = await gj();
+    for (const id of rutbareEtapper(p)) { const e = p.etapper.find(x => x.id === id), r = tilRute(p, id); expect(r.startMs).toBe(Date.parse(e.start)); expect(r.startMs).toBeLessThanOrEqual(r.ms); }
+    expect(tilRute(p, 'E1').startMs).toBeLessThan(tilRute(p, 'E1').ms);   // innspilt Ranheim: gange til holdeplassen før avgangen
+  });
+});
+
+describe('tilRute: startMs er aldri senere enn avgangen', () => {
+  it('en etappe med start etter avgangen (uregelmessig data) søkes fra avgangen, ikke fra et senere tidspunkt', async () => {
+    const p = await gj(), e = p.etapper.find(x => x.id === 'E2'); e.start = new Date(Date.parse(e.kollektiv.avgang) + 5 * 60000).toISOString();
+    expect(tilRute(p, 'E2').startMs).toBe(Date.parse(e.kollektiv.avgang));
+  });
+});

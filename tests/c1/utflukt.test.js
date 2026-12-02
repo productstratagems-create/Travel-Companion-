@@ -40,7 +40,7 @@ describe('Oppdag', () => {
     const s = skjerm(); await s.start(); const t = s.tilstand().turer, kort = [...rot.querySelectorAll('#uf-liste .uf-kort')];
     expect(kort.length).toBe(t.filter(x => x.status !== STATUS.AVVIST).length); expect(kort.length).toBeGreaterThan(1);
     const k = kort[0], tur = t.find(x => x.id === k.dataset.id);
-    expect(k.querySelector('.uf-kort-lenke').textContent).toBe(tur.navn); expect(k.querySelector('.uf-kort-beskr').textContent).toBe(tur.beskrivelse); expect(k.querySelector('.uf-meta').textContent).toContain(tur.varighetTekst); expect(k.querySelector('.uf-meta').textContent).toContain('2 opplevelser'); expect(k.querySelector('.uf-meta').textContent).toContain('1 matpause');
+    expect(k.querySelector('.uf-kort-lenke').textContent).toBe(tur.navn); expect(k.querySelector('.uf-kort-beskr').textContent).toBe(tur.beskrivelse); expect(k.querySelector('.uf-meta').textContent).toContain(tur.varighetTekst); expect(k.querySelector('.uf-meta').textContent).toContain('1 opplevelse'); expect(k.querySelector('.uf-meta').textContent).toContain('1 matpause');
     expect(k.querySelector('.uf-transport').textContent).toBe(tur.transport); expect(k.querySelector('.uf-status-tekst').textContent).toBe(UF.status[tur.status].tekst); expect(k.querySelector('.uf-bilde').dataset.bilde).toBe('motiv'); expect(k.querySelector('svg.uf-scene').getAttribute('aria-hidden')).toBe('true');
   });
   it('kort gjenbrukes mellom hendelser (stabil node-identitet), og sorteringen «anbefalt» setter gjennomførbare først', async () => {
@@ -117,7 +117,7 @@ describe('Turdetaljer', () => {
   it('veksle mellom tidslinje og kart: kartfanen monterer kartet (med turens pakke) i et eget panel; tilbake gir tidslinjen', async () => {
     const monterte = []; const { s } = await åpneFørste({ lagKart: (el, tur, p) => monterte.push({ el, tur, p }) });
     expect($('uf-fane-tidslinje').getAttribute('aria-selected')).toBe('true'); expect($('uf-panel-kart').hidden).toBe(true);
-    $('uf-fane-kart').click(); expect(monterte.length).toBe(1); expect(monterte[0].el.id).toBe('uf-kart'); expect(monterte[0].p.opplevelser.length).toBe(2); expect($('uf-panel-kart').hidden).toBe(false); expect($('uf-panel-tidslinje').hidden).toBe(true); expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true');
+    $('uf-fane-kart').click(); expect(monterte.length).toBe(1); expect(monterte[0].el.id).toBe('uf-kart'); expect(monterte[0].p.opplevelser.length).toBe(1); expect($('uf-panel-kart').hidden).toBe(false); expect($('uf-panel-tidslinje').hidden).toBe(true); expect($('uf-fane-kart').getAttribute('aria-selected')).toBe('true');
     $('uf-fane-tidslinje').click(); expect($('uf-panel-tidslinje').hidden).toBe(false); void s;
   });
   it('lagre og fjerne lagring: tilstanden bevares, og den lagrede turen vises på Oppdag som «lagret — kontroller på nytt» og kan ikke startes', async () => {
@@ -225,7 +225,7 @@ describe('Pro-utseende: Turdetaljer og Gjennomførbarhet', () => {
   });
   it('Gjennomførbarhet har kartkort øverst (monteres med motorens pakke), og været er et eget kort utenfor sjekklisten', async () => {
     const monterte = []; const s = await åpne({ lagKart: (el, tur, p) => monterte.push({ id: el.id, p }), hentVær: async () => ({ ikon: '', temp: 9, precip: 0, råd: 'jakke' }) }); s.gjennom(rot.querySelector('.uf-detalj-hode') ? s.tilstand().valgt.id : null);
-    expect($('uf-kart-gf')).toBeTruthy(); expect(monterte.some(m => m.id === 'uf-kart-gf' && m.p && m.p.opplevelser.length === 2)).toBe(true); expect($('uf-vær').closest('.uf-sjekk')).toBeNull(); expect($('uf-vær').classList.contains('uf-vaer-kort')).toBe(true);
+    expect($('uf-kart-gf')).toBeTruthy(); expect(monterte.some(m => m.id === 'uf-kart-gf' && m.p && m.p.opplevelser.length === 1)).toBe(true); expect($('uf-vær').closest('.uf-sjekk')).toBeNull(); expect($('uf-vær').classList.contains('uf-vaer-kort')).toBe(true);
     expect([...rot.querySelectorAll('.uf-sjekk-rad')].map(r => r.dataset.nokkel)).not.toContain('vær');
   });
   it('sjekklisten har runde ikoner (hake/spørsmål som SVG) og vær-kortet har skyikon; Start er fortsatt bare aktiv for gjennomførbare', async () => {
@@ -325,7 +325,7 @@ describe('Utflukt: variasjon (topp-N og type) er slått på, og kan overstyres',
 describe('Detaljark for opplevelse (leveranse 1)', () => {
   it('opplevelsene i tidslinjen er knapper; trykk åpner arket for riktig opplevelse, berik får den, Escape lukker og tidslinjen står igjen', async () => {
     const kall = []; const s = skjerm({ berik: async o => { kall.push(o.navn); return { ingress: { tekst: 'Om stedet.', url: 'https://no.wikipedia.org/wiki/X' }, bilde: null }; } });
-    await s.start(); const t = s.tilstand().turer.find(x => x.tidslinje.some(e => e.opplevelse)); s.åpne(t.id);
+    $('uf-antall-2').click(); await s.start(); const t = s.tilstand().turer.find(x => x.tidslinje.some(e => e.opplevelse)); s.åpne(t.id);
     const knapper = [...rot.querySelectorAll('.uf-tid-rad--opplevelse button.uf-tid-tittel--knapp')]; expect(knapper.length).toBe(t.tidslinje.filter(e => e.opplevelse).length);
     knapper[1].click(); await new Promise(r => setTimeout(r, 0));
     expect($('uf-ark')).toBeTruthy(); expect($('uf-ark-tittel').textContent).toBe(t.tidslinje.filter(e => e.opplevelse)[1].opplevelse.navn); expect(kall).toEqual([$('uf-ark-tittel').textContent]); expect(rot.textContent).toContain('Om stedet.');
@@ -365,7 +365,7 @@ describe('Navigasjon og kontekst (leveranse 2)', () => {
 describe('Antall opplevelser og lunsj (leveranse 3b)', () => {
   const sc = []; const kilderFor = () => kilderMed(stopp(4));
   it('standard er 2 opplevelser og lunsj på: gruppen er en radiogruppe, bryteren en switch, begge med riktig tilstand og tilgjengelige navn', () => {
-    skjerm(); expect($('uf-antall-2').getAttribute('aria-checked')).toBe('true'); expect($('uf-antall-1').getAttribute('aria-checked')).toBe('false'); expect($('uf-antall-3').getAttribute('aria-checked')).toBe('false');
+    skjerm(); expect($('uf-antall-1').getAttribute('aria-checked')).toBe('true'); expect($('uf-antall-2').getAttribute('aria-checked')).toBe('false'); expect($('uf-antall-3').getAttribute('aria-checked')).toBe('false');
     expect(rot.querySelector('[role=radiogroup]').getAttribute('aria-labelledby')).toBe('uf-antall-etikett'); expect($('uf-lunsj').getAttribute('role')).toBe('switch'); expect($('uf-lunsj').getAttribute('aria-checked')).toBe('true'); expect($('uf-lunsj-tekst').textContent).toBe('Med lunsj');
   });
   it('valg endrer tilstanden; ugyldig antall ignoreres; bryteren veksler og teksten følger', () => {
@@ -381,7 +381,7 @@ describe('Antall opplevelser og lunsj (leveranse 3b)', () => {
     }
   });
   it('endring etter søk gir «Oppsettet er endret» (som dato/tid) og at du er tilbake på samme oppsett fjerner den; under søk er valgene låst', async () => {
-    const s = skjerm(); await s.start(); expect($('uf-utdatert').hidden).toBe(true); $('uf-antall-3').click(); expect($('uf-utdatert').hidden).toBe(false); $('uf-antall-2').click(); expect($('uf-utdatert').hidden).toBe(true);
+    const s = skjerm(); await s.start(); expect($('uf-utdatert').hidden).toBe(true); $('uf-antall-3').click(); expect($('uf-utdatert').hidden).toBe(false); $('uf-antall-1').click(); expect($('uf-utdatert').hidden).toBe(true);
     $('uf-lunsj').click(); expect($('uf-utdatert').hidden).toBe(false); $('uf-lunsj').click(); expect($('uf-utdatert').hidden).toBe(true);
     const u = skjerm({ lagKilder: () => { const k = kilderFor(); const o = k.retninger; k.retninger = async (...a) => { await new Promise(r => setTimeout(r, 30)); return o(...a); }; return k; } }); const p = u.start(); expect($('uf-antall-1').disabled).toBe(true); expect($('uf-lunsj').disabled).toBe(true); await p; expect($('uf-antall-1').disabled).toBe(false); void sc;
   });
@@ -449,7 +449,7 @@ describe('Fortsett utflukten etter omlasting (leveranse: konteksten overlever en
   it('trykk på ekstern lenke (nettside) eller ring lagrer synkront: oppsett, den åpne turen med pakke, trinn, fane og åpent ark — ikke resultatlisten', async () => {
     const { t, lagret } = await åpneMedArk(); rot.querySelector('.uf-tid-rad--mat button.uf-tid-tittel--knapp').click();
     const nett = $('uf-ark').querySelector('a[href="https://mammapizza.no/"]'); nett.addEventListener('click', e => e.preventDefault()); nett.click();
-    expect(lagret).toHaveLength(1); expect(lagret[0]).toMatchObject({ valgt: { id: t.id, fraLagret: false }, trinn: 'detaljer', fane: 'tidslinje', ark: { type: 'mat', navn: 'Mamma Pizza' }, oppsett: { antall: 2, lunsj: true } });
+    expect(lagret).toHaveLength(1); expect(lagret[0]).toMatchObject({ valgt: { id: t.id, fraLagret: false }, trinn: 'detaljer', fane: 'tidslinje', ark: { type: 'mat', navn: 'Mamma Pizza' }, oppsett: { antall: 1, lunsj: true } });
     expect(lagret[0].pakke.id).toBe(t.id); expect(lagret[0].pakke.etapper.length).toBeGreaterThan(3); expect(Object.keys(lagret[0]).sort()).toEqual(['ark', 'fane', 'oppsett', 'pakke', 'trinn', 'valgt']);
     const tel = $('uf-ark').querySelector('a[href^="tel:"]'); tel.addEventListener('click', e => e.preventDefault()); tel.click(); expect(lagret).toHaveLength(2);
   });
@@ -475,7 +475,7 @@ describe('Fortsett utflukten etter omlasting (leveranse: konteksten overlever en
     const { lagret } = await åpneMedArk(); const snap = { ...lagret.length ? lagret[0] : null }; void snap;
     const l = []; const s = skjerm({ lagKilder: kilder({}), fortsett: { lagre: x => l.push(JSON.parse(JSON.stringify(x))) } }); $('uf-antall-3').click(); $('uf-lunsj').click(); await s.start(); s.åpne(s.tilstand().turer[0].id); s.lagreFortsett();
     document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); const ny = skjerm(); ny.gjenopprett({ ...l[0], oppsett: { ...l[0].oppsett, antall: 9, lunsj: 'x', dato: 'ikke-dato' } }); $('uf-tilbake').click();
-    expect($('uf-antall-2').getAttribute('aria-checked')).toBe('true'); expect($('uf-lunsj').getAttribute('aria-checked')).toBe('true');
+    expect($('uf-antall-1').getAttribute('aria-checked')).toBe('true'); expect($('uf-lunsj').getAttribute('aria-checked')).toBe('true');
     // (ugyldige verdier ignorert: standard står)
     document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); const ny2 = skjerm(); ny2.gjenopprett(l[0]); $('uf-tilbake').click();
     expect($('uf-antall-3').getAttribute('aria-checked')).toBe('true'); expect($('uf-lunsj').getAttribute('aria-checked')).toBe('false'); expect($('uf-fra').textContent).toMatch(/Teststopp/);
@@ -567,3 +567,40 @@ describe('Opplevelser og lunsj: Vis på kartet + Åpne i kartapp', () => {
 });
 import { byggOpplevelseArk } from '../../src/views/utflukt/opplevelseark.js';
 import { byggMatArk } from '../../src/views/utflukt/matark.js';
+
+import { datoTekst } from '../../src/pakker/turmodell.js';
+describe('Dato og vær på kortene, kreditt som ikke skjuler', () => {
+  it('standard antall opplevelser er 1 (valg, søk og scenario)', async () => {
+    const s = skjerm(); expect($('uf-antall-1').getAttribute('aria-checked')).toBe('true'); await s.start(); expect(s.tilstand().modell.pakker.every(p => p.scenario.antallOpplevelser === 1)).toBe(true);
+  });
+  it('datoTekst: «lør. 5. des.» i norsk tid; null uten gyldig tid', () => {
+    expect(datoTekst(Date.parse('2026-12-05T09:00:00Z'))).toBe('lør. 5. des.'); expect(datoTekst(Date.parse('2026-12-05T23:30:00Z'))).toBe('søn. 6. des.');   // 00:30 norsk tid neste dag
+    for (const x of [undefined, null, 'x', NaN]) expect(datoTekst(x)).toBeNull();
+  });
+  it('turen bærer datoen fra første etappes starttid; kortet og heroen viser den som første metapunkt', async () => {
+    const s = skjerm({ hentVær: async () => null }); await s.start(); const t = s.tilstand().turer[0]; expect(t.dato).toMatch(/^\S+\. \d{1,2}\. \S+\.$/);
+    expect(rot.querySelector('.uf-kort .uf-meta li').textContent).toContain(t.dato); s.åpne(t.id); expect(rot.querySelector('.uf-detalj-over .uf-meta li').textContent).toContain(t.dato);
+  });
+  it('uten dato: ingen datopunkt (ingen gjetting)', async () => {
+    const s = skjerm({ hentVær: async () => null }); await s.start(); const t = { ...s.tilstand().turer[0], dato: null }; byggDetaljer(document, rot, t, {}, { onTilbake() {}, onLagre() {}, onSjekk() {}, onFane() {} }); expect(rot.querySelector('.uf-detalj-over .uf-meta').textContent).not.toMatch(/\d{1,2}\. \S+\./);
+  });
+  it('værkortet over tidslinja: viser datoen og værtekst fra hentVær (første opplevelses sted, turens starttid); «ikke tilgjengelig» uten svar', async () => {
+    const kall = []; const s = skjerm({ hentVær: async (lat, lon, tid) => { kall.push([lat, lon, tid]); return { temp: 6.4, precip: 0.2, råd: 'lett jakke' }; } }); await s.start(); const t = s.tilstand().turer[0]; s.åpne(t.id);
+    await new Promise(r => setTimeout(r, 0)); const kort = $('uf-vær-detalj').closest('.uf-vaer-kort'); expect(kort).toBeTruthy(); expect(kort.textContent).toContain(t.dato); expect(kort.textContent).toContain('6°'); expect(kort.textContent).toContain('nedbør 0,2 mm'); expect(kort.textContent).toContain('lett jakke');
+    expect(kall).toHaveLength(1); const p = s.tilstand().modell.pakker.find(x => x.id === t.id); expect(kall[0][0]).toBe(p.opplevelser[0].koordinat.lat); expect(kall[0][2]).toBe(p.etapper[0].start);
+    expect(rot.querySelector('.uf-vaer-kort').compareDocumentPosition($('uf-fane-tidslinje')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();   // over fanene/tidslinja
+    document.body.innerHTML = '<div id="rot"></div>'; rot = $('rot'); const u = skjerm({ hentVær: async () => null }); await u.start(); u.åpne(u.tilstand().turer[0].id); await new Promise(r => setTimeout(r, 0)); expect($('uf-vær-detalj').textContent).toMatch(/ikke tilgjengelig/);
+  });
+  it('fanebytte bygger skjermen på nytt uten nytt værkall: værkortet er fylt igjen, og kallet gjøres bare én gang pr. tur', async () => {
+    let n = 0; const s = skjerm({ hentVær: async () => { n++; return { temp: 3, precip: 0, råd: 'varm jakke' }; } }); await s.start(); s.åpne(s.tilstand().turer[0].id); await new Promise(r => setTimeout(r, 0));
+    $('uf-fane-kart').click(); $('uf-fane-tidslinje').click(); await new Promise(r => setTimeout(r, 0)); expect(n).toBe(1); expect($('uf-vær-detalj').textContent).toContain('varm jakke');
+  });
+  it('et sent værsvar etter at brukeren har forlatt turen endrer ingenting', async () => {
+    let ferdig; const s = skjerm({ hentVær: () => new Promise(r => { ferdig = r; }) }); await s.start(); s.åpne(s.tilstand().turer[0].id); $('uf-tilbake').click(); await new Promise(r => setTimeout(r, 0)); ferdig({ temp: 1, precip: 0, råd: 'x' }); await new Promise(r => setTimeout(r, 0)); expect($('uf-vær-detalj')).toBeNull();
+  });
+  it('fotokreditten står i tekstoverlegget (i flyten, under metaene), ikke oppå bildet', async () => {
+    const s = skjerm({ hentVær: async () => null }); await s.start(); const t = { ...s.tilstand().turer[0], bilde: { url: 'https://x/y.jpg', kreditering: 'Foto: Wikimedia Commons', side: 'https://commons.wikimedia.org/wiki/File:y.jpg' } };
+    byggDetaljer(document, rot, t, {}, { onTilbake() {}, onLagre() {}, onSjekk() {}, onFane() {} }); const k = rot.querySelector('.uf-kreditering'); expect(k).toBeTruthy(); expect(k.closest('.uf-detalj-over')).toBeTruthy(); expect(k.closest('.uf-bilde')).toBeNull();
+    expect(rot.querySelector('.uf-detalj-over .uf-meta').compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); expect(k.querySelector('a').getAttribute('rel')).toBe('noopener noreferrer');
+  });
+});

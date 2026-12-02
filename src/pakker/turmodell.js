@@ -101,8 +101,14 @@ export function turFra(p, v) {
   if (natur) filter.push('natur'); if (kultur) filter.push('kultur');
   if (komplett && s.totalMin > 0 && s.gangMin <= 0.2 * s.totalMin && s.bytter <= 1) filter.push('rolig');
   return { id: p.id, status, kanStartes: status === STATUS.GJENNOMFØRBAR, navn: v.overskrift, beskrivelse: beskr, typer, filter, bilde,
-    varighetMin: komplett && s.totalMin != null ? Math.round(s.totalMin) : null, varighetTekst: komplett && s.totalMin != null ? hm(s.totalMin) : null, reiseMin: komplett ? s.reiseMin + s.ventMin : null,
+    dato: datoTekst(p.etapper[0] && p.etapper[0].start), varighetMin: komplett && s.totalMin != null ? Math.round(s.totalMin) : null, varighetTekst: komplett && s.totalMin != null ? hm(s.totalMin) : null, reiseMin: komplett ? s.reiseMin + s.ventMin : null,
     antallOpplevelser: p.opplevelser.length, matpauser: p.måltid ? 1 : 0, transport: transportEtiketter(p.etapper), tidslinje, sjekkliste: rader(p, v), gruppe: v.gruppe };
+}
+
+/** «lør. 5. des.»: datoen i norsk tid fra en starttid (ms eller ISO). null uten gyldig tid (ingen gjetting). Én definisjon for kort, hero og værkort. */
+export function datoTekst(t) {
+  const ms = typeof t === 'number' ? t : typeof t === 'string' ? Date.parse(t) : NaN; if (!Number.isFinite(ms)) return null;
+  try { return new Date(ms).toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Oslo' }); } catch { return null; }
 }
 
 /** Filtrene som vises: bare de som treffer minst én tur, men ikke alle (et filter som ikke skiller har ingen nytte). */

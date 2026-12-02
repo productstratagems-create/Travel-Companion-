@@ -52,6 +52,7 @@ export function byggOppdag(doc, rot, h) {
 /** Ett stort kort: bilde/motiv med navn og beskrivelse over, så fakta og status. Hele kortet er klikkbart via tittelknappen (strukket flate). */
 export function byggTurKort(doc, tur, h, { lagret = false } = {}) {
   const s = UF.status[tur.status], meta = [];
+  if (tur.dato) meta.push(['kalender', tur.dato]);
   if (tur.varighetTekst) meta.push(['klokke', tur.varighetTekst]);
   meta.push(['stjerne', `${tur.antallOpplevelser} ${flertall(tur.antallOpplevelser, UF.opplevelse, UF.opplevelser)}`]);
   if (tur.matpauser) meta.push(['kopp', `${tur.matpauser} ${flertall(tur.matpauser, UF.matpause, UF.matpauser)}`]);

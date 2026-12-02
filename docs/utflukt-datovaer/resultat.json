@@ -1,0 +1,86 @@
+{
+ "mørk": {
+  "kreditt": {
+   "t": 305,
+   "b": 320,
+   "l": 32,
+   "r": 177
+  },
+  "kredittITekst": true,
+  "metas": [
+   {
+    "t": 255,
+    "b": 274,
+    "l": 32,
+    "r": 144
+   },
+   {
+    "t": 255,
+    "b": 274,
+    "l": 158,
+    "r": 267
+   },
+   {
+    "t": 278,
+    "b": 297,
+    "l": 32,
+    "r": 156
+   },
+   {
+    "t": 278,
+    "b": 297,
+    "l": 171,
+    "r": 279
+   }
+  ],
+  "overlapp": false,
+  "dato": "lør. 5. des.",
+  "vær": "Vær lør. 5. des. 6° · nedbør 0,2 mm · lett jakke",
+  "kortMeta": " lør. 5. des. 3 t 15 min 1 opplevelse 1 matpause",
+  "vp": 390,
+  "scrollW": 390,
+  "jsFeil": []
+ },
+ "lys": {
+  "kreditt": {
+   "t": 305,
+   "b": 320,
+   "l": 32,
+   "r": 177
+  },
+  "kredittITekst": true,
+  "metas": [
+   {
+    "t": 255,
+    "b": 274,
+    "l": 32,
+    "r": 144
+   },
+   {
+    "t": 255,
+    "b": 274,
+    "l": 158,
+    "r": 267
+   },
+   {
+    "t": 278,
+    "b": 297,
+    "l": 32,
+    "r": 156
+   },
+   {
+    "t": 278,
+    "b": 297,
+    "l": 171,
+    "r": 279
+   }
+  ],
+  "overlapp": false,
+  "dato": "lør. 5. des.",
+  "vær": "Vær lør. 5. des. 6° · nedbør 0,2 mm · lett jakke",
+  "kortMeta": " lør. 5. des. 3 t 15 min 1 opplevelse 1 matpause",
+  "vp": 390,
+  "scrollW": 390,
+  "jsFeil": []
+ }
+}

@@ -182,7 +182,8 @@
 .uf-detalj-over .uf-meta li+li{border-left-color:rgba(255,255,255,.4)}
 .uf-detalj-info{padding:.8rem .2rem 0;display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:baseline;justify-content:space-between}
 .uf-detalj-info .uf-transport,.uf-detalj-info .uf-status{margin:0}
-.uf-kreditering{z-index:3}
+.uf-detalj-over .uf-kreditering{position:static;display:inline-block;margin-top:.5rem;background:none;padding:0;font-size:10.5px}
+.uf-detalj-over .uf-kreditering a{color:rgba(255,255,255,.85)}
 /* tidslinje: ikonkolonne med vertikal linje */
 .uf-tid{padding:0}
 .uf-tid::before{left:1.15rem;top:1.2rem;bottom:1.2rem}
@@ -309,3 +310,4 @@
 .uf-sted-handlinger{margin-top:.6rem}
 .uf-markør--fokus .uf-symbol{transform:scale(1.25);box-shadow:0 0 0 3px #fff,0 0 0 6px #2563eb}
 .uf-markør--fokus{z-index:1000!important}
+.uf-detalj-info+.uf-vaer-kort{margin:.2rem 0 .8rem}

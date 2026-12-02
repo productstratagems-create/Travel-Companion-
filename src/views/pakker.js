@@ -16,7 +16,7 @@ import { goBack, show, pushTrinn } from '../ui/nav.js';
 import { tilRute } from '../pakker/tilRute.js';
 import { lagreFortsett } from '../api/utfluktFortsett.js';
 import { byggOppdag, oppdaterOppdag, UF } from './utflukt/oppdag.js';
-import { byggDetaljer } from './utflukt/detaljer.js';
+import { byggDetaljer, oppdaterDetaljVær } from './utflukt/detaljer.js';
 import { byggOpplevelseArk } from './utflukt/opplevelseark.js';
 import { byggMatArk } from './utflukt/matark.js';
 import { byggGjennom, oppdaterVær } from './utflukt/gjennomforbarhet.js';
@@ -46,7 +46,7 @@ export function melding(forrige, v) {
 export function lagPakkeSkjerm(doc, rot, opt = {}) {
   const hentStart = opt.hentStart || (() => null), lagKilder = opt.lagKilder || (signal => lagPakkeKilder({ signal })), nå = opt.nå || (() => Date.now());
   const lagring = opt.lagring || { les: () => { try { return JSON.parse(storage.get(LAGRET) || '[]'); } catch { return []; } }, skriv: l => storage.set(LAGRET, JSON.stringify(l)) };
-  const S = { skjerm: 'oppdag', valgt: null, fane: 'tidslinje', filter: null, sortering: 'anbefalt', dato: nesteLørdag(nå()).dato, tid: 10, start: null, stedÅpen: false, antall: 2, lunsj: true, søkt: null, søktStart: null, stack: 0 };
+  const S = { skjerm: 'oppdag', valgt: null, fane: 'tidslinje', filter: null, sortering: 'anbefalt', dato: nesteLørdag(nå()).dato, tid: 10, start: null, stedÅpen: false, antall: 1, lunsj: true, søkt: null, søktStart: null, stack: 0 };
   const finnStederStandard = async q => { const [{ geocodeDest }, { loadFreq }] = await Promise.all([import('../api/entur.js'), import('../api/usage.js')]); return geocodeDest(q, { role: 'dep', here: state.homeLL, freq: loadFreq('dep') }); };
   const effektivStart = () => S.start || hentStart(), idag = () => osloDato(nå());
   const nøkkel = () => { const s = effektivStart(); return JSON.stringify([s ? +s.lat.toFixed(4) : null, s ? +s.lon.toFixed(4) : null, S.dato, S.tid, S.antall, S.lunsj]); };
@@ -132,16 +132,23 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
       // «Vis på kartet» på et gange-ledd: bytt til Kart-fanen og fokuser akkurat den målte ruta.
       onGangKart: i => { S.fane = 'kart'; S.kartFokus = i; detaljer(tur); window_rull(0); },
       onStedKart: (nøkkel, navn) => onStedKart(nøkkel, navn),
-    }); if (S.fane === 'kart') kart(tur); void fraLagret;
+    });
+    // Elementet finnes bare på turdetaljene: et sent svar andre steder er et no-op.
+    vær(tur).then(v => { oppdaterDetaljVær(doc, v); }); if (S.fane === 'kart') kart(tur); void fraLagret;
   }
   const kart = (tur, id = 'uf-kart') => { const el = doc.getElementById(id); if (el && opt.lagKart) opt.lagKart(el, tur, pakker.get(tur.id) || null, { fokus: S.kartFokus ?? null, sted: S.kartSted ?? null }); };
   function gjennom(tur, fraHistorikk = false) {
     if (!fraHistorikk) trinnInn('gjennom'); S.skjerm = 'gjennom'; const vp = (visning && visning.pakker.find(p => p.id === tur.id)) || (pakker.get(tur.id) ? visPakke(pakker.get(tur.id)) : null), eff = S.valgt && S.valgt.fraLagret ? { ...tur, kanStartes: false } : tur;
     byggGjennom(doc, rot, eff, vp, { onTilbake: () => tilbakeEtt(() => { S.skjerm = 'detaljer'; detaljer(tur); }), onStart: () => { if (opt.start) opt.start(tur, pakker.get(tur.id) || null, 'E1', S.søktStart, S.dato); } });
     kart(tur, 'uf-kart-gf');
-    const p = pakker.get(tur.id), kord = p && p.opplevelser[0] && p.opplevelser[0].koordinat, tid = p && p.etapper[0] && p.etapper[0].start;
-    if (!opt.hentVær || !kord || !tid) { oppdaterVær(doc, null); return; }
-    opt.hentVær(kord.lat, kord.lon, tid).then(v => { if (S.skjerm === 'gjennom') oppdaterVær(doc, v || null); }).catch(() => { if (S.skjerm === 'gjennom') oppdaterVær(doc, null); });
+    vær(tur).then(v => { if (S.skjerm === 'gjennom') oppdaterVær(doc, v); });
+  }
+  // Været for turen: første opplevelses sted og turens starttid (samme kall for værkortet over tidslinja og for Gjennomførbarhet). Ett kall pr. tur; null = ikke tilgjengelig.
+  const værCache = new Map();
+  function vær(tur) {
+    if (!værCache.has(tur.id)) { const p = pakker.get(tur.id), kord = p && p.opplevelser[0] && p.opplevelser[0].koordinat, tid = p && p.etapper[0] && p.etapper[0].start;
+      værCache.set(tur.id, !opt.hentVær || !kord || !tid ? Promise.resolve(null) : Promise.resolve().then(() => opt.hentVær(kord.lat, kord.lon, tid)).then(v => v || null).catch(() => null)); }
+    return værCache.get(tur.id);
   }
   const window_rull = y => { try { doc.defaultView && doc.defaultView.scrollTo && doc.defaultView.scrollTo(0, y); } catch { /* jsdom */ } };
 

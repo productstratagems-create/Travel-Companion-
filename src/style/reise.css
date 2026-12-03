@@ -83,3 +83,25 @@
 .rs-hode,.rs-neste,.rs-forløp,.rs-alt{animation:rs-inn .28s ease both}
 @keyframes rs-inn{from{opacity:.0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.rs-hode,.rs-neste,.rs-forløp,.rs-alt{animation:none}.rs-kart,.rs-neste{transition:none}}
+/* utvalg (Reise steg 1): retningsknapper, sortering, merknad, dit du pleier nå, rader med spor/gå-om/framme */
+.rs-valg{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:0 0 .5rem}
+.rs-chips{display:flex;flex-wrap:wrap;gap:.4rem;flex:1 1 100%}
+.rs-chip{display:inline-flex;align-items:baseline;gap:.3rem;min-height:44px;padding:.35rem .85rem;border-radius:999px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.rs-chip small{font-size:12px;color:var(--rs-dempet);letter-spacing:.06em}
+.rs-chip--på{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);font-weight:700}
+.rs-sorter{min-height:44px;padding:.35rem .9rem;border-radius:999px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.rs-merknad{margin:0 0 .6rem;font-size:12.5px;color:var(--rs-dempet)}
+.rs-pleier{margin:0 0 .9rem}
+.rs-kort{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
+.rs-kort-knapp{width:100%;display:flex;flex-direction:column;gap:.3rem;text-align:left;padding:.75rem .85rem;border-radius:14px;border:1.5px solid rgba(var(--accent-rgb),.5);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.rs-kort-knapp:disabled{cursor:default;opacity:.8}
+.rs-kort-topp{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
+.rs-kort-navn{font-size:18px}
+.rs-kort-framme{display:flex;flex-direction:column;align-items:flex-end;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.rs-kort-framme small{font-weight:400;color:var(--rs-dempet)}
+.rs-kort-grunn{font-size:13px;color:var(--rs-dempet)}
+.rs-kort-hvordan{font-size:13px;line-height:1.5}
+.rs-kort-flere{color:var(--rs-dempet)}
+.rs-gaa{font-weight:700;color:var(--ok)}
+.rs-gaa--nå{color:var(--urgent)}
+.rs-rad-tid .rs-gaa{font-size:12px}

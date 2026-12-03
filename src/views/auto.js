@@ -3475,8 +3475,8 @@ export function lappForskyv(side, avstand) {
  * eget valg: tavlas filter er en annen skjerm.
  */
 export const MODI_REKKEFØLGE = ['metro', 'tram', 'rail', 'bus', 'water'];
-const MODI_NAVN = { metro: 'T-bane', tram: 'Trikk', rail: 'Tog', bus: 'Buss', water: 'Båt' };
-const SKJULT_NØKKEL = 't.autoKartSkjult';
+export const MODI_NAVN = { metro: 'T-bane', tram: 'Trikk', rail: 'Tog', bus: 'Buss', water: 'Båt' };
+export const SKJULT_NØKKEL = 't.autoKartSkjult';
 
 /** Står lag-knappen? Bare når det er noe å velge. Ren. */
 export function lagSynlig(modi) { return Array.isArray(modi) && modi.length > 0; }

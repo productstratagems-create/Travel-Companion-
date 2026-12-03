@@ -51,3 +51,16 @@ Rekkefølge og vekt pr. situasjon (`REKKEFØLGE`/`VEKT` i `visningsmodell.js`; �
 ## Suksesskriteriet
 
 En eksisterende bruker kan aktivere Reise, åpne den og få hjelp gjennom hele reisen uten å bytte mellom Rute, Auto-reise og Underveis. Det som *ikke* er bygget (og derfor sender deg til Auto-reise) står i `arkitektur.md`: reisesøk med bytte til et vilkårlig mål.
+
+## Steg 1: relevans fra Auto-tavle og Auto-reise (utvalget i DISCOVER)
+
+Rapportert etter første leveranse: Reise manglet det som gjør Auto-tavle og Auto-reise relevante. DISCOVER har nå samme utvalg og hurtigvalg, med samme regler, og valgene deles med Auto-tavle.
+
+- **Retningsknapper** (alle · mot sentrum · hjemover · andre retninger) med **linjene** bak hver knapp (høyst fire, resten «+N»; tallene er linjer, ikke antall avganger). Knappene står bare når valget betyr noe: noe går mot sentrum og noe annet gjør det ikke, eller du har sagt hva hjemover er. En knapp uten linjer herfra står ikke («alle» og «hjemover» alltid). Valgt retning lagres i Auto-tavlas nøkkel (`t.autoTavleRetning`) **bare når du trykker**; lesing skriver ingenting, og et områdevalg fra Auto-tavle leses som «alle» uten å overskrives. «Hjemover» uten hjemover-stopp lagres ikke (som i Tavla); lista forklarer i stedet at stopp settes i Innstillinger.
+- **Kartets filter gjelder lista og sier det** («skjult i kartets filter: Buss, linje 74», eller «alt herfra er skjult i kartets filter»), så avganger ikke forsvinner i stillhet.
+- **«Dit du pleier nå»** (eller «Steder du har valgt før» når ingenting er en vane): målkort fra vanene dine med mål, «framme hh:mm» og reisetid (fra turens egne kall, ikke reisesøk), grunn («ofte valgt herfra» / «du pleier hit torsdager rundt nå»), linjemerke, spor, «gå om n min / gå nå» og «+N andre veier». Høyst så mange kort som Auto-reise viser (`DEST_BLOCK`, 2). Trykk på et kort velger avgangen (→ SELECTED). Uten vaner står ingen tom boks.
+- **Sortering** «T-bane først ⇅» (type først, så tid; delt `t.autoSort`), bare når den betyr noe.
+- **Radene** har spor, «framme hh:mm» der målet er et sted du vanligvis reiser til, og «gå nå / gå om n min» (aldri uten god posisjon). Overskriften er «Andre reisealternativer» når kort står over, ellers «Reisealternativer».
+- **Ro for gangtiden:** gangtiden (som kommer fra posisjonen) oppdateres først ved ≥ 2 min forskjell eller ≥ 40 m flytting, så GPS-støy ikke får «gå om 4 / 5 min» til å hoppe og lista til å bygges på nytt.
+
+Ikke med (eget steg 2): «raskest hjem» og «beste holdeplass?» (reisesøk med bytte), «hvor langt» (rekkevidde), områdeknapper, ett bytte unna og klokkeslett-hurtigvalg (bevisst avskrudd i Auto).

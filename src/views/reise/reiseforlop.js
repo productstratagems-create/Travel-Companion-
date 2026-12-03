@@ -1,7 +1,9 @@
 /** REISE: reiseforløpet (DOM): hele reisen i kronologisk rekkefølge, aktiv etappe fremhevet, tidligere og kommende synlige. Snarveier (mot sentrum/hjemover) i DISCOVER. */
 import { el } from '../pakkerDom.js';
+import { linjemerke } from '../../ui/linjemerke.js';
 
-export const badge = (doc, l) => el(doc, 'span', { class: 'rs-linje', style: l && l.bg ? `background:${l.bg};color:${l.fg ? (String(l.fg).startsWith('#') ? l.fg : '#' + l.fg) : '#fff'}` : null, text: (l && l.code) || '?' });
+/** Linjemerket er appens felles (ui/linjemerke.js, `.lm`) — samme merke som Auto og Rute. `rs-linje` beholdes som krok. */
+export const badge = (doc, l) => { const w = doc.createElement('span'); w.innerHTML = linjemerke({ kode: (l && l.code) || '?', farge: l && l.bg, tekst: l && l.fg, modus: l && l.mode, logo: false, klasse: 'rs-linje' }); return w.firstChild; };
 
 function etappe(doc, r) {
   return el(doc, 'li', { class: `rs-etappe rs-etappe--${r.status}`, 'aria-current': r.status === 'aktiv' ? 'step' : null },
@@ -28,11 +30,16 @@ export function fyllForløp(doc, rot, forløp, vekt, h) {
 
 /** En avgangsrad: linjemerke, mål, tid, hvor lenge til, gangtid og om du rekker den (bare fra god posisjon). */
 export function radLi(doc, r, h) {
-  const rekk = r.rekker === 'rekker' ? 'Rekker' : r.rekker === 'rekker-ikke' ? 'Rekker ikke' : null;
-  const b = el(doc, 'li', { class: `rs-rad${r.rekker === 'rekker-ikke' ? ' rs-rad--ikke' : ''}${r.anbefalt ? ' rs-rad--anbefalt' : ''}` },
-    badge(doc, r.linje), el(doc, 'div', { class: 'rs-rad-tekst' }, el(doc, 'strong', { text: r.mot }), r.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null, el(doc, 'span', { class: 'rs-rad-under', text: [r.fra, r.gangMin != null ? (r.gangMin <= 0 ? 'ved stoppet' : `${r.gangMin} min å gå${r.gangM ? ' (' + r.gangM + ' m)' : ''}`) : null, r.direkte ? 'direkte' : null, r.framme ? r.framme + (r.reisetid ? ' · ' + r.reisetid : '') : null, r.neste && r.neste.length ? `deretter ${r.neste.join(', ')}` : null].filter(Boolean).join(' · ') })),
-    r.spor ? el(doc, 'div', { class: 'rs-rad-spor', 'aria-label': `spor ${r.spor}` }, el(doc, 'small', { text: 'spor' }), el(doc, 'strong', { text: String(r.spor) })) : null,
-    el(doc, 'div', { class: 'rs-rad-tid' }, el(doc, 'strong', { text: r.tid || '–' }), el(doc, 'span', { text: r.om || '' }), r.gåOm ? el(doc, 'span', { class: `rs-gaa${r.gåOm === 'gå nå' ? ' rs-gaa--nå' : ''}`, text: r.gåOm }) : rekk ? el(doc, 'span', { class: `rs-rekker rs-rekker--${r.rekker}`, text: rekk }) : null));
+  const nå = r.gåOm === 'gå nå', ikke = r.rekker === 'rekker-ikke', rek = r.rekker === 'rekker';
+  const tilstand = ikke ? 'missed' : nå ? 'r-soon' : rek ? 'r-ok' : '';
+  const under = [r.fra, r.gangMin != null ? (r.gangMin <= 0 ? 'ved stoppet' : `${r.gangMin} min å gå${r.gangM ? ' (' + r.gangM + ' m)' : ''}`) : null, r.direkte ? 'direkte' : null, r.framme ? r.framme + (r.reisetid ? ' · ' + r.reisetid : '') : null, r.neste && r.neste.length ? `deretter ${r.neste.join(', ')}` : null].filter(Boolean).join(' · ');
+  const mins = Number.isFinite(r.min) ? el(doc, 'div', { class: `dep-mins${nå ? ' urgent' : ''}${r.min <= 0 ? ' now' : ''}` }, r.min <= 0 ? 'nå' : String(r.min), r.min > 0 ? el(doc, 'span', { class: 'unit', text: 'min' }) : null) : el(doc, 'div', { class: 'dep-mins clock', text: r.tid || '–' });
+  const b = el(doc, 'li', { class: `rs-rad dep-row${tilstand ? ' ' + tilstand : ''}${ikke ? ' rs-rad--ikke' : ''}${r.anbefalt ? ' rs-rad--anbefalt' : ''}` },
+    mins,
+    el(doc, 'div', { class: 'rs-rad-tekst dep-mid' }, badge(doc, r.linje), ' ', el(doc, 'strong', { text: r.mot }), r.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null, el(doc, 'span', { class: 'rs-rad-under', text: under }),
+      el(doc, 'span', { class: 'rs-rad-tid', text: r.tid || '' }),
+      r.gåOm ? el(doc, 'div', { class: `dep-gaa rs-gaa${nå ? ' rs-gaa--nå' : ''}`, text: r.gåOm }) : rek ? el(doc, 'div', { class: 'dep-reach r-ok', text: 'Rekker' }) : ikke ? el(doc, 'div', { class: 'dep-reach missed', text: 'Rekker ikke' }) : null),
+    r.spor ? el(doc, 'div', { class: 'dep-spor rs-rad-spor', 'aria-label': `spor ${r.spor}` }, el(doc, 'div', { class: 'sl', text: 'spor' }), el(doc, 'div', { class: 'sn', text: String(r.spor) })) : el(doc, 'div', { class: 'dep-spor-tom', 'aria-hidden': 'true' }));
   if (h && h.onVelg) { b.tabIndex = 0; b.setAttribute('role', 'button'); b.setAttribute('aria-label', `Velg ${r.mot} ${r.tid || ''}`.trim()); b.addEventListener('click', () => h.onVelg(r.id)); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onVelg(r.id); } }); }
   return b;
 }

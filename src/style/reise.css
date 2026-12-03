@@ -7,8 +7,8 @@
 .rs-hode{display:flex;flex-direction:column;gap:.45rem}
 .rs-etikett{margin:0;font-family:"Bebas Neue",sans-serif;font-size:1.3rem;letter-spacing:.07em;color:var(--accent)}
 .rs-brikker{display:flex;flex-wrap:wrap;gap:.35rem}
-.rs-brikke{display:inline-flex;align-items:center;gap:.35rem;min-height:1.7rem;padding:.15rem .6rem;border-radius:999px;border:1px solid var(--rs-kant);background:var(--rs-flate);font-size:12px;line-height:1.2}
-.rs-prikk{width:.6rem;height:.6rem;border-radius:50%;background:#4285f4;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.rs-brikke{display:inline-flex;align-items:center;gap:.35rem;min-height:1.7rem;padding:.15rem .6rem;border-radius:20px;border:1px solid var(--rs-kant);background:var(--rs-flate);font-size:12px;line-height:1.2}
+.rs-prikk{width:.6rem;height:.6rem;border-radius:50%;background:var(--map-you);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .rs-pos--grå .rs-prikk{background:#9aa0a6}
 .rs-grunnlag--sanntid{border-color:var(--ok);color:var(--ok)}
 .rs-grunnlag--rutetid{color:var(--rs-dempet)}
@@ -28,8 +28,8 @@
 .rs-tone-ukjent{border-style:dashed;border-color:var(--rs-dempet)}
 .rs-tone-ukjent .rs-neste-ikon{background:transparent;border:1.5px dashed var(--rs-dempet);color:var(--rs-dempet)}
 .rs-knapper{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.85rem}
-.rs-knapp{font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:.45rem 1rem;border-radius:999px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--text);cursor:pointer}
-.rs-knapp--hoved{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.rs-knapp{min-height:44px}   /* utseendet er appens felles .cta-btn (components.css) */
+.rs-knapp--hoved{flex:1 1 100%}
 .rs-melding{margin:.6rem 0 0;font-size:12.5px;color:var(--warn)}
 /* kart: ett gjennomgående; høyden følger situasjonens vekt */
 /* kartet: seksjonen har ingen fast høyde (knappen «Vis kart» kan stå alene); selve kartflaten får høyden etter situasjonens vekt */
@@ -39,11 +39,11 @@
 .rs-kart[data-vekt=middels] .rs-kart-innhold{height:min(32vh,15rem)}
 .rs-kart[data-vekt=liten] .rs-kart-innhold{height:min(20vh,9rem)}
 .rs-kart-el{position:absolute;inset:0}
-.rs-sentrer{position:absolute;z-index:500;left:.6rem;top:.6rem;min-height:36px;padding:.2rem .7rem;border-radius:999px;border:1px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.rs-sentrer{position:absolute;z-index:500;left:.6rem;top:.6rem;min-height:36px;padding:.2rem .7rem;border-radius:6px;border:1px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 /* reiseforløp */
 .rs-h3{margin:0 0 .45rem;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--rs-dempet)}
 .rs-h4{margin:.5rem 0 .25rem;font-size:13px;font-weight:700}
-.rs-forløp,.rs-alt{padding:.85rem .9rem;border-radius:16px;border:1px solid var(--rs-kant);background:var(--rs-flate)}
+.rs-forløp,.rs-alt{padding:.85rem .9rem;border-radius:8px;border:1px solid var(--rs-kant);background:var(--rs-flate)}
 .rs-forløp[data-vekt=stor]{border-color:rgba(var(--accent-rgb),.55)}
 .rs-alt[data-vekt=liten]{background:transparent}
 .rs-alt[data-vekt=stor]{border-color:rgba(var(--accent-rgb),.55)}
@@ -61,25 +61,21 @@
 .rs-etappe-tid{font-size:12.5px;color:var(--rs-dempet)}
 .rs-etappe-gang{font-size:12px;color:var(--rs-dempet);font-style:italic}
 .rs-nå{margin-left:.3rem;padding:0 .45rem;border-radius:999px;background:var(--accent);color:var(--bg);font-size:11px;font-weight:700}
-.rs-linje{display:inline-block;min-width:2.1rem;padding:.12rem .45rem;border-radius:6px;text-align:center;font-weight:800;font-size:13px;background:var(--accent);color:var(--bg)}
+.rs-linje{vertical-align:middle}
 .rs-ankomst{margin:.6rem 0 0;font-weight:700}
 .rs-stopp{margin-top:.5rem;font-size:13px}
 .rs-stopp summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .rs-stopp-kl{display:inline-block;min-width:3rem;font-variant-numeric:tabular-nums;color:var(--rs-dempet)}
 .rs-strip{margin-top:.6rem;min-height:2.4rem}
 /* avgangsrader */
-.rs-rad{display:flex;align-items:center;gap:.7rem;padding:.6rem .1rem;border-top:1px solid var(--rs-kant);min-height:48px}
-.rs-rad:first-child{border-top:0}
+.rs-rad{min-height:48px}   /* layout: appens felles .dep-row (board.css) */
 .rs-rad[role=button]{cursor:pointer}
 .rs-rad--ikke{opacity:.6}
 .rs-rad-tekst{flex:1;min-width:0;display:flex;flex-direction:column}
 .rs-rad-under{font-size:12px;color:var(--rs-dempet)}
-.rs-rad-tid{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:var(--rs-dempet)}
-.rs-rad-tid strong{font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
-.rs-rekker{font-weight:700}
-.rs-rekker--rekker{color:var(--ok)}
-.rs-rekker--rekker-ikke{color:var(--urgent)}
-.rs-søk{width:100%;min-height:44px;margin:0 0 .5rem;padding:.4rem .8rem;border-radius:999px;border:1px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;font-size:14px}
+.rs-rad-tid{font-size:12px;color:var(--rs-dempet);font-variant-numeric:tabular-nums}
+.rs-rad-tid:not(:empty)::before{content:' · kl. '}
+.rs-søk{width:100%;min-height:44px;margin:0 0 .5rem;padding:.4rem .8rem;border-radius:6px;border:1px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;font-size:14px}
 .rs-tom{margin:.2rem 0;color:var(--rs-dempet);font-size:13px}
 /* overganger mellom situasjoner (rolige; av ved redusert bevegelse) */
 .rs-hode,.rs-neste,.rs-forløp,.rs-alt{animation:rs-inn .28s ease both}
@@ -88,14 +84,14 @@
 /* utvalg (Reise steg 1): retningsknapper, sortering, merknad, dit du pleier nå, rader med spor/gå-om/framme */
 .rs-valg{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:0 0 .5rem}
 .rs-chips{display:flex;flex-wrap:wrap;gap:.4rem;flex:1 1 100%}
-.rs-chip{display:inline-flex;align-items:baseline;gap:.3rem;min-height:44px;padding:.35rem .85rem;border-radius:999px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.rs-chip{display:inline-flex;align-items:baseline;gap:.3rem;min-height:44px;padding:.35rem .85rem;border-radius:20px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--text);font:inherit;font-size:14px;cursor:pointer}
 .rs-chip small{font-size:12px;color:var(--rs-dempet);letter-spacing:.06em}
 .rs-chip--på{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);font-weight:700}
-.rs-sorter{min-height:44px;padding:.35rem .9rem;border-radius:999px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.rs-sorter{min-height:44px;padding:.35rem .9rem;border-radius:6px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .rs-merknad{margin:0 0 .6rem;font-size:12.5px;color:var(--rs-dempet)}
 .rs-pleier{margin:0 0 .9rem}
 .rs-kort{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
-.rs-kort-knapp{width:100%;display:flex;flex-direction:column;gap:.3rem;text-align:left;padding:.75rem .85rem;border-radius:14px;border:1.5px solid rgba(var(--accent-rgb),.5);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.rs-kort-knapp{width:100%;display:flex;flex-direction:column;gap:.3rem;text-align:left;padding:.75rem .85rem;border-radius:8px;border:1.5px solid rgba(var(--accent-rgb),.5);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
 .rs-kort-knapp:disabled{cursor:default;opacity:.8}
 .rs-kort-topp{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
 .rs-kort-navn{font-size:18px}
@@ -109,16 +105,17 @@
 .rs-rad-tid .rs-gaa{font-size:12px}
 /* fakta-rad i neste handling (SPOR · GÅR · GÅ OM): stort og skimbart */
 .rs-fakta{display:flex;flex-wrap:wrap;gap:.5rem;margin:.1rem 0 .5rem;padding:0}
-.rs-faktum{display:flex;flex-direction:column;align-items:center;min-width:4.2rem;padding:.35rem .7rem;border-radius:12px;border:1.5px solid var(--rs-kant);background:var(--surface)}
+.rs-faktum{display:flex;flex-direction:column;align-items:center;min-width:4.2rem;padding:.35rem .7rem;border-radius:6px;border:1.5px solid var(--rs-kant);background:var(--surface)}
 .rs-faktum dt{margin:0;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--rs-dempet)}
 .rs-faktum dd{margin:0;font-size:22px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
 .rs-faktum--spor{border-color:var(--accent);background:rgba(var(--accent-rgb),.14)}
 .rs-faktum--gå dd{color:var(--ok)}
-.rs-rad-spor{display:flex;flex-direction:column;align-items:center;min-width:2.6rem;padding:.2rem .4rem;border-radius:10px;border:1.5px solid var(--accent);background:rgba(var(--accent-rgb),.12)}
-.rs-rad-spor small{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--rs-dempet)}
-.rs-rad-spor strong{font-size:18px;line-height:1.05}
+.dep-spor-tom{min-width:2.6rem}
+.rs-rad .rs-anbefalt{margin-left:.4rem}
+.dep-mid .rs-gaa{color:var(--warn);font-weight:400}
+.dep-mid .rs-gaa--nå{color:var(--urgent);font-weight:700}
 /* kartet bak «Vis kart» (Finn/Valgt/Ferdig) */
-.rs-kartknapp{width:100%;min-height:44px;border-radius:999px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.rs-kartknapp{width:100%;min-height:44px;border-radius:6px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .rs-kartknapp[hidden]{display:none}
 .rs-kart--valgfritt .rs-kart-innhold{margin-top:.6rem}
 .rs-kart--skjult .rs-kart-innhold{display:none}
@@ -156,6 +153,6 @@
 .rs-pille{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);font-weight:700}
 .rs-ankomst-brikke{font-weight:700}
 .rs-utforsk{margin-top:1rem}
-.rs-utforsk-knapp{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;min-height:56px;margin:0 0 .5rem;padding:.6rem 1rem;border-radius:14px;border:1.5px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.rs-utforsk-knapp{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;min-height:56px;margin:0 0 .5rem;padding:.6rem 1rem;border-radius:8px;border:1.5px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .rs-utforsk-knapp small{font-size:12px;color:var(--rs-dempet)}
 .rs-knapp--hoved{min-height:52px;font-size:16px;flex:1 1 100%}

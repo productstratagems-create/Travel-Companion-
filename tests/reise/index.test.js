@@ -11,6 +11,7 @@ const avgang = (m, kode = '300', mot = 'Jernbanetorget') => ({ expectedDeparture
 vi.mock('../../src/api/stops.js', async orig => ({ ...(await orig()), fetchStoppLinjer: vi.fn(async () => new Map()), fetchNearbyStops: vi.fn(async () => [{ id: 'NSR:StopPlace:1|bus', name: 'Bogerud', lat: 59.9, lon: 10.8, mode: 'bus', dist: 300 }]) }));
 vi.mock('../../src/api/entur.js', async orig => ({ ...(await orig()), hentStoppAvganger: vi.fn(async () => ({ name: 'Bogerud', estimatedCalls: [avgang(8), avgang(15, '300'), avgang(12, '67', 'Ryen')] })) }));
 import { monterReise } from '../../src/views/reise/index.js';
+import { radLi } from '../../src/views/reise/reiseforlop.js';
 import { _nullstillDiscover, _nullstillGang } from '../../src/views/reise/inngang.js';
 import { state } from '../../src/state.js';
 
@@ -89,6 +90,24 @@ describe('Reise: gjenoppretting midt i en reise (startet utenfra, f.eks. i Under
   it('På vei: pille «På vei» og «Ankomst ca. 10:40» i hodet', async () => {
     const r = (NÅ = T0, sett(), state.jny = { dest: 'Jernbanetorget', from: 'Bogerud', arrival: { time: iso(40), clk: '10:40' }, legs: legsDemo() }, monter()); r.start(); await vent();
     expect(document.querySelector('#rs-hode .rs-pille').textContent).toBe('På vei'); expect(document.querySelector('#rs-hode .rs-ankomst-brikke').textContent).toBe('Ankomst ca. 10:40');
+  });
+  it('felles komponenter: avgangsrad = .dep-row med .dep-mins (minutter og «min»), .dep-mid og .dep-spor; «rekker»/«gå om» som .dep-reach/.dep-gaa; linjemerket er appens .lm', async () => {
+    const r = monter(); r.start(); await vent(); const rader = [...document.querySelectorAll('#rs-alt .rs-rad')]; expect(rader.length).toBeGreaterThan(0);
+    for (const x of rader) { expect(x.classList.contains('dep-row')).toBe(true); expect(x.querySelector('.dep-mins')).toBeTruthy(); expect(x.querySelector('.dep-mid .line-badge.lm.rs-linje')).toBeTruthy(); }
+    const første = rader[0]; expect(første.querySelector('.dep-mins').textContent).toMatch(/^\d+min$/); expect(første.querySelector('.dep-spor .sn').textContent).toBe('B'); expect(første.querySelector('.dep-reach.r-ok, .dep-gaa')).toBeTruthy(); expect(første.querySelector('.rs-rekker')).toBeNull();
+  });
+  it('radLi: «Rekker» → .dep-reach.r-ok, «Rekker ikke» → .dep-reach.missed og .missed på raden, «gå nå» → .dep-gaa + .urgent; ukjent: ingen dom', () => {
+    const r = (o) => radLi(document, { id: 'x', linje: { code: '300', bg: '#e60000', fg: '#fff', mode: 'bus' }, mot: 'Jernbanetorget', tid: '10:08', min: 8, om: 'om 8 min', gåOm: null, rekker: 'vet-ikke', ...o });
+    const ok = r({ rekker: 'rekker' }); expect([ok.querySelector('.dep-reach').className, ok.querySelector('.dep-reach').textContent, ok.classList.contains('r-ok')]).toEqual(['dep-reach r-ok', 'Rekker', true]);
+    const ikke = r({ rekker: 'rekker-ikke' }); expect([ikke.querySelector('.dep-reach').className, ikke.querySelector('.dep-reach').textContent, ikke.classList.contains('missed')]).toEqual(['dep-reach missed', 'Rekker ikke', true]);
+    const nå = r({ rekker: 'rekker', gåOm: 'gå nå' }); expect(nå.querySelector('.dep-gaa').textContent).toBe('gå nå'); expect(nå.querySelector('.dep-mins').classList.contains('urgent')).toBe(true); expect(nå.classList.contains('r-soon')).toBe(true); expect(nå.querySelector('.dep-reach')).toBeNull();
+    const ukjent = r({}); expect(ukjent.querySelector('.dep-reach, .dep-gaa')).toBeNull(); expect(ukjent.classList.contains('r-ok') || ukjent.classList.contains('missed')).toBe(false);
+    const nu = r({ min: 0, om: 'nå' }); expect([nu.querySelector('.dep-mins').textContent, nu.querySelector('.dep-mins').classList.contains('now')]).toEqual(['nå', true]);
+  });
+  it('felles knapper: hovedhandlingen er .cta-btn og de øvrige .cta-btn.secondary (ingen egen pillestil)', async () => {
+    const r = monter(); r.start(); await vent(); document.querySelector('#rs-alt .rs-rad').click(); await vent();
+    const k = [...document.querySelectorAll('#rs-neste .rs-knapp')]; expect(k.length).toBeGreaterThanOrEqual(2); expect(k[0].classList.contains('cta-btn')).toBe(true); expect(k[0].classList.contains('secondary')).toBe(false); expect(k.slice(1).every(x => x.classList.contains('cta-btn') && x.classList.contains('secondary'))).toBe(true);
+    const css = require('node:fs').readFileSync('src/style/reise.css', 'utf8'); expect(css).not.toMatch(/#4285f4/); expect(css).toMatch(/var\(--map-you\)/); expect(css).not.toMatch(/\.rs-knapp\{[^}]*border-radius/);
   });
   it('Finn: nøyaktig én rad og ett toppkort er merket «Anbefalt», og raden viser reisetid-/direkte-teksten', async () => {
     const r = monter(); r.start(); await vent(); expect(document.querySelectorAll('#rs-alt .rs-rad .rs-anbefalt')).toHaveLength(1); expect(document.querySelectorAll('#rs-neste .rs-anbefalt').length).toBeGreaterThanOrEqual(1); expect(document.querySelector('#rs-alt .rs-rad--anbefalt .rs-rad-under').textContent).toMatch(/direkte/);

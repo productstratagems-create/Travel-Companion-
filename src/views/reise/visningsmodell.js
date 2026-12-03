@@ -58,7 +58,7 @@ const rekkerTekst = (r, gangMin, avgangMs, nå, p) => {
 const gåOmTekst = (min, rek, nå) => (rek !== 'rekker' || !Number.isFinite(min) ? null : min <= 0 ? 'gå nå' : min > 60 ? 'gå ' + kl(nå + min * 60000) : `gå om ${min} min`);
 /** «24 min» fra avgang til ankomst; null uten begge tider (si ikke mer enn vi vet). */
 export const reisetidTekst = (fraMs, tilMs) => { const m = Number.isFinite(fraMs) && Number.isFinite(tilMs) ? Math.round((tilMs - fraMs) / 60000) : null; return m != null && m > 0 ? m + ' min' : null; };
-const radTekst = (r, nå) => ({ id: r.id, linje: r.linje, mot: r.mot, tid: kl(r.nesteMs), om: omMin(minTil(r.nesteMs, nå)), neste: (r.flereMs || []).filter(x => x > r.nesteMs).slice(0, 2).map(kl), gangMin: r.gangMin ?? null, fra: r.avgangFra || null, rekker: r.rekker || 'vet-ikke',
+const radTekst = (r, nå) => ({ id: r.id, linje: r.linje, mot: r.mot, tid: kl(r.nesteMs), om: omMin(minTil(r.nesteMs, nå)), min: minTil(r.nesteMs, nå), neste: (r.flereMs || []).filter(x => x > r.nesteMs).slice(0, 2).map(kl), gangMin: r.gangMin ?? null, fra: r.avgangFra || null, rekker: r.rekker || 'vet-ikke',
   spor: r.spor || null, gåOm: gåOmTekst(r.gåOm, r.rekker, nå), framme: r.framme && Number.isFinite(r.framme.ms) ? `framme ${kl(r.framme.ms)}` : null,
   reisetid: reisetidTekst(r.nesteMs, r.framme && r.framme.ms), gangM: Number.isFinite(r.gangM) ? Math.round(r.gangM) : null, direkte: true, anbefalt: !!r.anbefalt });
 

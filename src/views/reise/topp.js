@@ -11,6 +11,7 @@ export function fyllHode(doc, rot, hode) {
   rot.dataset.situasjon = hode.situasjon;
   const brikker = [
     el(doc, 'span', { class: `rs-brikke rs-pos${hode.posisjon.grå ? ' rs-pos--grå' : ''}` }, el(doc, 'span', { class: 'rs-prikk', 'aria-hidden': 'true' }), ' ', hode.posisjon.tekst),
+    hode.stopp ? el(doc, 'span', { class: 'rs-brikke rs-stopp', text: hode.stopp }) : null,
     hode.datagrunnlag ? el(doc, 'span', { class: `rs-brikke rs-grunnlag rs-grunnlag--${hode.datagrunnlag}`, text: hode.datagrunnlag === 'sanntid' ? 'sanntid' : 'etter rutetid' }) : null,
     ...hode.status.map(s => el(doc, 'span', { class: `rs-brikke rs-status rs-status--${s}`, text: s })),
   ];

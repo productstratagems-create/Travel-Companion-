@@ -73,16 +73,19 @@ function discover(inn, m) {
   const liste = d.rader ? d.rader.filter(r => Number.isFinite(r.nesteMs)).map(r => ({ ...r, rekker: rekker({ avgangMs: r.nesteMs, gangMin: r.gangMin, posisjon: p, nå }) })) : null;
   const sortert = (liste || alle).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs);
   const beste = sortert.find(r => r.rekker === 'rekker') || (p && !p.grå && p.usable ? null : sortert[0]) || null;
+  const alleSkjult = !!(d.utvalg && d.utvalg.merknad && /^alt herfra er skjult/.test(d.utvalg.merknad));
   let neste;
-  if (d.status === 'laster') neste = { ikon: 'søk', tittel: 'Henter avganger nær deg …', under: null, tone: 'info', knapper: [] };
+  if (!sortert.length && alleSkjult) neste = { ikon: 'søk', tittel: 'Alt herfra er skjult i kartets filter', under: 'Slå på transportmiddel eller linjer i kartets filter for å se avgangene.', tone: 'info', knapper: [] };
+  else if (d.status === 'laster') neste = { ikon: 'søk', tittel: 'Henter avganger nær deg …', under: null, tone: 'info', knapper: [] };
   else if (d.status === 'ingen-posisjon') neste = { ikon: 'pin', tittel: 'Finn din posisjon', under: 'Uten posisjon kan vi ikke si hvilke avganger du rekker. Søk etter reisemål, eller sett stedet selv.', tone: 'ukjent', knapper: [{ id: 'sted', tekst: 'Sett sted' }] };
   else if (d.status === 'feil') neste = { ikon: 'feil', tittel: 'Fikk ikke hentet avganger', under: 'Prøv igjen om litt.', tone: 'varsel', knapper: [{ id: 'oppdater', tekst: 'Prøv igjen' }] };
+  else if (!sortert.length && d.ingenHoldeplass) neste = { ikon: 'søk', tittel: 'Ingen holdeplass i nærheten', under: 'Søk etter et reisemål, eller gå nærmere en holdeplass.', tone: 'info', knapper: [] };
   else if (!sortert.length) neste = { ikon: 'søk', tittel: 'Ingen avganger like ved', under: 'Søk etter et reisemål for å se reisemuligheter.', tone: 'info', knapper: [] };
   else if (beste) { const rt = rekkerTekst(beste.rekker, beste.gangMin, beste.nesteMs, nå, p); neste = { ikon: 'avgang', tittel: `${linjeTekst(beste.linje)} mot ${beste.mot} ${omMin(minTil(beste.nesteMs, nå))}`, under: (gangTekst(beste.gangMin, beste.avgangFra) ? gangTekst(beste.gangMin, beste.avgangFra).replace(/^./, c => c.toUpperCase()) + '. ' : '') + rt.tekst, tone: rt.tone, tid: beste.nesteMs, knapper: [{ id: 'velg', tekst: 'Velg denne', rad: beste.id }] }; }
   else neste = { ikon: 'avgang', tittel: 'Velg en avgang', under: 'Ingen avgang rekkes akkurat nå. Se alle under.', tone: 'info', knapper: [] };
   const oppg = k => (d[k] || []).slice(0, 3).map(r => radTekst({ ...r, gangMin: r.gangMin ?? null }, nå));
   const forløp = { type: 'oppgaver', rader: [{ nøkkel: 'mot', tittel: 'Mot sentrum', rader: oppg('mot') }, { nøkkel: 'hjem', tittel: 'Hjemover', rader: oppg('hjem') }].filter(g => g.rader.length), tom: 'Ingen snarveier å vise herfra.' };
-  return { neste, forløp, alternativer: { tittel: d.overskrift ? d.overskrift.replace(/^./, c => c.toUpperCase()) : 'Avganger nær deg', rader: (liste || sortert).slice(0, 8).map(r => radTekst(r, nå)), tom: d.status === 'laster' ? 'Henter …' : d.utvalg && d.utvalg.hjemMangler ? 'Du har ikke sagt hvor hjemover er. Legg til hjemover-stopp i Innstillinger.' : 'Ingen avganger å vise.',
+  return { neste, forløp, alternativer: { tittel: d.overskrift ? d.overskrift.replace(/^./, c => c.toUpperCase()) : 'Avganger nær deg', rader: (liste || sortert).slice(0, 8).map(r => radTekst(r, nå)), tom: d.status === 'laster' ? 'Henter …' : alleSkjult ? 'Alle avganger er skjult av kartets filter.' : d.utvalg && d.utvalg.hjemMangler ? 'Du har ikke sagt hvor hjemover er. Legg til hjemover-stopp i Innstillinger.' : 'Ingen avganger å vise.',
       valg: valgModell(d.utvalg), pleier: pleierModell(d.pleier, d.stopp && d.stopp[0] && d.stopp[0].gangMin, p, nå) }, kart: { fokus: 'oversikt', tema: 'discover' } };
 }
 
@@ -164,7 +167,9 @@ const BYGG = { DISCOVER: discover, SELECTED: selected, APPROACHING: approaching,
 export function bygg(inn, m) {
   const sit = (m && m.situasjon) || S.DISCOVER, del = BYGG[sit](inn || {}, m || {}), pt = posisjonTekst(inn && inn.posisjon);
   // Datagrunnlaget («sanntid»/«etter rutetid») merkes bare for en aktiv reise; avgangslisten har sine egne tider.
-  const hode = { situasjon: sit, etikett: NAVN[sit], tittel: del.neste.tittel, status: [sit === S.ONBOARD || sit === S.COMPLETED ? (m.bekreftelse === 'bekreftet' ? 'bekreftet' : m.bekreftelse === 'usikker' ? 'usikker' : 'beregnet') : null].filter(Boolean), posisjon: pt, datagrunnlag: !(inn && inn.jny) ? null : (m && m.sanntidMerke === 'sanntid' ? 'sanntid' : 'rutetid'), fakta: [inn && inn.valgt ? 'valgt' : null, inn && inn.jny ? 'aktiv' : null].filter(Boolean) };
+  const hode = { situasjon: sit, etikett: NAVN[sit], tittel: del.neste.tittel, status: [sit === S.ONBOARD || sit === S.COMPLETED ? (m.bekreftelse === 'bekreftet' ? 'bekreftet' : m.bekreftelse === 'usikker' ? 'usikker' : 'beregnet') : null].filter(Boolean), posisjon: pt, datagrunnlag: !(inn && inn.jny) ? null : (m && m.sanntidMerke === 'sanntid' ? 'sanntid' : 'rutetid'), fakta: [inn && inn.valgt ? 'valgt' : null, inn && inn.jny ? 'aktiv' : null].filter(Boolean),
+    // Utgangspunktet for utvalget i DISCOVER: «beste stopp herfra» (som Autos «DU ER VED …»).
+    stopp: sit === S.DISCOVER && inn && inn.discover && inn.discover.her && inn.discover.her.navn ? `Du er ved ${inn.discover.her.navn}${Number.isFinite(inn.discover.her.gangMin) && inn.discover.her.gangMin > 0 ? ` · ca. ${inn.discover.her.gangMin} min å gå` : ''}` : null };
   const modell = { situasjon: sit, hode, neste: del.neste, kart: del.kart, forløp: del.forløp, alternativer: del.alternativer, rekkefølge: REKKEFØLGE[sit], vekt: VEKT[sit] };
   // Kartet har sin EGEN nøkkel (tema): posisjon og klokke er ikke med. Resten av visningen bygges på nytt når teksten endres.
   modell.nøkkel = JSON.stringify([sit, del.neste.tittel, del.neste.under, del.neste.tone, pt.tekst, hode.datagrunnlag, del.forløp, del.alternativer.rader.map(r => [r.id, r.om, r.rekker, r.gåOm, r.framme]), del.alternativer.valg, del.alternativer.pleier]);

@@ -18,7 +18,7 @@ export function monterReise(opt = {}) {
   if (!rot) return null;
   const lagKart = opt.lagKart || (async el => (await import('./kart.js')).lagReiseKart(el));
   const nå = () => (opt.nå ? opt.nå() : Date.now());
-  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, visKart: false, kartSit: null, nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
+  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, visKart: false, kartSit: null, karusellId: null, nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
   rot.textContent = '';
   const root = el(doc, 'div', { class: 'rs', id: 'rs-rot' });
   const sek = {
@@ -61,9 +61,10 @@ export function monterReise(opt = {}) {
     const m = bygg(inn, L.forrige); L.modell = m;
     const valgFor = m.situasjon;
     sek.hode.dataset.situasjon = valgFor; root.dataset.situasjon = valgFor;
+    if (!m.neste.kandidater) L.karusellId = null;   // karusellen er borte: neste gang starter den på kort 1
     if (tving || m.nøkkel !== L.nøkkel) {
       L.nøkkel = m.nøkkel;
-      fyllHode(doc, sek.hode, m.hode); fyllNeste(doc, sek.neste, m.neste, hh);
+      fyllHode(doc, sek.hode, m.hode); fyllNeste(doc, sek.neste, m.neste, hh, { valgtId: L.karusellId, onValgt: id => { L.karusellId = id; }, reduser: !!(doc.defaultView && doc.defaultView.matchMedia && doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) });
       fyllForløp(doc, sek.forløp, m.forløp, m.vekt.forløp, hh);
       fyllAlternativer(doc, sek.alternativer, m.alternativer, m.vekt.alternativer, hh, { søkbar: valgFor === 'DISCOVER', søk: L.søk, søkTreff: s.treff });
       m.rekkefølge.forEach((k, i) => { sek[k === 'hode' ? 'hode' : k].style.order = String(i); });

@@ -127,3 +127,16 @@
 .rs-rad-tekst strong{overflow-wrap:anywhere}
 .rs-rad-spor,.rs-rad-tid{flex:none}
 .rs-faktum dd{font-size:20px}
+/* karusell i toppkortet: ett kort av gangen (scroll-snap), kontroller for dem som ikke sveiper */
+.rs-neste-rot{display:block;padding:0;border:0;background:none}
+.rs-karusell-spor{display:flex;gap:.6rem;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:stretch;border-radius:20px}
+.rs-karusell-spor::-webkit-scrollbar{display:none}
+.rs-karusell-spor>.rs-neste{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+.rs-karusell-kontroll{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.5rem}
+.rs-karusell-midt{display:flex;flex-direction:column;align-items:center;gap:.25rem;font-size:12px;color:var(--rs-dempet)}
+.rs-prikker{display:flex;gap:.35rem}
+.rs-prikk-liten{width:.5rem;height:.5rem;border-radius:50%;background:var(--rs-kant)}
+.rs-prikk-liten--på{background:var(--accent)}
+.rs-pil{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--rs-kant);background:transparent;color:var(--text);font:inherit;font-size:22px;line-height:1;cursor:pointer}
+.rs-pil:disabled{opacity:.35;cursor:default}
+@media (prefers-reduced-motion:reduce){.rs-karusell-spor{scroll-behavior:auto}}

@@ -1,6 +1,6 @@
 // Reise: den felles visningsmodellen. Alle sju situasjoner, «neste handling» først, ærlig om hva vi ikke vet, og nøkkelen som styrer re-tegning.
 import { describe, it, expect } from 'vitest';
-import { bygg, REKKEFØLGE, VEKT, kl, posisjonTekst } from '../../src/views/reise/visningsmodell.js';
+import { bygg, REKKEFØLGE, VEKT, KARUSELL_MAKS, kl, posisjonTekst } from '../../src/views/reise/visningsmodell.js';
 import { avgjør, SITUASJON as S, ny } from '../../src/views/reise/situasjon.js';
 import { reiseFase } from '../../src/reisefase.js';
 
@@ -143,6 +143,27 @@ describe('fakta-rad i neste handling: SPOR · GÅR · GÅ OM (skimbart, aldri gj
     const tr = modell(med(t(22)), t(22)); expect(f(tr)).toEqual(['spor 2', 'går 10:25']); expect(tr.neste.under).not.toMatch(/spor 2/);
   });
   it('ONBOARD og ARRIVING har ingen fakta-rad (ingenting å gå til)', () => { expect(modell(med(t(10)), t(10)).neste.fakta || []).toEqual([]); expect(modell(med(t(37)), t(37)).neste.fakta || []).toEqual([]); });
+});
+
+describe('karusell: beste avgang først, så de neste du rekker', () => {
+  const r = (id, m, o = {}) => ({ ...rad(id, m), avgangFra: 'Bogerud', gangMin: 4, spor: 'B', gåOm: m - 4, framme: null, ...o });
+  const dd = rader => ({ status: 'ok', stopp, mot: [], hjem: [], rader });
+  const ids = m => m.neste.kandidater.map(k => k.knapper[0].rad);
+  it('kandidatene er radene du rekker, sortert på tid, med beste først; neste er kandidat 1 (uendret kontrakt)', () => {
+    const m = modell({ discover: dd([r('c', 20), r('a', 8), r('b', 14), r('x', 2)]) }, t(0)); expect(ids(m)).toEqual(['a', 'b', 'c']);   // x (om 2 min, 4 min å gå) rekkes ikke
+    expect(m.neste.knapper[0].rad).toBe('a'); expect(m.neste.kandidater[0].tittel).toBe(m.neste.tittel); expect(m.neste.kandidater[0].fakta).toEqual(m.neste.fakta);
+  });
+  it('hver kandidat har sin egen fakta-rad (spor, går, gå om) og «Velg denne»', () => {
+    const m = modell({ discover: dd([r('a', 8, { spor: 'B' }), r('b', 14, { spor: 'F' })]) }, t(0)); expect(m.neste.kandidater.map(k => k.fakta.map(f => f.verdi))).toEqual([['B', '10:08', 'om 4 min'], ['F', '10:14', 'om 10 min']]); expect(m.neste.kandidater[1].knapper[0].tekst).toBe('Velg denne');
+  });
+  it('høyst fem kandidater (KARUSELL_MAKS)', () => { expect(KARUSELL_MAKS).toBe(5); const m = modell({ discover: dd([8, 10, 12, 14, 16, 18, 20].map((x, i) => r('r' + i, x))) }, t(0)); expect(ids(m)).toEqual(['r0', 'r1', 'r2', 'r3', 'r4']); });
+  it('én kandidat gir ingen karusell (vanlig enkeltkort); ingen avgang du rekker gir «Velg en avgang» uten karusell', () => {
+    expect(modell({ discover: dd([r('a', 8), r('x', 2)]) }, t(0)).neste.kandidater).toBeUndefined(); expect(modell({ discover: dd([r('x', 2), r('y', 3)]) }, t(0)).neste.kandidater).toBeUndefined();
+  });
+  it('uten god posisjon (vet ikke om du rekker): de tidligste avgangene, uten «gå om» og uten «rekker»', () => {
+    const m = modell({ discover: dd([r('b', 14), r('a', 8), r('x', 2)]), posisjon: pos({ kind: 'gammel', usable: false, grå: true }) }, t(0)); expect(ids(m)).toEqual(['x', 'a', 'b']); for (const k of m.neste.kandidater) expect((k.fakta || []).map(f => f.etikett)).not.toContain('gå');
+  });
+  it('nøkkelen endres når kandidatene endres', () => { const n = rader => modell({ discover: dd(rader) }, t(0)).nøkkel; expect(n([r('a', 8), r('b', 14)])).not.toBe(n([r('a', 8), r('c', 15)])); });
 });
 
 describe('kartet: skjult som standard der du velger avgang, synlig der det viser gangruta', () => {

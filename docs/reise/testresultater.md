@@ -78,3 +78,9 @@ Alle sju situasjoner, 390 px, lys og mørk (`<situasjon>-390-<lys|mørk>.png`), 
 - **Dekning:** fakta-raden i de fire situasjonene (spor/går/gå om; utelatt uten spor og uten god posisjon; ingen fakta om bord/framme), kartstandard per situasjon og `kanSkjules`, hodebrikkeregelen, kartknappen (ikke laget før trykk, vis/skjul uten nytt kart, nullstilling ved situasjonsskifte, synlig uten knapp i På vei, `aria-expanded`).
 - **Mutasjon:** 10 mutanter (kartregel, hodebrikke, «spor ?», gå om uten rekker, nullstilling, kart alltid synlig, DOM-ignorering, radmerke), alle drept ved første forsøk.
 - **Ikke verifisert herfra:** hvordan dette oppleves på en ekte telefon i bruk, og at Entur alltid fyller sporet (ellers utelates det).
+
+## Karusell i toppkortet
+
+- Nye tester: seks i `visningsmodell.test.js` (kandidater, rekkefølge, maks, uten god posisjon, nøkkel) og sju i `utvalgDom.test.js` (ARIA, teller, piler, tastatur, sveip, fast valg, 60 fikser, uten god posisjon); Reise-testene er nå **423 i 12 filer**. `arkitektur.test.js` lister den nye modulen `karusell.js`.
+- **Mutasjon:** 10 mutanter (maks, rekker-filter, ett kort, sortering, pil-grenser, valgt kort glemmes, tastatur, klamping, husket valg, aldri tegnet), alle drept ved første forsøk.
+- **Ikke verifisert herfra:** følelsen av sveipet (treghet, snap) på en ekte iPhone og i iOS-PWA, og om fem kort er riktig tall i bruk.

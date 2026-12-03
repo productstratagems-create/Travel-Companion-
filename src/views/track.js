@@ -46,6 +46,7 @@ import { tokens, alpha } from '../ui/themeTokens.js';
 import { fetchWalkRoute } from '../api/route.js';
 import { createMap, bindMapExpand, fitExpandedMap, drawRoute, drawWalk, userDot, drawLeg, drawJourneyPoints, fitPadding, tømLag } from '../ui/map.js';
 import { storage } from '../storage.js';
+import { NAER_FRAMME_MINS, faseFraLegs } from '../reisefase.js';
 
 function pad(n) { return String(n).padStart(2, '0'); }
 
@@ -119,7 +120,6 @@ export function underveisFokusData(du, avStopp) {
  * terskel som avstigningskortet» mens den skrev tallet på nytt. To steder som
  * skriver ned det samme faktum, med en kommentar som skjulte det.
  */
-const NAER_FRAMME_MINS = 5;
 
 /** Er ankomstpanelet foldet ut? Åpner seg selv når du nærmer deg. */
 let _nextOpen = false;
@@ -1835,19 +1835,9 @@ function renderNextPanel() {
   if (_arrBoardStopId || _arrBoard) _addArrBoardSection(arrStation);
 }
 
-// Returns { phase: 'riding'|'platform'|'arrived', i, next? }
+// Returns { phase: 'riding'|'platform'|'arrived', i, next? } — den delte definisjonen ligger i reisefase.js (Reise bruker den også).
 function computeState(now) {
-  const legs = state.jny && state.jny.legs;
-  if (!legs || !legs.length) return { phase: 'arrived', i: 0 };
-  for (let i = 0; i < legs.length; i++) {
-    const arrTs = legs[i].arrTime ? new Date(legs[i].arrTime.time).getTime() : null;
-    if (arrTs === null || now < arrTs) return { phase: 'riding', i };
-    if (i === legs.length - 1) return { phase: 'arrived', i };
-    const nextDepTs = legs[i + 1] && legs[i + 1].depTime
-      ? new Date(legs[i + 1].depTime.time).getTime() : null;
-    if (nextDepTs === null || now < nextDepTs) return { phase: 'platform', i, next: i + 1 };
-  }
-  return { phase: 'arrived', i: legs.length - 1 };
+  return faseFraLegs(state.jny && state.jny.legs, now);
 }
 
 /**

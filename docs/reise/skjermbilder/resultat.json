@@ -1,0 +1,440 @@
+{
+ "mørk/DISCOVER": {
+  "situasjon": "DISCOVER",
+  "etikett": "Finn en reise",
+  "neste": "Buss 300 mot Jernbanetorget om 7 min",
+  "under": "Ca. 7 min å gå til Bogerud. Du rekker den – gå nå",
+  "knapper": [
+   "Velg denne"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-alt",
+   "rs-kart",
+   "rs-forløp"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 240,
+  "kartLag": true,
+  "prikk": true
+ },
+ "mørk/SELECTED": {
+  "situasjon": "SELECTED",
+  "etikett": "Reise valgt",
+  "neste": "Buss 300 mot Jernbanetorget 09:07",
+  "under": "ca. 7 min å gå til Bogerud (anslag) · spor B · ankommer 09:31. Du rekker den – gå nå",
+  "knapper": [
+   "Start reisen",
+   "Velg en annen"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-forløp",
+   "rs-kart",
+   "rs-alt"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 240,
+  "kartLag": true,
+  "prikk": true
+ },
+ "mørk/APPROACHING": {
+  "situasjon": "APPROACHING",
+  "etikett": "På vei til avgangen",
+  "neste": "Gå til Bogerud",
+  "under": "ca. 7 min å gå · Buss 300 mot Jernbanetorget 09:05 (om 5 min) · spor B. Du rekker ikke denne – neste står under",
+  "knapper": [
+   "Avbryt reisen"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-kart",
+   "rs-forløp",
+   "rs-alt"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 352,
+  "kartLag": true,
+  "prikk": true
+ },
+ "mørk/ONBOARD": {
+  "situasjon": "ONBOARD",
+  "etikett": "Om bord",
+  "neste": "Gå av på Helsfyr",
+  "under": "Bytt på Helsfyr 09:09 · Om bord etter rutetid",
+  "knapper": [
+   "Avslutt reisen"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-forløp",
+   "rs-kart",
+   "rs-alt"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 240,
+  "kartLag": true,
+  "prikk": true
+ },
+ "mørk/TRANSFER": {
+  "situasjon": "TRANSFER",
+  "etikett": "Bytte",
+  "neste": "Bytt til T-bane 5 mot Vestli",
+  "under": "Går 09:02 (om 2 min) · spor 2 · 3 min gange mellom stoppene",
+  "knapper": [
+   "Avslutt reisen"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-kart",
+   "rs-forløp",
+   "rs-alt"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 352,
+  "kartLag": true,
+  "prikk": true
+ },
+ "mørk/ARRIVING": {
+  "situasjon": "ARRIVING",
+  "etikett": "Nærmer seg målet",
+  "neste": "Gå av på Jernbanetorget",
+  "under": "om 2 min · Ankomst 09:02",
+  "knapper": [
+   "Avslutt reisen"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-kart",
+   "rs-forløp",
+   "rs-alt"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 352,
+  "kartLag": true,
+  "prikk": true
+ },
+ "mørk/COMPLETED": {
+  "situasjon": "COMPLETED",
+  "etikett": "Reisen er ferdig",
+  "neste": "Du er framme · 08:53",
+  "under": "Ankomsten er beregnet etter rutetid, ikke bekreftet.",
+  "knapper": [
+   "Start en ny reise"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-alt",
+   "rs-kart",
+   "rs-forløp"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 144,
+  "kartLag": true,
+  "prikk": true
+ },
+ "mørk/jsFeil": [],
+ "lys/DISCOVER": {
+  "situasjon": "DISCOVER",
+  "etikett": "Finn en reise",
+  "neste": "Buss 300 mot Jernbanetorget om 7 min",
+  "under": "Ca. 7 min å gå til Bogerud. Du rekker den – gå nå",
+  "knapper": [
+   "Velg denne"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-alt",
+   "rs-kart",
+   "rs-forløp"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 240,
+  "kartLag": true,
+  "prikk": true
+ },
+ "lys/SELECTED": {
+  "situasjon": "SELECTED",
+  "etikett": "Reise valgt",
+  "neste": "Buss 300 mot Jernbanetorget 09:08",
+  "under": "ca. 7 min å gå til Bogerud (anslag) · spor B · ankommer 09:32. Du rekker den – gå nå",
+  "knapper": [
+   "Start reisen",
+   "Velg en annen"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-forløp",
+   "rs-kart",
+   "rs-alt"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 240,
+  "kartLag": true,
+  "prikk": true
+ },
+ "lys/APPROACHING": {
+  "situasjon": "APPROACHING",
+  "etikett": "På vei til avgangen",
+  "neste": "Gå til Bogerud",
+  "under": "ca. 7 min å gå · Buss 300 mot Jernbanetorget 09:06 (om 5 min) · spor B. Du rekker ikke denne – neste står under",
+  "knapper": [
+   "Avbryt reisen"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-kart",
+   "rs-forløp",
+   "rs-alt"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 352,
+  "kartLag": true,
+  "prikk": true
+ },
+ "lys/ONBOARD": {
+  "situasjon": "ONBOARD",
+  "etikett": "Om bord",
+  "neste": "Gå av på Helsfyr",
+  "under": "Bytt på Helsfyr 09:10 · Om bord etter rutetid",
+  "knapper": [
+   "Avslutt reisen"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-forløp",
+   "rs-kart",
+   "rs-alt"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 240,
+  "kartLag": true,
+  "prikk": true
+ },
+ "lys/TRANSFER": {
+  "situasjon": "TRANSFER",
+  "etikett": "Bytte",
+  "neste": "Bytt til T-bane 5 mot Vestli",
+  "under": "Går 09:03 (om 2 min) · spor 2 · 3 min gange mellom stoppene",
+  "knapper": [
+   "Avslutt reisen"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-kart",
+   "rs-forløp",
+   "rs-alt"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 352,
+  "kartLag": true,
+  "prikk": true
+ },
+ "lys/ARRIVING": {
+  "situasjon": "ARRIVING",
+  "etikett": "Nærmer seg målet",
+  "neste": "Gå av på Jernbanetorget",
+  "under": "om 2 min · Ankomst 09:03",
+  "knapper": [
+   "Avslutt reisen"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-kart",
+   "rs-forløp",
+   "rs-alt"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 352,
+  "kartLag": true,
+  "prikk": true
+ },
+ "lys/COMPLETED": {
+  "situasjon": "COMPLETED",
+  "etikett": "Reisen er ferdig",
+  "neste": "Du er framme · 08:54",
+  "under": "Ankomsten er beregnet etter rutetid, ikke bekreftet.",
+  "knapper": [
+   "Start en ny reise"
+  ],
+  "nesteFont": 21,
+  "størsteFontIVisningen": 21,
+  "nesteStørst": true,
+  "rekkefølge": [
+   "rs-hode",
+   "rs-neste",
+   "rs-alt",
+   "rs-kart",
+   "rs-forløp"
+  ],
+  "menyPunkt": [
+   "🚉rute",
+   "🧪auto-tavle",
+   "🥾utflukt",
+   "🧳reise"
+  ],
+  "scrollW": 390,
+  "vp": 390,
+  "nesteSynligUtenSkroll": true,
+  "kartH": 144,
+  "kartLag": true,
+  "prikk": true
+ },
+ "lys/jsFeil": []
+}

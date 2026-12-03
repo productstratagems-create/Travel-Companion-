@@ -160,9 +160,10 @@ describe('«reis» fra Auto-tavle fyller Rute (v1.218.268)', () => {
   });
   it('før-bildet: doBoard leste bare Rutes rute; nå avgangens egen, og setter Rute', () => {
     const j = readFileSync('src/journey.js', 'utf8');
-    const i = j.indexOf('export function doBoard()');
+    // ENDRET MED VILJE (Reise, v-reise): doBoard fikk en valgfri `opt` ({c, dir, skjerm}). Uten `opt` er stien den samme som før; kjøretest i tests/reise/journeyValg.test.js.
+    const i = j.indexOf('export function doBoard(opt)');
     const blokk = j.slice(i, i + 900);
-    expect(blokk).toMatch(/const egen = ruteFraTavle\(c\._dir && c\._dir\.key === .auto-tavle. \? medEndestasjon\(c\._dir, c, Date\.now\(\)\) : c\._dir\);\s*if \(egen && window\._settRute\) window\._settRute\(egen\);\s*const dir = egen \|\| config\.dirs\[state\.dIdx\];/);
+    expect(blokk).toMatch(/const egen = opt && opt\.dir \? null : ruteFraTavle\(c\._dir && c\._dir\.key === .auto-tavle. \? medEndestasjon\(c\._dir, c, Date\.now\(\)\) : c\._dir\);\s*if \(egen && window\._settRute\) window\._settRute\(egen\);\s*const dir = \(opt && opt\.dir\) \|\| egen \|\| config\.dirs\[state/);
     const n = readFileSync('src/ui/nav.js', 'utf8');
     expect(n).toMatch(/window\._settRute = r => \{ setActiveRoute\(r, \{ chosen: true \}\);/);
   });

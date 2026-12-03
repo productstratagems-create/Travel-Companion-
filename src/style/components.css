@@ -101,6 +101,7 @@ body.jny-chip-visible .wrap { padding-bottom: calc(var(--jny-chip-h) + env(safe-
    board's fixed layout, where nothing scrolls out from under it. */
 :root{ --app-nav-h: 56px; }
 
+.app-nav.app-nav--tett{ gap: .5rem; }   /* seks synlige punkt (Reise-eksperimentet slått på): smalere avstand, ellers klippes endene på 375 px */
 .app-nav{
   position: fixed;
   bottom: 0; left: 0; right: 0;

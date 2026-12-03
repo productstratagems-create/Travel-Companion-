@@ -40,6 +40,8 @@ function _render() {
       // the rows still said "3 · 16 · 31" for a departure that had gone.
       case 'auto':     renderAuto();     break;
       case 'track':    renderTrack();    break;
+      // Reise (eksperiment, v-reise): tegnes av samme tikk via en krok (ingen egen timer, ingen import av visningen).
+      case 'reise':    window._renderReise && window._renderReise(); break;
     }
   } catch (err) {
     logMsg('render (' + state.view + '): ' + (err && err.message ? err.message : err), 'err');

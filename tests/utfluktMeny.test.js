@@ -7,7 +7,7 @@ import { storage } from '../src/storage.js';
 beforeEach(() => { storage.remove('t.utfluktIMeny'); document.body.innerHTML = ''; });
 describe('Utflukt i menylinjen', () => {
   it('Utflukt står i menylinjen (🥾) etter Auto-tavle; standard er på', () => {
-    const v = nav.NAV_ITEMS.map(i => i.view); expect(v.at(-1)).toBe('v-pakker'); expect(nav.NAV_ITEMS.at(-1)).toMatchObject({ icon: '🥾', label: 'utflukt' });
+    const v = nav.NAV_ITEMS.map(i => i.view); expect(v.indexOf('v-pakker')).toBe(v.indexOf('v-autotavle') + 1); expect(nav.NAV_ITEMS.find(i => i.view === 'v-pakker')).toMatchObject({ icon: '🥾', label: 'utflukt' });   // Reise (eksperiment) står sist, etter Utflukt
     expect(nav.UTFLUKT_STANDARD).toBe(true); expect(nav.utfluktIMeny()).toBe(true); expect(nav.navSynlig('v-pakker')).toBe(true);
   });
   it('valget huskes uttrykkelig og styrer synligheten; auto-tavle-valget påvirker det ikke', () => {

@@ -10,6 +10,7 @@ import './style/debug.css';
 import './style/settings.css';
 import './style/pakker.css';
 import './style/utflukt.css';
+import './style/reise.css';
 import './style/favs.css';
 import './style/leisure.css';
 import './style/plan.css';
@@ -23,6 +24,7 @@ import './views/plan.js';
 import { renderLeisure } from './views/leisure.js';
 import { renderExplore } from './views/explore.js';
 import { monterPakker } from './views/pakker.js';
+import { monterReise } from './views/reise/index.js';
 import { renderAuto, resetAuto, armAutoJump } from './views/auto.js';
 import { initDebugToggle, logMsg } from './ui/log.js';
 import { trengerPosForklaring } from './fasteStopp.js';
@@ -133,6 +135,7 @@ attachEventListeners();
 initDebugToggle();
 initSettings();
 monterPakker();
+monterReise();   // valgfri samlet reisevisning (v-reise); skjult i menyen til den skrus på i innstillinger
 // Testposisjon (v1.218.46): stripen fra første tegning.
 oppdaterTestStripe();
 updateHeader();

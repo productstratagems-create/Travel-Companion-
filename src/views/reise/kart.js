@@ -1,0 +1,61 @@
+/**
+ * REISE: ETT GJENNOMGÅENDE KART (Leaflet via appens createMap). Følger docs/kartregler.md:
+ *  • innramming bare når TEMAET endres (`kart.tema`), aldri av en posisjonsfiks (posisjonen er ikke med i nøkkelen);
+ *  • når brukeren har rørt kartet (dra/zoom), eier hen det til neste tema;
+ *  • alle innrammingene går via ramme() med de navngitte zoomtrinnene (ingen egne maxZoom eller px-marginer);
+ *  • prikken FLYTTES (setLatLng, tikker selv til grå), den tegnes ikke på nytt; geometrien tegnes bare på nytt når den faktisk endres.
+ */
+import L from 'leaflet';
+import { createMap, drawRoute, drawWalk, userDot } from '../../ui/map.js';
+import { ramme, ZOOM } from '../../ui/kartRamme.js';
+
+const TRINN = { oversikt: ZOOM.NÆRHET, gå: ZOOM.GANG, reise: ZOOM.REISE, bytte: ZOOM.GANG, framme: ZOOM.GANG };
+const ll = p => (p && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? [p.lat, p.lon] : null);
+const r4 = x => Math.round(x * 1e4) / 1e4;
+
+/** Punktene temaet skal rommes av (ren; testes). `du` er med bare der det er en del av temaet. */
+export function rammePunkter(fokus, f) {
+  const du = ll(f.du), stopp = (f.stopp || []).map(ll), fra = ll(f.fra), mål = ll(f.mål);
+  switch (fokus) {
+    case 'gå': return [du, fra].filter(Boolean).length >= 1 ? [du, fra].filter(Boolean) : stopp.filter(Boolean).slice(0, 1);
+    case 'reise': { const p = (f.formler || []).flat(); return p.length ? [p[0], p[p.length - 1]].concat(mål ? [mål] : []) : [fra, mål].filter(Boolean); }
+    case 'bytte': return [fra, du].filter(Boolean);
+    case 'framme': return [du, mål].filter(Boolean);
+    default: return [du, ...stopp].filter(Boolean);
+  }
+}
+/** Geometriens signatur: endres bare når stopp, rute, gange eller mål faktisk endres (ikke ved posisjonsfiks). */
+export function geometriSignatur(f) { return JSON.stringify([(f.stopp || []).map(s => [r4(s.lat), r4(s.lon)]), f.gange ? [f.gange.length, f.gange[0]] : null, (f.formler || []).map(x => x.length), f.fra ? [r4(f.fra.lat), r4(f.fra.lon)] : null, f.mål ? [r4(f.mål.lat), r4(f.mål.lon)] : null]); }
+
+export function lagReiseKart(el) {
+  const map = createMap(el, { expandable: false, spor: false });
+  const geo = L.layerGroup().addTo(map);
+  let dot = null, tema = null, sig = null, eier = false, prog = false, ventRamme = false;   // ventRamme: temaet er nytt og venter på punkter å romme
+  map.on('dragstart zoomstart', () => { if (!prog) eier = true; });
+  const innram = (fokus, f) => { const pts = rammePunkter(fokus, f); if (!pts.length) return false; prog = true; ramme(map, pts, TRINN[fokus] || ZOOM.NÆRHET, { ettPunkt: TRINN[fokus] }); setTimeout(() => { prog = false; }, 600); return true; };
+  return {
+    map,
+    /** @param f kartfakta (inngang.kartFakta)  @param kart { tema, fokus } fra modellen */
+    oppdater(f, kart) {
+      const d = ll(f.du);
+      if (d) { if (!dot) dot = userDot(map, { lat: d[0], lon: d[1] }); else dot.setLatLng({ lat: d[0], lon: d[1] }); } else if (dot) { map.removeLayer(dot); dot = null; }
+      const s = geometriSignatur(f);
+      if (s !== sig) {
+        sig = s; geo.clearLayers();
+        for (const r of f.formler || []) drawRoute(geo, r, { color: '#2563eb' });
+        if (f.gange) drawWalk(geo, f.gange);
+        for (const p of f.stopp || []) if (ll(p)) L.circleMarker(ll(p), { radius: 6, weight: 2, color: '#fff', fillColor: '#0f766e', fillOpacity: 1 }).bindTooltip(p.navn || '', { className: 'map-label' }).addTo(geo);
+        if (f.fra && ll(f.fra)) L.circleMarker(ll(f.fra), { radius: 8, weight: 3, color: '#fff', fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip(f.fra.navn || 'Påstigning', { className: 'map-label' }).addTo(geo);
+        if (f.mål && ll(f.mål)) L.circleMarker(ll(f.mål), { radius: 8, weight: 3, color: '#fff', fillColor: '#dc2626', fillOpacity: 1 }).bindTooltip(f.mål.navn || 'Mål', { className: 'map-label' }).addTo(geo);
+      }
+      if (kart.tema !== tema) { tema = kart.tema; eier = false; ventRamme = true; }
+      // Innramming bare for et NYTT tema (første gang det finnes punkter å romme) og aldri over en bruker som har rørt kartet. En posisjonsfiks er ikke et tema.
+      if (ventRamme && !eier && innram(kart.fokus, f)) ventRamme = false;
+    },
+    /** Brukeren trykket «sentrer»: eierskapet gis tilbake og kartet rammes inn igjen. */
+    sentrer(f, kart) { eier = false; ventRamme = !innram(kart.fokus, f); },
+    eier: () => eier,
+    invalider() { setTimeout(() => map.invalidateSize(), 0); },
+    fjern() { map.remove(); },
+  };
+}

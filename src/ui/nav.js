@@ -184,6 +184,7 @@ const _enter = {
   'v-saved':    () => window._renderSaved && window._renderSaved(),
   'v-leisure':  () => window._renderExplore && window._renderExplore(),
   'v-pakker':   () => window._startPakker && window._startPakker(),
+  'v-reise':    () => window._startReise && window._startReise(),
   // Reset first, like both other doors into this screen already do. Without
   // it a restore repainted the stop you were at when you left, with times
   // that had aged — and this screen's whole claim is "from where you are".
@@ -216,6 +217,8 @@ export const NAV_ITEMS = [
   { view: 'v-autotavle', icon: '🧪', label: 'auto-tavle' },
   // Utflukt (dagsturer) tok plassen til «ett bytte unna» i menylinjen; valget står i innstillinger (`utfluktIMeny`). Ett bytte unna bor under innstillinger.
   { view: 'v-pakker', icon: '🥾', label: 'utflukt' },
+  // REISE (eksperiment, valgfri): én samlet, situasjonsbevisst reisevisning. Skjult som standard; skrus på i innstillinger (`reiseIMeny`).
+  { view: 'v-reise', icon: '🧳', label: 'reise' },
 ];
 
 /** Valget i innstillinger: Auto-tavle i menylinjen (v1.218.123). */
@@ -223,6 +226,9 @@ const AUTOTAVLE_MENY_KEY = 't.autoTavleIMeny';
 /** Valget i innstillinger: Utflukt i menylinjen. Standard på; et valg lagres uttrykkelig ('på'/'av'). */
 const UTFLUKT_MENY_KEY = 't.utfluktIMeny';
 export const UTFLUKT_STANDARD = true;
+/** Valget i innstillinger: Reise (eksperiment) i menylinjen. Standard AV; et valg lagres uttrykkelig ('på'/'av'). */
+const REISE_MENY_KEY = 't.reiseIMeny';
+export const REISE_STANDARD = false;
 /** Valget i innstillinger: Auto-reise i menylinjen (v1.218.125). */
 const AUTOREISE_MENY_KEY = 't.autoReiseIMeny';
 /* STANDARD (v1.218.182): Auto-reise AV, Auto-tavle PÅ. Fravær = standard;
@@ -240,6 +246,8 @@ export function settAutoReiseIMeny(på) { try { storage.set(AUTOREISE_MENY_KEY, 
 export function bareAutoTavle() { return !autoReiseIMeny() && autoTavleIMeny(); }
 export function autoTavleIMeny() { try { return lesValg(AUTOTAVLE_MENY_KEY, AUTOTAVLE_STANDARD); } catch { return AUTOTAVLE_STANDARD; } }
 export function utfluktIMeny() { try { return lesValg(UTFLUKT_MENY_KEY, UTFLUKT_STANDARD); } catch { return UTFLUKT_STANDARD; } }
+export function reiseIMeny() { try { return lesValg(REISE_MENY_KEY, REISE_STANDARD); } catch { return REISE_STANDARD; } }
+export function settReiseIMeny(på) { try { storage.set(REISE_MENY_KEY, på ? 'på' : 'av'); } catch { /* */ } }
 export function settUtfluktIMeny(på) { try { storage.set(UTFLUKT_MENY_KEY, på ? 'på' : 'av'); } catch { /* */ } }
 export function settAutoTavleIMeny(på) { try { storage.set(AUTOTAVLE_MENY_KEY, på ? 'på' : 'av'); } catch { /* */ } }
 
@@ -251,6 +259,7 @@ export function settAutoTavleIMeny(på) { try { storage.set(AUTOTAVLE_MENY_KEY, 
 export function navSynlig(id) {
   if (id === 'v-autotavle') return autoTavleIMeny();
   if (id === 'v-pakker') return utfluktIMeny();
+  if (id === 'v-reise') return reiseIMeny();
   if (id === 'v-auto') return autoReiseIMeny();
   return _reachable(id);
 }
@@ -270,6 +279,8 @@ export const NAV_UNDER_INNSTILLINGER = [
   { view: 'v-autotavle', icon: '🧪', label: 'Auto-tavle' },
   // «Ett bytte unna» (eksperiment) er en modus av Auto-tavla; menypunktet flyttet hit da Utflukt tok plassen i menylinjen. Samme navTo og modus som før.
   { view: 'v-bytte', icon: '🧭', label: 'ett bytte unna' },
+  // Reise (eksperiment): alltid nåbar her, også når menypunktet er av.
+  { view: 'v-reise', icon: '🧳', label: 'reise' },
 ];
 
 /** Knappene i innstillinger, fra lista over. */
@@ -286,11 +297,13 @@ export function tegnSkjermerIInnstillinger(el) {
     + '<label class="pref-check"><input type="checkbox" id="pref-autoreise-meny"' + (autoReiseIMeny() ? ' checked' : '') + '> ⚡ Auto-reise</label>'
     + '<label class="pref-check"><input type="checkbox" id="pref-autotavle-meny"' + (autoTavleIMeny() ? ' checked' : '') + '> 🧪 Auto-tavle</label>'
     + '<label class="pref-check"><input type="checkbox" id="pref-utflukt-meny"' + (utfluktIMeny() ? ' checked' : '') + '> 🥾 Utflukt</label>'
+    + '<label class="pref-check"><input type="checkbox" id="pref-reise-meny"' + (reiseIMeny() ? ' checked' : '') + '> 🧳 Reise – ny samlet reisevisning</label>'
     + '<div class="pref-meny-merk">Rute står alltid. Underveis kommer når en reise er i gang.</div>';
   el.appendChild(gr);
   gr.querySelector('#pref-autoreise-meny').addEventListener('change', e => { settAutoReiseIMeny(e.target.checked); _renderNav(); });
   gr.querySelector('#pref-autotavle-meny').addEventListener('change', e => { settAutoTavleIMeny(e.target.checked); _renderNav(); });
   gr.querySelector('#pref-utflukt-meny').addEventListener('change', e => { settUtfluktIMeny(e.target.checked); _renderNav(); });
+  gr.querySelector('#pref-reise-meny').addEventListener('change', e => { settReiseIMeny(e.target.checked); _renderNav(); });
   // HJEMOVER (v1.218.146): stoppene som betyr «hjemover» i Auto-tavle,
   // valgt med Entur-geokoderens forslag.
   tegnHjemover(el);
@@ -443,6 +456,8 @@ function _renderNav() {
     // options in a set.
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  // Seks synlige punkt (alt slått på, reise i gang) får ikke plass med full avstand på 375 px: smalere avstand bare da. Fem eller færre er uendret.
+  el.classList.toggle('app-nav--tett', [...el.querySelectorAll('.app-nav-btn')].filter(b => !b.hidden).length > 5);
   // The board is a fixed screen and the journey chip is already pinned to the
   // bottom; both need to know the bar is there so nothing hides under it.
   document.body.classList.toggle('app-nav-visible', !el.hidden);
@@ -514,7 +529,7 @@ export function show(id) {
   closeSpectatePanel();
   closeBoardMenu();
   if (id !== 'v-selected') window._destroySelMap && window._destroySelMap();
-  ['v-board', 'v-selected', 'v-track', 'v-settings', 'v-prefs', 'v-saved', 'v-leisure', 'v-pakker', 'v-auto'].forEach(v => {
+  ['v-board', 'v-selected', 'v-track', 'v-settings', 'v-prefs', 'v-saved', 'v-leisure', 'v-pakker', 'v-reise', 'v-auto'].forEach(v => {
     // Clear the inline style rather than stamping `block`. The board is a flex
     // column under `html.view-board`, and an inline `display:block` beats that
     // stylesheet rule on specificity — which collapsed the column, left the

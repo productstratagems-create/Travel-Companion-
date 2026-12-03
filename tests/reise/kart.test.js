@@ -1,0 +1,54 @@
+// Reise-kartet: tema-nøkkel, brukeren eier kartet, prikken flyttes (ikke tegnes på nytt), geometri bare ved endring. Leaflet og createMap er stubbet.
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+const m = { setView: [], fit: [], handlers: {}, dot: null, dots: 0, setLatLng: 0, removed: 0, routes: 0, walks: 0, circles: 0 };
+const fakeMap = { on: (e, f) => { for (const n of e.split(' ')) m.handlers[n] = f; }, setView: (...a) => { m.setView.push(a); }, fitBounds: (...a) => { m.fit.push(a); }, getContainer: () => ({ clientHeight: 300 }), removeLayer: () => { m.removed++; }, invalidateSize() {}, remove() {} };
+vi.mock('leaflet', () => ({ default: { layerGroup: () => ({ addTo() { return this; }, clearLayers() {}, addLayer() {} }), circleMarker: () => ({ bindTooltip() { return this; }, addTo() { m.circles++; return this; } }) } }));
+vi.mock('../../src/ui/map.js', () => ({ createMap: () => fakeMap, fitPadding: () => 8, drawRoute: () => { m.routes++; }, drawWalk: () => { m.walks++; }, userDot: () => { m.dots++; return { setLatLng: () => { m.setLatLng++; } }; } }));
+import { lagReiseKart, rammePunkter, geometriSignatur } from '../../src/views/reise/kart.js';
+
+const du = (dlat = 0) => ({ lat: 59.9 + dlat, lon: 10.8, acc: 15 }), stopp = [{ navn: 'A', lat: 59.901, lon: 10.801 }, { navn: 'B', lat: 59.903, lon: 10.805 }];
+const f = (o = {}) => ({ du: du(), stopp, formler: [], gange: null, fra: null, mål: null, ...o });
+beforeEach(() => { Object.assign(m, { setView: [], fit: [], handlers: {}, dots: 0, setLatLng: 0, removed: 0, routes: 0, walks: 0, circles: 0 }); });
+const ant = () => m.fit.length + m.setView.length;
+
+describe('rammePunkter (rene regler)', () => {
+  it('oversikt: deg + stoppene; gå: deg + påstigningen; framme: deg + målet; bytte: påstigning + deg; reise: rutas ender + mål; uten punkter: tomt', () => {
+    expect(rammePunkter('oversikt', f())).toHaveLength(3); expect(rammePunkter('gå', f({ fra: { lat: 59.9, lon: 10.81 } }))).toHaveLength(2); expect(rammePunkter('framme', f({ mål: { lat: 59.95, lon: 10.75 } }))).toHaveLength(2);
+    expect(rammePunkter('bytte', f({ fra: { lat: 59.9, lon: 10.81 } }))).toHaveLength(2); expect(rammePunkter('reise', f({ formler: [[[59.9, 10.8], [59.91, 10.81], [59.92, 10.82]]], mål: { lat: 59.95, lon: 10.75 } }))).toHaveLength(3);
+    expect(rammePunkter('oversikt', { du: null, stopp: [] })).toEqual([]);
+  });
+});
+describe('geometriSignatur: bare geometri, ikke posisjon', () => {
+  it('flytting av «du» endrer ikke signaturen; nye stopp, gangrute eller mål gjør', () => {
+    expect(geometriSignatur(f({ du: du(0) }))).toBe(geometriSignatur(f({ du: du(0.0004) }))); expect(geometriSignatur(f())).not.toBe(geometriSignatur(f({ stopp: [stopp[0]] }))); expect(geometriSignatur(f())).not.toBe(geometriSignatur(f({ mål: { lat: 1, lon: 2 } })));
+  });
+});
+describe('lagReiseKart', () => {
+  it('rammer inn én gang for et tema; 60 posisjonsfikser etterpå flytter bare prikken (ingen ny innramming, ingen ny tegning av geometri)', () => {
+    const k = lagReiseKart({}); k.oppdater(f(), { tema: 'discover', fokus: 'oversikt' }); expect(ant()).toBe(1); const tegnet = m.circles;
+    for (let i = 1; i <= 60; i++) k.oppdater(f({ du: du(i * 0.00003) }), { tema: 'discover', fokus: 'oversikt' });
+    expect(ant()).toBe(1); expect(m.circles).toBe(tegnet); expect(m.dots).toBe(1); expect(m.setLatLng).toBe(60);
+  });
+  it('nytt tema gir ny innramming; samme tema ikke', () => {
+    const k = lagReiseKart({}); k.oppdater(f(), { tema: 'discover', fokus: 'oversikt' }); k.oppdater(f({ fra: { lat: 59.9, lon: 10.81 } }), { tema: 'gå:X', fokus: 'gå' }); expect(ant()).toBe(2); k.oppdater(f({ fra: { lat: 59.9, lon: 10.81 } }), { tema: 'gå:X', fokus: 'gå' }); expect(ant()).toBe(2);
+  });
+  it('brukeren eier kartet etter å ha rørt det: ingen innramming før temaet skifter; «Sentrer» gir eierskapet tilbake', () => {
+    vi.useFakeTimers(); const k = lagReiseKart({}); k.oppdater(f(), { tema: 'a', fokus: 'oversikt' }); m.handlers.dragstart(); expect(k.eier()).toBe(false);   // selve innrammingen er programmatisk og gir ikke eierskap
+    vi.advanceTimersByTime(700); m.handlers.dragstart(); expect(k.eier()).toBe(true); vi.useRealTimers();
+    k.oppdater(f({ stopp: [...stopp, { navn: 'C', lat: 59.95, lon: 10.9 }] }), { tema: 'a', fokus: 'oversikt' }); expect(ant()).toBe(1);
+    k.sentrer(f(), { tema: 'a', fokus: 'oversikt' }); expect(k.eier()).toBe(false); expect(ant()).toBe(2); k.oppdater(f(), { tema: 'b', fokus: 'oversikt' }); expect(ant()).toBe(3);
+  });
+  it('temaet venter på punkter: uten posisjon/stopp rammes det ikke, men så snart de finnes (første gang)', () => {
+    const k = lagReiseKart({}); k.oppdater({ du: null, stopp: [], formler: [] }, { tema: 'discover', fokus: 'oversikt' }); expect(ant()).toBe(0); k.oppdater(f(), { tema: 'discover', fokus: 'oversikt' }); expect(ant()).toBe(1); k.oppdater(f({ du: du(0.01) }), { tema: 'discover', fokus: 'oversikt' }); expect(ant()).toBe(1);
+  });
+  it('brukeren som rørte kartet FØR temaet fikk punkter å romme, blir ikke overstyrt når punktene kommer', () => {
+    vi.useFakeTimers(); const k = lagReiseKart({}); k.oppdater({ du: null, stopp: [], formler: [] }, { tema: 'discover', fokus: 'oversikt' }); m.handlers.zoomstart(); expect(k.eier()).toBe(true);
+    k.oppdater(f(), { tema: 'discover', fokus: 'oversikt' }); expect(ant()).toBe(0); vi.useRealTimers();
+  });
+  it('nytt tema gir eierskapet tilbake automatisk (uten «Sentrer»): kartet rammes inn igjen for det nye temaet', () => {
+    vi.useFakeTimers(); const k = lagReiseKart({}); k.oppdater(f(), { tema: 'a', fokus: 'oversikt' }); vi.advanceTimersByTime(700); m.handlers.dragstart(); expect(k.eier()).toBe(true);
+    k.oppdater(f({ fra: { lat: 59.9, lon: 10.81 } }), { tema: 'gå:X', fokus: 'gå' }); expect(k.eier()).toBe(false); expect(ant()).toBe(2); vi.useRealTimers();
+  });
+  it('mistet posisjon fjerner prikken (ingen gammel prikk som later som den er fersk)', () => { const k = lagReiseKart({}); k.oppdater(f(), { tema: 'x', fokus: 'oversikt' }); k.oppdater(f({ du: null }), { tema: 'x', fokus: 'oversikt' }); expect(m.removed).toBe(1); });
+  it('geometri tegnes bare på nytt når den endres', () => { const k = lagReiseKart({}); k.oppdater(f({ gange: [[59.9, 10.8], [59.901, 10.801]] }), { tema: 'x', fokus: 'gå' }); k.oppdater(f({ gange: [[59.9, 10.8], [59.901, 10.801]], du: du(0.001) }), { tema: 'x', fokus: 'gå' }); expect(m.walks).toBe(1); });
+});

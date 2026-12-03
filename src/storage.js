@@ -113,6 +113,8 @@ const ALL_KEYS = [
   't.utfluktIMeny', 't.utfluktKartstil',
   // Hvor mange ganger hvert sted er lagret (score for «Anbefalt», høyst 300 steder). Nivå 1.
   't.utfluktScore',
+  // Reise (eksperiment) i menylinjen: på/av, standard av. Nivå 1.
+  't.reiseIMeny',
 ];
 
 const PROFILES_KEY = '__profiles';

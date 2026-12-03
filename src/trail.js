@@ -106,7 +106,7 @@ export function pushLang(lang, fix) {
 }
 
 /**
- * OBSERVASJONSSPORET (operativ brukerkontekst): tidsavgrenset, bare i minnet, til bevegelse.js/ferdsel.js.
+ * OBSERVASJONSSPORET (operativ brukerkontekst): tidsavgrenset, bare i minnet, til bevegelses- og ferdselsinferensen.
  * posTrail (12 fikser) er for kort og posTrailLang (20 s steg) for glissent for dem. Utløp = OBS_VINDU_MS bakover;
  * OBS_MAKS er en hard grense ved uvanlig tett fikstakt. Fikser uten gyldig posisjon kastes (som pushFix).
  */

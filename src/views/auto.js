@@ -69,7 +69,7 @@ import { hentStedsinfo, hentHerInfo } from '../api/kommuner.js';
 import { ETT_BYTTE, ETT_BYTTE_VALG, ETT_BYTTE_TEKST, ettBytteHtml, ettBytteKart, sjekkReise, settRekkevidde, ettBytteRekkevidde } from './ettBytteVisning.js'; // ETT BYTTE (eksperiment)
 import { GANG_ALTERNATIV, medGangAlternativ, lastGangTak } from '../gangAlternativ.js'; // GÅ LENGER (eksperiment)
 import { plattformTekst } from '../bytte.js';
-import { ombord, reiseMeta, iFart, gangGjelder, I_FART_NOTIS, stoppPåLinja, stoppFram, vedOgNeste, stoppEtterId, rangerKandidater } from '../api/ombord.js';
+import { OMBORD_MIN_FART_MS, ombord, reiseMeta, iFart, gangGjelder, I_FART_NOTIS, stoppPåLinja, stoppFram, vedOgNeste, stoppEtterId, rangerKandidater } from '../api/ombord.js';
 import { oppdaterLås } from '../api/ombordLaas.js';
 import { journeyShapeCached, fetchJourneyShape } from '../api/entur.js';
 import { turForm } from '../ui/turForm.js';
@@ -121,6 +121,7 @@ import { kandidatAv } from '../api/kandidat.js';
 import { taOpp, lagreTuropptak } from '../api/turopptak.js';
 import { kontekst, lærSvar, svarFor } from '../api/linjeSvar.js';
 import { makeStopIcon } from '../ui/mapIcons.js';
+import * as kontekst from '../kontekst.js';
 import { ensureApproach, approachPoints, AT_STOP_M } from '../api/approach.js';
 import { centreward, CENTRE_LABEL, sentrumFor } from '../api/centre.js';
 
@@ -997,6 +998,9 @@ export function stopBand(s, uses, trail) {
  * is the commonest state of all, and in it the ranking is exactly what it was.
  */
 export function stopWay(s, trail) {
+  // Felles brukerkontekst først (ukjent/utløpt → null → dagens logikk uendret).
+  const k = (s && s.lat != null) ? kontekst.retningTil({ id: s.id, lat: s.lat, lon: s.lon }) : null;
+  if (k) return k;
   return (trail && trail.length && s && s.lat != null)
     ? approach(trail, { lat: s.lat, lon: s.lon }).kind : 'vet-ikke';
 }
@@ -1566,9 +1570,16 @@ export function ombordKortHtml(dom, nå) {
  * Dommen «sitter du på noe?», ett sted. Tilbudet og «du er ved» leser
  * begge denne, så de ikke kan svare hver sin linje.
  */
+/** Fart til «i fart»-vurderingene: Kalman-farten, men sitter brukeren på noe ifølge konteksten, regnes det som i fart. */
+function fartKtx(nå) {
+  const f = fartNå(nå);
+  return kontekst.iKjøretøy(nå) ? Math.max(Number.isFinite(f) ? f : 0, OMBORD_MIN_FART_MS) : f;
+}
 function _ombordDom(nå) {
   const spor = state.posTrail || [];
-  return ombord({ spor, fartMS: fartNå(nå), kandidater: ombordKandidater(kandidatKall(_rå, _kandidatBasseng, nå), spor, _avvistOmbord) });
+  const dom = ombord({ spor, fartMS: fartNå(nå), kandidater: ombordKandidater(kandidatKall(_rå, _kandidatBasseng, nå), spor, _avvistOmbord) });
+  kontekst.meld({ ombord: { kind: dom.kind } });   // samme dom til den felles konteksten
+  return dom;
 }
 
 /**
@@ -2490,7 +2501,7 @@ function _renderProfilQ(nå) {
   if (!el) return;
   // Ett spørsmål, og bare når du står stille: i fart og om bord er det
   // andre spørsmål som gjelder.
-  if (_følgerReise() && _lås || iFart(fartNå(nå)) || _følgerReise() && (_ombordDom(nå).kind || '').startsWith('ombord')) { el.style.display = 'none'; return; }
+  if (_følgerReise() && _lås || iFart(fartKtx(nå)) || _følgerReise() && (_ombordDom(nå).kind || '').startsWith('ombord')) { el.style.display = 'none'; return; }
   // DINE FASTE STOPP (v1.218.251): tilbys én gang, etter første tavle, før
   // andre spørsmål. Samme plass som intervjuet — ett sted for spørsmål.
   const valgt = _spørsmålNå(nå);
@@ -2585,7 +2596,7 @@ function _spørsmålNå(nå) {
   const h = _nesteHypotese(nå), nk = h ? h.toName + '|' + h.bucket + '|' + h.helg : null;
   if (nk && nk !== _nesteAvvist && nk !== _nesteBesvart && !erReiseStartet(state.jny, state.route, nå)) klare.add('neste');
   if (intervjuKlart(nå)) { const { p, m } = _profilNå(); if (nesteSpørsmål(p, m, nå, _profilSenere) || målSpørsmål(loadSmartHist(), nå).some(x => !_profilSenere.has(x.nøkkel))) klare.add('profil'); }
-  const iBevegelse = iFart(fartNå(nå)) || (_følgerReise() && (!!_lås || (_ombordDom(nå).kind || '').startsWith('ombord')));
+  const iBevegelse = iFart(fartKtx(nå)) || (_følgerReise() && (!!_lås || (_ombordDom(nå).kind || '').startsWith('ombord')));
   const kilde = velgSpørsmål(klare, { iFart: iBevegelse, harReiser: loadSmartHist().length > 0, besvartIDag: besvartIDag(nå), pågår: _spørsmålPågår });
   if (kilde) _spørsmålPågår = kilde;
   _spørsmålMemo = { t: nå, kilde };
@@ -2866,7 +2877,7 @@ function _renderWhere() {
   const list = _stops();
   _hentStoppInfo(list);
   const nåW = Date.now();
-  const syn = reiseSyn(_autoTavle, { påLinja: _autoTavle ? null : _påLinjaMedLås(nåW), lås: _lås, gpsFart: iFart(fartNå(nåW)) });
+  const syn = reiseSyn(_autoTavle, { påLinja: _autoTavle ? null : _påLinjaMedLås(nåW), lås: _lås, gpsFart: iFart(fartKtx(nåW)) });
   const påLinja = syn.påLinja;
   // Lista sitt valg holdes (v1.218.243): ellers velger rangeringen straks
   // tilbake, og overskriften vipper. Slippes når du er langt fra det.
@@ -4217,7 +4228,7 @@ function _renderMap() {
     // fra når den er kjent — ikke midt i stoppet. Samme regel som tavla.
     const _akt = aktivFraAvgang(_minAvgang(), _stop.id);
     const _pl = _akt ? _plattformMedKode(_plattformer(_stop.id), _akt.kode) : null;
-    ensureApproach(!_lås && gangGjelder(fartNå(), state.walkFromLL !== null) ? userPos : null, _pl ? { lat: _pl.lat, lon: _pl.lon } : _stop);
+    ensureApproach(!_lås && gangGjelder(fartKtx(), state.walkFromLL !== null) ? userPos : null, _pl ? { lat: _pl.lat, lon: _pl.lon } : _stop);
   }
   const walkPts = approachPoints();
   // DIN PLATTFORM (v1.218.60): åpen retning vinner, så kortet — samme
@@ -6755,7 +6766,7 @@ function _renderBody() {
   let iFold = false;
   // SI DET: i fart strykes ingen rad på gangtid, og ustrøkne rader uten
   // forklaring leses som at alt kan nås.
-  const fartNotis = gangGjelder(fartNå(now), state.walkFromLL !== null) ? ''
+  const fartNotis = gangGjelder(fartKtx(now), state.walkFromLL !== null) ? ''
     : '<div class="i-fart-notis">' + esc(I_FART_NOTIS) + '</div>';
   body.innerHTML = fartNotis + oppdatertHtml(_hentetMs, now, typeof navigator !== 'undefined' ? navigator.onLine !== false : true)
     // NÆR HJEM (v1.218.158): «gå hjem» øverst; avgangene er da ikke hjemover.

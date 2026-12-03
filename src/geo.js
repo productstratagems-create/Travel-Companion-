@@ -4,6 +4,7 @@ import { state } from './state.js';
 import { nyttFilter, oppdater, framskriv, anslag, FRAMSKRIV_MAKS_MS } from './kalman.js';
 import { ACC_GATE, POS_STALE_MS, gpsErrorKind, fixJump, posState, posGrå } from './position.js';
 import { pushFix, pushLang } from './trail.js';
+import * as kontekst from './kontekst.js';
 import config from './config.js';
 import { TRANSIT_CATS, modesOf } from './api/stopCats.js';
 import { enturFetch } from './api/http.js';
@@ -287,7 +288,7 @@ export { haver, metresBetween, EARTH_R_M } from './haversine.js';
  * og gangtiden får ingen buffer: rapportert «rekker ikke» med brukeren 35 m
  * unna, fordi 35 m ble 1 min + 2 min buffer = 3 min.
  */
-export const AT_STOP_M = 120;
+export const AT_STOP_M = 120;   // bundet til STOPP_VED_M av tests/kontekst.test.js
 
 /** Gangminutter for en avstand. Ved stoppet: uten buffer og uten minimum. Ren. */
 export function gangMinutter(d, spd, buf) {
@@ -435,6 +436,13 @@ export function walkFocus(minsToLeave) {
  * here — `walkMinsTo` already resolves it that way (`fromLL || walkFromLL ||
  * homeLL`), so this is that rule given a name rather than a new one.
  */
+/**
+ * Rutes startpunkt: 1) eksplisitt valgt («gå fra») > 2) fast startsted (statLL, tas av kalleren) > 3) gyldig, fersk kontekstposisjon
+ * > 4) homeLL (dagens fallback). Kontekst overstyrer aldri et manuelt valg.
+ */
+export function startPunkt() {
+  return state.walkFromLL || kontekst.posisjon() || state.homeLL || null;
+}
 export function userLL() {
   return state.walkFromLL || state.homeLL || null;
 }
@@ -793,6 +801,9 @@ export function fartNå(nå) {
   return a && Number.isFinite(a.fartMS) ? a.fartMS : null;
 }
 
+/* Kontekstforvalteren leser posisjonsdom og fart fra SAMME kilder som resten av appen. */
+kontekst.settLeser(nå => ({ posTilstand: posState(posNå(nå)), fartMS: fartNå(nå) }));
+
 export function locateUser(onFound, onFail) {
   if (!navigator.geolocation && !hentTestPos()) {
     // A state of its own: there is no switch for this reader to turn on.
@@ -867,6 +878,7 @@ function _handleFix(pos) {
     // there rather than dragging a line across the country through it.
     state.posTrail = [];
     state.posTrailLang = [];
+    kontekst.nullstill();
     state.homeLL = null;
     _stationAnchor = null;
     // Filteret også: et estimat bygget der du VAR er verdiløst der du er, og
@@ -881,6 +893,7 @@ function _handleFix(pos) {
   // and tunnels it exists for.
   state.posTrail = pushFix(state.posTrail, here);
   state.posTrailLang = pushLang(state.posTrailLang, here);
+  kontekst.mat(here);
 
   /* OG FILTERET TAR IMOT DEN SAMME FIKSEN, uansett nøyaktighet — av nøyaktig
    * samme grunn som serien over. En fiks på ±120 m flytter estimatet nesten
@@ -992,7 +1005,7 @@ function _stoppKilder() {
 export function brukTestPos(p) {
   _stoppKilder();
   if (p) settTestPos(p); else slettTestPos();
-  state.posTrail = []; state.posTrailLang = []; state.homeLL = null; state.posAt = null;
+  state.posTrail = []; state.posTrailLang = []; kontekst.nullstill(); state.homeLL = null; state.posAt = null;
   _stationAnchor = null; _filter = null; _pending = [];
   _startWatch();
 }

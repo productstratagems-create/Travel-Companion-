@@ -186,7 +186,7 @@ describe('«du er ved» i fart', () => {
   it('og skjermen sender den med, og bytter overskrift', () => {
     const src = require('node:fs').readFileSync('src/views/auto.js', 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-    expect(src).toMatch(/gpsFart: iFart\(fartNå\(nåW\)\)[\s\S]*const fart = syn\.fart;/);
+    expect(src).toMatch(/gpsFart: iFart\(fartKtx\(nåW\)\)[\s\S]*const fart = syn\.fart;/);
     expect(src).toMatch(/iFart: fart,/);
     // v1.218.197: «du er ved» bare når du står der.
     expect(src).toMatch(/if \(fart \|\| \(Number\.isFinite\(avstandM\) && avstandM > AT_STOP_M\)\) return 'nærmeste stopp';\s*return 'du er ved';/);
@@ -267,7 +267,7 @@ describe('ganglinja fra deg til stoppet', () => {
     expect(strip('src/views/auto.js'))
       // v1.218.48: og ikke om bord (låst), også når toget står stille.
       // v1.218.73: målet er plattformen når den er kjent, ellers stoppet.
-      .toMatch(/ensureApproach\(!_lås && gangGjelder\(fartNå\(\), state\.walkFromLL !== null\) \? userPos : null, _pl \? \{ lat: _pl\.lat, lon: _pl\.lon \} : _stop\)/);
+      .toMatch(/ensureApproach\(!_lås && gangGjelder\(fartKtx\(\), state\.walkFromLL !== null\) \? userPos : null, _pl \? \{ lat: _pl\.lat, lon: _pl\.lon \} : _stop\)/);
   });
 
   it('og avgangsdetaljene tegner den ikke i fart', () => {

@@ -111,7 +111,7 @@ describe('arkitekturgrensen: snarveier og andre muligheter (steg 1b)', () => {
 describe('arkitekturgrensen: userContext (#809 steg 2)', () => {
   const UC = fil('userContext.js');
   it('når bare position.js, bevegelse.js (steg 3), ferdsel.js (steg 4), ferdselVurdering.js, trail.js og haversine.js — ingen state, geo, nettverk, visning', () => {
-    expect(navn(når(UC)).sort()).toEqual(['bevegelse.js', 'ferdsel.js', 'ferdselVurdering.js', 'haversine.js', 'position.js', 'trail.js']);
+    expect(navn(når(UC)).sort()).toEqual(['bevegelse.js', 'ferdsel.js', 'ferdselVurdering.js', 'haversine.js', 'position.js', 'trail.js']);   // uendret: stopRelation bruker trail.js (approach)
   });
   it('bevegelse.js (steg 3) når bare trail.js og haversine.js — og ingen andre enn userContext.js importerer den', () => {
     const BV = fil('bevegelse.js');
@@ -121,5 +121,17 @@ describe('arkitekturgrensen: userContext (#809 steg 2)', () => {
     const kilde = readFileSync(UC, 'utf8');
     expect(navn(når(UC, { [UC]: "import { state } from './state.js';\n" + kilde }))).toContain('state.js');
     expect(navn(når(UC, { [UC]: "import { fartNå } from './geo.js';\n" + kilde }))).toContain('geo.js');
+  });
+});
+
+/* KONTEKSTFORVALTEREN (operativ brukerkontekst v1): når bare userContext, trail og ferdselVurdering — aldri state/geo/views. geo.js og views importerer den (én vei). */
+describe('arkitekturgrensen: kontekst.js', () => {
+  const KT = fil('kontekst.js');
+  it('når bare userContext.js, trail.js, ferdselVurdering.js (+ transitivt)', () => {
+    expect(navn(når(KT, {})).filter(n => ['state.js', 'geo.js'].includes(n))).toEqual([]);
+  });
+  it('vakten fanger en innsmuglet geo-import (mutasjon)', () => {
+    const k = readFileSync(KT, 'utf8');
+    expect(navn(når(KT, { [KT]: "import { fartNå } from './geo.js';\n" + k }))).toContain('geo.js');
   });
 });

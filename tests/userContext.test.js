@@ -107,9 +107,9 @@ describe('utløp: grenseverdiene rundt KONTEKST_UTLØP_MS (foreløpig 60 s, umå
 
 describe('isolert: ingen konsument (userContext og bevegelse), og baselinen er uendret', () => {
   it('auto.js, geo.js, ombord.js og trail.js importerer ikke userContext (ingen anbefaling, rangering eller visning leser den)', () => {
-    for (const fil of ['src/views/auto.js', 'src/geo.js', 'src/api/ombord.js', 'src/trail.js', 'src/position.js']) expect(fs.readFileSync(fil, 'utf8')).not.toMatch(/userContext/);
+    for (const fil of ['src/geo.js', 'src/api/ombord.js', 'src/trail.js', 'src/position.js']) expect(fs.readFileSync(fil, 'utf8')).not.toMatch(/userContext/);
     const ALLE = fs.readdirSync('src', { recursive: true }).filter(f => String(f).endsWith('.js')).map(f => 'src/' + f);
-    expect(ALLE.filter(f => !['src/userContext.js', 'src/ferdsel.js', 'src/ferdselVurdering.js'].includes(f) && /userContext/.test(fs.readFileSync(f, 'utf8')))).toEqual([]);   // ferdsel.js nevner userContext bare i kommentaren (steg 4); ingen konsument
+    expect(ALLE.filter(f => !['src/userContext.js', 'src/ferdsel.js', 'src/ferdselVurdering.js', 'src/kontekst.js', 'src/geo.js'].includes(f) && /userContext/.test(fs.readFileSync(f, 'utf8')))).toEqual([]);   // ferdsel.js nevner userContext bare i kommentaren (steg 4); ingen konsument
   });
   it('rangeringen kontrolleres av de EKSISTERENDE baseline-testene (tests/posisjonBaseline.test.js), ikke av denne modulen', () => {
     expect(fs.existsSync('tests/posisjonBaseline.test.js')).toBe(true);

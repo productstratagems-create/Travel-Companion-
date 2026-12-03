@@ -1,11 +1,37 @@
-/** REISE: alternativene (DOM): andre avganger/reiser, uten å forstyrre hovedoppgaven (egen, dempet seksjon). I DISCOVER med et søkefelt som filtrerer direkte avganger mot et reisemål. */
+/**
+ * REISE: alternativene og utvalget (DOM) i DISCOVER, i samme rekkefølge som Auto-reise: «dit du pleier nå»-kortene, overskriften («andre reisealternativer»), retningsknappene med linjene bak,
+ * sorteringsknappen, kartfilter-merknaden, søk etter reisemål og avgangsradene. I de andre situasjonene er det bare overskriften og radene (dempet, uten å forstyrre hovedoppgaven).
+ */
 import { el } from '../pakkerDom.js';
-import { radLi } from './reiseforlop.js';
+import { radLi, badge } from './reiseforlop.js';
+
+function pleierBlokk(doc, p, h) {
+  return el(doc, 'div', { class: 'rs-pleier' }, el(doc, 'h3', { class: 'rs-h3', text: p.tittel }), el(doc, 'ul', { class: 'rs-kort', 'aria-label': p.tittel }, p.kort.map(k => {
+    const knapp = el(doc, 'button', { type: 'button', class: 'rs-kort-knapp', 'data-rad': k.id || null, disabled: k.id ? null : '', 'aria-label': `Velg ${k.navn}, ${k.framme}${k.reisetid ? ', ' + k.reisetid : ''}, ${k.mot}${k.spor ? ', spor ' + k.spor : ''}${k.gåOm ? ', ' + k.gåOm : ''}` },
+      el(doc, 'span', { class: 'rs-kort-topp' }, el(doc, 'strong', { class: 'rs-kort-navn', text: k.navn }), el(doc, 'span', { class: 'rs-kort-framme' }, k.framme, k.reisetid ? el(doc, 'small', { text: k.reisetid }) : null)),
+      el(doc, 'span', { class: 'rs-kort-grunn', text: k.grunn }),
+      el(doc, 'span', { class: 'rs-kort-hvordan' }, badge(doc, k.linje), ' ', `mot ${k.mot}`, k.spor ? ` · spor ${k.spor}` : '', k.gåOm ? el(doc, 'span', { class: `rs-gaa${k.gåOm === 'gå nå' ? ' rs-gaa--nå' : ''}`, text: ' · ' + k.gåOm }) : null, k.flere ? el(doc, 'span', { class: 'rs-kort-flere', text: ' · ' + k.flere }) : null));
+    if (k.id) knapp.addEventListener('click', () => h.onVelg(k.id));
+    return el(doc, 'li', {}, knapp);
+  })));
+}
+
+function valgRad(doc, v, h) {
+  const rad = [];
+  if (v.vis) rad.push(el(doc, 'div', { class: 'rs-chips', role: 'group', 'aria-label': 'Retning' }, v.knapper.map(k => {
+    const b = el(doc, 'button', { type: 'button', class: `rs-chip${k.aktiv ? ' rs-chip--på' : ''}`, 'aria-pressed': String(!!k.aktiv), 'data-retning': k.id }, k.tekst, k.linjer ? el(doc, 'small', { text: ' ' + k.linjer }) : null);
+    b.addEventListener('click', () => h.onRetning(k.id)); return b;
+  })));
+  if (v.sortering && v.sortering.meningsfull) { const s = el(doc, 'button', { type: 'button', class: 'rs-sorter', id: 'rs-sorter', text: v.sortering.tekst, 'aria-label': `Sortering: ${v.sortering.tekst}` }); s.addEventListener('click', () => h.onSorter()); rad.push(s); }
+  return rad;
+}
 
 export function fyllAlternativer(doc, rot, alt, vekt, h, { søkbar = false, søk = '', søkTreff = null } = {}) {
   const fokus = doc.activeElement && doc.activeElement.id === 'rs-søk';   // behold fokus og markør i søkefeltet når lista tegnes på nytt
   rot.textContent = ''; rot.dataset.vekt = vekt || 'liten';
+  if (alt.pleier) rot.append(pleierBlokk(doc, alt.pleier, h));
   rot.append(el(doc, 'h3', { class: 'rs-h3', text: alt.tittel }));
+  if (alt.valg) { const v = valgRad(doc, alt.valg, h); if (v.length) rot.append(el(doc, 'div', { class: 'rs-valg' }, v)); if (alt.valg.merknad) rot.append(el(doc, 'p', { class: 'rs-merknad', id: 'rs-merknad', text: alt.valg.merknad })); }
   if (søkbar) {
     const inp = el(doc, 'input', { type: 'search', id: 'rs-søk', class: 'rs-søk', placeholder: 'Søk etter reisemål', value: søk || '', 'aria-label': 'Søk etter reisemål', autocomplete: 'off', enterkeyhint: 'search' });
     inp.addEventListener('input', () => h.onSøk(inp.value)); rot.append(inp);

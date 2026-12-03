@@ -94,6 +94,37 @@ describe('gangtid under ett minutt: «du er ved stoppet», aldri «0 min å gå�
     expect(modell({ valgt: v0, discover: disc() }, t(0)).neste.under).toMatch(/du er ved Bogerud/); expect(modell(med(t(0), { valgt: v0 }), t(0)).neste.under).toMatch(/du er ved stoppet/); expect(modell(med(t(0), { valgt: v0 }), t(0)).neste.under).not.toMatch(/\b0 min/);
   });
 });
+describe('utvalg i DISCOVER (fra Tavla og Auto-reise)', () => {
+  const r = (id, m, o = {}) => ({ ...rad(id, m), avgangFra: 'Bogerud', gangMin: 4, spor: 'B', gåOm: m - 4, framme: { navn: 'Helsfyr', ms: t(m + 14) }, ...o });
+  const utv = (o = {}) => ({ vis: true, aktiv: 'alle', knapper: [{ id: 'alle', tekst: 'alle', linjer: '' }, { id: 'mot', tekst: 'mot sentrum', linjer: '3' }, { id: 'hjem', tekst: 'hjemover', linjer: '' }, { id: 'andre', tekst: 'andre retninger', linjer: '77 5' }], merknad: null, hjemMangler: false, sortering: { tekst: 'T-bane først ⇅', desc: false, meningsfull: true }, ...o });
+  const kort = (o = {}) => ({ radId: 'a', navn: 'Helsfyr', framme: t(22), reisetid: '14 min', grunn: 'du pleier hit torsdager rundt nå', vane: true, retning: 'vet-ikke', linje: linje, mot: 'Majorstuen', nesteMs: t(8), spor: '1', gåOm: 4, flere: 2, ...o });
+  const d = (o = {}) => ({ status: 'ok', stopp, mot: [], hjem: [], rader: [r('b', 15), r('a', 8)], utvalg: utv(), pleier: [kort()], overskrift: 'andre reisealternativer', ...o });
+  it('radene står i adapterens rekkefølge (type først), men «beste» regnes på tid blant dem du rekker', () => {
+    const m = modell({ discover: d() }, t(0)); expect(m.alternativer.rader.map(x => x.id)).toEqual(['b', 'a']); expect(m.neste.knapper[0].rad).toBe('a');
+  });
+  it('rad: spor, «gå om n min» / «gå nå» (bare når du rekker den) og «framme hh:mm»', () => {
+    const m = modell({ discover: d({ rader: [r('a', 8), r('c', 5, { gåOm: 0 })] }) }, t(0)); const a = m.alternativer.rader.find(x => x.id === 'a'), c = m.alternativer.rader.find(x => x.id === 'c');
+    expect(a.spor).toBe('B'); expect(a.gåOm).toBe('gå om 4 min'); expect(a.framme).toBe('framme 10:22'); expect(c.gåOm).toBe('gå nå');
+  });
+  it('grå/ukjent posisjon: aldri «gå nå»/«gå om» (stillhet er ikke «rekker»)', () => {
+    for (const p of [pos({ kind: 'gammel', usable: false, grå: true }), null]) { const m = modell({ discover: d(), posisjon: p }, t(0)); for (const x of m.alternativer.rader) expect(x.gåOm).toBeNull(); for (const k of m.alternativer.pleier.kort) expect(k.gåOm).toBeNull(); }
+  });
+  it('retningsknapper: aktiv markert, linjene bak, vis=false skjuler dem; merknad og sortering følger med', () => {
+    const m = modell({ discover: d({ utvalg: utv({ aktiv: 'mot', merknad: 'skjult i kartets filter: Buss' }) }) }, t(0)); expect(m.alternativer.valg.knapper.filter(k => k.aktiv).map(k => k.id)).toEqual(['mot']); expect(m.alternativer.valg.knapper.find(k => k.id === 'andre').linjer).toBe('77 5');
+    expect(m.alternativer.valg.merknad).toBe('skjult i kartets filter: Buss'); expect(m.alternativer.valg.sortering.tekst).toBe('T-bane først ⇅'); expect(modell({ discover: d({ utvalg: utv({ vis: false }) }) }, t(0)).alternativer.valg.vis).toBe(false); expect(modell({ discover: d({ utvalg: null }) }, t(0)).alternativer.valg).toBeNull();
+  });
+  it('hjemover uten stopp: tom liste forklarer hvorfor (ikke bare «Ingen avganger»)', () => { const m = modell({ discover: d({ rader: [], utvalg: utv({ aktiv: 'hjem', hjemMangler: true }) }) }, t(0)); expect(m.alternativer.tom).toMatch(/Legg til hjemover-stopp i Innstillinger/); });
+  it('«dit du pleier nå»: kortene med mål, framme, reisetid, grunn, linje, spor, gå-om og «+2 andre veier»; tittel etter vane; ingen boks uten vaner', () => {
+    const m = modell({ discover: d() }, t(0)); const p = m.alternativer.pleier; expect(p.tittel).toBe('Dit du pleier nå'); expect(p.kort[0]).toMatchObject({ id: 'a', navn: 'Helsfyr', framme: 'framme 10:22', reisetid: '14 min', grunn: 'du pleier hit torsdager rundt nå', mot: 'Majorstuen', spor: '1', gåOm: 'gå om 4 min', flere: '+2 andre veier' });
+    expect(modell({ discover: d({ pleier: [kort({ vane: false, grunn: 'valgt før', flere: 1 })] }) }, t(0)).alternativer.pleier).toMatchObject({ tittel: 'Steder du har valgt før' }); expect(modell({ discover: d({ pleier: [] }) }, t(0)).alternativer.pleier).toBeNull(); expect(modell({ discover: d({ pleier: undefined }) }, t(0)).alternativer.pleier).toBeNull();
+    expect(modell({ discover: d({ pleier: [kort({ flere: 1 })] }) }, t(0)).alternativer.pleier.kort[0].flere).toBe('+1 annen vei');
+  });
+  it('overskriften følger Auto-reise: «Andre reisealternativer» med kort over, ellers «Reisealternativer»', () => { expect(modell({ discover: d() }, t(0)).alternativer.tittel).toBe('Andre reisealternativer'); expect(modell({ discover: d({ overskrift: 'reisealternativer', pleier: [] }) }, t(0)).alternativer.tittel).toBe('Reisealternativer'); });
+  it('nøkkelen endres når retning eller kort endres (DOM må tegnes på nytt), ikke ellers', () => {
+    const n = x => modell({ discover: d(x) }, t(0)).nøkkel; expect(n({})).toBe(n({})); expect(n({})).not.toBe(n({ utvalg: utv({ aktiv: 'mot' }) })); expect(n({})).not.toBe(n({ pleier: [] }));
+  });
+});
+
 describe('posisjonTekst: følgen for brukeren, ikke sensorbeskrivelse', () => {
   it('god, unøyaktig, grå og manglende posisjon', () => {
     expect(posisjonTekst(pos()).tekst).toBe('Du er her'); expect(posisjonTekst(pos({ kind: 'unoyaktig', acc: 180 })).tekst).toBe('Posisjonen er ca. ±180 m'); expect(posisjonTekst(pos({ kind: 'gammel', usable: false, grå: true })).grå).toBe(true);

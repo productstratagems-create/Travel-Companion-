@@ -11,7 +11,7 @@ const avgang = (m, kode = '300', mot = 'Jernbanetorget') => ({ expectedDeparture
 vi.mock('../../src/api/stops.js', async orig => ({ ...(await orig()), fetchNearbyStops: vi.fn(async () => [{ id: 'NSR:StopPlace:1|bus', name: 'Bogerud', lat: 59.9, lon: 10.8, mode: 'bus', dist: 300 }]) }));
 vi.mock('../../src/api/entur.js', async orig => ({ ...(await orig()), hentStoppAvganger: vi.fn(async () => ({ name: 'Bogerud', estimatedCalls: [avgang(8), avgang(15, '300'), avgang(12, '67', 'Ryen')] })) }));
 import { monterReise } from '../../src/views/reise/index.js';
-import { _nullstillDiscover } from '../../src/views/reise/inngang.js';
+import { _nullstillDiscover, _nullstillGang } from '../../src/views/reise/inngang.js';
 import { state } from '../../src/state.js';
 
 const vent = async () => { for (let i = 0; i < 4; i++) await new Promise(r => setTimeout(r, 0)); };
@@ -20,7 +20,7 @@ const sett = (o = {}) => { state.homeLL = { lat: 59.9, lon: 10.8 }; state.posAt 
 const monter = (o = {}) => { document.body.innerHTML = '<div id="v-reise"></div>'; return monterReise({ nå: () => NÅ, tving: true, lagKart: () => null, ...o }); };
 const legsDemo = () => [{ lineCode: '300', lineBg: '#e60000', lineFg: '#fff', mode: 'bus', frontText: 'Jernbanetorget', fromStation: 'Bogerud', toStation: 'Helsfyr', journeyId: 'SJ:1', depTime: { time: iso(6), clk: '10:06' }, arrTime: { time: iso(20), clk: '10:20' }, quay: 'B', gåEtter: 3, blisittende: false, stops: [] }, { lineCode: '5', lineBg: '#ec700c', lineFg: '#fff', mode: 'metro', frontText: 'Vestli', fromStation: 'Helsfyr', toStation: 'Jernbanetorget', journeyId: 'SJ:2', depTime: { time: iso(25), clk: '10:25' }, arrTime: { time: iso(40), clk: '10:40' }, quay: '2', gåEtter: null, blisittende: false, stops: [] }];
 
-beforeEach(() => { kall.show = []; NÅ = T0; state.jny = null; state.sel = null; state.view = 'reise'; state.lockedJourneyMeta = null; _nullstillDiscover(); try { localStorage.clear(); } catch { /* */ } sett(); });
+beforeEach(() => { kall.show = []; NÅ = T0; state.jny = null; state.sel = null; state.view = 'reise'; state.lockedJourneyMeta = null; _nullstillDiscover(); _nullstillGang(); try { localStorage.clear(); } catch { /* */ } sett(); });
 
 describe('Reise: DISCOVER → SELECTED → APPROACHING', () => {
   it('åpner i DISCOVER med beste avgang du rekker som neste handling; avgangene står som alternativer', async () => {

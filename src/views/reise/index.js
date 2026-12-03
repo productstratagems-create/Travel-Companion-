@@ -6,7 +6,7 @@
 import { el } from '../pakkerDom.js';
 import { avgjør, ny } from './situasjon.js';
 import { bygg } from './visningsmodell.js';
-import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, _discoverTilstand } from './inngang.js';
+import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, _discoverTilstand } from './inngang.js';
 import { fyllHode, fyllNeste } from './topp.js';
 import { fyllForløp } from './reiseforlop.js';
 import { fyllAlternativer } from './alternativer.js';
@@ -18,7 +18,7 @@ export function monterReise(opt = {}) {
   if (!rot) return null;
   const lagKart = opt.lagKart || (async el => (await import('./kart.js')).lagReiseKart(el));
   const nå = () => (opt.nå ? opt.nå() : Date.now());
-  const L = { forrige: ny(), valgt: null, søk: '', nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
+  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
   rot.textContent = '';
   const root = el(doc, 'div', { class: 'rs', id: 'rs-rot' });
   const sek = {
@@ -43,12 +43,15 @@ export function monterReise(opt = {}) {
       const t = nå(), d = _discoverTilstand();
       for (const s of d.stopp) { const rad = s.rader.find(r => r.id === radId); if (rad) { const v = byggValgt(rad, { ...s, rader: s.rader }, t); if (v) { L.valgt = v; tegn(true); } else { L.melding = 'Vi kan ikke vise hele ruten for denne avgangen.'; } return; } }
     },
+    /** Retningsknapp: lagres i Auto-tavlas nøkkel (delt valg) bare ved trykk. «Hjemover» uten hjemover-stopp lagres ikke (som i Tavla): visningen forklarer i stedet. */
+    onRetning: (id) => { if (id === 'hjem' && !harHjemStopp()) { L.visHjem = true; } else { L.visHjem = false; lagreRetning(id); } tegn(true); },
+    onSorter: () => { lagreSortering(!lesSortering()); tegn(true); },
     onSøk: (q) => { clearTimeout(L._søkT); L._søkT = setTimeout(() => { L.søk = q; tegn(true); }, 250); },
   };
 
   /** Siste modell for «Velg denne»-knappen i neste handling: den velger den beste raden i DISCOVER. */
   const handl = (id, k) => { if (id === 'velg' && k && k.rad) h.onVelg(k.rad); else h.onHandling(id, k); };
-  const hh = { onHandling: handl, onVelg: h.onVelg, onSøk: h.onSøk };
+  const hh = { onHandling: handl, onVelg: h.onVelg, onSøk: h.onSøk, onRetning: h.onRetning, onSorter: h.onSorter };
 
   function tegn(tving = false) {
     const t = nå(), { inn, situasjon } = lesFakta(t, L), s = filtrerSøk(inn.discover, L.søk);

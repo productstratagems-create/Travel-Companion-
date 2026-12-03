@@ -54,3 +54,12 @@ Alle sju situasjoner, 390 px, lys og mørk (`<situasjon>-390-<lys|mørk>.png`), 
 - **Mot Entur:** i en utforskende kjøring svarte Entur i sandkassen og DISCOVER viste ekte avganger (adapteren virket), men det er ikke gjort som et repeterbart, målt oppsett; testene bruker stubbede kilder.
 - **iOS-PWA/menybredde:** seks menypunkt er sjekket på 390 px i Chromium, ikke på en ekte iPhone.
 - **Dwell (8 s) og oppfriskingsintervall (60 s / 150 m)** er første anslag, ikke målt mot ekte bruk.
+
+## Steg 1 (utvalget fra Auto-tavle og Auto-reise)
+
+- Nye tester: `tests/reise/utvalg.test.js` (20), `utvalgDom.test.js` (10) og utvidelser i `visningsmodell.test.js` og `arkitektur.test.js`; Reise-testene er nå **378 i 11 filer**. Hele suiten: se PR.
+- **Dekning:** knapperegler (står bare med begge sider eller hjemover-stopp; linjer bak; «+N»; tom knapp står ikke), delte nøkler (lesing skriver ikke; ugyldig/områdevalg leses som «alle»; skriving bare ved trykk; «hjemover» uten stopp lagres ikke), kartfilter (modus/linje/alt skjult), sortering (type først, snudd, bare når meningsfull), vanekort (grunn, framme, spor, gå-om, +N, tak = `DEST_BLOCK`, ingen boks uten vaner), gå-om bare med god posisjon, gangtidshysterese, 60 fikser gir ingen ombygging av knapper og kort, og at bare `inngang.js` rører lagring.
+- **Mutasjon:** 22 mutanter. Tre overlevde først: en knapp uten linjer som likevel sto (testhull, lagt til), og to som viste seg å være overflødig kode (min egen `slice(0, 3)` og vakten mot tom vanelista: `destinations` har begge fra før; fjernet). Alle gjenværende er drept.
+- **Funn underveis:** DOM-testen for ro avslørte at gangtiden endret seg av GPS-støy og bygde lista på nytt; rettet med `stabilGang`.
+- **Skjermbilder:** `docs/reise/skjermbilder/discover-utvalg-{standard,filter}-390-{lys,mørk}.png` (retningsknapper, «Steder du har valgt før»-kort, sortering, filter-merknad, rader med spor/framme/gå-om); målinger i `resultat-utvalg.json` (ingen horisontal skroll, knapper 44 px, ingen JS-feil).
+- **Ikke verifisert herfra:** at vanekortene treffer riktig ukedag/tid mot ekte historikk over tid, effekten på Auto-tavles oppstart når retningsvalget deles (Reise skriver bare ved trykk), og seks-på-rad-oppførsel av knappene på en ekte iPhone.

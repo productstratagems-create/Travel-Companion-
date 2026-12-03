@@ -30,8 +30,8 @@ export function fyllForløp(doc, rot, forløp, vekt, h) {
 export function radLi(doc, r, h) {
   const rekk = r.rekker === 'rekker' ? 'Rekker' : r.rekker === 'rekker-ikke' ? 'Rekker ikke' : null;
   const b = el(doc, 'li', { class: `rs-rad${r.rekker === 'rekker-ikke' ? ' rs-rad--ikke' : ''}` },
-    badge(doc, r.linje), el(doc, 'div', { class: 'rs-rad-tekst' }, el(doc, 'strong', { text: r.mot }), el(doc, 'span', { class: 'rs-rad-under', text: [r.fra, r.gangMin != null ? (r.gangMin <= 0 ? 'ved stoppet' : `${r.gangMin} min å gå`) : null, r.neste && r.neste.length ? `deretter ${r.neste.join(', ')}` : null].filter(Boolean).join(' · ') })),
-    el(doc, 'div', { class: 'rs-rad-tid' }, el(doc, 'strong', { text: r.tid || '–' }), el(doc, 'span', { text: r.om || '' }), rekk ? el(doc, 'span', { class: `rs-rekker rs-rekker--${r.rekker}`, text: rekk }) : null));
+    badge(doc, r.linje), el(doc, 'div', { class: 'rs-rad-tekst' }, el(doc, 'strong', { text: r.mot }), el(doc, 'span', { class: 'rs-rad-under', text: [r.fra, r.gangMin != null ? (r.gangMin <= 0 ? 'ved stoppet' : `${r.gangMin} min å gå`) : null, r.spor ? `spor ${r.spor}` : null, r.framme || null, r.neste && r.neste.length ? `deretter ${r.neste.join(', ')}` : null].filter(Boolean).join(' · ') })),
+    el(doc, 'div', { class: 'rs-rad-tid' }, el(doc, 'strong', { text: r.tid || '–' }), el(doc, 'span', { text: r.om || '' }), r.gåOm ? el(doc, 'span', { class: `rs-gaa${r.gåOm === 'gå nå' ? ' rs-gaa--nå' : ''}`, text: r.gåOm }) : rekk ? el(doc, 'span', { class: `rs-rekker rs-rekker--${r.rekker}`, text: rekk }) : null));
   if (h && h.onVelg) { b.tabIndex = 0; b.setAttribute('role', 'button'); b.setAttribute('aria-label', `Velg ${r.mot} ${r.tid || ''}`.trim()); b.addEventListener('click', () => h.onVelg(r.id)); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onVelg(r.id); } }); }
   return b;
 }

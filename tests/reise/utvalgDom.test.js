@@ -1,0 +1,73 @@
+// Reise steg 1 i DOM: retningsknapper (delt valg), sortering, kartfilter-merknad, «dit du pleier nå» og rader med spor/gå-om/framme, mot en visning montert som i appen (nett stubbet).
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+vi.mock('../../src/ui/nav.js', () => ({ show: () => {}, oppdaterNav: () => {} }));
+vi.mock('../../src/views/track.js', () => ({ buildTrackBar: () => {}, startTracking: () => {}, stopTracking: () => {} }));
+vi.mock('../../src/views/board.js', () => ({ startBoard: () => {}, stopBoard: () => {} }));
+vi.mock('../../src/views/selected.js', () => ({ renderSelected: () => {}, startSelRefresh: () => {}, stopSelRefresh: () => {} }));
+const T0 = Date.now(), MIN = 60000, iso = m => new Date(T0 + m * MIN).toISOString();
+const sp = (navn, id, lat, lon, m) => ({ quay: { stopPlace: { id, name: navn, latitude: lat, longitude: lon } }, aimedDepartureTime: iso(m), expectedDepartureTime: iso(m), aimedArrivalTime: iso(m), expectedArrivalTime: iso(m) });
+const MOT = [['Ryen', 'NSR:StopPlace:R', 59.8991, 10.8001], ['Helsfyr', 'NSR:StopPlace:H', 59.9114, 10.7987], ['Majorstuen', 'NSR:StopPlace:M', 59.9298, 10.7137]], BORT = [['Skullerud', 'NSR:StopPlace:S', 59.8363, 10.8399], ['Bogerud', 'NSR:StopPlace:B', 59.82, 10.85]];
+const avg = (m, kode, mode, mot, via, farge = 'ec700c') => ({ expectedDepartureTime: iso(m), aimedDepartureTime: iso(m), destinationDisplay: { frontText: mot }, quay: { publicCode: '1' }, realtime: true, serviceJourney: { id: 'SJ:' + kode + m, line: { publicCode: kode, id: 'RUT:Line:' + kode, transportMode: mode, presentation: { colour: farge, textColour: 'ffffff' } }, estimatedCalls: [sp('Mortensrud', 'NSR:StopPlace:MO', 59.8493, 10.8297, m), ...via.map(([n, i, la, lo], k) => sp(n, i, la, lo, m + 4 * (k + 1)))] } });
+vi.mock('../../src/api/stops.js', async orig => ({ ...(await orig()), fetchNearbyStops: vi.fn(async () => [{ id: 'NSR:StopPlace:MO|metro', name: 'Mortensrud', lat: 59.8493, lon: 10.8297, mode: 'metro', dist: 200 }]) }));
+vi.mock('../../src/api/entur.js', async orig => ({ ...(await orig()), hentStoppAvganger: vi.fn(async () => ({ name: 'Mortensrud', estimatedCalls: [avg(9, '3', 'metro', 'Majorstuen', MOT), avg(19, '3', 'metro', 'Majorstuen', MOT), avg(12, '77', 'bus', 'Skullerud', BORT, 'e60000')] })) }));
+import { monterReise } from '../../src/views/reise/index.js';
+import { _nullstillDiscover, _nullstillGang } from '../../src/views/reise/inngang.js';
+import { state } from '../../src/state.js';
+import { storage } from '../../src/storage.js';
+
+const vent = async () => { for (let i = 0; i < 4; i++) await new Promise(r => setTimeout(r, 0)); };
+const sett = (o = {}) => { state.homeLL = { lat: 59.8493, lon: 10.8297 }; state.posAt = Date.now() - 2000; state.posAcc = 12; state.posAsked = true; state.gpsError = null; Object.assign(state, o); };
+const monter = () => { document.body.innerHTML = '<div id="v-reise"></div>'; return monterReise({ nå: () => Date.now(), tving: true, lagKart: () => null }); };
+const koder = () => [...document.querySelectorAll('#rs-alt .rs-rader .rs-linje')].map(x => x.textContent);
+beforeEach(() => { state.jny = null; state.sel = null; state.view = 'reise'; _nullstillDiscover(); _nullstillGang(); for (const k of ['t.autoTavleRetning', 't.autoSort', 't.autoKartSkjult', 't.autoKartSkjulteLinjer', 't.freqArr', 't.smartHist', 't.hjemoverStopp']) storage.remove(k); sett(); });
+const åpne = async () => { const r = monter(); r.start(); await vent(); return r; };
+
+describe('retningsknapper i DISCOVER', () => {
+  it('står med linjene bak (mot sentrum: 3, andre: 77), «alle» er valgt; radene har spor og framme', async () => {
+    await åpne(); const k = [...document.querySelectorAll('#rs-alt .rs-chip')]; expect(k.map(x => x.dataset.retning)).toEqual(['alle', 'mot', 'hjem', 'andre']); expect(k.find(x => x.dataset.retning === 'mot').textContent).toMatch(/mot sentrum\s+3/); expect(k.find(x => x.dataset.retning === 'andre').textContent).toMatch(/andre retninger\s+77/);
+    expect(k.filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.dataset.retning)).toEqual(['alle']); expect(document.querySelector('#rs-alt .rs-rad-under').textContent).toMatch(/spor 1/);
+  });
+  it('trykk lagrer valget i Auto-tavlas nøkkel og filtrerer lista; «alle» tilbake', async () => {
+    await åpne(); document.querySelector('[data-retning=mot]').click(); await vent(); expect(storage.get('t.autoTavleRetning')).toBe('mot'); expect(koder()).toEqual(['3']); expect(document.querySelector('[data-retning=mot]').getAttribute('aria-pressed')).toBe('true');
+    document.querySelector('[data-retning=andre]').click(); await vent(); expect(koder()).toEqual(['77']); expect(storage.get('t.autoTavleRetning')).toBe('andre'); document.querySelector('[data-retning=alle]').click(); await vent(); expect(storage.get('t.autoTavleRetning')).toBe('alle'); expect(koder().sort()).toEqual(['3', '77']);
+  });
+  it('et lagret valg fra Auto-tavle følger med inn i Reise (delt), men lesing skriver ingenting', async () => {
+    storage.set('t.autoTavleRetning', 'andre'); const set = vi.spyOn(storage, 'set'); await åpne(); expect(koder()).toEqual(['77']); expect(set.mock.calls.filter(c => c[0] === 't.autoTavleRetning')).toEqual([]); set.mockRestore();
+  });
+  it('«hjemover» uten hjemover-stopp lagres ikke (som i Tavla) og forklarer i stedet for å vise en tom liste', async () => {
+    await åpne(); document.querySelector('[data-retning=hjem]').click(); await vent(); const lagret = storage.get('t.autoTavleRetning'); expect(lagret === 'hjem').toBe(false); expect(document.getElementById('rs-alt').textContent).toMatch(/Legg til hjemover-stopp i Innstillinger/);
+    document.querySelector('[data-retning=mot]').click(); await vent(); expect(document.getElementById('rs-alt').textContent).not.toMatch(/Legg til hjemover-stopp/); expect(storage.get('t.autoTavleRetning')).toBe('mot');
+  });
+});
+
+describe('sortering og kartfilter', () => {
+  it('«T-bane først ⇅» snur gruppene og lagres i Autos nøkkel', async () => {
+    await åpne(); const knapp = document.getElementById('rs-sorter'); expect(knapp.textContent).toMatch(/^T-bane først ⇅$/); const først = koder()[0]; expect(først).toBe('3'); knapp.click(); await vent(); expect(storage.get('t.autoSort')).toBe('type-desc'); expect(koder()[0]).toBe('77');
+  });
+  it('kartets filter skjuler bussen og sier det; alt skjult sier det også', async () => {
+    storage.set('t.autoKartSkjult', JSON.stringify(['bus'])); await åpne(); expect(koder()).toEqual(['3']); expect(document.getElementById('rs-merknad').textContent).toBe('skjult i kartets filter: Buss');
+    storage.set('t.autoKartSkjult', JSON.stringify(['bus', 'metro'])); const r = monter(); r.start(); await vent(); expect(document.getElementById('rs-merknad').textContent).toBe('alt herfra er skjult i kartets filter');
+  });
+});
+
+describe('«dit du pleier nå»', () => {
+  const vane = n => storage.set('t.freqArr', JSON.stringify([{ name: 'Helsfyr', stopId: 'NSR:StopPlace:H', count: n, lastUsed: Date.now(), lat: 59.9114, lon: 10.7987 }]));
+  it('uten vaner: ingen kortseksjon og overskriften er «Reisealternativer»', async () => { await åpne(); expect(document.querySelector('.rs-pleier')).toBeNull(); expect(document.querySelector('#rs-alt .rs-h3').textContent).toBe('Reisealternativer'); });
+  it('med vane: kort med mål, framme, grunn, linje, spor og gå-om; overskriften blir «Andre reisealternativer»; trykk velger avgangen', async () => {
+    vane(3); const r = await åpne(); const kort = document.querySelector('.rs-kort-knapp'); expect(kort).toBeTruthy(); expect(kort.textContent).toMatch(/Helsfyr/); expect(kort.textContent).toMatch(/framme \d\d:\d\d/); expect(kort.textContent).toMatch(/ofte valgt herfra|valgt før|pleier/); expect(kort.textContent).toMatch(/mot Majorstuen · spor 1/);
+    expect(document.querySelector('.rs-pleier .rs-h3').textContent).toMatch(/Dit du pleier nå|Steder du har valgt før/); expect([...document.querySelectorAll('#rs-alt > .rs-h3')].map(x => x.textContent)).toContain('Andre reisealternativer');
+    kort.click(); await vent(); expect(r.tilstand().situasjon).toBe('SELECTED'); expect(state.jny).toBeNull();
+  });
+  it('gå-om vises bare med god posisjon; grå posisjon gir ingen «gå nå» på kort eller rader', async () => {
+    vane(3); await åpne(); expect(document.getElementById('rs-alt').textContent).toMatch(/gå (nå|om \d+ min|\d\d:\d\d)/);
+    document.body.innerHTML = ''; _nullstillDiscover(); sett({ posAt: Date.now() - 10 * 60000 }); const r = monter(); r.start(); await vent(); expect(document.getElementById('rs-alt').textContent).not.toMatch(/gå nå|gå om/);
+  });
+});
+
+describe('ro: utvalget bygges ikke på nytt av posisjonsfikser', () => {
+  it('60 fikser: samme knapperad og samme kort', async () => {
+    storage.set('t.freqArr', JSON.stringify([{ name: 'Helsfyr', stopId: 'NSR:StopPlace:H', count: 3, lastUsed: Date.now() }])); const r = await åpne(); const chips = document.querySelector('.rs-chips'), kort = document.querySelector('.rs-kort');
+    for (let i = 0; i < 60; i++) { sett({ homeLL: { lat: 59.8493 + (i % 7) * 0.00003, lon: 10.8297 + (i % 5) * 0.00003 }, posAt: Date.now() - 200, posAcc: 8 + (i % 9) * 4 }); r.tikk(); }
+    expect(document.querySelector('.rs-chips')).toBe(chips); expect(document.querySelector('.rs-kort')).toBe(kort);
+  });
+});

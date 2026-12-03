@@ -18,7 +18,8 @@ export function monterReise(opt = {}) {
   if (!rot) return null;
   const lagKart = opt.lagKart || (async el => (await import('./kart.js')).lagReiseKart(el));
   const nå = () => (opt.nå ? opt.nå() : Date.now());
-  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, visKart: false, kartSit: null, karusellId: null, nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
+  const navTil = id => (opt.navTo ? opt.navTo(id) : import('../../ui/nav.js').then(m => m.navTo(id)));
+  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, visKart: true, kartSit: null, karusellId: null, nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
   rot.textContent = '';
   const root = el(doc, 'div', { class: 'rs', id: 'rs-rot' });
   const sek = {
@@ -37,6 +38,7 @@ export function monterReise(opt = {}) {
       if (id === 'avvelg') L.valgt = null;
       else if (id === 'start') { if (!startValgt(L.valgt)) L.melding = 'Kunne ikke starte reisen.'; else L.valgt = null; }
       else if (id === 'avslutt' || id === 'ny') { avsluttReise(); L.valgt = null; }
+      else if (id === 'utforsk-pakker' || id === 'utforsk-rute') { avsluttReise(); L.valgt = null; navTil(id === 'utforsk-pakker' ? 'v-pakker' : 'v-board'); }
       else if (id === 'oppdater') await oppdaterDiscover(t, { tving: true });
       tegn(true);
     },
@@ -74,8 +76,9 @@ export function monterReise(opt = {}) {
     // Fremdriftsstripa (journeyStrip) er tidsdrevet og tegner seg selv; den fyller sitt eget element, ikke resten av visningen.
     tegnStrip(doc.getElementById('rs-strip'), t);
     // Kartet er skjult bak «Vis kart» der du velger avgang (valget nullstilles når situasjonen skifter); ellers synlig.
-    if (L.kartSit !== m.situasjon) { L.kartSit = m.situasjon; L.visKart = false; }
+    if (L.kartSit !== m.situasjon) { L.kartSit = m.situasjon; L.visKart = !m.kart.skjultStandard; }
     const kartSynlig = !m.kart.kanSkjules || L.visKart, ble = sek.kart.classList.contains('rs-kart--skjult') && kartSynlig;
+    root.classList.toggle('rs--kart', kartSynlig);
     sek.kart.classList.toggle('rs-kart--skjult', !kartSynlig); sek.kart.classList.toggle('rs-kart--valgfritt', !!m.kart.kanSkjules);
     const kk = doc.getElementById('rs-kartknapp'); kk.hidden = !m.kart.kanSkjules; kk.textContent = L.visKart ? 'Skjul kart' : 'Vis kart'; kk.setAttribute('aria-expanded', String(!!L.visKart));
     if (ble && L.kart && L.kart.invalider) L.kart.invalider();

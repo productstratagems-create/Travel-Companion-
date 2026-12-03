@@ -69,7 +69,7 @@ describe('fiksturen selv', () => {
   it('har en meny å vise eller skjule', () => {
     expect(document.getElementById('app-nav')).toBeTruthy();
     // v1.218.75: tavla og auto-reise; v1.218.118: + underveis (bare med reise).
-    expect(NAV_ITEMS.length).toBe(5);   // v1.218.123: + auto-tavle (valgfri); v1.218.321: + ett bytte unna
+    expect(NAV_ITEMS.length).toBe(6);   // v1.218.123: + auto-tavle (valgfri); v1.218.321: + ett bytte unna (siden flyttet til innstillinger, erstattet av utflukt); + reise (eksperiment, valgfri, skjult som standard)
   });
 });
 

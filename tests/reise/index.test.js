@@ -1,0 +1,92 @@
+// Reise-visningen end-to-end i jsdom: DISCOVER → SELECTED → APPROACHING via ekte inngang/doBoard (nett og kart er stubbet), gjenoppretting midt i en reise, og ro.
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+const kall = { show: [] };
+vi.mock('../../src/ui/nav.js', () => ({ show: v => { kall.show.push(v); }, oppdaterNav: () => {} }));
+vi.mock('../../src/views/track.js', () => ({ buildTrackBar: () => {}, startTracking: () => {}, stopTracking: () => {} }));
+vi.mock('../../src/views/board.js', () => ({ startBoard: () => {}, stopBoard: () => {} }));
+vi.mock('../../src/views/selected.js', () => ({ renderSelected: () => {}, startSelRefresh: () => {}, stopSelRefresh: () => {} }));
+const T0 = Date.parse('2026-12-05T10:00:00Z'), iso = m => new Date(T0 + m * 60000).toISOString();
+const stoppC = (navn, id, m, extra = {}) => ({ quay: { stopPlace: { id, name: navn, latitude: 59.9 + m / 1000, longitude: 10.8 } }, aimedDepartureTime: iso(m), expectedDepartureTime: iso(m), aimedArrivalTime: iso(m), expectedArrivalTime: iso(m), ...extra });
+const avgang = (m, kode = '300', mot = 'Jernbanetorget') => ({ expectedDepartureTime: iso(m), aimedDepartureTime: iso(m), destinationDisplay: { frontText: mot }, quay: { publicCode: 'B' }, realtime: true, serviceJourney: { id: 'SJ:' + kode + m, line: { publicCode: kode, id: 'RUT:Line:' + kode, transportMode: 'bus', presentation: { colour: 'e60000', textColour: 'ffffff' } }, estimatedCalls: [stoppC('Bogerud', 'NSR:StopPlace:1', m), stoppC('Helsfyr', 'NSR:StopPlace:2', m + 14), stoppC(mot, 'NSR:StopPlace:3', m + 24)] } });
+vi.mock('../../src/api/stops.js', async orig => ({ ...(await orig()), fetchNearbyStops: vi.fn(async () => [{ id: 'NSR:StopPlace:1|bus', name: 'Bogerud', lat: 59.9, lon: 10.8, mode: 'bus', dist: 300 }]) }));
+vi.mock('../../src/api/entur.js', async orig => ({ ...(await orig()), hentStoppAvganger: vi.fn(async () => ({ name: 'Bogerud', estimatedCalls: [avgang(8), avgang(15, '300'), avgang(12, '67', 'Ryen')] })) }));
+import { monterReise } from '../../src/views/reise/index.js';
+import { _nullstillDiscover } from '../../src/views/reise/inngang.js';
+import { state } from '../../src/state.js';
+
+const vent = async () => { for (let i = 0; i < 4; i++) await new Promise(r => setTimeout(r, 0)); };
+let NÅ = T0;
+const sett = (o = {}) => { state.homeLL = { lat: 59.9, lon: 10.8 }; state.posAt = NÅ - 2000; state.posAcc = 12; state.posAsked = true; state.gpsError = null; Object.assign(state, o); };
+const monter = (o = {}) => { document.body.innerHTML = '<div id="v-reise"></div>'; return monterReise({ nå: () => NÅ, tving: true, lagKart: () => null, ...o }); };
+const legsDemo = () => [{ lineCode: '300', lineBg: '#e60000', lineFg: '#fff', mode: 'bus', frontText: 'Jernbanetorget', fromStation: 'Bogerud', toStation: 'Helsfyr', journeyId: 'SJ:1', depTime: { time: iso(6), clk: '10:06' }, arrTime: { time: iso(20), clk: '10:20' }, quay: 'B', gåEtter: 3, blisittende: false, stops: [] }, { lineCode: '5', lineBg: '#ec700c', lineFg: '#fff', mode: 'metro', frontText: 'Vestli', fromStation: 'Helsfyr', toStation: 'Jernbanetorget', journeyId: 'SJ:2', depTime: { time: iso(25), clk: '10:25' }, arrTime: { time: iso(40), clk: '10:40' }, quay: '2', gåEtter: null, blisittende: false, stops: [] }];
+
+beforeEach(() => { kall.show = []; NÅ = T0; state.jny = null; state.sel = null; state.view = 'reise'; state.lockedJourneyMeta = null; _nullstillDiscover(); try { localStorage.clear(); } catch { /* */ } sett(); });
+
+describe('Reise: DISCOVER → SELECTED → APPROACHING', () => {
+  it('åpner i DISCOVER med beste avgang du rekker som neste handling; avgangene står som alternativer', async () => {
+    const r = monter(); r.start(); await vent(); const t = r.tilstand();
+    expect(t.situasjon).toBe('DISCOVER'); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toMatch(/Buss 300 mot Jernbanetorget om 8 min/); expect(document.querySelector('#rs-hode .rs-etikett').textContent).toBe('Finn en reise');
+    expect(document.querySelectorAll('#rs-alt .rs-rad').length).toBe(2);   // groupDirections: én rad pr. linje og retning (300 mot Jernbanetorget har to tider)
+    expect(document.querySelector('#rs-alt .rs-rad-under').textContent).toMatch(/deretter 10:15/); expect(document.querySelector('#rs-neste .rs-knapp--hoved').textContent).toBe('Velg denne');
+  });
+  it('velger en rad → SELECTED (ikke aktiv: state.jny er null og state.sel urørt); «Start reisen» → APPROACHING via doBoard, og vi blir i Reise', async () => {
+    const r = monter(); r.start(); await vent();
+    document.querySelector('#rs-alt .rs-rad').click(); await vent(); expect(r.tilstand().situasjon).toBe('SELECTED'); expect(state.jny).toBeNull(); expect(state.sel).toBeNull();
+    expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toMatch(/10:08/); expect([...document.querySelectorAll('#rs-neste .rs-knapp')].map(b => b.dataset.handling)).toEqual(['start', 'avvelg']);
+    document.querySelector('[data-handling=start]').click(); await vent();
+    expect(state.jny).toBeTruthy(); expect(state.jny.dest).toBe('Jernbanetorget'); expect(kall.show).toEqual(['v-reise']); expect(r.tilstand().situasjon).toBe('APPROACHING'); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Gå til Bogerud');
+  });
+  it('«Velg en annen» tar deg tilbake til DISCOVER uten å røre state', async () => {
+    const r = monter(); r.start(); await vent(); document.querySelector('#rs-alt .rs-rad').click(); await vent(); document.querySelector('[data-handling=avvelg]').click(); await vent(); expect(r.tilstand().situasjon).toBe('DISCOVER'); expect(state.jny).toBeNull();
+  });
+  it('«Avbryt reisen» (avslutt) fra APPROACHING gir DISCOVER og fjerner reisen', async () => {
+    const r = monter(); r.start(); await vent(); document.querySelector('#rs-alt .rs-rad').click(); await vent(); document.querySelector('[data-handling=start]').click(); await vent(); document.querySelector('[data-handling=avslutt]').click(); await vent();
+    expect(state.jny).toBeNull(); expect(r.tilstand().situasjon).toBe('DISCOVER');
+  });
+  it('søk etter reisemål: bare avganger som går dit; ingen treff sier det og viser Auto-reise som vei videre', async () => {
+    const r = monter(); r.start(); await vent(); const inp = document.getElementById('rs-søk'); inp.value = 'Ryen'; inp.dispatchEvent(new Event('input')); await new Promise(x => setTimeout(x, 300)); await vent();
+    expect([...document.querySelectorAll('#rs-alt .rs-rad strong')].map(x => x.textContent).filter(t => /Ryen|Jernbane/.test(t))).toEqual(['Ryen']);
+    const i2 = document.getElementById('rs-søk'); i2.value = 'Tromsø'; i2.dispatchEvent(new Event('input')); await new Promise(x => setTimeout(x, 300)); await vent(); expect(document.getElementById('rs-alt').textContent).toMatch(/Ingen direkte avgang herfra til «Tromsø».*Auto-reise/);
+  });
+  it('uten posisjon: ber om posisjon, rekker aldri noe, og viser ingen «Du rekker den»', async () => {
+    sett({ homeLL: null, posAt: null, posAsked: false }); const r = monter(); r.start(); await vent(); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Finn din posisjon'); expect(document.getElementById('rs-rot').textContent).not.toMatch(/Du rekker den/);
+  });
+});
+
+describe('Reise: gjenoppretting midt i en reise (startet utenfra, f.eks. i Underveis)', () => {
+  const med = (m, extra = {}) => { NÅ = T0 + m * 60000; sett({ posAt: NÅ - 2000 }); state.jny = { dest: 'Jernbanetorget', from: 'Bogerud', arrival: { time: iso(40), clk: '10:40' }, legs: legsDemo(), ...extra }; const r = monter(); r.start(); return r; };
+  it.each([[0, 'APPROACHING'], [10, 'ONBOARD'], [22, 'TRANSFER'], [38, 'ARRIVING'], [45, 'COMPLETED']])('t+%i min gir %s', async (m, sit) => { const r = med(m); await vent(); expect(r.tilstand().situasjon).toBe(sit); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent.length).toBeGreaterThan(3); });
+  it('COMPLETED: «Start en ny reise» fjerner den ferdige reisen og går til DISCOVER', async () => { const r = med(45); await vent(); document.querySelector('[data-handling=ny]').click(); await vent(); expect(state.jny).toBeNull(); expect(r.tilstand().situasjon).toBe('DISCOVER'); });
+  it('UNKNOWN: reise uten tider viser «vet ikke», aldri en gjettet fase', async () => { const r = med(10, { legs: [{ ...legsDemo()[0], depTime: null }] }); await vent(); expect(r.tilstand().situasjon).toBe('UNKNOWN'); });
+});
+
+describe('Reise: ro (GPS-usikkerhet skaper ikke omberegning eller kartbevegelse)', () => {
+  it('60 posisjonsfikser med varierende nøyaktighet bygger ikke DOM på nytt og gir ett kart-tema', async () => {
+    NÅ = T0 + 10 * 60000; sett({ posAt: NÅ - 1000 }); state.jny = { dest: 'Jernbanetorget', from: 'Bogerud', arrival: { time: iso(40), clk: '10:40' }, legs: legsDemo() };
+    const oppdater = vi.fn(), temaer = new Set(); const r = monter({ lagKart: () => ({ oppdater: (f, k) => { oppdater(); temaer.add(k.tema); }, invalider() {}, sentrer() {} }) }); r.start(); await vent();
+    const tittel = document.querySelector('#rs-neste .rs-neste-tittel'), forløp = document.querySelector('#rs-forløp .rs-etapper');
+    for (let i = 0; i < 60; i++) { NÅ += 500; sett({ homeLL: { lat: 59.9 + (i % 7) * 0.00004, lon: 10.8 + (i % 5) * 0.00004 }, posAt: NÅ - 300, posAcc: 8 + (i % 9) * 4 }); r.tikk(); }
+    expect(document.querySelector('#rs-neste .rs-neste-tittel')).toBe(tittel); expect(document.querySelector('#rs-forløp .rs-etapper')).toBe(forløp); expect(temaer.size).toBe(1); expect(oppdater).toHaveBeenCalled(); expect(r.tilstand().situasjon).toBe('ONBOARD');
+  });
+  it('avganger hentes ikke per tikk eller per posisjonsfiks: ett kall; nytt først etter oppfriskingsintervallet eller ved flytting over terskelen', async () => {
+    const { fetchNearbyStops } = await import('../../src/api/stops.js'); fetchNearbyStops.mockClear();
+    const r = monter(); r.start(); await vent(); const n0 = fetchNearbyStops.mock.calls.length; expect(n0).toBeGreaterThanOrEqual(1);
+    for (let i = 0; i < 30; i++) { NÅ += 1000; sett({ homeLL: { lat: 59.9 + (i % 5) * 0.00003, lon: 10.8 }, posAt: NÅ - 200 }); r.tikk(); await vent(); }
+    expect(fetchNearbyStops.mock.calls.length).toBe(n0);   // 30 s og 30 fikser: ingen nye kall
+    NÅ += 61_000; sett({ posAt: NÅ - 200 }); r.tikk(); await vent(); expect(fetchNearbyStops.mock.calls.length).toBe(n0 + 1);   // oppfriskingsintervallet er passert
+    sett({ homeLL: { lat: 59.9 + 0.003, lon: 10.8 }, posAt: NÅ - 200 }); r.tikk(); await vent(); expect(fetchNearbyStops.mock.calls.length).toBe(n0 + 2);   // 330 m flytting: nytt kall
+  });
+  it('en grå (utløpt) posisjon endrer ikke situasjonen og viser ikke «rekker»', async () => {
+    const r = monter(); r.start(); await vent(); document.querySelector('#rs-alt .rs-rad').click(); await vent(); sett({ posAt: NÅ - 10 * 60000 }); r.tegn(true); await vent();
+    expect(r.tilstand().situasjon).toBe('SELECTED'); expect(document.getElementById('rs-rot').textContent).not.toMatch(/Du rekker/); expect(document.querySelector('.rs-pos--grå')).toBeTruthy();
+  });
+  it('Reise starter ingen GPS-watcher og ingen timer (tikken kommer fra scheduler)', async () => {
+    const w = vi.fn(); Object.defineProperty(navigator, 'geolocation', { value: { watchPosition: w, getCurrentPosition: vi.fn(), clearWatch: vi.fn() }, configurable: true }); const si = vi.spyOn(globalThis, 'setInterval');
+    const r = monter(); r.start(); await vent(); r.tikk(); expect(w).not.toHaveBeenCalled(); expect(si).not.toHaveBeenCalled(); si.mockRestore();
+  });
+  it('seksjonsrekkefølgen følger situasjonen og neste handling står alltid rett etter hodet', async () => {
+    const r = monter(); r.start(); await vent(); const rekk = () => [...document.querySelectorAll('#rs-rot > section')].sort((a, b) => +a.style.order - +b.style.order).map(s => s.id);
+    expect(rekk().slice(0, 2)).toEqual(['rs-hode', 'rs-neste']); expect(rekk()).toEqual(['rs-hode', 'rs-neste', 'rs-alt', 'rs-kart', 'rs-forløp']);
+    document.querySelector('#rs-alt .rs-rad').click(); document.querySelector('[data-handling=start]') ; await vent();
+  });
+});

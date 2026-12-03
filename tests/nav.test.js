@@ -13,7 +13,7 @@ vi.mock('../src/views/spectate.js', () => ({
   toggleSpectatePanel: () => {}, closeSpectatePanel: () => {},
 }));
 
-const VIEWS = ['v-board', 'v-selected', 'v-walk', 'v-track', 'v-settings', 'v-prefs', 'v-saved', 'v-leisure', 'v-pakker', 'v-auto'];
+const VIEWS = ['v-board', 'v-selected', 'v-walk', 'v-track', 'v-settings', 'v-prefs', 'v-saved', 'v-leisure', 'v-pakker', 'v-reise', 'v-auto'];
 
 const { state } = await import('../src/state.js');
 const { show, toggleBoardMenu, navTo, NAV_ITEMS, NAV_UNDER_INNSTILLINGER, navActive, navHidden, tegnSkjermerIInnstillinger } = await import('../src/ui/nav.js');
@@ -98,9 +98,9 @@ describe('the fixed navigation menu', () => {
     // utforsk og utflukt (opplevelsespakker) ligger under innstillinger (NAV_UNDER_INNSTILLINGER); utflukt er godkjent som inngang i B0 (30.11.).
     // v1.218.118: underveis til høyre for auto-reise, bare med en reise.
     // v1.218.123: + auto-tavle helt til høyre, bare når valgt.
-    expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker']);
+    expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker', 'v-reise']);
     // v1.218.107: testsiden Auto-tavle står her også.
-    expect(NAV_UNDER_INNSTILLINGER.map(i => i.view)).toEqual(['v-saved', 'v-leisure', 'v-pakker', 'v-autotavle', 'v-bytte']);   // ett bytte unna flyttet hit da Utflukt tok plassen i menylinjen
+    expect(NAV_UNDER_INNSTILLINGER.map(i => i.view)).toEqual(['v-saved', 'v-leisure', 'v-pakker', 'v-autotavle', 'v-bytte', 'v-reise']);   // + Reise (eksperiment): alltid nåbar her   // ett bytte unna flyttet hit da Utflukt tok plassen i menylinjen
     NAV_ITEMS.forEach(i => expect(i.label).toBeTruthy());
   });
 
@@ -382,7 +382,7 @@ describe('menylinjen i innstillinger (v1.218.125)', () => {
     n.settAutoReiseIMeny(true); n.settAutoTavleIMeny(false);
   });
   it('rekkefølgen er fast', () => {
-    expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker']);
+    expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker', 'v-reise']);
   });
   it('bare Auto-tavle: auto-skjermen åpner som Auto-tavle', () => {
     const src = fs.readFileSync('src/ui/nav.js', 'utf8');

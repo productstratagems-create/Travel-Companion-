@@ -1,0 +1,60 @@
+# Reise – arkitektur
+
+`src/views/reise/` er et **avgrenset presentasjonslag**, ikke en ny reisemotor. Alle dommer om reisen kommer fra eksisterende moduler gjennom én adapterfil.
+
+## Moduler
+
+| Fil | Ansvar | Rent? |
+|---|---|---|
+| `situasjon.js` | de sju situasjonene + UNKNOWN, `LOVLIG`, dwell, `utled`/`avgjør`/`rekker` | ren (ingen DOM/state) |
+| `visningsmodell.js` | felles modell: hode, **neste handling**, kart, forløp, alternativer, rekkefølge og vekt, `nøkkel` (styrer re-tegning) | ren |
+| `inngang.js` | **adapteren: eneste fil som rører `state` og motorene**; leser fakta, henter avganger, har de tre skrivefunksjonene (`startValgt`, `avsluttReise`, valg) | tynn |
+| `topp.js`, `reiseforlop.js`, `alternativer.js` | DOM for hode/neste, forløp/avgangsrader, alternativer (+ søkefelt) | DOM |
+| `kart.js` | ett gjennomgående kart (Leaflet via `createMap`), `rammePunkter`, `geometriSignatur` | DOM/Leaflet |
+| `index.js` | `monterReise()`, `window._startReise` / `_renderReise` / `_reise`, seksjonsrekkefølge, handlinger | DOM |
+| `src/style/reise.css` | designtokens, lys/mørk, vekt, overganger (av ved redusert bevegelse) | CSS |
+| `src/reisefase.js` | **delt** reisefase fra legs + klokke (`faseFraLegs`, `reiseFase`, `NAER_FRAMME_MINS`) | ren |
+
+Arkitekturreglene er testet i `tests/reise/arkitektur.test.js`: ren logikk importerer bare hverandre + `canCatch` + posisjonsklassene; bare `inngang.js` importerer `state`/`geo`/`api`/`journey`/`auto`; ingen `watchPosition`/`setInterval`; `window._` skrives bare av `index.js` (tre kroker); `kart.js` har ingen egen `maxZoom`/px-margin/`fitBounds`/`setView` og rammer bare via `ramme()`; `nav.js` og `scheduler.js` importerer ikke Reise; ingen `state.x =` i Reise-filene.
+
+## Livssyklus og GPS
+
+- Ingen egen GPS-watcher og ingen egen timer. `scheduler.js` kaller `window._renderReise` i den vanlige 1 Hz-tikken når `state.view === 'reise'`; hver tikk beregnes situasjon og modell (billig, ren), men **DOM bygges bare på nytt når `modell.nøkkel` endres** (synlig tekst), og kartet bare på nytt tema/ny geometri; en posisjonsfiks flytter bare prikken (`userDot().setLatLng`, som tikker selv til grå).
+- Avganger hentes høyst hvert minutt (`OPPFRISK_MS`) eller ved 150 m flytting (`FLYTT_M`), ett kall om gangen (testet).
+- Kartet følger `docs/kartregler.md`: innramming bare for nytt tema, brukeren eier kartet etter dra/zoom, «Sentrer» gir det tilbake.
+- Innstegning (`navTo('v-reise')` → `_enter` → `window._startReise`) godtar det som faktisk er (f.eks. en reise startet i Underveis) og henter avganger. Avslutt går via `clearJny()` som i Underveis.
+
+## Integrasjon i appen (endringer i eksisterende filer)
+
+| Fil | Endring |
+|---|---|
+| `index.html` | `<div id="v-reise">` |
+| `src/ui/nav.js` | `REISE_MENY_KEY='t.reiseIMeny'`, `REISE_STANDARD=false`, `reiseIMeny()/settReiseIMeny()`, `NAV_ITEMS` (+ `v-reise` sist), `NAV_UNDER_INNSTILLINGER` (+ `v-reise`), `navSynlig`, `_enter`, `show()`-listen, bryter i fieldsettet «menylinjen», `app-nav--tett` ved seks synlige punkter |
+| `src/storage.js` | `'t.reiseIMeny'` i `ALL_KEYS` |
+| `src/style/components.css` | `.app-nav.app-nav--tett{gap:.5rem}` (kun ved seks punkter; dagens standard er uberørt) |
+| `src/scheduler.js` | `case 'reise'` → `window._renderReise` |
+| `src/main.js` | `monterReise()` og `reise.css` |
+| `src/journey.js` | **eneste endring i eksisterende reisekode:** `doBoard(opt)` og `activateTracking(opt)` fikk en valgfri `opt` (`{c, dir, skjerm}`). Uten `opt` er oppførselen identisk (state.sel, Rutes rute, Underveis). Med `opt` starter Reise en reise uten å bli sendt til Underveis og uten å røre Rutes rute. Kjøretest i `tests/reise/journeyValg.test.js`; kildetekst-testen i `tests/dinRute.test.js` er oppdatert med begrunnelse |
+| `src/views/track.js` | `computeState` delegerer til `faseFraLegs` i `src/reisefase.js` og `NAER_FRAMME_MINS` importeres derfra (flyttet uendret, så Reise og Underveis deler **én** definisjon). `tests/alight.test.js` og `tests/folden.test.js` er oppdatert med begrunnelse (verdien 5 er fortsatt navngitt ett sted) |
+
+Ikke endret: `geo.js`, `api/*`, GPS-arkitekturen, `auto.js`, `board.js`, `selected.js`, `userContext.js`, standardverdier og eksisterende preferanser.
+
+## Gjenbrukte eksisterende moduler
+
+`geo.js` (`posNå`, `walkMinsTo`, `haver`), `position.js` (`posState`, `posGrå`, `GRÅ_POS`), `api/liveness.js`, `api/stops.js` (`fetchNearbyStops`), `api/entur.js` (`hentStoppAvganger`), `api/place.js` (`callPlace`), `api/gangTilStopp.js` (`sikreGang`, `gangRuteTil`), `views/auto.js` (`groupDirections`, en ren funksjon; eneste import fra `auto.js`, se under), `reiseoppgaver.js` (`motSentrum`, `hjemover`), `hjemover.js` (`hjemStopp`), `reiseberegning.js` (`canCatch`), `views/journeyStrip.js` (`renderReiseStrip`, `_journeyProgress`), `journey.js` (`doBoard`, `clearJny`), `ui/map.js` (`createMap`, `drawRoute`, `drawWalk`, `userDot`), `ui/kartRamme.js` (`ramme`, `ZOOM`), `ui/polyline.js` (`decodePolyline`), `views/utflukt/ikoner.js`, `views/pakkerDom.js` (`el`), designtokens og eksisterende klasser.
+
+## Det som ikke lot seg integrere (og hva som står i stedet)
+
+| Funksjon | Hvorfor ikke | Nå |
+|---|---|---|
+| **Reisesøk med bytte til et vilkårlig mål** («Mulighet til å søke etter reisemål») | `fetchTrip`/konvertering til `c._legs` ligger i Rute/Auto og er tett koblet til deres tilstand; å gjenbruke det hadde krevd å skrive om eller kopiere store deler | Søkefeltet filtrerer **direkte avganger** fra stoppene du er ved (ingen nye kall). Uten treff står en melding som viser til Auto-reise |
+| **`ombord()`-signalet** (bekreftet ombordstatus) | kandidatbyggingen bor privat i `auto.js` (`ombordKandidater`, låsen); å importere den dro inn hele `auto.js`-tilstanden | `ombord` er alltid `null`: om bord står som «etter rutetid», aldri «du er om bord». Modellen støtter allerede `ombord/ombord-tvil` (testet) |
+| **Bevegelse/`userContext`** | ingen spor-kilde, se `tilstandsmodell.md` | ikke koblet; gange antas aldri |
+| **Alternative avganger underveis/ved bytte** | krever nye `fetchBoard`-kall for byttestedet (Underveis har dem i sin egen tilstand) | seksjonen står, med ærlig tekst («Vi har ikke hentet alternative avganger for byttestedet») |
+| **Reisen fra Rute/Auto-reise som alt-valgt** | Rute og Auto-tavle velger avganger gjennom `tap()`/`state.sel` som navigerer bort | Reise har sitt eget valg (`valgt`, kun i Reise); en reise startet i Auto/Rute vises i Reise som aktiv reise (gjenoppretting) |
+| `groupDirections` bor i `auto.js` | flytting til egen modul ville endret `auto.js` | importert direkte (ren funksjon, `auto.js` er allerede lastet av appen); flytting til en egen modul anbefales som egen opprydding |
+
+## Risiko som gjenstår
+
+- Fasen ombord/bytte kommer fra **rutetid** (og sanntidsforsinkelse i legs der den finnes), ikke fra posisjon, før `ombord()` kobles.
+- Seks menypunkt er trangt på 375 px (egen CSS-regel); verifisert i skjermbilder på 390 px, ikke på ekte telefon.

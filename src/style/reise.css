@@ -1,0 +1,85 @@
+/* REISE (v-reise): samlet, situasjonsbevisst reisevisning (eksperiment). Bruker appens designtokens; scopet under .rs. Lys og mørk følger tokens. NESTE HANDLING er alltid det tydeligste. */
+#v-reise{padding-bottom:calc(var(--app-nav-h,56px) + env(safe-area-inset-bottom,0px) + 1rem)}
+.rs{--rs-dempet:color-mix(in srgb,var(--text) 68%,var(--bg));--rs-kant:rgba(var(--border-rgb),.28);--rs-flate:color-mix(in srgb,var(--surface) 92%,var(--accent));max-width:34rem;margin:0 auto;padding:.5rem 1rem 1.2rem;display:flex;flex-direction:column;gap:.85rem;font-size:14px;color:var(--text)}
+.rs *{box-sizing:border-box}
+.rs button:focus-visible,.rs input:focus-visible,.rs summary:focus-visible,.rs [tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* hode */
+.rs-hode{display:flex;flex-direction:column;gap:.45rem}
+.rs-etikett{margin:0;font-family:"Bebas Neue",sans-serif;font-size:1.3rem;letter-spacing:.07em;color:var(--accent)}
+.rs-brikker{display:flex;flex-wrap:wrap;gap:.35rem}
+.rs-brikke{display:inline-flex;align-items:center;gap:.35rem;min-height:1.7rem;padding:.15rem .6rem;border-radius:999px;border:1px solid var(--rs-kant);background:var(--rs-flate);font-size:12px;line-height:1.2}
+.rs-prikk{width:.6rem;height:.6rem;border-radius:50%;background:#4285f4;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.rs-pos--grå .rs-prikk{background:#9aa0a6}
+.rs-grunnlag--sanntid{border-color:var(--ok);color:var(--ok)}
+.rs-grunnlag--rutetid{color:var(--rs-dempet)}
+.rs-status--usikker{border-style:dashed;color:var(--warn)}
+.rs-status--bekreftet{border-color:var(--ok);color:var(--ok)}
+/* NESTE HANDLING: størst, egen farge etter tone */
+.rs-neste{display:flex;gap:.9rem;align-items:flex-start;padding:1.05rem 1rem 1rem;border-radius:20px;border:1.5px solid var(--rs-kant);background:var(--rs-flate);transition:background .25s,border-color .25s}
+.rs-neste-ikon{flex:none;display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:rgba(var(--accent-rgb),.16);color:var(--accent)}
+.rs-neste-ikon .uf-ikon{width:1.6rem;height:1.6rem}
+.rs-neste-innhold{min-width:0;flex:1}
+.rs-neste-tittel{margin:0 0 .3rem;font-size:21px;line-height:1.22;font-weight:700;overflow-wrap:anywhere}
+.rs-neste-under{margin:0;font-size:13.5px;line-height:1.45;color:var(--rs-dempet)}
+.rs-tone-ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--surface))}
+.rs-tone-ok .rs-neste-ikon{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
+.rs-tone-varsel{border-color:var(--urgent);background:color-mix(in srgb,var(--urgent) 11%,var(--surface))}
+.rs-tone-varsel .rs-neste-ikon{background:color-mix(in srgb,var(--urgent) 22%,transparent);color:var(--urgent)}
+.rs-tone-ukjent{border-style:dashed;border-color:var(--rs-dempet)}
+.rs-tone-ukjent .rs-neste-ikon{background:transparent;border:1.5px dashed var(--rs-dempet);color:var(--rs-dempet)}
+.rs-knapper{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.85rem}
+.rs-knapp{font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:.45rem 1rem;border-radius:999px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--text);cursor:pointer}
+.rs-knapp--hoved{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.rs-melding{margin:.6rem 0 0;font-size:12.5px;color:var(--warn)}
+/* kart: ett gjennomgående; høyden følger situasjonens vekt */
+.rs-kart{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--rs-kant);transition:height .3s ease}
+.rs-kart[data-vekt=stor]{height:min(46vh,22rem)}
+.rs-kart[data-vekt=middels]{height:min(32vh,15rem)}
+.rs-kart[data-vekt=liten]{height:min(20vh,9rem)}
+.rs-kart-el{position:absolute;inset:0}
+.rs-sentrer{position:absolute;z-index:500;left:.6rem;top:.6rem;min-height:36px;padding:.2rem .7rem;border-radius:999px;border:1px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+/* reiseforløp */
+.rs-h3{margin:0 0 .45rem;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--rs-dempet)}
+.rs-h4{margin:.5rem 0 .25rem;font-size:13px;font-weight:700}
+.rs-forløp,.rs-alt{padding:.85rem .9rem;border-radius:16px;border:1px solid var(--rs-kant);background:var(--rs-flate)}
+.rs-forløp[data-vekt=stor]{border-color:rgba(var(--accent-rgb),.55)}
+.rs-alt[data-vekt=liten]{background:transparent}
+.rs-alt[data-vekt=stor]{border-color:rgba(var(--accent-rgb),.55)}
+.rs-etapper,.rs-rader,.rs-stopp-liste{list-style:none;margin:0;padding:0}
+.rs-etappe{display:flex;gap:.7rem;padding:.35rem 0}
+.rs-etappe-skinne{flex:none;position:relative;width:.9rem}
+.rs-etappe-skinne::before{content:"";position:absolute;left:.4rem;top:.2rem;bottom:-.5rem;width:2px;background:var(--rs-kant)}
+.rs-etappe:last-child .rs-etappe-skinne::before{display:none}
+.rs-etappe-prikk{position:absolute;left:.1rem;top:.35rem;width:.65rem;height:.65rem;border-radius:50%;border:2px solid var(--rs-dempet);background:var(--bg)}
+.rs-etappe--aktiv .rs-etappe-prikk{border-color:var(--accent);background:var(--accent);box-shadow:0 0 0 4px rgba(var(--accent-rgb),.22)}
+.rs-etappe--ferdig{opacity:.6}
+.rs-etappe--ferdig .rs-etappe-prikk{background:var(--rs-dempet)}
+.rs-etappe-tekst{min-width:0}
+.rs-etappe-topp{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+.rs-etappe-tid{font-size:12.5px;color:var(--rs-dempet)}
+.rs-etappe-gang{font-size:12px;color:var(--rs-dempet);font-style:italic}
+.rs-nå{margin-left:.3rem;padding:0 .45rem;border-radius:999px;background:var(--accent);color:var(--bg);font-size:11px;font-weight:700}
+.rs-linje{display:inline-block;min-width:2.1rem;padding:.12rem .45rem;border-radius:6px;text-align:center;font-weight:800;font-size:13px;background:var(--accent);color:var(--bg)}
+.rs-ankomst{margin:.6rem 0 0;font-weight:700}
+.rs-stopp{margin-top:.5rem;font-size:13px}
+.rs-stopp summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.rs-stopp-kl{display:inline-block;min-width:3rem;font-variant-numeric:tabular-nums;color:var(--rs-dempet)}
+.rs-strip{margin-top:.6rem;min-height:2.4rem}
+/* avgangsrader */
+.rs-rad{display:flex;align-items:center;gap:.7rem;padding:.6rem .1rem;border-top:1px solid var(--rs-kant);min-height:48px}
+.rs-rad:first-child{border-top:0}
+.rs-rad[role=button]{cursor:pointer}
+.rs-rad--ikke{opacity:.6}
+.rs-rad-tekst{flex:1;min-width:0;display:flex;flex-direction:column}
+.rs-rad-under{font-size:12px;color:var(--rs-dempet)}
+.rs-rad-tid{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;color:var(--rs-dempet)}
+.rs-rad-tid strong{font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
+.rs-rekker{font-weight:700}
+.rs-rekker--rekker{color:var(--ok)}
+.rs-rekker--rekker-ikke{color:var(--urgent)}
+.rs-søk{width:100%;min-height:44px;margin:0 0 .5rem;padding:.4rem .8rem;border-radius:999px;border:1px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;font-size:14px}
+.rs-tom{margin:.2rem 0;color:var(--rs-dempet);font-size:13px}
+/* overganger mellom situasjoner (rolige; av ved redusert bevegelse) */
+.rs-hode,.rs-neste,.rs-forløp,.rs-alt{animation:rs-inn .28s ease both}
+@keyframes rs-inn{from{opacity:.0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rs-hode,.rs-neste,.rs-forløp,.rs-alt{animation:none}.rs-kart,.rs-neste{transition:none}}

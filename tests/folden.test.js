@@ -82,7 +82,10 @@ describe('NAER_FRAMME_MINS', () => {
   const track = () => read('src/views/track.js');
 
   it('er navngitt ett sted', () => {
-    expect(track()).toMatch(/const NAER_FRAMME_MINS = 5;/);
+    // ENDRET MED VILJE (Reise, v-reise): definisjonen bor i src/reisefase.js (delt med Reise); track.js importerer den. Fortsatt ÉN definisjon med verdien 5.
+    expect(read('src/reisefase.js')).toMatch(/export const NAER_FRAMME_MINS = 5;/);
+    expect(track()).toMatch(/import \{ NAER_FRAMME_MINS, faseFraLegs \} from '\.\.\/reisefase\.js';/);
+    expect(track()).not.toMatch(/const NAER_FRAMME_MINS\s*=/);
   });
 
   it('og alle som spør om «nærmer deg» leser det navnet', () => {

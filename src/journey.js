@@ -232,15 +232,19 @@ export function legsFromTrip(c, dir) {
   return legs;
 }
 
-export function doBoard() {
-  const c = state.sel;
+/**
+ * @param opt  valgfritt (Reise-visningen, v-reise): `c` og `dir` gir avgangen og reisens endepunkter direkte (uten state.sel / Rutes rute), og `skjerm` er visningen
+ *             som skal stå etter start. Uten `opt` er oppførselen UENDRET: state.sel, Rutes/Auto-tavlas rute, Underveis.
+ */
+export function doBoard(opt) {
+  const c = (opt && opt.c) || state.sel;
   if (!c) return;
   // Avgangens egen rute når den har et mål (Auto-tavle, v1.218.268), og den
   // blir Rutes rute: samme dør som et valg i innstillingene.
   // Uten valgt avstigning: endestasjonen (v1.218.270).
-  const egen = ruteFraTavle(c._dir && c._dir.key === 'auto-tavle' ? medEndestasjon(c._dir, c, Date.now()) : c._dir);
+  const egen = opt && opt.dir ? null : ruteFraTavle(c._dir && c._dir.key === 'auto-tavle' ? medEndestasjon(c._dir, c, Date.now()) : c._dir);
   if (egen && window._settRute) window._settRute(egen);
-  const dir = egen || config.dirs[state.dIdx];
+  const dir = (opt && opt.dir) || egen || config.dirs[state.dIdx];
   const legs = legsFromTrip(c, dir);
 
   const firstLeg = legs[0];
@@ -278,10 +282,11 @@ export function doBoard() {
   registrerReise({ nivå: 'startet', fra: dir.from, til: dir.to, tilStopId: dir.toStopId || null,
     fraStopId: dir.stopId || null, tilLat: _toLat, tilLon: _toLon,
     linje: firstLeg && firstLeg.lineCode }, _posForLogg());
-  activateTracking();
+  activateTracking(opt && opt.skjerm ? { skjerm: opt.skjerm } : undefined);
 }
 
-export function activateTracking() {
+/** @param opt  valgfritt: `skjerm` = visningen etter start (Reise bruker 'v-reise'). Standard: Underveis ('v-track'), uendret. */
+export function activateTracking(opt) {
   oppdaterNav();   // «underveis» i menyen kommer (v1.218.118)
   stopSelRefresh();
   // When restoring from localStorage the lock must be re-established
@@ -291,7 +296,7 @@ export function activateTracking() {
   buildTrackBar();
   logMsg('ombord L' + state.jny.lineCode + ' → ' + state.jny.dest + (state.jny.arrival ? ' (' + state.jny.arrival.clk + ')' : ''));
   state.sel = null;
-  show('v-track');
+  show((opt && opt.skjerm) || 'v-track');
   startTracking();
   updateOnboardChip();
 }

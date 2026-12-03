@@ -204,7 +204,8 @@ describe('it reaches the screen, and adds no new voice', () => {
     // digit sits in a particular expression. Asserting the constant's value
     // is the stronger guard: a rename cannot slip past it, and neither can a
     // change from five to four.
-    expect(src()).toMatch(/const NAER_FRAMME_MINS = 5;/);
+    // ENDRET MED VILJE (Reise, v-reise): den ene definisjonen flyttet fra track.js til src/reisefase.js, slik at Reise og Underveis deler den. Verdien er fortsatt 5 og fortsatt NAVNGITT ETT STED.
+    expect(fs.readFileSync('src/reisefase.js', 'utf8')).toMatch(/export const NAER_FRAMME_MINS = 5;/); expect(src()).toMatch(/import \{ NAER_FRAMME_MINS, faseFraLegs \} from '\.\.\/reisefase\.js';/); expect(src()).not.toMatch(/const NAER_FRAMME_MINS\s*=/);
     expect(src()).toMatch(/if \(mLeft > NAER_FRAMME_MINS\) return '';/);
     // Og `mLeft` ER terskel-tallet ved hver port: gulvet, ikke avrundingen.
     // Uten denne linja kunne begge portene over fortsatt stå ordrett mens

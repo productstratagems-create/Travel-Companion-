@@ -15,12 +15,12 @@ import { rekker, SITUASJON as S } from './situasjon.js';
 
 const NAVN = { DISCOVER: 'Finn en reise', SELECTED: 'Reise valgt', APPROACHING: 'På vei til avgangen', ONBOARD: 'Om bord', TRANSFER: 'Bytte', ARRIVING: 'Nærmer seg målet', COMPLETED: 'Reisen er ferdig', UNKNOWN: 'Reisen' };
 export const REKKEFØLGE = Object.freeze({
-  DISCOVER: ['hode', 'neste', 'alternativer', 'kart', 'forløp'], SELECTED: ['hode', 'neste', 'forløp', 'kart', 'alternativer'], APPROACHING: ['hode', 'neste', 'kart', 'forløp', 'alternativer'],
-  ONBOARD: ['hode', 'neste', 'forløp', 'kart', 'alternativer'], TRANSFER: ['hode', 'neste', 'kart', 'forløp', 'alternativer'], ARRIVING: ['hode', 'neste', 'kart', 'forløp', 'alternativer'],
-  COMPLETED: ['hode', 'neste', 'alternativer', 'kart', 'forløp'], UNKNOWN: ['hode', 'neste', 'forløp', 'kart', 'alternativer'],
+  DISCOVER: ['hode', 'kart', 'neste', 'alternativer', 'forløp'], SELECTED: ['hode', 'kart', 'neste', 'forløp', 'alternativer'], APPROACHING: ['hode', 'kart', 'neste', 'forløp', 'alternativer'],
+  ONBOARD: ['hode', 'kart', 'neste', 'forløp', 'alternativer'], TRANSFER: ['hode', 'kart', 'neste', 'forløp', 'alternativer'], ARRIVING: ['hode', 'kart', 'neste', 'forløp', 'alternativer'],
+  COMPLETED: ['hode', 'kart', 'neste', 'alternativer', 'forløp'], UNKNOWN: ['hode', 'kart', 'neste', 'forløp', 'alternativer'],
 });
 /** Visuell vekt (stor/middels/liten) for kart og forløp pr. situasjon; neste handling er alltid «hoved». */
-/** Situasjonene der kartet er skjult som standard (bak «Vis kart»): du velger avgang, og gangruta er ikke tema ennå. */
+/** Situasjonene der kartet KAN skjules (knapp), men det er synlig som standard: arket med neste handling ligger over kartet (designet). */
 export const KART_KAN_SKJULES = new Set([S.DISCOVER, S.SELECTED, S.COMPLETED]);
 export const VEKT = Object.freeze({
   DISCOVER: { kart: 'middels', forløp: 'liten', alternativer: 'stor' }, SELECTED: { kart: 'middels', forløp: 'stor', alternativer: 'liten' }, APPROACHING: { kart: 'stor', forløp: 'middels', alternativer: 'liten' },
@@ -56,8 +56,11 @@ const rekkerTekst = (r, gangMin, avgangMs, nå, p) => {
 
 /** «gå nå» / «gå om 8 min»: bare når du rekker den (god posisjon og kjent gangtid); ellers null. Over en time fram: klokkeslett. */
 const gåOmTekst = (min, rek, nå) => (rek !== 'rekker' || !Number.isFinite(min) ? null : min <= 0 ? 'gå nå' : min > 60 ? 'gå ' + kl(nå + min * 60000) : `gå om ${min} min`);
+/** «24 min» fra avgang til ankomst; null uten begge tider (si ikke mer enn vi vet). */
+export const reisetidTekst = (fraMs, tilMs) => { const m = Number.isFinite(fraMs) && Number.isFinite(tilMs) ? Math.round((tilMs - fraMs) / 60000) : null; return m != null && m > 0 ? m + ' min' : null; };
 const radTekst = (r, nå) => ({ id: r.id, linje: r.linje, mot: r.mot, tid: kl(r.nesteMs), om: omMin(minTil(r.nesteMs, nå)), neste: (r.flereMs || []).filter(x => x > r.nesteMs).slice(0, 2).map(kl), gangMin: r.gangMin ?? null, fra: r.avgangFra || null, rekker: r.rekker || 'vet-ikke',
-  spor: r.spor || null, gåOm: gåOmTekst(r.gåOm, r.rekker, nå), framme: r.framme && Number.isFinite(r.framme.ms) ? `framme ${kl(r.framme.ms)}` : null });
+  spor: r.spor || null, gåOm: gåOmTekst(r.gåOm, r.rekker, nå), framme: r.framme && Number.isFinite(r.framme.ms) ? `framme ${kl(r.framme.ms)}` : null,
+  reisetid: reisetidTekst(r.nesteMs, r.framme && r.framme.ms), gangM: Number.isFinite(r.gangM) ? Math.round(r.gangM) : null, direkte: true, anbefalt: !!r.anbefalt });
 
 /** Retningsknapper, kartfilter-merknad og sortering for DOM (null uten utvalg fra adapteren). */
 function valgModell(u) {
@@ -73,16 +76,18 @@ function pleierModell(kort, gangMin, p, nå) {
 /** Høyst så mange kort i karusellen (første anslag). */
 export const KARUSELL_MAKS = 5;
 /** Neste-kortet for én avgang: tittel, fakta-rad (SPOR · GÅR · GÅ OM), gangtid og «du rekker den»/«vet ikke», «Velg denne». Brukes for beste avgang og for hvert kort i karusellen. */
-function avgangsKort(r, nå, p) {
+function avgangsKort(r, nå, p, anbefalt = false) {
   const rt = rekkerTekst(r.rekker, r.gangMin, r.nesteMs, nå, p);
   return { ikon: 'avgang', fakta: faktaRad({ spor: r.spor, avgangMs: r.nesteMs, gåOm: gåOmTekst(r.gåOm, r.rekker, nå) }), tittel: `${linjeTekst(r.linje)} mot ${r.mot} ${omMin(minTil(r.nesteMs, nå))}`,
-    under: (gangTekst(r.gangMin, r.avgangFra) ? gangTekst(r.gangMin, r.avgangFra).replace(/^./, c => c.toUpperCase()) + '. ' : '') + rt.tekst, tone: rt.tone, tid: r.nesteMs, knapper: [{ id: 'velg', tekst: 'Velg denne', rad: r.id }] };
+    under: (gangTekst(r.gangMin, r.avgangFra) ? gangTekst(r.gangMin, r.avgangFra).replace(/^./, c => c.toUpperCase()) + '. ' : '') + rt.tekst, tone: rt.tone, tid: r.nesteMs, anbefalt, direkte: true, framme: r.framme && Number.isFinite(r.framme.ms) ? kl(r.framme.ms) : null, reisetid: reisetidTekst(r.nesteMs, r.framme && r.framme.ms), gangM: Number.isFinite(r.gangM) ? Math.round(r.gangM) : null,
+    knapper: [{ id: 'velg', tekst: 'Velg denne', rad: r.id }] };
 }
 function discover(inn, m) {
   const d = inn.discover || { status: 'ingen-posisjon', stopp: [] }, nå = inn.nå, p = inn.posisjon;
-  const alle = (d.stopp || []).flatMap(s => (s.rader || []).map(r => ({ ...r, avgangFra: s.navn, gangMin: s.gangMin ?? null, rekker: rekker({ avgangMs: r.nesteMs, gangMin: s.gangMin, posisjon: p, nå }) })));
+  const gM = navn => { const s = (d.stopp || []).find(x => x.navn === navn); return s && Number.isFinite(s.gangM) ? s.gangM : null; };
+  const alle = (d.stopp || []).flatMap(s => (s.rader || []).map(r => ({ ...r, avgangFra: s.navn, gangMin: s.gangMin ?? null, gangM: s.gangM ?? null, rekker: rekker({ avgangMs: r.nesteMs, gangMin: s.gangMin, posisjon: p, nå }) })));
   // Med utvalg (adapteren) er radene allerede filtrert og sortert (retning, kartfilter, type først); «beste» regnes likevel på tid blant dem du rekker.
-  const liste = d.rader ? d.rader.filter(r => Number.isFinite(r.nesteMs)).map(r => ({ ...r, rekker: rekker({ avgangMs: r.nesteMs, gangMin: r.gangMin, posisjon: p, nå }) })) : null;
+  const liste = d.rader ? d.rader.filter(r => Number.isFinite(r.nesteMs)).map(r => ({ ...r, gangM: r.gangM ?? gM(r.avgangFra), rekker: rekker({ avgangMs: r.nesteMs, gangMin: r.gangMin, posisjon: p, nå }) })) : null;
   const sortert = (liste || alle).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs);
   const beste = sortert.find(r => r.rekker === 'rekker') || (p && !p.grå && p.usable ? null : sortert[0]) || null;
   const alleSkjult = !!(d.utvalg && d.utvalg.merknad && /^alt herfra er skjult/.test(d.utvalg.merknad));
@@ -94,15 +99,15 @@ function discover(inn, m) {
   else if (!sortert.length && d.ingenHoldeplass) neste = { ikon: 'søk', tittel: 'Ingen holdeplass i nærheten', under: 'Søk etter et reisemål, eller gå nærmere en holdeplass.', tone: 'info', knapper: [] };
   else if (!sortert.length) neste = { ikon: 'søk', tittel: 'Ingen avganger like ved', under: 'Søk etter et reisemål for å se reisemuligheter.', tone: 'info', knapper: [] };
   else if (beste) {
-    neste = avgangsKort(beste, nå, p);
+    neste = avgangsKort(beste, nå, p, true);
     // KARUSELL: beste avgang først, så de neste du rekker (uten god posisjon: de tidligste), én pr. linje og retning, høyst KARUSELL_MAKS. Kandidat 1 er alltid `neste`.
     const god = !!(p && !p.grå && p.usable), kand = sortert.filter(r => (god ? r.rekker === 'rekker' : true)).slice(0, KARUSELL_MAKS);
-    if (kand.length >= 2) neste = { ...neste, kandidater: kand.map(r => avgangsKort(r, nå, p)) };
+    if (kand.length >= 2) neste = { ...neste, kandidater: kand.map(r => avgangsKort(r, nå, p, !!beste && r.id === beste.id)) };
   }
   else neste = { ikon: 'avgang', tittel: 'Velg en avgang', under: 'Ingen avgang rekkes akkurat nå. Se alle under.', tone: 'info', knapper: [] };
   const oppg = k => (d[k] || []).slice(0, 3).map(r => radTekst({ ...r, gangMin: r.gangMin ?? null }, nå));
   const forløp = { type: 'oppgaver', rader: [{ nøkkel: 'mot', tittel: 'Mot sentrum', rader: oppg('mot') }, { nøkkel: 'hjem', tittel: 'Hjemover', rader: oppg('hjem') }].filter(g => g.rader.length), tom: 'Ingen snarveier å vise herfra.' };
-  return { neste, forløp, alternativer: { tittel: d.overskrift ? d.overskrift.replace(/^./, c => c.toUpperCase()) : 'Avganger nær deg', rader: (liste || sortert).slice(0, 8).map(r => radTekst(r, nå)), tom: d.status === 'laster' ? 'Henter …' : alleSkjult ? 'Alle avganger er skjult av kartets filter.' : d.utvalg && d.utvalg.hjemMangler ? 'Du har ikke sagt hvor hjemover er. Legg til hjemover-stopp i Innstillinger.' : 'Ingen avganger å vise.',
+  return { neste, forløp, alternativer: { tittel: d.overskrift ? d.overskrift.replace(/^./, c => c.toUpperCase()) : 'Avganger nær deg', rader: (liste || sortert).slice(0, 8).map(r => radTekst({ ...r, anbefalt: !!beste && r.id === beste.id }, nå)), tom: d.status === 'laster' ? 'Henter …' : alleSkjult ? 'Alle avganger er skjult av kartets filter.' : d.utvalg && d.utvalg.hjemMangler ? 'Du har ikke sagt hvor hjemover er. Legg til hjemover-stopp i Innstillinger.' : 'Ingen avganger å vise.',
       valg: valgModell(d.utvalg), pleier: pleierModell(d.pleier, d.stopp && d.stopp[0] && d.stopp[0].gangMin, p, nå) }, kart: { fokus: 'oversikt', tema: 'discover' } };
 }
 
@@ -122,7 +127,7 @@ function valgtDel(inn, m, medGang) {
 function selected(inn, m) {
   const v = inn.valgt, d = valgtDel(inn, m), nå = inn.nå; if (!v || !d) return discover(inn, m);
   const gang = v.gangMin != null ? `${gangTekst(v.gangMin, v.fraNavn)}${v.gangMin > 0 && v.gangKilde !== 'gangrute' ? ' (anslag)' : ''}` : `Gå til ${v.fraNavn}`;
-  return { neste: { ikon: 'avgang', tittel: `${linjeTekst(v.rad && v.rad.linje)} mot ${v.rad && v.rad.mot} ${kl(v.avgangMs)}`, fakta: faktaRad({ spor: v.quay, avgangMs: v.avgangMs, gåOm: gåOmTekst(Number.isFinite(v.gangMin) ? Math.floor((v.avgangMs - v.gangMin * 60000 - nå) / 60000) : null, d.rek, nå) }), under: `${gang}${v.ankomstMs ? ' · ankommer ' + kl(v.ankomstMs) : ''}. ${d.rt.tekst}`, tone: d.rt.tone, tid: v.avgangMs, knapper: [{ id: 'start', tekst: 'Start reisen' }, { id: 'avvelg', tekst: 'Velg en annen' }] }, forløp: d.forløp, alternativer: d.alt, kart: { fokus: 'gå', tema: 'valgt:' + (v.rad && v.rad.id) } };
+  return { neste: { ikon: 'avgang', tittel: `${linjeTekst(v.rad && v.rad.linje)} mot ${v.rad && v.rad.mot} ${kl(v.avgangMs)}`, fakta: faktaRad({ spor: v.quay, avgangMs: v.avgangMs, gåOm: gåOmTekst(Number.isFinite(v.gangMin) ? Math.floor((v.avgangMs - v.gangMin * 60000 - nå) / 60000) : null, d.rek, nå) }), under: `${gang}${v.ankomstMs ? ' · ankommer ' + kl(v.ankomstMs) : ''}. ${d.rt.tekst}`, tone: d.rt.tone, tid: v.avgangMs, framme: kl(v.ankomstMs), reisetid: reisetidTekst(v.avgangMs, v.ankomstMs), gangM: Number.isFinite(v.gangM) ? Math.round(v.gangM) : null, direkte: true, knapper: [{ id: 'start', tekst: 'Start reisen' }, { id: 'avvelg', tekst: 'Velg en annen' }] }, forløp: d.forløp, alternativer: d.alt, kart: { fokus: 'gå', tema: 'valgt:' + (v.rad && v.rad.id) } };
 }
 
 /** Andre avganger nær deg mens du er på vei (uten et valgt-objekt, f.eks. etter gjenoppretting): avgangslisten, minus den du har startet reisen med. */
@@ -170,7 +175,8 @@ function arriving(inn, m) {
 function completed(inn, m) {
   const j = inn.jny, nå = inn.nå, l = j && j.legs && j.legs[j.legs.length - 1], d = discover({ ...inn, jny: null }, m);
   const ank = l && l.arrTime ? klTid(l.arrTime) : null;
-  return { neste: { ikon: 'ferdig', tittel: `Du er framme${ank ? ' · ' + ank : ''}`, under: m.bekreftelse === 'bekreftet' ? 'Avstigning bekreftet.' : 'Ankomsten er beregnet etter rutetid, ikke bekreftet.', tone: 'ok', tid: null, knapper: [{ id: 'ny', tekst: 'Start en ny reise' }] }, forløp: { type: 'etapper', rader: ((j && j.legs) || []).map((x, k) => etappeRad(x, k, (j.legs || []).length, nå)), ankomst: ank }, alternativer: { ...d.alternativer, tittel: 'Reisemuligheter herfra' }, kart: { fokus: 'oversikt', tema: 'ferdig' } };
+  return { neste: { ikon: 'ferdig', tittel: 'Du er framme!', sted: (l && l.toStation) || null, klokke: ank, under: [(l && l.toStation) || null, ank ? 'kl. ' + ank : null].filter(Boolean).join(' · ') + (l || ank ? '. ' : '') + (m.bekreftelse === 'bekreftet' ? 'Avstigning bekreftet.' : 'Ankomsten er beregnet etter rutetid, ikke bekreftet.'), tone: 'ok', tid: null,
+    utforsk: [{ id: 'utforsk-pakker', tekst: 'Utflukt', under: 'Opplevelser i nærheten' }, { id: 'utforsk-rute', tekst: 'Rute', under: 'Få veibeskrivelse' }], knapper: [{ id: 'ny', tekst: 'Finn neste reise' }] }, forløp: { type: 'etapper', rader: ((j && j.legs) || []).map((x, k) => etappeRad(x, k, (j.legs || []).length, nå)), ankomst: ank }, alternativer: { ...d.alternativer, tittel: 'Reisemuligheter herfra' }, kart: { fokus: 'oversikt', tema: 'ferdig' } };
 }
 
 function ukjent(inn, m) {
@@ -186,12 +192,14 @@ export function bygg(inn, m) {
   // Datagrunnlaget («sanntid»/«etter rutetid») merkes bare for en aktiv reise; avgangslisten har sine egne tider.
   const hode = { situasjon: sit, etikett: NAVN[sit], tittel: del.neste.tittel, status: [sit === S.ONBOARD || sit === S.COMPLETED ? (m.bekreftelse === 'bekreftet' ? 'bekreftet' : m.bekreftelse === 'usikker' ? 'usikker' : 'beregnet') : null].filter(Boolean), posisjon: pt, datagrunnlag: !(inn && inn.jny) ? null : (m && m.sanntidMerke === 'sanntid' ? 'sanntid' : 'rutetid'), fakta: [inn && inn.valgt ? 'valgt' : null, inn && inn.jny ? 'aktiv' : null].filter(Boolean),
     // Utgangspunktet for utvalget i DISCOVER: «beste stopp herfra» (som Autos «DU ER VED …»).
+    pille: [S.APPROACHING, S.ONBOARD, S.TRANSFER, S.ARRIVING].includes(sit) ? 'På vei' : null,
+    ankomst: [S.APPROACHING, S.ONBOARD, S.TRANSFER, S.ARRIVING].includes(sit) && inn && inn.jny && inn.jny.arrival && klTid(inn.jny.arrival) ? 'Ankomst ca. ' + klTid(inn.jny.arrival) : null,
     stopp: sit === S.DISCOVER && inn && inn.discover && inn.discover.her && inn.discover.her.navn ? `Du er ved ${inn.discover.her.navn}${Number.isFinite(inn.discover.her.gangMin) && inn.discover.her.gangMin > 0 ? ` · ca. ${inn.discover.her.gangMin} min å gå` : ''}` : null };
   // Kartet er skjult som standard der du velger avgang (Finn/Valgt/Ferdig) og synlig der det viser gangruta og reisen.
   const kanSkjules = KART_KAN_SKJULES.has(sit);
   hode.visPosisjon = !(sit === S.DISCOVER && hode.stopp && pt.tekst === 'Du er her');   // én brikke når stoppbrikken allerede sier hvor du er og posisjonen er god
-  const modell = { situasjon: sit, hode, neste: del.neste, kart: { ...del.kart, kanSkjules, skjultStandard: kanSkjules }, forløp: del.forløp, alternativer: del.alternativer, rekkefølge: REKKEFØLGE[sit], vekt: VEKT[sit] };
+  const modell = { situasjon: sit, hode, neste: del.neste, kart: { ...del.kart, kanSkjules, skjultStandard: false }, forløp: del.forløp, alternativer: del.alternativer, rekkefølge: REKKEFØLGE[sit], vekt: VEKT[sit] };
   // Kartet har sin EGEN nøkkel (tema): posisjon og klokke er ikke med. Resten av visningen bygges på nytt når teksten endres.
-  modell.nøkkel = JSON.stringify([sit, (del.neste.kandidater || []).map(k => [k.knapper[0].rad, k.tittel, k.under, k.fakta]), del.neste.tittel, del.neste.under, del.neste.tone, pt.tekst, hode.datagrunnlag, del.forløp, del.alternativer.rader.map(r => [r.id, r.om, r.rekker, r.gåOm, r.framme]), del.alternativer.valg, del.alternativer.pleier]);
+  modell.nøkkel = JSON.stringify([sit, (del.neste.kandidater || []).map(k => [k.knapper[0].rad, k.tittel, k.under, k.fakta, k.anbefalt]), del.neste.tittel, del.neste.anbefalt, del.neste.reisetid, del.neste.framme, del.neste.under, del.neste.tone, pt.tekst, hode.datagrunnlag, del.forløp, del.alternativer.rader.map(r => [r.id, r.om, r.rekker, r.gåOm, r.framme, r.anbefalt, r.reisetid, r.gangM]), del.alternativer.valg, del.alternativer.pleier]);
   return modell;
 }

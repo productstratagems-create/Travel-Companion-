@@ -69,7 +69,7 @@ export function _discoverTilstand() { return D; }
 export function _nullstillDiscover() { D.status = 'ingen-posisjon'; D.stopp = []; D.hentet = 0; D.fra = null; D.ventende = false; D.valgt = null; D.ingenStopp = false; }
 
 const farge = c => (c ? (String(c).startsWith('#') ? c : '#' + c) : null);
-function tilRad(r, stoppId) {
+export function tilRad(r, stoppId) {
   const l = r.lines && r.lines[0];
   return { id: stoppId + '|' + r.frontText + '|' + ((l && (l.id || l.code)) || ''), linje: { code: l && l.code, bg: l && farge(l.colour), fg: l && l.tekst, mode: l && l.mode }, mot: r.frontText, nesteMs: r.nextMs, flereMs: (r.alleTider || r.times || []).slice(), call: r.call, raw: r, innstilt: !!r.alleInnstilt };
 }
@@ -125,7 +125,7 @@ export async function oppdaterDiscover(nå, { tving = false } = {}) {
 export function discoverFakta(nå, valg = {}) {
   const stopp = D.stopp.map(s => {
     const g = stabilGang('stopp:' + s.id, walkMinsTo({ lat: s.lat, lon: s.lon }), state.homeLL), rader = s.rader.filter(r => Number.isFinite(r.nesteMs) && r.nesteMs >= nå - 30000);
-    return { id: s.id, navn: s.navn, lat: s.lat, lon: s.lon, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null, rader, raw: s.raw };
+    return { id: s.id, navn: s.navn, lat: s.lat, lon: s.lon, gangM: Number.isFinite(s.dist) ? Math.round(s.dist) : null, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null, rader, raw: s.raw };
   });
   const s0 = stopp[0], ktx = s0 ? { her: { lat: s0.lat, lon: s0.lon }, fraNavn: s0.navn, gang: s0.gangMin, nå, hjemListe: hjemStopp(), hjemSøk: null, reiser: null } : null;
   const ids = (fn) => { if (!s0) return []; const sett = new Set(fn(s0.raw || [], ktx).retninger.map(r => r.frontText + '|' + (r.lines && r.lines[0] && (r.lines[0].id || r.lines[0].code) || ''))); return s0.rader.filter(r => sett.has(r.mot + '|' + (r.raw.lines[0] && (r.raw.lines[0].id || r.raw.lines[0].code) || ''))); };
@@ -157,7 +157,7 @@ export function byggValgt(rad, stopp, nå) {
   const siste = videre[videre.length - 1], tid = (c, ank) => { const p = callPlace(c) || {}, t = ank ? (p.arr || p.dep) : (p.dep || p.arr); const ms = t ? new Date(t).getTime() : NaN; return Number.isFinite(ms) ? ms : null; };
   const g = walkMinsTo({ lat: stopp.lat, lon: stopp.lon });
   return { rad: { id: rad.id, linje: rad.linje, mot: rad.mot }, call: rad.call, stoppId: stopp.id, fraNavn: stopp.navn, fraLL: { lat: stopp.lat, lon: stopp.lon }, tilNavn: navn(siste), avgangMs: rad.nesteMs, ankomstMs: tid(siste, true),
-    gangMin: g ? g.mins : null, gangKilde: g ? g.src : null, quay: (rad.call.quay && rad.call.quay.publicCode && rad.call.quay.publicCode !== '?' && rad.call.quay.publicCode) || null,
+    gangM: Number.isFinite(stopp.gangM) ? stopp.gangM : null, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null, quay: (rad.call.quay && rad.call.quay.publicCode && rad.call.quay.publicCode !== '?' && rad.call.quay.publicCode) || null,
     stopp: videre.map(c => ({ navn: navn(c), ms: tid(c, false) })), alternativer: stopp.rader.filter(r => r.id !== rad.id), nå };
 }
 

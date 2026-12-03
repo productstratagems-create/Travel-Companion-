@@ -15,7 +15,8 @@ async function sett(p, sit) {
     const { state } = await import('/src/state.js'), nav = await import('/src/ui/nav.js'), inn = await import('/src/views/reise/inngang.js');
     const { clearJny } = await import('/src/journey.js');
     nav.settReiseIMeny(true); nav.oppdaterNav();
-    state.homeLL = { lat: 59.8393, lon: 10.8335 };   // ca. 300 m fra Bogerud state.posAt = nå - 3000; state.posAcc = 14; state.posAsked = true; state.gpsError = null; state.view = 'board';
+    state.homeLL = { lat: 59.8393, lon: 10.8335 };   // ca. 300 m fra Bogerud
+    state.posAt = nå - 3000; state.posAcc = 14; state.posAsked = true; state.gpsError = null; state.view = 'board';
     if (state.jny) clearJny(); state.jny = null;
     const sc = (navn, id, m, lat, lon) => ({ quay: { stopPlace: { id, name: navn, latitude: lat, longitude: lon } }, aimedDepartureTime: iso(m), expectedDepartureTime: iso(m), aimedArrivalTime: iso(m), expectedArrivalTime: iso(m) });
     const avgang = (m, kode, mot, mode, farge) => ({ expectedDepartureTime: iso(m), aimedDepartureTime: iso(m), destinationDisplay: { frontText: mot }, quay: { publicCode: 'B' }, realtime: true, serviceJourney: { id: 'SJ:' + kode + m, line: { publicCode: kode, id: 'RUT:Line:' + kode, transportMode: mode, presentation: { colour: farge, textColour: 'ffffff' } }, estimatedCalls: [sc('Bogerud', 'NSR:StopPlace:1', m, 59.8365, 10.8335), sc('Ryen', 'NSR:StopPlace:4', m + 6, 59.8991, 10.8001), sc('Helsfyr', 'NSR:StopPlace:2', m + 14, 59.9114, 10.7987), sc(mot, 'NSR:StopPlace:3', m + 24, 59.9111, 10.7528)] } });
@@ -23,7 +24,10 @@ async function sett(p, sit) {
     const D = inn._discoverTilstand(); D.hentet = nå; D.fra = { lat: state.homeLL.lat, lon: state.homeLL.lon }; D.status = 'ok';
     const grupper = [['300|Jernbanetorget', [kalls[0], kalls[1]]], ['67|Skøyen', [kalls[2]]], ['77|Majorstuen', [kalls[3]]]];
     const rader = grupper.map(([k, cs]) => { const c0 = cs[0], l = c0.serviceJourney.line; return { id: 'NSR:StopPlace:1|' + k, linje: { code: l.publicCode, bg: '#e60000', fg: 'ffffff', mode: 'bus' }, mot: c0.destinationDisplay.frontText, nesteMs: new Date(c0.expectedDepartureTime).getTime(), flereMs: cs.map(c => new Date(c.expectedDepartureTime).getTime()), call: c0, raw: { frontText: c0.destinationDisplay.frontText, lines: [{ code: l.publicCode, id: l.id }] } }; });
-    D.stopp = [{ id: 'NSR:StopPlace:1', navn: 'Bogerud', lat: 59.8365, lon: 10.8335, rader, raw: [] }];
+    const { groupDirections } = await import('/src/views/auto.js'), raw = groupDirections(kalls, nå), radene = raw.map(r => inn.tilRad(r, 'NSR:StopPlace:1'));
+    D.stopp = [{ id: 'NSR:StopPlace:1', navn: 'Bogerud', lat: 59.8365, lon: 10.8335, dist: 450, rader: radene, raw }];
+    D.ventende = true;   // ingen oppfriskning mot blokkert nett: fiksturen står
+    const SNAP = D.stopp;
     const leg = (kode, farge, mode, mot, fra, til, d0, a0, q, gå, lat, lon) => ({ lineCode: kode, lineBg: '#' + farge, lineFg: '#fff', mode, frontText: mot, fromStation: fra, toStation: til, journeyId: 'SJ:' + kode, depTime: { time: iso(d0), clk: klokke(d0) }, arrTime: { time: iso(a0), clk: klokke(a0) }, quay: q, gåEtter: gå, blisittende: false, stops: [] });
     const legs = (t) => [leg('300', 'e60000', 'bus', 'Jernbanetorget', 'Bogerud', 'Helsfyr', t + 6, t + 20, 'B', 3), leg('5', 'ec700c', 'metro', 'Vestli', 'Helsfyr', 'Jernbanetorget', t + 25, t + 40, '2', null)];
     const jny = (t) => ({ dest: 'Jernbanetorget', from: 'Bogerud', boardedAt: nå, arrival: { time: iso(t + 40), clk: klokke(t + 40) }, _toLat: 59.9111, _toLon: 10.7528, legs: legs(t) });
@@ -31,6 +35,7 @@ async function sett(p, sit) {
     const fase = { APPROACHING: 0, ONBOARD: -10, TRANSFER: -22, ARRIVING: -37, COMPLETED: -46 };
     if (fase[sit] !== undefined) state.jny = jny(fase[sit]);
     nav.navTo('v-reise'); window._reise.start();
+    await new Promise(r => setTimeout(r, 800)); D.stopp = SNAP; D.status = 'ok'; D.ventende = true; window._reise.tegn(true);   // en tidlig oppfriskning mot blokkert nett skal ikke tømme fiksturen
     if (sit === 'SELECTED') { await new Promise(r => setTimeout(r, 300)); document.querySelector('#rs-alt .rs-rad').click(); }
   }, sit);
   await p.waitForTimeout(1500);

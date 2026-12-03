@@ -140,3 +140,22 @@
 .rs-pil{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--rs-kant);background:transparent;color:var(--text);font:inherit;font-size:22px;line-height:1;cursor:pointer}
 .rs-pil:disabled{opacity:.35;cursor:default}
 @media (prefers-reduced-motion:reduce){.rs-karusell-spor{scroll-behavior:auto}}
+/* DESIGN: kart som bakgrunn, arket (neste handling) over kartet. Kartet er synlig som standard og kan skjules. */
+.rs-kart{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}   /* kartet går kant i kant, uavhengig av sidepolstringen */
+.rs-kart-innhold{border-radius:0;border:0;margin-top:0}
+.rs-kart--valgfritt .rs-kart-innhold{margin-top:0}
+.rs-kartknapp{position:absolute;z-index:500;top:.6rem;right:.7rem;width:auto;min-height:44px;padding:.3rem .9rem;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.rs-kart--skjult .rs-kartknapp{position:static;width:calc(100% - 2rem);margin:0 1rem;box-shadow:none;background:transparent}
+.rs--kart #rs-neste{position:relative;z-index:2;margin-top:-1.8rem;border-radius:24px 24px 18px 18px;box-shadow:0 -4px 14px rgba(0,0,0,.18);padding-top:1.5rem}
+.rs--kart #rs-neste::before{content:"";position:absolute;left:50%;top:.55rem;width:2.4rem;height:4px;margin-left:-1.2rem;border-radius:2px;background:var(--rs-kant)}
+.rs--kart #rs-neste.rs-neste-rot{box-shadow:none;background:none;padding-top:0}
+.rs--kart #rs-neste.rs-neste-rot .rs-karusell-spor{box-shadow:0 -4px 14px rgba(0,0,0,.18)}
+.rs-anbefalt{display:inline-block;margin:0 0 .3rem;padding:.1rem .6rem;border-radius:999px;background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok);border:1px solid var(--ok);font-size:12px;font-weight:700}
+.rs-rad .rs-anbefalt{margin:.15rem 0 0;align-self:flex-start}
+.rs-neste-meta{margin:0 0 .4rem;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.rs-pille{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);font-weight:700}
+.rs-ankomst-brikke{font-weight:700}
+.rs-utforsk{margin-top:1rem}
+.rs-utforsk-knapp{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;min-height:56px;margin:0 0 .5rem;padding:.6rem 1rem;border-radius:14px;border:1.5px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.rs-utforsk-knapp small{font-size:12px;color:var(--rs-dempet)}
+.rs-knapp--hoved{min-height:52px;font-size:16px;flex:1 1 100%}

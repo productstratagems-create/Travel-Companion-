@@ -32,7 +32,7 @@ export function byggNesteKort(doc, neste, h) {
       neste.fakta && neste.fakta.length ? el(doc, 'dl', { class: 'rs-fakta' }, neste.fakta.map(f => el(doc, 'div', { class: `rs-faktum rs-faktum--${f.etikett}` }, el(doc, 'dt', { text: f.etikett }), el(doc, 'dd', { text: f.verdi })))) : null,
       neste.under ? el(doc, 'p', { class: 'rs-neste-under', text: neste.under }) : null,
       neste.utforsk && neste.utforsk.length ? el(doc, 'div', { class: 'rs-utforsk' }, el(doc, 'h3', { class: 'rs-h3', text: 'Eller utforsk videre' }), neste.utforsk.map(u => { const b = el(doc, 'button', { type: 'button', class: 'rs-utforsk-knapp', 'data-handling': u.id }, el(doc, 'strong', { text: u.tekst }), el(doc, 'small', { text: u.under })); b.addEventListener('click', () => h.onHandling(u.id, u)); return b; })) : null,
-      neste.knapper && neste.knapper.length ? el(doc, 'div', { class: 'rs-knapper' }, neste.knapper.map((k, i) => { const b = el(doc, 'button', { type: 'button', class: `rs-knapp${i === 0 ? ' rs-knapp--hoved' : ''}`, 'data-handling': k.id, text: k.tekst }); b.addEventListener('click', () => h.onHandling(k.id, k)); return b; })) : null));
+      neste.knapper && neste.knapper.length ? el(doc, 'div', { class: 'rs-knapper' }, neste.knapper.map((k, i) => { const b = el(doc, 'button', { type: 'button', class: `rs-knapp cta-btn${i === 0 ? ' rs-knapp--hoved' : ' secondary'}`, 'data-handling': k.id, text: k.tekst }); b.addEventListener('click', () => h.onHandling(k.id, k)); return b; })) : null));
   if (Number.isFinite(neste.tid)) kort.dataset.tid = String(neste.tid);
   return kort;
 }

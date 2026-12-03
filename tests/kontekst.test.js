@@ -23,6 +23,16 @@ const nå = () => siste.at + 500;
 
 it('én verdi: geo.AT_STOP_M = userContext.STOPP_VED_M', () => { expect(fs.readFileSync('src/geo.js', 'utf8')).toContain('AT_STOP_M = ' + STOPP_VED_M + ';'); });
 
+it('auto.js har ingen dupliserte importnavn (vitest slipper dem gjennom, vite build gjør ikke)', () => {
+  const src = fs.readFileSync('src/views/auto.js', 'utf8');
+  const navn = [];
+  for (const m of src.matchAll(/^import\s+([^;]+?)\s+from\s+'[^']+';/gm)) {
+    const k = m[1].replace(/^\*\s+as\s+(\w+)$/, '{ $1 }').replace(/^(\w+),\s*/, '');
+    for (const n of k.replace(/[{}]/g, '').split(',').map(x => x.trim().split(/\s+as\s+/).pop()).filter(Boolean)) navn.push(n);
+  }
+  expect(navn.filter((n, i) => navn.indexOf(n) !== i)).toEqual([]);
+});
+
 describe('observasjonsspor', () => {
   it('tidsavgrenset og begrenset; kaster ugyldige; tåler uregelmessig takt', () => {
     let s = []; const T = 1e12;

@@ -121,7 +121,7 @@ import { kandidatAv } from '../api/kandidat.js';
 import { taOpp, lagreTuropptak } from '../api/turopptak.js';
 import { kontekst, lærSvar, svarFor } from '../api/linjeSvar.js';
 import { makeStopIcon } from '../ui/mapIcons.js';
-import * as kontekst from '../kontekst.js';
+import * as brukerKontekst from '../kontekst.js';
 import { ensureApproach, approachPoints, AT_STOP_M } from '../api/approach.js';
 import { centreward, CENTRE_LABEL, sentrumFor } from '../api/centre.js';
 
@@ -999,7 +999,7 @@ export function stopBand(s, uses, trail) {
  */
 export function stopWay(s, trail) {
   // Felles brukerkontekst først (ukjent/utløpt → null → dagens logikk uendret).
-  const k = (s && s.lat != null) ? kontekst.retningTil({ id: s.id, lat: s.lat, lon: s.lon }) : null;
+  const k = (s && s.lat != null) ? brukerKontekst.retningTil({ id: s.id, lat: s.lat, lon: s.lon }) : null;
   if (k) return k;
   return (trail && trail.length && s && s.lat != null)
     ? approach(trail, { lat: s.lat, lon: s.lon }).kind : 'vet-ikke';
@@ -1573,12 +1573,12 @@ export function ombordKortHtml(dom, nå) {
 /** Fart til «i fart»-vurderingene: Kalman-farten, men sitter brukeren på noe ifølge konteksten, regnes det som i fart. */
 function fartKtx(nå) {
   const f = fartNå(nå);
-  return kontekst.iKjøretøy(nå) ? Math.max(Number.isFinite(f) ? f : 0, OMBORD_MIN_FART_MS) : f;
+  return brukerKontekst.iKjøretøy(nå) ? Math.max(Number.isFinite(f) ? f : 0, OMBORD_MIN_FART_MS) : f;
 }
 function _ombordDom(nå) {
   const spor = state.posTrail || [];
   const dom = ombord({ spor, fartMS: fartNå(nå), kandidater: ombordKandidater(kandidatKall(_rå, _kandidatBasseng, nå), spor, _avvistOmbord) });
-  kontekst.meld({ ombord: { kind: dom.kind } });   // samme dom til den felles konteksten
+  brukerKontekst.meld({ ombord: { kind: dom.kind } });   // samme dom til den felles konteksten
   return dom;
 }
 

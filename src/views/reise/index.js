@@ -18,13 +18,14 @@ export function monterReise(opt = {}) {
   if (!rot) return null;
   const lagKart = opt.lagKart || (async el => (await import('./kart.js')).lagReiseKart(el));
   const nå = () => (opt.nå ? opt.nå() : Date.now());
-  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
+  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, visKart: false, kartSit: null, nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
   rot.textContent = '';
   const root = el(doc, 'div', { class: 'rs', id: 'rs-rot' });
   const sek = {
     hode: el(doc, 'section', { class: 'rs-hode', id: 'rs-hode', 'aria-live': 'polite' }),
     neste: el(doc, 'section', { class: 'rs-neste', id: 'rs-neste', 'aria-live': 'polite', 'aria-label': 'Neste handling' }),
-    kart: el(doc, 'section', { class: 'rs-kart', id: 'rs-kart', 'aria-label': 'Kart' }, el(doc, 'div', { class: 'rs-kart-el', id: 'rs-kart-el' }), el(doc, 'button', { type: 'button', class: 'rs-sentrer', id: 'rs-sentrer', 'aria-label': 'Sentrer kartet', text: 'Sentrer' })),
+    kart: el(doc, 'section', { class: 'rs-kart', id: 'rs-kart', 'aria-label': 'Kart' }, el(doc, 'button', { type: 'button', class: 'rs-kartknapp', id: 'rs-kartknapp', 'aria-expanded': 'false', 'aria-controls': 'rs-kart-innhold', text: 'Vis kart' }),
+      el(doc, 'div', { class: 'rs-kart-innhold', id: 'rs-kart-innhold' }, el(doc, 'div', { class: 'rs-kart-el', id: 'rs-kart-el' }), el(doc, 'button', { type: 'button', class: 'rs-sentrer', id: 'rs-sentrer', 'aria-label': 'Sentrer kartet', text: 'Sentrer' }))),
     forløp: el(doc, 'section', { class: 'rs-forløp', id: 'rs-forløp', 'aria-label': 'Reiseforløp' }),
     alternativer: el(doc, 'section', { class: 'rs-alt', id: 'rs-alt', 'aria-label': 'Alternativer' }),
   };
@@ -71,19 +72,26 @@ export function monterReise(opt = {}) {
     }
     // Fremdriftsstripa (journeyStrip) er tidsdrevet og tegner seg selv; den fyller sitt eget element, ikke resten av visningen.
     tegnStrip(doc.getElementById('rs-strip'), t);
-    kartOppdater(t, m);
+    // Kartet er skjult bak «Vis kart» der du velger avgang (valget nullstilles når situasjonen skifter); ellers synlig.
+    if (L.kartSit !== m.situasjon) { L.kartSit = m.situasjon; L.visKart = false; }
+    const kartSynlig = !m.kart.kanSkjules || L.visKart, ble = sek.kart.classList.contains('rs-kart--skjult') && kartSynlig;
+    sek.kart.classList.toggle('rs-kart--skjult', !kartSynlig); sek.kart.classList.toggle('rs-kart--valgfritt', !!m.kart.kanSkjules);
+    const kk = doc.getElementById('rs-kartknapp'); kk.hidden = !m.kart.kanSkjules; kk.textContent = L.visKart ? 'Skjul kart' : 'Vis kart'; kk.setAttribute('aria-expanded', String(!!L.visKart));
+    if (ble && L.kart && L.kart.invalider) L.kart.invalider();
+    if (kartSynlig) kartOppdater(t, m);
     // Avganger hentes bare når de trengs (høyst hvert minutt / ved 150 m flytting), aldri per posisjonsfiks.
     if (valgFor === 'DISCOVER' || valgFor === 'SELECTED' || valgFor === 'COMPLETED') oppdaterDiscover(t).then(() => {}, () => {});
   }
 
   function kartOppdater(t, m) {
-    const synlig = !!opt.tving || sek.kart.offsetParent !== null;   // kartet lages først når Reise er åpen (Leaflet trenger synlig størrelse)
+    const synlig = !sek.kart.classList.contains('rs-kart--skjult') && (!!opt.tving || sek.kart.offsetParent !== null);   // kartet lages først når Reise er åpen (Leaflet trenger synlig størrelse)
     if (!L.kart && !L.kartLaster && synlig) {
       L.kartLaster = true; Promise.resolve(lagKart(doc.getElementById('rs-kart-el'))).then(k => { L.kart = k; if (k && k.invalider) k.invalider(); L.kartLaster = false; }).catch(() => { L.kartLaster = false; });
     }
     if (L.kart) L.kart.oppdater(kartFakta(t, m, L.valgt), m.kart);
   }
 
+  doc.getElementById('rs-kartknapp').addEventListener('click', () => { L.visKart = !L.visKart; tegn(true); });
   doc.getElementById('rs-sentrer').addEventListener('click', () => { if (L.kart && L.modell) L.kart.sentrer(kartFakta(nå(), L.modell, L.valgt), L.modell.kart); });
 
   const api = {

@@ -63,3 +63,11 @@ Alle sju situasjoner, 390 px, lys og mørk (`<situasjon>-390-<lys|mørk>.png`), 
 - **Funn underveis:** DOM-testen for ro avslørte at gangtiden endret seg av GPS-støy og bygde lista på nytt; rettet med `stabilGang`.
 - **Skjermbilder:** `docs/reise/skjermbilder/discover-utvalg-{standard,filter}-390-{lys,mørk}.png` (retningsknapper, «Steder du har valgt før»-kort, sortering, filter-merknad, rader med spor/framme/gå-om); målinger i `resultat-utvalg.json` (ingen horisontal skroll, knapper 44 px, ingen JS-feil).
 - **Ikke verifisert herfra:** at vanekortene treffer riktig ukedag/tid mot ekte historikk over tid, effekten på Auto-tavles oppstart når retningsvalget deles (Reise skriver bare ved trykk), og seks-på-rad-oppførsel av knappene på en ekte iPhone.
+
+## Stoppvalget (samme som Auto)
+
+- Nye tester: `tests/reise/stoppvalg.test.js` (12) og seks i `utvalgDom.test.js`; Reise-testene er nå **396 i 12 filer**.
+- **Dekning:** geokoderens rekkefølge teller ikke (nærmeste vinner), vane foran nærmere, viktighet i samme bånd, bånd 0 avgjøres av avstand, stabilt valg (margin og bedre bånd), faste stopp, knutepunkt (naboer med nytt transportmiddel, tak, ikke fjerne stopp), geo.js-listen som kilde og geokoderen som reserve, hodebrikke, 60 fikser uten stoppskifte, meldingene (alt filtrert, ingen holdeplass).
+- **Mutasjon:** 9 mutanter (rangering, faste stopp, pickStop-margin, knutepunkt, kilde, viktighetskall, «ingen holdeplass», filtermelding, hodebrikke). Én overlevde først (viktighetskallet var ikke testet); skjerpet og alle er drept.
+- **Funn underveis:** testfiksturer som la to stopp over og under 100 m-grensen (`CLOSE_M`) utløste «bedre bånd» og dermed et legitimt stoppskifte; fiksturen er flyttet til samme bånd, og testen bruker nå ulike stoppnavn så et skifte er synlig.
+- **Ikke verifisert herfra:** `state.nearestStations` på en ekte telefon over tid (GPS og trinnvis søkeradius), at rangeringen treffer samme stopp som Tavla i alle byer, og de ekte Entur-svarene for naboer (opptil fire kall per oppfrisking).

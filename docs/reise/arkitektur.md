@@ -66,3 +66,16 @@ Ikke endret: `geo.js`, `api/*`, GPS-arkitekturen, `auto.js`, `board.js`, `select
 - **Delte nøkler** (valgt retning og sortering): Reise skriver `t.autoTavleRetning` (via `AT_RETNING_KEY`, bare gyldige verdier) og `t.autoSort` (via `saveAutoSort`) bare ved eksplisitt trykk. Reise leser vaner (`t.freqArr`, `t.smartHist`, `t.nesteSvar`) og kartfilter (`t.autoKartSkjult`, `t.autoKartSkjulteLinjer`) og **lærer fortsatt bare via `doBoard`/`clearJny`**. `loadFreq` fjerner gamle oppføringer og skriver tilbake (slik Auto også gjør); det er den eneste skrivingen Reise kan utløse i vanenøklene, og den er idempotent. Arkitekturtesten låser at bare `inngang.js` rører lagring og at den bare skriver `AT_RETNING_KEY` og `saveAutoSort`.
 - **Modell og DOM:** `visningsmodell.js` får ferdig utvalg fra adapteren (`valg`, `pleier`, rader med spor/gå-om/framme) og er fortsatt ren; `alternativer.js` tegner kort, overskrift, retningsknapper, sortering, merknad, søk og rader; `index.js` har `onRetning` og `onSorter`.
 - **Verifisert at `destinations()` virker uten Auto-tavle-tilstand** (den leser modulnivå-hjelperne `_profilNå`/`_herSom`, men gir rangerte kort også med `_stop` = null); dekket av test.
+
+## «Beste stopp herfra»: samme logikk som Auto-tavle og Auto-reise
+
+Rapportert: Reise tok de to første stedene fra geokoderen i geokoderens rekkefølge. Nå bruker adapteren Autos regler (`velgStopp` i `inngang.js`, ren):
+
+1. **Kilde:** `state.nearestStations` (geo.js, sortert på avstand med transportmidler); geokoderen er bare reserve når geo.js ikke har funnet stopp ennå.
+2. **Rangering:** `rankStops` (avstandsbånd, hvilken vei du går, hvor ofte du har brukt stoppet, viktighet) → `fastFørst` (dine faste stopp på riktig tid). Viktighet (transportmidler/linjer) hentes med `fetchStoppLinjer` for de nærmeste stoppene, ett kall per oppfrisking.
+3. **Stabilt valg:** `pickStop` med minne (`D.valgt`): en utfordrer innen `PICK_MARGIN_M` (40 m) bytter ikke ut stoppet du har, men et klart bedre bånd gjør. Vurderes ved hver oppfrisking (høyst hvert minutt eller ved 150 m flytting), ikke per posisjonsfiks.
+4. **Knutepunkt:** `knutepunkt(valgt, rangert)` (≤ 250 m, høyst tre naboer, nytt transportmiddel først): avgangene hentes fra hovedstoppet og naboene, høyst fire kall per oppfrisking. `stopp[0]` er «beste stopp herfra» og utgangspunkt for vanekort, snarveier, søk, kart og gangtid.
+5. **Hodet** sier hvilket stopp utvalget bygger på («Du er ved Mortensrud · ca. 3 min å gå»), som Autos «DU ER VED …».
+6. **Meldinger:** er alt skjult av kartets filter, sier toppkortet «Alt herfra er skjult i kartets filter» (ikke «Ingen avganger like ved»); «Ingen holdeplass i nærheten» skilles fra «holdeplassen har ingen avganger».
+
+Ikke endret: `auto.js` (alt som brukes var allerede eksportert). Ikke med: feste av stopp (pinned), stoppvelger, `velgStoppIFart` (stopp på linja du sitter på; hører til om bord).

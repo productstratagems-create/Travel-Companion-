@@ -15,13 +15,15 @@ import { state } from '../../state.js';
 import { posNå, walkMinsTo, haver, loadAutoSort, saveAutoSort } from '../../geo.js';
 import { posState, posGrå } from '../../position.js';
 import { liveness } from '../../api/liveness.js';
-import { fetchNearbyStops } from '../../api/stops.js';
+import { fetchNearbyStops, fetchStoppLinjer, stoppInfo, retningsViktig } from '../../api/stops.js';
 import { hentStoppAvganger } from '../../api/entur.js';
 import { callPlace } from '../../api/place.js';
 import { sikreGang, gangRuteTil } from '../../api/gangTilStopp.js';
-import { groupDirections, filtrerRetning, filtrerRetninger, utenSkjulteLinjerRetninger, filterModus, linjeNøkkel, knappLinjer, AT_RETNINGER, AT_RETNING_TEKST, AT_RETNING_KEY, lagretRetning, MODI_NAVN, SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, destinations, grunnUtenVane, localCodespace, sortDirs, sortEndLabels, sorterKnappTekst, listeOverskrift } from '../auto.js';
+import { groupDirections, rankStops, pickStop, stopBand, knutepunkt, filtrerRetning, filtrerRetninger, utenSkjulteLinjerRetninger, filterModus, linjeNøkkel, knappLinjer, AT_RETNINGER, AT_RETNING_TEKST, AT_RETNING_KEY, lagretRetning, MODI_NAVN, SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, destinations, grunnUtenVane, localCodespace, sortDirs, sortEndLabels, sorterKnappTekst, listeOverskrift } from '../auto.js';
 import { storage } from '../../storage.js';
-import { loadFreq } from '../../api/usage.js';
+import { loadFreq, depUses } from '../../api/usage.js';
+import { fastFørst } from '../../fasteStopp.js';
+import { lesSagt } from '../../profil.js';
 import { loadSmartHist } from '../../api/smart.js';
 import { reisetidMin, reisetidTekst } from '../../ui/reisetid.js';
 import { radAnkomst, } from '../../ui/stoppVelger.js';
@@ -35,7 +37,6 @@ import { doBoard, clearJny } from '../../journey.js';
 
 export const OPPFRISK_MS = 60_000;    // avganger hentes høyst hvert minutt …
 export const FLYTT_M = 150;           // … eller når du har flyttet deg så langt (ikke per fiks)
-const NÆRE_STOPP = 2;
 
 // ── posisjon og sanntid ──────────────────────────────────────────────────────
 export function lesPosisjon(nå) {
@@ -63,14 +64,35 @@ export function stabilGang(nøkkel, g, pos) {
 }
 
 // ── DISCOVER: avganger nær deg ───────────────────────────────────────────────
-const D = { status: 'ingen-posisjon', stopp: [], hentet: 0, fra: null, ventende: false };
+const D = { status: 'ingen-posisjon', stopp: [], hentet: 0, fra: null, ventende: false, valgt: null, ingenStopp: false };
 export function _discoverTilstand() { return D; }
-export function _nullstillDiscover() { D.status = 'ingen-posisjon'; D.stopp = []; D.hentet = 0; D.fra = null; D.ventende = false; }
+export function _nullstillDiscover() { D.status = 'ingen-posisjon'; D.stopp = []; D.hentet = 0; D.fra = null; D.ventende = false; D.valgt = null; D.ingenStopp = false; }
 
 const farge = c => (c ? (String(c).startsWith('#') ? c : '#' + c) : null);
 function tilRad(r, stoppId) {
   const l = r.lines && r.lines[0];
   return { id: stoppId + '|' + r.frontText + '|' + ((l && (l.id || l.code)) || ''), linje: { code: l && l.code, bg: l && farge(l.colour), fg: l && l.tekst, mode: l && l.mode }, mot: r.frontText, nesteMs: r.nextMs, flereMs: (r.alleTider || r.times || []).slice(), call: r.call, raw: r, innstilt: !!r.alleInnstilt };
+}
+
+/**
+ * «BESTE STOPP HERFRA» med samme logikk som Auto-tavle og Auto-reise (src/views/auto.js `_stops()`): rankStops (avstandsbånd, hvilken vei du går, hvor ofte du har brukt stoppet,
+ * viktighet) → fastFørst (dine faste stopp) → pickStop (stabilt valg: en utfordrer innen PICK_MARGIN_M bytter ikke ut stoppet du har, så navnet ikke blafrer) → knutepunkt
+ * (naboene innen gangavstand med nytt transportmiddel, høyst tre). Ren: alt som leses fra lagring og tilstand sendes inn.
+ * @returns { rangert, valgt, endret, hub } der hub = [hovedstopp, ...naboer] (avgangene hentes derfra; hub[0] er utgangspunktet for alt annet)
+ */
+export function velgStopp({ liste, uses, trail, viktigAv, sagt, nå, forrige }) {
+  const l = (liste || []).filter(s => s && s.id && Number.isFinite(s.lat) && Number.isFinite(s.lon));
+  if (!l.length) return { rangert: [], valgt: null, endret: false, hub: [] };
+  const rangert = fastFørst(rankStops(l, uses, trail, viktigAv), sagt, nå), { stop, changed } = pickStop(rangert, forrige, false, s => stopBand(s, uses, trail));
+  return { rangert, valgt: stop, endret: changed, hub: stop ? knutepunkt(stop, rangert) : [] };
+}
+/** Kilden Auto bruker: nærmeste stopp fra geo.js (sortert på avstand, med transportmidler), ellers det ene nærmeste. */
+export function stoppListe(s = state) { return s.nearestStations && s.nearestStations.length ? s.nearestStations : (s.nearestStation ? [s.nearestStation] : []); }
+/** Reserve når geo.js ikke har funnet stopp ennå: geokoderen (samme form som state.nearestStations). */
+async function reserveListe(her) {
+  const alle = await fetchNearbyStops(her.lat, her.lon), sett = new Map();
+  for (const s of alle || []) { const id = String(s.id || '').split('|')[0]; if (!id) continue; const e = sett.get(id); if (e) { for (const m of s.mode ? [s.mode] : []) if (!e.modes.includes(m)) e.modes.push(m); } else sett.set(id, { id, name: s.name, lat: s.lat, lon: s.lon, distM: s.dist, modes: s.mode ? [s.mode] : [] }); }
+  return [...sett.values()].sort((a, b) => (a.distM ?? Infinity) - (b.distM ?? Infinity));
 }
 
 /** Hent avganger ved de nærmeste stoppene. Ett kall om gangen, høyst hvert OPPFRISK_MS eller ved FLYTT_M flytting; aldri per posisjonsfiks. */
@@ -82,13 +104,18 @@ export async function oppdaterDiscover(nå, { tving = false } = {}) {
   if (!tving && !gammel && !flyttet) return D;
   D.ventende = true; if (!D.stopp.length) D.status = 'laster';
   try {
-    const alle = await fetchNearbyStops(her.lat, her.lon), sett = new Set(), stopp = [];
-    for (const s of alle || []) { const id = String(s.id || '').split('|')[0]; if (!id || sett.has(id)) continue; sett.add(id); stopp.push({ id, navn: s.name, lat: s.lat, lon: s.lon, dist: s.dist }); if (stopp.length >= NÆRE_STOPP) break; }
+    let liste = stoppListe().map(s => ({ ...s, id: String(s.id || '').split('|')[0] }));
+    if (!liste.length) liste = await reserveListe(her);
+    // Viktighet (transportmidler, linjer) for de nærmeste stoppene, som Auto: ett kall, husket per stopp.
+    try { await fetchStoppLinjer(liste.slice(0, 8).map(s => s.id)); } catch { /* uten viktighet avgjør avstanden */ }
+    const v = velgStopp({ liste, uses: depUses(), trail: state.posTrail, viktigAv: retningsViktig(s => stoppInfo(s.id), null), sagt: lesSagt(), nå, forrige: D.valgt });
+    D.ingenStopp = !v.valgt; if (v.valgt) D.valgt = v.valgt;
+    const stopp = v.hub.map(s => ({ id: s.id, navn: s.name, lat: s.lat, lon: s.lon, dist: s.distM }));
     const ut = await Promise.all(stopp.map(async s => {
       const sp = await hentStoppAvganger(s.id, 25).catch(() => null), rader = sp && Array.isArray(sp.estimatedCalls) ? groupDirections(sp.estimatedCalls, nå) : [];
       return { ...s, navn: (sp && sp.name) || s.navn, raw: rader, rader: rader.map(r => tilRad(r, s.id)) };
     }));
-    D.stopp = ut; D.hentet = nå; D.fra = { lat: her.lat, lon: her.lon }; D.status = ut.some(s => s.rader.length) ? 'ok' : 'tom';
+    D.stopp = ut; D.hentet = nå; D.fra = { lat: her.lat, lon: her.lon }; D.status = ut.some(s => s.rader.length) ? 'ok' : 'tom';   // stopp[0] er «beste stopp herfra»
   } catch { if (!D.stopp.length) D.status = 'feil'; }
   finally { D.ventende = false; }
   return D;
@@ -118,7 +145,7 @@ export function discoverFakta(nå, valg = {}) {
     if (s0) pleier = byggPleier({ stopp: s0, synlige: utvalg.ktxFor(s0).synlige, freq: vanlige, hist: loadSmartHist(), trail: state.posTrailLang && state.posTrailLang.length ? state.posTrailLang : state.posTrail, nå })
       .map(k => ({ ...k, radId: (av.get(k.raw) || {}).r ? av.get(k.raw).r.id : null }));
   } catch { utvalg = null; rader = null; pleier = []; /* utvalget er et tillegg: feiler det, vises avgangene som før */ }
-  return { status: D.status, stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0) };
+  return { status: D.status, stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0), her: s0 ? { navn: s0.navn, gangMin: s0.gangMin } : null, ingenHoldeplass: !!D.ingenStopp };
 }
 
 // ── valgt avgang (Reise eier valget; state.sel røres ikke før start) ─────────

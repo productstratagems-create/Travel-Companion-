@@ -8,10 +8,12 @@ const T0 = Date.now(), MIN = 60000, iso = m => new Date(T0 + m * MIN).toISOStrin
 const sp = (navn, id, lat, lon, m) => ({ quay: { stopPlace: { id, name: navn, latitude: lat, longitude: lon } }, aimedDepartureTime: iso(m), expectedDepartureTime: iso(m), aimedArrivalTime: iso(m), expectedArrivalTime: iso(m) });
 const MOT = [['Ryen', 'NSR:StopPlace:R', 59.8991, 10.8001], ['Helsfyr', 'NSR:StopPlace:H', 59.9114, 10.7987], ['Majorstuen', 'NSR:StopPlace:M', 59.9298, 10.7137]], BORT = [['Skullerud', 'NSR:StopPlace:S', 59.8363, 10.8399], ['Bogerud', 'NSR:StopPlace:B', 59.82, 10.85]];
 const avg = (m, kode, mode, mot, via, farge = 'ec700c') => ({ expectedDepartureTime: iso(m), aimedDepartureTime: iso(m), destinationDisplay: { frontText: mot }, quay: { publicCode: '1' }, realtime: true, serviceJourney: { id: 'SJ:' + kode + m, line: { publicCode: kode, id: 'RUT:Line:' + kode, transportMode: mode, presentation: { colour: farge, textColour: 'ffffff' } }, estimatedCalls: [sp('Mortensrud', 'NSR:StopPlace:MO', 59.8493, 10.8297, m), ...via.map(([n, i, la, lo], k) => sp(n, i, la, lo, m + 4 * (k + 1)))] } });
-vi.mock('../../src/api/stops.js', async orig => ({ ...(await orig()), fetchNearbyStops: vi.fn(async () => [{ id: 'NSR:StopPlace:MO|metro', name: 'Mortensrud', lat: 59.8493, lon: 10.8297, mode: 'metro', dist: 200 }]) }));
-vi.mock('../../src/api/entur.js', async orig => ({ ...(await orig()), hentStoppAvganger: vi.fn(async () => ({ name: 'Mortensrud', estimatedCalls: [avg(9, '3', 'metro', 'Majorstuen', MOT), avg(19, '3', 'metro', 'Majorstuen', MOT), avg(12, '77', 'bus', 'Skullerud', BORT, 'e60000')] })) }));
+vi.mock('../../src/api/stops.js', async orig => ({ ...(await orig()), fetchStoppLinjer: vi.fn(async () => new Map()), fetchNearbyStops: vi.fn(async () => [{ id: 'NSR:StopPlace:MO|metro', name: 'Mortensrud', lat: 59.8493, lon: 10.8297, mode: 'metro', dist: 200 }]) }));
+vi.mock('../../src/api/entur.js', async orig => ({ ...(await orig()), hentStoppAvganger: vi.fn(async id => ({ name: ({ 'NSR:StopPlace:B2': 'Annet stopp', 'NSR:StopPlace:NABO': 'Mortensrud bussterminal', 'NSR:StopPlace:FAR': 'Langt unna' })[id] || 'Mortensrud', estimatedCalls: [avg(9, '3', 'metro', 'Majorstuen', MOT), avg(19, '3', 'metro', 'Majorstuen', MOT), avg(12, '77', 'bus', 'Skullerud', BORT, 'e60000')] })) }));
 import { monterReise } from '../../src/views/reise/index.js';
 import { _nullstillDiscover, _nullstillGang } from '../../src/views/reise/inngang.js';
+import { fetchNearbyStops, fetchStoppLinjer } from '../../src/api/stops.js';
+import { hentStoppAvganger } from '../../src/api/entur.js';
 import { state } from '../../src/state.js';
 import { storage } from '../../src/storage.js';
 
@@ -19,7 +21,7 @@ const vent = async () => { for (let i = 0; i < 4; i++) await new Promise(r => se
 const sett = (o = {}) => { state.homeLL = { lat: 59.8493, lon: 10.8297 }; state.posAt = Date.now() - 2000; state.posAcc = 12; state.posAsked = true; state.gpsError = null; Object.assign(state, o); };
 const monter = () => { document.body.innerHTML = '<div id="v-reise"></div>'; return monterReise({ nå: () => Date.now(), tving: true, lagKart: () => null }); };
 const koder = () => [...document.querySelectorAll('#rs-alt .rs-rader .rs-linje')].map(x => x.textContent);
-beforeEach(() => { state.jny = null; state.sel = null; state.view = 'reise'; _nullstillDiscover(); _nullstillGang(); for (const k of ['t.autoTavleRetning', 't.autoSort', 't.autoKartSkjult', 't.autoKartSkjulteLinjer', 't.freqArr', 't.smartHist', 't.hjemoverStopp']) storage.remove(k); sett(); });
+beforeEach(() => { state.nearestStations = []; state.nearestStation = null; fetchNearbyStops.mockClear(); fetchStoppLinjer.mockClear(); hentStoppAvganger.mockClear(); state.jny = null; state.sel = null; state.view = 'reise'; _nullstillDiscover(); _nullstillGang(); for (const k of ['t.autoTavleRetning', 't.autoSort', 't.autoKartSkjult', 't.autoKartSkjulteLinjer', 't.freqArr', 't.smartHist', 't.hjemoverStopp']) storage.remove(k); sett(); });
 const åpne = async () => { const r = monter(); r.start(); await vent(); return r; };
 
 describe('retningsknapper i DISCOVER', () => {
@@ -69,5 +71,28 @@ describe('ro: utvalget bygges ikke på nytt av posisjonsfikser', () => {
     storage.set('t.freqArr', JSON.stringify([{ name: 'Helsfyr', stopId: 'NSR:StopPlace:H', count: 3, lastUsed: Date.now() }])); const r = await åpne(); const chips = document.querySelector('.rs-chips'), kort = document.querySelector('.rs-kort');
     for (let i = 0; i < 60; i++) { sett({ homeLL: { lat: 59.8493 + (i % 7) * 0.00003, lon: 10.8297 + (i % 5) * 0.00003 }, posAt: Date.now() - 200, posAcc: 8 + (i % 9) * 4 }); r.tikk(); }
     expect(document.querySelector('.rs-chips')).toBe(chips); expect(document.querySelector('.rs-kort')).toBe(kort);
+  });
+});
+
+describe('beste stopp herfra: samme kilde og rangering som Auto', () => {
+  const mo = (o = {}) => ({ id: 'NSR:StopPlace:MO', name: 'Mortensrud', lat: 59.8493, lon: 10.8297, distM: 60, modes: ['metro', 'bus'], ...o }), langt = () => ({ id: 'NSR:StopPlace:FAR', name: 'Langt unna', lat: 59.86, lon: 10.84, distM: 700, modes: ['bus'] });
+  it('bruker geo.js sin liste (state.nearestStations), ikke geokoder-kallet; det nærmeste stoppet er utgangspunktet selv om det står sist, og hodet sier det', async () => {
+    state.nearestStations = [langt(), mo()]; await åpne(); expect(fetchNearbyStops).not.toHaveBeenCalled(); expect(hentStoppAvganger.mock.calls[0][0]).toBe('NSR:StopPlace:MO');
+    expect([...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim())).toContain('Du er ved Mortensrud'); expect(hentStoppAvganger.mock.calls.map(c => c[0])).not.toContain('NSR:StopPlace:FAR');   // for langt unna til å være knutepunkt
+    expect(fetchStoppLinjer).toHaveBeenCalledTimes(1); expect(fetchStoppLinjer.mock.calls[0][0]).toEqual(expect.arrayContaining(['NSR:StopPlace:MO', 'NSR:StopPlace:FAR']));   // viktighet for de nærmeste stoppene hentes (som Auto), ett kall
+  });
+  it('reserve: uten stopp fra geo.js brukes geokoderen (som før)', async () => { await åpne(); expect(fetchNearbyStops).toHaveBeenCalled(); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toMatch(/Buss|T-bane/); });
+  it('knutepunktet: nabostopp innen gangavstand med annet transportmiddel hentes sammen med hovedstoppet', async () => {
+    state.nearestStations = [mo({ modes: ['metro'] }), { id: 'NSR:StopPlace:NABO', name: 'Mortensrud bussterminal', lat: 59.8495, lon: 10.8299, distM: 90, modes: ['bus'] }]; await åpne(); expect(hentStoppAvganger.mock.calls.map(c => c[0]).sort()).toEqual(['NSR:StopPlace:MO', 'NSR:StopPlace:NABO']);
+  });
+  it('stoppet blafrer ikke av GPS-støy: 60 fikser mellom to nesten like stopp bytter ikke «Du er ved …»', async () => {
+    const a = mo({ distM: 200 }), b = { id: 'NSR:StopPlace:B2', name: 'Annet stopp', lat: 59.8494, lon: 10.8298, distM: 210, modes: ['metro', 'bus'] }; state.nearestStations = [a, b]; const r = await åpne(); const tekst = () => document.querySelector('#rs-hode .rs-stopp').textContent, første = tekst();
+    for (let i = 0; i < 60; i++) { state.nearestStations = i % 2 ? [{ ...b, distM: 195 }, { ...a, distM: 205 }] : [{ ...a, distM: 198 }, { ...b, distM: 202 }]; r.start(); await vent(); expect(tekst()).toBe(første); }
+  });
+  it('kartets filter skjuler alt: toppkortet sier det i stedet for «Ingen avganger like ved»', async () => {
+    storage.set('t.autoKartSkjult', JSON.stringify(['bus', 'metro'])); await åpne(); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Alt herfra er skjult i kartets filter'); expect(document.getElementById('rs-merknad').textContent).toBe('alt herfra er skjult i kartets filter');
+  });
+  it('ingen holdeplass i nærheten (geokoder og geo.js tomme): egen melding', async () => {
+    fetchNearbyStops.mockResolvedValueOnce([]); await åpne(); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Ingen holdeplass i nærheten');
   });
 });

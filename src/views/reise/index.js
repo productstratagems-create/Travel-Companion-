@@ -7,30 +7,34 @@ import { el } from '../pakkerDom.js';
 import { avgjør, ny } from './situasjon.js';
 import { bygg } from './visningsmodell.js';
 import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, _discoverTilstand } from './inngang.js';
-import { fyllHode, fyllNeste } from './topp.js';
+import { fyllHode, fyllNeste, fyllInnganger } from './topp.js';
+import { byggBunnflate } from './bunnflate.js';
 import { fyllForløp } from './reiseforlop.js';
 import { fyllAlternativer } from './alternativer.js';
 
-const SEKSJONER = ['hode', 'neste', 'kart', 'forløp', 'alternativer'];
 
 export function monterReise(opt = {}) {
   const doc = opt.doc || document, rot = opt.rot || doc.getElementById('v-reise');
   if (!rot) return null;
-  const lagKart = opt.lagKart || (async el => (await import('./kart.js')).lagReiseKart(el));
+  const lagKart = opt.lagKart || (async (el, o) => (await import('./kart.js')).lagReiseKart(el, o));
   const nå = () => (opt.nå ? opt.nå() : Date.now());
   const navTil = id => (opt.navTo ? opt.navTo(id) : import('../../ui/nav.js').then(m => m.navTo(id)));
-  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, visKart: true, kartSit: null, karusellId: null, nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
+  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, trinn: 'peek', nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
   rot.textContent = '';
   const root = el(doc, 'div', { class: 'rs', id: 'rs-rot' });
   const sek = {
     hode: el(doc, 'section', { class: 'rs-hode', id: 'rs-hode', 'aria-live': 'polite' }),
     neste: el(doc, 'section', { class: 'rs-neste', id: 'rs-neste', 'aria-live': 'polite', 'aria-label': 'Neste handling' }),
-    kart: el(doc, 'section', { class: 'rs-kart', id: 'rs-kart', 'aria-label': 'Kart' }, el(doc, 'button', { type: 'button', class: 'rs-kartknapp', id: 'rs-kartknapp', 'aria-expanded': 'false', 'aria-controls': 'rs-kart-innhold', text: 'Vis kart' }),
+    innganger: el(doc, 'div', { class: 'rs-innganger', id: 'rs-innganger' }),
+    kart: el(doc, 'section', { class: 'rs-kart', id: 'rs-kart', 'aria-label': 'Kart' },
       el(doc, 'div', { class: 'rs-kart-innhold', id: 'rs-kart-innhold' }, el(doc, 'div', { class: 'rs-kart-el', id: 'rs-kart-el' }), el(doc, 'button', { type: 'button', class: 'rs-sentrer', id: 'rs-sentrer', 'aria-label': 'Sentrer kartet', text: 'Sentrer' }))),
     forløp: el(doc, 'section', { class: 'rs-forløp', id: 'rs-forløp', 'aria-label': 'Reiseforløp' }),
     alternativer: el(doc, 'section', { class: 'rs-alt', id: 'rs-alt', 'aria-label': 'Alternativer' }),
   };
-  root.append(...SEKSJONER.map(k => sek[k])); rot.append(root);
+  // KARTET ER BAKGRUNNEN; informasjonen ligger i en ekspanderbar bunnflate over det (peek/halv/full). Hodet er en liten overleggs-brikke over kartet, ikke en overskrift.
+  const ark = byggBunnflate(doc, { trinn: L.trinn, onTrinn: t => { L.trinn = t; } });
+  ark.topp.append(sek.neste, sek.innganger); ark.innhold.append(sek.forløp, sek.alternativer);
+  root.append(sek.kart, sek.hode, ark.rot); rot.append(root);
 
   const h = {
     onHandling: async (id) => {
@@ -47,7 +51,7 @@ export function monterReise(opt = {}) {
       for (const s of d.stopp) { const rad = s.rader.find(r => r.id === radId); if (rad) { const v = byggValgt(rad, { ...s, rader: s.rader }, t); if (v) { L.valgt = v; tegn(true); } else { L.melding = 'Vi kan ikke vise hele ruten for denne avgangen.'; } return; } }
     },
     /** Retningsknapp: lagres i Auto-tavlas nøkkel (delt valg) bare ved trykk. «Hjemover» uten hjemover-stopp lagres ikke (som i Tavla): visningen forklarer i stedet. */
-    onRetning: (id) => { if (id === 'hjem' && !harHjemStopp()) { L.visHjem = true; } else { L.visHjem = false; lagreRetning(id); } tegn(true); },
+    onRetning: (id) => { if (id === 'hjem' && !harHjemStopp()) { L.visHjem = true; } else { L.visHjem = false; lagreRetning(id); } if (id === 'mot' || id === 'hjem') ark.sett('halv'); tegn(true); },
     onSorter: () => { lagreSortering(!lesSortering()); tegn(true); },
     onSøk: (q) => { clearTimeout(L._søkT); L._søkT = setTimeout(() => { L.søk = q; tegn(true); }, 250); },
   };
@@ -63,10 +67,10 @@ export function monterReise(opt = {}) {
     const m = bygg(inn, L.forrige); L.modell = m;
     const valgFor = m.situasjon;
     sek.hode.dataset.situasjon = valgFor; root.dataset.situasjon = valgFor;
-    if (!m.neste.kandidater) L.karusellId = null;   // karusellen er borte: neste gang starter den på kort 1
     if (tving || m.nøkkel !== L.nøkkel) {
       L.nøkkel = m.nøkkel;
-      fyllHode(doc, sek.hode, m.hode); fyllNeste(doc, sek.neste, m.neste, hh, { valgtId: L.karusellId, onValgt: id => { L.karusellId = id; }, reduser: !!(doc.defaultView && doc.defaultView.matchMedia && doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches) });
+      fyllHode(doc, sek.hode, m.hode); fyllNeste(doc, sek.neste, m.neste, hh);
+      fyllInnganger(doc, sek.innganger, m.alternativer.valg || null, L.visHjem, hh);
       fyllForløp(doc, sek.forløp, m.forløp, m.vekt.forløp, hh);
       fyllAlternativer(doc, sek.alternativer, m.alternativer, m.vekt.alternativer, hh, { søkbar: valgFor === 'DISCOVER', søk: L.søk, søkTreff: s.treff });
       m.rekkefølge.forEach((k, i) => { sek[k === 'hode' ? 'hode' : k].style.order = String(i); });
@@ -75,27 +79,20 @@ export function monterReise(opt = {}) {
     }
     // Fremdriftsstripa (journeyStrip) er tidsdrevet og tegner seg selv; den fyller sitt eget element, ikke resten av visningen.
     tegnStrip(doc.getElementById('rs-strip'), t);
-    // Kartet er skjult bak «Vis kart» der du velger avgang (valget nullstilles når situasjonen skifter); ellers synlig.
-    if (L.kartSit !== m.situasjon) { L.kartSit = m.situasjon; L.visKart = !m.kart.skjultStandard; }
-    const kartSynlig = !m.kart.kanSkjules || L.visKart, ble = sek.kart.classList.contains('rs-kart--skjult') && kartSynlig;
-    root.classList.toggle('rs--kart', kartSynlig);
-    sek.kart.classList.toggle('rs-kart--skjult', !kartSynlig); sek.kart.classList.toggle('rs-kart--valgfritt', !!m.kart.kanSkjules);
-    const kk = doc.getElementById('rs-kartknapp'); kk.hidden = !m.kart.kanSkjules; kk.textContent = L.visKart ? 'Skjul kart' : 'Vis kart'; kk.setAttribute('aria-expanded', String(!!L.visKart));
-    if (ble && L.kart && L.kart.invalider) L.kart.invalider();
-    if (kartSynlig) kartOppdater(t, m);
+    // Kartet er alltid synlig (bakgrunnen); posisjon og geometri følger kartreglene i kart.js.
+    kartOppdater(t, m);
     // Avganger hentes bare når de trengs (høyst hvert minutt / ved 150 m flytting), aldri per posisjonsfiks.
     if (valgFor === 'DISCOVER' || valgFor === 'SELECTED' || valgFor === 'COMPLETED') oppdaterDiscover(t).then(() => {}, () => {});
   }
 
   function kartOppdater(t, m) {
-    const synlig = !sek.kart.classList.contains('rs-kart--skjult') && (!!opt.tving || sek.kart.offsetParent !== null);   // kartet lages først når Reise er åpen (Leaflet trenger synlig størrelse)
+    const synlig = !!opt.tving || sek.kart.offsetParent !== null;   // kartet lages først når Reise er åpen (Leaflet trenger synlig størrelse)
     if (!L.kart && !L.kartLaster && synlig) {
-      L.kartLaster = true; Promise.resolve(lagKart(doc.getElementById('rs-kart-el'))).then(k => { L.kart = k; if (k && k.invalider) k.invalider(); L.kartLaster = false; }).catch(() => { L.kartLaster = false; });
+      L.kartLaster = true; Promise.resolve(lagKart(doc.getElementById('rs-kart-el'), { onVelg: radId => h.onVelg(radId), bunn: () => ark.rot.offsetHeight })).then(k => { L.kart = k; if (k && k.invalider) k.invalider(); L.kartLaster = false; }).catch(() => { L.kartLaster = false; });
     }
     if (L.kart) L.kart.oppdater(kartFakta(t, m, L.valgt), m.kart);
   }
 
-  doc.getElementById('rs-kartknapp').addEventListener('click', () => { L.visKart = !L.visKart; tegn(true); });
   doc.getElementById('rs-sentrer').addEventListener('click', () => { if (L.kart && L.modell) L.kart.sentrer(kartFakta(nå(), L.modell, L.valgt), L.modell.kart); });
 
   const api = {

@@ -152,3 +152,7 @@ symbol collision, Google, Apple, OpenLayers declutter), i `src/ui/lappPlass.js`:
   skjules den. Den flyttes aldri bort fra ankeret (§8).
 - Ro: blant like viktige går den som sto forrige gang først.
 - I alle kartene: Auto-tavle (v1.218.233), Rute (v1.218.235), avgangsdetaljene og Underveis (v1.218.236) og ankomstkartet (v1.218.237), festet med `festLappRydding`. PÅ/BYTT/AV og målet er stopplapper (prioritet 1).
+
+## Flate over kartet og klikkbare markører (Reise, v1.218.356)
+- **`ramme(..., { bunn })`**: når en flate (Reise: bunnflaten) dekker kartets nedre del, gis flatens høyde i px som `bunn`. Flere punkter får `paddingBottomRight` økt med `bunn`; ett punkt løftes opp med `panBy([0, bunn/2])`. Innrammingen skjer fortsatt bare ved temaskifte (§4) — å åpne/dra flaten rammer ikke inn kartet på nytt.
+- **Markørklikk er ikke et temaskifte.** Stoppmarkører med avgangsetikett kaller `onVelg(radId)`; det er valget (situasjonsskiftet) som evt. gir nytt tema, ikke klikket. Etikettene (linje · minutter) inngår i `geometriSignatur`, så laget bygges på nytt bare når en etikett faktisk endres (nytt minutt), aldri per posisjonsfiks.

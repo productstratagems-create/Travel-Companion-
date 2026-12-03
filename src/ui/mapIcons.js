@@ -459,3 +459,18 @@ export const VENDOR_COLOUR = {
 export function vendorColour(operator) {
   return VENDOR_COLOUR[operator] || '#94a3b8';
 }
+
+/**
+ * Stoppmarkør med avgangsetikett (Reise): prikk + «300 · 8 min» (første avgang), «+N» når flere. Ren HTML-streng (testes).
+ * @param {{avg?:Array<{linje:string,min:number|null}>, navn?:string}} e
+ */
+const _esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export function stoppEtikettHtml(e) {
+  const a = (e && e.avg) || [], f = a[0];
+  const tid = f && Number.isFinite(f.min) ? (f.min <= 0 ? 'nå' : f.min + ' min') : '';
+  const tekst = f ? [f.linje, tid].filter(Boolean).join(' · ') + (a.length > 1 ? ' +' + (a.length - 1) : '') : '';
+  return '<div class="rs-mark"><span class="rs-mark-prikk"></span>' + (tekst ? '<span class="rs-mark-tekst">' + _esc(tekst) + '</span>' : '') + '</div>';
+}
+export function makeStoppEtikettIcon(e) {
+  return L.divIcon({ className: 'rs-mark-ikon', html: stoppEtikettHtml(e), iconSize: [0, 0], iconAnchor: [7, 7] });
+}

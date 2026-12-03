@@ -25,6 +25,12 @@ describe('ramme', () => {
     const m2 = kart(200); ramme(m2, [[1, 1], [2, 2]], ZOOM.REISE, { animer: true, pad: 50 });
     expect(m2.kall[0][2]).toEqual({ padding: [50, 50], maxZoom: 15, animate: true });
   });
+  it('bunn (flate over kartets nedre del): flere punkter får ekstra padding nederst; ett punkt løftes opp; uten bunn uendret', () => {
+    const m = kart(200); ramme(m, [[1, 1], [2, 2]], ZOOM.GANG, { bunn: 180 });
+    expect(m.kall[0][2]).toEqual({ paddingTopLeft: [24, 24], paddingBottomRight: [24, 204], maxZoom: 17, animate: false });
+    const e = kart(200); e.panBy = (...a) => e.kall.push(['panBy', ...a]); ramme(e, [[59.9, 10.7]], ZOOM.GANG, { bunn: 180 }); expect(e.kall[1]).toEqual(['panBy', [0, 90], { animate: false }]);
+    const u = kart(200); u.panBy = (...a) => u.kall.push(['panBy', ...a]); ramme(u, [[59.9, 10.7]], ZOOM.GANG); expect(u.kall).toHaveLength(1); const n = kart(200); ramme(n, [[1, 1], [2, 2]], ZOOM.GANG, { bunn: 0 }); expect(n.kall[0][2].padding).toEqual([24, 24]);
+  });
   it('tomt: ingenting', () => {
     const m = kart(200); expect(ramme(m, [], ZOOM.GANG)).toBe(false); expect(m.kall).toEqual([]);
   });

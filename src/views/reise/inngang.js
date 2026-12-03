@@ -189,7 +189,9 @@ export function kartFakta(nå, modell, valgt = null) {
   const jny = state.jny, l0 = jny && jny.legs && jny.legs[0], formler = ((jny && jny.legs) || []).map(l => l.shape ? decodePolyline(l.shape) : null).filter(Boolean);
   const f = { du, stopp: [], gange: null, formler, mål: jny && Number.isFinite(jny._toLat) ? { lat: jny._toLat, lon: jny._toLon, navn: jny.dest } : null };
   const d = discoverFakta(nå);
-  f.stopp = d.stopp.map(s => ({ navn: s.navn, lat: s.lat, lon: s.lon }));
+  // Avgangsetikettene (linje + minutter) bare i oversiktstemaet: der kartet viser flere reisemuligheter. Radene er allerede én pr. linje og retning.
+  const medAvg = !modell || !modell.kart || modell.kart.fokus === 'oversikt';
+  f.stopp = d.stopp.map(s => ({ navn: s.navn, lat: s.lat, lon: s.lon, avg: medAvg ? (s.rader || []).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs).slice(0, 2).map(r => ({ linje: (r.linje && r.linje.code) || '', min: Math.floor((r.nesteMs - nå) / 60000), radId: r.id })) : [] }));
   let fra = valgt && valgt.fraLL ? { ...valgt.fraLL, navn: valgt.fraNavn } : null;
   if (!fra && l0 && Array.isArray(l0.stops) && l0.stops[0]) { const p = callPlace(l0.stops[0]); if (p && Number.isFinite(p.lat)) fra = { lat: p.lat, lon: p.lon, navn: l0.fromStation }; }
   if (fra) { f.fra = fra; if (du && modell.kart && modell.kart.fokus === 'gå') { sikreGang(du, fra); f.gange = gangRuteTil(fra); } }

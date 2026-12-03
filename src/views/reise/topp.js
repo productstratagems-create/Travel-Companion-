@@ -1,7 +1,6 @@
 /** REISE: situasjonshodet og NESTE HANDLING (DOM). Neste handling er alltid det tydeligste på skjermen: størst tekst, egen farge etter tone, og handlingsknappene rett under. */
 import { el } from '../pakkerDom.js';
 import { ikon } from '../utflukt/ikoner.js';
-import { byggKarusell } from './karusell.js';
 
 const IKON = { søk: 'kart', pin: 'pin', feil: 'info', avgang: 'buss', gå: 'gange', buss: 'buss', bytte: 'tog', avstigning: 'pin', ferdig: 'hake', ukjent: 'spørsmål' };
 const TONE = { ok: 'rs-tone-ok', varsel: 'rs-tone-varsel', ukjent: 'rs-tone-ukjent', info: 'rs-tone-info' };
@@ -18,13 +17,12 @@ export function fyllHode(doc, rot, hode) {
     hode.datagrunnlag ? el(doc, 'span', { class: `rs-brikke rs-grunnlag rs-grunnlag--${hode.datagrunnlag}`, text: hode.datagrunnlag === 'sanntid' ? 'sanntid' : 'etter rutetid' }) : null,
     ...hode.status.map(s => el(doc, 'span', { class: `rs-brikke rs-status rs-status--${s}`, text: s })),
   ];
-  rot.append(el(doc, 'p', { class: 'rs-etikett', text: hode.etikett }), el(doc, 'div', { class: 'rs-brikker' }, brikker));
+  rot.append(el(doc, 'div', { class: 'rs-brikker', 'aria-label': hode.etikett }, brikker));
 }
 
 /** Ett neste-kort (ikon, tittel, fakta-rad, setning, knapper). Brukes alene eller som kort i karusellen. */
 export function byggNesteKort(doc, neste, h) {
   const kort = el(doc, 'div', { class: `rs-neste ${TONE[neste.tone] || TONE.info}` },
-    el(doc, 'div', { class: 'rs-neste-ikon', 'aria-hidden': 'true' }, ikon(doc, IKON[neste.ikon] || 'info')),
     el(doc, 'div', { class: 'rs-neste-innhold' },
       neste.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null,
       el(doc, 'h2', { class: 'rs-neste-tittel', text: neste.tittel }),
@@ -37,18 +35,26 @@ export function byggNesteKort(doc, neste, h) {
   return kort;
 }
 
-/**
- * @param h  { onHandling(id, data) }
- * @param kar { valgtId, onValgt(id), reduser } når `neste.kandidater` finnes: karusell (beste avgang først, så de neste du rekker); ellers ett kort.
- */
-export function fyllNeste(doc, rot, neste, h, kar = {}) {
+/** Neste handling som en kompakt linje i bunnflatens topp (ikke et eget stort kort): tittel, fakta, setning og knapper. */
+export function fyllNeste(doc, rot, neste, h) {
   rot.textContent = '';
-  if (neste.kandidater && neste.kandidater.length >= 2) {
-    rot.className = 'rs-neste-rot';
-    const k = byggKarusell(doc, neste.kandidater.map(x => ({ id: x.knapper[0].rad, element: byggNesteKort(doc, x, h) })), kar); rot.append(k); k._rull();
-    return;
-  }
   const kort = byggNesteKort(doc, neste, h);
   rot.className = kort.className; if (kort.dataset.tid) rot.dataset.tid = kort.dataset.tid; else delete rot.dataset.tid;
   rot.append(...kort.childNodes);
+}
+
+/**
+ * «Mot sentrum» og «Hjemover» som selvstendige innganger (Finn): to store knapper som alltid står i bunnflatens topp.
+ * Trykk velger retningen (lagres som i Tavla) og åpner bunnflaten. «Mot sentrum» uten avganger den veien herfra er deaktivert og sier det; hjemover uten hjemstopp forklares av alternativlisten (`visHjem`).
+ */
+export function fyllInnganger(doc, rot, valg, visHjem, h) {
+  rot.textContent = ''; rot.hidden = !valg;
+  if (!valg) return;
+  const lag = (id, tekst, tomTekst) => {
+    const k = (valg.knapper || []).find(x => x.id === id), tom = id === 'mot' && !k, på = !!(k && k.aktiv) || (id === 'hjem' && visHjem);
+    const b = el(doc, 'button', { type: 'button', class: `rs-inngang${på ? ' rs-inngang--på' : ''}`, 'data-inngang': id, 'aria-pressed': String(på), 'aria-disabled': tom ? 'true' : null, title: tom ? tomTekst : null }, el(doc, 'strong', { text: tekst }), k && k.linjer ? el(doc, 'small', { text: k.linjer }) : tom ? el(doc, 'small', { text: 'ingen avganger herfra' }) : null);
+    b.addEventListener('click', () => { if (!tom) h.onRetning(id); });
+    return b;
+  };
+  rot.append(lag('mot', 'Mot sentrum', 'Ingen avganger mot sentrum herfra'), lag('hjem', 'Hjemover', ''));
 }

@@ -115,44 +115,67 @@
 .dep-mid .rs-gaa{color:var(--warn);font-weight:400}
 .dep-mid .rs-gaa--nå{color:var(--urgent);font-weight:700}
 /* kartet bak «Vis kart» (Finn/Valgt/Ferdig) */
-.rs-kartknapp{width:100%;min-height:44px;border-radius:6px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.rs-kartknapp[hidden]{display:none}
-.rs-kart--valgfritt .rs-kart-innhold{margin-top:.6rem}
-.rs-kart--skjult .rs-kart-innhold{display:none}
 /* lange stedsnavn skal bryte, ikke gå inn under sporsmerket */
 .rs-rad-tekst{flex:1 1 0;min-width:0}
 .rs-rad-tekst strong{overflow-wrap:anywhere}
 .rs-rad-spor,.rs-rad-tid{flex:none}
 .rs-faktum dd{font-size:20px}
 /* karusell i toppkortet: ett kort av gangen (scroll-snap), kontroller for dem som ikke sveiper */
-.rs-neste-rot{display:block;padding:0;border:0;background:none}
-.rs-karusell-spor{display:flex;gap:.6rem;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:stretch;border-radius:20px}
-.rs-karusell-spor::-webkit-scrollbar{display:none}
-.rs-karusell-spor>.rs-neste{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
-.rs-karusell-kontroll{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.5rem}
-.rs-karusell-midt{display:flex;flex-direction:column;align-items:center;gap:.25rem;font-size:12px;color:var(--rs-dempet)}
-.rs-prikker{display:flex;gap:.35rem}
-.rs-prikk-liten{width:.5rem;height:.5rem;border-radius:50%;background:var(--rs-kant)}
-.rs-prikk-liten--på{background:var(--accent)}
-.rs-pil{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--rs-kant);background:transparent;color:var(--text);font:inherit;font-size:22px;line-height:1;cursor:pointer}
-.rs-pil:disabled{opacity:.35;cursor:default}
-@media (prefers-reduced-motion:reduce){.rs-karusell-spor{scroll-behavior:auto}}
 /* DESIGN: kart som bakgrunn, arket (neste handling) over kartet. Kartet er synlig som standard og kan skjules. */
 .rs-kart{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}   /* kartet går kant i kant, uavhengig av sidepolstringen */
 .rs-kart-innhold{border-radius:0;border:0;margin-top:0}
-.rs-kart--valgfritt .rs-kart-innhold{margin-top:0}
-.rs-kartknapp{position:absolute;z-index:500;top:.6rem;right:.7rem;width:auto;min-height:44px;padding:.3rem .9rem;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.rs-kart--skjult .rs-kartknapp{position:static;width:calc(100% - 2rem);margin:0 1rem;box-shadow:none;background:transparent}
-.rs--kart #rs-neste{position:relative;z-index:2;margin-top:-1.8rem;border-radius:24px 24px 18px 18px;box-shadow:0 -4px 14px rgba(0,0,0,.18);padding-top:1.5rem}
-.rs--kart #rs-neste::before{content:"";position:absolute;left:50%;top:.55rem;width:2.4rem;height:4px;margin-left:-1.2rem;border-radius:2px;background:var(--rs-kant)}
-.rs--kart #rs-neste.rs-neste-rot{box-shadow:none;background:none;padding-top:0}
-.rs--kart #rs-neste.rs-neste-rot .rs-karusell-spor{box-shadow:0 -4px 14px rgba(0,0,0,.18)}
 .rs-anbefalt{display:inline-block;margin:0 0 .3rem;padding:.1rem .6rem;border-radius:999px;background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok);border:1px solid var(--ok);font-size:12px;font-weight:700}
 .rs-rad .rs-anbefalt{margin:.15rem 0 0;align-self:flex-start}
 .rs-neste-meta{margin:0 0 .4rem;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-.rs-pille{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);font-weight:700}
 .rs-ankomst-brikke{font-weight:700}
 .rs-utforsk{margin-top:1rem}
 .rs-utforsk-knapp{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;min-height:56px;margin:0 0 .5rem;padding:.6rem 1rem;border-radius:8px;border:1.5px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .rs-utforsk-knapp small{font-size:12px;color:var(--rs-dempet)}
 .rs-knapp--hoved{min-height:52px;font-size:16px;flex:1 1 100%}
+
+/* KARTSENTRERT LAYOUT: kartet er bakgrunnen, bunnflaten (peek/halv/full) ligger over, hodet er en liten brikke over kartet. */
+#v-reise{padding-bottom:0}
+.rs{position:relative;display:block;max-width:none;margin:0;padding:0;height:calc(100dvh - var(--app-nav-h,56px) - env(safe-area-inset-bottom,0px));overflow:hidden}
+.rs-kart{position:absolute;inset:0;margin:0}
+.rs-kart-innhold{position:absolute;inset:0;height:auto !important;border-radius:0;border:0;margin:0}
+.rs-sentrer{left:auto;right:.6rem}
+.rs-hode{position:absolute;z-index:600;top:.6rem;left:.6rem;right:5.2rem;pointer-events:none}
+.rs-hode .rs-brikke{pointer-events:auto;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.rs-ark{position:absolute;z-index:700;left:0;right:0;bottom:0;display:flex;flex-direction:column;background:var(--bg);border-radius:18px 18px 0 0;border-top:1px solid var(--rs-kant);box-shadow:0 -4px 16px rgba(0,0,0,.25);transition:height .22s ease;max-height:92%}
+.rs-ark[data-trinn=halv]{height:48%}
+.rs-ark[data-trinn=full]{height:92%}
+.rs-ark-handle{flex:none;display:grid;place-items:center;width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:none}
+.rs-ark-strek{width:2.6rem;height:4px;border-radius:2px;background:var(--rs-kant)}
+.rs-ark-topp{flex:none;width:100%;max-width:34rem;margin:0 auto;padding:0 1rem .8rem;touch-action:none}
+.rs-ark-innhold{flex:1;min-height:0;width:100%;max-width:34rem;margin:0 auto;padding:0 1rem 1rem;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.85rem}
+.rs-ark-innhold[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.rs-ark{transition:none}}
+/* neste handling som kompakt linje i flatens topp, ikke et eget kort */
+.rs-ark .rs-neste{display:block;border:0;border-left:4px solid var(--rs-kant);border-radius:0;background:none;padding:.15rem 0 .15rem .7rem;box-shadow:none;animation:none}
+.rs-ark .rs-tone-ok{border-left-color:var(--ok);background:none}
+.rs-ark .rs-tone-varsel{border-left-color:var(--urgent);background:none}
+.rs-ark .rs-tone-ukjent{border-left-style:dashed;background:none}
+.rs-ark .rs-neste-tittel{font-size:17px;margin:0 0 .2rem}
+.rs-ark .rs-neste-innhold{display:block}
+/* innganger: Mot sentrum / Hjemover */
+.rs-innganger{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.6rem 0 0}
+.rs-innganger[hidden]{display:none}
+.rs-inngang{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;min-height:56px;padding:.5rem .8rem;border-radius:10px;border:1.5px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.rs-inngang strong{font-size:16px}
+.rs-inngang small{font-size:12px;color:var(--rs-dempet)}
+.rs-inngang--på{border-color:var(--accent);background:rgba(var(--accent-rgb),.16)}
+.rs-inngang[aria-disabled=true]{opacity:.5;cursor:default}
+/* kartmarkører med avgangsetikett */
+.rs-mark-ikon{background:none;border:0}
+.rs-mark{display:flex;align-items:center;gap:.25rem;width:max-content}
+.rs-mark-prikk{width:14px;height:14px;flex:none;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.rs-mark-tekst{padding:.1rem .45rem;border-radius:10px;background:var(--surface);color:var(--text);font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+
+/* kartkontroller (zoom, kildeangivelse) øverst til høyre: bunnflaten dekker kartets nedre del */
+.rs .leaflet-bottom.leaflet-right{bottom:auto;top:3.6rem}
+.rs-hode{right:6.4rem}
+/* kompakt fakta-rad i flaten (SPOR · GÅR · GÅ): ett skimt, ikke tre store bokser */
+.rs-ark .rs-fakta{gap:.35rem;margin:.1rem 0 .35rem}
+.rs-ark .rs-faktum{flex-direction:row;align-items:baseline;gap:.35rem;min-width:0;padding:.15rem .55rem}
+.rs-ark .rs-faktum dd{font-size:15px}
+.rs-ark .rs-faktum dt{font-size:9px}

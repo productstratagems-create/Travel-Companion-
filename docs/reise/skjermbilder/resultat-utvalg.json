@@ -2,7 +2,7 @@
  "mørk/standard": {
   "neste": "T-bane 3 mot Majorstuen om 8 min",
   "kort": [
-   "Helsfyrframme 15:128 minofte valgt herfra3 mot Majorstuen · spor 1 · gå om 8 min"
+   "Helsfyrframme 18:538 minofte valgt herfra3 mot Majorstuen · spor 1 · gå om 8 min"
   ],
   "tittel": [
    "Steder du har valgt før",
@@ -16,10 +16,10 @@
   ],
   "sorter": "T-bane først ⇅",
   "rader": [
-   "3MajorstuenMortensrud · ved stoppet · spor 1 · framme 15:12 · deretter 15:1315:04om 8 mingå om 8 min",
-   "2EllingsrudåsenMortensrud · ved stoppet · spor 215:09om 13 mingå om 13 min",
-   "77SkullerudMortensrud · ved stoppet · spor A15:07om 11 mingå om 11 min",
-   "74SkullerudMortensrud · ved stoppet · spor B15:12om 16 mingå om 16 min"
+   "3MajorstuenMortensrud · ved stoppet · framme 18:53 · deretter 18:54spor118:45om 8 mingå om 8 min",
+   "2EllingsrudåsenMortensrud · ved stoppetspor218:50om 13 mingå om 13 min",
+   "77SkullerudMortensrud · ved stoppetsporA18:48om 11 mingå om 11 min",
+   "74SkullerudMortensrud · ved stoppetsporB18:53om 16 mingå om 16 min"
   ],
   "scrollW": 390,
   "chipH": 44
@@ -27,7 +27,7 @@
  "mørk/filter": {
   "neste": "T-bane 3 mot Majorstuen om 8 min",
   "kort": [
-   "Helsfyrframme 15:128 minofte valgt herfra3 mot Majorstuen · spor 1 · gå om 8 min"
+   "Helsfyrframme 18:538 minofte valgt herfra3 mot Majorstuen · spor 1 · gå om 8 min"
   ],
   "tittel": [
    "Steder du har valgt før",
@@ -42,7 +42,7 @@
   "sorter": "T-bane først ⇅",
   "merknad": "skjult i kartets filter: linje 74",
   "rader": [
-   "3MajorstuenMortensrud · ved stoppet · spor 1 · framme 15:12 · deretter 15:1315:04om 8 mingå om 8 min"
+   "3MajorstuenMortensrud · ved stoppet · framme 18:53 · deretter 18:54spor118:45om 8 mingå om 8 min"
   ],
   "scrollW": 390,
   "chipH": 44
@@ -51,7 +51,7 @@
  "lys/standard": {
   "neste": "T-bane 3 mot Majorstuen om 8 min",
   "kort": [
-   "Helsfyrframme 15:128 minofte valgt herfra3 mot Majorstuen · spor 1 · gå om 8 min"
+   "Helsfyrframme 18:538 minofte valgt herfra3 mot Majorstuen · spor 1 · gå om 8 min"
   ],
   "tittel": [
    "Steder du har valgt før",
@@ -65,10 +65,10 @@
   ],
   "sorter": "T-bane først ⇅",
   "rader": [
-   "3MajorstuenMortensrud · ved stoppet · spor 1 · framme 15:12 · deretter 15:1315:04om 8 mingå om 8 min",
-   "2EllingsrudåsenMortensrud · ved stoppet · spor 215:09om 13 mingå om 13 min",
-   "77SkullerudMortensrud · ved stoppet · spor A15:07om 11 mingå om 11 min",
-   "74SkullerudMortensrud · ved stoppet · spor B15:12om 16 mingå om 16 min"
+   "3MajorstuenMortensrud · ved stoppet · framme 18:53 · deretter 18:54spor118:45om 8 mingå om 8 min",
+   "2EllingsrudåsenMortensrud · ved stoppetspor218:50om 13 mingå om 13 min",
+   "77SkullerudMortensrud · ved stoppetsporA18:48om 11 mingå om 11 min",
+   "74SkullerudMortensrud · ved stoppetsporB18:53om 16 mingå om 16 min"
   ],
   "scrollW": 390,
   "chipH": 44
@@ -76,7 +76,7 @@
  "lys/filter": {
   "neste": "T-bane 3 mot Majorstuen om 8 min",
   "kort": [
-   "Helsfyrframme 15:128 minofte valgt herfra3 mot Majorstuen · spor 1 · gå om 8 min"
+   "Helsfyrframme 18:538 minofte valgt herfra3 mot Majorstuen · spor 1 · gå om 8 min"
   ],
   "tittel": [
    "Steder du har valgt før",
@@ -91,7 +91,7 @@
   "sorter": "T-bane først ⇅",
   "merknad": "skjult i kartets filter: linje 74",
   "rader": [
-   "3MajorstuenMortensrud · ved stoppet · spor 1 · framme 15:12 · deretter 15:1315:04om 8 mingå om 8 min"
+   "3MajorstuenMortensrud · ved stoppet · framme 18:53 · deretter 18:54spor118:45om 8 mingå om 8 min"
   ],
   "scrollW": 390,
   "chipH": 44

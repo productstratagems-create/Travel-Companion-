@@ -27,7 +27,7 @@ const åpne = async () => { const r = monter(); r.start(); await vent(); return 
 describe('retningsknapper i DISCOVER', () => {
   it('står med linjene bak (mot sentrum: 3, andre: 77), «alle» er valgt; radene har spor og framme', async () => {
     await åpne(); const k = [...document.querySelectorAll('#rs-alt .rs-chip')]; expect(k.map(x => x.dataset.retning)).toEqual(['alle', 'mot', 'hjem', 'andre']); expect(k.find(x => x.dataset.retning === 'mot').textContent).toMatch(/mot sentrum\s+3/); expect(k.find(x => x.dataset.retning === 'andre').textContent).toMatch(/andre retninger\s+77/);
-    expect(k.filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.dataset.retning)).toEqual(['alle']); expect(document.querySelector('#rs-alt .rs-rad-under').textContent).toMatch(/spor 1/);
+    expect(k.filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.dataset.retning)).toEqual(['alle']); expect(document.querySelector('#rs-alt .rs-rad-spor').textContent).toBe('spor1'); expect(document.querySelector('#rs-alt .rs-rad-under').textContent).not.toMatch(/spor/);   // ENDRET MED VILJE: sporet er et eget, tydelig merke ved tiden
   });
   it('trykk lagrer valget i Auto-tavlas nøkkel og filtrerer lista; «alle» tilbake', async () => {
     await åpne(); document.querySelector('[data-retning=mot]').click(); await vent(); expect(storage.get('t.autoTavleRetning')).toBe('mot'); expect(koder()).toEqual(['3']); expect(document.querySelector('[data-retning=mot]').getAttribute('aria-pressed')).toBe('true');
@@ -94,5 +94,38 @@ describe('beste stopp herfra: samme kilde og rangering som Auto', () => {
   });
   it('ingen holdeplass i nærheten (geokoder og geo.js tomme): egen melding', async () => {
     fetchNearbyStops.mockResolvedValueOnce([]); await åpne(); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Ingen holdeplass i nærheten');
+  });
+});
+
+describe('karusell i toppkortet', () => {
+  const slides = () => [...document.querySelectorAll('.rs-karusell-spor > .rs-neste')], teller = () => document.querySelector('.rs-karusell-teller').textContent;
+  const pil = d => document.querySelector(d > 0 ? '.rs-pil--neste' : '.rs-pil--forrige');
+  it('beste avgang først og de neste du rekker som egne kort, med ARIA, teller og piler (forrige deaktivert på første)', async () => {
+    await åpne(); const k = document.querySelector('.rs-karusell'); expect(k.getAttribute('role')).toBe('group'); expect(k.getAttribute('aria-roledescription')).toBe('karusell'); expect(k.getAttribute('aria-label')).toBe('Avganger du rekker');
+    expect(slides()).toHaveLength(2); expect(slides()[0].querySelector('.rs-neste-tittel').textContent).toMatch(/T-bane 3 mot Majorstuen/); expect(slides()[1].querySelector('.rs-neste-tittel').textContent).toMatch(/Buss 77 mot Skullerud/);
+    expect(slides()[0].getAttribute('aria-label')).toBe('1 av 2'); expect(teller()).toBe('1 av 2'); expect(pil(-1).disabled).toBe(true); expect(pil(1).disabled).toBe(false); expect(pil(1).getAttribute('aria-label')).toBe('Neste avgang'); expect(slides()[1].querySelector('.rs-faktum--spor dd').textContent).toBe('1');
+  });
+  it('pil og tastatur flytter ett kort; teller, piler og prikker følger; «Velg denne» gjelder kortet du ser', async () => {
+    const r = await åpne(); pil(1).click(); expect(teller()).toBe('2 av 2'); expect(pil(1).disabled).toBe(true); expect(pil(-1).disabled).toBe(false); expect(document.querySelectorAll('.rs-prikk-liten--på')).toHaveLength(1);
+    slides()[1].querySelector('[data-handling=velg]').click(); await vent(); expect(r.tilstand().situasjon).toBe('SELECTED'); expect(r.tilstand().valgt.rad.linje.code).toBe('77');
+  });
+  it('tastaturpiler på sporet; endene stopper', async () => {
+    await åpne(); const spor = document.querySelector('.rs-karusell-spor'), tast = key => spor.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); tast('ArrowRight'); expect(teller()).toBe('2 av 2'); tast('ArrowRight'); expect(teller()).toBe('2 av 2'); tast('ArrowLeft'); expect(teller()).toBe('1 av 2'); tast('ArrowLeft'); expect(teller()).toBe('1 av 2');
+  });
+  it('sveip (scroll) oppdaterer teller uten å bygge lista under på nytt', async () => {
+    await åpne(); const spor = document.querySelector('.rs-karusell-spor'), liste = document.querySelector('#rs-alt .rs-rader'); Object.defineProperty(spor, 'clientWidth', { value: 300, configurable: true }); spor.scrollLeft = 300; spor.dispatchEvent(new Event('scroll')); await new Promise(x => setTimeout(x, 120));
+    expect(teller()).toBe('2 av 2'); expect(document.querySelector('#rs-alt .rs-rader')).toBe(liste);
+  });
+  it('valgt kort står fast når kortene bygges på nytt (nytt minutt/oppfriskning), og husket valg forsvinner når karusellen forsvinner', async () => {
+    const r = await åpne(); pil(1).click(); r.tegn(true); expect(teller()).toBe('2 av 2'); expect(document.querySelectorAll('.rs-karusell-spor > .rs-neste')).toHaveLength(2);
+    storage.set('t.autoKartSkjult', JSON.stringify(['bus'])); r.tegn(true); expect(document.querySelector('.rs-karusell')).toBeNull();   // bare ett kort igjen: ingen karusell
+    storage.remove('t.autoKartSkjult'); r.tegn(true); expect(teller()).toBe('1 av 2');   // karusellen kom tilbake: starter på kort 1, ikke på et glemt valg
+  });
+  it('60 posisjonsfikser bygger ikke karusellen på nytt', async () => {
+    const r = await åpne(); const spor = document.querySelector('.rs-karusell-spor'); for (let i = 0; i < 60; i++) { sett({ homeLL: { lat: 59.8493 + (i % 7) * 0.00003, lon: 10.8297 }, posAt: Date.now() - 200, posAcc: 8 + (i % 9) * 4 }); r.tikk(); }
+    expect(document.querySelector('.rs-karusell-spor')).toBe(spor);
+  });
+  it('uten god posisjon vises ingen «gå om»/«rekker» på kortene (de tidligste avgangene)', async () => {
+    sett({ posAt: Date.now() - 10 * 60000 }); const r = monter(); r.start(); await vent(); for (const s of slides()) { expect(s.textContent).not.toMatch(/Du rekker/); expect(s.querySelector('.rs-faktum--gå')).toBeNull(); }
   });
 });

@@ -32,10 +32,12 @@
 .rs-knapp--hoved{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 .rs-melding{margin:.6rem 0 0;font-size:12.5px;color:var(--warn)}
 /* kart: ett gjennomgående; høyden følger situasjonens vekt */
-.rs-kart{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--rs-kant);transition:height .3s ease}
-.rs-kart[data-vekt=stor]{height:min(46vh,22rem)}
-.rs-kart[data-vekt=middels]{height:min(32vh,15rem)}
-.rs-kart[data-vekt=liten]{height:min(20vh,9rem)}
+/* kartet: seksjonen har ingen fast høyde (knappen «Vis kart» kan stå alene); selve kartflaten får høyden etter situasjonens vekt */
+.rs-kart{position:relative}
+.rs-kart-innhold{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--rs-kant);transition:height .3s ease}
+.rs-kart[data-vekt=stor] .rs-kart-innhold{height:min(46vh,22rem)}
+.rs-kart[data-vekt=middels] .rs-kart-innhold{height:min(32vh,15rem)}
+.rs-kart[data-vekt=liten] .rs-kart-innhold{height:min(20vh,9rem)}
 .rs-kart-el{position:absolute;inset:0}
 .rs-sentrer{position:absolute;z-index:500;left:.6rem;top:.6rem;min-height:36px;padding:.2rem .7rem;border-radius:999px;border:1px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 /* reiseforløp */
@@ -105,3 +107,36 @@
 .rs-gaa{font-weight:700;color:var(--ok)}
 .rs-gaa--nå{color:var(--urgent)}
 .rs-rad-tid .rs-gaa{font-size:12px}
+/* fakta-rad i neste handling (SPOR · GÅR · GÅ OM): stort og skimbart */
+.rs-fakta{display:flex;flex-wrap:wrap;gap:.5rem;margin:.1rem 0 .5rem;padding:0}
+.rs-faktum{display:flex;flex-direction:column;align-items:center;min-width:4.2rem;padding:.35rem .7rem;border-radius:12px;border:1.5px solid var(--rs-kant);background:var(--surface)}
+.rs-faktum dt{margin:0;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--rs-dempet)}
+.rs-faktum dd{margin:0;font-size:22px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.rs-faktum--spor{border-color:var(--accent);background:rgba(var(--accent-rgb),.14)}
+.rs-faktum--gå dd{color:var(--ok)}
+.rs-rad-spor{display:flex;flex-direction:column;align-items:center;min-width:2.6rem;padding:.2rem .4rem;border-radius:10px;border:1.5px solid var(--accent);background:rgba(var(--accent-rgb),.12)}
+.rs-rad-spor small{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--rs-dempet)}
+.rs-rad-spor strong{font-size:18px;line-height:1.05}
+/* kartet bak «Vis kart» (Finn/Valgt/Ferdig) */
+.rs-kartknapp{width:100%;min-height:44px;border-radius:999px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.rs-kartknapp[hidden]{display:none}
+.rs-kart--valgfritt .rs-kart-innhold{margin-top:.6rem}
+.rs-kart--skjult .rs-kart-innhold{display:none}
+/* lange stedsnavn skal bryte, ikke gå inn under sporsmerket */
+.rs-rad-tekst{flex:1 1 0;min-width:0}
+.rs-rad-tekst strong{overflow-wrap:anywhere}
+.rs-rad-spor,.rs-rad-tid{flex:none}
+.rs-faktum dd{font-size:20px}
+/* karusell i toppkortet: ett kort av gangen (scroll-snap), kontroller for dem som ikke sveiper */
+.rs-neste-rot{display:block;padding:0;border:0;background:none}
+.rs-karusell-spor{display:flex;gap:.6rem;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:stretch;border-radius:20px}
+.rs-karusell-spor::-webkit-scrollbar{display:none}
+.rs-karusell-spor>.rs-neste{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always}
+.rs-karusell-kontroll{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.5rem}
+.rs-karusell-midt{display:flex;flex-direction:column;align-items:center;gap:.25rem;font-size:12px;color:var(--rs-dempet)}
+.rs-prikker{display:flex;gap:.35rem}
+.rs-prikk-liten{width:.5rem;height:.5rem;border-radius:50%;background:var(--rs-kant)}
+.rs-prikk-liten--på{background:var(--accent)}
+.rs-pil{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--rs-kant);background:transparent;color:var(--text);font:inherit;font-size:22px;line-height:1;cursor:pointer}
+.rs-pil:disabled{opacity:.35;cursor:default}
+@media (prefers-reduced-motion:reduce){.rs-karusell-spor{scroll-behavior:auto}}

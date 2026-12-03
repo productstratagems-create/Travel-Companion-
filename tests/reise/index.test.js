@@ -53,6 +53,28 @@ describe('Reise: DISCOVER → SELECTED → APPROACHING', () => {
   });
 });
 
+describe('Reise: fakta-rad, hodebrikke og kartet bak «Vis kart»', () => {
+  const kartKall = []; const monterMedKart = () => { kartKall.length = 0; document.body.innerHTML = '<div id="v-reise"></div>'; return monterReise({ nå: () => NÅ, tving: true, lagKart: el => { kartKall.push(el); return { oppdater() {}, invalider() {}, sentrer() {} }; } }); };
+  it('DISCOVER: neste handling har SPOR · GÅR · GÅ OM som egne felt, og bare én hodebrikke (stoppet) med god posisjon', async () => {
+    const r = monter(); r.start(); await vent(); const f = [...document.querySelectorAll('#rs-neste .rs-faktum')].map(x => x.textContent); expect(f.length).toBeGreaterThanOrEqual(2); expect(f[0]).toMatch(/^spor/i); expect(f.some(x => /^går\d\d:\d\d$/.test(x))).toBe(true);
+    const brikker = [...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim()); expect(brikker.some(x => /^Du er her$/.test(x))).toBe(false); expect(brikker.some(x => /^Du er ved Bogerud/.test(x))).toBe(true);
+  });
+  it('dårlig posisjon: begge brikkene står', async () => { sett({ posAcc: 180 }); const r = monter(); r.start(); await vent(); const b = [...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim()); expect(b.some(x => /Posisjonen er ca\./.test(x))).toBe(true); expect(b.some(x => /^Du er ved/.test(x))).toBe(true); });
+  it('kartet er skjult som standard i DISCOVER: ingen kartflate laget, knappen «Vis kart» (44 px-knapp, aria-expanded=false)', async () => {
+    const r = monterMedKart(); r.start(); await vent(); expect(kartKall).toHaveLength(0); const k = document.getElementById('rs-kartknapp'); expect(k.hidden).toBe(false); expect(k.textContent).toBe('Vis kart'); expect(k.getAttribute('aria-expanded')).toBe('false'); expect(document.getElementById('rs-kart').classList.contains('rs-kart--skjult')).toBe(true);
+  });
+  it('«Vis kart» lager og viser kartet; «Skjul kart» skjuler det igjen uten å lage et nytt', async () => {
+    const r = monterMedKart(); r.start(); await vent(); document.getElementById('rs-kartknapp').click(); await vent(); expect(kartKall).toHaveLength(1); expect(document.getElementById('rs-kart').classList.contains('rs-kart--skjult')).toBe(false); expect(document.getElementById('rs-kartknapp').textContent).toBe('Skjul kart'); expect(document.getElementById('rs-kartknapp').getAttribute('aria-expanded')).toBe('true');
+    document.getElementById('rs-kartknapp').click(); await vent(); expect(document.getElementById('rs-kart').classList.contains('rs-kart--skjult')).toBe(true); document.getElementById('rs-kartknapp').click(); await vent(); expect(kartKall).toHaveLength(1);
+  });
+  it('valget nullstilles når situasjonen skifter (tilbake i DISCOVER er kartet skjult igjen)', async () => {
+    const r = monterMedKart(); r.start(); await vent(); document.getElementById('rs-kartknapp').click(); await vent(); document.querySelector('#rs-alt .rs-rad').click(); await vent(); expect(r.tilstand().situasjon).toBe('SELECTED'); expect(document.getElementById('rs-kart').classList.contains('rs-kart--skjult')).toBe(true);
+  });
+  it('På vei (gangruta): kartet er synlig og har ingen skjule-knapp', async () => {
+    NÅ = T0; sett(); state.jny = { dest: 'Jernbanetorget', from: 'Bogerud', arrival: { time: iso(40), clk: '10:40' }, legs: legsDemo() }; const r = monterMedKart(); r.start(); await vent(); expect(r.tilstand().situasjon).toBe('APPROACHING'); expect(document.getElementById('rs-kartknapp').hidden).toBe(true); expect(document.getElementById('rs-kart').classList.contains('rs-kart--skjult')).toBe(false); expect(kartKall).toHaveLength(1);
+  });
+});
+
 describe('Reise: gjenoppretting midt i en reise (startet utenfra, f.eks. i Underveis)', () => {
   const med = (m, extra = {}) => { NÅ = T0 + m * 60000; sett({ posAt: NÅ - 2000 }); state.jny = { dest: 'Jernbanetorget', from: 'Bogerud', arrival: { time: iso(40), clk: '10:40' }, legs: legsDemo(), ...extra }; const r = monter(); r.start(); return r; };
   it.each([[0, 'APPROACHING'], [10, 'ONBOARD'], [22, 'TRANSFER'], [38, 'ARRIVING'], [45, 'COMPLETED']])('t+%i min gir %s', async (m, sit) => { const r = med(m); await vent(); expect(r.tilstand().situasjon).toBe(sit); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent.length).toBeGreaterThan(3); });

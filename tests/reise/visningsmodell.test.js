@@ -1,6 +1,6 @@
 // Reise: den felles visningsmodellen. Alle sju situasjoner, «neste handling» først, ærlig om hva vi ikke vet, og nøkkelen som styrer re-tegning.
 import { describe, it, expect } from 'vitest';
-import { bygg, REKKEFØLGE, VEKT, kl, posisjonTekst } from '../../src/views/reise/visningsmodell.js';
+import { bygg, REKKEFØLGE, VEKT, KARUSELL_MAKS, kl, posisjonTekst } from '../../src/views/reise/visningsmodell.js';
 import { avgjør, SITUASJON as S, ny } from '../../src/views/reise/situasjon.js';
 import { reiseFase } from '../../src/reisefase.js';
 
@@ -25,11 +25,11 @@ describe('alle sju situasjoner har neste handling, kart, forløp og alternativer
     expect(m.alternativer.rader.map(r => r.id)).toEqual(['a', 'b']); expect(m.hode.etikett).toBe('Finn en reise');
   });
   it('SELECTED: valgt reise med avgangstid, gangtid, spor, ankomst og «Start reisen»; hele ruten i forløpet', () => {
-    const m = modell({ valgt, discover: disc() }, t(0)); expect(m.situasjon).toBe(S.SELECTED); expect(m.neste.tittel).toMatch(/Buss 300 mot Jernbanetorget 10:08/); expect(m.neste.under).toMatch(/4 min å gå til Bogerud/); expect(m.neste.under).toMatch(/spor B/); expect(m.neste.under).toMatch(/ankommer 10:28/);
+    const m = modell({ valgt, discover: disc() }, t(0)); expect(m.situasjon).toBe(S.SELECTED); expect(m.neste.tittel).toMatch(/Buss 300 mot Jernbanetorget 10:08/); expect(m.neste.under).toMatch(/4 min å gå til Bogerud/); expect(m.neste.fakta[0]).toEqual({ etikett: 'spor', verdi: 'B' });   // ENDRET MED VILJE: sporet står i fakta-raden, ikke inne i setningen expect(m.neste.under).toMatch(/ankommer 10:28/);
     expect(m.neste.knapper.map(k => k.id)).toEqual(['start', 'avvelg']); expect(m.forløp.stopp.map(s => s.navn)).toEqual(['Bogerud', 'Helsfyr']); expect(m.forløp.ankomst).toBe('10:28'); expect(m.alternativer.rader).toHaveLength(1);
   });
   it('APPROACHING: «Gå til …» med gangtid, avgangstid, spor og om brukeren rekker den; hele reisen i forløpet', () => {
-    const m = modell(med(t(0), { valgt }), t(0)); expect(m.situasjon).toBe(S.APPROACHING); expect(m.neste.tittel).toBe('Gå til Bogerud'); expect(m.neste.under).toMatch(/ca\. 4 min å gå/); expect(m.neste.under).toMatch(/10:06/); expect(m.neste.under).toMatch(/spor B/); expect(m.neste.under).toMatch(/Du rekker den/); expect(m.forløp.rader).toHaveLength(2);
+    const m = modell(med(t(0), { valgt }), t(0)); expect(m.situasjon).toBe(S.APPROACHING); expect(m.neste.tittel).toBe('Gå til Bogerud'); expect(m.neste.under).toMatch(/ca\. 4 min å gå/); expect(m.neste.under).toMatch(/10:06/); expect(m.neste.fakta[0]).toEqual({ etikett: 'spor', verdi: 'B' });   // ENDRET MED VILJE: sporet står i fakta-raden, ikke inne i setningen expect(m.neste.under).toMatch(/Du rekker den/); expect(m.forløp.rader).toHaveLength(2);
   });
   it('APPROACHING uten valgt-objekt (gjenopprettet reise): alternativene er de andre avgangene nær deg, uten den du har startet med', () => {
     const m = modell(med(t(0), { discover: disc() }), t(0)); expect(m.situasjon).toBe(S.APPROACHING); expect(m.alternativer.tittel).toBe('Andre avganger'); expect(m.alternativer.rader.map(r => r.id)).toEqual(['a', 'b']);   // 10:08 og 10:15 er ikke reisens egen avgang (10:06)
@@ -39,7 +39,7 @@ describe('alle sju situasjoner har neste handling, kart, forløp og alternativer
     const m = modell(med(t(10), { fremdrift: { next: 'Ryen', left: 3 } }), t(10)); expect(m.situasjon).toBe(S.ONBOARD); expect(m.neste.tittel).toBe('Neste stopp: Ryen'); expect(m.neste.under).toMatch(/3 stopp igjen/); expect(m.neste.under).toMatch(/Bytt på Helsfyr 10:20/); expect(m.forløp.rader.map(r => r.status)).toEqual(['aktiv', 'kommer']);
   });
   it('TRANSFER: hvor du går av/bytter, neste transportmiddel, spor, gangforbindelse og overgangstid', () => {
-    const m = modell(med(t(22)), t(22)); expect(m.situasjon).toBe(S.TRANSFER); expect(m.neste.tittel).toBe('Bytt til T-bane 5 mot Vestli'); expect(m.neste.under).toMatch(/Går 10:25 \(om 3 min\)/); expect(m.neste.under).toMatch(/spor 2/); expect(m.neste.under).toMatch(/3 min gange mellom stoppene/); expect(m.alternativer.tittel).toBe('Hvis byttet ikke går');
+    const m = modell(med(t(22)), t(22)); expect(m.situasjon).toBe(S.TRANSFER); expect(m.neste.tittel).toBe('Bytt til T-bane 5 mot Vestli'); expect(m.neste.under).toMatch(/Går 10:25 \(om 3 min\)/); expect(m.neste.fakta[0]).toEqual({ etikett: 'spor', verdi: '2' });   // ENDRET MED VILJE: sporet står i fakta-raden expect(m.neste.under).toMatch(/3 min gange mellom stoppene/); expect(m.alternativer.tittel).toBe('Hvis byttet ikke går');
   });
   it('TRANSFER med knapp overgang (<2 min) advarer; «blisittende» sier bli sittende', () => {
     const m = modell(med(t(24)), t(24)); expect(m.neste.under).toMatch(/Knapp overgang/); expect(m.neste.tone).toBe('varsel');
@@ -122,6 +122,65 @@ describe('utvalg i DISCOVER (fra Tavla og Auto-reise)', () => {
   it('overskriften følger Auto-reise: «Andre reisealternativer» med kort over, ellers «Reisealternativer»', () => { expect(modell({ discover: d() }, t(0)).alternativer.tittel).toBe('Andre reisealternativer'); expect(modell({ discover: d({ overskrift: 'reisealternativer', pleier: [] }) }, t(0)).alternativer.tittel).toBe('Reisealternativer'); });
   it('nøkkelen endres når retning eller kort endres (DOM må tegnes på nytt), ikke ellers', () => {
     const n = x => modell({ discover: d(x) }, t(0)).nøkkel; expect(n({})).toBe(n({})); expect(n({})).not.toBe(n({ utvalg: utv({ aktiv: 'mot' }) })); expect(n({})).not.toBe(n({ pleier: [] }));
+  });
+});
+
+describe('fakta-rad i neste handling: SPOR · GÅR · GÅ OM (skimbart, aldri gjettet)', () => {
+  const f = m => (m.neste.fakta || []).map(x => `${x.etikett} ${x.verdi}`);
+  const r = (id, m, o = {}) => ({ ...rad(id, m), avgangFra: 'Bogerud', gangMin: 4, spor: 'B', gåOm: m - 4, framme: null, ...o });
+  const d = (rader) => ({ status: 'ok', stopp, mot: [], hjem: [], rader });
+  it('DISCOVER: spor, klokkeslett og gå om fra beste avgang du rekker; sporet står ikke også i setningen', () => {
+    const m = modell({ discover: d([r('a', 8)]) }, t(0)); expect(f(m)).toEqual(['spor B', 'går 10:08', 'gå om 4 min']); expect(m.neste.under).not.toMatch(/spor/i); expect(m.neste.under).toMatch(/Ca\. 4 min å gå til Bogerud/);
+  });
+  it('«gå nå» når du må gå med én gang', () => { expect(f(modell({ discover: d([r('a', 8, { gåOm: 0 })]) }, t(0)))).toEqual(['spor B', 'går 10:08', 'gå nå']); });
+  it('uten spor utelates sporet (aldri «spor ?»); uten god posisjon utelates «gå om» (aldri «gå nå» av stillhet)', () => {
+    expect(f(modell({ discover: d([r('a', 8, { spor: null })]) }, t(0)))).toEqual(['går 10:08', 'gå om 4 min']);
+    for (const p of [pos({ kind: 'gammel', usable: false, grå: true }), null]) expect(f(modell({ discover: d([r('a', 8)]), posisjon: p }, t(0)))).toEqual(['spor B', 'går 10:08']);
+  });
+  it('SELECTED og APPROACHING: spor og avgangstid (+ gå om), TRANSFER: spor og avgang for neste etappe; ikke lenger inne i setningen', () => {
+    const s = modell({ valgt, discover: disc() }, t(0)); expect(f(s)).toEqual(['spor B', 'går 10:08', 'gå om 4 min']); expect(s.neste.under).not.toMatch(/spor B/);
+    const a = modell(med(t(0), { valgt }), t(0)); expect(f(a).slice(0, 2)).toEqual(['spor B', 'går 10:06']); expect(a.neste.under).not.toMatch(/spor B/);
+    const tr = modell(med(t(22)), t(22)); expect(f(tr)).toEqual(['spor 2', 'går 10:25']); expect(tr.neste.under).not.toMatch(/spor 2/);
+  });
+  it('ONBOARD og ARRIVING har ingen fakta-rad (ingenting å gå til)', () => { expect(modell(med(t(10)), t(10)).neste.fakta || []).toEqual([]); expect(modell(med(t(37)), t(37)).neste.fakta || []).toEqual([]); });
+});
+
+describe('karusell: beste avgang først, så de neste du rekker', () => {
+  const r = (id, m, o = {}) => ({ ...rad(id, m), avgangFra: 'Bogerud', gangMin: 4, spor: 'B', gåOm: m - 4, framme: null, ...o });
+  const dd = rader => ({ status: 'ok', stopp, mot: [], hjem: [], rader });
+  const ids = m => m.neste.kandidater.map(k => k.knapper[0].rad);
+  it('kandidatene er radene du rekker, sortert på tid, med beste først; neste er kandidat 1 (uendret kontrakt)', () => {
+    const m = modell({ discover: dd([r('c', 20), r('a', 8), r('b', 14), r('x', 2)]) }, t(0)); expect(ids(m)).toEqual(['a', 'b', 'c']);   // x (om 2 min, 4 min å gå) rekkes ikke
+    expect(m.neste.knapper[0].rad).toBe('a'); expect(m.neste.kandidater[0].tittel).toBe(m.neste.tittel); expect(m.neste.kandidater[0].fakta).toEqual(m.neste.fakta);
+  });
+  it('hver kandidat har sin egen fakta-rad (spor, går, gå om) og «Velg denne»', () => {
+    const m = modell({ discover: dd([r('a', 8, { spor: 'B' }), r('b', 14, { spor: 'F' })]) }, t(0)); expect(m.neste.kandidater.map(k => k.fakta.map(f => f.verdi))).toEqual([['B', '10:08', 'om 4 min'], ['F', '10:14', 'om 10 min']]); expect(m.neste.kandidater[1].knapper[0].tekst).toBe('Velg denne');
+  });
+  it('høyst fem kandidater (KARUSELL_MAKS)', () => { expect(KARUSELL_MAKS).toBe(5); const m = modell({ discover: dd([8, 10, 12, 14, 16, 18, 20].map((x, i) => r('r' + i, x))) }, t(0)); expect(ids(m)).toEqual(['r0', 'r1', 'r2', 'r3', 'r4']); });
+  it('én kandidat gir ingen karusell (vanlig enkeltkort); ingen avgang du rekker gir «Velg en avgang» uten karusell', () => {
+    expect(modell({ discover: dd([r('a', 8), r('x', 2)]) }, t(0)).neste.kandidater).toBeUndefined(); expect(modell({ discover: dd([r('x', 2), r('y', 3)]) }, t(0)).neste.kandidater).toBeUndefined();
+  });
+  it('uten god posisjon (vet ikke om du rekker): de tidligste avgangene, uten «gå om» og uten «rekker»', () => {
+    const m = modell({ discover: dd([r('b', 14), r('a', 8), r('x', 2)]), posisjon: pos({ kind: 'gammel', usable: false, grå: true }) }, t(0)); expect(ids(m)).toEqual(['x', 'a', 'b']); for (const k of m.neste.kandidater) expect((k.fakta || []).map(f => f.etikett)).not.toContain('gå');
+  });
+  it('nøkkelen endres når kandidatene endres', () => { const n = rader => modell({ discover: dd(rader) }, t(0)).nøkkel; expect(n([r('a', 8), r('b', 14)])).not.toBe(n([r('a', 8), r('c', 15)])); });
+});
+
+describe('kartet: skjult som standard der du velger avgang, synlig der det viser gangruta', () => {
+  it('kanSkjules og skjult-standard i DISCOVER, SELECTED og COMPLETED; ikke i APPROACHING, ONBOARD, TRANSFER, ARRIVING', () => {
+    const k = m => [m.kart.kanSkjules, m.kart.skjultStandard]; expect(k(modell({ discover: disc() }, t(0)))).toEqual([true, true]); expect(k(modell({ valgt, discover: disc() }, t(0)))).toEqual([true, true]); expect(k(modell(med(t(45)), t(45)))).toEqual([true, true]);
+    for (const [inn, nå] of [[med(t(0), { valgt }), t(0)], [med(t(10)), t(10)], [med(t(22)), t(22)], [med(t(37)), t(37)]]) expect(k(modell(inn, nå))).toEqual([false, false]);
+  });
+});
+
+describe('hodebrikke: én i DISCOVER når posisjonen er god', () => {
+  const dd = () => ({ status: 'ok', stopp, mot: [], hjem: [], her: { navn: 'Bogerud', gangMin: 4 } });
+  it('god posisjon: bare «Du er ved X · ca. N min å gå» (posisjonsbrikken skjules); dårlig posisjon: begge', () => {
+    expect(modell({ discover: dd() }, t(0)).hode.visPosisjon).toBe(false);
+    for (const p of [pos({ kind: 'unoyaktig', acc: 180 }), pos({ kind: 'gammel', usable: false, grå: true }), pos({ kind: 'leter', usable: false })]) expect(modell({ discover: dd(), posisjon: p }, t(0)).hode.visPosisjon).toBe(true);
+  });
+  it('uten stopp-brikke (ingen stopp) og i andre situasjoner står posisjonsbrikken som før', () => {
+    expect(modell({ discover: { status: 'tom', stopp: [], mot: [], hjem: [] } }, t(0)).hode.visPosisjon).toBe(true); expect(modell(med(t(10)), t(10)).hode.visPosisjon).toBe(true);
   });
 });
 

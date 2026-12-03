@@ -64,3 +64,22 @@ Rapportert etter første leveranse: Reise manglet det som gjør Auto-tavle og Au
 - **Ro for gangtiden:** gangtiden (som kommer fra posisjonen) oppdateres først ved ≥ 2 min forskjell eller ≥ 40 m flytting, så GPS-støy ikke får «gå om 4 / 5 min» til å hoppe og lista til å bygges på nytt.
 
 Ikke med (eget steg 2): «raskest hjem» og «beste holdeplass?» (reisesøk med bytte), «hvor langt» (rekkevidde), områdeknapper, ett bytte unna og klokkeslett-hurtigvalg (bevisst avskrudd i Auto).
+
+## Løfte det som hjelper deg å velge avgang og gå (spor, tid, kart bak «Vis kart»)
+
+Rapportert etter bruk: «Savner fra hvilket spor banen skal gå. Kartet har veldig lav nytte i dette viewet.» Resultat:
+
+- **Fakta-rad i neste handling:** `SPOR 1 · GÅR 17:47 · GÅ OM 2 MIN` (eller `GÅ NÅ`) som egne, store felt i DISCOVER, SELECTED, APPROACHING og TRANSFER (neste etappes spor). Sporet utelates når det er ukjent (aldri «spor ?»), og «gå om» utelates uten god posisjon og kjent gangtid (aldri gjettet). Setningen under er kortere og gjentar ikke det som står i raden.
+- **Sporet er et eget merke på hver avgangsrad** (`SPOR 1`), ikke tekst midt i en linje.
+- **Kartet skjules bak «Vis kart»** i Finn en reise, Reise valgt og Reisen er ferdig; ingen kartflate (og ingen fliser) lages før du trykker. Valget nullstilles når situasjonen skifter. I På vei, Bytte og Nærmer seg er kartet synlig som før (gangruta er tema).
+- **Én hodebrikke i Finn en reise** når posisjonen er god («Du er ved Mortensrud · ca. 6 min å gå»); «Du er her» vises bare når posisjonen er unøyaktig, gammel eller leter.
+
+Vurdert og ikke gjort (ikke valgt): å skjule «Snarveier» (dobbelt opp med retningsknappene), søkefeltet bak et ikon og hjemover-knappen uten hjemover-stopp.
+
+## Karusell i toppkortet (velg blant de beste avgangene)
+
+Spørsmål fra bruk: bør toppkortet kunne sveipes mot venstre som en karusell? **Ja:** i Finn en reise er toppkortet nå en sveipbar karusell med beste avgang først og så de neste du rekker (én pr. linje og retning, høyst fem; uten god posisjon de tidligste, uten «gå om»/«rekker»). Hvert kort har samme fakta-rad (SPOR · GÅR · GÅ OM) og sin egen «Velg denne». Færre enn to kandidater gir det vanlige enkeltkortet; vanekortene og lista står som før.
+
+- **Ett kort av gangen** (scroll-snap). For dem som ikke sveiper: pil-knapper (44 px, deaktivert i endene), tastaturpiler på sporet og en teller «2 av 4» (`aria-live`); `role="group"` / `aria-roledescription="karusell"`.
+- **Valget står fast:** valgt kort huskes på radens id og rulles direkte til igjen når kortene bygges på nytt (nytt minutt, oppfriskning); posisjonsstøy bygger ikke karusellen på nytt, og sveip bygger ikke lista under på nytt. Forsvinner karusellen (færre enn to avganger), glemmes valget og den starter på kort 1 neste gang.
+- **Ikke med:** karusell for vanekortene, i andre situasjoner, og automatisk bytte av kort. Tallet fem er et første anslag.

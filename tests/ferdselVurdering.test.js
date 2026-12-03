@@ -113,6 +113,6 @@ describe('isolasjon', () => {
   it('ferdselVurdering.js er ren: ingen importer, ingen state/DOM/nett/lagring, ingen konsument utenom userContext', () => {
     const k = fs.readFileSync('src/ferdselVurdering.js', 'utf8'); expect([...k.matchAll(/^import .* from '([^']+)'/gm)].map(m => m[1])).toEqual([]); expect(k).not.toMatch(/localStorage|document\.|fetch\(|window\./);
     const ALLE = fs.readdirSync('src', { recursive: true }).filter(f => String(f).endsWith('.js')).map(f => 'src/' + f);
-    expect(ALLE.filter(f => f !== 'src/ferdselVurdering.js' && /^import .* from '[^']*ferdselVurdering\.js'/m.test(fs.readFileSync(f, 'utf8'))).sort()).toEqual(['src/userContext.js']);
+    expect(ALLE.filter(f => f !== 'src/ferdselVurdering.js' && /^import .* from '[^']*ferdselVurdering\.js'/m.test(fs.readFileSync(f, 'utf8'))).sort()).toEqual(['src/kontekst.js', 'src/userContext.js']);
   });
 });

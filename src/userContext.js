@@ -24,10 +24,27 @@ import { POS_STALE_MS } from './position.js';
 import { inferBevegelse } from './bevegelse.js';
 import { inferFerdsel } from './ferdsel.js';
 import { vurderFerdsel } from './ferdselVurdering.js';
+import { approach, metres } from './trail.js';
 
 export const KONTEKST_UTLØP_MS = POS_STALE_MS;   // FORELØPIG, ikke målt
 /** `ombord().kind` → transit.state. `vet-ikke` er `unknown`, ikke «ikke ombord». */
 export const TRANSIT_AV_OMBORD = Object.freeze({ ombord: 'onboard', 'ombord-tvil': 'uncertain', 'vet-ikke': 'unknown' });
+
+/** «Ved stopp»: samme tall som geo.js AT_STOP_M (userContext kan ikke importere geo; bundet av en test). */
+export const STOPP_VED_M = 120;
+/**
+ * Brukerens forhold til ETT stopp (kalleren velger stoppet): ved | nærmer | forlater | unknown.
+ * Beskriver, avgjør ikke. `ved` gjelder uansett bevegelse (innenfor STOPP_VED_M); `nærmer`/`forlater` bare når bevegelse er
+ * `moving` og approach() har grunnlag. Alt annet: unknown (aldri en gjetning).
+ */
+export function stoppRelasjon({ stopp, pos, spor, movement }) {
+  const u = { state: 'unknown', stopId: stopp && stopp.id != null ? stopp.id : null };
+  if (!stopp || !pos || ![stopp.lat, stopp.lon, pos.lat, pos.lon].every(Number.isFinite)) return u;
+  if (metres(pos, stopp) <= STOPP_VED_M) return { ...u, state: 'ved' };
+  if (!movement || movement.state !== 'moving') return u;
+  const a = approach(spor, stopp);
+  return { ...u, state: a.kind === 'mot' ? 'nærmer' : a.kind === 'fra' ? 'forlater' : 'unknown' };
+}
 
 const posisjonTom = kind => ({ available: false, lat: null, lon: null, accuracyM: null, observedAt: null, ageMs: null, kind, usable: false });
 const bunn = (position, nå, expiresAt = null) => ({
@@ -64,11 +81,12 @@ export function byggUserContext(o) {
   ctx.movement.fartMS = Number.isFinite(c.fartMS) && c.fartMS >= 0 ? c.fartMS : null;   // OBSERVERT fart, ingen tolkning
   if (Array.isArray(c.spor)) {
     const b = inferBevegelse({ spor: c.spor, fartMS: ctx.movement.fartMS, nå, forrige: c.forrigeBevegelse });
-    Object.assign(ctx.movement, { state: b.state, forflytningMps: b.speedMps, confidence: b.confidence, windowSeconds: b.windowSeconds, evidenceCount: b.evidenceCount, reason: b.reason });
+    Object.assign(ctx.movement, { state: b.state, forflytningMps: b.speedMps, confidence: b.confidence, windowSeconds: b.windowSeconds, evidenceCount: b.evidenceCount, reason: b.reason, bekreftetVed: b.bekreftetVed ?? null });
     // Gange eller kjøretøy (steg 4): bare når bevegelse er bekreftet; skyggeverdi, ingen konsument.
     const f = inferFerdsel({ spor: c.spor, nå, bevegelse: b, forrige: c.forrigeFerdsel });
-    ctx.movement._sensor = f;
+    ctx.movement._sensor = f; ctx.movement.ferdselBekreftetVed = f.bekreftetVed ?? null;
   }
+  ctx.stopRelation = stoppRelasjon({ stopp: c.stopp, pos: p, spor: c.spor, movement: ctx.movement });
   ctx.transit.state = TRANSIT_AV_OMBORD[c.ombord && c.ombord.kind] || 'unknown';
   // Ferdselsmåte = sensor (inferFerdsel) + EKSTERN kontekst (`ombord()`: sporet mot kjøretøyets forventede posisjon — en inferens, ikke et brukersvar) + brukerens bekreftelse/korreksjon (`c.ferdselBruker`, tidsavgrenset;
   // se ferdselVurdering.js). Tydelig uenighet mellom ekstern og sensor gir unknown, ikke en gjetning.

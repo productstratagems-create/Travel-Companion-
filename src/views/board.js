@@ -15,7 +15,7 @@ import { saveBoardSnapshot, loadBoardSnapshot } from '../boardCache.js';
 import { state, intervals } from '../state.js';
 import { storage } from '../storage.js';
 import { DEFAULT_MODES, loadModes, saveModes } from '../tavlaModuser.js';
-import { posGråNå, fartNå, walkInfo, walkMinsTo, mToLeave, minsToLeave, reachCls, rekkeTekst, findArr, isWalkActive, nearStopMatch, loadWalkFrom, haver, SPEED_MPN, loadWalkSpeed, loadWalkBuffer, normStopName, posState, posNå, geoFocus, clusterByDistance, MOBILITY_CLUSTER_M, STOP_CLUSTER_M } from '../geo.js';
+import { startPunkt, posGråNå, fartNå, walkInfo, walkMinsTo, mToLeave, minsToLeave, reachCls, rekkeTekst, findArr, isWalkActive, nearStopMatch, loadWalkFrom, haver, SPEED_MPN, loadWalkSpeed, loadWalkBuffer, normStopName, posState, posNå, geoFocus, clusterByDistance, MOBILITY_CLUSTER_M, STOP_CLUSTER_M } from '../geo.js';
 import { turForm } from '../ui/turForm.js';
 import { rekkLengerNed, rekkTekst, rekkLinje } from '../rekkLengerNed.js';
 import { startGåHitSøk, ruteRåd, ruteMedStopp, ruteMål, rådMotEget, rådReiseTekst } from '../gaaHit.js';
@@ -3287,7 +3287,7 @@ export function renderBoard() {
   // read them. Tavla still COLLECTS the messages — track, selected and auto
   // all read state.serviceAlerts from here — it just does not show them.
   const _rows = boardRowDeps(state.deps, _pages, modes, _lineOn);
-  const pos = state.walkFromLL || state.homeLL || (state.statLL && state.statLL[dir.key]);
+  const pos = startPunkt() || (state.statLL && state.statLL[dir.key]);
   const walkFrom = (state.statLL && state.statLL[dir.key]) || pos;
 
   // Walk-only check before map render to avoid async race with transit map

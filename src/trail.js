@@ -105,6 +105,20 @@ export function pushLang(lang, fix) {
     .filter(f => fix.at - f.at <= LANG_MAKS_MS);
 }
 
+/**
+ * OBSERVASJONSSPORET (operativ brukerkontekst): tidsavgrenset, bare i minnet, til bevegelse.js/ferdsel.js.
+ * posTrail (12 fikser) er for kort og posTrailLang (20 s steg) for glissent for dem. Utløp = OBS_VINDU_MS bakover;
+ * OBS_MAKS er en hard grense ved uvanlig tett fikstakt. Fikser uten gyldig posisjon kastes (som pushFix).
+ */
+export const OBS_VINDU_MS = 60_000;
+export const OBS_MAKS = 90;
+export function pushObs(spor, fix) {
+  if (!ok(fix)) return spor || [];
+  const out = (spor || []).concat({ lat: fix.lat, lon: fix.lon, at: fix.at, acc: Number.isFinite(fix.acc) ? fix.acc : null })
+    .filter(f => fix.at - f.at <= OBS_VINDU_MS);
+  return out.length > OBS_MAKS ? out.slice(out.length - OBS_MAKS) : out;
+}
+
 export function pushFix(trail, fix) {
   if (!ok(fix)) return trail || [];
   const out = (trail || []).concat({

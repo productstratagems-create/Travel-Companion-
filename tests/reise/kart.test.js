@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 const m = { setView: [], fit: [], handlers: {}, dot: null, dots: 0, setLatLng: 0, removed: 0, routes: 0, walks: 0, circles: 0 };
 const fakeMap = { on: (e, f) => { for (const n of e.split(' ')) m.handlers[n] = f; }, setView: (...a) => { m.setView.push(a); }, fitBounds: (...a) => { m.fit.push(a); }, getContainer: () => ({ clientHeight: 300 }), removeLayer: () => { m.removed++; }, invalidateSize() {}, remove() {} };
-vi.mock('leaflet', () => ({ default: { layerGroup: () => ({ addTo() { return this; }, clearLayers() {}, addLayer() {} }), circleMarker: () => ({ bindTooltip() { return this; }, addTo() { m.circles++; return this; } }) } }));
+vi.mock('leaflet', () => ({ default: { layerGroup: () => ({ addTo() { return this; }, clearLayers() {}, addLayer() {} }), circleMarker: () => ({ bindTooltip() { return this; }, addTo() { m.circles++; return this; } }), marker: (ll, o) => ({ on(e, f) { m.klikk = f; return this; }, addTo() { m.markører = (m.markører || 0) + 1; m.sisteMarkør = o; return this; } }), divIcon: o => o } }));
 vi.mock('../../src/ui/map.js', () => ({ createMap: () => fakeMap, fitPadding: () => 8, drawRoute: () => { m.routes++; }, drawWalk: () => { m.walks++; }, userDot: () => { m.dots++; return { setLatLng: () => { m.setLatLng++; } }; } }));
 import { lagReiseKart, rammePunkter, geometriSignatur } from '../../src/views/reise/kart.js';
 
@@ -51,4 +51,19 @@ describe('lagReiseKart', () => {
   });
   it('mistet posisjon fjerner prikken (ingen gammel prikk som later som den er fersk)', () => { const k = lagReiseKart({}); k.oppdater(f(), { tema: 'x', fokus: 'oversikt' }); k.oppdater(f({ du: null }), { tema: 'x', fokus: 'oversikt' }); expect(m.removed).toBe(1); });
   it('geometri tegnes bare på nytt når den endres', () => { const k = lagReiseKart({}); k.oppdater(f({ gange: [[59.9, 10.8], [59.901, 10.801]] }), { tema: 'x', fokus: 'gå' }); k.oppdater(f({ gange: [[59.9, 10.8], [59.901, 10.801]], du: du(0.001) }), { tema: 'x', fokus: 'gå' }); expect(m.walks).toBe(1); });
+});
+
+describe('markører med avgangsetikett (flere reisemuligheter på kartet)', () => {
+  const med = (min = 8) => [{ navn: 'A', lat: 59.901, lon: 10.801, avg: [{ linje: '300', min, radId: 'r1' }, { linje: '67', min: 11, radId: 'r2' }] }, { navn: 'B', lat: 59.903, lon: 10.805, avg: [] }];
+  beforeEach(() => { m.markører = 0; m.klikk = null; m.sisteMarkør = null; });
+  it('stopp med avgang tegnes som markør med etikett (linje · minutter, +N), stopp uten som før; klikk velger FØRSTE avgang og rammer ikke inn', () => {
+    const velg = vi.fn(), k = lagReiseKart({}, { onVelg: velg }); k.oppdater(f({ stopp: med() }), { tema: 'discover', fokus: 'oversikt' });
+    expect(m.markører).toBe(1); expect(m.circles).toBe(1); expect(m.sisteMarkør.icon.html).toContain('300 · 8 min +1'); expect(m.sisteMarkør.keyboard).toBe(true); expect(m.sisteMarkør.title).toContain('300, 67');
+    const rammer = ant(); m.klikk(); expect(velg).toHaveBeenCalledWith('r1'); expect(ant()).toBe(rammer);
+  });
+  it('signaturen følger etikettene: nytt minutt eller ny linje bygger laget på nytt; samme etikett gjør ikke', () => {
+    expect(geometriSignatur(f({ stopp: med(8) }))).toBe(geometriSignatur(f({ stopp: med(8), du: du(0.001) }))); expect(geometriSignatur(f({ stopp: med(8) }))).not.toBe(geometriSignatur(f({ stopp: med(7) })));
+    const k = lagReiseKart({}, { onVelg() {} }); k.oppdater(f({ stopp: med(8) }), { tema: 'discover', fokus: 'oversikt' }); k.oppdater(f({ stopp: med(8) }), { tema: 'discover', fokus: 'oversikt' }); expect(m.markører).toBe(1); k.oppdater(f({ stopp: med(7) }), { tema: 'discover', fokus: 'oversikt' }); expect(m.markører).toBe(2);
+  });
+  it('uten onVelg eller uten rad-id er markøren ikke klikkbar (ingen feil)', () => { const k = lagReiseKart({}); k.oppdater(f({ stopp: med() }), { tema: 'discover', fokus: 'oversikt' }); expect(m.klikk).toBeNull(); });
 });

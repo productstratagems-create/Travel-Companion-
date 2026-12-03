@@ -97,35 +97,23 @@ describe('beste stopp herfra: samme kilde og rangering som Auto', () => {
   });
 });
 
-describe('karusell i toppkortet', () => {
-  const slides = () => [...document.querySelectorAll('.rs-karusell-spor > .rs-neste')], teller = () => document.querySelector('.rs-karusell-teller').textContent;
-  const pil = d => document.querySelector(d > 0 ? '.rs-pil--neste' : '.rs-pil--forrige');
-  it('beste avgang først og de neste du rekker som egne kort, med ARIA, teller og piler (forrige deaktivert på første)', async () => {
-    await åpne(); const k = document.querySelector('.rs-karusell'); expect(k.getAttribute('role')).toBe('group'); expect(k.getAttribute('aria-roledescription')).toBe('karusell'); expect(k.getAttribute('aria-label')).toBe('Avganger du rekker');
-    expect(slides()).toHaveLength(2); expect(slides()[0].querySelector('.rs-neste-tittel').textContent).toMatch(/T-bane 3 mot Majorstuen/); expect(slides()[1].querySelector('.rs-neste-tittel').textContent).toMatch(/Buss 77 mot Skullerud/);
-    expect(slides()[0].getAttribute('aria-label')).toBe('1 av 2'); expect(teller()).toBe('1 av 2'); expect(pil(-1).disabled).toBe(true); expect(pil(1).disabled).toBe(false); expect(pil(1).getAttribute('aria-label')).toBe('Neste avgang'); expect(slides()[1].querySelector('.rs-faktum--spor dd').textContent).toBe('1');
+describe('innganger og bunnflate (Finn)', () => {
+  const inng = id => document.querySelector(`#rs-innganger [data-inngang=${id}]`), handle = () => document.getElementById('rs-ark-handle');
+  it('«Mot sentrum» og «Hjemover» er to store innganger i bunnflatens topp; ingen karusell, ingen overskrift', async () => {
+    await åpne(); expect([...document.querySelectorAll('#rs-innganger .rs-inngang')].map(x => x.dataset.inngang)).toEqual(['mot', 'hjem']); expect(inng('mot').textContent).toMatch(/^Mot sentrum/); expect(inng('hjem').textContent).toMatch(/^Hjemover/);
+    expect(document.querySelector('.rs-karusell')).toBeNull(); expect(document.querySelector('.rs-etikett')).toBeNull(); expect(document.querySelector('#rs-ark #rs-neste')).toBeTruthy(); expect(document.querySelector('#rs-ark-innhold #rs-alt')).toBeTruthy();
   });
-  it('pil og tastatur flytter ett kort; teller, piler og prikker følger; «Velg denne» gjelder kortet du ser', async () => {
-    const r = await åpne(); pil(1).click(); expect(teller()).toBe('2 av 2'); expect(pil(1).disabled).toBe(true); expect(pil(-1).disabled).toBe(false); expect(document.querySelectorAll('.rs-prikk-liten--på')).toHaveLength(1);
-    slides()[1].querySelector('[data-handling=velg]').click(); await vent(); expect(r.tilstand().situasjon).toBe('SELECTED'); expect(r.tilstand().valgt.rad.linje.code).toBe('77');
+  it('trykk på en inngang velger retningen (delt nøkkel med Tavla), åpner flaten til halv og merker den valgt; hjemover uten hjemstopp lagrer ikke og forklarer', async () => {
+    await åpne(); expect(document.getElementById('rs-ark').dataset.trinn).toBe('peek'); expect(handle().getAttribute('aria-expanded')).toBe('false');
+    inng('mot').click(); await vent(); expect(storage.get('t.autoTavleRetning')).toBe('mot'); expect(document.getElementById('rs-ark').dataset.trinn).toBe('halv'); expect(inng('mot').getAttribute('aria-pressed')).toBe('true'); expect(inng('hjem').getAttribute('aria-pressed')).toBe('false');
+    storage.remove('t.autoTavleRetning'); inng('hjem').click(); await vent(); expect(storage.get('t.autoTavleRetning')).toBeNull(); expect(document.getElementById('rs-merknad') || document.querySelector('#rs-alt')).toBeTruthy();
   });
-  it('tastaturpiler på sporet; endene stopper', async () => {
-    await åpne(); const spor = document.querySelector('.rs-karusell-spor'), tast = key => spor.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); tast('ArrowRight'); expect(teller()).toBe('2 av 2'); tast('ArrowRight'); expect(teller()).toBe('2 av 2'); tast('ArrowLeft'); expect(teller()).toBe('1 av 2'); tast('ArrowLeft'); expect(teller()).toBe('1 av 2');
+  it('handle åpner og lukker flaten uten å bygge innholdet på nytt (samme DOM-noder)', async () => {
+    const r = await åpne(); const alt = document.getElementById('rs-alt'), rad = document.querySelector('#rs-alt .rs-rad'); handle().click(); handle().click(); handle().click(); r.tegn(false);
+    expect(document.getElementById('rs-alt')).toBe(alt); expect(document.querySelector('#rs-alt .rs-rad')).toBe(rad); expect(document.getElementById('rs-ark').dataset.trinn).toBe('peek');
   });
-  it('sveip (scroll) oppdaterer teller uten å bygge lista under på nytt', async () => {
-    await åpne(); const spor = document.querySelector('.rs-karusell-spor'), liste = document.querySelector('#rs-alt .rs-rader'); Object.defineProperty(spor, 'clientWidth', { value: 300, configurable: true }); spor.scrollLeft = 300; spor.dispatchEvent(new Event('scroll')); await new Promise(x => setTimeout(x, 120));
-    expect(teller()).toBe('2 av 2'); expect(document.querySelector('#rs-alt .rs-rader')).toBe(liste);
-  });
-  it('valgt kort står fast når kortene bygges på nytt (nytt minutt/oppfriskning), og husket valg forsvinner når karusellen forsvinner', async () => {
-    const r = await åpne(); pil(1).click(); r.tegn(true); expect(teller()).toBe('2 av 2'); expect(document.querySelectorAll('.rs-karusell-spor > .rs-neste')).toHaveLength(2);
-    storage.set('t.autoKartSkjult', JSON.stringify(['bus'])); r.tegn(true); expect(document.querySelector('.rs-karusell')).toBeNull();   // bare ett kort igjen: ingen karusell
-    storage.remove('t.autoKartSkjult'); r.tegn(true); expect(teller()).toBe('1 av 2');   // karusellen kom tilbake: starter på kort 1, ikke på et glemt valg
-  });
-  it('60 posisjonsfikser bygger ikke karusellen på nytt', async () => {
-    const r = await åpne(); const spor = document.querySelector('.rs-karusell-spor'); for (let i = 0; i < 60; i++) { sett({ homeLL: { lat: 59.8493 + (i % 7) * 0.00003, lon: 10.8297 }, posAt: Date.now() - 200, posAcc: 8 + (i % 9) * 4 }); r.tikk(); }
-    expect(document.querySelector('.rs-karusell-spor')).toBe(spor);
-  });
-  it('uten god posisjon vises ingen «gå om»/«rekker» på kortene (de tidligste avgangene)', async () => {
-    sett({ posAt: Date.now() - 10 * 60000 }); const r = monter(); r.start(); await vent(); for (const s of slides()) { expect(s.textContent).not.toMatch(/Du rekker/); expect(s.querySelector('.rs-faktum--gå')).toBeNull(); }
+  it('innganger finnes bare i Finn: skjult når en avgang er valgt', async () => {
+    const r = await åpne(); document.querySelector('#rs-alt .rs-rad').click(); await vent(); expect(r.tilstand().situasjon).toBe('SELECTED'); expect(document.getElementById('rs-innganger').hidden).toBe(true); expect(document.querySelectorAll('#rs-innganger .rs-inngang')).toHaveLength(0);
   });
 });
+

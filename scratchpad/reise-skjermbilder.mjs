@@ -21,13 +21,6 @@ async function sett(p, sit) {
     const sc = (navn, id, m, lat, lon) => ({ quay: { stopPlace: { id, name: navn, latitude: lat, longitude: lon } }, aimedDepartureTime: iso(m), expectedDepartureTime: iso(m), aimedArrivalTime: iso(m), expectedArrivalTime: iso(m) });
     const avgang = (m, kode, mot, mode, farge) => ({ expectedDepartureTime: iso(m), aimedDepartureTime: iso(m), destinationDisplay: { frontText: mot }, quay: { publicCode: 'B' }, realtime: true, serviceJourney: { id: 'SJ:' + kode + m, line: { publicCode: kode, id: 'RUT:Line:' + kode, transportMode: mode, presentation: { colour: farge, textColour: 'ffffff' } }, estimatedCalls: [sc('Bogerud', 'NSR:StopPlace:1', m, 59.8365, 10.8335), sc('Ryen', 'NSR:StopPlace:4', m + 6, 59.8991, 10.8001), sc('Helsfyr', 'NSR:StopPlace:2', m + 14, 59.9114, 10.7987), sc(mot, 'NSR:StopPlace:3', m + 24, 59.9111, 10.7528)] } });
     const kalls = [avgang(8, '300', 'Jernbanetorget', 'bus', 'e60000'), avgang(14, '300', 'Jernbanetorget', 'bus', 'e60000'), avgang(11, '67', 'Skøyen', 'bus', 'e60000'), avgang(19, '77', 'Majorstuen', 'bus', 'e60000')];
-    const D = inn._discoverTilstand(); D.hentet = nå; D.fra = { lat: state.homeLL.lat, lon: state.homeLL.lon }; D.status = 'ok';
-    const grupper = [['300|Jernbanetorget', [kalls[0], kalls[1]]], ['67|Skøyen', [kalls[2]]], ['77|Majorstuen', [kalls[3]]]];
-    const rader = grupper.map(([k, cs]) => { const c0 = cs[0], l = c0.serviceJourney.line; return { id: 'NSR:StopPlace:1|' + k, linje: { code: l.publicCode, bg: '#e60000', fg: 'ffffff', mode: 'bus' }, mot: c0.destinationDisplay.frontText, nesteMs: new Date(c0.expectedDepartureTime).getTime(), flereMs: cs.map(c => new Date(c.expectedDepartureTime).getTime()), call: c0, raw: { frontText: c0.destinationDisplay.frontText, lines: [{ code: l.publicCode, id: l.id }] } }; });
-    const { groupDirections } = await import('/src/views/auto.js'), raw = groupDirections(kalls, nå), radene = raw.map(r => inn.tilRad(r, 'NSR:StopPlace:1'));
-    D.stopp = [{ id: 'NSR:StopPlace:1', navn: 'Bogerud', lat: 59.8365, lon: 10.8335, dist: 450, rader: radene, raw }];
-    D.ventende = true;   // ingen oppfriskning mot blokkert nett: fiksturen står
-    const SNAP = D.stopp;
     const leg = (kode, farge, mode, mot, fra, til, d0, a0, q, gå, lat, lon) => ({ lineCode: kode, lineBg: '#' + farge, lineFg: '#fff', mode, frontText: mot, fromStation: fra, toStation: til, journeyId: 'SJ:' + kode, depTime: { time: iso(d0), clk: klokke(d0) }, arrTime: { time: iso(a0), clk: klokke(a0) }, quay: q, gåEtter: gå, blisittende: false, stops: [] });
     const legs = (t) => [leg('300', 'e60000', 'bus', 'Jernbanetorget', 'Bogerud', 'Helsfyr', t + 6, t + 20, 'B', 3), leg('5', 'ec700c', 'metro', 'Vestli', 'Helsfyr', 'Jernbanetorget', t + 25, t + 40, '2', null)];
     const jny = (t) => ({ dest: 'Jernbanetorget', from: 'Bogerud', boardedAt: nå, arrival: { time: iso(t + 40), clk: klokke(t + 40) }, _toLat: 59.9111, _toLon: 10.7528, legs: legs(t) });
@@ -35,7 +28,7 @@ async function sett(p, sit) {
     const fase = { APPROACHING: 0, ONBOARD: -10, TRANSFER: -22, ARRIVING: -37, COMPLETED: -46 };
     if (fase[sit] !== undefined) state.jny = jny(fase[sit]);
     nav.navTo('v-reise'); window._reise.start();
-    await new Promise(r => setTimeout(r, 800)); D.stopp = SNAP; D.status = 'ok'; D.ventende = true; window._reise.tegn(true);   // en tidlig oppfriskning mot blokkert nett skal ikke tømme fiksturen
+    await new Promise(r => setTimeout(r, 1800));   // avgangene hentes av appen selv (Entur-svaret er stubbet i noden)
     if (sit === 'SELECTED') { await new Promise(r => setTimeout(r, 300)); document.querySelector('#rs-alt .rs-rad').click(); }
   }, sit);
   await p.waitForTimeout(1500);
@@ -45,7 +38,13 @@ const b = await chromium.launch(), res = {};
 for (const tema of ['mørk', 'lys']) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: tema === 'lys' ? 'light' : 'dark', permissions: ['geolocation'], geolocation: { latitude: 59.8393, longitude: 10.8335, accuracy: 14 } }), p = await ctx.newPage(), feil = []; p.on('pageerror', e => feil.push(e.message));
   await p.addInitScript(t => { try { localStorage.setItem('__activeProfile', 'default'); } catch {} }, tema);
-  await p.route(/entur\.io|geocoder|valhalla|geonorge/, r => r.abort());   // deterministisk: fiksturen står, ingen ekte avganger
+  await p.route(/entur\.io|geocoder|valhalla|geonorge/, r => r.abort());   // deterministisk: ingen ekte nett
+  // ...unntatt to stubbede Entur-svar (nærmeste stopp og avganger), slik at appens EGEN henting fyller visningen (registreres etter abort-regelen: sist registrert vinner).
+  const iso0 = m => new Date(Date.now() + m * 60000).toISOString();
+  const sc0 = (navn, id, m, lat, lon) => ({ quay: { stopPlace: { id, name: navn, latitude: lat, longitude: lon } }, aimedDepartureTime: iso0(m), expectedDepartureTime: iso0(m), aimedArrivalTime: iso0(m), expectedArrivalTime: iso0(m) });
+  const avg0 = (m, kode, mot, mode, farge) => ({ expectedDepartureTime: iso0(m), aimedDepartureTime: iso0(m), destinationDisplay: { frontText: mot }, quay: { publicCode: 'B' }, realtime: true, serviceJourney: { id: 'SJ:' + kode + m, line: { publicCode: kode, id: 'RUT:Line:' + kode, transportMode: mode, presentation: { colour: farge, textColour: 'ffffff' } }, estimatedCalls: [sc0('Bogerud', 'NSR:StopPlace:1', m, 59.8365, 10.8335), sc0('Ryen', 'NSR:StopPlace:4', m + 6, 59.8991, 10.8001), sc0('Helsfyr', 'NSR:StopPlace:2', m + 14, 59.9114, 10.7987), sc0(mot, 'NSR:StopPlace:3', m + 24, 59.9111, 10.7528)] } });
+  await p.route(/geocoder\/v1\/reverse/, r => r.fulfill({ json: { features: [{ properties: { name: 'Bogerud', id: 'NSR:StopPlace:1', category: ['onstreetBus'] }, geometry: { coordinates: [10.8335, 59.8365] } }] } }));
+  await p.route(/journey-planner/, r => r.fulfill({ json: { data: { stopPlace: { name: 'Bogerud', estimatedCalls: [avg0(8, '300', 'Jernbanetorget', 'bus', 'e60000'), avg0(14, '300', 'Jernbanetorget', 'bus', 'e60000'), avg0(11, '67', 'Skøyen', 'bus', 'e60000'), avg0(19, '77', 'Majorstuen', 'bus', 'e60000')] } } } }));
   await p.goto(APP); await p.waitForSelector('#v-reise', { state: 'attached' }); await p.waitForTimeout(1200);
   await p.evaluate(t => { if (t === 'lys') document.documentElement.setAttribute('data-theme', 'light'); else document.documentElement.removeAttribute('data-theme'); }, tema);
   for (const sit of SIT) {

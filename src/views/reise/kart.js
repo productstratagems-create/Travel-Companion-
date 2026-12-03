@@ -8,6 +8,7 @@
 import L from 'leaflet';
 import { createMap, drawRoute, drawWalk, userDot } from '../../ui/map.js';
 import { ramme, ZOOM } from '../../ui/kartRamme.js';
+import { makeStoppEtikettIcon } from '../../ui/mapIcons.js';
 
 const TRINN = { oversikt: ZOOM.NÆRHET, gå: ZOOM.GANG, reise: ZOOM.REISE, bytte: ZOOM.GANG, framme: ZOOM.GANG };
 const ll = p => (p && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? [p.lat, p.lon] : null);
@@ -25,14 +26,15 @@ export function rammePunkter(fokus, f) {
   }
 }
 /** Geometriens signatur: endres bare når stopp, rute, gange eller mål faktisk endres (ikke ved posisjonsfiks). */
-export function geometriSignatur(f) { return JSON.stringify([(f.stopp || []).map(s => [r4(s.lat), r4(s.lon)]), f.gange ? [f.gange.length, f.gange[0]] : null, (f.formler || []).map(x => x.length), f.fra ? [r4(f.fra.lat), r4(f.fra.lon)] : null, f.mål ? [r4(f.mål.lat), r4(f.mål.lon)] : null]); }
+export function geometriSignatur(f) { return JSON.stringify([(f.stopp || []).map(s => [r4(s.lat), r4(s.lon), (s.avg || []).map(a => [a.linje, a.min, a.radId])]), f.gange ? [f.gange.length, f.gange[0]] : null, (f.formler || []).map(x => x.length), f.fra ? [r4(f.fra.lat), r4(f.fra.lon)] : null, f.mål ? [r4(f.mål.lat), r4(f.mål.lon)] : null]); }
 
-export function lagReiseKart(el) {
+/** @param opt { onVelg(radId), bunn() = høyden (px) på flaten som dekker kartets nedre del } — klikk på en stoppmarkør med avgang velger den første avgangen (ikke et temaskifte: kartet rammes ikke inn av klikket). */
+export function lagReiseKart(el, opt = {}) {
   const map = createMap(el, { expandable: false, spor: false });
   const geo = L.layerGroup().addTo(map);
   let dot = null, tema = null, sig = null, eier = false, prog = false, ventRamme = false;   // ventRamme: temaet er nytt og venter på punkter å romme
   map.on('dragstart zoomstart', () => { if (!prog) eier = true; });
-  const innram = (fokus, f) => { const pts = rammePunkter(fokus, f); if (!pts.length) return false; prog = true; ramme(map, pts, TRINN[fokus] || ZOOM.NÆRHET, { ettPunkt: TRINN[fokus] }); setTimeout(() => { prog = false; }, 600); return true; };
+  const innram = (fokus, f) => { const pts = rammePunkter(fokus, f); if (!pts.length) return false; prog = true; ramme(map, pts, TRINN[fokus] || ZOOM.NÆRHET, { ettPunkt: TRINN[fokus], bunn: opt.bunn ? Math.max(0, opt.bunn()) : 0 }); setTimeout(() => { prog = false; }, 600); return true; };
   return {
     map,
     /** @param f kartfakta (inngang.kartFakta)  @param kart { tema, fokus } fra modellen */
@@ -44,7 +46,14 @@ export function lagReiseKart(el) {
         sig = s; geo.clearLayers();
         for (const r of f.formler || []) drawRoute(geo, r, { color: '#2563eb' });
         if (f.gange) drawWalk(geo, f.gange);
-        for (const p of f.stopp || []) if (ll(p)) L.circleMarker(ll(p), { radius: 6, weight: 2, color: '#fff', fillColor: '#0f766e', fillOpacity: 1 }).bindTooltip(p.navn || '', { className: 'map-label' }).addTo(geo);
+        for (const p of f.stopp || []) {
+          if (!ll(p)) continue;
+          if (p.avg && p.avg.length) {
+            const mk = L.marker(ll(p), { icon: makeStoppEtikettIcon(p), keyboard: true, title: `${p.navn || 'Stopp'}: ${p.avg.map(a => a.linje).join(', ')}` });
+            if (opt.onVelg && p.avg[0].radId) mk.on('click', () => opt.onVelg(p.avg[0].radId));
+            mk.addTo(geo);
+          } else L.circleMarker(ll(p), { radius: 6, weight: 2, color: '#fff', fillColor: '#0f766e', fillOpacity: 1 }).bindTooltip(p.navn || '', { className: 'map-label' }).addTo(geo);
+        }
         if (f.fra && ll(f.fra)) L.circleMarker(ll(f.fra), { radius: 8, weight: 3, color: '#fff', fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip(f.fra.navn || 'Påstigning', { className: 'map-label' }).addTo(geo);
         if (f.mål && ll(f.mål)) L.circleMarker(ll(f.mål), { radius: 8, weight: 3, color: '#fff', fillColor: '#dc2626', fillOpacity: 1 }).bindTooltip(f.mål.navn || 'Mål', { className: 'map-label' }).addTo(geo);
       }

@@ -1,6 +1,6 @@
 // Reise: den felles visningsmodellen. Alle sju situasjoner, «neste handling» først, ærlig om hva vi ikke vet, og nøkkelen som styrer re-tegning.
 import { describe, it, expect } from 'vitest';
-import { bygg, REKKEFØLGE, VEKT, KARUSELL_MAKS, kl, posisjonTekst } from '../../src/views/reise/visningsmodell.js';
+import { bygg, MODI, REKKEFØLGE, VEKT, KARUSELL_MAKS, kl, posisjonTekst } from '../../src/views/reise/visningsmodell.js';
 import { avgjør, SITUASJON as S, ny } from '../../src/views/reise/situasjon.js';
 import { reiseFase } from '../../src/reisefase.js';
 
@@ -233,5 +233,42 @@ describe('designet: Anbefalt, reisetid, meter, Direkte og På vei/Ankomst', () =
     const a = modell({ discover: disc({ stopp: stoppD }) }, t(0)).nøkkel, b = modell({ discover: disc({ stopp: stoppD }), posisjon: pos({ acc: 15 }) }, t(0)).nøkkel;
     expect(a).toBe(b);
     const c = modell({ discover: disc({ stopp: [{ ...stoppD[0], rader: [framme('b', 15, 40), framme('a', 8, 32)] }] }) }, t(0)).nøkkel; expect(c).toBe(a);
+  });
+});
+
+describe('sammenligning pr. transportmiddel og foretrukket modus', () => {
+  const tog = (id, m, o = {}) => rad(id, m, { linje: { code: 'R14', bg: '#000', fg: '#fff', mode: 'rail', modus: 'rail' }, mot: 'Lillestrøm', framme: { navn: 'Lillestrøm', ms: t(m + 20) }, ...o });
+  const bus = (id, m, o = {}) => rad(id, m, { linje: { ...linje, modus: 'bus' }, framme: { navn: 'Jernbanetorget', ms: t(m + 30) }, ...o });
+  const bane = (id, m, o = {}) => rad(id, m, { linje: { code: '3', bg: '#ec700c', fg: '#fff', mode: 'metro', modus: 'metro' }, mot: 'Stortinget', framme: { navn: 'Stortinget', ms: t(m + 25) }, ...o });
+  const d = (rader, foretrukket = null) => disc({ foretrukket, stopp: [{ navn: 'Bogerud', gangMin: 4, gangM: 300, gangKilde: 'gangrute', rader }] });
+  const m = (rader, pref) => modell({ discover: d(rader, pref) }, t(0));
+  it('beste avgang pr. modus i fast rekkefølge, den første du rekker (ikke den tidligste); færre enn to moduser gir ingen sammenligning', () => {
+    const x = m([bus('b1', 2), bus('b2', 10), bane('m1', 9), tog('t1', 14)]); expect(x.sammenlign.rader.map(r => [r.modus, r.navn, r.id])).toEqual([['metro', 'T-bane', 'm1'], ['bus', 'Buss', 'b2'], ['rail', 'Tog', 't1']]);   // b1 (om 2) rekkes ikke med 4 min gange → b2
+    expect(m([bus('b1', 9), bus('b2', 12)]).sammenlign).toBeNull(); expect(MODI.map(a => a[0])).toEqual(['metro', 'tram', 'bus', 'rail', 'water']);
+  });
+  it('uten foretrukket styrer dagens regel Anbefalt (første du rekker); raden bærer gå om, framme og reisetid', () => {
+    const x = m([bus('b1', 9), bane('m1', 12)]); expect(x.neste.anbefalt).toBe(true); expect(x.neste.grunn).toBeNull(); expect(x.sammenlign.foretrukket).toBeNull();
+    const r = x.sammenlign.rader.find(a => a.modus === 'metro'); expect(r).toMatchObject({ id: 'm1', reisetid: '25 min', framme: 'framme 10:37', foretrukket: false, anbefalt: false }); expect(x.sammenlign.rader.find(a => a.modus === 'bus').anbefalt).toBe(true);
+  });
+  it('foretrukket modus styrer Anbefalt (toppkort og rad) selv om en annen avgang går først, og kortet sier hvorfor', () => {
+    const x = m([bus('b1', 9), bane('m1', 14)], 'metro'); expect(x.neste.knapper[0].rad).toBe('m1'); expect(x.neste.modus).toBe('metro'); expect(x.neste.grunn).toBe('Foretrukket: T-bane');
+    expect(x.alternativer.rader.filter(r => r.anbefalt).map(r => r.id)).toEqual(['m1']); expect(x.sammenlign.rader.filter(r => r.foretrukket).map(r => r.modus)).toEqual(['metro']); expect(x.sammenlign.rader.filter(r => r.anbefalt).map(r => r.modus)).toEqual(['metro']);
+  });
+  it('foretrukket modus som ikke rekkes (eller ikke finnes) faller tilbake til første du rekker og sier det; ugyldig modus ignoreres', () => {
+    const ikke = m([bus('b1', 9), bane('m1', 2)], 'metro'); expect(ikke.neste.knapper[0].rad).toBe('b1'); expect(ikke.neste.grunn).toBe('T-bane rekkes ikke herfra nå – første du rekker');
+    const mangler = m([bus('b1', 9), bus('b2', 12)], 'rail'); expect(mangler.neste.knapper[0].rad).toBe('b1'); expect(mangler.neste.grunn).toMatch(/Tog rekkes ikke/);
+    const ugyldig = m([bus('b1', 9), bane('m1', 14)], 'ferge'); expect(ugyldig.neste.knapper[0].rad).toBe('b1'); expect(ugyldig.neste.grunn).toBeNull();
+  });
+  it('uten god posisjon: foretrukket modus bruker den tidligste i modusen (vi vet ikke om du rekker), og sammenligningen viser tidligste pr. modus', () => {
+    const inn = { discover: d([bus('b1', 9), bane('m1', 2)], 'metro'), posisjon: pos({ grå: true, usable: true, kind: 'gammel' }) }, x = modell(inn, t(0));
+    expect(x.neste.knapper && x.neste.knapper.length ? x.neste.knapper[0].rad : null).toBe('m1');   // tidligste i modusen
+  });
+  it('nøkkelen endres av foretrukket også når ingenting rekkes (uten Anbefalt/grunn), siden «Foretrekk»-knappen er synlig', () => {
+    const lang = (pref) => modell({ discover: disc({ foretrukket: pref, stopp: [{ navn: 'Bogerud', gangMin: 40, gangM: 3000, gangKilde: 'gangrute', rader: [bus('b1', 9), bane('m1', 14)] }] }) }, t(0));
+    const a = lang(null), b = lang('metro'); expect(a.neste.grunn).toBeFalsy(); expect(b.neste.grunn).toBeFalsy(); expect(a.sammenlign).toBeTruthy(); expect(a.nøkkel).not.toBe(b.nøkkel);
+  });
+  it('nøkkelen endres av foretrukket modus og av ny raskeste pr. modus, ikke av posisjonsstøy', () => {
+    const a = m([bus('b1', 9), bane('m1', 14)]).nøkkel, b = m([bus('b1', 9), bane('m1', 14)], 'metro').nøkkel, c = m([bus('b1', 9), bane('m1', 15)]).nøkkel;
+    expect(a).not.toBe(b); expect(a).not.toBe(c); expect(m([bus('b1', 9), bane('m1', 14)]).nøkkel).toBe(a);
   });
 });

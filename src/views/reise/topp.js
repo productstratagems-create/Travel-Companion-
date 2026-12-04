@@ -1,8 +1,7 @@
 /** REISE: situasjonshodet og NESTE HANDLING (DOM). Neste handling er alltid det tydeligste på skjermen: størst tekst, egen farge etter tone, og handlingsknappene rett under. */
 import { el } from '../pakkerDom.js';
-import { ikon } from '../utflukt/ikoner.js';
+import { kortInnhold, badge } from './reiseforlop.js';
 
-const IKON = { søk: 'kart', pin: 'pin', feil: 'info', avgang: 'buss', gå: 'gange', buss: 'buss', bytte: 'tog', avstigning: 'pin', ferdig: 'hake', ukjent: 'spørsmål' };
 const TONE = { ok: 'rs-tone-ok', varsel: 'rs-tone-varsel', ukjent: 'rs-tone-ukjent', info: 'rs-tone-info' };
 
 /** Posisjonsstatus som en liten brikke med prikk (grå = vi vet ikke), teksten er følgen for brukeren, ikke sensoren. */
@@ -20,14 +19,18 @@ export function fyllHode(doc, rot, hode) {
   rot.append(el(doc, 'div', { class: 'rs-brikker', 'aria-label': hode.etikett }, brikker));
 }
 
-/** Ett neste-kort (ikon, tittel, fakta-rad, setning, knapper). Brukes alene eller som kort i karusellen. */
+/**
+ * Neste handling som ET KORT I SAMME STIL som kortene under (`kortInnhold`: navn + framme/reisetid, grunn-linje, linjemerke + går/spor/gå om). Avgangsvalg (`neste.rik`) får den rike stilen;
+ * øvrige situasjoner (gå til stoppet, om bord, bytte …) bruker samme ramme med tittel, fakta-rad og setning.
+ */
 export function byggNesteKort(doc, neste, h) {
+  const rik = neste.rik;
+  const innhold = rik
+    ? kortInnhold(doc, { erTopp: true, navn: rik.navn, framme: neste.framme ? 'framme ' + neste.framme : null, reisetid: neste.reisetid, grunn: neste.grunn || (neste.anbefalt ? 'Første du rekker' : null), anbefalt: !!neste.anbefalt, linje: rik.linje, går: rik.går, om: rik.om, spor: rik.spor, gåOm: rik.gåOm })
+    : [el(doc, 'strong', { class: 'rs-kort-navn rs-neste-tittel', text: neste.tittel }),
+      neste.fakta && neste.fakta.length ? el(doc, 'dl', { class: 'rs-fakta' }, neste.fakta.map(f => el(doc, 'div', { class: `rs-faktum rs-faktum--${f.etikett}` }, el(doc, 'dt', { text: f.etikett }), el(doc, 'dd', { text: f.verdi })))) : null];
   const kort = el(doc, 'div', { class: `rs-neste ${TONE[neste.tone] || TONE.info}` },
-    el(doc, 'div', { class: 'rs-neste-innhold' },
-      neste.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null,
-      el(doc, 'h2', { class: 'rs-neste-tittel', text: neste.tittel }),
-      neste.framme || neste.reisetid ? el(doc, 'p', { class: 'rs-neste-meta', text: [neste.framme ? 'Framme ' + neste.framme : null, neste.reisetid, neste.direkte ? 'Direkte' : null].filter(Boolean).join(' · ') }) : null,
-      neste.fakta && neste.fakta.length ? el(doc, 'dl', { class: 'rs-fakta' }, neste.fakta.map(f => el(doc, 'div', { class: `rs-faktum rs-faktum--${f.etikett}` }, el(doc, 'dt', { text: f.etikett }), el(doc, 'dd', { text: f.verdi })))) : null,
+    el(doc, 'div', { class: 'rs-kort-boks' }, innhold,
       neste.under ? el(doc, 'p', { class: 'rs-neste-under', text: neste.under }) : null,
       neste.utforsk && neste.utforsk.length ? el(doc, 'div', { class: 'rs-utforsk' }, el(doc, 'h3', { class: 'rs-h3', text: 'Eller utforsk videre' }), neste.utforsk.map(u => { const b = el(doc, 'button', { type: 'button', class: 'rs-utforsk-knapp', 'data-handling': u.id }, el(doc, 'strong', { text: u.tekst }), el(doc, 'small', { text: u.under })); b.addEventListener('click', () => h.onHandling(u.id, u)); return b; })) : null,
       neste.knapper && neste.knapper.length ? el(doc, 'div', { class: 'rs-knapper' }, neste.knapper.map((k, i) => { const b = el(doc, 'button', { type: 'button', class: `rs-knapp cta-btn${i === 0 ? ' rs-knapp--hoved' : ' secondary'}`, 'data-handling': k.id, text: k.tekst }); b.addEventListener('click', () => h.onHandling(k.id, k)); return b; })) : null));
@@ -35,7 +38,7 @@ export function byggNesteKort(doc, neste, h) {
   return kort;
 }
 
-/** Neste handling som en kompakt linje i bunnflatens topp (ikke et eget stort kort): tittel, fakta, setning og knapper. */
+/** Neste handling i bunnflatens topp. */
 export function fyllNeste(doc, rot, neste, h) {
   rot.textContent = '';
   const kort = byggNesteKort(doc, neste, h);
@@ -57,4 +60,19 @@ export function fyllInnganger(doc, rot, valg, visHjem, h) {
     return b;
   };
   rot.append(lag('mot', 'Mot sentrum', 'Ingen avganger mot sentrum herfra'), lag('hjem', 'Hjemover', ''));
+}
+
+/**
+ * «Sammenlign»: beste avgang pr. transportmiddel med «Foretrekk» (brukerens eget valg, delt via t.autoSort). Skjules uten to ulike moduser. `aria-pressed` = foretrukket; samme knapp igjen fjerner valget.
+ */
+export function fyllSammenlign(doc, rot, sml, h) {
+  rot.textContent = ''; rot.hidden = !sml;
+  if (!sml) return;
+  rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Sammenlign transportmiddel' }), el(doc, 'ul', { class: 'rs-sml' }, sml.rader.map(r => {
+    const b = el(doc, 'button', { type: 'button', class: `rs-foretrekk${r.foretrukket ? ' rs-foretrekk--på' : ''}`, 'data-foretrekk': r.modus, 'aria-pressed': String(!!r.foretrukket), 'aria-label': `${r.foretrukket ? 'Fjern' : 'Foretrekk'} ${r.navn}`, text: r.foretrukket ? 'Foretrukket ✓' : 'Foretrekk' });
+    b.addEventListener('click', () => h.onForetrekk(r.modus));
+    const fakta = [r.tid ? `går ${r.tid}` : null, r.om, r.framme, r.reisetid].filter(Boolean).join(' · ');
+    return el(doc, 'li', { class: `rs-sml-rad${r.anbefalt ? ' rs-sml-rad--anbefalt' : ''}`, 'data-modus': r.modus },
+      el(doc, 'div', { class: 'rs-sml-tekst' }, el(doc, 'span', { class: 'rs-sml-topp' }, el(doc, 'strong', { text: r.navn }), ' ', badge(doc, r.linje), r.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null), el(doc, 'span', { class: 'rs-sml-fakta', text: fakta }), r.gåOm ? el(doc, 'span', { class: `rs-gaa${r.gåOm === 'gå nå' ? ' rs-gaa--nå' : ''}`, text: r.gåOm }) : (r.rekker === 'rekker-ikke' ? el(doc, 'span', { class: 'rs-sml-ikke', text: 'rekker ikke' }) : null)), b);
+  })));
 }

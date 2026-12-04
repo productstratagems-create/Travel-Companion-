@@ -1,13 +1,13 @@
 {
  "mørk/DISCOVER": {
   "situasjon": "DISCOVER",
-  "neste": "Buss 300 mot Jernbanetorget om 7 min",
+  "neste": "Jernbanetorget",
   "under": "Ca. 7 min å gå til Bogerud. Du rekker den – gå nå",
   "knapper": [
    "Velg denne"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -29,14 +29,14 @@
  },
  "mørk/SELECTED": {
   "situasjon": "SELECTED",
-  "neste": "Buss 300 mot Jernbanetorget 23:33",
-  "under": "ca. 7 min å gå til Bogerud (anslag) · ankommer 23:57. Du rekker den – gå nå",
+  "neste": "Stortinget",
+  "under": "ca. 7 min å gå til Bogerud (anslag) · ankommer 07:04. Du rekker den",
   "knapper": [
    "Start reisen",
    "Velg en annen"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -59,12 +59,12 @@
  "mørk/APPROACHING": {
   "situasjon": "APPROACHING",
   "neste": "Gå til Bogerud",
-  "under": "ca. 7 min å gå · Buss 300 mot Jernbanetorget 23:31 (om 5 min). Du rekker ikke denne – neste står under",
+  "under": "ca. 7 min å gå · Buss 300 mot Jernbanetorget 06:34 (om 5 min). Du rekker ikke denne – neste står under",
   "knapper": [
    "Avbryt reisen"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -88,12 +88,12 @@
  "mørk/ONBOARD": {
   "situasjon": "ONBOARD",
   "neste": "Gå av på Helsfyr",
-  "under": "Bytt på Helsfyr 23:35 · Om bord etter rutetid",
+  "under": "Bytt på Helsfyr 06:38 · Om bord etter rutetid",
   "knapper": [
    "Avslutt reisen"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -117,12 +117,12 @@
  "mørk/TRANSFER": {
   "situasjon": "TRANSFER",
   "neste": "Bytt til T-bane 5 mot Vestli",
-  "under": "Går 23:28 (om 2 min) · 3 min gange mellom stoppene",
+  "under": "Går 06:31 (om 2 min) · 3 min gange mellom stoppene",
   "knapper": [
    "Avslutt reisen"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -146,12 +146,12 @@
  "mørk/ARRIVING": {
   "situasjon": "ARRIVING",
   "neste": "Gå av på Jernbanetorget",
-  "under": "om 2 min · Ankomst 23:28",
+  "under": "om 2 min · Ankomst 06:31",
   "knapper": [
    "Avslutt reisen"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -175,12 +175,12 @@
  "mørk/COMPLETED": {
   "situasjon": "COMPLETED",
   "neste": "Du er framme!",
-  "under": "Jernbanetorget · kl. 23:19. Ankomsten er beregnet etter rutetid, ikke bekreftet.",
+  "under": "Jernbanetorget · kl. 06:22. Ankomsten er beregnet etter rutetid, ikke bekreftet.",
   "knapper": [
    "Finn neste reise"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -201,16 +201,21 @@
   "kartLag": true,
   "prikk": true
  },
+ "mørk/667": {
+  "kartH": 611,
+  "arkH": 428,
+  "vinduH": 667
+ },
  "mørk/jsFeil": [],
  "lys/DISCOVER": {
   "situasjon": "DISCOVER",
-  "neste": "Buss 300 mot Jernbanetorget om 7 min",
+  "neste": "Jernbanetorget",
   "under": "Ca. 7 min å gå til Bogerud. Du rekker den – gå nå",
   "knapper": [
    "Velg denne"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -232,14 +237,14 @@
  },
  "lys/SELECTED": {
   "situasjon": "SELECTED",
-  "neste": "Buss 300 mot Jernbanetorget 23:33",
-  "under": "ca. 7 min å gå til Bogerud (anslag) · ankommer 23:57. Du rekker den – gå nå",
+  "neste": "Stortinget",
+  "under": "ca. 7 min å gå til Bogerud (anslag) · ankommer 07:04. Du rekker den",
   "knapper": [
    "Start reisen",
    "Velg en annen"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -262,12 +267,12 @@
  "lys/APPROACHING": {
   "situasjon": "APPROACHING",
   "neste": "Gå til Bogerud",
-  "under": "ca. 7 min å gå · Buss 300 mot Jernbanetorget 23:31 (om 5 min). Du rekker ikke denne – neste står under",
+  "under": "ca. 7 min å gå · Buss 300 mot Jernbanetorget 06:35 (om 5 min). Du rekker ikke denne – neste står under",
   "knapper": [
    "Avbryt reisen"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -291,12 +296,12 @@
  "lys/ONBOARD": {
   "situasjon": "ONBOARD",
   "neste": "Gå av på Helsfyr",
-  "under": "Bytt på Helsfyr 23:35 · Om bord etter rutetid",
+  "under": "Bytt på Helsfyr 06:39 · Om bord etter rutetid",
   "knapper": [
    "Avslutt reisen"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -320,12 +325,12 @@
  "lys/TRANSFER": {
   "situasjon": "TRANSFER",
   "neste": "Bytt til T-bane 5 mot Vestli",
-  "under": "Går 23:28 (om 2 min) · 3 min gange mellom stoppene",
+  "under": "Går 06:32 (om 2 min) · 3 min gange mellom stoppene",
   "knapper": [
    "Avslutt reisen"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -349,12 +354,12 @@
  "lys/ARRIVING": {
   "situasjon": "ARRIVING",
   "neste": "Gå av på Jernbanetorget",
-  "under": "om 2 min · Ankomst 23:29",
+  "under": "om 2 min · Ankomst 06:32",
   "knapper": [
    "Avslutt reisen"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -378,12 +383,12 @@
  "lys/COMPLETED": {
   "situasjon": "COMPLETED",
   "neste": "Du er framme!",
-  "under": "Jernbanetorget · kl. 23:20. Ankomsten er beregnet etter rutetid, ikke bekreftet.",
+  "under": "Jernbanetorget · kl. 06:23. Ankomsten er beregnet etter rutetid, ikke bekreftet.",
   "knapper": [
    "Finn neste reise"
   ],
-  "nesteFont": 17,
-  "størsteFontIVisningen": 17,
+  "nesteFont": 18,
+  "størsteFontIVisningen": 18,
   "nesteStørst": true,
   "rekkefølge": [
    "rs-hode",
@@ -403,6 +408,11 @@
   "kartH": 788,
   "kartLag": true,
   "prikk": true
+ },
+ "lys/667": {
+  "kartH": 611,
+  "arkH": 428,
+  "vinduH": 667
  },
  "lys/jsFeil": []
 }

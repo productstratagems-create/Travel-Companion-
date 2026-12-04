@@ -38,7 +38,7 @@ describe('stoppForan (ren)', () => {
 describe('reiseForan: overganger fra de nærmeste stoppene', () => {
   it('bare om bord; ellers null. Uten stopp: «mangler» (vi gjetter ikke)', () => {
     expect(reiseForan(jny(), { fase: 'vent', i: 0 }, t(0))).toBeNull(); expect(reiseForan(jny(), { fase: 'bytte', i: 0, next: 1 }, t(0))).toBeNull(); expect(reiseForan(null, ombord, t(0))).toBeNull();
-    expect(reiseForan(jny(leg({ stops: [] })), ombord, t(0))).toEqual({ stopp: [], mangler: true });
+    expect(reiseForan(jny(leg({ stops: [] })), ombord, t(0))).toMatchObject({ stopp: [], mangler: true });
   });
   it('spør ett stopp om gangen (neste først), viser «venter/henter» mens svar mangler, og deretter overgangene uten egen linje', async () => {
     const r1 = reiseForan(jny(), ombord, t(0)); expect(bord.fetchArrBoard).toHaveBeenCalledTimes(1); expect(bord.fetchArrBoard.mock.calls[0][0]).toBe('S:B'); expect(r1.stopp[0].overganger.status).toBe('henter'); expect(r1.stopp[1].overganger.status).toBe('venter'); expect(r1.stopp[3].overganger).toBeNull();

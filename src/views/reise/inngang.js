@@ -17,7 +17,11 @@ import { posState, posGrå } from '../../position.js';
 import { liveness } from '../../api/liveness.js';
 import { fetchNearbyStops, fetchStoppLinjer, stoppInfo, retningsViktig } from '../../api/stops.js';
 import { hentStoppAvganger, fetchArrBoard } from '../../api/entur.js';
-import { stoppFram } from '../../api/ombord.js';
+import { stoppFram, stoppEtterId, nesteStopp, reiseMeta } from '../../api/ombord.js';
+import { hent as hentOmbord, avvis as avvisOmbord } from '../../ombordTilstand.js';
+import { predictDest } from '../../api/smart.js';
+import { stopKey } from '../../stopId.js';
+import { joinJourney } from '../../journey.js';
 import { overganger, arrBoardSpørsmål, ARR_BOARD_ASK } from '../../overganger.js';
 import { turForm } from '../../ui/turForm.js';
 import { callPlace } from '../../api/place.js';
@@ -181,8 +185,8 @@ export function lesFakta(nå, lokal = {}) {
   if (jny && fase && fase.fase) { const l = jny.legs[fase.fase === 'bytte' ? (fase.next ?? fase.i) : fase.i]; const p = l && Array.isArray(l.stops) && l.stops.length ? _journeyProgress(l.stops, nå, null) : null; if (p) fremdrift = { next: p.next, left: p.left, at: p.at }; }
   let valgt = lokal.valgt || null;
   if (valgt && valgt.fraLL) { const g = stabilGang('valgt:' + valgt.stoppId, walkMinsTo(valgt.fraLL), state.homeLL); valgt = { ...valgt, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null }; }
-  const inn = { nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: null, avstigningBekreftet: false, hypotese: null, søk: lokal.søk || '' };
-  const situasjon = { nå, valgt: !!valgt, aktiv: !!jny, fase: fase ? fase.fase : null, ombord: null, bevegelse: 'unknown', posisjon, sanntid: inn.sanntid, avstigningBekreftet: false, hypotese: null };
+  const inn = { nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), avstigningBekreftet: false, søk: lokal.søk || '' };
+  const situasjon = { nå, valgt: !!valgt, aktiv: !!jny, fase: fase ? fase.fase : null, ombord: inn.ombord, bevegelse: 'unknown', posisjon, sanntid: inn.sanntid, avstigningBekreftet: false, hypotese: null };   // `hypotese` her er den gamle «hypotese om mål» (ubrukt); ombord-hypotesen er `inn.ombordHypotese`
   return { inn, situasjon };
 }
 
@@ -208,19 +212,79 @@ export function stoppForan(stops, nå, maks = FORAN_MAKS, tilNavn = null) {
 
 const kvay = c => (typeof c.quay === 'string' ? c.quay : c.quay && c.quay.publicCode) || null;
 /**
+ * Stoppene foran regnet fra stoppet GPS-sporet sier er NESTE (ikke rutetiden): fra `nesteId` og framover langs turen, kuttet ved avstigningsstoppet. Ren.
+ * Samme kilde som Auto-reise (`ombord.stoppEtterId`). Ukjent id → tom liste (kalleren faller tilbake til rutetid).
+ */
+export function stoppForanGps(stops, nesteId, nå, maks = FORAN_MAKS, tilNavn = null) {
+  if (!Array.isArray(stops) || !stops.length || !nesteId) return [];
+  const k = { call: { serviceJourney: { estimatedCalls: stops } } }, alle = [];
+  for (let i = 0; i < 60; i++) { const s = stoppEtterId(k, nesteId, i, nå); if (!s) break; alle.push({ id: s.id, navn: s.name, lat: s.lat, lon: s.lon, etaMs: s.at }); }
+  const til = tilNavn ? alle.findIndex(s => s.navn === tilNavn) : -1;
+  return (til >= 0 ? alle.slice(0, til + 1) : alle).slice(0, maks);
+}
+
+/**
+ * Er du ifølge den delte tilstanden (GPS-spor mot kandidatbassenget) på akkurat denne turen? Ren.
+ * 'ombord' = låst på turen, eller dommen er «ombord» med turen øverst; 'ombord-tvil' = turen er blant flere kandidater; ellers null (vi vet ikke).
+ */
+export function ombordBekreftelse(snap, jid) {
+  if (!snap || !jid) return null;
+  if (snap.lås && snap.lås.nøkkel === jid) return 'ombord';
+  const d = snap.dom;
+  if (!d || !Array.isArray(d.kandidater)) return null;
+  if (d.kind === 'ombord' && d.kandidater[0] && d.kandidater[0].nøkkel === jid) return 'ombord';
+  if (d.kind === 'ombord-tvil' && d.kandidater.some(k => k.nøkkel === jid)) return 'ombord-tvil';
+  return null;
+}
+/** Bekreftelsen for etappen du er i (til situasjonsmodellen). */
+export function ombordForReise(jny, fase) {
+  const l = jny && fase && jny.legs ? jny.legs[fase.i] : null;
+  return l ? ombordBekreftelse(hentOmbord(), l.journeyId) : null;
+}
+
+/**
+ * HYPOTESEN (uten startet reise): ser GPS-sporet ut til å følge en tur, og har du ikke avvist den? Én kandidat (eller den låste turen) eller flere ved tvil (maks 3), ingen forhåndsvalgt. null ellers.
+ * @returns {{kind:'ombord'|'ombord-tvil', kandidater:Array<{id, linje:{code,bg,fg,mode,modus}, mot, neste}>}|null}
+ */
+export function hypoteseNå(nå, snap = hentOmbord()) {
+  if (!snap) return null;
+  const ks = snap.lås && snap.lås.k ? [snap.lås.k] : (snap.dom && (snap.dom.kind === 'ombord' || snap.dom.kind === 'ombord-tvil') ? snap.dom.kandidater : []);
+  if (!ks.length) return null;
+  const kind = snap.lås ? (snap.lås.kilde === 'gjettet' ? 'ombord-tvil' : 'ombord') : snap.dom.kind;
+  return { kind, kandidater: ks.slice(0, 3).map(k => { const ln = (k.call && k.call.serviceJourney && k.call.serviceJourney.line) || {}, n = nesteStopp(k, nå);
+    return { id: k.nøkkel, linje: { code: k.linje || ln.publicCode, bg: farge(ln.presentation && ln.presentation.colour), fg: ln.presentation && ln.presentation.textColour, mode: ln.transportMode, modus: filterModus(ln.transportMode) }, mot: k.front, neste: n ? n.name : null }; }) };
+}
+/** «Følg reisen»: starter reisen via Autos `joinJourney` (mot vanemålet når turen går dit, ellers endestopp). Gir false uten grunnlag. */
+export function følgTur(nøkkel, nå = Date.now()) {
+  const s = hentOmbord(), k = s && ((s.lås && s.lås.nøkkel === nøkkel ? s.lås.k : null) || (s.dom && s.dom.kandidater || []).find(x => x.nøkkel === nøkkel));
+  const meta = k && reiseMeta(k.call, nå);
+  if (!meta || meta.calls.length < 2) return false;
+  const mål = predictDest(), idx = mål && mål.toName ? meta.calls.findIndex((c, i) => i > 0 && stopKey(c.name) === stopKey(mål.toName)) : -1;
+  joinJourney(meta, idx > 0 ? idx : meta.calls.length - 1, { skjerm: 'v-reise' });   // blir i Reise (som startValgt), ikke til Underveis
+  return true;
+}
+/** «Nei, ikke på denne»: legges i den delte avvist-mengden (gjelder også Auto-reise). */
+export function avvisHypotese(nøkler, nå = Date.now()) { avvisOmbord(nøkler, nå); }
+
+/**
  * Fakta om turen foran deg (bare mens du er om bord / nær framme): stoppene foran med ETA, og overgangene på de nærmeste stoppene (Autos `overganger`, med cache pr. stopp og tur,
  * ett kall om gangen, høyst OVERGANG_BUDSJETT pr. tur). Stopp uten svar ennå står som «henter», ikke som «ingen».
  * @returns {{stopp:Array, mangler:boolean}|null}  null utenfor om bord
  */
-export function reiseForan(jny, fase, nå) {
+export function reiseForan(jny, fase, nå, snap = hentOmbord()) {
   if (!jny || !fase || (fase.fase !== 'ombord' && fase.fase !== 'framme')) return null;
   const l = jny.legs && jny.legs[fase.i]; if (!l) return null;
+  // GPS-FØRST: sier den delte tilstanden at du ER på denne turen, leses «ved/neste» fra GPS-sporet (og turens egne kall fra låsen når etappen mangler stopp); ellers rutetid.
+  const bek = ombordBekreftelse(snap, l.journeyId), gps = bek === 'ombord' && snap && snap.påLinja && snap.påLinja.neste ? snap.påLinja : null;
+  // Turens EGNE kall (med stopp-id og tider) fra låsen går foran etappens stopp: en reise startet med «Følg reisen»/joinJourney har etappestopp uten id (journey.legFraMeta), som ikke kan brukes.
+  const låsKall = snap && snap.lås && snap.lås.nøkkel === l.journeyId && snap.lås.k && snap.lås.k.call && snap.lås.k.call.serviceJourney ? snap.lås.k.call.serviceJourney.estimatedCalls || [] : [];
+  const kilder = låsKall.length ? låsKall : (l.stops || []);
   const jid = l.journeyId || null;
   if (OV.jid !== jid) { OV.jid = jid; OV.brett = new Map(); OV.pågår = false; OV.brukt = 0; }
-  const stopp = stoppForan(l.stops, nå, FORAN_MAKS, l.toStation);
-  if (!stopp.length) return { stopp: [], mangler: true };   // ingen stopp å vise (f.eks. etter gjenoppretting): sier vi, vi gjetter ikke
+  const stopp = gps ? stoppForanGps(kilder, gps.neste.id, nå, FORAN_MAKS, l.toStation) : stoppForan(kilder, nå, FORAN_MAKS, l.toStation);
+  if (!stopp.length) return { stopp: [], mangler: true, kilde: gps ? 'gps' : 'rutetid', ved: null };   // ingen stopp å vise (f.eks. etter gjenoppretting): sier vi, vi gjetter ikke
   const ofte = () => loadFreq('arr').map(p => p.name);
-  return { mangler: false, stopp: stopp.map((s, i) => {
+  return { mangler: false, kilde: gps ? 'gps' : 'rutetid', ved: gps && gps.ved ? gps.ved.name : null, stopp: stopp.map((s, i) => {
     let ov = null;
     if (i < OVERGANG_STOPP && s.id && Number.isFinite(s.etaMs)) {
       let e = OV.brett.get(s.id);

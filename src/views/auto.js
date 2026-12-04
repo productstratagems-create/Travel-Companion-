@@ -73,7 +73,7 @@ import { OMBORD_MIN_FART_MS, ombord, reiseMeta, iFart, gangGjelder, I_FART_NOTIS
 import { oppdaterLås } from '../api/ombordLaas.js';
 import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.js';
 import { sporVindu } from '../trail.js';
-import { registrerBeregner, beregn as beregnOmbord } from '../ombordTilstand.js';
+import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD } from '../ombordTilstand.js';
 import { journeyShapeCached, fetchJourneyShape } from '../api/entur.js';
 import { turForm } from '../ui/turForm.js';
 import { tavleUtvalg, tavleRadHtml, tavleDel, TAVLE_SIDE } from '../ui/tavleRad.js';
@@ -833,7 +833,7 @@ let _kortRute = null;
  * fra dem til neste tavlesvar erstatter dem. */
 let _rå = [];
 /** Turer du har sagt nei til denne økten. Et × skal ikke komme tilbake. */
-const _avvistOmbord = new Set();
+const _avvistOmbord = AVVIST_OMBORD;   // delt med Reise (src/ombordTilstand.js)
 /** Hva som sist ble logget, så loggen får én linje per tilbud og ikke én per sekund. */
 let _ombordLogget = null;
 let _open = null;      // the direction whose stops are showing

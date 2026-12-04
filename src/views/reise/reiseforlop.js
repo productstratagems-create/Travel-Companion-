@@ -67,6 +67,7 @@ export function fyllForan(doc, rot, foran, { åpen, onToggle } = {}) {
   rot.textContent = ''; rot.hidden = !foran;
   if (!foran) return;
   rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Stopp foran' }));
+  rot.append(el(doc, 'p', { class: 'rs-foran-kilde', text: foran.kilde === 'gps' ? (foran.ved ? `Du er ved ${foran.ved} (fra GPS).` : 'Fra GPS-sporet ditt.') : 'Etter rutetid – vi har ikke bekreftet hvor du er.' }));
   if (foran.mangler || !foran.stopp.length) { rot.append(el(doc, 'p', { class: 'rs-tom', text: 'Vi har ikke stoppene foran på denne turen ennå.' })); return; }
   const tekstFor = o => !o ? 'Overganger hentes for de nærmeste stoppene.' : o.status === 'venter' || o.status === 'henter' ? 'Henter overgangsmuligheter …' : o.status === 'feil' ? 'Fikk ikke hentet overgangsmuligheter.' : (o.rader.length ? null : 'Ingen overganger innen 30 min.');
   rot.append(el(doc, 'ul', { class: 'rs-foran-liste' }, foran.stopp.map((s, i) => {

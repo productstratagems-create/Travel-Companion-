@@ -76,3 +76,19 @@ export function fyllSammenlign(doc, rot, sml, h) {
       el(doc, 'div', { class: 'rs-sml-tekst' }, el(doc, 'span', { class: 'rs-sml-topp' }, el(doc, 'strong', { text: r.navn }), ' ', badge(doc, r.linje), r.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null), el(doc, 'span', { class: 'rs-sml-fakta', text: fakta }), r.gåOm ? el(doc, 'span', { class: `rs-gaa${r.gåOm === 'gå nå' ? ' rs-gaa--nå' : ''}`, text: r.gåOm }) : (r.rekker === 'rekker-ikke' ? el(doc, 'span', { class: 'rs-sml-ikke', text: 'rekker ikke' }) : null)), b);
   })));
 }
+
+/**
+ * «DU SER UT TIL Å VÆRE PÅ …» (Reise, uten startet reise): GPS-sporet følger en tur. Én knapp pr. kandidat («Følg reisen») og × («Nei, ikke på noen av disse»); ved tvil er ingen valgt for deg.
+ * Samme kortstil som resten (`.rs-kort-boks`). Skjult uten hypotese.
+ */
+export function fyllHypotese(doc, rot, hyp, h) {
+  rot.textContent = ''; rot.hidden = !hyp;
+  if (!hyp) return;
+  const kort = el(doc, 'div', { class: 'rs-kort-boks rs-hypotese' },
+    el(doc, 'div', { class: 'rs-hypotese-topp' }, el(doc, 'strong', { class: 'rs-kort-navn', text: hyp.tittel }), (() => { const x = el(doc, 'button', { type: 'button', class: 'rs-hypotese-x', 'aria-label': 'Nei, ikke på noen av disse', text: '×' }); x.addEventListener('click', () => h.onAvvis(hyp.kandidater.map(k => k.id))); return x; })()),
+    el(doc, 'ul', { class: 'rs-hypotese-liste' }, hyp.kandidater.map(k => {
+      const b = el(doc, 'button', { type: 'button', class: 'rs-knapp cta-btn rs-knapp--hoved', 'data-følg': k.id, text: 'Følg reisen' }); b.addEventListener('click', () => h.onFølg(k.id));
+      return el(doc, 'li', { class: 'rs-hypotese-rad' }, el(doc, 'div', { class: 'rs-hypotese-tekst' }, badge(doc, k.linje), ' ', el(doc, 'strong', { text: k.mot ? `mot ${k.mot}` : '' }), k.neste ? el(doc, 'span', { class: 'rs-hypotese-neste', text: `neste stopp: ${k.neste}` }) : null), b);
+    })));
+  rot.append(kort);
+}

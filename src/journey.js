@@ -97,7 +97,7 @@ export function fjernOvergang(jny) {
   return true;
 }
 
-export function joinJourney(meta, toIdx) {
+export function joinJourney(meta, toIdx, opt) {
   if (!meta || !meta.calls || !meta.calls[toIdx]) return;
   const first = meta.calls[0];
   const dest  = meta.calls[toIdx];
@@ -127,7 +127,7 @@ export function joinJourney(meta, toIdx) {
   // intervjuet sier ja (clearJny → lærAvStartetReise).
   registrerReise({ nivå: 'startet', fra: first.name, til: dest.name, tilLat: dest.lat, tilLon: dest.lon,
     linje: meta.lineCode }, _posForLogg());
-  activateTracking();
+  activateTracking(opt);   // `opt.skjerm`: hvilken visning som vises etterpå (Reise blir i Reise; ellers Underveis, som før)
 }
 
 /** Hvor du var da reisen startet, for reiseloggen. */

@@ -57,3 +57,24 @@ export function kortInnhold(doc, k) {
     el(doc, 'span', { class: 'rs-kort-hvordan' }, k.linje ? badge(doc, k.linje) : null, k.linje ? ' ' : null, hvordan, k.gåOm ? el(doc, 'span', { class: `rs-gaa${k.gåOm === 'gå nå' ? ' rs-gaa--nå' : ''}`, text: ' · ' + k.gåOm }) : null, k.flere ? el(doc, 'span', { class: 'rs-kort-flere', text: ' · ' + k.flere }) : null),
   ].filter(Boolean);
 }
+
+/**
+ * «STOPP FORAN» (Reise, om bord): stoppene som ligger foran på turen med ETA, og overgangene fra de nærmeste. Hvert stopp er en sammenleggbar linje; det første står åpent som standard.
+ * Åpen/lukket-valget eies av kalleren (`åpen(id, i)`, `onToggle(id, åpen)`), så ombygging (nytt minutt) ikke lukker det brukeren åpnet.
+ * Ærlig om hva vi ikke vet: «henter …», «fikk ikke hentet», «ingen overganger innen 30 min» er tre ulike setninger.
+ */
+export function fyllForan(doc, rot, foran, { åpen, onToggle } = {}) {
+  rot.textContent = ''; rot.hidden = !foran;
+  if (!foran) return;
+  rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Stopp foran' }));
+  if (foran.mangler || !foran.stopp.length) { rot.append(el(doc, 'p', { class: 'rs-tom', text: 'Vi har ikke stoppene foran på denne turen ennå.' })); return; }
+  const tekstFor = o => !o ? 'Overganger hentes for de nærmeste stoppene.' : o.status === 'venter' || o.status === 'henter' ? 'Henter overgangsmuligheter …' : o.status === 'feil' ? 'Fikk ikke hentet overgangsmuligheter.' : (o.rader.length ? null : 'Ingen overganger innen 30 min.');
+  rot.append(el(doc, 'ul', { class: 'rs-foran-liste' }, foran.stopp.map((s, i) => {
+    const o = s.overganger, tekst = tekstFor(o);
+    const d = el(doc, 'details', { class: 'rs-foran-stopp', 'data-stopp': s.id }, el(doc, 'summary', {}, el(doc, 'strong', { text: s.navn }), el(doc, 'span', { class: 'rs-foran-tid', text: [s.kl, s.om].filter(Boolean).join(' · ') }), o && o.status === 'ok' && o.totalt ? el(doc, 'small', { class: 'rs-foran-ant', text: o.totalt === 1 ? '1 overgang' : o.totalt + ' overganger' }) : null),
+      tekst ? el(doc, 'p', { class: 'rs-tom', text: tekst }) : el(doc, 'ul', { class: 'rs-ov' }, o.rader.map(r => el(doc, 'li', { class: `rs-ov-rad${r.relevant ? ' rs-ov-rad--relevant' : ''}` }, badge(doc, r.linje), ' ', el(doc, 'strong', { text: r.mot }), el(doc, 'span', { class: 'rs-ov-tid', text: [r.kl, r.mins != null ? `${r.mins} min etter ankomst` : null, r.spor ? `spor ${r.spor}` : null].filter(Boolean).join(' · ') })))));
+    if (åpen ? åpen(s.id, i) : i === 0) d.open = true;
+    d.addEventListener('toggle', () => { if (onToggle) onToggle(s.id, d.open); });
+    return el(doc, 'li', {}, d);
+  })));
+}

@@ -26,9 +26,9 @@ export function rammePunkter(fokus, f) {
   }
 }
 /** Geometriens signatur: endres bare når stopp, rute, gange eller mål faktisk endres (ikke ved posisjonsfiks). */
-export function geometriSignatur(f) { return JSON.stringify([(f.stopp || []).map(s => [r4(s.lat), r4(s.lon), (s.avg || []).map(a => [a.linje, a.min, a.radId])]), f.gange ? [f.gange.length, f.gange[0]] : null, (f.formler || []).map(x => x.length), f.fra ? [r4(f.fra.lat), r4(f.fra.lon)] : null, f.mål ? [r4(f.mål.lat), r4(f.mål.lon)] : null]); }
+export function geometriSignatur(f) { return JSON.stringify([(f.stopp || []).map(s => [r4(s.lat), r4(s.lon), (s.avg || []).map(a => [a.linje, a.min, a.radId]), !!s.foran]), f.gange ? [f.gange.length, f.gange[0]] : null, (f.formler || []).map(x => x.length), f.fra ? [r4(f.fra.lat), r4(f.fra.lon)] : null, f.mål ? [r4(f.mål.lat), r4(f.mål.lon)] : null]); }
 
-/** @param opt { onVelg(radId), bunn() = høyden (px) på flaten som dekker kartets nedre del } — klikk på en stoppmarkør med avgang velger den første avgangen (ikke et temaskifte: kartet rammes ikke inn av klikket). */
+/** @param opt { onVelg(radId), onForan(stoppId), bunn() = høyden (px) på flaten som dekker kartets nedre del } — klikk på en stoppmarkør med avgang velger den første avgangen (ikke et temaskifte: kartet rammes ikke inn av klikket). */
 export function lagReiseKart(el, opt = {}) {
   const map = createMap(el, { expandable: false, spor: false });
   const geo = L.layerGroup().addTo(map);
@@ -51,6 +51,7 @@ export function lagReiseKart(el, opt = {}) {
           if (p.avg && p.avg.length) {
             const mk = L.marker(ll(p), { icon: makeStoppEtikettIcon(p), keyboard: true, title: `${p.navn || 'Stopp'}: ${p.avg.map(a => a.linje).join(', ')}` });
             if (opt.onVelg && p.avg[0].radId) mk.on('click', () => opt.onVelg(p.avg[0].radId));
+            else if (p.foran && opt.onForan) mk.on('click', () => opt.onForan(p.id));   // stopp foran på turen: åpner stoppets muligheter i flaten (ikke et temaskifte)
             mk.addTo(geo);
           } else L.circleMarker(ll(p), { radius: 6, weight: 2, color: '#fff', fillColor: '#0f766e', fillOpacity: 1 }).bindTooltip(p.navn || '', { className: 'map-label' }).addTo(geo);
         }

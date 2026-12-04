@@ -12,11 +12,14 @@
  * reisesøk med bytte fra Reise (bruk Auto-reise); alternative avganger underveis.
  */
 import { state } from '../../state.js';
-import { posNå, walkMinsTo, haver, loadAutoSort, saveAutoSort, loadForetrukketModus, saveForetrukketModus } from '../../geo.js';
+import { posNå, walkMinsTo, haver, loadAutoSort, saveAutoSort, loadForetrukketModus, saveForetrukketModus, loadWalkBuffer } from '../../geo.js';
 import { posState, posGrå } from '../../position.js';
 import { liveness } from '../../api/liveness.js';
 import { fetchNearbyStops, fetchStoppLinjer, stoppInfo, retningsViktig } from '../../api/stops.js';
-import { hentStoppAvganger } from '../../api/entur.js';
+import { hentStoppAvganger, fetchArrBoard } from '../../api/entur.js';
+import { stoppFram } from '../../api/ombord.js';
+import { overganger, arrBoardSpørsmål, ARR_BOARD_ASK } from '../../overganger.js';
+import { turForm } from '../../ui/turForm.js';
 import { callPlace } from '../../api/place.js';
 import { sikreGang, gangRuteTil } from '../../api/gangTilStopp.js';
 import { groupDirections, rankStops, pickStop, stopBand, knutepunkt, filtrerRetning, filtrerRetninger, utenSkjulteLinjerRetninger, filterModus, linjeNøkkel, knappLinjer, AT_RETNINGER, AT_RETNING_TEKST, AT_RETNING_KEY, lagretRetning, MODI_NAVN, SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, destinations, grunnUtenVane, localCodespace, sortDirs, sortEndLabels, sorterKnappTekst, listeOverskrift } from '../auto.js';
@@ -178,20 +181,92 @@ export function lesFakta(nå, lokal = {}) {
   if (jny && fase && fase.fase) { const l = jny.legs[fase.fase === 'bytte' ? (fase.next ?? fase.i) : fase.i]; const p = l && Array.isArray(l.stops) && l.stops.length ? _journeyProgress(l.stops, nå, null) : null; if (p) fremdrift = { next: p.next, left: p.left, at: p.at }; }
   let valgt = lokal.valgt || null;
   if (valgt && valgt.fraLL) { const g = stabilGang('valgt:' + valgt.stoppId, walkMinsTo(valgt.fraLL), state.homeLL); valgt = { ...valgt, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null }; }
-  const inn = { nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, ombord: null, avstigningBekreftet: false, hypotese: null, søk: lokal.søk || '' };
+  const inn = { nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: null, avstigningBekreftet: false, hypotese: null, søk: lokal.søk || '' };
   const situasjon = { nå, valgt: !!valgt, aktiv: !!jny, fase: fase ? fase.fase : null, ombord: null, bevegelse: 'unknown', posisjon, sanntid: inn.sanntid, avstigningBekreftet: false, hypotese: null };
   return { inn, situasjon };
+}
+
+// ── underveis: stopp foran, overganger fra stoppene, og turens bane ───────────
+export const FORAN_MAKS = 8;
+/** Så mange av de nærmeste stoppene foran spørres det om overganger for (og høyst OVERGANG_BUDSJETT kall pr. tur) — aldri pr. sekund. */
+export const OVERGANG_STOPP = 3, OVERGANG_BUDSJETT = 8;
+const OV = { jid: null, brett: new Map(), pågår: false, brukt: 0 };
+export function _nullstillForan() { OV.jid = null; OV.brett = new Map(); OV.pågår = false; OV.brukt = 0; }
+
+/**
+ * Stoppene som ligger FORAN på turen (rutetid etter `nå`), tidligst først, og ikke lenger enn avstigningsstoppet (`tilNavn`) når det finnes.
+ * Ren: tar etappens estimatedCalls. Samme kilde som Auto-reise (`ombord.stoppFram`).
+ * @returns {Array<{id, navn, lat, lon, etaMs}>}
+ */
+export function stoppForan(stops, nå, maks = FORAN_MAKS, tilNavn = null) {
+  if (!Array.isArray(stops) || !stops.length) return [];
+  const k = { call: { serviceJourney: { estimatedCalls: stops } } }, alle = [];
+  for (let i = 0; i < 60; i++) { const s = stoppFram(k, nå, i); if (!s) break; alle.push({ id: s.id, navn: s.name, lat: s.lat, lon: s.lon, etaMs: s.at }); }
+  const til = tilNavn ? alle.findIndex(s => s.navn === tilNavn) : -1;
+  return (til >= 0 ? alle.slice(0, til + 1) : alle).slice(0, maks);
+}
+
+const kvay = c => (typeof c.quay === 'string' ? c.quay : c.quay && c.quay.publicCode) || null;
+/**
+ * Fakta om turen foran deg (bare mens du er om bord / nær framme): stoppene foran med ETA, og overgangene på de nærmeste stoppene (Autos `overganger`, med cache pr. stopp og tur,
+ * ett kall om gangen, høyst OVERGANG_BUDSJETT pr. tur). Stopp uten svar ennå står som «henter», ikke som «ingen».
+ * @returns {{stopp:Array, mangler:boolean}|null}  null utenfor om bord
+ */
+export function reiseForan(jny, fase, nå) {
+  if (!jny || !fase || (fase.fase !== 'ombord' && fase.fase !== 'framme')) return null;
+  const l = jny.legs && jny.legs[fase.i]; if (!l) return null;
+  const jid = l.journeyId || null;
+  if (OV.jid !== jid) { OV.jid = jid; OV.brett = new Map(); OV.pågår = false; OV.brukt = 0; }
+  const stopp = stoppForan(l.stops, nå, FORAN_MAKS, l.toStation);
+  if (!stopp.length) return { stopp: [], mangler: true };   // ingen stopp å vise (f.eks. etter gjenoppretting): sier vi, vi gjetter ikke
+  const ofte = () => loadFreq('arr').map(p => p.name);
+  return { mangler: false, stopp: stopp.map((s, i) => {
+    let ov = null;
+    if (i < OVERGANG_STOPP && s.id && Number.isFinite(s.etaMs)) {
+      let e = OV.brett.get(s.id);
+      if (!e && !OV.pågår && OV.brukt < OVERGANG_BUDSJETT) {
+        OV.pågår = true; OV.brukt++; OV.brett.set(s.id, e = { status: 'henter' });
+        const mine = OV.jid;
+        fetchArrBoard(s.id, ARR_BOARD_ASK, arrBoardSpørsmål(s.etaMs))
+          .then(res => { if (OV.jid === mine) OV.brett.set(s.id, { status: 'ok', board: (res && res.departures) || [] }); })
+          .catch(() => { if (OV.jid === mine) OV.brett.set(s.id, { status: 'feil' }); })
+          .finally(() => { if (OV.jid === mine) OV.pågår = false; });
+      }
+      if (!e) ov = { status: 'venter', rader: [], totalt: 0 };
+      else if (e.status === 'ok') {
+        const r = overganger(e.board, s.etaMs, { linje: l.lineCode, journeyId: l.journeyId, ofte: ofte(), ekstraMin: loadWalkBuffer() });
+        ov = { status: 'ok', totalt: r.totalt, rader: r.rader.map(({ c, mins, rcls, relevant }) => { const ln = c.ln || {}; return { linje: { code: ln.publicCode, bg: farge(ln.presentation && ln.presentation.colour), fg: ln.presentation && ln.presentation.textColour, mode: ln.transportMode, modus: filterModus(ln.transportMode) }, mot: c.dest || '', depMs: c.depTs, mins, spor: kvay(c), dom: rcls, relevant: !!relevant }; }) };
+      } else ov = { status: e.status, rader: [], totalt: 0 };
+    }
+    return { ...s, overganger: ov };
+  }) };
+}
+
+/**
+ * Turens BANE for én etappe: den ekte formen (`shape`), ellers formen mellom stoppene fra turens egen geometri (`turForm`, som starter hentingen og gir den på neste tikk),
+ * ellers rette streker mellom stoppene. Samme rekkefølge som Underveis (`legShape` i track.js). null uten grunnlag.
+ */
+export function legForm(l) {
+  if (!l) return null;
+  if (l.shape) return decodePolyline(l.shape);
+  const pts = (l.stops || []).map(c => { const p = callPlace(c); return p && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? { navn: p.name, lat: p.lat, lon: p.lon } : null; }).filter(Boolean);
+  if (pts.length < 2) return null;
+  const fra = Math.max(0, pts.findIndex(p => p.navn === l.fromStation)), sist = pts.map(p => p.navn).lastIndexOf(l.toStation), til = sist > fra ? sist : pts.length - 1, seg = pts.slice(fra, til + 1);
+  if (seg.length < 2) return null;
+  return turForm(l.journeyId, seg[0], seg[seg.length - 1]) || seg.map(p => [p.lat, p.lon]);
 }
 
 // ── kartfakta (geometri; posisjonen er IKKE med i kartets tema) ───────────────
 export function kartFakta(nå, modell, valgt = null) {
   const du = state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon, acc: state.posAcc, grå: lesPosisjon(nå).grå } : null;
-  const jny = state.jny, l0 = jny && jny.legs && jny.legs[0], formler = ((jny && jny.legs) || []).map(l => l.shape ? decodePolyline(l.shape) : null).filter(Boolean);
+  const jny = state.jny, l0 = jny && jny.legs && jny.legs[0], formler = ((jny && jny.legs) || []).map(legForm).filter(Boolean);
   const f = { du, stopp: [], gange: null, formler, mål: jny && Number.isFinite(jny._toLat) ? { lat: jny._toLat, lon: jny._toLon, navn: jny.dest } : null };
   const d = discoverFakta(nå);
   // Avgangsetikettene (linje + minutter) bare i oversiktstemaet: der kartet viser flere reisemuligheter. Radene er allerede én pr. linje og retning.
   const medAvg = !modell || !modell.kart || modell.kart.fokus === 'oversikt';
-  f.stopp = d.stopp.map(s => ({ navn: s.navn, lat: s.lat, lon: s.lon, avg: medAvg ? (s.rader || []).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs).slice(0, 2).map(r => ({ linje: (r.linje && r.linje.code) || '', min: Math.floor((r.nesteMs - nå) / 60000), radId: r.id })) : [] }));
+  const faseN = jny ? reiseFase(jny.legs, nå) : null, lFørst = jny && faseN && (faseN.fase === 'ombord' || faseN.fase === 'framme') ? jny.legs[faseN.i] : null, foran = lFørst ? stoppForan(lFørst.stops, nå, FORAN_MAKS, lFørst.toStation) : [];
+  if (foran.length) { f.stopp = foran.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon)).map(s => ({ navn: s.navn, id: s.id, lat: s.lat, lon: s.lon, foran: true, avg: [{ linje: s.navn, min: Math.floor((s.etaMs - nå) / 60000) }] })); }   // underveis: stoppene foran på turen, ikke stoppene nær deg
+  else f.stopp = d.stopp.map(s => ({ navn: s.navn, lat: s.lat, lon: s.lon, avg: medAvg ? (s.rader || []).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs).slice(0, 2).map(r => ({ linje: (r.linje && r.linje.code) || '', min: Math.floor((r.nesteMs - nå) / 60000), radId: r.id })) : [] }));
   let fra = valgt && valgt.fraLL ? { ...valgt.fraLL, navn: valgt.fraNavn } : null;
   if (!fra && l0 && Array.isArray(l0.stops) && l0.stops[0]) { const p = callPlace(l0.stops[0]); if (p && Number.isFinite(p.lat)) fra = { lat: p.lat, lon: p.lon, navn: l0.fromStation }; }
   if (fra) { f.fra = fra; if (du && modell.kart && modell.kart.fokus === 'gå') { sikreGang(du, fra); f.gange = gangRuteTil(fra); } }

@@ -18,6 +18,16 @@ export const TIKK_MS = 3000;
 let beregner = null, sist = null, sistNå = -Infinity, sig = null;
 const abonnenter = new Set();
 
+/**
+ * Turene brukeren har avvist («Nei, ikke på denne»): ÉN mengde for alle visninger, så et × i Reise også gjelder i Auto-reise og omvendt.
+ * Dommen (views/auto.js) leser den; `avvis` legger til og regner på nytt.
+ */
+export const AVVIST_OMBORD = new Set();
+export function avvis(nøkler, nå = Date.now()) {
+  for (const n of nøkler || []) if (n) AVVIST_OMBORD.add(n);
+  return beregn(nå);
+}
+
 /** views/auto.js registrerer beregneren ved innlasting. */
 export function registrerBeregner(fn) { beregner = typeof fn === 'function' ? fn : null; }
 
@@ -48,4 +58,4 @@ export function tikk(nå = Date.now()) {
 export const hent = () => sist;
 export function abonner(fn) { abonnenter.add(fn); return () => abonnenter.delete(fn); }
 /** Bare for tester. */
-export function _tilbakestill() { beregner = null; sist = null; sistNå = -Infinity; sig = null; abonnenter.clear(); }
+export function _tilbakestill() { AVVIST_OMBORD.clear(); beregner = null; sist = null; sistNå = -Infinity; sig = null; abonnenter.clear(); }

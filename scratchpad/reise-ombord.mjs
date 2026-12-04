@@ -28,10 +28,18 @@ const les = () => p.evaluate(async () => { const T = await import('/src/ombordTi
 const ut = { forløp: [] }; let først = null;
 const ruteLinje = [A, B, C, D], pos = (m) => { let rest = m; for (let i = 0; i < ruteLinje.length - 1; i++) { const d = avst(ruteLinje[i], ruteLinje[i + 1]); if (rest <= d) { const f = rest / d; return { lat: ruteLinje[i].lat + f * (ruteLinje[i + 1].lat - ruteLinje[i].lat), lon: ruteLinje[i].lon + f * (ruteLinje[i + 1].lon - ruteLinje[i].lon) }; } rest -= d; } return D; };
 const start = Date.now(); while (Date.now() < T0) await p.waitForTimeout(250);
+let kallVedHypotese = null, fulgt = null, fulgtSkjerm = null;
 for (let s = 0; s <= 150; s++) {
   const m = Math.max(0, (Date.now() - T0) / 1000 * FART), q = pos(m); await ctx.setGeolocation({ latitude: q.lat, longitude: q.lon, accuracy: 10 });
   await p.waitForTimeout(1000);
-  if (s % 15 === 0) { const x = await les(); ut.forløp.push({ s, ...x }); if (!først && x && x.dom === 'ombord') først = s; }
+  if (kallVedHypotese === null && await p.evaluate(() => !document.getElementById('rs-hypotese').hidden)) kallVedHypotese = { s, entur: enturKall };
+  if (kallVedHypotese && fulgt === null && s >= kallVedHypotese.s + 8) { await p.screenshot({ path: 'scratchpad/ombord-hypotese.png' }); await p.click('[data-følg]'); fulgt = s; ut.poll = []; for (let i = 0; i < 10; i++) { await p.waitForTimeout(300); ut.poll.push(await p.evaluate(async () => { const { state } = await import('/src/state.js'); return (state.jny ? 'jny:' + state.view : 'ingen:' + state.view) + (document.querySelector('.rs-melding') ? ' melding:' + document.querySelector('.rs-melding').textContent : ''); })); } }
+  if (s % 15 === 0) { const x = await les(); ut.forløp.push({ s, ...x, reise: await p.evaluate(async () => { const { state } = await import('/src/state.js'); return { jny: !!state.jny, situasjon: window._reise.tilstand().situasjon, hypotesePå: !document.getElementById('rs-hypotese').hidden, foran: document.getElementById('rs-foran').hidden ? null : document.getElementById('rs-foran').innerText.replace(/\n+/g, ' | ').slice(0, 140) }; }) }); if (!først && x && x.dom === 'ombord') først = s; }
 }
+ut.hypoteseFørst = kallVedHypotese; ut.enturKallEtterHypotese = kallVedHypotese ? enturKall - kallVedHypotese.entur : null;
+ut.hypoteseTekst = await p.evaluate(() => document.getElementById('rs-hypotese').innerText.replace(/\n+/g, ' | '));
+await p.screenshot({ path: 'scratchpad/ombord-hypotese.png' });
+ut.fulgtVedSekund = fulgt;
+await p.click('#rs-ark-handle'); await p.click('#rs-ark-handle'); await p.waitForTimeout(500); await p.screenshot({ path: 'scratchpad/ombord-foran.png' });
 ut.sekunderTilOmbord = først; ut.enturKall = enturKall; ut.sluttstatus = await les();
 console.log(JSON.stringify(ut, null, 1)); await b.close();

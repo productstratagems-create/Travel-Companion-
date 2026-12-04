@@ -237,3 +237,13 @@
 .rs-ov-rad{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;padding:.35rem 0}
 .rs-ov-rad--relevant strong{color:var(--accent)}
 .rs-ov-tid{flex:1 1 100%;font-size:12.5px;color:var(--rs-dempet)}
+
+/* Hypotese: «Du ser ut til å være på …» */
+.rs-hypotese-rot[hidden]{display:none}
+.rs-hypotese-rot{margin-bottom:.6rem}
+.rs-hypotese-topp{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.rs-hypotese-x{flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--rs-kant);background:transparent;color:var(--text);font:inherit;font-size:22px;line-height:1;cursor:pointer}
+.rs-hypotese-liste{list-style:none;margin:.4rem 0 0;padding:0;display:flex;flex-direction:column;gap:.6rem}
+.rs-hypotese-tekst{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;margin-bottom:.35rem}
+.rs-hypotese-neste{flex:1 1 100%;font-size:12.5px;color:var(--rs-dempet)}
+.rs-foran-kilde{margin:0 0 .4rem;font-size:12.5px;color:var(--rs-dempet)}

@@ -58,9 +58,14 @@ describe('scroll-vennlig: flaten scroller med fingeren i halv/full', () => {
   it('sveip på toppen virker bare i kompakt trinn; i halv/full gjør det ingenting og tar ikke pekeren (setPointerCapture)', () => {
     const b = mont(); const cap = vi.fn(); b.topp.setPointerCapture = cap;
     const med = (ev, y, id = 1) => { const e = ptr(ev, y); e.pointerId = id; return e; };
-    b.topp.dispatchEvent(med('pointerdown', 300)); b.topp.dispatchEvent(med('pointerup', 300 - SVEIP_PX)); expect(b.trinn()).toBe('halv'); expect(cap).toHaveBeenCalledTimes(1);   // kompakt: sveip opp åpner
+    b.topp.dispatchEvent(med('pointerdown', 300)); b.topp.dispatchEvent(med('pointerup', 300 - SVEIP_PX)); expect(b.trinn()).toBe('halv'); expect(cap).not.toHaveBeenCalled();   // kompakt: sveip opp åpner — UTEN pekerfangst (fangst på toppen retter click bort fra knappene i den)
     cap.mockClear(); b.topp.dispatchEvent(med('pointerdown', 300)); b.topp.dispatchEvent(med('pointerup', 300 + 3 * SVEIP_PX)); expect(b.trinn()).toBe('halv'); expect(cap).not.toHaveBeenCalled();   // halv: ingen sveip, ingen pekerfangst
     b.sett('full'); b.topp.dispatchEvent(med('pointerdown', 300)); b.topp.dispatchEvent(med('pointerup', 300 + 3 * SVEIP_PX)); expect(b.trinn()).toBe('full'); expect(cap).not.toHaveBeenCalled();
+  });
+  it('pekerfangst bare på handle: toppen fanger aldri pekeren, så knappene i den (Velg denne, Følg reisen …) får sin click', () => {
+    const b = mont(), h = b.rot.querySelector('.rs-ark-handle'), capT = vi.fn(), capH = vi.fn(); b.topp.setPointerCapture = capT; h.setPointerCapture = capH;
+    const ned = (el) => { const e = ptr('pointerdown', 100); e.pointerId = 7; el.dispatchEvent(e); }; ned(b.topp); expect(capT).not.toHaveBeenCalled(); ned(h); expect(capH).toHaveBeenCalledWith(7);
+    expect(fs.readFileSync('src/views/reise/bunnflate.js', 'utf8')).toMatch(/el === handle && e\.pointerId != null && el\.setPointerCapture/);
   });
   it('sveip på handle virker i alle trinn (lukker fra full)', () => {
     const b = mont({ trinn: 'full' }), h = b.rot.querySelector('.rs-ark-handle'); h.dispatchEvent(ptr('pointerdown', 100)); h.dispatchEvent(ptr('pointerup', 100 + SVEIP_PX)); expect(b.trinn()).toBe('halv');

@@ -52,7 +52,7 @@ export function byggBunnflate(doc, { trinn = 'peek', onTrinn } = {}) {
   });
   // Sveip bare fra handle og toppliste: innholdet scroller selv (overscroll-behavior:contain), kartet drar selv.
   for (const el of [handle, topp]) {
-    el.addEventListener('pointerdown', e => { if (el === topp && nå !== 'peek') return; sveip = { y: e.clientY, el }; try { if (e.pointerId != null && el.setPointerCapture) el.setPointerCapture(e.pointerId); } catch { /* */ } });
+    el.addEventListener('pointerdown', e => { if (el === topp && nå !== 'peek') return; sveip = { y: e.clientY, el }; try { if (el === handle && e.pointerId != null && el.setPointerCapture) el.setPointerCapture(e.pointerId); } catch   /* FANGST BARE PÅ HANDLE: å fange pekeren på toppen retter «click» til toppen i stedet for knappen under fingeren (Velg denne, Start reisen, Følg reisen …) */ { /* */ } });
     el.addEventListener('pointerup', e => {
       if (!sveip) return; const dy = e.clientY - sveip.y; sveip = null;
       const t = trinnEtterSveip(nå, dy); if (t) { ignorerKlikk = true; sett(t); setTimeout(() => { ignorerKlikk = false; }, 0); }

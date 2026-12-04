@@ -6,8 +6,8 @@
 import { el } from '../pakkerDom.js';
 import { avgjør, ny } from './situasjon.js';
 import { bygg } from './visningsmodell.js';
-import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, _discoverTilstand } from './inngang.js';
-import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign } from './topp.js';
+import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, avvisHypotese, _discoverTilstand } from './inngang.js';
+import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign, fyllHypotese } from './topp.js';
 import { byggBunnflate } from './bunnflate.js';
 import { fyllForløp, fyllForan } from './reiseforlop.js';
 import { fyllAlternativer } from './alternativer.js';
@@ -25,6 +25,7 @@ export function monterReise(opt = {}) {
   const sek = {
     hode: el(doc, 'section', { class: 'rs-hode', id: 'rs-hode', 'aria-live': 'polite' }),
     neste: el(doc, 'section', { class: 'rs-neste', id: 'rs-neste', 'aria-live': 'polite', 'aria-label': 'Neste handling' }),
+    hypotese: el(doc, 'section', { class: 'rs-hypotese-rot', id: 'rs-hypotese', 'aria-live': 'polite', 'aria-label': 'Ser ut til å være om bord' }),
     innganger: el(doc, 'div', { class: 'rs-innganger', id: 'rs-innganger' }),
     sammenlign: el(doc, 'section', { class: 'rs-sammenlign', id: 'rs-sammenlign', 'aria-label': 'Sammenlign transportmiddel' }),
     foran: el(doc, 'section', { class: 'rs-foran', id: 'rs-foran', 'aria-label': 'Stopp foran' }),
@@ -35,7 +36,7 @@ export function monterReise(opt = {}) {
   };
   // KARTET ER BAKGRUNNEN; informasjonen ligger i en ekspanderbar bunnflate over det (peek/halv/full). Hodet er en liten overleggs-brikke over kartet, ikke en overskrift.
   const ark = byggBunnflate(doc, { trinn: L.trinn, onTrinn: t => { L.trinn = t; } });
-  ark.topp.append(sek.neste, sek.sammenlign, sek.innganger); ark.innhold.append(sek.foran, sek.forløp, sek.alternativer);
+  ark.topp.append(sek.hypotese, sek.neste, sek.sammenlign, sek.innganger); ark.innhold.append(sek.foran, sek.forløp, sek.alternativer);
   root.append(sek.kart, sek.hode, ark.rot); rot.append(root);
 
   const h = {
@@ -54,6 +55,8 @@ export function monterReise(opt = {}) {
     },
     /** Retningsknapp: lagres i Auto-tavlas nøkkel (delt valg) bare ved trykk. «Hjemover» uten hjemover-stopp lagres ikke (som i Tavla): visningen forklarer i stedet. */
     onRetning: (id) => { if (id === 'hjem' && !harHjemStopp()) { L.visHjem = true; } else { L.visHjem = false; lagreRetning(id); } if (id === 'mot' || id === 'hjem') ark.sett('halv'); tegn(true); },
+    onFølg: (nøkkel) => { if (!følgTur(nøkkel)) L.melding = 'Kunne ikke starte reisen.'; else L.første = true;   /* reisen ble startet av GPS-hypotesen, ikke via Finn → Valgt: godta det som faktisk er (som ved innstegning) */ tegn(true); },
+    onAvvis: (nøkler) => { avvisHypotese(nøkler); tegn(true); },
     onForetrekk: (modus) => { lagreForetrukket(modus); tegn(true); },
     onSorter: () => { lagreSortering(!lesSortering()); tegn(true); },
     onSøk: (q) => { clearTimeout(L._søkT); L._søkT = setTimeout(() => { L.søk = q; tegn(true); }, 250); },
@@ -61,7 +64,7 @@ export function monterReise(opt = {}) {
 
   /** Siste modell for «Velg denne»-knappen i neste handling: den velger den beste raden i DISCOVER. */
   const handl = (id, k) => { if (id === 'velg' && k && k.rad) h.onVelg(k.rad); else h.onHandling(id, k); };
-  const hh = { onHandling: handl, onVelg: h.onVelg, onSøk: h.onSøk, onRetning: h.onRetning, onSorter: h.onSorter, onForetrekk: h.onForetrekk };
+  const hh = { onHandling: handl, onVelg: h.onVelg, onSøk: h.onSøk, onRetning: h.onRetning, onSorter: h.onSorter, onForetrekk: h.onForetrekk, onFølg: h.onFølg, onAvvis: h.onAvvis };
 
   function tegn(tving = false) {
     const t = nå(), { inn, situasjon } = lesFakta(t, L), s = filtrerSøk(inn.discover, L.søk);
@@ -72,7 +75,7 @@ export function monterReise(opt = {}) {
     sek.hode.dataset.situasjon = valgFor; root.dataset.situasjon = valgFor;
     if (tving || m.nøkkel !== L.nøkkel) {
       L.nøkkel = m.nøkkel;
-      fyllHode(doc, sek.hode, m.hode); fyllNeste(doc, sek.neste, m.neste, hh);
+      fyllHode(doc, sek.hode, m.hode); fyllNeste(doc, sek.neste, m.neste, hh); fyllHypotese(doc, sek.hypotese, m.hypotese, hh);
       fyllInnganger(doc, sek.innganger, m.alternativer.valg || null, L.visHjem, hh);
       fyllSammenlign(doc, sek.sammenlign, valgFor === 'DISCOVER' ? m.sammenlign : null, hh);
       fyllForan(doc, sek.foran, m.foran, { åpen: (id, i) => (L.foranValg.has(id) ? L.foranValg.get(id) : i === 0), onToggle: (id, åpen) => { L.foranValg.set(id, åpen); } });
@@ -87,7 +90,8 @@ export function monterReise(opt = {}) {
     // Kartet er alltid synlig (bakgrunnen); posisjon og geometri følger kartreglene i kart.js.
     kartOppdater(t, m);
     // Avganger hentes bare når de trengs (høyst hvert minutt / ved 150 m flytting), aldri per posisjonsfiks.
-    if (valgFor === 'DISCOVER' || valgFor === 'SELECTED' || valgFor === 'COMPLETED') oppdaterDiscover(t).then(() => {}, () => {});
+    // Ikke hent nærmeste stopp på nytt mens GPS-sporet sier at du sitter på en tur (hypotese): du er ikke på jakt etter avganger der, og hver ~150 m ga to Entur-kall.
+    if ((valgFor === 'DISCOVER' || valgFor === 'SELECTED' || valgFor === 'COMPLETED') && !m.hypotese) oppdaterDiscover(t).then(() => {}, () => {});
   }
 
   function kartOppdater(t, m) {

@@ -119,6 +119,26 @@ export function pushObs(spor, fix) {
   return out.length > OBS_MAKS ? out.slice(out.length - OBS_MAKS) : out;
 }
 
+/**
+ * SPORET FOR «HVILKEN TUR ER DU OM BORD PÅ»: de siste minuttene, ikke bare de siste sekundene.
+ *
+ * `posTrail` holder 12 fikser (≈ 11 s ved 1 Hz) – kortere enn `ombord()` sitt krav om ≥ 20 s spenn (OMBORD_MIN_SPENN_MS), så ved tett fikstakt
+ * ga dommen «kort-spor» uansett hvor tydelig du satt på bussen. `posTrailLang` har glissent (20 s steg) men dekker en time. Her slås de sammen: alle
+ * fikser de siste SPOR_VINDU_MS (de nyeste tette fra `trail`, resten glisset fra `lang`), tidsordnet, uten duplikater, uten fikser fra «fremtiden».
+ * Ren. `nå` mangler → siste fikses tid.
+ */
+export const SPOR_VINDU_MS = 150_000;
+export function sporVindu(trail, lang, nå, vinduMs = SPOR_VINDU_MS) {
+  const alle = [...(Array.isArray(lang) ? lang : []), ...(Array.isArray(trail) ? trail : [])].filter(f => f && Number.isFinite(f.lat) && Number.isFinite(f.lon) && Number.isFinite(f.at));
+  if (!alle.length) return [];
+  const slutt = Number.isFinite(nå) ? nå : Math.max(...alle.map(f => f.at)), sett = new Set(), ut = [];
+  for (const f of alle.sort((a, b) => a.at - b.at)) {
+    if (f.at > slutt || slutt - f.at > vinduMs || sett.has(f.at)) continue;
+    sett.add(f.at); ut.push(f);
+  }
+  return ut;
+}
+
 export function pushFix(trail, fix) {
   if (!ok(fix)) return trail || [];
   const out = (trail || []).concat({

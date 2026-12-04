@@ -9,6 +9,7 @@ import { noteLookbackLost } from './diagnose.js';
 import { loadWalkSpeed, focusParam } from '../geo.js';
 import { tavlaModuser } from '../tavlaModuser.js';
 import { SPEED_MPN } from '../walkSpeed.js';
+import { matBasseng } from './kandidatBasseng.js';
 /* AVLEDET, IKKE SKREVET OM IGJEN.
  *
  * Dette sto som `{ rolig: 41.67 / 60, … }` — de samme tre tallene som
@@ -724,6 +725,7 @@ export function fetchBoardPage(dir, atMs, n, onSuccess, onError) {
       if (!j || signal.aborted) return;
       const stop = j.data && j.data.stopPlace;
       if (!stop) throw new Error('Ingen data');
+      matBasseng(stop.estimatedCalls);   // delt kandidatbasseng: alle visninger, ikke bare den som viser stoppet
       onSuccess(stop.estimatedCalls || []);
     })
     .catch(err => {
@@ -909,7 +911,7 @@ export function hentStoppAvganger(stopId, n = 20, fraMs = null, fwdMins = null) 
   }).then(r => (r && r.ok ? r.json() : null)));
   return spør(false)
     .then(j => (j && !j.data && j.errors ? spør(true) : j))
-    .then(j => (j && j.data && j.data.stopPlace) || null)
+    .then(j => { const sp = (j && j.data && j.data.stopPlace) || null; if (sp) matBasseng(sp.estimatedCalls); return sp; })
     .catch(() => null);
 }
 

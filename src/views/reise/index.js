@@ -9,7 +9,7 @@ import { bygg } from './visningsmodell.js';
 import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, _discoverTilstand } from './inngang.js';
 import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign } from './topp.js';
 import { byggBunnflate } from './bunnflate.js';
-import { fyllForløp } from './reiseforlop.js';
+import { fyllForløp, fyllForan } from './reiseforlop.js';
 import { fyllAlternativer } from './alternativer.js';
 
 
@@ -19,7 +19,7 @@ export function monterReise(opt = {}) {
   const lagKart = opt.lagKart || (async (el, o) => (await import('./kart.js')).lagReiseKart(el, o));
   const nå = () => (opt.nå ? opt.nå() : Date.now());
   const navTil = id => (opt.navTo ? opt.navTo(id) : import('../../ui/nav.js').then(m => m.navTo(id)));
-  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, trinn: 'peek', nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
+  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, trinn: 'peek', foranValg: new Map(), nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
   rot.textContent = '';
   const root = el(doc, 'div', { class: 'rs', id: 'rs-rot' });
   const sek = {
@@ -27,6 +27,7 @@ export function monterReise(opt = {}) {
     neste: el(doc, 'section', { class: 'rs-neste', id: 'rs-neste', 'aria-live': 'polite', 'aria-label': 'Neste handling' }),
     innganger: el(doc, 'div', { class: 'rs-innganger', id: 'rs-innganger' }),
     sammenlign: el(doc, 'section', { class: 'rs-sammenlign', id: 'rs-sammenlign', 'aria-label': 'Sammenlign transportmiddel' }),
+    foran: el(doc, 'section', { class: 'rs-foran', id: 'rs-foran', 'aria-label': 'Stopp foran' }),
     kart: el(doc, 'section', { class: 'rs-kart', id: 'rs-kart', 'aria-label': 'Kart' },
       el(doc, 'div', { class: 'rs-kart-innhold', id: 'rs-kart-innhold' }, el(doc, 'div', { class: 'rs-kart-el', id: 'rs-kart-el' }), el(doc, 'button', { type: 'button', class: 'rs-sentrer', id: 'rs-sentrer', 'aria-label': 'Sentrer kartet', text: 'Sentrer' }))),
     forløp: el(doc, 'section', { class: 'rs-forløp', id: 'rs-forløp', 'aria-label': 'Reiseforløp' }),
@@ -34,7 +35,7 @@ export function monterReise(opt = {}) {
   };
   // KARTET ER BAKGRUNNEN; informasjonen ligger i en ekspanderbar bunnflate over det (peek/halv/full). Hodet er en liten overleggs-brikke over kartet, ikke en overskrift.
   const ark = byggBunnflate(doc, { trinn: L.trinn, onTrinn: t => { L.trinn = t; } });
-  ark.topp.append(sek.neste, sek.sammenlign, sek.innganger); ark.innhold.append(sek.forløp, sek.alternativer);
+  ark.topp.append(sek.neste, sek.sammenlign, sek.innganger); ark.innhold.append(sek.foran, sek.forløp, sek.alternativer);
   root.append(sek.kart, sek.hode, ark.rot); rot.append(root);
 
   const h = {
@@ -74,6 +75,7 @@ export function monterReise(opt = {}) {
       fyllHode(doc, sek.hode, m.hode); fyllNeste(doc, sek.neste, m.neste, hh);
       fyllInnganger(doc, sek.innganger, m.alternativer.valg || null, L.visHjem, hh);
       fyllSammenlign(doc, sek.sammenlign, valgFor === 'DISCOVER' ? m.sammenlign : null, hh);
+      fyllForan(doc, sek.foran, m.foran, { åpen: (id, i) => (L.foranValg.has(id) ? L.foranValg.get(id) : i === 0), onToggle: (id, åpen) => { L.foranValg.set(id, åpen); } });
       fyllForløp(doc, sek.forløp, m.forløp, m.vekt.forløp, hh);
       fyllAlternativer(doc, sek.alternativer, m.alternativer, m.vekt.alternativer, hh, { søkbar: valgFor === 'DISCOVER', søk: L.søk, søkTreff: s.treff });
       m.rekkefølge.forEach((k, i) => { sek[k === 'hode' ? 'hode' : k].style.order = String(i); });
@@ -91,7 +93,7 @@ export function monterReise(opt = {}) {
   function kartOppdater(t, m) {
     const synlig = !!opt.tving || sek.kart.offsetParent !== null;   // kartet lages først når Reise er åpen (Leaflet trenger synlig størrelse)
     if (!L.kart && !L.kartLaster && synlig) {
-      L.kartLaster = true; Promise.resolve(lagKart(doc.getElementById('rs-kart-el'), { onVelg: radId => h.onVelg(radId), bunn: () => ark.rot.offsetHeight })).then(k => { L.kart = k; if (k && k.invalider) k.invalider(); L.kartLaster = false; }).catch(() => { L.kartLaster = false; });
+      L.kartLaster = true; Promise.resolve(lagKart(doc.getElementById('rs-kart-el'), { onVelg: radId => h.onVelg(radId), onForan: id => { L.foranValg.set(id, true); ark.sett('halv'); tegn(true); }, bunn: () => ark.rot.offsetHeight })).then(k => { L.kart = k; if (k && k.invalider) k.invalider(); L.kartLaster = false; }).catch(() => { L.kartLaster = false; });
     }
     if (L.kart) L.kart.oppdater(kartFakta(t, m, L.valgt), m.kart);
   }

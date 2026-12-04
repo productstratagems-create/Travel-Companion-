@@ -150,7 +150,7 @@ describe('Reise: ro (GPS-usikkerhet skaper ikke omberegning eller kartbevegelse)
   });
   it('oppbygning: kart, hodebrikke og bunnflate; neste handling og innganger i flatens topp, forløp og alternativer i innholdet', async () => {
     const r = monter(); r.start(); await vent(); expect([...document.querySelectorAll('#rs-rot > *')].map(x => x.id)).toEqual(['rs-kart', 'rs-hode', 'rs-ark']);
-    expect([...document.querySelectorAll('#rs-ark-topp > *')].map(x => x.id)).toEqual(['rs-neste', 'rs-sammenlign', 'rs-innganger']); expect([...document.querySelectorAll('#rs-ark-innhold > *')].map(x => x.id).sort()).toEqual(['rs-alt', 'rs-forløp']);
+    expect([...document.querySelectorAll('#rs-ark-topp > *')].map(x => x.id)).toEqual(['rs-neste', 'rs-sammenlign', 'rs-innganger']); expect([...document.querySelectorAll('#rs-ark-innhold > *')].map(x => x.id).sort()).toEqual(['rs-alt', 'rs-foran', 'rs-forløp']);
   });
 
 });

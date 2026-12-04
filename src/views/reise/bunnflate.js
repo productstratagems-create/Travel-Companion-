@@ -2,8 +2,8 @@
  * REISE: DEN EKSPANDERBARE BUNNFLATEN (DOM, ingen state/GPS/nett). Tre trinn: `peek` (handle + det viktigste + inngangene),
  * `halv` og `full`. Kartet ligger bak og forblir synlig; flaten viser mer uten at brukeren forlater kartet.
  *
- * Styring: handle-knappen (klikk/Enter/Space = neste trinn, piltaster hopper opp/ned) og vertikalt sveip på handle/toppen
- * (≥ SVEIP_PX, bare på handle/topplisten — innholdet under scroller selv, så kartdrag og listescroll ikke havner i konflikt).
+ * Styring: handle-knappen (klikk/Enter/Space = neste trinn, piltaster hopper opp/ned) og vertikalt sveip på HANDLE (alle trinn) og på toppen BARE i kompakt trinn.
+ * I halv/full scroller flaten selv med fingeren (toppen har da `touch-action:pan-y`, og ingen sveip-lyttere som kan stjele scroll-gesten).
  * Valgt trinn eies av kalleren (`onTrinn`), ikke av modellen: å dra i flaten bygger ingen DOM på nytt.
  * Høyden følger ikke fingeren underveis (første versjon): trinnet snapper når sveipet slippes.
  */
@@ -52,7 +52,7 @@ export function byggBunnflate(doc, { trinn = 'peek', onTrinn } = {}) {
   });
   // Sveip bare fra handle og toppliste: innholdet scroller selv (overscroll-behavior:contain), kartet drar selv.
   for (const el of [handle, topp]) {
-    el.addEventListener('pointerdown', e => { sveip = { y: e.clientY, el }; try { if (e.pointerId != null && el.setPointerCapture) el.setPointerCapture(e.pointerId); } catch { /* */ } });
+    el.addEventListener('pointerdown', e => { if (el === topp && nå !== 'peek') return; sveip = { y: e.clientY, el }; try { if (e.pointerId != null && el.setPointerCapture) el.setPointerCapture(e.pointerId); } catch { /* */ } });
     el.addEventListener('pointerup', e => {
       if (!sveip) return; const dy = e.clientY - sveip.y; sveip = null;
       const t = trinnEtterSveip(nå, dy); if (t) { ignorerKlikk = true; sett(t); setTimeout(() => { ignorerKlikk = false; }, 0); }

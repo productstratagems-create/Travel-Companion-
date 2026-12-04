@@ -139,14 +139,17 @@
 .rs-kart{position:absolute;inset:0;margin:0}
 .rs-kart-innhold{position:absolute;inset:0;height:auto !important;border-radius:0;border:0;margin:0}
 .rs-sentrer{left:auto;right:.6rem}
-.rs-hode{position:absolute;z-index:600;top:.6rem;left:.6rem;right:5.2rem;pointer-events:none}
+.rs-hode{position:absolute;z-index:1200;top:.6rem;left:.6rem;right:5.2rem;pointer-events:none}
 .rs-hode .rs-brikke{pointer-events:auto;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.rs-ark{position:absolute;z-index:700;left:0;right:0;bottom:0;display:flex;flex-direction:column;background:var(--bg);border-radius:18px 18px 0 0;border-top:1px solid var(--rs-kant);box-shadow:0 -4px 16px rgba(0,0,0,.25);transition:height .22s ease;max-height:92%}
+.rs-ark{position:absolute;z-index:1100;left:0;right:0;bottom:0;display:flex;flex-direction:column;background:var(--bg);border-radius:18px 18px 0 0;border-top:1px solid var(--rs-kant);box-shadow:0 -4px 16px rgba(0,0,0,.25);transition:height .22s ease;max-height:92%}
 .rs-ark[data-trinn=halv]{height:48%}
 .rs-ark[data-trinn=full]{height:92%}
 .rs-ark-handle{flex:none;display:grid;place-items:center;width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:none}
 .rs-ark-strek{width:2.6rem;height:4px;border-radius:2px;background:var(--rs-kant)}
-.rs-ark-topp{flex:none;width:100%;max-width:34rem;margin:0 auto;padding:0 1rem .8rem;touch-action:none}
+.rs-ark-topp{flex:none;width:100%;max-width:34rem;margin:0 auto;padding:0 1rem .8rem}
+/* GEST-REGEL: bare handle (og toppen i kompakt trinn, der flaten ikke scroller) eier berøringen; ellers scroller flaten med fingeren. */
+.rs-ark[data-trinn=peek] .rs-ark-topp{touch-action:none}
+.rs-ark[data-trinn=halv] .rs-ark-topp,.rs-ark[data-trinn=full] .rs-ark-topp{touch-action:pan-y}
 .rs-ark-innhold{flex:1;min-height:0;width:100%;max-width:34rem;margin:0 auto;padding:0 1rem 1rem;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.85rem}
 .rs-ark-innhold[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.rs-ark{transition:none}}
@@ -211,3 +214,8 @@
 .rs-ark-handle{position:sticky;top:0;z-index:2;background:var(--bg)}
 .rs-ark[data-trinn=peek] .rs-sammenlign{display:none}
 .rs-sammenlign{margin:.6rem 0 0}
+
+/* ingen «pop»-animasjon på innholdet i flaten ved ombygging (flimmer under scroll) */
+.rs-ark .rs-neste,.rs-ark .rs-forløp,.rs-ark .rs-alt,.rs-ark .rs-sammenlign{animation:none}
+
+/* Leaflets kontroller (zoom, kildeangivelse) har z-index 1000: flaten må ligge OVER dem, ellers stjeler de berøringen der de overlapper flaten (scroll-gesten som starter under dem skjer ikke) */

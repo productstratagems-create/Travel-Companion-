@@ -1,5 +1,6 @@
 // Reise: den ekspanderbare bunnflaten. Trinn, tastatur, sveip, ARIA, og at flaten ikke eier innholdet (ingen ombygging av DOM).
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import fs from 'node:fs';
 import { byggBunnflate, nesteTrinn, trinnEtterSveip, TRINN, SVEIP_PX } from '../../src/views/reise/bunnflate.js';
 
 const ptr = (type, y) => { const e = new MouseEvent(type, { bubbles: true, clientY: y }); return e; };
@@ -40,7 +41,8 @@ describe('DOM, ARIA og betjening', () => {
   it('sveip oppover på handle og på toppen åpner; nedover lukker; kort bevegelse gjør ingenting; sveipet utløser ikke også et klikk', () => {
     const b = mont(), h = b.rot.querySelector('.rs-ark-handle');
     h.dispatchEvent(ptr('pointerdown', 300)); h.dispatchEvent(ptr('pointerup', 300 - SVEIP_PX)); expect(b.trinn()).toBe('halv'); h.click(); expect(b.trinn()).toBe('halv');   // klikket etter sveipet svelges
-    b.topp.dispatchEvent(ptr('pointerdown', 100)); b.topp.dispatchEvent(ptr('pointerup', 100 + SVEIP_PX)); expect(b.trinn()).toBe('peek');
+    b.topp.dispatchEvent(ptr('pointerdown', 100)); b.topp.dispatchEvent(ptr('pointerup', 100 + SVEIP_PX)); expect(b.trinn()).toBe('halv');   // i halv trinn scroller flaten selv: topp-sveip lukker ikke (handle gjør)
+    h.dispatchEvent(ptr('pointerdown', 100)); h.dispatchEvent(ptr('pointerup', 100 + SVEIP_PX)); expect(b.trinn()).toBe('peek');
     h.dispatchEvent(ptr('pointerdown', 100)); h.dispatchEvent(ptr('pointerup', 100 - (SVEIP_PX - 1))); expect(b.trinn()).toBe('peek');
     h.dispatchEvent(ptr('pointercancel', 0)); h.dispatchEvent(ptr('pointerup', 0)); expect(b.trinn()).toBe('peek');
   });
@@ -50,4 +52,28 @@ describe('DOM, ARIA og betjening', () => {
     expect(b.innhold.firstChild).toBe(p); expect(on.mock.calls.map(c => c[0])).toEqual(['full', 'peek']);
   });
   it('ugyldig starttrinn faller tilbake til peek', () => { expect(mont({ trinn: 'x' }).trinn()).toBe('peek'); expect(mont({ trinn: 'full' }).trinn()).toBe('full'); });
+});
+
+describe('scroll-vennlig: flaten scroller med fingeren i halv/full', () => {
+  it('sveip på toppen virker bare i kompakt trinn; i halv/full gjør det ingenting og tar ikke pekeren (setPointerCapture)', () => {
+    const b = mont(); const cap = vi.fn(); b.topp.setPointerCapture = cap;
+    const med = (ev, y, id = 1) => { const e = ptr(ev, y); e.pointerId = id; return e; };
+    b.topp.dispatchEvent(med('pointerdown', 300)); b.topp.dispatchEvent(med('pointerup', 300 - SVEIP_PX)); expect(b.trinn()).toBe('halv'); expect(cap).toHaveBeenCalledTimes(1);   // kompakt: sveip opp åpner
+    cap.mockClear(); b.topp.dispatchEvent(med('pointerdown', 300)); b.topp.dispatchEvent(med('pointerup', 300 + 3 * SVEIP_PX)); expect(b.trinn()).toBe('halv'); expect(cap).not.toHaveBeenCalled();   // halv: ingen sveip, ingen pekerfangst
+    b.sett('full'); b.topp.dispatchEvent(med('pointerdown', 300)); b.topp.dispatchEvent(med('pointerup', 300 + 3 * SVEIP_PX)); expect(b.trinn()).toBe('full'); expect(cap).not.toHaveBeenCalled();
+  });
+  it('sveip på handle virker i alle trinn (lukker fra full)', () => {
+    const b = mont({ trinn: 'full' }), h = b.rot.querySelector('.rs-ark-handle'); h.dispatchEvent(ptr('pointerdown', 100)); h.dispatchEvent(ptr('pointerup', 100 + SVEIP_PX)); expect(b.trinn()).toBe('halv');
+  });
+  it('CSS-kontrakt: flaten ligger over Leaflets kontroller (z-index 1000), så de ikke stjeler berøring der de overlapper flaten; hodebrikken over flaten', () => {
+    const css = fs.readFileSync('src/style/reise.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), z = sel => +new RegExp('(?:^|\\n)' + sel.replace(/[.[\]]/g, '\\$&') + '\\{[^}]*z-index:(\\d+)').exec(css)[1];
+    expect(z('.rs-ark')).toBeGreaterThan(1000); expect(z('.rs-hode')).toBeGreaterThan(z('.rs-ark'));
+  });
+  it('CSS-kontrakt: touch-action:none bare på handle og på toppen i kompakt trinn; toppen er pan-y i halv/full; ark og innhold har aldri touch-action:none', () => {
+    const css = fs.readFileSync('src/style/reise.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), regler = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => [m[1].trim(), m[2]]);
+    const medNone = regler.filter(([, d]) => /touch-action:\s*none/.test(d)).map(([sel]) => sel).sort();
+    expect(medNone).toEqual(['.rs-ark-handle', '.rs-ark[data-trinn=peek] .rs-ark-topp']);
+    expect(css).toMatch(/\.rs-ark\[data-trinn=halv\] \.rs-ark-topp,\.rs-ark\[data-trinn=full\] \.rs-ark-topp\{touch-action:pan-y\}/);
+    expect(css).toMatch(/\.rs-ark \.rs-neste,\.rs-ark \.rs-forløp,\.rs-ark \.rs-alt,\.rs-ark \.rs-sammenlign\{animation:none\}/);
+  });
 });

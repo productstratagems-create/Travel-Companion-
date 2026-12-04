@@ -71,6 +71,9 @@ import { GANG_ALTERNATIV, medGangAlternativ, lastGangTak } from '../gangAlternat
 import { plattformTekst } from '../bytte.js';
 import { OMBORD_MIN_FART_MS, ombord, reiseMeta, iFart, gangGjelder, I_FART_NOTIS, stoppPåLinja, stoppFram, vedOgNeste, stoppEtterId, rangerKandidater } from '../api/ombord.js';
 import { oppdaterLås } from '../api/ombordLaas.js';
+import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.js';
+import { sporVindu } from '../trail.js';
+import { registrerBeregner, beregn as beregnOmbord } from '../ombordTilstand.js';
 import { journeyShapeCached, fetchJourneyShape } from '../api/entur.js';
 import { turForm } from '../ui/turForm.js';
 import { tavleUtvalg, tavleRadHtml, tavleDel, TAVLE_SIDE } from '../ui/tavleRad.js';
@@ -1509,40 +1512,10 @@ export function ombordKandidater(kall, spor, avvist) {
  *
  * Rent: et Map fra turens id til { call, sett }.
  */
-export const BASSENG_MS = 15 * 60_000;
 /** Ruteformer hentet i tvil: de beste to, ikke fem (v1.218.142, hentebudsjett). */
 export const TVIL_FORMER = 2;
-export const BASSENG_MAKS = 400;
-const _sisteAnkomst = c => {
-  const ec = (c && c.serviceJourney && c.serviceJourney.estimatedCalls) || [];
-  const t = ec.length ? ec[ec.length - 1] : c;
-  return Date.parse((t && (t.expectedArrivalTime || t.aimedArrivalTime || t.expectedDepartureTime || t.aimedDepartureTime)) || '');
-};
-export function bassengInn(basseng, kall, nå) {
-  (kall || []).forEach(c => {
-    const id = c && c.serviceJourney && c.serviceJourney.id;
-    if (id) basseng.set(id, { call: c, sett: nå });
-  });
-  return bassengUt(basseng, nå);
-}
-/** Beskjær: sett for lenge siden, eller turen er helt ferdig. Og et tak. */
-export function bassengUt(basseng, nå) {
-  for (const [id, v] of basseng) {
-    const slutt = _sisteAnkomst(v.call);
-    if (nå - v.sett > BASSENG_MS || (Number.isFinite(slutt) && slutt < nå)) basseng.delete(id);
-  }
-  if (basseng.size > BASSENG_MAKS) [...basseng.entries()].sort((a, b) => a[1].sett - b[1].sett)
-    .slice(0, basseng.size - BASSENG_MAKS).forEach(([id]) => basseng.delete(id));
-  return basseng;
-}
-/** Tavla først (den er ferskest), så bassengets turer som ikke står der. */
-export function kandidatKall(rå, basseng, nå) {
-  if (basseng) bassengUt(basseng, nå);
-  const sett = new Set((rå || []).map(c => c && c.serviceJourney && c.serviceJourney.id));
-  return [...(rå || []), ...[...((basseng && basseng.values()) || [])].map(v => v.call)
-    .filter(c => !sett.has(c.serviceJourney.id))];
-}
-const _kandidatBasseng = new Map();
+export { BASSENG_MS, BASSENG_MAKS, bassengInn, bassengUt, kandidatKall } from '../api/kandidatBasseng.js';
+const _kandidatBasseng = DELT_BASSENG;
 
 /**
  * Tilbudet, som HTML. Tomt for `vet-ikke` — da er skjermen nøyaktig som før.
@@ -1582,7 +1555,7 @@ function fartKtx(nå) {
   return brukerKontekst.iKjøretøy(nå) ? Math.max(Number.isFinite(f) ? f : 0, OMBORD_MIN_FART_MS) : f;
 }
 function _ombordDom(nå) {
-  const spor = state.posTrail || [];
+  const spor = sporVindu(state.posTrail, state.posTrailLang, nå);   // de siste minuttene (ikke bare 12 fikser): ombord() krever ≥ 20 s spenn
   const dom = ombord({ spor, fartMS: fartNå(nå), kandidater: ombordKandidater(kandidatKall(_rå, _kandidatBasseng, nå), spor, _avvistOmbord) });
   brukerKontekst.meld({ ombord: { kind: dom.kind } });   // samme dom til den felles konteksten
   return dom;
@@ -1615,6 +1588,7 @@ export function _nullstillLås() { _lås = null; }
  */
 /* Kandidatene sist tegning, til «feil linje?», og grunnen til et gjett. */
 let _sisteKand = [];
+let _sisteDom = { kind: 'vet-ikke', grunn: 'ingen-spor', kandidater: [] };
 /* Den sammenfoldede retningsgruppen husker at du åpnet den. */
 let _sideFoldÅpen = false;
 if (typeof document !== 'undefined') {
@@ -1714,13 +1688,24 @@ export function reiseSyn(autoTavle, { påLinja = null, lås = null, gpsFart = fa
   return { påLinja, lås, fart: !!gpsFart || !!lås, følger: true };
 }
 function _følgerReise() { return !_autoTavle; }
-function _påLinjaMedLås(nå) {
+/**
+ * Svaret alle visninger leser (src/ombordTilstand.js): dommen, låsen og hva du er ved/neste. Auto-reise regner det hver tegning (som før); scheduler holder det ved like
+ * (høyst hvert 3. sekund) også når denne skjermen ikke er åpen.
+ */
+function _påLinjaMedLås(nå) { return beregnOmbord(nå).påLinja; }
+function _ombordSvar(nå) {
+  const påLinja = _påLinjaMedLåsRå(nå);
+  return { nå, dom: _sisteDom, lås: _lås ? { nøkkel: _lås.k.nøkkel, linje: _lås.k.linje, front: _lås.k.front, kilde: _lås.kilde, k: _lås.k } : null, påLinja };
+}
+registrerBeregner(_ombordSvar);
+function _påLinjaMedLåsRå(nå) {
+  const sp = sporVindu(state.posTrail, state.posTrailLang, nå);   // de siste minuttene (delt med dommen i _ombordDom)
   // OMLASTING (v1.218.25): låsen fra før omlastingen, hvis turen fortsatt går.
   if (!_lås && !_låsHentet) {
     _låsHentet = true;
     const h = hentLås(nå);
     if (h) {
-      const k = ombordKandidater([h.call], state.posTrail || [], null)[0];
+      const k = ombordKandidater([h.call], sp, null)[0];
       if (k) _lås = { k, kilde: h.kilde, stilleFra: null };
     }
   }
@@ -1737,7 +1722,7 @@ function _påLinjaMedLås(nå) {
     if (!_lås) {
       const h = hensikt(state.jny, state.route, nå);
       const rk = h && h.fase === 'underveis' ? reiseKall(state.jny) : null;
-      const kr = rk ? ombordKandidater([rk], state.posTrail || [], null)[0] : null;
+      const kr = rk ? ombordKandidater([rk], sp, null)[0] : null;
       if (kr) _lås = { k: kr, kilde: 'reise', stilleFra: null };
     }
   }
@@ -1745,14 +1730,14 @@ function _påLinjaMedLås(nå) {
   if (_lås && _avvistOmbord.has(_lås.k.nøkkel)) _lås = null;
   // Den låste turens forventede posisjon, regnet mot sporet nå, fra turens
   // EGNE kall, ikke fra tavla for stoppet som vises.
-  const låstK = _lås ? (ombordKandidater([_lås.k.call], state.posTrail || [], null)[0] || null) : null;
-  _sisteKand = dom.kandidater || [];
+  const låstK = _lås ? (ombordKandidater([_lås.k.call], sp, null)[0] || null) : null;
+  _sisteKand = dom.kandidater || []; _sisteDom = dom;
   // ET VALG OGSÅ VED TVIL: den øverste i rangeringen, merket gjettet.
   _sisteRang = null;
   let vinner = dom.kind === 'ombord' ? dom.kandidater[0] : (fri && fri.k) || null;
   let vinnerKilde = dom.kind === 'ombord' ? 'sikker' : 'gjettet';
   if (!vinner && dom.kind === 'ombord-tvil') {
-    const rang = rangerKandidater(dom.kandidater, { spor: state.posTrail || [], lang: state.posTrailLang, nå,
+    const rang = rangerKandidater(dom.kandidater, { spor: sp, lang: state.posTrailLang, nå,
       linjeBruk: _linjeBruk(nå), ofte: new Set(loadFreq('arr').map(p => stopKey(p.name)).filter(Boolean)), stopKey,
       svar: svarFor(_svarKx(dom.kandidater[0], nå)) });
     if (rang[0]) { vinner = rang[0].k; _gjettGrunn = rang[0].grunn; }
@@ -1764,7 +1749,7 @@ function _påLinjaMedLås(nå) {
   [_lås && _lås.k, ...(dom.kind === 'ombord-tvil' ? (_sisteRang || []).map(r => r.k).concat(dom.kandidater).slice(0, TVIL_FORMER) : [])]
     .filter(k => k && k.nøkkel && journeyShapeCached(k.nøkkel) === undefined)
     .forEach(k => { fetchJourneyShape(k.nøkkel).catch(() => {}); });
-  const r = oppdaterLås(_lås, { låstK, vinner, vinnerKilde, fartMS: fartNå(nå), spor: state.posTrail || [],
+  const r = oppdaterLås(_lås, { låstK, vinner, vinnerKilde, fartMS: fartNå(nå), spor: sp,
     lang: state.posTrailLang, nå });
   if (r.hendelse) {
     const k = (r.lås && r.lås.k) || (_lås && _lås.k);
@@ -1774,7 +1759,7 @@ function _påLinjaMedLås(nå) {
   // deg ta, teller som en reise til stoppet du forlot den ved. Ikke for en
   // startet reise (`kilde 'reise'`): den ble talt da du trykket «på».
   if (!r.lås && _lås && _lås.kilde !== 'reise' && String(r.hendelse || '').startsWith('sluppet')) {
-    lærAvstigning(_lås.k, state.posTrailLang && state.posTrailLang.length ? state.posTrailLang : (state.posTrail || []), r.hendelse);
+    lærAvstigning(_lås.k, state.posTrailLang && state.posTrailLang.length ? state.posTrailLang : (sp), r.hendelse);
   }
   _lås = r.lås;
   // Lagret når den endres — tur eller kilde — ikke hvert sekund.
@@ -1785,14 +1770,14 @@ function _påLinjaMedLås(nå) {
   // OGSÅ I FART UTEN NOEN TUR (v1.218.24): turen på linje 3 der appen aldri
   // kjente igjen T-banen, ga ikke noe opptak — det var nettopp den som trengtes.
   if (_lås || r.hendelse || dom.kind === 'ombord' || dom.kind === 'ombord-tvil' || iFart(fartNå(nå))) {
-    const siste = (state.posTrail || [])[(state.posTrail || []).length - 1];
+    const siste = (sp)[(sp).length - 1];
     taOpp({ nå, fiks: siste, fart: fartNå(nå), dom: dom.kind, domGrunn: dom.grunn, kandidater: dom.kandidater, rang: _sisteRang,
       vinner, vinnerKilde, lås: _lås, hendelse: r.hendelse, form: n => journeyShapeCached(n) });
   }
   const grunn = _lås ? { linjer: [_lås.k.linje], k: _lås.k } : fri;
   // Låsen fra en startet reise leser rutetiden, ikke GPS-fiksen (v1.218.91):
   // en gammel fiks ved perrongen ville sagt «du er ved» stedet du dro fra.
-  const fiks = _lås && _lås.kilde === 'reise' ? null : (state.posTrail || [])[(state.posTrail || []).length - 1];
+  const fiks = _lås && _lås.kilde === 'reise' ? null : (sp)[(sp).length - 1];
   if (!grunn || !grunn.k) { _fokusN = 0; _fokusNesteId = null; return medVedOgNeste(grunn, nå, fiks); }
   // FOKUSET FØLGER TOGET (v1.218.47): passerer toget en stasjon, er stasjonen
   // du ser på én nærmere. Når den du så på er passert, er fokuset neste igjen.

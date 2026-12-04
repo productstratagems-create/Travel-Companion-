@@ -92,7 +92,7 @@ import { fetchStoppLinjer, stoppLinjer, stoppInfoUtdatert, stoppInfo, nærViktig
 import { kontekstNå, kontekstLinje, stedType, profil, vaneMatrise, hypoteseNå, nesteSpørsmål, settSted, avvisSted, svarReise, lesSagt } from '../profil.js';
 import { depUses, usesOf, loadFreq, glemSted } from '../api/usage.js';
 import { normMode } from '../api/stopCats.js';
-import { loadAutoSort, saveAutoSort, NEAR_STOP_MAX_M, walkMinsTo, gangTil, userLL, minsToLeave, reachCls, posState, posNå, fartNå, loadWalkBuffer, saveWalkFrom, loadWalkFrom, clearWalkFrom, findNearestStation } from '../geo.js';
+import { loadAutoSort, saveAutoSort, loadForetrukketModus, NEAR_STOP_MAX_M, walkMinsTo, gangTil, userLL, minsToLeave, reachCls, posState, posNå, fartNå, loadWalkBuffer, saveWalkFrom, loadWalkFrom, clearWalkFrom, findNearestStation } from '../geo.js';
 import { posBekreftelse } from '../position.js';
 import { herLinjeHtml, stedPanelHtml, MANUELL_FLYTT_M, posForklaringHtml, velkommenHtml } from '../ui/stedVelger.js';
 import { plattform, stedstjenesteSteg, VELKOMMEN_KEY, erNyBruker } from '../onboarding.js';
@@ -483,9 +483,15 @@ export function sortEndLabels(dirs, local) {
  *
  * @param {boolean} desc
  */
-export function dirCmp(desc, local) {
-  const way = desc ? -1 : 1;
-  return (a, b) => ((dirRank(a, local) - dirRank(b, local)) * way) || (a.nextMs - b.nextMs);
+/** Transportmiddelet til en retning ('metro'|'tram'|'bus'|'rail'|'water'|…), samme lesing som dirRank. */
+export function dirModus(d) {
+  const ln = d && d.call && d.call.serviceJourney && d.call.serviceJourney.line;
+  return normMode((ln && ln.transportMode) || null);
+}
+/** `pref`: foretrukket modus (Reise, delt via t.autoSort) løftes først i LISTA, før retningen; null = som før. */
+export function dirCmp(desc, local, pref = null) {
+  const way = desc ? -1 : 1, løft = d => (pref && dirModus(d) === pref ? 0 : 1);
+  return (a, b) => (pref ? løft(a) - løft(b) : 0) || ((dirRank(a, local) - dirRank(b, local)) * way) || (a.nextMs - b.nextMs);
 }
 
 /** The rows in the reader's chosen order. Pure; does not touch the input. */
@@ -523,8 +529,8 @@ export function sortDirs(rows, desc, local) {
  *
  * @param {(d) => boolean} keep drops rows whose departures have all gone
  */
-export function dirRows(dirs, desc, keep, local) {
-  const cmp = dirCmp(desc, local);
+export function dirRows(dirs, desc, keep, local, pref = null) {
+  const cmp = dirCmp(desc, local, pref);
   return (dirs || []).map((d, i) => ({ d, i }))
     .filter(({ d }) => (keep ? keep(d) : true))
     .sort((a, b) => cmp(a.d, b.d));
@@ -668,7 +674,7 @@ export function _setOpenMsgs(ids) { _openMsgs = new Set(ids || []); }
  * has nowhere else to be said, which is exactly what the banner is for.
  */
 function _liveRows(now) {
-  return dirRows(_dirs, loadAutoSort().desc, d => _timesHtml(d, now), localCodespace(_dirs));
+  return dirRows(_dirs, loadAutoSort().desc, d => _timesHtml(d, now), localCodespace(_dirs), loadForetrukketModus());
 }
 
 /**

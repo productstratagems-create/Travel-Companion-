@@ -91,7 +91,7 @@
 .rs-merknad{margin:0 0 .6rem;font-size:12.5px;color:var(--rs-dempet)}
 .rs-pleier{margin:0 0 .9rem}
 .rs-kort{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.5rem}
-.rs-kort-knapp{width:100%;display:flex;flex-direction:column;gap:.3rem;text-align:left;padding:.75rem .85rem;border-radius:8px;border:1.5px solid rgba(var(--accent-rgb),.5);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.rs-kort-knapp,.rs-kort-boks{width:100%;display:flex;flex-direction:column;gap:.3rem;text-align:left;padding:.75rem .85rem;border-radius:8px;border:1.5px solid rgba(var(--accent-rgb),.5);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
 .rs-kort-knapp:disabled{cursor:default;opacity:.8}
 .rs-kort-topp{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem}
 .rs-kort-navn{font-size:18px}
@@ -179,3 +179,35 @@
 .rs-ark .rs-faktum{flex-direction:row;align-items:baseline;gap:.35rem;min-width:0;padding:.15rem .55rem}
 .rs-ark .rs-faktum dd{font-size:15px}
 .rs-ark .rs-faktum dt{font-size:9px}
+
+/* TOPPKORT = samme kortstil som «Steder du har valgt før» (.rs-kort-knapp): innrammet, navn + framme til høyre, grunn-linje, linjemerke + går/spor */
+.rs-kort-boks{cursor:default}
+.rs-kort-boks .rs-neste-under{margin:.1rem 0 0}
+.rs-kort-boks .rs-knapper{margin-top:.5rem}
+.rs-kort-boks .rs-knapp--hoved{min-height:48px;font-size:1.3rem}
+.rs-ark .rs-neste{border:0;padding:0;background:none}
+.rs-ark .rs-tone-ok .rs-kort-boks{border-color:var(--ok)}
+.rs-ark .rs-tone-varsel .rs-kort-boks{border-color:var(--urgent)}
+.rs-ark .rs-tone-ukjent .rs-kort-boks{border-style:dashed}
+.rs-ark .rs-neste-tittel{font-size:18px;margin:0}
+.rs-kort-grunn .rs-anbefalt{margin:0 .3rem 0 0}
+/* Sammenlign transportmiddel */
+.rs-sammenlign[hidden]{display:none}
+.rs-sml{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.45rem}
+.rs-sml-rad{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem .7rem;border-radius:8px;border:1.5px solid var(--rs-kant);background:var(--surface)}
+.rs-sml-rad--anbefalt{border-color:rgba(var(--accent-rgb),.6)}
+.rs-sml-tekst{min-width:0;display:flex;flex-direction:column;gap:.15rem}
+.rs-sml-topp{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+.rs-sml-fakta{font-size:12.5px;color:var(--rs-dempet);font-variant-numeric:tabular-nums}
+.rs-sml-ikke{font-size:12px;color:var(--urgent)}
+.rs-foretrekk{flex:none;min-height:44px;min-width:6.2rem;padding:.35rem .8rem;border-radius:6px;border:1.5px solid var(--rs-kant);background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.rs-foretrekk--på{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);color:var(--text)}
+
+/* halv/full: hele flaten scroller (handle står fast øverst); sammenligningen vises først fra halv */
+.rs-ark[data-trinn=halv]{height:70%}
+.rs-ark[data-trinn=halv],.rs-ark[data-trinn=full]{overflow-y:auto;overscroll-behavior:contain}
+.rs-ark[data-trinn=peek]{overflow:hidden}
+.rs-ark[data-trinn=halv] .rs-ark-innhold,.rs-ark[data-trinn=full] .rs-ark-innhold{overflow:visible;flex:none}
+.rs-ark-handle{position:sticky;top:0;z-index:2;background:var(--bg)}
+.rs-ark[data-trinn=peek] .rs-sammenlign{display:none}
+.rs-sammenlign{margin:.6rem 0 0}

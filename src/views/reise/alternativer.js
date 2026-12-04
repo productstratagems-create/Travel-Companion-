@@ -3,14 +3,11 @@
  * sorteringsknappen, kartfilter-merknaden, søk etter reisemål og avgangsradene. I de andre situasjonene er det bare overskriften og radene (dempet, uten å forstyrre hovedoppgaven).
  */
 import { el } from '../pakkerDom.js';
-import { radLi, badge } from './reiseforlop.js';
+import { radLi, kortInnhold } from './reiseforlop.js';
 
 function pleierBlokk(doc, p, h) {
   return el(doc, 'div', { class: 'rs-pleier' }, el(doc, 'h3', { class: 'rs-h3', text: p.tittel }), el(doc, 'ul', { class: 'rs-kort', 'aria-label': p.tittel }, p.kort.map(k => {
-    const knapp = el(doc, 'button', { type: 'button', class: 'rs-kort-knapp', 'data-rad': k.id || null, disabled: k.id ? null : '', 'aria-label': `Velg ${k.navn}, ${k.framme}${k.reisetid ? ', ' + k.reisetid : ''}, ${k.mot}${k.spor ? ', spor ' + k.spor : ''}${k.gåOm ? ', ' + k.gåOm : ''}` },
-      el(doc, 'span', { class: 'rs-kort-topp' }, el(doc, 'strong', { class: 'rs-kort-navn', text: k.navn }), el(doc, 'span', { class: 'rs-kort-framme' }, k.framme, k.reisetid ? el(doc, 'small', { text: k.reisetid }) : null)),
-      el(doc, 'span', { class: 'rs-kort-grunn', text: k.grunn }),
-      el(doc, 'span', { class: 'rs-kort-hvordan' }, badge(doc, k.linje), ' ', `mot ${k.mot}`, k.spor ? ` · spor ${k.spor}` : '', k.gåOm ? el(doc, 'span', { class: `rs-gaa${k.gåOm === 'gå nå' ? ' rs-gaa--nå' : ''}`, text: ' · ' + k.gåOm }) : null, k.flere ? el(doc, 'span', { class: 'rs-kort-flere', text: ' · ' + k.flere }) : null));
+    const knapp = el(doc, 'button', { type: 'button', class: 'rs-kort-knapp', 'data-rad': k.id || null, disabled: k.id ? null : '', 'aria-label': `Velg ${k.navn}, ${k.framme}${k.reisetid ? ', ' + k.reisetid : ''}, ${k.mot}${k.spor ? ', spor ' + k.spor : ''}${k.gåOm ? ', ' + k.gåOm : ''}` }, kortInnhold(doc, k));
     if (k.id) knapp.addEventListener('click', () => h.onVelg(k.id));
     return el(doc, 'li', {}, knapp);
   })));

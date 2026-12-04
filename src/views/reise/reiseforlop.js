@@ -43,3 +43,17 @@ export function radLi(doc, r, h) {
   if (h && h.onVelg) { b.tabIndex = 0; b.setAttribute('role', 'button'); b.setAttribute('aria-label', `Velg ${r.mot} ${r.tid || ''}`.trim()); b.addEventListener('click', () => h.onVelg(r.id)); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onVelg(r.id); } }); }
   return b;
 }
+
+/**
+ * ÉN KORTSTIL for avganger (Reise): navn + «framme hh:mm / reisetid» til høyre, grunn-linje, og linjemerke + «går · spor · gå om».
+ * Brukes av «Steder du har valgt før»-kortene OG av toppkortet, så de ser ut som samme ting. Ren DOM, ingen hendelser (kalleren knytter dem).
+ * @param k { navn, framme, reisetid, grunn, linje, mot, går, om, spor, gåOm, flere, anbefalt }
+ */
+export function kortInnhold(doc, k) {
+  const hvordan = [k.mot ? `mot ${k.mot}` : null, k.går ? `går ${k.går}` : null, k.om || null, k.spor ? `spor ${k.spor}` : null].filter(Boolean).join(' · ');
+  return [
+    el(doc, 'span', { class: 'rs-kort-topp' }, el(doc, 'strong', { class: `rs-kort-navn${k.erTopp ? ' rs-neste-tittel' : ''}`, text: k.navn }), k.framme ? el(doc, 'span', { class: 'rs-kort-framme' }, k.framme, k.reisetid ? el(doc, 'small', { text: k.reisetid }) : null) : null),
+    k.anbefalt || k.grunn ? el(doc, 'span', { class: 'rs-kort-grunn' }, k.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null, k.anbefalt && k.grunn ? ' ' : null, k.grunn ? doc.createTextNode(k.grunn) : null) : null,
+    el(doc, 'span', { class: 'rs-kort-hvordan' }, k.linje ? badge(doc, k.linje) : null, k.linje ? ' ' : null, hvordan, k.gåOm ? el(doc, 'span', { class: `rs-gaa${k.gåOm === 'gå nå' ? ' rs-gaa--nå' : ''}`, text: ' · ' + k.gåOm }) : null, k.flere ? el(doc, 'span', { class: 'rs-kort-flere', text: ' · ' + k.flere }) : null),
+  ].filter(Boolean);
+}

@@ -6,8 +6,8 @@
 import { el } from '../pakkerDom.js';
 import { avgjør, ny } from './situasjon.js';
 import { bygg } from './visningsmodell.js';
-import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, _discoverTilstand } from './inngang.js';
-import { fyllHode, fyllNeste, fyllInnganger } from './topp.js';
+import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, _discoverTilstand } from './inngang.js';
+import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign } from './topp.js';
 import { byggBunnflate } from './bunnflate.js';
 import { fyllForløp } from './reiseforlop.js';
 import { fyllAlternativer } from './alternativer.js';
@@ -26,6 +26,7 @@ export function monterReise(opt = {}) {
     hode: el(doc, 'section', { class: 'rs-hode', id: 'rs-hode', 'aria-live': 'polite' }),
     neste: el(doc, 'section', { class: 'rs-neste', id: 'rs-neste', 'aria-live': 'polite', 'aria-label': 'Neste handling' }),
     innganger: el(doc, 'div', { class: 'rs-innganger', id: 'rs-innganger' }),
+    sammenlign: el(doc, 'section', { class: 'rs-sammenlign', id: 'rs-sammenlign', 'aria-label': 'Sammenlign transportmiddel' }),
     kart: el(doc, 'section', { class: 'rs-kart', id: 'rs-kart', 'aria-label': 'Kart' },
       el(doc, 'div', { class: 'rs-kart-innhold', id: 'rs-kart-innhold' }, el(doc, 'div', { class: 'rs-kart-el', id: 'rs-kart-el' }), el(doc, 'button', { type: 'button', class: 'rs-sentrer', id: 'rs-sentrer', 'aria-label': 'Sentrer kartet', text: 'Sentrer' }))),
     forløp: el(doc, 'section', { class: 'rs-forløp', id: 'rs-forløp', 'aria-label': 'Reiseforløp' }),
@@ -33,7 +34,7 @@ export function monterReise(opt = {}) {
   };
   // KARTET ER BAKGRUNNEN; informasjonen ligger i en ekspanderbar bunnflate over det (peek/halv/full). Hodet er en liten overleggs-brikke over kartet, ikke en overskrift.
   const ark = byggBunnflate(doc, { trinn: L.trinn, onTrinn: t => { L.trinn = t; } });
-  ark.topp.append(sek.neste, sek.innganger); ark.innhold.append(sek.forløp, sek.alternativer);
+  ark.topp.append(sek.neste, sek.sammenlign, sek.innganger); ark.innhold.append(sek.forløp, sek.alternativer);
   root.append(sek.kart, sek.hode, ark.rot); rot.append(root);
 
   const h = {
@@ -52,13 +53,14 @@ export function monterReise(opt = {}) {
     },
     /** Retningsknapp: lagres i Auto-tavlas nøkkel (delt valg) bare ved trykk. «Hjemover» uten hjemover-stopp lagres ikke (som i Tavla): visningen forklarer i stedet. */
     onRetning: (id) => { if (id === 'hjem' && !harHjemStopp()) { L.visHjem = true; } else { L.visHjem = false; lagreRetning(id); } if (id === 'mot' || id === 'hjem') ark.sett('halv'); tegn(true); },
+    onForetrekk: (modus) => { lagreForetrukket(modus); tegn(true); },
     onSorter: () => { lagreSortering(!lesSortering()); tegn(true); },
     onSøk: (q) => { clearTimeout(L._søkT); L._søkT = setTimeout(() => { L.søk = q; tegn(true); }, 250); },
   };
 
   /** Siste modell for «Velg denne»-knappen i neste handling: den velger den beste raden i DISCOVER. */
   const handl = (id, k) => { if (id === 'velg' && k && k.rad) h.onVelg(k.rad); else h.onHandling(id, k); };
-  const hh = { onHandling: handl, onVelg: h.onVelg, onSøk: h.onSøk, onRetning: h.onRetning, onSorter: h.onSorter };
+  const hh = { onHandling: handl, onVelg: h.onVelg, onSøk: h.onSøk, onRetning: h.onRetning, onSorter: h.onSorter, onForetrekk: h.onForetrekk };
 
   function tegn(tving = false) {
     const t = nå(), { inn, situasjon } = lesFakta(t, L), s = filtrerSøk(inn.discover, L.søk);
@@ -71,6 +73,7 @@ export function monterReise(opt = {}) {
       L.nøkkel = m.nøkkel;
       fyllHode(doc, sek.hode, m.hode); fyllNeste(doc, sek.neste, m.neste, hh);
       fyllInnganger(doc, sek.innganger, m.alternativer.valg || null, L.visHjem, hh);
+      fyllSammenlign(doc, sek.sammenlign, valgFor === 'DISCOVER' ? m.sammenlign : null, hh);
       fyllForløp(doc, sek.forløp, m.forløp, m.vekt.forløp, hh);
       fyllAlternativer(doc, sek.alternativer, m.alternativer, m.vekt.alternativer, hh, { søkbar: valgFor === 'DISCOVER', søk: L.søk, søkTreff: s.treff });
       m.rekkefølge.forEach((k, i) => { sek[k === 'hode' ? 'hode' : k].style.order = String(i); });

@@ -17,7 +17,7 @@ vi.mock('../src/storage.js', () => {
   } };
 });
 
-import { loadAutoSort, saveAutoSort } from '../src/geo.js';
+import { loadAutoSort, saveAutoSort, loadForetrukketModus, saveForetrukketModus, FORETRUKNE_MODI } from '../src/geo.js';
 import { storage } from '../src/storage.js';
 
 beforeEach(() => storage._reset());
@@ -91,5 +91,22 @@ describe('the sort switch markup', () => {
     // label and made the active button taller than the other one — the whole
     // row grew and shrank on every tap. Seen on a 414px screen.
     expect(block).toMatch(/flex-direction:\s*row/);
+  });
+});
+
+describe('foretrukket transportmiddel (delt i t.autoSort, bakoverkompatibelt)', () => {
+  it('ingen verdi og alle gamle verdier gir ingen foretrukket; retningen leses som før', () => {
+    expect(loadForetrukketModus()).toBeNull();
+    for (const v of ['type', 'type-desc', 'tid', 'tid-desc', 'linjenummer', '']) { storage.set('t.autoSort', v); expect(loadForetrukketModus()).toBeNull(); expect(loadAutoSort()).toEqual({ desc: v.endsWith('-desc') }); }
+  });
+  it('runde: lagrer modus, bevarer retningen begge veier (saveAutoSort sletter ikke valget, og valget sletter ikke retningen)', () => {
+    saveAutoSort(true); saveForetrukketModus('metro'); expect(storage.get('t.autoSort')).toBe('type-desc|pref=metro'); expect(loadAutoSort()).toEqual({ desc: true }); expect(loadForetrukketModus()).toBe('metro');
+    saveAutoSort(false); expect(storage.get('t.autoSort')).toBe('type|pref=metro'); expect(loadForetrukketModus()).toBe('metro');
+    saveForetrukketModus('bus'); expect(storage.get('t.autoSort')).toBe('type|pref=bus'); saveForetrukketModus(null); expect(storage.get('t.autoSort')).toBe('type');
+  });
+  it('ugyldig modus lagres ikke og leses som ingen; alle gyldige modi tas imot', () => {
+    saveForetrukketModus('metro'); saveForetrukketModus('ferge'); expect(loadForetrukketModus()).toBeNull(); storage.set('t.autoSort', 'type|pref=ferge'); expect(loadForetrukketModus()).toBeNull(); expect(loadAutoSort()).toEqual({ desc: false });
+    for (const m of FORETRUKNE_MODI) { saveForetrukketModus(m); expect(loadForetrukketModus()).toBe(m); }
+    expect(FORETRUKNE_MODI).toEqual(['metro', 'tram', 'bus', 'rail', 'water']);
   });
 });

@@ -12,7 +12,7 @@
  * reisesøk med bytte fra Reise (bruk Auto-reise); alternative avganger underveis.
  */
 import { state } from '../../state.js';
-import { posNå, walkMinsTo, haver, loadAutoSort, saveAutoSort } from '../../geo.js';
+import { posNå, walkMinsTo, haver, loadAutoSort, saveAutoSort, loadForetrukketModus, saveForetrukketModus } from '../../geo.js';
 import { posState, posGrå } from '../../position.js';
 import { liveness } from '../../api/liveness.js';
 import { fetchNearbyStops, fetchStoppLinjer, stoppInfo, retningsViktig } from '../../api/stops.js';
@@ -71,7 +71,7 @@ export function _nullstillDiscover() { D.status = 'ingen-posisjon'; D.stopp = []
 const farge = c => (c ? (String(c).startsWith('#') ? c : '#' + c) : null);
 export function tilRad(r, stoppId) {
   const l = r.lines && r.lines[0];
-  return { id: stoppId + '|' + r.frontText + '|' + ((l && (l.id || l.code)) || ''), linje: { code: l && l.code, bg: l && farge(l.colour), fg: l && l.tekst, mode: l && l.mode }, mot: r.frontText, nesteMs: r.nextMs, flereMs: (r.alleTider || r.times || []).slice(), call: r.call, raw: r, innstilt: !!r.alleInnstilt };
+  return { id: stoppId + '|' + r.frontText + '|' + ((l && (l.id || l.code)) || ''), linje: { code: l && l.code, bg: l && farge(l.colour), fg: l && l.tekst, mode: l && l.mode, modus: filterModus(l && l.mode) }, mot: r.frontText, nesteMs: r.nextMs, flereMs: (r.alleTider || r.times || []).slice(), call: r.call, raw: r, innstilt: !!r.alleInnstilt };
 }
 
 /**
@@ -145,7 +145,7 @@ export function discoverFakta(nå, valg = {}) {
     if (s0) pleier = byggPleier({ stopp: s0, synlige: utvalg.ktxFor(s0).synlige, freq: vanlige, hist: loadSmartHist(), trail: state.posTrailLang && state.posTrailLang.length ? state.posTrailLang : state.posTrail, nå })
       .map(k => ({ ...k, radId: (av.get(k.raw) || {}).r ? av.get(k.raw).r.id : null }));
   } catch { utvalg = null; rader = null; pleier = []; /* utvalget er et tillegg: feiler det, vises avgangene som før */ }
-  return { status: D.status, stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0), her: s0 ? { navn: s0.navn, gangMin: s0.gangMin } : null, ingenHoldeplass: !!D.ingenStopp };
+  return { status: D.status, foretrukket: loadForetrukketModus(), stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0), her: s0 ? { navn: s0.navn, gangMin: s0.gangMin } : null, ingenHoldeplass: !!D.ingenStopp };
 }
 
 // ── valgt avgang (Reise eier valget; state.sel røres ikke før start) ─────────
@@ -227,6 +227,9 @@ export function lesRetning() { const v = lagretRetning(); return AT_RETNINGER.in
 export function lagreRetning(v) { if (AT_RETNINGER.includes(v)) { try { storage.set(AT_RETNING_KEY, v); return true; } catch { /* */ } } return false; }
 export function lesSortering() { return !!loadAutoSort().desc; }
 export function lagreSortering(desc) { saveAutoSort(!!desc); }
+/** Foretrukket transportmiddel (delt i t.autoSort med Tavla/Auto-reise): trykk på «Foretrekk». Samme modus igjen fjerner valget. Retningen bevares. */
+export function lesForetrukket() { return loadForetrukketModus(); }
+export function lagreForetrukket(modus) { saveForetrukketModus(modus === loadForetrukketModus() ? null : modus); return loadForetrukketModus(); }
 export function lesKartfilter() { return { modi: lesSett(SKJULT_NØKKEL), linjer: lesSett(LINJE_SKJULT_NØKKEL) }; }
 
 const kode = d => d.lines && d.lines[0] && d.lines[0].code;
@@ -279,7 +282,7 @@ export function byggPleier({ stopp, synlige, freq, hist, trail = [], nå }) {
   return destinations(live, freq, stopp.gangMin ?? null, nå, stopp.navn, trail, modell).map(x => {
     const o = x.options[0], ln = (o.d.lines && o.d.lines[0]) || {}, rt = reisetidMin(o.ms, o.at), g = Number.isFinite(stopp.gangMin) ? Math.floor((o.ms - stopp.gangMin * 60000 - nå) / 60000) : null;
     return { navn: x.name, framme: o.at, reisetid: rt ? reisetidTekst(rt) : null, grunn: x.grunn || grunnUtenVane(x.uses), vane: !!x.vane, retning: x.retning,
-      linje: { code: ln.code, bg: farge(ln.colour), fg: ln.tekst, mode: ln.mode }, mot: o.d.frontText, nesteMs: o.ms, spor: (o.call && o.call.quay && o.call.quay.publicCode && o.call.quay.publicCode !== '?' && o.call.quay.publicCode) || null,
+      linje: { code: ln.code, bg: farge(ln.colour), fg: ln.tekst, mode: ln.mode, modus: filterModus(ln.mode) }, mot: o.d.frontText, nesteMs: o.ms, spor: (o.call && o.call.quay && o.call.quay.publicCode && o.call.quay.publicCode !== '?' && o.call.quay.publicCode) || null,
       gåOm: g, flere: x.options.length - 1, raw: o.d };
   });
 }

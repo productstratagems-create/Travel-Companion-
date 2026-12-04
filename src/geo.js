@@ -113,12 +113,29 @@ const AUTO_SORT_KEY = 't.autoSort';
  * @returns {{desc: boolean}}
  */
 export function loadAutoSort() {
-  return { desc: String(storage.get(AUTO_SORT_KEY) || '').endsWith('-desc') };
+  return { desc: _lesSort().desc };
 }
 
 export function saveAutoSort(desc) {
-  storage.set(AUTO_SORT_KEY, desc ? 'type-desc' : 'type');
+  _skrivSort(!!desc, _lesSort().pref);   // retningsbryteren sletter ikke det foretrukne transportmiddelet
 }
+
+/**
+ * FORETRUKKET TRANSPORTMIDDEL (Reise): lagres i SAMME nøkkel som retningen, som `type[-desc][|pref=<modus>]`.
+ * Gamle verdier ('type', 'type-desc', 'tid' …) parses som før og gir pref = null. Ukjent modus leses som ingen.
+ * Auto-tavle løfter modusen først i LISTA; «du er ved»-kortet følger den ikke (bevisst, se auto.js).
+ */
+export const FORETRUKNE_MODI = Object.freeze(['metro', 'tram', 'bus', 'rail', 'water']);
+function _lesSort() {
+  const [base, ...rest] = String(storage.get(AUTO_SORT_KEY) || '').split('|');
+  const m = rest.map(x => /^pref=(\w+)$/.exec(x)).find(Boolean);
+  return { desc: base.endsWith('-desc'), pref: m && FORETRUKNE_MODI.includes(m[1]) ? m[1] : null };
+}
+function _skrivSort(desc, pref) { storage.set(AUTO_SORT_KEY, (desc ? 'type-desc' : 'type') + (pref ? '|pref=' + pref : '')); }
+/** @returns {string|null} 'metro'|'tram'|'bus'|'rail'|'water' eller null (ingen foretrukket). */
+export function loadForetrukketModus() { return _lesSort().pref; }
+/** Setter (eller fjerner med null/ugyldig) foretrukket modus; retningen bevares. */
+export function saveForetrukketModus(modus) { _skrivSort(_lesSort().desc, FORETRUKNE_MODI.includes(modus) ? modus : null); }
 
 const WEEKEND_MODE_KEY = 't.weekendMode';
 export function loadWeekendMode() {

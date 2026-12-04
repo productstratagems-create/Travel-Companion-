@@ -30,7 +30,7 @@ describe('src/views/reise/ er et avgrenset presentasjonslag', () => {
   });
   it('delte valg: bare inngang.js rører lagring, og den skriver bare Auto-tavlas retning (t.autoTavleRetning via AT_RETNING_KEY) og sortering (saveAutoSort); vaner og filter leses bare', () => {
     for (const f of filer.filter(x => x !== 'inngang.js')) expect(uten(les(f)), f).not.toMatch(/\bstorage\b|localStorage/);
-    const k = uten(les('inngang.js')); expect([...k.matchAll(/storage\.(set|remove)\(([^)]*)\)/g)].map(m => m[1] + ':' + m[2].split(',')[0].trim())).toEqual(['set:AT_RETNING_KEY']); expect(k).toMatch(/saveAutoSort\(!!desc\)/);
+    const k = uten(les('inngang.js')); expect([...k.matchAll(/storage\.(set|remove)\(([^)]*)\)/g)].map(m => m[1] + ':' + m[2].split(',')[0].trim())).toEqual(['set:AT_RETNING_KEY']); expect(k).toMatch(/saveAutoSort\(!!desc\)/); expect(k).toMatch(/saveForetrukketModus\(/);   // foretrukket transportmiddel: delt i t.autoSort via geo.js (ikke en egen lagringsnøkkel i Reise)
     expect(k).not.toMatch(/saveFreq|trackPlace|recordSmartTrip|saveSmartHist|glemSted/);   // vanene lærer appen av doBoard/clearJny, ikke av Reise direkte
   });
   it('userContext.js er ikke tatt i bruk (bevegelse er umålt og gir ingen situasjonsdom): ingen Reise-fil importerer det', () => { for (const f of filer) expect(importer(les(f)).some(i => /userContext|bevegelse|ferdsel/.test(i)), f).toBe(false); });

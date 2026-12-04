@@ -13,7 +13,7 @@
  * the answer. Every rule about that fallback is tested here.
  */
 import { describe, it, expect } from 'vitest';
-import { groupDirections, dirRank, sortDirs, dirRows, quayLabel, nearbyAlternatives, RANKS, sortEndLabels, shouldShowSort } from '../src/views/auto.js';
+import { groupDirections, dirRank, dirModus, dirCmp, sortDirs, dirRows, quayLabel, nearbyAlternatives, RANKS, sortEndLabels, shouldShowSort } from '../src/views/auto.js';
 import { NEAR_STOP_MAX_M } from '../src/geo.js';
 
 const NOW = Date.UTC(2026, 4, 26, 15, 0, 0);
@@ -452,3 +452,26 @@ describe('the sort switch asks before it shows', () => {
     expect(body).toMatch(/knapp\.hidden = !show;/);
   });
 });
+
+describe('foretrukket modus løftes først i lista (toppkortet røres ikke)', () => {
+  const rows = () => groupDirections([
+    call('Vestli', '5', 9, 'metro'), call('Helsfyr', '37', 2, 'bus'), call('Gardermoen', 'F4', 1, 'bus', 'VYX:Line:F4'), call('Lillestrøm', 'R14', 4, 'rail', 'NSB:Line:R14'),
+  ], NOW);
+  it('dirModus leser modus som dirRank gjør', () => { expect(rows().map(dirModus).sort()).toEqual(['bus', 'bus', 'metro', 'rail']); expect(dirModus(null)).toBe(normModeOrNull()); });
+  it('uten pref uendret; med pref kommer modusen først, resten i vanlig rekkefølge', () => {
+    expect(names(sortDirs(rows(), false, 'RUT:'))).toEqual(['Vestli', 'Helsfyr', 'Gardermoen', 'Lillestrøm']);
+    expect(names(rows().sort(dirCmp(false, 'RUT:', 'rail')))).toEqual(['Lillestrøm', 'Vestli', 'Helsfyr', 'Gardermoen']);
+    expect(names(rows().sort(dirCmp(false, 'RUT:', 'bus')))).toEqual(['Helsfyr', 'Gardermoen', 'Vestli', 'Lillestrøm']);
+  });
+  it('pref går foran retningen (desc): foretrukket først, så resten snudd', () => {
+    expect(names(rows().sort(dirCmp(true, 'RUT:', 'metro')))).toEqual(['Vestli', 'Lillestrøm', 'Gardermoen', 'Helsfyr']);
+  });
+  it('pref som ikke finnes endrer ingenting; dirRows tar pref som siste argument', () => {
+    expect(names(rows().sort(dirCmp(false, 'RUT:', 'water')))).toEqual(['Vestli', 'Helsfyr', 'Gardermoen', 'Lillestrøm']);
+    expect(dirRows(rows(), false, null, 'RUT:', 'rail').map(x => x.d.frontText)).toEqual(['Lillestrøm', 'Vestli', 'Helsfyr', 'Gardermoen']);
+  });
+  it('kildetekst: lista leser valget fra lagringen, «du er ved»-kortet gjør ikke', () => {
+    const src = require('node:fs').readFileSync('src/views/auto.js', 'utf8'); expect(src).toMatch(/localCodespace\(_dirs\), loadForetrukketModus\(\)\)/); expect(src).toContain('STO HER, OG ER FJERNET MED VILJE');
+  });
+});
+const normModeOrNull = () => dirModus({});

@@ -972,3 +972,6 @@ Femte inngang `mat` («Mat og drikke») i `INNGANGER`. Kandidatene kommer fra ru
 `scripts/bygg-smilefjes.mjs` (`kilde: 'smilefjes'`). `trinnFor` gir spisesteder trinn 5 (etter kirker):
 de løfter aldri foran en opplevelse. Én kilde, ett navn for hver regel; detaljer og det uverifiserte
 i `docs/smilefjes.md`. Bundet av `tests/smilefjes.test.js`.
+
+## Foretrukket transportmiddel (delt med Reise)
+`t.autoSort` har formatet `type[-desc][|pref=<modus>]` (modus: metro, tram, bus, rail, water). Gamle verdier gir ingen foretrukket. Settes i Reise («Foretrekk» under «Sammenlign»). **I Auto-tavle løfter det modusen først i LISTA** (`dirCmp(desc, local, pref)`, foran retningen); **«du er ved»-kortet følger det ikke** — den avgjørelsen (`foretrukket()` ble fjernet med vilje etter klagen «bussavgang blandes inn i kortet med t-bane») står. `saveAutoSort(desc)` bevarer valget og `saveForetrukketModus(m)` bevarer retningen. Bundet av `tests/autoSortPref.test.js` og `tests/autoSort.test.js`.

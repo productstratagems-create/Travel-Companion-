@@ -134,8 +134,8 @@
 .rs-knapp--hoved{min-height:52px;font-size:16px;flex:1 1 100%}
 
 /* KARTSENTRERT LAYOUT: kartet er bakgrunnen, bunnflaten (peek/halv/full) ligger over, hodet er en liten brikke over kartet. */
-#v-reise{padding-bottom:0}
-.rs{position:relative;display:block;max-width:none;margin:0;padding:0;height:calc(100dvh - var(--app-nav-h,56px) - env(safe-area-inset-bottom,0px));overflow:hidden}
+#v-reise{padding:0}
+.rs{position:fixed;display:block;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:calc(var(--app-nav-h,56px) + env(safe-area-inset-bottom,0px));max-width:none;margin:0;padding:0;overflow:hidden;z-index:0;isolation:isolate}   /* fast mellom statuslinja og menyen: uavhengig av body-polstring og bannere; z-index:0 + isolation = arkets 1100 gjelder bare inni Reise, menyen (190) vinner utenfra */
 .rs-kart{position:absolute;inset:0;margin:0}
 .rs-kart-innhold{position:absolute;inset:0;height:auto !important;border-radius:0;border:0;margin:0}
 .rs-sentrer{left:auto;right:.6rem}
@@ -219,3 +219,7 @@
 .rs-ark .rs-neste,.rs-ark .rs-forløp,.rs-ark .rs-alt,.rs-ark .rs-sammenlign{animation:none}
 
 /* Leaflets kontroller (zoom, kildeangivelse) har z-index 1000: flaten må ligge OVER dem, ellers stjeler de berøringen der de overlapper flaten (scroll-gesten som starter under dem skjer ikke) */
+
+/* Merke: Enturs standard (.lm, ui/linjemerke.js) skal aldri strekkes av en flex-kolonne eller overlappe teksten ved siden av */
+.rs-etappe-topp .lm{flex:none}
+.rs-etappe-topp strong{min-width:0;overflow-wrap:anywhere}

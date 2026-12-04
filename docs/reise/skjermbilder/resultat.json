@@ -30,7 +30,7 @@
  "mørk/SELECTED": {
   "situasjon": "SELECTED",
   "neste": "Stortinget",
-  "under": "ca. 7 min å gå til Bogerud (anslag) · ankommer 07:04. Du rekker den",
+  "under": "ca. 7 min å gå til Bogerud (anslag) · ankommer 08:21. Du rekker den",
   "knapper": [
    "Start reisen",
    "Velg en annen"
@@ -51,7 +51,7 @@
   ],
   "scrollW": 390,
   "vp": 390,
-  "nesteSynligUtenSkroll": false,
+  "nesteSynligUtenSkroll": true,
   "kartH": 788,
   "kartLag": true,
   "prikk": true
@@ -59,7 +59,7 @@
  "mørk/APPROACHING": {
   "situasjon": "APPROACHING",
   "neste": "Gå til Bogerud",
-  "under": "ca. 7 min å gå · Buss 300 mot Jernbanetorget 06:34 (om 5 min). Du rekker ikke denne – neste står under",
+  "under": "ca. 7 min å gå · Buss 300 mot Jernbanetorget 07:51 (om 5 min). Du rekker ikke denne – neste står under",
   "knapper": [
    "Avbryt reisen"
   ],
@@ -80,7 +80,7 @@
   ],
   "scrollW": 390,
   "vp": 390,
-  "nesteSynligUtenSkroll": false,
+  "nesteSynligUtenSkroll": true,
   "kartH": 788,
   "kartLag": true,
   "prikk": true
@@ -88,7 +88,7 @@
  "mørk/ONBOARD": {
   "situasjon": "ONBOARD",
   "neste": "Gå av på Helsfyr",
-  "under": "Bytt på Helsfyr 06:38 · Om bord etter rutetid",
+  "under": "Bytt på Helsfyr 07:55 · Om bord etter rutetid",
   "knapper": [
    "Avslutt reisen"
   ],
@@ -109,7 +109,7 @@
   ],
   "scrollW": 390,
   "vp": 390,
-  "nesteSynligUtenSkroll": false,
+  "nesteSynligUtenSkroll": true,
   "kartH": 788,
   "kartLag": true,
   "prikk": true
@@ -117,7 +117,7 @@
  "mørk/TRANSFER": {
   "situasjon": "TRANSFER",
   "neste": "Bytt til T-bane 5 mot Vestli",
-  "under": "Går 06:31 (om 2 min) · 3 min gange mellom stoppene",
+  "under": "Går 07:48 (om 2 min) · 3 min gange mellom stoppene",
   "knapper": [
    "Avslutt reisen"
   ],
@@ -138,7 +138,7 @@
   ],
   "scrollW": 390,
   "vp": 390,
-  "nesteSynligUtenSkroll": false,
+  "nesteSynligUtenSkroll": true,
   "kartH": 788,
   "kartLag": true,
   "prikk": true
@@ -146,7 +146,7 @@
  "mørk/ARRIVING": {
   "situasjon": "ARRIVING",
   "neste": "Gå av på Jernbanetorget",
-  "under": "om 2 min · Ankomst 06:31",
+  "under": "om 2 min · Ankomst 07:48",
   "knapper": [
    "Avslutt reisen"
   ],
@@ -167,7 +167,7 @@
   ],
   "scrollW": 390,
   "vp": 390,
-  "nesteSynligUtenSkroll": false,
+  "nesteSynligUtenSkroll": true,
   "kartH": 788,
   "kartLag": true,
   "prikk": true
@@ -175,7 +175,7 @@
  "mørk/COMPLETED": {
   "situasjon": "COMPLETED",
   "neste": "Du er framme!",
-  "under": "Jernbanetorget · kl. 06:22. Ankomsten er beregnet etter rutetid, ikke bekreftet.",
+  "under": "Jernbanetorget · kl. 07:39. Ankomsten er beregnet etter rutetid, ikke bekreftet.",
   "knapper": [
    "Finn neste reise"
   ],
@@ -238,7 +238,7 @@
  "lys/SELECTED": {
   "situasjon": "SELECTED",
   "neste": "Stortinget",
-  "under": "ca. 7 min å gå til Bogerud (anslag) · ankommer 07:04. Du rekker den",
+  "under": "ca. 7 min å gå til Bogerud (anslag) · ankommer 08:21. Du rekker den",
   "knapper": [
    "Start reisen",
    "Velg en annen"
@@ -259,7 +259,7 @@
   ],
   "scrollW": 390,
   "vp": 390,
-  "nesteSynligUtenSkroll": false,
+  "nesteSynligUtenSkroll": true,
   "kartH": 788,
   "kartLag": true,
   "prikk": true
@@ -267,7 +267,7 @@
  "lys/APPROACHING": {
   "situasjon": "APPROACHING",
   "neste": "Gå til Bogerud",
-  "under": "ca. 7 min å gå · Buss 300 mot Jernbanetorget 06:35 (om 5 min). Du rekker ikke denne – neste står under",
+  "under": "ca. 7 min å gå · Buss 300 mot Jernbanetorget 07:51 (om 5 min). Du rekker ikke denne – neste står under",
   "knapper": [
    "Avbryt reisen"
   ],
@@ -288,7 +288,7 @@
   ],
   "scrollW": 390,
   "vp": 390,
-  "nesteSynligUtenSkroll": false,
+  "nesteSynligUtenSkroll": true,
   "kartH": 788,
   "kartLag": true,
   "prikk": true
@@ -296,7 +296,7 @@
  "lys/ONBOARD": {
   "situasjon": "ONBOARD",
   "neste": "Gå av på Helsfyr",
-  "under": "Bytt på Helsfyr 06:39 · Om bord etter rutetid",
+  "under": "Bytt på Helsfyr 07:55 · Om bord etter rutetid",
   "knapper": [
    "Avslutt reisen"
   ],
@@ -317,7 +317,7 @@
   ],
   "scrollW": 390,
   "vp": 390,
-  "nesteSynligUtenSkroll": false,
+  "nesteSynligUtenSkroll": true,
   "kartH": 788,
   "kartLag": true,
   "prikk": true
@@ -325,7 +325,7 @@
  "lys/TRANSFER": {
   "situasjon": "TRANSFER",
   "neste": "Bytt til T-bane 5 mot Vestli",
-  "under": "Går 06:32 (om 2 min) · 3 min gange mellom stoppene",
+  "under": "Går 07:48 (om 2 min) · 3 min gange mellom stoppene",
   "knapper": [
    "Avslutt reisen"
   ],
@@ -346,7 +346,7 @@
   ],
   "scrollW": 390,
   "vp": 390,
-  "nesteSynligUtenSkroll": false,
+  "nesteSynligUtenSkroll": true,
   "kartH": 788,
   "kartLag": true,
   "prikk": true
@@ -354,7 +354,7 @@
  "lys/ARRIVING": {
   "situasjon": "ARRIVING",
   "neste": "Gå av på Jernbanetorget",
-  "under": "om 2 min · Ankomst 06:32",
+  "under": "om 2 min · Ankomst 07:48",
   "knapper": [
    "Avslutt reisen"
   ],
@@ -375,7 +375,7 @@
   ],
   "scrollW": 390,
   "vp": 390,
-  "nesteSynligUtenSkroll": false,
+  "nesteSynligUtenSkroll": true,
   "kartH": 788,
   "kartLag": true,
   "prikk": true
@@ -383,7 +383,7 @@
  "lys/COMPLETED": {
   "situasjon": "COMPLETED",
   "neste": "Du er framme!",
-  "under": "Jernbanetorget · kl. 06:23. Ankomsten er beregnet etter rutetid, ikke bekreftet.",
+  "under": "Jernbanetorget · kl. 07:39. Ankomsten er beregnet etter rutetid, ikke bekreftet.",
   "knapper": [
    "Finn neste reise"
   ],

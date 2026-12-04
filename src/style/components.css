@@ -177,6 +177,8 @@ body.app-nav-visible .onboard-chip-bar{
    transportmiddelet + linjenummer, 0,25rem hjørner, ikonet i tekstfargen —
    skalert til appens kompakte høyde. Fargen er tilbyderens egen (--lm-bg). */
 .lm{background:var(--lm-bg);color:var(--lm-fg);border-radius:.25rem;gap:.2rem}
+/* aldri strukket av en flex-kolonne (f.eks. Reise-radene) og aldri brutt */
+.lm{align-self:flex-start;width:fit-content;max-width:100%;white-space:nowrap}
 .jd-gaa,.dep-gaa{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--warn, #d4a017);margin-top:.15rem}
 .neste-reise .neste-tekst{font-size:14px;margin:.15rem 0}
 .neste-reise .neste-grunn{font-size:12px;color:var(--text-muted)}

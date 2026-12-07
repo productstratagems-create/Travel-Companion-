@@ -291,6 +291,7 @@ describe('after gangtid was folded away', () => {
  * utenfor og Escape gjorde ingenting. Ingen synlig vei ut.
  */
 const { closeBoardMenu } = await import('../src/ui/nav.js');
+import { beforeEach as _svart } from 'vitest'; import { storage as _lager } from '../src/storage.js'; _svart(() => _lager.set('t.fasteStoppAvvist', '1'));   // onboardingen er besvart (Rute vises først da, v1.218.373)
 
 describe('menyen under knappen som åpnet den', () => {
   const rekt = (top, bottom, left, right) => () =>

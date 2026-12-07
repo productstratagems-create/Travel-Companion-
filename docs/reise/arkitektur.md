@@ -158,3 +158,8 @@ Bestilt: «samme app» — Auto-tavlas uttrykk i Reise uten å miste tydelighete
 - **CSS:** de få `#v-auto`-scopede `.at-*`/`.auto-stop*`-reglene gjelder nå også `#v-reise` (`:is(#v-auto, #v-reise)`); resten av `.at-*` var global.
 - **Leveranse 3 (v1.218.372):** «Mot sentrum»/«Hjemover» er Auto-tavlas retningsbrikker (`.auto-fra-knapp`, linjene i `<small class="omr-linjer">`, valgt = `.valgt` + aria-pressed). Sammenlign-radene = modusnavn + Anbefalt + Foretrekk over SAMME tavlerad (`tavleRadEl`, ikke klikkbar; «Foretrekk» er knappen).
 - **Ikke gjort:** «Dit du pleier nå»-kortene bruker fortsatt `kortInnhold`.
+
+## Standardmeny, Rute etter onboarding og «ikke nå»-stil (v1.218.373)
+- **Standardmeny:** Auto-tavle, Rute, Utflukt (i den rekkefølgen; `MENY_STANDARD`), pluss Auto-reise/Reise der de gamle på/av-valgene har dem på. Brukerens egen liste/rekkefølge (`t.menyValg`) går alltid foran.
+- **Rute først etter onboarding:** `onboardingBesvart()` (ui/nav.js): «dine faste stopp» er besvart (hjem og jobb), eller brukeren har trykket «ikke nå»/«ferdig» (`t.fasteStoppAvvist`). En profil som alt har brukt appen (`erNyBruker` = false) mister ikke Rute. `navSynlig('v-board')` krever både valget i menyen og dette; `_spørsmålBesvart()` i auto.js tegner menyen på nytt. Kjent: en ny bruker som reiser uten å svare får Rute når første reise/vane lagres (da regnes profilen som brukt).
+- **«ikke nå» i installasjonshintet:** knappestilen (`.her-knapp`/`.her-stille`) var bare definert under `#auto-her`; hintet står i `#auto-profil`. Samme stil gjelder nå begge steder.

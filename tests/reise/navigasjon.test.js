@@ -12,6 +12,7 @@ const VIEWS = ['v-board', 'v-selected', 'v-walk', 'v-track', 'v-settings', 'v-pr
 const { state } = await import('../../src/state.js');
 const nav = await import('../../src/ui/nav.js');
 const { storage } = await import('../../src/storage.js');
+import { beforeEach as _svart } from 'vitest'; import { storage as _lager } from '../../src/storage.js'; _svart(() => _lager.set('t.fasteStoppAvvist', '1'));   // onboardingen er besvart (Rute vises først da, v1.218.373)
 
 const syn = id => document.getElementById(id).style.display !== 'none';
 beforeEach(() => {

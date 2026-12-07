@@ -2622,7 +2622,7 @@ function _nesteHypotese(nå) {
 function _spørsmålNå(nå) {
   // Høyst hvert SPØRSMÅL_MS (v1.218.259): grunnlaget (profil, vaner, reiser)
   // endrer seg ikke fra sekund til sekund. Et svar nullstiller.
-  if (nå - _spørsmålMemo.t < SPØRSMÅL_MS) return _spørsmålMemo.kilde;
+  if (nå - _spørsmålMemo.t < SPØRSMÅL_MS && !(_spørsmålMemo.kilde == null && !onboardingBesvart())) return _spørsmålMemo.kilde;   // v1.218.390: et «ingen» huskes ikke for en bruker som ikke har gjort onboarding (ellers hoppes spørsmålene over)
   const klare = new Set();
   let avvist = false; try { avvist = storage.get(FASTE_AVVIST_KEY) === '1'; } catch { /* */ }
   if (tilbyFasteStopp({ sagt: lesSagt(), avvist, stoppFunnet: _stoppFunnet() || _fasteVist })) klare.add('faste');

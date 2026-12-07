@@ -209,3 +209,6 @@ Skjermbilde: kartet og «nærmeste stopp» sto over «Hvor reiser du fra?». År
 
 ## Onboarding før tavla (v1.218.389)
 Bestilt rekkefølge: forklaringskort → «Hvor reiser du fra?» → Auto-tavle. `tilbyFasteStopp` tar `stoppFunnet` (nærmeste stopp finnes) i stedet for `tavleVist`; kortet venter ikke på tavla, som hentes i bakgrunnen mens onboarding-siden står. Ventesiden står bare til stoppsøket er ferdig (maks 5 s); `_onbSluppet` er sikkerhetsnettet hvis stoppsøket ikke leverer. Kjent: uten linjedata kan første forslag rangeres bare på avstand, og lista bytter én gang når tilbudet blir kjent (`fasteRo`). Ikke sett mot ekte Entur/telefon.
+
+## Onboarding hoppes ikke over (v1.218.390)
+Rapportert: appen hoppet over onboarding-spørsmålene. Mest sannsynlige årsak (utledet fra koden): spørsmålskøen husker svaret i 10 s (`SPØRSMÅL_MS`). Er det «ingen» mens stoppsøket pågår, huskes det til lenge etter at stoppene er funnet, og 5-sekundersgrensen (`ONB_VENT_MS`) rekker å slippe tavla (`_onbSluppet`) før kortet vurderes på nytt. Nå huskes ikke «ingen» for en bruker som ikke har gjort onboarding. Ikke reprodusert mot ekte Entur.

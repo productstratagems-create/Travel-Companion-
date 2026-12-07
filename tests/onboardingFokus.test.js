@@ -74,3 +74,10 @@ describe('onboarding og tavle kommer aldri sammen (v1.218.388)', () => {
     expect(a).toMatch(/!_fasteVist\) \{ _onbSluppet = true; opphevOnboarding\(\); \}/);
   });
 });
+
+describe('onboarding hoppes ikke over (v1.218.390)', () => {
+  it('et «ingen spørsmål» fra de siste 10 sekundene huskes ikke mens onboarding ikke er gjort', () => {
+    const a = les('src/views/auto.js');
+    expect(a).toMatch(/if \(nå - _spørsmålMemo\.t < SPØRSMÅL_MS && !\(_spørsmålMemo\.kilde == null && !onboardingBesvart\(\)\)\) return _spørsmålMemo\.kilde;/);
+  });
+});

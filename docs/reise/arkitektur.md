@@ -190,3 +190,7 @@ Auto-tavle åpner for en ny bruker med onboardingsspørsmålet i fokus:
 - **Høyst tre valgfrie skjermer** (`MENY_MAKS` = 3; var fem) + Underveis når en reise er i gang, i brukerens rekkefølge. En lagret liste med flere enn tre kuttes til de tre første.
 - **To faste knapper** i menylinjen på alle skjermer som har den: **Innstillinger (⚙)** åpner «mer»-menyen (der «innstillinger» står sammen med de andre valgene, ingenting er fjernet) og **oppdater (↻)** kjører skjermens egen oppdatering uten sidelast (Auto: `#auto-refresh`, Rute: `_refreshBoard`, Reise: `_startReise`, ellers gjeninngang). Skjermenes egne ⋮ og ↻ skjules der menylinjen står (CSS).
 - **Plassering følger håndinnstillingen** (`t.hånd`): høyrehendt = oppdater helt til høyre og Innstillinger helt til venstre; venstrehendt omvendt. Menylinjen tegnes på nytt når håndinnstillingen endres.
+
+## Kartetikett og innramming (v1.218.384)
+- Stoppetiketten har «gåtid: N min» alene på øverste linje; linje + minutter ligger under (`rs-mark-rad` / `rs-mark-avgr`).
+- Oversikten rammes på GANG-trinnet (17, før 16), og `ramme()` tar `topp` (statuspillene) og `høyre` (etikettene til høyre for prikken) som padding. Tallene (90 / 150 px) er anslag, ikke målt på ekte telefon.

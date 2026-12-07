@@ -22,16 +22,16 @@ export function marg(map) {
  * `ettPunkt`), aldri «maks» (§2). `animer` bare når brukeren ba om det (§7).
  * `pad` når kartet har merkelapper som trenger mer (§3). `bunn` (px) når en flate dekker kartets nedre del (Reise: bunnflaten): punktene rommes i den synlige delen over flaten.
  */
-export function ramme(map, pts, trinn, { animer = false, pad = null, ettPunkt = null, bunn = 0 } = {}) {
+export function ramme(map, pts, trinn, { animer = false, pad = null, ettPunkt = null, bunn = 0, topp = 0, høyre = 0 } = {}) {
   if (!map || !pts) return false;
   const liste = Array.isArray(pts) ? pts.filter(Boolean) : null;
   if (liste && !liste.length) return false;
   if (liste && liste.length === 1) {
     map.setView(liste[0], ettPunkt != null ? ettPunkt : Math.min(trinn, ZOOM.NÆRHET), { animate: !!animer });
-    if (bunn > 0 && map.panBy) map.panBy([0, Math.round(bunn / 2)], { animate: false });   // flate over kartets nedre del: punktet løftes opp i det synlige
+    if ((bunn > 0 || topp > 0) && map.panBy) map.panBy([0, Math.round((bunn - topp) / 2)], { animate: false });   // flate over kartets nedre del: punktet løftes opp i det synlige
     return true;
   }
   const p = pad != null ? pad : marg(map);
-  map.fitBounds(pts, bunn > 0 ? { paddingTopLeft: [p, p], paddingBottomRight: [p, p + bunn], maxZoom: trinn, animate: !!animer } : { padding: [p, p], maxZoom: trinn, animate: !!animer });
+  map.fitBounds(pts, bunn > 0 || topp > 0 || høyre > 0 ? { paddingTopLeft: [p, p + topp], paddingBottomRight: [p + høyre, p + bunn], maxZoom: trinn, animate: !!animer } : { padding: [p, p], maxZoom: trinn, animate: !!animer });
   return true;
 }

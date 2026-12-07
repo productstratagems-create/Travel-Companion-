@@ -480,8 +480,10 @@ export function stoppEtikettHtml(e) {
   // TILBUDET RUNDT DEG: stoppet er nærmeste for disse transportmidlene → modusglyf(er) i modusfarge i stedet for prikken, og gangtiden («gå 4 min»).
   const tb = (e && Array.isArray(e.tilbud)) ? e.tilbud : [];
   const glyfer = tb.map(t => '<span class="rs-mark-glyf" style="--g:' + (LINJE_FARGE[t.modus] || '#475569') + '" data-modus="' + _esc(t.modus) + '">' + modusGlyf(t.modus, 13) + '</span>').join('');
-  const gang = tb.length && Number.isFinite(tb[0].gangMin) ? '<span class="rs-mark-gang">' + (tb[0].gangMin <= 0 ? 'ved stoppet' : 'gå ' + tb[0].gangMin + ' min') + '</span>' : '';
-  const hode = glyfer ? '<span class="rs-mark-glyfer">' + glyfer + '</span>' + gang : '<span class="rs-mark-prikk"></span>';
+  const gang = tb.length && Number.isFinite(tb[0].gangMin) ? '<span class="rs-mark-gang">' + (tb[0].gangMin <= 0 ? 'ved stoppet' : 'gåtid: ' + tb[0].gangMin + ' min') + '</span>' : '';
+  // GÅTID PÅ ØVERSTE LINJE, AVGANGENE UNDER (v1.218.384): «gå 8 min» var tvetydig ved siden av «73 · 2 min»; nå står «gåtid: 8 min» alene, og linje + minutter ligger på linja under.
+  if (glyfer) return '<div class="rs-mark rs-mark--tilbud' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + '"><span class="rs-mark-rad"><span class="rs-mark-glyfer">' + glyfer + '</span>' + gang + '</span>' + (brikker ? '<span class="rs-mark-avgr">' + brikker + '</span>' : '') + '</div>';
+  const hode = '<span class="rs-mark-prikk"></span>';
   return '<div class="rs-mark' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + (glyfer ? ' rs-mark--tilbud' : '') + '">' + hode + brikker + '</div>';
 }
 export function makeStoppEtikettIcon(e) {

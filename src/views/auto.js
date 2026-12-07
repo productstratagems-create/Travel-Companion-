@@ -19,6 +19,7 @@
  * out and one that helps.
  */
 import { metresBetween } from '../haversine.js';
+import { POS_HYST_M, snapPos, snapMin } from '../ui/kartHysterese.js';
 import { linjemerke, modusOrd } from '../ui/linjemerke.js';
 import { lappMedLogo } from '../ui/tilbyderlogo.js';
 import { esc, clk, clkDay } from '../ui/fmt.js';
@@ -87,7 +88,7 @@ import { renderAlertsInto, situationTitle, situationBody, sevClass, sevRank,
 import { byLine } from '../api/situations.js';
 import { collectStopSituations } from '../api/situations.js';
 import { logMsg } from '../ui/log.js';
-import { lastHånd } from '../haand.js';
+import { lastHånd, kartChipSide } from '../haand.js';
 import { ankomstMs } from '../ankomst.js';
 import { hensikt, hensiktLinje, sammeTur, reiseKall } from '../hensikt.js';
 import { belegg, beleggTekst } from '../api/belegg.js';
@@ -3157,6 +3158,7 @@ export function _resetAutoMap() {
 }
 export function _autoMap() { return _aMap; }
 
+export { POS_HYST_M, snapPos, snapMin };   // v1.218.395: delt med Rute (src/ui/kartHysterese.js)
 /**
  * What the map is showing right now, as one string.
  *
@@ -4186,6 +4188,7 @@ let _linjerFeilet = false;
 let _visLike = false;
 let _tegning = 0;
 
+let _keyPos = null, _gangSist = { g: null, a: null };
 function _renderMap() {
   const wrap = _el('auto-map-wrap');
   const el = _el('auto-map');
@@ -4215,7 +4218,7 @@ function _renderMap() {
   }
   if (knapp) {
     knapp.setAttribute('aria-pressed', kartSkjult() ? 'false' : 'true');
-    knapp.className = 'auto-kart-chip';
+    knapp.className = 'auto-kart-chip' + (kartChipSide(lastHånd()) === 'høyre' ? ' auto-kart-chip--høyre' : '');   // v1.218.395: modifikatoren (v1.218.394) ble slettet ved hver tegning
     knapp.setAttribute('aria-label', kartSkjult() ? 'Vis kart' : 'Skjul kart');
   }
   if (vis) vis.hidden = !kartSkjult();   // veien tilbake står der kartet var (v1.218.346)
@@ -4349,12 +4352,15 @@ function _renderMap() {
   // The zoom is part of the content, because readability is. Culled beads must
   // come back when the reader pinches in — without this the map answers for
   // the zoom it was drawn at for the rest of the screen's life.
-  const key = mapKey(_stop, userPos, others, walkPts, openKey(_open, line))
+  const _kp = snapPos(userPos, _keyPos); const _kpEndret = _kp !== _keyPos; _keyPos = _kp;
+  const _gs = _stop ? gangTil(_stop) : null, _alt0 = _altStopp();
+  _gangSist = { g: snapMin(_gangSist.g, _gs && _gs.mins, _kpEndret), a: snapMin(_gangSist.a, _alt0 && _alt0.gangMin, _kpEndret) };
+  const key = mapKey(_stop, _kp, others, walkPts, openKey(_open, line))
     // GANGMINUTTENE I NØKKELEN (v1.218.232). Rapportert: «gangtid til
     // Mortensrud er nevnt to ganger og med ulik gangtid — 12 og 11 min.»
     // Overskriften tegnes hvert sekund; kartets lapper bare når nøkkelen
     // endres, og den kjente ikke minuttene. Nå: nytt minutt, nye lapper.
-    + kartGangNøkkel(_stop ? gangTil(_stop) : null, _altStopp())
+    + kartGangNøkkel({ mins: _gangSist.g }, { gangMin: _gangSist.a })
     + '|g' + (_gåHitVis || '-') + ((_gåHitVis && _gåHit.get(_gåHitVis) && _gåHit.get(_gåHitVis).at) || '')
     // Turen også (v1.218.136): et nytt kort med like mange stopp (en annen
     // avgang, «fremme før») sto ellers med den gamle tiden på kartet.

@@ -212,3 +212,6 @@ Bestilt rekkefølge: forklaringskort → «Hvor reiser du fra?» → Auto-tavle.
 
 ## Onboarding hoppes ikke over (v1.218.390)
 Rapportert: appen hoppet over onboarding-spørsmålene. Mest sannsynlige årsak (utledet fra koden): spørsmålskøen husker svaret i 10 s (`SPØRSMÅL_MS`). Er det «ingen» mens stoppsøket pågår, huskes det til lenge etter at stoppene er funnet, og 5-sekundersgrensen (`ONB_VENT_MS`) rekker å slippe tavla (`_onbSluppet`) før kortet vurderes på nytt. Nå huskes ikke «ingen» for en bruker som ikke har gjort onboarding. Ikke reprodusert mot ekte Entur.
+
+## Etter svaret slipper tavla (v1.218.391)
+Rapportert: etter at spørsmålene var besvart sto siden stille til nettleser-refresh. Årsak (utledet fra koden): `_fasteVist` ble satt når kortet ble tegnet, men aldri nullstilt når køen sluttet å tilby det (begge svart, eller «ikke nå»/besvart i dag). `_settOnbSide(false)` krever `!_fasteVist`, så onboarding-siden (som skjuler tavla) ble stående. Nå nullstilles `_fasteVist` når kortet ikke tegnes, og kartet måles på nytt (`_invalidateAutoMap`) når siden åpnes, siden det målte 0 px mens det var skjult. Ikke reprodusert i nettleser mot ekte Entur.

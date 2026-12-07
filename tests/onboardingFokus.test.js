@@ -81,3 +81,11 @@ describe('onboarding hoppes ikke over (v1.218.390)', () => {
     expect(a).toMatch(/if \(nå - _spørsmålMemo\.t < SPØRSMÅL_MS && !\(_spørsmålMemo\.kilde == null && !onboardingBesvart\(\)\)\) return _spørsmålMemo\.kilde;/);
   });
 });
+
+describe('onboarding slipper tavla etter svaret (v1.218.391)', () => {
+  it('kortet regnes ikke som vist når køen ikke tegner det, og kartet måles på nytt når siden åpnes', () => {
+    const a = les('src/views/auto.js');
+    expect(a).toMatch(/_tegnFasteStopp\(el\)\) return;[^\n]*\n\s+_fasteVist = false;/);
+    expect(a).toMatch(/if \(!på\) \{ try \{ window\._invalidateAutoMap && window\._invalidateAutoMap\(\);/);
+  });
+});

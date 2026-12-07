@@ -2415,6 +2415,7 @@ function _settOnbSide(på) {
   _onbSide = på;
   const v = typeof document !== 'undefined' && document.getElementById('v-auto');
   if (v) v.classList.toggle('auto-onboarding', på);
+  if (!på) { try { window._invalidateAutoMap && window._invalidateAutoMap(); } catch { /* */ } }   // kartet målte 0 px mens siden var skjult
   try { oppdaterAutoTittel(); } catch { /* */ }
 }
 const FASTE_AVVIST_KEY = 't.fasteStoppAvvist';
@@ -2525,6 +2526,7 @@ function _renderProfilQ(nå) {
   // andre spørsmål. Samme plass som intervjuet — ett sted for spørsmål.
   const valgt = _spørsmålNå(nå);
   if (valgt === 'faste' && (!_onbSluppet || _fasteVist) && _tegnFasteStopp(el)) return;   // aldri oppå tavla (v1.218.388)
+  _fasteVist = false;   // kortet er ikke tegnet nå (v1.218.391): ellers sto onboarding-siden igjen etter svaret og tavla uteble til nettleser-refresh
   // VENTETID FØR KORTET (v1.218.381): en ny bruker som har valgt posisjon/sted skal ikke se kartet og nærmeste stopp blinke forbi mens tavla hentes. Siden står i ro med en kort tekst i opptil ONB_VENT_MS; kommer ikke kortet, åpnes tavla som vanlig.
   if (!onboardingBesvart() && !state.posVenter && (state.homeLL || state.walkFromLL)) {
     if (_onbVentFra == null) _onbVentFra = nå;

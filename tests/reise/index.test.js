@@ -108,6 +108,13 @@ describe('Reise: gjenoppretting midt i en reise (startet utenfra, f.eks. i Under
     const D = _discoverTilstand(); D.stopp[0].rader = [...D.stopp[0].rader, { id: 'x1', linje: { code: '1' }, nesteMs: NÅ + 20 * 60000 }, { id: 'x2', linje: { code: '2' }, nesteMs: NÅ + 21 * 60000 }];
     expect(kartFakta(NÅ, { kart: { fokus: 'oversikt' } }).stopp[0].avg.map(a => a.radId).length).toBe(2);   // høyst to etiketter pr. stopp, de tidligste
   });
+  it('kartfakta: anbefalt avgang (fra modellen) markeres på stoppet; hver avgang bærer rekker og gå om', async () => {
+    const r = monter(); r.start(); await vent();
+    const første = kartFakta(NÅ, { kart: { fokus: 'oversikt' } }).stopp[0].avg[1].radId;
+    const f = kartFakta(NÅ, { kart: { fokus: 'oversikt' }, neste: { kandidater: [{ anbefalt: true, knapper: [{ rad: første }] }] } }), s0 = f.stopp[0];
+    expect(s0.anbefalt).toBe(true); expect(s0.avg.map(a => a.anbefalt)).toEqual([false, true]); expect(s0.avg.every(a => ['rekker', 'rekker-ikke', 'vet-ikke'].includes(a.rekker) && 'gåOm' in a)).toBe(true);
+    expect(kartFakta(NÅ, { kart: { fokus: 'oversikt' } }).stopp[0].anbefalt).toBe(false);
+  });
   it('«Mot sentrum» uten avganger den veien herfra er deaktivert og sier det; trykk lagrer ingen retning og åpner ikke flaten', async () => {
     const r = monter(); r.start(); await vent(); const mot = document.querySelector('[data-inngang=mot]'), hjem = document.querySelector('[data-inngang=hjem]');
     expect(mot.getAttribute('aria-disabled')).toBe('true'); expect(mot.textContent).toMatch(/ingen avganger herfra/); expect(hjem.getAttribute('aria-disabled')).toBeNull();

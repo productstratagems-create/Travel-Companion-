@@ -1,6 +1,6 @@
 /** REISE: situasjonshodet og NESTE HANDLING (DOM). Neste handling er alltid det tydeligste på skjermen: størst tekst, egen farge etter tone, og handlingsknappene rett under. */
 import { el } from '../pakkerDom.js';
-import { kortInnhold, badge } from './reiseforlop.js';
+import { kortInnhold, badge, fyllStoppvalg } from './reiseforlop.js';
 
 const TONE = { ok: 'rs-tone-ok', varsel: 'rs-tone-varsel', ukjent: 'rs-tone-ukjent', info: 'rs-tone-info' };
 
@@ -87,8 +87,9 @@ export function fyllHypotese(doc, rot, hyp, h) {
   const kort = el(doc, 'div', { class: 'rs-kort-boks rs-hypotese' },
     el(doc, 'div', { class: 'rs-hypotese-topp' }, el(doc, 'strong', { class: 'rs-kort-navn', text: hyp.tittel }), (() => { const x = el(doc, 'button', { type: 'button', class: 'rs-hypotese-x', 'aria-label': 'Nei, ikke på noen av disse', text: '×' }); x.addEventListener('click', () => h.onAvvis(hyp.kandidater.map(k => k.id))); return x; })()),
     el(doc, 'ul', { class: 'rs-hypotese-liste' }, hyp.kandidater.map(k => {
-      const b = el(doc, 'button', { type: 'button', class: 'rs-knapp cta-btn rs-knapp--hoved', 'data-følg': k.id, text: 'Følg reisen' }); b.addEventListener('click', () => h.onFølg(k.id));
-      return el(doc, 'li', { class: 'rs-hypotese-rad' }, el(doc, 'div', { class: 'rs-hypotese-tekst' }, badge(doc, k.linje), ' ', el(doc, 'strong', { text: k.mot ? `mot ${k.mot}` : '' }), k.neste ? el(doc, 'span', { class: 'rs-hypotese-neste', text: `neste stopp: ${k.neste}` }) : null), b);
+      const b = el(doc, 'button', { type: 'button', class: 'rs-knapp cta-btn rs-knapp--hoved', 'data-følg': k.id, text: 'Følg reisen' }); b.addEventListener('click', () => h.onFølg(k.id, k.valgt));
+      const valg = k.stopp && k.stopp.length && h.onHypoteseMål ? (() => { const d = el(doc, 'details', { class: 'rs-hypotese-mal' }, el(doc, 'summary', { text: k.valgt ? `Går av: ${k.valgt}` : 'Hvor går du av? (valgfritt)' })); fyllStoppvalg(doc, d, k.stopp, navn => h.onHypoteseMål(k.id, navn), { overskrifter: false }); if (k.valgt) d.open = true; return d; })() : null;
+      return el(doc, 'li', { class: 'rs-hypotese-rad' }, el(doc, 'div', { class: 'rs-hypotese-tekst' }, badge(doc, k.linje), ' ', el(doc, 'strong', { text: k.mot ? `mot ${k.mot}` : '' }), k.neste ? el(doc, 'span', { class: 'rs-hypotese-neste', text: `neste stopp: ${k.neste}` }) : null), valg, b);
     })));
   rot.append(kort);
 }

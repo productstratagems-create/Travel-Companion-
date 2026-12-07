@@ -11,6 +11,7 @@
  * IKKE integrert (dokumentert i docs/reise/arkitektur.md): ombord()-signalet (krever kandidatbygging som bor i auto.js) → `ombord` er alltid null = «etter rutetid»;
  * reisesøk med bytte fra Reise (bruk Auto-reise); alternative avganger underveis.
  */
+import { rekker } from './situasjon.js';
 import { state } from '../../state.js';
 import { posNå, walkMinsTo, haver, loadAutoSort, saveAutoSort, loadForetrukketModus, saveForetrukketModus, loadWalkBuffer } from '../../geo.js';
 import { posState, posGrå } from '../../position.js';
@@ -20,8 +21,7 @@ import { hentStoppAvganger, fetchArrBoard } from '../../api/entur.js';
 import { stoppFram, stoppEtterId, nesteStopp, reiseMeta } from '../../api/ombord.js';
 import { hent as hentOmbord, avvis as avvisOmbord } from '../../ombordTilstand.js';
 import { predictDest } from '../../api/smart.js';
-import { stopKey } from '../../stopId.js';
-import { joinJourney, settAvstigning, saveJny } from '../../journey.js';
+import { joinJourney, settAvstigning, velgMålIdx, saveJny } from '../../journey.js';
 import { overganger, arrBoardSpørsmål, ARR_BOARD_ASK } from '../../overganger.js';
 import { turForm } from '../../ui/turForm.js';
 import { callPlace } from '../../api/place.js';
@@ -198,7 +198,7 @@ export function lesFakta(nå, lokal = {}) {
   if (jny && fase && fase.fase) { const l = jny.legs[fase.fase === 'bytte' ? (fase.next ?? fase.i) : fase.i]; const p = l && Array.isArray(l.stops) && l.stops.length ? _journeyProgress(stopTilMål(l), nå, null) : null; if (p) fremdrift = { next: p.next, left: p.left, at: p.at }; }
   let valgt = lokal.valgt || null;
   if (valgt && valgt.fraLL) { const g = stabilGang('valgt:' + valgt.stoppId, walkMinsTo(valgt.fraLL), state.homeLL); valgt = { ...valgt, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null }; }
-  const inn = { nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), avstigningBekreftet: false, søk: lokal.søk || '' };
+  const inn = { nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), hypoteseMål: lokal.hypoteseMål || {}, avstigningBekreftet: false, søk: lokal.søk || '' };
   const situasjon = { nå, valgt: !!valgt, aktiv: !!jny, fase: fase ? fase.fase : null, ombord: inn.ombord, bevegelse: 'unknown', posisjon, sanntid: inn.sanntid, avstigningBekreftet: false, hypotese: null };   // `hypotese` her er den gamle «hypotese om mål» (ubrukt); ombord-hypotesen er `inn.ombordHypotese`
   return { inn, situasjon };
 }
@@ -267,16 +267,21 @@ export function hypoteseNå(nå, snap = hentOmbord()) {
   if (!ks.length) return null;
   const kind = snap.lås ? (snap.lås.kilde === 'gjettet' ? 'ombord-tvil' : 'ombord') : snap.dom.kind;
   return { kind, kandidater: ks.slice(0, 3).map(k => { const ln = (k.call && k.call.serviceJourney && k.call.serviceJourney.line) || {}, n = nesteStopp(k, nå);
-    return { id: k.nøkkel, linje: { code: k.linje || ln.publicCode, bg: farge(ln.presentation && ln.presentation.colour), fg: ln.presentation && ln.presentation.textColour, mode: ln.transportMode, modus: filterModus(ln.transportMode) }, mot: k.front, neste: n ? n.name : null }; }) };
+    return { id: k.nøkkel, linje: { code: k.linje || ln.publicCode, bg: farge(ln.presentation && ln.presentation.colour), fg: ln.presentation && ln.presentation.textColour, mode: ln.transportMode, modus: filterModus(ln.transportMode) }, mot: k.front, neste: n ? n.name : null, stopp: stoppTilValg(k, nå) }; }) };
+}
+/** Stoppene foran på kandidatens tur som avstigning kan velges blant: `{navn, ms, ofte}` (ofte = Autos `stopShortcuts` over vanehistorikken). Tom uten turens kall. */
+export function stoppTilValg(k, nå) {
+  const kall = k && k.call && k.call.serviceJourney && k.call.serviceJourney.estimatedCalls;
+  const st = stoppForan(kall, nå, AVSTIGNING_MAKS), fav = new Set(stopShortcuts(st.map(s => ({ name: s.navn, id: s.id })), loadFreq('arr')));
+  return st.map((s, i) => ({ navn: s.navn, ms: s.etaMs, ofte: fav.has(i) }));
 }
 /** «Følg reisen»: starter reisen via Autos `joinJourney` (mot vanemålet når turen går dit, ellers endestopp). Gir false uten grunnlag. */
 export function følgTur(nøkkel, nå = Date.now(), tilNavn = null) {
   const s = hentOmbord(), k = s && ((s.lås && s.lås.nøkkel === nøkkel ? s.lås.k : null) || (s.dom && s.dom.kandidater || []).find(x => x.nøkkel === nøkkel));
   const meta = k && reiseMeta(k.call, nå);
   if (!meta || meta.calls.length < 2) return false;
-  const valgt = tilNavn ? meta.calls.findIndex((c, i) => i > 0 && c.name === tilNavn) : -1;
-  const mål = predictDest(), idx = valgt > 0 ? valgt : mål && mål.toName ? meta.calls.findIndex((c, i) => i > 0 && stopKey(c.name) === stopKey(mål.toName)) : -1;
-  joinJourney(meta, idx > 0 ? idx : meta.calls.length - 1, { skjerm: 'v-reise' });   // blir i Reise (som startValgt), ikke til Underveis
+  const mål = predictDest();
+  joinJourney(meta, velgMålIdx(meta, tilNavn, mål && mål.toName), { skjerm: 'v-reise' });   // blir i Reise (som startValgt), ikke til Underveis
   return true;
 }
 /**
@@ -359,12 +364,22 @@ export function kartFakta(nå, modell, valgt = null) {
   const d = discoverFakta(nå);
   // Avgangsetikettene (linje + minutter) bare i oversiktstemaet: der kartet viser flere reisemuligheter. Radene er allerede én pr. linje og retning.
   const medAvg = !modell || !modell.kart || modell.kart.fokus === 'oversikt';
-  const faseN = jny ? reiseFase(jny.legs, nå) : null, lFørst = jny && faseN && (faseN.fase === 'ombord' || faseN.fase === 'framme') ? jny.legs[faseN.i] : null, foran = lFørst ? stoppForan(lFørst.stops, nå, FORAN_MAKS, lFørst.toStation) : [];
-  if (foran.length) { f.stopp = foran.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon)).map(s => ({ navn: s.navn, id: s.id, lat: s.lat, lon: s.lon, foran: true, avg: [{ linje: s.navn, min: Math.floor((s.etaMs - nå) / 60000) }] })); }   // underveis: stoppene foran på turen, ikke stoppene nær deg
-  else f.stopp = d.stopp.map(s => ({ navn: s.navn, lat: s.lat, lon: s.lon, avg: medAvg ? (s.rader || []).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs).slice(0, 2).map(r => ({ linje: (r.linje && r.linje.code) || '', min: Math.floor((r.nesteMs - nå) / 60000), radId: r.id })) : [] }));
+  const faseN = jny ? reiseFase(jny.legs, nå) : null, lFørst = jny && faseN && (faseN.fase === 'ombord' || faseN.fase === 'framme') ? jny.legs[faseN.i] : null, foran = lFørst ? stoppForan(lFørst.stops, nå, AVSTIGNING_MAKS) : [];   // ALLE stopp foran (som i «Stopp foran»), ikke kuttet ved målet: målet er bare merket
+  if (foran.length) { f.stopp = foran.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon)).map(s => ({ navn: s.navn, id: s.id, lat: s.lat, lon: s.lon, foran: true, mål: !!lFørst && s.navn === lFørst.toStation, avg: [{ linje: s.navn, min: Math.floor((s.etaMs - nå) / 60000) }] })); }   // underveis: stoppene foran på turen, ikke stoppene nær deg
+  else {
+    // ANBEFALT AVGANG (samme som toppkortet): radId fra modellen, ikke regnet på nytt. Rekker/gå om pr. avgang fra den ene definisjonen `rekker` + samme gåOm-formel som radene.
+    const anb = modell && modell.neste && Array.isArray(modell.neste.kandidater) ? (modell.neste.kandidater.find(k => k.anbefalt) || {}).knapper : null, anbRad = anb && anb[0] ? anb[0].rad : null, pos = lesPosisjon(nå);
+    f.stopp = d.stopp.map(s => {
+      const avg = medAvg ? (s.rader || []).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs).slice(0, 2).map(r => ({ linje: (r.linje && r.linje.code) || '', min: Math.floor((r.nesteMs - nå) / 60000), radId: r.id, rekker: rekker({ avgangMs: r.nesteMs, gangMin: s.gangMin, posisjon: pos, nå }), gåOm: Number.isFinite(s.gangMin) ? Math.floor((r.nesteMs - s.gangMin * 60000 - nå) / 60000) : null, anbefalt: !!anbRad && r.id === anbRad })) : [];
+      return { navn: s.navn, id: s.id, lat: s.lat, lon: s.lon, avg, anbefalt: avg.some(a => a.anbefalt) };
+    });
+  }
   let fra = valgt && valgt.fraLL ? { ...valgt.fraLL, navn: valgt.fraNavn } : null;
   if (!fra && l0 && Array.isArray(l0.stops) && l0.stops[0]) { const p = callPlace(l0.stops[0]); if (p && Number.isFinite(p.lat)) fra = { lat: p.lat, lon: p.lon, navn: l0.fromStation }; }
   if (fra) { f.fra = fra; if (du && modell.kart && modell.kart.fokus === 'gå') { sikreGang(du, fra); f.gange = gangRuteTil(fra); } }
+  // GANGRUTE TIL ANBEFALT STOPP også i oversikten («10 min · gå nå» skal kunne følges på kartet, ikke bare leses): ruten hentes async og tegnes når den kommer (geometriSignatur).
+  const anbS = f.stopp.find(x => x.anbefalt);
+  if (anbS && du && !f.gange && (!modell || !modell.kart || modell.kart.fokus === 'oversikt')) { const mål = { lat: anbS.lat, lon: anbS.lon }; sikreGang(du, mål); f.gange = gangRuteTil(mål); }
   return f;
 }
 

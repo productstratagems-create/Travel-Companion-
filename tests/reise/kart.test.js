@@ -58,8 +58,16 @@ describe('markører med avgangsetikett (flere reisemuligheter på kartet)', () =
   beforeEach(() => { m.markører = 0; m.klikk = null; m.sisteMarkør = null; });
   it('stopp med avgang tegnes som markør med etikett (linje · minutter, +N), stopp uten som før; klikk velger FØRSTE avgang og rammer ikke inn', () => {
     const velg = vi.fn(), k = lagReiseKart({}, { onVelg: velg }); k.oppdater(f({ stopp: med() }), { tema: 'discover', fokus: 'oversikt' });
-    expect(m.markører).toBe(1); expect(m.circles).toBe(1); expect(m.sisteMarkør.icon.html).toContain('300 · 8 min +1'); expect(m.sisteMarkør.keyboard).toBe(true); expect(m.sisteMarkør.title).toContain('300, 67');
+    expect(m.markører).toBe(1); expect(m.circles).toBe(1); expect(m.sisteMarkør.icon.html).toContain('300 · 8 min'); expect(m.sisteMarkør.icon.html).toContain('67 · 11 min'); expect(m.sisteMarkør.keyboard).toBe(true); expect(m.sisteMarkør.title).toContain('300, 67');
     const rammer = ant(); m.klikk(); expect(velg).toHaveBeenCalledWith('r1'); expect(ant()).toBe(rammer);
+  });
+  it('trykk på en avgangsbrikke velger NETTOPP den avgangen (data-rad), ikke bare den første', () => {
+    const velg = vi.fn(), k = lagReiseKart({}, { onVelg: velg }); k.oppdater(f({ stopp: med() }), { tema: 'discover', fokus: 'oversikt' });
+    expect(m.sisteMarkør.icon.html).toContain('data-rad="r2"'); m.klikk({ originalEvent: { target: { closest: () => ({ dataset: { rad: 'r2' } }) } } }); expect(velg).toHaveBeenLastCalledWith('r2');
+  });
+  it('signaturen følger rekker, gå om, anbefalt og mål (ellers bygges ikke laget på nytt når de endres)', () => {
+    const a = med(8); const b = med(8); b[0].avg[0].rekker = 'rekker-ikke'; const c = med(8); c[0].avg[0].anbefalt = true; const d = med(8); d[0].mål = true;
+    for (const x of [b, c, d]) expect(geometriSignatur(f({ stopp: x }))).not.toBe(geometriSignatur(f({ stopp: a })));
   });
   it('signaturen følger etikettene: nytt minutt eller ny linje bygger laget på nytt; samme etikett gjør ikke', () => {
     expect(geometriSignatur(f({ stopp: med(8) }))).toBe(geometriSignatur(f({ stopp: med(8), du: du(0.001) }))); expect(geometriSignatur(f({ stopp: med(8) }))).not.toBe(geometriSignatur(f({ stopp: med(7) })));

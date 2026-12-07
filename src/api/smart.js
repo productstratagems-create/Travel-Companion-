@@ -136,7 +136,7 @@ export function registrerReise(r, pos) {
  *
  * @param {{fra, fraStopId?, planlagt, faktisk, tilStopId?, tilLat?, tilLon?, boardedAt:number, linje?}} r
  */
-export function flyttReise(r, pos) {
+export function flyttTelling(r, pos) {
   if (!r || !r.fra || !r.planlagt || !r.faktisk || !Number.isFinite(r.boardedAt)) return false;
   // v1.218.105: den startede reisen er nå besvart — én fra `startet` på det
   // planlagte målet, én bekreftet reise dit du faktisk gikk av.

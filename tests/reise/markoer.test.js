@@ -5,10 +5,23 @@ import { stoppEtikettHtml, makeStoppEtikettIcon } from '../../src/ui/mapIcons.js
 describe('stoppEtikettHtml', () => {
   it('første avgang som «linje · N min», «nå» ved 0 eller mindre, +N for flere', () => {
     expect(stoppEtikettHtml({ avg: [{ linje: '300', min: 8 }] })).toContain('300 · 8 min</span>'); expect(stoppEtikettHtml({ avg: [{ linje: '300', min: 0 }] })).toContain('300 · nå'); expect(stoppEtikettHtml({ avg: [{ linje: '300', min: -1 }] })).toContain('300 · nå');
-    expect(stoppEtikettHtml({ avg: [{ linje: '300', min: 8 }, { linje: '67', min: 9 }, { linje: '77', min: 9 }] })).toContain('300 · 8 min +2');
+    expect(stoppEtikettHtml({ avg: [{ linje: '300', min: 8 }, { linje: '67', min: 9 }, { linje: '77', min: 9 }] })).toContain('67 · 9 min +1');
   });
   it('uten avgang bare prikken; manglende minutter gir bare linjen; HTML escapes', () => {
     expect(stoppEtikettHtml({ avg: [] })).not.toContain('rs-mark-tekst'); expect(stoppEtikettHtml(null)).toContain('rs-mark-prikk'); expect(stoppEtikettHtml({ avg: [{ linje: '300', min: null }] })).toContain('>300</span>');
     expect(stoppEtikettHtml({ avg: [{ linje: '<b>"x"', min: 1 }] })).not.toContain('<b>'); expect(makeStoppEtikettIcon({ avg: [] }).className).toBe('rs-mark-ikon');
+  });
+});
+
+import { avgTekst } from '../../src/ui/mapIcons.js';
+describe('rekker / gå om / anbefalt på markøren', () => {
+  it('avgTekst: «gå om N min» når du rekker, «gå nå» ved 0, ellers minutter', () => {
+    expect(avgTekst({ linje: '3', min: 5, rekker: 'rekker', gåOm: 2 })).toBe('3 · gå om 2 min'); expect(avgTekst({ linje: '3', min: 5, rekker: 'rekker', gåOm: 0 })).toBe('3 · gå nå');
+    expect(avgTekst({ linje: '73', min: 2, rekker: 'rekker-ikke', gåOm: -8 })).toBe('73 · 2 min'); expect(avgTekst({ linje: '73', min: 2, rekker: 'vet-ikke', gåOm: null })).toBe('73 · 2 min');
+  });
+  it('rekker ikke dempes (klasse), anbefalt fremheves, og målet merkes', () => {
+    const h = stoppEtikettHtml({ anbefalt: true, avg: [{ linje: '3', min: 5, rekker: 'rekker', gåOm: 0, anbefalt: true, radId: 'a' }, { linje: '73', min: 2, rekker: 'rekker-ikke', radId: 'b' }] });
+    expect(h).toContain('rs-mark--anbefalt'); expect(h).toMatch(/rs-mark-anbefalt[^>]*data-rad="a">3 · gå nå/); expect(h).toMatch(/rs-mark-ikke[^>]*data-rad="b">73 · 2 min/);
+    expect(stoppEtikettHtml({ mål: true, avg: [] })).toContain('rs-mark--mål');
   });
 });

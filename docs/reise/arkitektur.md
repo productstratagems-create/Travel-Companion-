@@ -180,7 +180,7 @@ Bestilt: kortet dekket for mye av kartet; kartet skal ha minst halve skjermen, �
 
 ## Onboarding i fokus (v1.218.380)
 Auto-tavle åpner for en ny bruker med onboardingsspørsmålet i fokus:
-- **Kartet i minimum:** til onboarding er besvart (`onboardingBesvart()`) står kartet som én tynn stripe («▾ vis kart — trykk eller dra ned», `#auto-map-vis.auto-kart-min`); trykk eller dra ned åpner det (`_kartUtvidet`, bare i økta).
+- **Onboarding-siden (v1.218.381, erstatter kartstripa):** etter GPS/valgt sted er «Hvor reiser du fra?» HELE siden for en ny bruker: kart, nærmeste stopp, ↻/⋮ og tavle skjules (`#v-auto.auto-onboarding`), og tittelen er «reisefølge». Siden settes bare når kortet er tegnet (`_settOnbSide`), med en rolig ventetid på opptil 8 s («Finner stoppene nær deg …»); svar eller «Hopp over for nå» gir Auto-tavle. Forklaringssiden (før posisjon) har ingen kartstripe.
 - **Hurtigvalgene** (retningsknappene «alle / mot sentrum / hjemover …») vises først når onboarding er besvart eller hoppet over — samme regel som Rute i menyen.
 - **Kortet «Hvor reiser du fra?»:** to-toners overskrift, hva du får igjen, hjem/jobb som egne kort, og «Hopp over for nå» (var «ikke nå») med ærlig info: lagres bare på telefonen, kan endres under Innstillinger → Min profil.
 - **Det lovet kunne ikke alltid gjøres:** «Min profil» kunne bare fjerne hjem/jobb («ikke riktig»). Nå har hver rolle «velg stopp»/«endre» med stoppsøk (`velgFastStopp`, samme regler som kortet), og å svare der løser onboarding (menyen oppdateres via `window._oppdaterNav`).

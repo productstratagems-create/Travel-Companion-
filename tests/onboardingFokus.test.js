@@ -41,12 +41,19 @@ describe('onboardingkortet «Hvor reiser du fra?»', () => {
   });
 });
 
-describe('kartet i minimum og hurtigvalg skjult til onboarding er besvart', () => {
-  const a = les('src/views/auto.js');
-  it('hurtigvalgene (retningsknappene) krever onboardingBesvart()', () => { expect(a).toMatch(/const retningKnapper = harBegge && _atRetning !== ETT_BYTTE_VALG[^?]*&& onboardingBesvart\(\)/); });
-  it('kartet står som tynn stripe (vis kart) under onboarding, kan trykkes eller dras åpent, og husker utvidelsen i økta', () => {
-    expect(a).toMatch(/const kartMin = !onboardingBesvart\(\) && !_kartUtvidet;/); expect(a).toMatch(/if \(kartSkjult\(\) \|\| kartMin\) \{\s*wrap\.style\.display = 'none';/);
-    expect(a).toContain("vis.addEventListener('touchmove'"); expect(a).toMatch(/const åpne = \(\) => \{ _kartUtvidet = true;/);
-    expect(les('src/style/settings.css')).toMatch(/#auto-map-vis\[data-min="1"\]\{display:block;width:100%;min-height:36px/);
+describe('onboarding-siden (v1.218.381): kortet er HELE siden for en ny bruker, så Auto-tavle', () => {
+  const a = les('src/views/auto.js'), css = les('src/style/settings.css');
+  it('hurtigvalgene (retningsknappene) krever fortsatt onboardingBesvart()', () => { expect(a).toMatch(/const retningKnapper = harBegge && _atRetning !== ETT_BYTTE_VALG[^?]*&& onboardingBesvart\(\)/); });
+  it('klassen auto-onboarding settes bare når kortet er tegnet for en NY bruker (ikke posVenter, ikke eksisterende profil); fjernes når kortet ikke tilbys lenger', () => {
+    expect(a).toMatch(/_settOnbSide\(!onboardingBesvart\(\) && !state\.posVenter\)/); expect(a).toMatch(/_fasteVist = false; _settOnbSide\(false\); return false;/);
+    expect(a).toMatch(/v\.classList\.toggle\('auto-onboarding', på\)/);
   });
+  it('ventetid: ny bruker med valgt sted ser en rolig side («Finner stoppene …») i høyst ONB_VENT_MS i stedet for kart/stopp som blinker; så vanlig tavle', () => {
+    expect(a).toContain('Finner stoppene nær deg …'); expect(a).toMatch(/const ONB_VENT_MS = 8000;/); expect(a).toMatch(/nå - _onbVentFra < ONB_VENT_MS && !_fasteVist/);
+  });
+  it('CSS: alt unntatt tittel og kortet skjules (kart, nærmeste stopp, ↻/⋮, tavle); ingen kartstripe/«vis kart» på forklaringssiden', () => {
+    expect(css).toMatch(/#v-auto\.auto-onboarding > \*:not\(#auto-topp\):not\(#auto-profil\)\{display:none!important\}/); expect(css).toMatch(/#v-auto\.auto-onboarding #auto-topp > \*:not\(\.auto-tittel\)\{display:none!important\}/);
+    expect(a).not.toMatch(/kartMin|_kartUtvidet|vis kart — trykk eller dra ned/);
+  });
+  it('tittelen er appens navn («reisefølge») også på onboarding-siden', () => { expect(a).toMatch(/autoTittel\(autoTavle, posVenter = !!state\.posVenter \|\| _onbSide\)/); });
 });

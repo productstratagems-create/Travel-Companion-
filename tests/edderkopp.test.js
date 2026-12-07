@@ -242,8 +242,10 @@ describe('av/på per transportmiddel i kartet (v1.218.67)', () => {
     expect(filtrerBein(bein, new Set(['bus'])).map(x => x.kode)).toEqual(['3']);
     expect(filtrerBein(bein, [])).toHaveLength(5);
   });
-  it('lappene holder seg unna knappene', () => {
-    expect(fs.readFileSync('src/views/auto.js', 'utf8')).toMatch(/'\.kart-verktøy, \.kart-verktøy \.kv-panel:not\(\[hidden\]\)/);
+  it('lappene legger seg UNDER knappene (v1.218.403, bestilt: opphever «holder seg unna», som fikk lapper til å blinke ved knappene)', () => {
+    const a = fs.readFileSync('src/views/auto.js', 'utf8');
+    expect(a).not.toMatch(/'\.kart-verktøy, \.kart-verktøy \.kv-panel:not\(\[hidden\]\)/);
+    expect(a).toMatch(/querySelectorAll\('\.leaflet-control-attribution'\)/);   // bare kreditteringen holdes fri
   });
 });
 

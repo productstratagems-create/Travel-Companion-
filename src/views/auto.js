@@ -3824,7 +3824,8 @@ function _tegnFokusKnapp(ukjent) {
 
 /** Knappene og kreditteringen på kartet, i kartets egne koordinater. */
 function _kartHindre(el, box) {
-  return [...(el.parentElement || el).querySelectorAll('.kart-verktøy, .kart-verktøy .kv-panel:not([hidden]), .kart-kompass, .leaflet-control-attribution')]
+  // Knappene er ikke hindre lenger (v1.218.403): lappene legger seg under dem. Kreditteringen holdes fri.
+  return [...(el.parentElement || el).querySelectorAll('.leaflet-control-attribution')]
     .map(n => n.getBoundingClientRect()).filter(r => r.width && r.height)
     .map(r => ({ venstre: r.left - box.left - 4, høyre: r.right - box.left + 4, topp: r.top - box.top - 4, bunn: r.bottom - box.top + 4 }));
 }

@@ -24,14 +24,14 @@ html[data-theme="light"] .mode-pill.active{
 html[data-theme="light"] .line-pill{background:rgba(var(--bg-rgb),.92)}
 
 html[data-theme="light"] .map-expand-btn {
-  background: rgba(var(--bg-rgb),.9);
+  background: var(--kart-knapp-bg);
   border-color: rgba(var(--border-rgb),.15);
   color: var(--text);
 }
 html[data-theme="light"] .map-expand-btn:active { background: rgba(var(--accent-rgb),.1); }
 
 html[data-theme="light"] .map-compass {
-  background: rgba(var(--bg-rgb),.9);
+  background: var(--kart-knapp-bg);
   border-color: rgba(var(--border-rgb),.15);
   color: var(--text);
 }
@@ -39,7 +39,7 @@ html[data-theme="light"] .map-compass:active { background: rgba(var(--accent-rgb
 
 html[data-theme="light"] .leaflet-bar a,
 html[data-theme="light"] .leaflet-bar a:hover {
-  background: rgba(var(--bg-rgb),.92) !important;
+  background: var(--kart-knapp-bg) !important;
   color: var(--text) !important;
   border-color: rgba(var(--border-rgb),.18) !important;
 }

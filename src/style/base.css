@@ -68,6 +68,7 @@ body::before{
    og de er det som faktisk drev. De slutter seg til dette navnet; de to
    målte beholder sine tall, med målingen skrevet ved sin egen regel. */
 :root{
+  --kart-knapp-bg: rgba(var(--bg-rgb), .55);   /* kartknapper er lett gjennomsiktige (v1.218.403): lappene ligger under dem */
   --map-h-band: 150px;
   --map-h-full: 220px;
   --map-h-open: 72vh;
@@ -94,7 +95,7 @@ body::before{
   position:absolute;top:6px;right:6px;z-index:500;
   width:28px;height:28px;padding:0;
   border-radius:4px;border:1px solid rgba(var(--border-rgb),.25);
-  background:rgba(var(--bg-rgb),.72);color:var(--accent);
+  background:var(--kart-knapp-bg);color:var(--accent);
   font-size:14px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
   line-height:1;backdrop-filter:blur(4px);
@@ -104,7 +105,7 @@ body::before{
   position:absolute;top:6px;right:40px;z-index:500;
   width:28px;height:28px;padding:0;
   border-radius:4px;border:1px solid rgba(var(--border-rgb),.25);
-  background:rgba(var(--bg-rgb),.72);color:var(--accent);
+  background:var(--kart-knapp-bg);color:var(--accent);
   cursor:pointer;display:none;
   align-items:center;justify-content:center;
   line-height:1;backdrop-filter:blur(4px);
@@ -161,7 +162,7 @@ body::before{
 /* ── LEAFLET ZOOM CONTROLS — dark theme ── */
 .leaflet-bar{border:none!important;box-shadow:none!important}
 .leaflet-bar a,.leaflet-bar a:hover{
-  background:rgba(var(--bg-rgb),.78)!important;
+  background:var(--kart-knapp-bg)!important;
   color:var(--accent)!important;
   border-color:rgba(var(--border-rgb),.22)!important;
   width:28px!important;height:28px!important;line-height:26px!important;

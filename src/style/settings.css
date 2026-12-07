@@ -1298,4 +1298,10 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 .rk-ark.rk-drar .rk-handle{cursor:grabbing}
 .rk-strek{width:2.6rem;height:4px;border-radius:2px;background:rgba(var(--border-rgb),.6)}
 .rk-innhold{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 1rem 1rem}
-.rk-innhold #auto-topp{position:sticky;top:0;z-index:2;background:var(--bg)}
+.rk-topp{flex:none;touch-action:none;cursor:grab;padding:0 1rem}
+.rk-ark.rk-drar .rk-topp{cursor:grabbing}
+/* Topplinja (beste stopp) er ikke lenger sticky i rullefeltet: den står fast under håndtaket. Den vanlige regelen har safe-area-toppen som sticky-forskyvning
+   (iPhone: ~59 px), som ble et tomt hull mellom håndtaket og stoppnavnet. ID-spesifisitet må slås: #v-auto #auto-topp. */
+#v-auto.reisekort .rk-topp #auto-topp{position:static;margin:0;padding:0 0 .4rem;max-height:none;overflow:visible;background:none;z-index:auto}
+/* Åpnes «andre holdeplasser» i topplinja, rulles bare den lista (maks ca. 40 % av området); resten av topplinja er dra-feltet. */
+#v-auto.reisekort .rk-topp #auto-alts{max-height:calc((100dvh - var(--app-nav-h,56px) - var(--nav-safe,0px)) * .4);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}

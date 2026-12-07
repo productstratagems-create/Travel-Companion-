@@ -91,3 +91,47 @@ describe('Reisekort i menyen og i koden', () => {
     expect(a).toMatch(/panBy\(\[0, Math\.round\(_rkB \/ 2\)\]/);
   });
 });
+
+describe('dra-feltet er håndtaket + topplinja med beste stopp (v1.218.397)', () => {
+  beforeEach(() => { lagSide(); for (const k in store) delete store[k]; if (reisekortAktivt()) aktiverReisekort(false); });
+  const ptr = (el, t, y) => el.dispatchEvent(new MouseEvent(t, { clientY: y, bubbles: true }));
+  it('topplinja (#auto-topp) står fast rett under håndtaket, utenfor rullefeltet', () => {
+    aktiverReisekort(true);
+    const ark = document.getElementById('rk-ark'), topp = document.getElementById('auto-topp');
+    expect([...ark.children].map(c => c.id)).toEqual(['rk-handle', 'rk-topp', 'rk-innhold']);
+    expect(document.getElementById('rk-topp').contains(topp)).toBe(true);
+    expect(document.getElementById('rk-innhold').contains(topp)).toBe(false);
+  });
+  it('å dra i topplinja endrer høyden på samme måte som håndtaket', async () => {
+    aktiverReisekort(true);
+    const topp = document.getElementById('rk-topp'), v0 = reisekortBunn();
+    ptr(topp, 'pointerdown', 500); ptr(topp, 'pointermove', 440); ptr(window, 'pointerup', 440);
+    expect(reisekortBunn()).toBe(v0 + 60);
+    expect(store[RK_HØYDE_KEY]).toBe(String(v0 + 60));
+    await new Promise(r => setTimeout(r, 5));   // klikk-svelgeren fjernes etter en tikk
+  });
+  it('et trykk (under terskelen) er ikke et drag: høyden står, og klikket slippes gjennom', () => {
+    aktiverReisekort(true);
+    const topp = document.getElementById('rk-topp'), knapp = document.createElement('button'); document.getElementById('auto-where').appendChild(knapp);
+    let klikk = 0; knapp.addEventListener('click', () => klikk++);
+    const v0 = reisekortBunn();
+    knapp.dispatchEvent(new MouseEvent('pointerdown', { clientY: 500, bubbles: true })); ptr(window, 'pointermove', 497); ptr(window, 'pointerup', 497);
+    knapp.click();
+    expect(reisekortBunn()).toBe(v0); expect(klikk).toBe(1); expect(store[RK_HØYDE_KEY]).toBeUndefined();
+  });
+  it('klikket rett etter et drag svelges (så en knapp ikke utløses av at du drar)', () => {
+    aktiverReisekort(true);
+    const knapp = document.createElement('button'); document.getElementById('auto-where').appendChild(knapp);
+    let klikk = 0; knapp.addEventListener('click', () => klikk++);
+    knapp.dispatchEvent(new MouseEvent('pointerdown', { clientY: 500, bubbles: true })); ptr(window, 'pointermove', 440); ptr(window, 'pointerup', 440);
+    knapp.click();
+    expect(klikk).toBe(0);
+  });
+  it('terskel og CSS: erDrag, ingen sticky-forskyvning i kortet, dra-flaten stopper nettleserens rulling', async () => {
+    const { erDrag, RK_DRAG_TERSKEL_PX } = await import('../src/ui/reisekort.js');
+    expect(erDrag(100, 100 + RK_DRAG_TERSKEL_PX - 1)).toBe(false); expect(erDrag(100, 100 - RK_DRAG_TERSKEL_PX)).toBe(true);
+    const css = readFileSync('src/style/settings.css', 'utf8');
+    expect(css).toMatch(/#v-auto\.reisekort \.rk-topp #auto-topp\{position:static;margin:0;/);
+    expect(css).toMatch(/\.rk-topp\{flex:none;touch-action:none;/);
+  });
+});

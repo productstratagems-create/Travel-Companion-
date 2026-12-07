@@ -475,6 +475,8 @@ export function navActive(view) {
  * tilbake skal komme tilbake med sin egen begrunnelse framfor å arve denne.
  */
 export function navHidden(view) {
+  // FØRSTE ÅPNING (v1.218.374): forklaringskortet før posisjonsspørsmålet («Appen viser når du må gå … Bruk posisjonen min») har ingen meny: det er ett valg, ikke en skjerm å navigere fra.
+  if (view === 'auto' && state.posVenter) return true;
   return view === 'walk';
 }
 

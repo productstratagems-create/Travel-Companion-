@@ -92,3 +92,22 @@ describe('«ikke nå» i installasjonshintet har knappestil (rapportert: manglet
     expect(css).toMatch(/#auto-profil \.her-knapp\{[^}]*border:1px solid[^}]*border-radius:6px/); expect(css).toMatch(/#auto-profil \.her-stille\{/);
   });
 });
+
+describe('ingen meny i forklaringskortet før posisjonsspørsmålet (v1.218.374)', () => {
+  it('navHidden: skjult for Auto mens state.posVenter, ellers ikke; menyen tegnes tilbake når kortet er besvart', () => {
+    state.posVenter = true; expect(nav.navHidden('auto')).toBe(true); expect(nav.navHidden('board')).toBe(false);
+    document.body.innerHTML = '<nav id="app-nav"></nav>'; state.view = 'auto'; nav.oppdaterNav(); expect(document.getElementById('app-nav').hidden).toBe(true); expect(document.body.classList.contains('app-nav-visible')).toBe(false);
+    state.posVenter = false; nav.oppdaterNav(); expect(document.getElementById('app-nav').hidden).toBe(false); expect(document.body.classList.contains('app-nav-visible')).toBe(true);
+  });
+  it('koblingene: main.js og auto.js tegner menyen på nytt når posVenter settes/fjernes', async () => {
+    const fs = await import('node:fs'), main = fs.readFileSync('src/main.js', 'utf8'), auto = fs.readFileSync('src/views/auto.js', 'utf8');
+    expect(main).toMatch(/state\.posVenter = true; renderAuto\(\); oppdaterNav\(\)/); expect(main).toMatch(/state\.posVenter = false; state\.velkomst = false; oppdaterNav\(\)/); expect(auto).toMatch(/state\.posVenter = false;[^\n]*oppdaterNav\(\)/);
+  });
+});
+
+describe('appens navn i toppen av forklaringskortet (v1.218.375)', () => {
+  it('autoTittel: «reisefølge» mens posVenter, ellers modusens navn', async () => {
+    const { autoTittel, APPNAVN } = await import('../src/views/auto.js');
+    expect(APPNAVN).toBe('reisefølge'); expect(autoTittel(true, true)).toBe('reisefølge'); expect(autoTittel(false, true)).toBe('reisefølge'); expect(autoTittel(true, false)).toBe('auto-tavle'); expect(autoTittel(false, false)).toBe('auto-reise');
+  });
+});

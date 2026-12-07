@@ -171,3 +171,4 @@ Spørsmålet kartet skal svare på: «hvilke transportmidler har jeg rundt meg, 
 - **Resten foldes**, kastes ikke: øvrige stopp blir små, stille prikker uten brikker (høyst `NØYTRALE_MAKS` = 8, de nærmeste). Anbefalt stopp beholder sitt symbol.
 - Nærmeste stopp teller, ikke tidligste avgang: en buss om 1 minutt fra et stopp 5 min unna slår ikke stoppet 2 min unna.
 - Ingen nye Entur-kall: samme data som avgangslista. Ikke bygd: zoomstyrt bbox-lag for knutepunkter og bruk av `stopPlaceType`/`weighting` (krever probe mot ekte API), «Stopp»-bryter i lag-knappen.
+- **Brikkene følger symbolet (v1.218.369).** På et stopp med tilbudssymbol viser brikkene avgangen for hvert transportmiddel stoppet er nærmeste for, pluss den anbefalte avgangen fra stoppet (høyst tre, tidligst først) — ikke de to tidligste avgangene uansett modus. Rapportert: to busser (73 og 71) tok plassen til T 3, som var anbefalt og som symbolet viste.

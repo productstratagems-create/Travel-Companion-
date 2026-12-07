@@ -163,3 +163,11 @@ symbol collision, Google, Apple, OpenLayers declutter), i `src/ui/lappPlass.js`:
 - **Anbefalt:** avgangen toppkortet anbefaler (radId fra modellen, ikke regnet på nytt) får fremhevet brikke og større prikk, og det stoppet får gangrute (`sikreGang`/`gangRuteTil`, hentet async og tegnet når den kommer).
 - **Innramming:** uendret regel — bare ved nytt tema, med `bunn` = høyden på flaten. Anbefalt stopp er alltid blant stoppene i oversiktsrammen. Trinnbytte på flaten og klikk rammer ikke inn på nytt.
 - **Underveis:** alle stopp foran vises (opptil `AVSTIGNING_MAKS`), målet er merket rødt, ikke lenger kuttet ved målet.
+
+## Tilbudet rundt deg (v1.218.368, Reise-kartet i oversikten)
+Spørsmålet kartet skal svare på: «hvilke transportmidler har jeg rundt meg, og hvor langt?» — ikke «hvor ligger alle stopp?».
+- **Ett symbol pr. transportmiddel** = det NÆRMESTE stoppet som har det (`views/reise/tilbud.js` `tilbudPerModus`, ren). Modusglyf (Enturs ikon, `modusGlyf`) i modusfarge, gangtid («gå 4 min») og avgangsbrikkene (høyst to). Ligger flere modi på samme stopp, blir det ett knutepunktsymbol med flere glyfer.
+- **Tak:** høyst ett pr. modus (høyst 6), uavhengig av hvor tett stedet er. Bygda gir to symboler (buss, tog), storbyen flere.
+- **Resten foldes**, kastes ikke: øvrige stopp blir små, stille prikker uten brikker (høyst `NØYTRALE_MAKS` = 8, de nærmeste). Anbefalt stopp beholder sitt symbol.
+- Nærmeste stopp teller, ikke tidligste avgang: en buss om 1 minutt fra et stopp 5 min unna slår ikke stoppet 2 min unna.
+- Ingen nye Entur-kall: samme data som avgangslista. Ikke bygd: zoomstyrt bbox-lag for knutepunkter og bruk av `stopPlaceType`/`weighting` (krever probe mot ekte API), «Stopp»-bryter i lag-knappen.

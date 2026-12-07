@@ -8,9 +8,9 @@ const uten = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm
 const importer = s => [...uten(s).matchAll(/(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)].map(m => m[1] || m[2]);
 
 describe('src/views/reise/ er et avgrenset presentasjonslag', () => {
-  it('modulene finnes', () => { expect(filer.sort()).toEqual(['alternativer.js', 'bunnflate.js', 'index.js', 'inngang.js', 'kart.js', 'reiseforlop.js', 'situasjon.js', 'topp.js', 'visningsmodell.js']); });
+  it('modulene finnes', () => { expect(filer.sort()).toEqual(['alternativer.js', 'bunnflate.js', 'index.js', 'inngang.js', 'kart.js', 'reiseforlop.js', 'situasjon.js', 'tilbud.js', 'topp.js', 'visningsmodell.js']); });
   it('ren logikk (situasjon, visningsmodell): ingen state, DOM, window, nett eller lagring; bare hverandre + canCatch + posisjonsklassene', () => {
-    for (const f of ['situasjon.js', 'visningsmodell.js']) { const k = uten(les(f)); expect(k, f).not.toMatch(/\bdocument\b|\bwindow\b|\bnavigator\b|\bfetch\(|localStorage|\bstate\b/); for (const i of importer(les(f))) expect(['./situasjon.js', '../../reiseberegning.js', '../../position.js', '../../ui/stoppOrd.js'], f + ' importerer ' + i).toContain(i); }
+    for (const f of ['situasjon.js', 'tilbud.js', 'visningsmodell.js']) { const k = uten(les(f)); expect(k, f).not.toMatch(/\bdocument\b|\bwindow\b|\bnavigator\b|\bfetch\(|localStorage|\bstate\b/); for (const i of importer(les(f))) expect(['./situasjon.js', '../../reiseberegning.js', '../../position.js', '../../ui/stoppOrd.js'], f + ' importerer ' + i).toContain(i); }
   });
   it('bare inngang.js rører state og de eksisterende motorene (geo, api, journey, auto)', () => {
     for (const f of filer.filter(x => x !== 'inngang.js')) for (const i of importer(les(f))) { expect(i, f + ' importerer ' + i).not.toMatch(/state\.js$|geo\.js$|\/api\/|journey\.js$|views\/auto|auto\.js$|board\.js|selected\.js|track\.js/); }

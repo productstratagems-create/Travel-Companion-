@@ -265,3 +265,8 @@ body.jny-chip-visible .rs{bottom:calc(var(--app-nav-h,56px) + var(--jny-chip-h,6
 .rs-mark-ikke{opacity:.55}
 .rs-mark--anbefalt .rs-mark-prikk{width:18px;height:18px;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.35),0 1px 3px rgba(0,0,0,.4)}
 .rs-mark--mål .rs-mark-prikk{background:#dc2626}
+.rs-mark-glyfer{display:inline-flex;gap:2px;flex:none}
+.rs-mark-glyf{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--g,#475569);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.rs-mark-glyf svg{fill:#fff}
+.rs-mark-gang{padding:.05rem .35rem;border-radius:8px;background:var(--surface);color:var(--text-muted);font-size:10px;font-weight:600;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.rs-mark--tilbud{gap:.2rem}

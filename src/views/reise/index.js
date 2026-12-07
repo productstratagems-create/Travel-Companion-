@@ -19,7 +19,7 @@ export function monterReise(opt = {}) {
   const lagKart = opt.lagKart || (async (el, o) => (await import('./kart.js')).lagReiseKart(el, o));
   const nå = () => (opt.nå ? opt.nå() : Date.now());
   const navTil = id => (opt.navTo ? opt.navTo(id) : import('../../ui/nav.js').then(m => m.navTo(id)));
-  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, trinn: 'peek', foranValg: new Map(), nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
+  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, trinn: 'peek', foranValg: new Map(), hypoteseMål: {}, nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
   rot.textContent = '';
   const root = el(doc, 'div', { class: 'rs', id: 'rs-rot' });
   const sek = {
@@ -55,8 +55,9 @@ export function monterReise(opt = {}) {
     },
     /** Retningsknapp: lagres i Auto-tavlas nøkkel (delt valg) bare ved trykk. «Hjemover» uten hjemover-stopp lagres ikke (som i Tavla): visningen forklarer i stedet. */
     onRetning: (id) => { if (id === 'hjem' && !harHjemStopp()) { L.visHjem = true; } else { L.visHjem = false; lagreRetning(id); } if (id === 'mot' || id === 'hjem') ark.sett('halv'); tegn(true); },
-    onFølg: (nøkkel) => { if (!følgTur(nøkkel)) L.melding = 'Kunne ikke starte reisen.'; else L.første = true;   /* reisen ble startet av GPS-hypotesen, ikke via Finn → Valgt: godta det som faktisk er (som ved innstegning) */ tegn(true); },
-    onAvvis: (nøkler) => { avvisHypotese(nøkler); tegn(true); },
+    onFølg: (nøkkel, tilNavn) => { if (!følgTur(nøkkel, undefined, tilNavn || null)) L.melding = 'Kunne ikke starte reisen.'; else L.første = true;   /* reisen ble startet av GPS-hypotesen, ikke via Finn → Valgt: godta det som faktisk er (som ved innstegning) */ tegn(true); },
+    onAvvis: (nøkler) => { avvisHypotese(nøkler); L.hypoteseMål = {}; tegn(true); },
+    onHypoteseMål: (nøkkel, navn) => { L.hypoteseMål = { ...L.hypoteseMål, [nøkkel]: L.hypoteseMål[nøkkel] === navn ? null : navn }; tegn(true); },
     onForetrekk: (modus) => { lagreForetrukket(modus); tegn(true); },
     onSorter: () => { lagreSortering(!lesSortering()); tegn(true); },
     onSøk: (q) => { clearTimeout(L._søkT); L._søkT = setTimeout(() => { L.søk = q; tegn(true); }, 250); },
@@ -64,7 +65,7 @@ export function monterReise(opt = {}) {
 
   /** Siste modell for «Velg denne»-knappen i neste handling: den velger den beste raden i DISCOVER. */
   const handl = (id, k) => { if (id === 'velg' && k && k.rad) h.onVelg(k.rad); else h.onHandling(id, k); };
-  const hh = { onHandling: handl, onVelg: h.onVelg, onSøk: h.onSøk, onRetning: h.onRetning, onSorter: h.onSorter, onForetrekk: h.onForetrekk, onFølg: h.onFølg, onAvvis: h.onAvvis, onAnkomst: (navn) => { if (L.valgt) { L.valgt = velgAnkomst(L.valgt, navn); tegn(true); } } };
+  const hh = { onHandling: handl, onVelg: h.onVelg, onSøk: h.onSøk, onRetning: h.onRetning, onSorter: h.onSorter, onForetrekk: h.onForetrekk, onFølg: h.onFølg, onAvvis: h.onAvvis, onHypoteseMål: h.onHypoteseMål, onAnkomst: (navn) => { if (L.valgt) { L.valgt = velgAnkomst(L.valgt, navn); tegn(true); } } };
 
   function tegn(tving = false) {
     const t = nå(), { inn, situasjon } = lesFakta(t, L), s = filtrerSøk(inn.discover, L.søk);

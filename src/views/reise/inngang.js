@@ -197,7 +197,7 @@ export function lesFakta(nå, lokal = {}) {
   if (jny && fase && fase.fase) { const l = jny.legs[fase.fase === 'bytte' ? (fase.next ?? fase.i) : fase.i]; const p = l && Array.isArray(l.stops) && l.stops.length ? _journeyProgress(stopTilMål(l), nå, null) : null; if (p) fremdrift = { next: p.next, left: p.left, at: p.at }; }
   let valgt = lokal.valgt || null;
   if (valgt && valgt.fraLL) { const g = stabilGang('valgt:' + valgt.stoppId, walkMinsTo(valgt.fraLL), state.homeLL); valgt = { ...valgt, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null }; }
-  const inn = { nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), avstigningBekreftet: false, søk: lokal.søk || '' };
+  const inn = { nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), hypoteseMål: lokal.hypoteseMål || {}, avstigningBekreftet: false, søk: lokal.søk || '' };
   const situasjon = { nå, valgt: !!valgt, aktiv: !!jny, fase: fase ? fase.fase : null, ombord: inn.ombord, bevegelse: 'unknown', posisjon, sanntid: inn.sanntid, avstigningBekreftet: false, hypotese: null };   // `hypotese` her er den gamle «hypotese om mål» (ubrukt); ombord-hypotesen er `inn.ombordHypotese`
   return { inn, situasjon };
 }
@@ -266,7 +266,13 @@ export function hypoteseNå(nå, snap = hentOmbord()) {
   if (!ks.length) return null;
   const kind = snap.lås ? (snap.lås.kilde === 'gjettet' ? 'ombord-tvil' : 'ombord') : snap.dom.kind;
   return { kind, kandidater: ks.slice(0, 3).map(k => { const ln = (k.call && k.call.serviceJourney && k.call.serviceJourney.line) || {}, n = nesteStopp(k, nå);
-    return { id: k.nøkkel, linje: { code: k.linje || ln.publicCode, bg: farge(ln.presentation && ln.presentation.colour), fg: ln.presentation && ln.presentation.textColour, mode: ln.transportMode, modus: filterModus(ln.transportMode) }, mot: k.front, neste: n ? n.name : null }; }) };
+    return { id: k.nøkkel, linje: { code: k.linje || ln.publicCode, bg: farge(ln.presentation && ln.presentation.colour), fg: ln.presentation && ln.presentation.textColour, mode: ln.transportMode, modus: filterModus(ln.transportMode) }, mot: k.front, neste: n ? n.name : null, stopp: stoppTilValg(k, nå) }; }) };
+}
+/** Stoppene foran på kandidatens tur som avstigning kan velges blant: `{navn, ms, ofte}` (ofte = Autos `stopShortcuts` over vanehistorikken). Tom uten turens kall. */
+export function stoppTilValg(k, nå) {
+  const kall = k && k.call && k.call.serviceJourney && k.call.serviceJourney.estimatedCalls;
+  const st = stoppForan(kall, nå, AVSTIGNING_MAKS), fav = new Set(stopShortcuts(st.map(s => ({ name: s.navn, id: s.id })), loadFreq('arr')));
+  return st.map((s, i) => ({ navn: s.navn, ms: s.etaMs, ofte: fav.has(i) }));
 }
 /** «Følg reisen»: starter reisen via Autos `joinJourney` (mot vanemålet når turen går dit, ellers endestopp). Gir false uten grunnlag. */
 export function følgTur(nøkkel, nå = Date.now(), tilNavn = null) {

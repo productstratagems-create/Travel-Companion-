@@ -97,7 +97,7 @@ describe('modell og DOM: hypotesekortet', () => {
   it('DOM: én «Følg reisen» pr. kandidat (ingen forhåndsvalgt), × avviser ALLE kandidatene, null skjuler kortet; felles kortstil og linjemerke', () => {
     const rot = document.createElement('section'), h = { onFølg: vi.fn(), onAvvis: vi.fn() }, m = bygg(inn({ ombordHypotese: hyp('ombord-tvil', ['SJ:1', 'SJ:2']) }), { situasjon: S.DISCOVER });
     fyllHypotese(document, rot, m.hypotese, h); expect(rot.hidden).toBe(false); expect(rot.querySelector('.rs-kort-boks .lm')).toBeTruthy(); const b = [...rot.querySelectorAll('[data-følg]')]; expect(b.map(x => x.dataset.følg)).toEqual(['SJ:1', 'SJ:2']); expect(b.every(x => x.textContent === 'Følg reisen')).toBe(true);
-    expect(rot.textContent).toMatch(/neste stopp: B/); b[1].click(); expect(h.onFølg).toHaveBeenCalledWith('SJ:2'); rot.querySelector('.rs-hypotese-x').click(); expect(h.onAvvis).toHaveBeenCalledWith(['SJ:1', 'SJ:2']);
+    expect(rot.textContent).toMatch(/neste stopp: B/); b[1].click(); expect(h.onFølg).toHaveBeenCalledWith('SJ:2', null); rot.querySelector('.rs-hypotese-x').click(); expect(h.onAvvis).toHaveBeenCalledWith(['SJ:1', 'SJ:2']);
     fyllHypotese(document, rot, null, h); expect(rot.hidden).toBe(true); expect(rot.textContent).toBe('');
   });
 });
@@ -126,5 +126,32 @@ describe('Reise ende til ende med delt tilstand', () => {
     sett(); state.jny = { dest: 'E', from: 'A', arrival: { time: iso(12), clk: '10:12' }, legs: [leg()] };
     const lås = { nøkkel: 'SJ:1', kilde: 'sikker', k: kand() }; T.registrerBeregner(nå => snap({ nå, lås, påLinja: { neste: { id: 'S:C', name: 'C' }, ved: { id: 'S:B', name: 'B' } } })); T.beregn(t(0));
     const r = mont(); r.start(); await vent(); expect(r.tilstand().situasjon).toBe('ONBOARD'); expect(r.tilstand().modell.hode.status).toContain('bekreftet'); expect(document.querySelector('#rs-foran .rs-foran-kilde').textContent).toMatch(/Du er ved B \(fra GPS\)/); expect(document.querySelector('#rs-foran details strong').textContent).toBe('C');
+  });
+});
+
+describe('stoppvalg i hypotesekortet (før «Følg reisen»)', () => {
+  const inn = o => ({ nå: t(0), posisjon: { kind: 'ok', usable: true, grå: false, acc: 10 }, discover: { status: 'ok', stopp: [] }, ...o });
+  const kandStopp = (id, valgt) => ({ id, linje: { code: '3', bg: '#ec700c', fg: '#fff', mode: 'metro' }, mot: 'Vestli', neste: 'B', stopp: [{ navn: 'B', ms: t(3), ofte: false }, { navn: 'C', ms: t(6), ofte: true }, { navn: 'D', ms: t(9), ofte: false }] });
+  it('hypoteseNå gir stoppene foran på turen med ofte-flagg (turens egne kall, etter nå)', () => {
+    const h = hypoteseNå(t(0), snap({ lås: { nøkkel: 'SJ:1', kilde: 'sikker', k: kand() } }));
+    expect(h.kandidater[0].stopp.map(s => s.navn)).toEqual(['B', 'C', 'D', 'E']); expect(h.kandidater[0].stopp[0].ms).toBe(t(3)); expect(h.kandidater[0].stopp.every(s => typeof s.ofte === 'boolean')).toBe(true);
+  });
+  it('modellen bærer stopp og valgt mål; nøkkelen endres når valget endres', () => {
+    const hy = { kind: 'ombord', kandidater: [kandStopp('SJ:1')] };
+    const a = bygg(inn({ ombordHypotese: hy, hypoteseMål: {} }), { situasjon: S.DISCOVER }), b = bygg(inn({ ombordHypotese: hy, hypoteseMål: { 'SJ:1': 'D' } }), { situasjon: S.DISCOVER });
+    expect(a.hypotese.kandidater[0].stopp.map(s => s.navn)).toEqual(['B', 'C', 'D']); expect(a.hypotese.kandidater[0].valgt).toBeNull(); expect(b.hypotese.kandidater[0].valgt).toBe('D'); expect(b.hypotese.kandidater[0].stopp.find(s => s.mål).navn).toBe('D');
+    expect(a.nøkkel).not.toBe(b.nøkkel);
+  });
+  it('DOM: stoppvalg under kandidaten; trykk gir (kandidat, stopp); «Følg» sender valgt stopp videre', () => {
+    const rot = document.createElement('section'), h = { onFølg: vi.fn(), onAvvis: vi.fn(), onHypoteseMål: vi.fn() };
+    const hy = { kind: 'ombord', kandidater: [kandStopp('SJ:1')] };
+    fyllHypotese(document, rot, bygg(inn({ ombordHypotese: hy, hypoteseMål: { 'SJ:1': 'D' } }), { situasjon: S.DISCOVER }).hypotese, h);
+    expect(rot.querySelector('.rs-hypotese-mal summary').textContent).toBe('Går av: D'); expect(rot.querySelectorAll('.rs-ank-stopp').length).toBeGreaterThan(3);   // ofte-knappen + alle
+    rot.querySelector('.rs-ank-stopp[data-ankomst="B"]').click(); expect(h.onHypoteseMål).toHaveBeenCalledWith('SJ:1', 'B');
+    rot.querySelector('[data-følg]').click(); expect(h.onFølg).toHaveBeenCalledWith('SJ:1', 'D');
+  });
+  it('følgTur med valgt stopp starter reisen mot det (ikke vanemål/endestopp)', () => {
+    T.registrerBeregner(() => snap({ lås: { nøkkel: 'SJ:1', kilde: 'sikker', k: kand() } })); T.beregn(t(0));
+    expect(følgTur('SJ:1', t(0), 'C')).toBe(true); const [meta, idx] = J.join.mock.calls[0]; expect(meta.calls[idx].name).toBe('C');
   });
 });

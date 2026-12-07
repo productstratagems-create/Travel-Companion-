@@ -201,9 +201,9 @@ function ukjent(inn, m) {
 const BYGG = { DISCOVER: discover, SELECTED: selected, APPROACHING: approaching, ONBOARD: ombord, TRANSFER: transfer, ARRIVING: arriving, COMPLETED: completed, UNKNOWN: ukjent };
 
 /** «Du ser ut til å være på …» (ren): én kandidat, eller flere ved tvil (ingen forhåndsvalgt). */
-function hypoteseModell(h) {
+function hypoteseModell(h, valgt = {}) {
   const tvil = h.kind === 'ombord-tvil' && h.kandidater.length > 1;
-  return { tvil, tittel: tvil ? 'Du er på en av disse' : 'Du ser ut til å være på', kandidater: h.kandidater.map(k => ({ id: k.id, linje: k.linje, mot: k.mot, neste: k.neste || null })) };
+  return { tvil, tittel: tvil ? 'Du er på en av disse' : 'Du ser ut til å være på', kandidater: h.kandidater.map(k => ({ id: k.id, linje: k.linje, mot: k.mot, neste: k.neste || null, valgt: (valgt && valgt[k.id]) || null, stopp: (k.stopp || []).map(s => ({ navn: s.navn, kl: kl(s.ms), ofte: !!s.ofte, mål: !!valgt && valgt[k.id] === s.navn })) })) };
 }
 
 /** Stoppene foran og overgangene fra dem (ren). `mangler` = vi har ikke stoppene (sies, gjettes ikke). */
@@ -224,7 +224,7 @@ export function bygg(inn, m) {
   // Kartet er skjult som standard der du velger avgang (Finn/Valgt/Ferdig) og synlig der det viser gangruta og reisen.
   const kanSkjules = KART_KAN_SKJULES.has(sit);
   hode.visPosisjon = !(sit === S.DISCOVER && hode.stopp && pt.tekst === 'Du er her');   // én brikke når stoppbrikken allerede sier hvor du er og posisjonen er god
-  const modell = { situasjon: sit, hode, neste: del.neste, hypotese: sit === S.DISCOVER && inn && inn.ombordHypotese ? hypoteseModell(inn.ombordHypotese) : null, sammenlign: del.sammenlign || null, foran: (sit === S.ONBOARD || sit === S.ARRIVING) && inn && inn.foran ? foranModell(inn.foran, inn.nå) : null, kart: { ...del.kart, kanSkjules, skjultStandard: false }, forløp: del.forløp, alternativer: del.alternativer, rekkefølge: REKKEFØLGE[sit], vekt: VEKT[sit] };
+  const modell = { situasjon: sit, hode, neste: del.neste, hypotese: sit === S.DISCOVER && inn && inn.ombordHypotese ? hypoteseModell(inn.ombordHypotese, inn.hypoteseMål) : null, sammenlign: del.sammenlign || null, foran: (sit === S.ONBOARD || sit === S.ARRIVING) && inn && inn.foran ? foranModell(inn.foran, inn.nå) : null, kart: { ...del.kart, kanSkjules, skjultStandard: false }, forløp: del.forløp, alternativer: del.alternativer, rekkefølge: REKKEFØLGE[sit], vekt: VEKT[sit] };
   // Kartet har sin EGEN nøkkel (tema): posisjon og klokke er ikke med. Resten av visningen bygges på nytt når teksten endres.
   modell.nøkkel = JSON.stringify([sit, (del.neste.kandidater || []).map(k => [k.knapper[0].rad, k.tittel, k.under, k.fakta, k.anbefalt]), del.neste.tittel, del.neste.anbefalt, del.neste.reisetid, del.neste.framme, del.neste.grunn, modell.foran, modell.hypotese, (del.sammenlign ? [del.sammenlign.foretrukket, del.sammenlign.rader.map(r => [r.modus, r.id, r.om, r.gåOm, r.rekker, r.reisetid])] : null), del.neste.under, del.neste.tone, pt.tekst, hode.datagrunnlag, del.forløp, del.alternativer.rader.map(r => [r.id, r.om, r.rekker, r.gåOm, r.framme, r.anbefalt, r.reisetid, r.gangM]), del.alternativer.valg, del.alternativer.pleier]);
   return modell;

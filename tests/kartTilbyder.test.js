@@ -44,8 +44,9 @@ describe('koblet inn', () => {
   const auto = readFileSync('src/views/auto.js', 'utf8');
   const board = readFileSync('src/views/board.js', 'utf8');
   it('auto-reise: stoppet og de andre holdeplassene', () => {
-    expect(auto).toContain("lappMedLogo((sentrert ? (GANG_PILLE_PÅ && midt && _gm ? _stop.name : gangLapp(_stop)) : _stop.name) + (sentrert ? stoppLinjerLapp(bein, _gang ? _gang.mins : null, Date.now()) : ''), stoppLinjer(_stop.id))");
-    expect(auto).toContain('lappMedLogo(gangLapp(s), stoppLinjer(s.id))');
+    expect(auto).toContain("lappMedLogo((sentrert ? (GANG_PILLE_PÅ && midt && _gm ? _stop.name : gangLapp(_stop)) : _stop.name) + (sentrert ? stoppLinjerLapp(bein.filter(b => beinFraStopp(b, _stop)), _gang ? _gang.mins : null, Date.now()) : ''), stoppLinjer(_stop.id))");
+    expect(auto).toContain('lappMedLogo(gangLapp(s) + stoppLinjerLapp(bein.filter(b => b.fra && !beinFraStopp(b, _stop)');   // v1.218.393: nabostoppets egne bein
+    expect(auto).toContain('stoppLinjer(s.id)), { className: fast ? lappKlasse');
   });
   it('Tavla: holdeplassene', () => {
     expect(board).toContain("lappMedLogo(erViktigst ? ruteStoppLapp(name, cluster, dir) : name, stoppLinjer(String(cluster[0].id).split('|')[0]))");

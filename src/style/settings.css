@@ -1283,3 +1283,5 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 .onb-skj-rad:nth-child(2) i{animation-delay:.2s}.onb-skj-rad:nth-child(3) i{animation-delay:.4s}
 @keyframes onbPuls{50%{opacity:.34}}
 @media (prefers-reduced-motion:reduce){.onb-skj-rad i{animation:none}}
+
+.auto-kart-chip.auto-kart-chip--høyre{left:auto;right:6px}

@@ -172,3 +172,8 @@ Spørsmålet kartet skal svare på: «hvilke transportmidler har jeg rundt meg, 
 - Nærmeste stopp teller, ikke tidligste avgang: en buss om 1 minutt fra et stopp 5 min unna slår ikke stoppet 2 min unna.
 - Ingen nye Entur-kall: samme data som avgangslista. Ikke bygd: zoomstyrt bbox-lag for knutepunkter og bruk av `stopPlaceType`/`weighting` (krever probe mot ekte API), «Stopp»-bryter i lag-knappen.
 - **Brikkene følger symbolet (v1.218.369).** På et stopp med tilbudssymbol viser brikkene avgangen for hvert transportmiddel stoppet er nærmeste for, pluss den anbefalte avgangen fra stoppet (høyst tre, tidligst først) — ikke de to tidligste avgangene uansett modus. Rapportert: to busser (73 og 71) tok plassen til T 3, som var anbefalt og som symbolet viste.
+
+## ⚙-menyen innenfor skjermen og skjul-chipen bort fra kompasset (v1.218.394)
+- `forankreMeny` (src/ui/nav.js): mer-menyen forankres til knappens side (venstre halvdel → venstre kant i linje, ellers høyre), alltid med 8 px margin og `max-width: calc(100vw - 16px)`. Før: alltid til høyre, så ⚙ ved venstre kant (høyrehendt, v1.218.383) åpnet menyen ut over skjermen.
+- `kartChipSide` (src/haand.js): «▴ skjul» står på motsatt side av kompasset (`kompassHjørne`): høyrehendt → chip til høyre, venstrehendt → til venstre. Før: alltid til venstre, over kompasset for høyrehendt. `settKartChip` (src/ui/kartVerktoy.js) oppdaterer ved hånd-hendelsen.
+- Sett som statisk snapshot (bygget CSS, 390 px, begge hender): menyen innenfor vinduet, chip og kompass overlapper ikke. Ikke sett på ekte telefon.

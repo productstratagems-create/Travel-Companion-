@@ -249,7 +249,7 @@
 
 /* Detaljark for opplevelse (leveranse 1) */
 .uf-tid-tittel--knapp{background:none;border:0;padding:.25rem 0;margin:0;font:inherit;font-weight:700;color:inherit;text-align:left;text-decoration:underline;text-decoration-color:var(--pk-dempet);text-underline-offset:3px;cursor:pointer;min-height:44px}
-.uf-ark{position:fixed;left:0;right:0;bottom:calc(var(--app-nav-h,56px) + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - var(--app-nav-h,56px) - 3rem);overflow:auto;z-index:50;background:var(--card,var(--bg));color:var(--text);border-radius:16px 16px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.28);animation:none}
+.uf-ark{position:fixed;left:0;right:0;bottom:calc(var(--app-nav-h,56px) + var(--nav-safe,0px));max-height:calc(100dvh - var(--app-nav-h,56px) - 3rem);overflow:auto;z-index:50;background:var(--card,var(--bg));color:var(--text);border-radius:16px 16px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.28);animation:none}
 .uf-ark-bilde{position:relative;min-height:0;background:var(--pk-flate,rgba(128,128,128,.12))}
 .uf-ark-bilde[data-tilstand=laster]{min-height:120px}
 .uf-ark-bilde img{display:block;width:100%;max-height:220px;object-fit:cover}
@@ -265,7 +265,7 @@
 
 /* Rute-ledd og tilbake-brikke (leveranse 2) */
 .uf-tid-rute{display:inline-block;margin-top:.3rem;min-height:44px;padding:.3rem .8rem;border:1px solid var(--border,currentColor);border-radius:999px;background:none;color:inherit;font:inherit;font-size:.85rem;cursor:pointer}
-.uf-tilbake-brikke{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--app-nav-h,56px) + env(safe-area-inset-bottom,0px) + .6rem);z-index:40;max-width:calc(100vw - 2rem);min-height:44px;padding:.45rem 1rem;border-radius:999px;border:1px solid var(--border,currentColor);background:var(--card,var(--bg));color:var(--text);font:inherit;font-size:.9rem;box-shadow:0 4px 16px rgba(0,0,0,.25);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uf-tilbake-brikke{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--app-nav-h,56px) + var(--nav-safe,0px) + .6rem);z-index:40;max-width:calc(100vw - 2rem);min-height:44px;padding:.45rem 1rem;border-radius:999px;border:1px solid var(--border,currentColor);background:var(--card,var(--bg));color:var(--text);font:inherit;font-size:.9rem;box-shadow:0 4px 16px rgba(0,0,0,.25);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Antall opplevelser og lunsj (leveranse 3) */
 .uf-valgrad--antall{align-items:center;justify-content:space-between;gap:.75rem}

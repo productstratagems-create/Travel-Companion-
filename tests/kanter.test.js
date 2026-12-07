@@ -73,9 +73,9 @@ describe('bunnen: knappene som fører videre legger seg over menyen', () => {
   it('rett over menyen, og over reisebrikken når den står der', () => {
     expect(rad.bottom).toMatch(/^var\(--cta-bunn/);
     expect(regel(SEL, 'body.app-nav-visible #s-ctas > .cta-row')['--cta-bunn'])
-      .toBe('calc(var(--app-nav-h) + env(safe-area-inset-bottom,0px))');
+      .toBe('calc(var(--app-nav-h) + var(--nav-safe,0px))');
     expect(regel(SEL, 'body.app-nav-visible.jny-chip-visible #s-ctas > .cta-row')['--cta-bunn'])
-      .toBe('calc(var(--app-nav-h) + var(--jny-chip-h) + env(safe-area-inset-bottom,0px))');
+      .toBe('calc(var(--app-nav-h) + var(--jny-chip-h) + var(--nav-safe,0px))');
   });
   it('kant til kant, som det utvidede kartet, med sidens egen bakgrunn', () => {
     expect(rad.margin).toBe('0 -1rem');

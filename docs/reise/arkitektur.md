@@ -197,3 +197,6 @@ Auto-tavle åpner for en ny bruker med onboardingsspørsmålet i fokus:
 
 ## Ventesiden med skjelett (v1.218.385)
 Mens en ny bruker venter på første tavle (høyst ONB_VENT_MS = 8 s), står teksten «Finner stoppene nær deg …» med tre skjelettrader i avgangsradens form (`ONB_VENTER_HTML`). Skeleton, ikke fremdriftsbar: ventetiden er ikke målbar. Stegtekst («Finner posisjonen» → «stopp» → «avganger») og «Velg sted selv» ble ikke bygd: tilstanden skiller ikke stegene på denne siden, og etter 8 s åpnes tavla uansett.
+
+## Lesbart utsnitt (v1.218.386)
+Oversikten rammer aldri lenger ut enn ZOOM.NÆRHET (16): `lesbareKartpunkter` dropper fjerneste stopp til resten får plass; deg og nærmeste stopp blir alltid igjen. Fjernede stopp tegnes fortsatt, de ligger bare utenfor utsnittet (brukeren kan zoome ut).

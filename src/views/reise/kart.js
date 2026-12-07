@@ -7,12 +7,20 @@
  */
 import L from 'leaflet';
 import { createMap, drawRoute, drawWalk, userDot } from '../../ui/map.js';
-import { ramme, ZOOM } from '../../ui/kartRamme.js';
+import { ramme, marg, ZOOM } from '../../ui/kartRamme.js';
 import { makeStoppEtikettIcon } from '../../ui/mapIcons.js';
 
 const TRINN = { oversikt: ZOOM.GANG, gå: ZOOM.GANG, reise: ZOOM.REISE, bytte: ZOOM.GANG, framme: ZOOM.GANG };
 /** Flater som ligger OVER kartet: statuspillene øverst og stoppetikettene som henger til høyre for prikken. Innrammingen romme dem, ellers havner stopp og deg under pillene/utenfor kanten. */
 const OVERLAGG_TOPP = 90, ETIKETT_BREDDE = 150;
+/** LESBART UTSNITT (v1.218.386): bestilt «kartet må være zoomet inn slik at elementene er lesbare». Rammen skal aldri zoome lenger ut enn `min`: da droppes det fjerneste punktet til resten får plass på `min` (deg + nærmeste stopp blir alltid igjen). Ren; `zoomFor(pts)` er trinnet rammen ville gitt. */
+export function lesbareKartpunkter(pts, zoomFor, min) {
+  const liste = pts.filter(Boolean); if (liste.length <= 2 || typeof zoomFor !== 'function') return liste;
+  const [a, ...rest] = liste, d = q => (q[0] - a[0]) ** 2 + ((q[1] - a[1]) * Math.cos(a[0] * Math.PI / 180)) ** 2;
+  const sortert = rest.sort((x, y) => d(x) - d(y));
+  while (sortert.length > 1 && zoomFor([a, ...sortert]) < min) sortert.pop();
+  return [a, ...sortert];
+}
 const ll = p => (p && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? [p.lat, p.lon] : null);
 const r4 = x => Math.round(x * 1e4) / 1e4;
 
@@ -36,7 +44,7 @@ export function lagReiseKart(el, opt = {}) {
   const geo = L.layerGroup().addTo(map);
   let dot = null, tema = null, sig = null, eier = false, prog = false, ventRamme = false;   // ventRamme: temaet er nytt og venter på punkter å romme
   map.on('dragstart zoomstart', () => { if (!prog) eier = true; });
-  const innram = (fokus, f) => { const pts = rammePunkter(fokus, f); if (!pts.length) return false; prog = true; ramme(map, pts, TRINN[fokus] || ZOOM.NÆRHET, { ettPunkt: TRINN[fokus], topp: OVERLAGG_TOPP, høyre: fokus === 'oversikt' || fokus === 'gå' ? ETIKETT_BREDDE : 0, bunn: opt.bunn ? Math.max(0, opt.bunn()) : 0 }); setTimeout(() => { prog = false; }, 600); return true; };
+  const innram = (fokus, f) => { let pts = rammePunkter(fokus, f); if (fokus === 'oversikt' && map.getBoundsZoom) pts = lesbareKartpunkter(pts, q => map.getBoundsZoom(q, false, L.point ? L.point(2 * marg(map) + ETIKETT_BREDDE, 2 * marg(map) + OVERLAGG_TOPP) : undefined), ZOOM.NÆRHET); if (!pts.length) return false; prog = true; ramme(map, pts, TRINN[fokus] || ZOOM.NÆRHET, { ettPunkt: TRINN[fokus], topp: OVERLAGG_TOPP, høyre: fokus === 'oversikt' || fokus === 'gå' ? ETIKETT_BREDDE : 0, bunn: opt.bunn ? Math.max(0, opt.bunn()) : 0 }); setTimeout(() => { prog = false; }, 600); return true; };
   return {
     map,
     /** @param f kartfakta (inngang.kartFakta)  @param kart { tema, fokus } fra modellen */

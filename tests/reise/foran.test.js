@@ -7,7 +7,7 @@ vi.mock('../../src/views/board.js', () => ({ startBoard: () => {}, stopBoard: ()
 vi.mock('../../src/views/selected.js', () => ({ renderSelected: () => {}, startSelRefresh: () => {}, stopSelRefresh: () => {} }));
 const bord = { fetchArrBoard: vi.fn(), formKall: [] };
 vi.mock('../../src/api/entur.js', async orig => ({ ...(await orig()), fetchArrBoard: (...a) => bord.fetchArrBoard(...a), journeyShapeCached: () => undefined, fetchJourneyShape: vi.fn(async () => null) }));
-import { velgAnkomst, stoppForan, reiseForan, legForm, FORAN_MAKS, OVERGANG_STOPP, OVERGANG_BUDSJETT, _nullstillForan, kartFakta } from '../../src/views/reise/inngang.js';
+import { stopTilMål, velgAnkomst, stoppForan, reiseForan, legForm, FORAN_MAKS, OVERGANG_STOPP, OVERGANG_BUDSJETT, _nullstillForan, kartFakta } from '../../src/views/reise/inngang.js';
 import { bygg } from '../../src/views/reise/visningsmodell.js';
 import { fyllForan, fyllForløp } from '../../src/views/reise/reiseforlop.js';
 import { SITUASJON as S } from '../../src/views/reise/situasjon.js';
@@ -145,5 +145,12 @@ describe('velg ankomststopp før start (som Autos «alle stopp»)', () => {
     fyllForløp(document, rot, fl, 'middels', { onAnkomst: n => valgt.push(n) });
     const alle = [...rot.querySelectorAll('.rs-ank-stopp')]; expect(alle.map(b => b.dataset.ankomst)).toEqual(['B', 'B', 'C']);
     expect(rot.querySelector('.rs-ank-stopp--valgt').dataset.ankomst).toBe('C'); expect(alle[2].textContent).toMatch(/framme 10:06/); alle[2].click(); alle[0].click(); expect(valgt).toEqual(['C', 'B']);
+  });
+});
+
+describe('stopp igjen teller til avstigningsstoppet, ikke endestopp', () => {
+  it('stopTilMål kutter etappens stopp ved toStation (rapportert: «21 stopp igjen» da målet var 4 stopp unna)', () => {
+    expect(stopTilMål(leg()).map(c => c.quay.stopPlace.name)).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+    expect(stopTilMål(leg({ toStation: 'ukjent' })).length).toBe(7); expect(stopTilMål(null)).toEqual([]);
   });
 });

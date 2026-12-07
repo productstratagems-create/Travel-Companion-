@@ -125,4 +125,10 @@ describe('velg avstigningsstopp', () => {
     const f = reiseForan(jny(), ombord, t(0)), inn = { nå: t(0), posisjon: { kind: 'ok', usable: true, grå: false, acc: 10 }, jny: jny(), fase: ombord, foran: f };
     expect(bygg(inn, { situasjon: S.ONBOARD, bekreftelse: 'rutetid' }).foran.stopp.find(s => s.mål).navn).toBe('F');
   });
+  it('«ofte brukt å gå av»: stopp med ofte-flagg får egne knapper først (som Autos «ofte brukt»), målet ikke', () => {
+    const rot = document.createElement('section'), valgt = [];
+    const f = { mangler: false, stopp: [{ id: 'S:B', navn: 'B', kl: '10:03', mål: false, ofte: true, overganger: null }, { id: 'S:C', navn: 'C', kl: '10:06', mål: true, ofte: true, overganger: null }] };
+    fyllForan(document, rot, f, { onAvstigning: n => valgt.push(n) });
+    const k = rot.querySelectorAll('.rs-foran-ofte-knapp'); expect(k).toHaveLength(1); expect(k[0].textContent).toMatch(/B.*framme 10:03/); k[0].click(); expect(valgt).toEqual(['B']);
+  });
 });

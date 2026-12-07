@@ -26,7 +26,7 @@ import { overganger, arrBoardSpørsmål, ARR_BOARD_ASK } from '../../overganger.
 import { turForm } from '../../ui/turForm.js';
 import { callPlace } from '../../api/place.js';
 import { sikreGang, gangRuteTil } from '../../api/gangTilStopp.js';
-import { groupDirections, rankStops, pickStop, stopBand, knutepunkt, filtrerRetning, filtrerRetninger, utenSkjulteLinjerRetninger, filterModus, linjeNøkkel, knappLinjer, AT_RETNINGER, AT_RETNING_TEKST, AT_RETNING_KEY, lagretRetning, MODI_NAVN, SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, destinations, grunnUtenVane, localCodespace, sortDirs, sortEndLabels, sorterKnappTekst, listeOverskrift } from '../auto.js';
+import { stopShortcuts, groupDirections, rankStops, pickStop, stopBand, knutepunkt, filtrerRetning, filtrerRetninger, utenSkjulteLinjerRetninger, filterModus, linjeNøkkel, knappLinjer, AT_RETNINGER, AT_RETNING_TEKST, AT_RETNING_KEY, lagretRetning, MODI_NAVN, SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, destinations, grunnUtenVane, localCodespace, sortDirs, sortEndLabels, sorterKnappTekst, listeOverskrift } from '../auto.js';
 import { storage } from '../../storage.js';
 import { loadFreq, depUses } from '../../api/usage.js';
 import { fastFørst } from '../../fasteStopp.js';
@@ -301,6 +301,7 @@ export function reiseForan(jny, fase, nå, snap = hentOmbord()) {
   const stopp = gps ? stoppForanGps(kilder, gps.neste.id, nå, AVSTIGNING_MAKS) : stoppForan(kilder, nå, AVSTIGNING_MAKS);
   if (!stopp.length) return { stopp: [], mangler: true, kilde: gps ? 'gps' : 'rutetid', ved: null };   // ingen stopp å vise (f.eks. etter gjenoppretting): sier vi, vi gjetter ikke
   const ofte = () => loadFreq('arr').map(p => p.name);
+  const fav = new Set(stopShortcuts(stopp, loadFreq('arr')));   // «ofte brukt» (Autos stopShortcuts, samme vanehistorikk)
   return { mangler: false, kilde: gps ? 'gps' : 'rutetid', ved: gps && gps.ved ? gps.ved.name : null, stopp: stopp.map((s, i) => {
     let ov = null;
     if (i < OVERGANG_STOPP && s.id && Number.isFinite(s.etaMs)) {
@@ -319,7 +320,7 @@ export function reiseForan(jny, fase, nå, snap = hentOmbord()) {
         ov = { status: 'ok', totalt: r.totalt, rader: r.rader.map(({ c, mins, rcls, relevant }) => { const ln = c.ln || {}; return { linje: { code: ln.publicCode, bg: farge(ln.presentation && ln.presentation.colour), fg: ln.presentation && ln.presentation.textColour, mode: ln.transportMode, modus: filterModus(ln.transportMode) }, mot: c.dest || '', depMs: c.depTs, mins, spor: kvay(c), dom: rcls, relevant: !!relevant }; }) };
       } else ov = { status: e.status, rader: [], totalt: 0 };
     }
-    return { ...s, overganger: ov, mål: s.navn === l.toStation };
+    return { ...s, overganger: ov, mål: s.navn === l.toStation, ofte: fav.has(i) };
   }) };
 }
 

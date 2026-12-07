@@ -184,7 +184,15 @@ function syncClear(inputId, clearId) {
   if (btn) btn.style.display = (inp && inp.value) ? 'flex' : 'none';
 }
 
+/** «Sted · posisjon» (v1.218.378): status og de to valgene, så byttet alltid finnes (stedslinja i Auto skjules når posisjonen er sikker). */
+export function stedStatus(wf) { return wf && wf.label ? 'Du har valgt: ' + wf.label : wf ? 'Du har valgt et sted' : 'Posisjon: GPS (stedet du er)'; }
+function _stedPrefs() {
+  const wf = state.walkFromLL || loadWalkFrom();
+  const st = document.getElementById('pref-sted-status'); if (st) st.textContent = stedStatus(wf);
+  document.querySelectorAll('#pref-sted .pref-btn').forEach(b => b.classList.toggle('active', (b.dataset.val === 'velg') === !!wf));
+}
 function _highlightPrefs() {
+  _stedPrefs();
   const spd = loadWalkSpeed();
   document.querySelectorAll('#pref-speed .pref-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.val === spd);
@@ -239,6 +247,12 @@ function initPrefs() {
   });
   document.querySelectorAll('#pref-palette .pref-btn').forEach(btn => {
     btn.addEventListener('click', () => { setPalette(btn.dataset.val); _highlightPrefs(); });
+  });
+  document.querySelectorAll('#pref-sted .pref-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.val === 'gps') { if (window._brukGps) window._brukGps(); else clearWalkFrom(); if (window.__startPos) window.__startPos(); _highlightPrefs(); }
+      else if (window._åpneSted) window._åpneSted();
+    });
   });
   document.querySelectorAll('#pref-gangalt .pref-btn').forEach(btn => {
     btn.addEventListener('click', () => { lagreGangTak(Number(btn.dataset.val)); _highlightPrefs(); });

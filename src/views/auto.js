@@ -2808,12 +2808,17 @@ function _bindHer(el) {
     if (v === 'velkommen-ok') { state.velkomst = false; _herSist = null; _renderHer(); return; }
     if (v === 'pos') { if (window.__startPos) window.__startPos(); _herSist = null; _renderHer(); return; }
     if (v === 'ja') { _herJa = state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon } : null; _lagreHerJa(_herJa); _herSist = null; _renderHer(); }
-    else if (v === 'gps') { clearWalkFrom(); _herAnker = null; _herÅpen = false; _herSist = null; if (state.homeLL) _hentStoppVed(state.homeLL); _renderHer(); }
+    else if (v === 'gps') { _brukGps(); _herÅpen = false; }
     else if (v === 'kart') { _herKartVelg = true; _herÅpen = false; _herSist = null; _renderHer(); }
     else if (v === 'lukk') { _herKartVelg = false; _herÅpen = false; _herSist = null; _renderHer(); }
     else if (v === 'velg') _åpneStedPanel();
   }));
 }
+/** Tilbake til GPS: det valgte stedet slippes. Én definisjon for stedslinja, stedvelgeren og Innstillinger (v1.218.378). */
+function _brukGps() { clearWalkFrom(); _herAnker = null; _herSist = null; if (state.homeLL) _hentStoppVed(state.homeLL); _renderHer(); }
+/** «Velg sted» fra Innstillinger: til Auto, og samme stedvelger som stedslinja åpner. */
+function _stedFraInnstillinger() { navTo('v-auto'); setTimeout(() => { try { _åpneStedPanel(); } catch { /* */ } }, 60); }
+if (typeof window !== 'undefined') { window._brukGps = _brukGps; window._åpneSted = _stedFraInnstillinger; }
 /* KARTET MED FAST NÅL (v1.218.198) er døra; lista-panelet under står, foldet. */
 function _åpneStedPanel() {
   const gps = state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon } : null;
@@ -2824,7 +2829,7 @@ function _åpneStedPanel() {
     navnFor: (ll, ferdig) => stedNavn(ll, ferdig, { logg: m => logMsg(m) }), søk: q => geocodePlace(q),
     målingFor: ll => stedMåling(ll), målingLinje,
     onVelg: (label, ll) => _settSted(label, ll),
-    onGps: () => { clearWalkFrom(); _herAnker = null; _herSist = null; if (state.homeLL) _hentStoppVed(state.homeLL); _renderHer(); } });
+    onGps: () => _brukGps() });
 }
 function _åpneStedListe(el) {
   if (!el) return;

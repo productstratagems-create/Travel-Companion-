@@ -1,4 +1,5 @@
 import { snapPos } from '../ui/kartHysterese.js';
+import { aktiverReisekort, reisekortBunn } from '../ui/reisekort.js';
 import { erHelgLik } from '../dagtype.js';
 import { festLappRydding } from '../ui/lappPlass.js';
 import { stoppLinjerLapp, ruteAvgangerFra } from '../ui/stoppLapp.js';
@@ -683,16 +684,32 @@ function _brukRuteFokus() {
   _tegnRuteFokus(r && r.ukjent);
   if (!r) return;
   _bUserMoved = true;
-  if (r.pts.length === 1) { _bMap.setView(r.pts[0], r.maksZoom); return; }
+  const _rkB = reisekortBunn();   // Auto-rute (v1.218.404): fokusene rammes over kortet
+  if (r.pts.length === 1) { _bMap.setView(r.pts[0], r.maksZoom); if (_rkB > 0) _bMap.panBy([0, Math.round(_rkB / 2)], { animate: false }); return; }
   const vf = verktøyFlate(_bMap);
   const side = vf && vf.r.width ? Math.round(vf.r.width + 24) : 40;
   const venstre = lastHånd() === 'venstre';
-  _bMap.fitBounds(L.latLngBounds(r.pts), { paddingTopLeft: [venstre ? side : 40, 40], paddingBottomRight: [venstre ? 40 : side, 40], maxZoom: r.maksZoom });
+  _bMap.fitBounds(L.latLngBounds(r.pts), { paddingTopLeft: [venstre ? side : 40, 40], paddingBottomRight: [venstre ? 40 : side, 40 + _rkB], maxZoom: r.maksZoom });
 }
 function _tegnRuteFokus(ukjent) {
   if (!_bMap) return;
   settVerktøy(_bMap, 'fokus', { ikon: FOKUS_IKON[_bKartFokus], tekst: fokusTekst(_bKartFokus, false).replace(/^\S+\s/, '') + (ukjent ? ' · spor ukjent' : ''),
     merket: !!ukjent, aktiv: _bKartFokus !== 'oversikt' });
+}
+
+/** AUTO-RUTE (v1.218.404): Rute med fullskjerms kart og trinnløst bunnkort (src/ui/reisekort.js). En modus av Rute, som Auto-kort er en modus av Auto-reise. */
+let _ruteKort = false;
+export function erRuteKort() { return _ruteKort; }
+export function settRuteKort(på) {
+  const byttet = !!på !== _ruteKort;
+  _ruteKort = !!på;
+  // Alltid kall: flagget kan være gammelt (Auto-kort overtok kortet), og aktiverReisekort er idempotent og trygg for «av» når en annen visning har kortet.
+  if (typeof document !== 'undefined') aktiverReisekort(_ruteKort, document, 'rute');
+  if (byttet) { _bFitted = false; _bMapKey = ''; }
+}
+if (typeof window !== 'undefined') {
+  window._settRuteKort = settRuteKort; window._erRuteKort = erRuteKort;
+  window._invalidateBoardMap = () => { try { if (_bMap) { _bMap.invalidateSize(); _bFitted = false; if (_bKartFokus === 'oversikt') _bUserMoved = false; _bMapKey = ''; renderBoard(); } } catch { /* */ } };
 }
 
 let _bKeyPos = null;
@@ -711,6 +728,7 @@ function renderBoardMap(pos, modes) {
     Math.floor(Date.now() / 120000),
     // Rådet med på nøkkelen (v1.218.173), ellers tegnes gangen aldri.
     _ruteGåVis ? _ruteGåVis.stoppId + '@' + _ruteGåVis.lat : '',
+    reisekortBunn() ? 'rk' + Math.round(reisekortBunn() / 24) : '',   // kortets hvilehøyde (Auto-rute, v1.218.404)
   ].join('|');
   if (mapKey === _bMapKey) return;
   _bMapKey = mapKey;
@@ -867,7 +885,7 @@ function renderBoardMap(pos, modes) {
     }
 
     if (pts.length > 0 && !_bFitted && !_bUserMoved) {
-      ramme(_bMap, pts, ZOOM.NÆRHET);
+      ramme(_bMap, pts, ZOOM.NÆRHET, { bunn: reisekortBunn() });
       _bFitted = true;
     }
     setTimeout(() => _bMap && _bMap.invalidateSize(), 60);
@@ -902,7 +920,7 @@ function _drawWalkRoute(fromLL, toLL, destName) {
     .addTo(_bLayer);
 
   if (!_bUserMoved) {
-    ramme(_bMap, [[fromLL.lat, fromLL.lon], [toLL.lat, toLL.lon]], ZOOM.GANG);
+    ramme(_bMap, [[fromLL.lat, fromLL.lon], [toLL.lat, toLL.lon]], ZOOM.GANG, { bunn: reisekortBunn() });
     _bFitted = true;
   }
 
@@ -924,7 +942,7 @@ function _drawWalkRoute(fromLL, toLL, destName) {
       if (!pts) throw new Error('no points');
       const latlngs = decodePolyline(pts);
       drawWalk(_bLayer, latlngs);
-      if (!_bUserMoved) ramme(_bMap, latlngs, ZOOM.GANG);
+      if (!_bUserMoved) ramme(_bMap, latlngs, ZOOM.GANG, { bunn: reisekortBunn() });
     })
     .catch(() => {
       if (!_bLayer) return;
@@ -987,7 +1005,7 @@ function _renderApproach() {
     // innzoomet i ingenting. En ramme av ugyldige eller bare ett punkt gjør
     // akkurat det. Da rammes ikke gangen inn, og det sies i loggen.
     const ok = gyldigRamme(pts);
-    if (ok) ramme(_bMap, ok, ZOOM.GANG);
+    if (ok) ramme(_bMap, ok, ZOOM.GANG, { bunn: reisekortBunn() });
     else logMsg('tavlekart: gangruta ga ingen gyldig ramme (' + (pts ? pts.length : 0) + ' punkter)', 'warn');
   }
 }
@@ -1709,7 +1727,7 @@ function renderLineRoute(visibleDeps, vehicles) {
   if (destIsVenue && dir._toLat && dir._toLon) fitPts.push([dir._toLat, dir._toLon]);
 
   if (_bFitRouteRequested && !_bUserMoved) {
-    ramme(_bMap, fitPts.length >= 2 ? fitPts : pts, ZOOM.REISE);
+    ramme(_bMap, fitPts.length >= 2 ? fitPts : pts, ZOOM.REISE, { bunn: reisekortBunn() });
   }
   _bFitRouteRequested = false;
   return paths;

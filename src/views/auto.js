@@ -2419,13 +2419,15 @@ function _settOnbSide(på) {
 }
 const FASTE_AVVIST_KEY = 't.fasteStoppAvvist';
 let _fasteÅpen = null, _fasteVist = false, _fasteListe = null, _fasteFeil = null;   // rollen som velges nå: 'hjem' | 'jobb' | null
+/** Kortet trenger bare stoppene ved deg, ikke tavla (v1.218.389): onboarding kommer FØR tavla. */
+const _stoppFunnet = () => !!(state.nearestStation || (state.nearestStations && state.nearestStations.length));
 function _tegnFasteStopp(el) {
   let avvist = false; try { avvist = storage.get(FASTE_AVVIST_KEY) === '1'; } catch { /* */ }
   // Kortet blir stående når det er vist (v1.218.252), også mens tavla henter
   // på nytt og _dirs er tom et øyeblikk.
-  const tavleVist = (!!(_dirs && _dirs.length) && _autoTavle) || _fasteVist;
+  const stoppFunnet = _stoppFunnet() || _fasteVist;
   const sagt = lesSagt();
-  if (!tilbyFasteStopp({ sagt, avvist, tavleVist })) { _fasteVist = false; _settOnbSide(false); return false; }
+  if (!tilbyFasteStopp({ sagt, avvist, stoppFunnet })) { _fasteVist = false; _settOnbSide(false); return false; }
   _fasteVist = true;
   _settOnbSide(!onboardingBesvart() && !state.posVenter);   // for en NY bruker er kortet hele siden (v1.218.381)
   // Rangeringskonseptet (fasteKandidater → nærViktigFørst), og ro: lista
@@ -2623,7 +2625,7 @@ function _spørsmålNå(nå) {
   if (nå - _spørsmålMemo.t < SPØRSMÅL_MS) return _spørsmålMemo.kilde;
   const klare = new Set();
   let avvist = false; try { avvist = storage.get(FASTE_AVVIST_KEY) === '1'; } catch { /* */ }
-  if (tilbyFasteStopp({ sagt: lesSagt(), avvist, tavleVist: (!!(_dirs && _dirs.length) && _autoTavle) || _fasteVist })) klare.add('faste');
+  if (tilbyFasteStopp({ sagt: lesSagt(), avvist, stoppFunnet: _stoppFunnet() || _fasteVist })) klare.add('faste');
   if (_hjemoverForslagNå()) klare.add('hjemover');
   if (avstigningSpørsmål(venterAvstigning(nå)).some(x => !_profilSenere.has(x.nøkkel))) klare.add('avstigning');
   const h = _nesteHypotese(nå), nk = h ? h.toName + '|' + h.bucket + '|' + h.helg : null;

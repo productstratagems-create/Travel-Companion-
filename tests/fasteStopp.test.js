@@ -23,11 +23,11 @@ describe('dine faste stopp styrer «nærmeste stopp»', () => {
     expect(fastFørst(står, { hjem: { stopId: 'B' } }, tirsdag(7))[0].id).toBe('A');
   });
   it('kortet står etter første tavle, til begge er oppgitt eller du har sagt «ikke nå»', () => {
-    expect(tilbyFasteStopp({ sagt: null, avvist: false, tavleVist: true })).toBe(true);
-    expect(tilbyFasteStopp({ sagt: null, avvist: false, tavleVist: false })).toBe(false);
-    expect(tilbyFasteStopp({ sagt: null, avvist: true, tavleVist: true })).toBe(false);
-    expect(tilbyFasteStopp({ sagt: { jobb: { navn: 'X' } }, avvist: false, tavleVist: true })).toBe(true);   // ett igjen
-    expect(tilbyFasteStopp({ sagt: { hjem: { navn: 'Y', stopId: 'NSR:StopPlace:1' }, jobb: { navn: 'X', stopId: 'NSR:StopPlace:2' } }, avvist: false, tavleVist: true })).toBe(false);
+    expect(tilbyFasteStopp({ sagt: null, avvist: false, stoppFunnet: true })).toBe(true);
+    expect(tilbyFasteStopp({ sagt: null, avvist: false, stoppFunnet: false })).toBe(false);
+    expect(tilbyFasteStopp({ sagt: null, avvist: true, stoppFunnet: true })).toBe(false);
+    expect(tilbyFasteStopp({ sagt: { jobb: { navn: 'X' } }, avvist: false, stoppFunnet: true })).toBe(true);   // ett igjen
+    expect(tilbyFasteStopp({ sagt: { hjem: { navn: 'Y', stopId: 'NSR:StopPlace:1' }, jobb: { navn: 'X', stopId: 'NSR:StopPlace:2' } }, avvist: false, stoppFunnet: true })).toBe(false);
   });
 });
 describe('posisjonen forklares før nettleseren spør', () => {
@@ -131,7 +131,7 @@ describe('onboarding tar bare imot svar appen kan bruke (v1.218.267)', () => {
   it('før-bildet: gamle adressesvar regnes som ubesvart, så kortet spør igjen', () => {
     const gammel = { hjem: { navn: 'Storgata 1', stopId: null }, jobb: { navn: 'Bodø lufthavn', stopId: 'NSR:StopPlace:2' } };
     expect(fastSvar(gammel, 'hjem')).toBeNull();
-    expect(_tilby({ sagt: gammel, avvist: false, tavleVist: true })).toBe(true);
+    expect(_tilby({ sagt: gammel, avvist: false, stoppFunnet: true })).toBe(true);
   });
   it('stoppIdAv godtar bare NSR-stoppesteder', () => {
     expect(stoppIdAv({ id: 'NSR:Quay:5' })).toBeNull();
@@ -161,5 +161,14 @@ describe('valget vises straks også fra søket (v1.218.270)', () => {
   it('feltet slipper fokus før kortet tegnes om', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
     expect(a).toMatch(/settSted\(rolle, sted, \[\]\);[\s\S]{0,400}document\.activeElement\.blur\(\);\s*el\._sistKort = null; _renderWhere\(\); _renderProfilQ/);
+  });
+});
+
+describe('faste stopp før tavla (v1.218.389)', () => {
+  it('kortet tilbys når stoppene er funnet, uavhengig av tavla; kilden leser stoppene, ikke _dirs', () => {
+    const a = readFileSync('src/views/auto.js', 'utf8');
+    expect(a).toMatch(/const _stoppFunnet = \(\) => !!\(state\.nearestStation \|\| \(state\.nearestStations && state\.nearestStations\.length\)\);/);
+    expect(a).toMatch(/stoppFunnet: _stoppFunnet\(\) \|\| _fasteVist/);
+    expect(a).not.toMatch(/tilbyFasteStopp\(\{[^}]*_dirs/);
   });
 });

@@ -1274,3 +1274,12 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 #v-auto.auto-onboarding > *:not(#auto-topp):not(#auto-profil){display:none!important}
 #v-auto.auto-onboarding #auto-topp > *:not(.auto-tittel){display:none!important}
 #auto-profil .onb-venter{margin:1rem 0;font-size:14px;color:var(--text-soft)}
+
+#auto-profil .onb-venter p{margin:0 0 1rem}
+.onb-skjelett{display:flex;flex-direction:column;gap:.7rem}
+.onb-skj-rad{display:flex;align-items:center;gap:.7rem;padding:.7rem .8rem;border:1px solid var(--border,rgba(255,255,255,.08));border-radius:12px}
+.onb-skj-rad i{display:block;border-radius:6px;background:var(--text-soft);opacity:.18;animation:onbPuls 1.4s ease-in-out infinite}
+.onb-skj-min{width:2.2rem;height:1.6rem}.onb-skj-linje{width:2.4rem;height:1.6rem}.onb-skj-tekst{flex:1;height:1rem}
+.onb-skj-rad:nth-child(2) i{animation-delay:.2s}.onb-skj-rad:nth-child(3) i{animation-delay:.4s}
+@keyframes onbPuls{50%{opacity:.34}}
+@media (prefers-reduced-motion:reduce){.onb-skj-rad i{animation:none}}

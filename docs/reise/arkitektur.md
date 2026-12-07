@@ -194,3 +194,6 @@ Auto-tavle åpner for en ny bruker med onboardingsspørsmålet i fokus:
 ## Kartetikett og innramming (v1.218.384)
 - Stoppetiketten har «gåtid: N min» alene på øverste linje; linje + minutter ligger under (`rs-mark-rad` / `rs-mark-avgr`).
 - Oversikten rammes på GANG-trinnet (17, før 16), og `ramme()` tar `topp` (statuspillene) og `høyre` (etikettene til høyre for prikken) som padding. Tallene (90 / 150 px) er anslag, ikke målt på ekte telefon.
+
+## Ventesiden med skjelett (v1.218.385)
+Mens en ny bruker venter på første tavle (høyst ONB_VENT_MS = 8 s), står teksten «Finner stoppene nær deg …» med tre skjelettrader i avgangsradens form (`ONB_VENTER_HTML`). Skeleton, ikke fremdriftsbar: ventetiden er ikke målbar. Stegtekst («Finner posisjonen» → «stopp» → «avganger») og «Velg sted selv» ble ikke bygd: tilstanden skiller ikke stegene på denne siden, og etter 8 s åpnes tavla uansett.

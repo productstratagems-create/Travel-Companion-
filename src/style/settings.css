@@ -1314,3 +1314,13 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 .rs-mark.kort .rs-mark-avgr{display:none}
 .rs-mark.lapp-skjult{visibility:visible!important}
 .rs-mark.lapp-skjult .rs-mark-gang,.rs-mark.lapp-skjult .rs-mark-avgr{display:none}
+
+/* ===== AUTO-RUTE (v1.218.404): Rute i kortformen. Samme regler som #v-auto.reisekort, for #v-board ===== */
+html.view-board #v-board.reisekort{display:block;height:auto;flex:none;padding:0!important;margin:0!important;overflow:hidden}
+#v-board.reisekort > .map-wrap{position:fixed;left:0;right:0;top:0;bottom:calc(var(--app-nav-h,56px) + var(--nav-safe,0px));z-index:1;margin:0;padding:0}
+#v-board.reisekort > .map-wrap #board-map{position:absolute;inset:0;width:100%;height:100%!important;aspect-ratio:auto;border-radius:0;margin:0}
+#v-board.reisekort #board-map-expand{display:none!important}
+#v-board.reisekort #board-map .leaflet-bottom{bottom:calc(var(--rk-h,0px) + 8px)}
+#v-board.reisekort.rk-trangt #board-map .kart-verktøy{display:none}
+html.view-board #v-board.reisekort .rk-innhold #dep-list{flex:none;overflow:visible;min-height:0}
+#v-board.reisekort .rk-topp .board-header-slim{margin:0;padding:.2rem 0 .4rem;background:none}

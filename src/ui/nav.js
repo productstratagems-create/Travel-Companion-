@@ -237,6 +237,8 @@ export const NAV_ITEMS = [
   { view: 'v-reisekort', icon: '🗺️', label: 'reisekort' },
   // AUTO-KORT (v1.218.402): Auto-reises innhold i bunnkortet over fullskjerms kart, som Reisekort er for Auto-tavle. En modus av Auto-reise.
   { view: 'v-autokort', icon: '🚏', label: 'auto-kort' },
+  // AUTO-RUTE (v1.218.404): Rutes innhold i bunnkortet over fullskjerms kart. En modus av Rute.
+  { view: 'v-autorute', icon: '🛤️', label: 'auto-rute' },
 ];
 
 const AUTOTAVLE_MENY_KEY = 't.autoTavleIMeny';
@@ -257,7 +259,7 @@ const lesValg = (key, std) => { const v = storage.get(key); return v === 'på' ?
  * og styres av om en reise er i gang (`_reachable`). Uten et lagret valg leses de gamle på/av-valgene som utgangspunkt (Rute + de som sto på), så ingen mister menyen sin.
  */
 export const MENY_MAKS = 3;   // v1.218.383: tre valgfrie (var fem); plassen brukes av de to faste knappene (Innstillinger og oppdater)
-export const MENY_SKJERMER = Object.freeze(['v-board', 'v-auto', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort', 'v-autokort']);
+export const MENY_SKJERMER = Object.freeze(['v-board', 'v-auto', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort', 'v-autokort', 'v-autorute']);
 const MENY_KEY = 't.menyValg';
 /** STANDARD MENY (v1.218.373): Auto-tavle, Rute, Utflukt (i den rekkefølgen), pluss Auto-reise/Reise når de gamle valgene har dem på. */
 export const MENY_STANDARD = Object.freeze(['v-autotavle', 'v-board', 'v-pakker', 'v-auto', 'v-reise']);
@@ -330,7 +332,7 @@ export function settAutoTavleIMeny(på) { settMenySkjerm('v-autotavle', !!på); 
  * er underveis, vises heller ikke menypunktet.» (v1.218.118)
  */
 export function navSynlig(id) {
-  if (id === 'v-board') return iMeny(id) && onboardingBesvart();   // Rute først når onboardingsspørsmålene er besvart
+  if (id === 'v-board' || id === 'v-autorute') return iMeny(id) && onboardingBesvart();   // Rute (og Auto-rute) først når onboardingsspørsmålene er besvart   // Rute først når onboardingsspørsmålene er besvart
   if (MENY_SKJERMER.includes(id)) return iMeny(id);
   return _reachable(id);   // Underveis (og valgt avgang): bare mens tilstanden finnes
 }
@@ -352,6 +354,7 @@ export const NAV_UNDER_INNSTILLINGER = [
   { view: 'v-bytte', icon: '🧭', label: 'ett bytte unna' },
   { view: 'v-reisekort', icon: '🗺️', label: 'reisekort' },
   { view: 'v-autokort', icon: '🚏', label: 'auto-kort' },
+  { view: 'v-autorute', icon: '🛤️', label: 'auto-rute' },
   // Reise (eksperiment): alltid nåbar her, også når menypunktet er av.
   { view: 'v-reise', icon: '🧳', label: 'reise' },
 ];
@@ -366,8 +369,8 @@ export function tegnSkjermerIInnstillinger(el) {
   // MENYLINJEN (v1.218.370): velg hvilke skjermer som står i menyen — alle er mulige, høyst MENY_MAKS. Underveis kommer av seg selv når en reise er i gang.
   const gr = document.createElement('fieldset');
   gr.className = 'pref-meny';
-  const ID = { 'v-board': 'pref-board-meny', 'v-auto': 'pref-autoreise-meny', 'v-autotavle': 'pref-autotavle-meny', 'v-pakker': 'pref-utflukt-meny', 'v-reise': 'pref-reise-meny', 'v-saved': 'pref-saved-meny', 'v-leisure': 'pref-leisure-meny', 'v-bytte': 'pref-bytte-meny', 'v-reisekort': 'pref-reisekort-meny', 'v-autokort': 'pref-autokort-meny' };
-  const NAVN = { 'v-board': 'Rute', 'v-auto': 'Auto-reise', 'v-autotavle': 'Auto-tavle', 'v-pakker': 'Utflukt', 'v-reise': 'Reise – ny samlet reisevisning', 'v-saved': 'Lagret', 'v-leisure': 'Utforsk', 'v-bytte': 'Ett bytte unna', 'v-reisekort': 'Reisekort', 'v-autokort': 'Auto-kort' };
+  const ID = { 'v-board': 'pref-board-meny', 'v-auto': 'pref-autoreise-meny', 'v-autotavle': 'pref-autotavle-meny', 'v-pakker': 'pref-utflukt-meny', 'v-reise': 'pref-reise-meny', 'v-saved': 'pref-saved-meny', 'v-leisure': 'pref-leisure-meny', 'v-bytte': 'pref-bytte-meny', 'v-reisekort': 'pref-reisekort-meny', 'v-autokort': 'pref-autokort-meny', 'v-autorute': 'pref-autorute-meny' };
+  const NAVN = { 'v-board': 'Rute', 'v-auto': 'Auto-reise', 'v-autotavle': 'Auto-tavle', 'v-pakker': 'Utflukt', 'v-reise': 'Reise – ny samlet reisevisning', 'v-saved': 'Lagret', 'v-leisure': 'Utforsk', 'v-bytte': 'Ett bytte unna', 'v-reisekort': 'Reisekort', 'v-autokort': 'Auto-kort', 'v-autorute': 'Auto-rute' };
   const ikon = v => (NAV_ITEMS.find(i => i.view === v) || {}).icon || '';
   const tegn = () => {
     const valgt = menyValg(), full = valgt.length >= MENY_MAKS;
@@ -453,6 +456,8 @@ export function tegnHjemover(el) {
 export function navActive(view) {
   // Auto-kort er en modus av auto-reise (v1.218.402): da lyser den, ikke auto-reise.
   if (view === 'auto' && typeof window !== 'undefined' && window._erAutoKort && window._erAutoKort() && iMeny('v-autokort')) return 'v-autokort';
+  // Auto-rute er en modus av Rute (v1.218.404): da lyser den, ikke Rute.
+  if (view === 'board' && typeof window !== 'undefined' && window._erRuteKort && window._erRuteKort() && iMeny('v-autorute')) return 'v-autorute';
   // Auto-tavle er en modus av auto-reise: da lyser den, ikke auto-reise (v1.218.123).
   if (view === 'auto' && typeof window !== 'undefined' && window._erAutoTavle && window._erAutoTavle()) {
     if (window._erReisekort && window._erReisekort() && iMeny('v-reisekort')) return 'v-reisekort';
@@ -515,6 +520,16 @@ export function navTo(id) {
       if (window._settEttBytte) window._settEttBytte(bytte);   // modusen følger menypunktet
       if (window._settReisekort) window._settReisekort(kort);  // Reisekort/Auto-kort (v1.218.396/402): kortformen følger menypunktet
       if ('v-' + state.view === id && (var_ !== på || varBytte !== bytte || varKort !== kort)) { window._renderAuto && window._renderAuto(); _renderNav(); return; }
+    }
+  }
+  // RUTE OG AUTO-RUTE (v1.218.404): samme skjerm (#v-board), to former. Menypunktet bestemmer kortformen.
+  if (id === 'v-board' || id === 'v-autorute') {
+    const kort = id === 'v-autorute';
+    id = 'v-board';
+    if (window._settRuteKort) {
+      const var_ = !!(window._erRuteKort && window._erRuteKort());
+      window._settRuteKort(kort);
+      if ('v-' + state.view === id && var_ !== kort) { _renderNav(); return; }   // samme skjerm: kortformen byttes av settRuteKort (kartet måles på nytt der)
     }
   }
   if (!id || 'v-' + state.view === id) return;

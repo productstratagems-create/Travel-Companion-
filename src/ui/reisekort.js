@@ -35,7 +35,16 @@ export function kartTrangt(vindu, høyde, min = RK_SØYLE_PX) { return Number.is
 export const RK_DRAG_TERSKEL_PX = 6;
 export function erDrag(startY, y, terskel = RK_DRAG_TERSKEL_PX) { return Number.isFinite(startY) && Number.isFinite(y) && Math.abs(y - startY) >= terskel; }
 
-let _akt = null;   // { v, ark, innhold, orig, kartFra, høyde }
+/**
+ * KORTFORMEN FOR FLERE SKJERMER (v1.218.404). Auto-tavle/Auto-reise (#v-auto) bruker Reisekort/Auto-kort; Rute (#v-board) bruker Auto-rute. Samme form, to oppsett:
+ * hvilken visning, hvilket element som er KARTET (flyttes ut og legges fullskjerm bak), og hvilket som er TOPPLINJA (står fast under håndtaket og er med i dra-feltet).
+ */
+export const KORT_VISNINGER = Object.freeze({
+  auto: { viewId: 'v-auto', kart: v => v.querySelector('#auto-map-wrap'), topp: n => n.id === 'auto-topp', tittel: null },
+  rute: { viewId: 'v-board', kart: v => v.querySelector(':scope > .map-wrap'), topp: n => n.classList && n.classList.contains('board-header-slim'), tittel: 'auto-rute' },
+});
+
+let _akt = null;   // { v, ark, innhold, orig, kartFra, høyde, visning }
 
 function _vindu() {
   const nav = typeof document !== 'undefined' && document.getElementById('app-nav');
@@ -55,6 +64,12 @@ function _min() {
   const m = (_akt.håndtak.offsetHeight || 0) + (_akt.topp.offsetHeight || 0);
   return Math.min(Math.max(RK_MIN_PX, Math.ceil(m)), Math.round(_vindu() * RK_MAKS_ANDEL));
 }
+/** Kartet i visningen måles og rammes på nytt (kortet endret flaten). Hver visning har sin egen krok. */
+function _ugyldiggjør(visning) {
+  if (typeof window === 'undefined') return;
+  const f = visning === 'rute' ? window._invalidateBoardMap : window._invalidateAutoMap;
+  if (typeof f === 'function') f();
+}
 function _sett(h, { lagre = false } = {}) {
   if (!_akt) return;
   _akt.høyde = klemKortHøyde(h, _vindu(), _min());
@@ -62,17 +77,20 @@ function _sett(h, { lagre = false } = {}) {
   // Kartets kontroller (◎, lag) står like over kortet og følger det: høyden er også på #v-auto, og søylen skjules når kartstripa blir for lav (v1.218.400).
   _akt.v.style.setProperty('--rk-h', _akt.høyde + 'px'); _akt.v.classList.toggle('rk-trangt', kartTrangt(_vindu(), _akt.høyde));
   _akt.håndtak.setAttribute('aria-valuenow', String(Math.round(_akt.høyde)));
-  if (lagre) { _lagre(_akt.høyde); if (typeof window !== 'undefined' && window._invalidateAutoMap) window._invalidateAutoMap(); }
+  if (lagre) { _lagre(_akt.høyde); _ugyldiggjør(_akt.visning); }
 }
 
 /** Slå Reisekort-formen på eller av. Trygt å kalle gjentatt. */
-export function aktiverReisekort(på, doc = typeof document !== 'undefined' ? document : null) {
+export function aktiverReisekort(på, doc = typeof document !== 'undefined' ? document : null, visning = 'auto') {
   if (!doc) return false;
+  const kfg = KORT_VISNINGER[visning] || KORT_VISNINGER.auto;
+  // Ett kort om gangen: skifter visning, slås det forrige av først. Av-kall for en annen visning enn den som er på, rører ingenting.
+  if (_akt && _akt.visning !== visning) { if (!på) return !!_akt; aktiverReisekort(false, doc, _akt.visning); }
   if (!!på === !!_akt) return !!_akt;
-  const v = doc.getElementById('v-auto');
+  const v = doc.getElementById(kfg.viewId);
   if (!v) return false;
   if (på) {
-    const kart = doc.getElementById('auto-map-wrap');
+    const kart = kfg.kart(v);
     if (!kart) return false;
     const orig = [...v.children], kartFra = { forelder: kart.parentNode, neste: kart.nextSibling };
     const ark = doc.createElement('section'), håndtak = doc.createElement('button'), strek = doc.createElement('span'), topp = doc.createElement('div'), innhold = doc.createElement('div');
@@ -87,10 +105,11 @@ export function aktiverReisekort(på, doc = typeof document !== 'undefined' ? do
     // Kartet ut av toppen og først i #v-auto; resten (i opprinnelig rekkefølge) inn i kortet.
     v.insertBefore(kart, v.firstChild);
     // Beste stopp-linja (#auto-topp) står fast rett under håndtaket og er en del av dra-feltet; resten ruller i kortet.
-    orig.forEach(n => { if (n !== kart) (n.id === 'auto-topp' ? topp : innhold).appendChild(n); });
+    orig.forEach(n => { if (n !== kart) (kfg.topp(n) ? topp : innhold).appendChild(n); });
+    if (kfg.tittel) { const t = doc.createElement('div'); t.className = 'auto-tittel'; t.innerHTML = '<span class="screen-label" role="heading" aria-level="2"></span>'; t.firstChild.textContent = kfg.tittel; topp.insertBefore(t, topp.firstChild); }   // skjermer uten egen tittel i topplinja
     v.appendChild(ark);
     v.classList.add('reisekort');
-    _akt = { v, ark, innhold, håndtak, topp, orig, kartFra, høyde: 0 };
+    _akt = { v, ark, innhold, håndtak, topp, orig, kartFra, høyde: 0, visning };
     // DRA-FELTET = håndtaket + topplinja (v1.218.397): hele båndet under kanten er lett å treffe med tommelen. Trykk på knapper i topplinja virker
     // som før: berøringen blir først et drag når fingeren har flyttet seg RK_DRAG_TERSKEL_PX, og klikket etter et drag svelges.
     let drag = null;
@@ -116,20 +135,23 @@ export function aktiverReisekort(på, doc = typeof document !== 'undefined' ? do
     if (typeof ResizeObserver !== 'undefined') { _akt.ro = new ResizeObserver(() => _omDimensjon()); _akt.ro.observe(topp); }   // topplinja kan vokse (flere retninger): laveste høyde følger
     _sett(_lest() != null ? _lest() : _vindu() * RK_START_ANDEL);
     håndtak.setAttribute('aria-valuemax', String(Math.round(_vindu() * RK_MAKS_ANDEL)));
-    if (typeof window !== 'undefined' && window._invalidateAutoMap) setTimeout(() => window._invalidateAutoMap(), 0);
+    setTimeout(() => { if (_akt) _ugyldiggjør(_akt.visning); }, 0);
     return true;
   }
   // Av: hvert element tilbake der det var.
-  const { ark, innhold, orig, kartFra, ro } = _akt;
+  const { ark, innhold, orig, kartFra, ro, visning: avVisning } = _akt;
   if (ro) ro.disconnect();
-  const kart = doc.getElementById('auto-map-wrap');
-  if (kart && kartFra.forelder) kartFra.forelder.insertBefore(kart, kartFra.neste && kartFra.neste.parentNode === kartFra.forelder ? kartFra.neste : null);
-  orig.forEach(n => { if (n !== kart) v.appendChild(n); });
+  const kart = kfg.kart(v);
+  if (kartFra.forelder === v) orig.forEach(n => v.appendChild(n));   // kartet var et direkte barn (Rute): alt tilbake i opprinnelig rekkefølge
+  else {
+    if (kart && kartFra.forelder) kartFra.forelder.insertBefore(kart, kartFra.neste && kartFra.neste.parentNode === kartFra.forelder ? kartFra.neste : null);
+    orig.forEach(n => { if (n !== kart) v.appendChild(n); });
+  }
   if (ark.parentNode) ark.parentNode.removeChild(ark);
   v.classList.remove('reisekort', 'rk-trangt'); v.style.removeProperty('--rk-h');
   if (typeof window !== 'undefined') window.removeEventListener('resize', _omDimensjon);
   _akt = null;
-  if (typeof window !== 'undefined' && window._invalidateAutoMap) setTimeout(() => window._invalidateAutoMap(), 0);
+  setTimeout(() => _ugyldiggjør(avVisning), 0);
   return false;
 }
 function _omDimensjon() { if (_akt) _sett(_akt.høyde); }

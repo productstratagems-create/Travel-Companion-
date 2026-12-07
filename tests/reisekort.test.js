@@ -183,3 +183,50 @@ describe('Auto-kort (v1.218.402): Auto-reises innhold i samme kortform', () => {
     expect(a).not.toMatch(/if \(!på && _reisekort\) settReisekort\(false\);/);   // å slå av tavle slår ikke av kortformen
   });
 });
+
+describe('Auto-rute (v1.218.404): Rutes innhold i samme kortform', () => {
+  const lagRute = () => {
+    document.body.innerHTML = '<div id="app-nav"></div><div id="v-board"><div id="demo-note"></div><div id="board-updated"></div><div class="map-wrap"><div id="board-map"></div></div><div class="board-header-slim"><span id="station-name"></span></div><div id="line-strip"></div><div id="dep-list"></div></div>'
+      + '<div id="v-auto"><div id="auto-topp"><div id="auto-map-wrap"><div id="auto-map"></div></div></div><div id="auto-body"></div></div>';
+  };
+  const orden = () => [...document.getElementById('v-board').children].map(e => e.id || e.className);
+  beforeEach(() => { if (reisekortAktivt()) { aktiverReisekort(false, document, 'rute'); aktiverReisekort(false, document, 'auto'); } lagRute(); for (const k in store) delete store[k]; });   // av FØR siden bygges på nytt
+  it('Rute: kartet (direkte barn) ut og bak, topplinja (.board-header-slim) under håndtaket, tittel «auto-rute», resten i kortet', () => {
+    aktiverReisekort(true, document, 'rute');
+    const v = document.getElementById('v-board');
+    expect(v.classList.contains('reisekort')).toBe(true);
+    expect(document.getElementById('rk-topp').contains(document.querySelector('.board-header-slim'))).toBe(true);
+    expect(document.querySelector('#rk-topp .screen-label').textContent).toBe('auto-rute');
+    expect(document.getElementById('rk-innhold').contains(document.getElementById('dep-list'))).toBe(true);
+    expect(v.querySelector(':scope > .map-wrap')).toBeTruthy();                 // kartet ligger utenfor kortet
+  });
+  it('slått av: alt tilbake i NØYAKTIG opprinnelig rekkefølge (kartet var midt i lista), uten kort og tittel', () => {
+    const før = orden();
+    aktiverReisekort(true, document, 'rute'); aktiverReisekort(false, document, 'rute');
+    expect(orden()).toEqual(før);
+    expect(document.getElementById('rk-ark')).toBeNull();
+    expect(document.querySelector('.screen-label')).toBeNull();
+  });
+  it('ett kort om gangen: Auto-kort overtar fra Auto-rute (og motsatt), og av-kall for en annen visning rører ingenting', () => {
+    aktiverReisekort(true, document, 'rute');
+    aktiverReisekort(false, document, 'auto');                                   // feil visning: ingen effekt
+    expect(document.getElementById('v-board').classList.contains('reisekort')).toBe(true);
+    aktiverReisekort(true, document, 'auto');                                    // Auto-kort overtar
+    expect(document.getElementById('v-board').classList.contains('reisekort')).toBe(false);
+    expect(document.getElementById('v-auto').classList.contains('reisekort')).toBe(true);
+    expect(document.querySelectorAll('#rk-ark').length).toBe(1);
+    expect(orden()).toContain('map-wrap');                                       // Rute er hel igjen
+  });
+  it('menyen, navTo, navActive og Rute-kartet bruker kortet', () => {
+    expect(NAV_ITEMS.some(i => i.view === 'v-autorute' && i.label === 'auto-rute')).toBe(true);
+    expect(MENY_SKJERMER).toContain('v-autorute'); expect(NAV_UNDER_INNSTILLINGER.some(i => i.view === 'v-autorute')).toBe(true);
+    const n = readFileSync('src/ui/nav.js', 'utf8'), b = readFileSync('src/views/board.js', 'utf8'), css = readFileSync('src/style/settings.css', 'utf8');
+    expect(n).toMatch(/if \(id === 'v-board' \|\| id === 'v-autorute'\) \{\s*const kort = id === 'v-autorute';/);
+    expect(n).toMatch(/window\._erRuteKort && window\._erRuteKort\(\) && iMeny\('v-autorute'\)\) return 'v-autorute'/);
+    expect(b).toMatch(/aktiverReisekort\(_ruteKort, document, 'rute'\)/);
+    expect((b.match(/bunn: reisekortBunn\(\)/g) || []).length).toBeGreaterThanOrEqual(5);   // alle innrammingene rommer kortet
+    expect(b).toMatch(/40 \+ _rkB\]/);
+    expect(css).toMatch(/#v-board\.reisekort > \.map-wrap\{position:fixed;/);
+    expect(css).toMatch(/#v-board\.reisekort #board-map \.leaflet-bottom\{bottom:calc\(var\(--rk-h,0px\) \+ 8px\)\}/);
+  });
+});

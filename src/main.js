@@ -16,7 +16,7 @@ import './style/leisure.css';
 import './style/plan.css';
 import './style/theme-light.css';
 
-import { attachEventListeners, updateHeader, show, initHistory, toggleBoardMenu, maybeSwitchToReturn } from './ui/nav.js';
+import { attachEventListeners, updateHeader, show, initHistory, toggleBoardMenu, maybeSwitchToReturn, oppdaterNav } from './ui/nav.js';
 import { initTheme } from './theme.js';
 import { registerServiceWorker, initOfflineBanner } from './pwa.js';
 import './views/favs.js';
@@ -280,12 +280,12 @@ const _startPos = () => locateUser(() => {
   // posisjonen din ennå" forever, which reads as still-looking.
   if (loadAutoMode()) renderAuto();
 });
-window.__startPos = () => { try { storage.set(POS_FORKLART_KEY, '1'); storage.set('t.velkommenSett', '1'); } catch { /* */ } state.posVenter = false; state.velkomst = false; _startPos(); };
+window.__startPos = () => { try { storage.set(POS_FORKLART_KEY, '1'); storage.set('t.velkommenSett', '1'); } catch { /* */ } state.posVenter = false; state.velkomst = false; oppdaterNav(); _startPos(); };
 (navigator.permissions && navigator.permissions.query
   ? navigator.permissions.query({ name: 'geolocation' }).then(r => r.state, () => undefined)
   : Promise.resolve(undefined))
   .then(t => {
     let forklart = false; try { forklart = storage.get(POS_FORKLART_KEY) === '1'; } catch { /* */ }
-    if (trengerPosForklaring(t, forklart) && loadAutoMode()) { state.posVenter = true; renderAuto(); }
+    if (trengerPosForklaring(t, forklart) && loadAutoMode()) { state.posVenter = true; renderAuto(); oppdaterNav(); }
     else _startPos();
   });

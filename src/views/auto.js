@@ -2842,7 +2842,7 @@ function _åpneStedListe(el) {
 function _settSted(label, ll) {
   if (!ll || !Number.isFinite(ll.lat)) return;
   // Stedet er valgt: forklaringen har fått sitt svar (v1.218.251).
-  if (state.posVenter) { state.posVenter = false; state.velkomst = false; try { storage.set('t.posForklart', '1'); storage.set(VELKOMMEN_KEY, '1'); } catch { /* */ } }
+  if (state.posVenter) { state.posVenter = false; state.velkomst = false; try { storage.set('t.posForklart', '1'); storage.set(VELKOMMEN_KEY, '1'); } catch { /* */ } try { oppdaterNav(); } catch { /* menyen kommer tilbake */ } }
   state.walkFromLL = { lat: ll.lat, lon: ll.lon };
   saveWalkFrom({ label, lat: ll.lat, lon: ll.lon });
   _herAnker = state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon } : null;

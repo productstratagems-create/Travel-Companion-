@@ -9,7 +9,7 @@ const regel = (kilde, sel) => { const alle = [...kilde.matchAll(new RegExp('(?:^
 describe('Reise ligger mellom statuslinja og menyen', () => {
   it('.rs er fast: top = safe-area, bottom = menyhøyde + safe-area; ingen 100dvh-beregning, og egen stacking context (menyens 190 vinner over arkets 1100)', () => {
     const r = regel(css, '.rs'); expect(r).toBeTruthy();
-    expect(r).toMatch(/position:fixed/); expect(r).toMatch(/top:env\(safe-area-inset-top/); expect(r).toMatch(/bottom:calc\(var\(--app-nav-h,56px\) \+ env\(safe-area-inset-bottom/);
+    expect(r).toMatch(/position:fixed/); expect(r).toMatch(/top:env\(safe-area-inset-top/); expect(r).toMatch(/bottom:calc\(var\(--app-nav-h,56px\) \+ var\(--nav-safe/);
     expect(r).toMatch(/z-index:0/); expect(r).toMatch(/isolation:isolate/); expect(r).not.toMatch(/dvh|height:/);
   });
   it('visningen har ingen egen polstring som flytter flaten (siste #v-reise-regel nuller den)', () => {

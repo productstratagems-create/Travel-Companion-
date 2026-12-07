@@ -269,7 +269,7 @@
   background:var(--bg-gradient);background-attachment:fixed;
 }
 body.app-nav-visible #s-ctas > .cta-row{
-  --cta-bunn:calc(var(--app-nav-h) + env(safe-area-inset-bottom,0px));
+  --cta-bunn:calc(var(--app-nav-h) + var(--nav-safe,0px));
 }
 /* Reisebrikken ligger over menyen når en reise er i gang; raden legger seg
    over begge. Samme høyde (`--jny-chip-h`) som `.wrap` holder fri. */
@@ -277,7 +277,7 @@ body.jny-chip-visible #s-ctas > .cta-row{
   --cta-bunn:calc(var(--jny-chip-h) + env(safe-area-inset-bottom,0px));
 }
 body.app-nav-visible.jny-chip-visible #s-ctas > .cta-row{
-  --cta-bunn:calc(var(--app-nav-h) + var(--jny-chip-h) + env(safe-area-inset-bottom,0px));
+  --cta-bunn:calc(var(--app-nav-h) + var(--jny-chip-h) + var(--nav-safe,0px));
 }
 /* Equal horizontal padding on all three, and that is load-bearing rather
    than tidiness: flex-basis:0 is floored at the element's own padding box, so

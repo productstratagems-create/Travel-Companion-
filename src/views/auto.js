@@ -113,7 +113,7 @@ import { innganger as _innganger, hentInnganger as _hentInnganger, valgtInngang 
 import { storage } from '../storage.js';
 import { fraTider, settFraTid, fraDatoer, settFraDatoTid, KLOKKESLETT_VALG } from '../fraTider.js';
 import { hjemStopp, gårHjemover, hjemDom, hjemFørsteEtapper, hjemRaskest, annetHjemStopp, hjemGange , hjemoverForslag, søkHjemStopp, lagreHjemoverFra, hjemReiser, hjemReiseFor, byttTekst, byttTillegg, videreLinjer, reiseForTur } from '../hjemover.js';
-import { navTo, oppdaterNav, onboardingBesvart } from '../ui/nav.js';
+import { navTo, oppdaterNav, onboardingBesvart, opphevOnboarding } from '../ui/nav.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
 import { nesteReise, tilstand } from '../nesteReise.js';
 import { nesteSvarFor, lærNesteSvar } from '../api/nesteSvar.js';
@@ -2525,6 +2525,8 @@ function _renderProfilQ(nå) {
     }
   }
   if (_onbSide && !_fasteVist) _settOnbSide(false);
+  // Ventetiden er over og kortet kom aldri (ingen stopp/dekning): slipp Rute og hurtigvalg, så ingen står fast (v1.218.382).
+  if (!onboardingBesvart() && !state.posVenter && (state.homeLL || state.walkFromLL) && _onbVentFra != null && nå - _onbVentFra >= ONB_VENT_MS && !_fasteVist) opphevOnboarding();
   if (valgt === 'hjemover' && _tegnHjemover(el)) return;
   // «Legg til på hjemskjermen» (v1.218.334 del B): bare når ingen spørsmål står, aldri i første øyeblikk.
   if (!valgt && _tegnInstallHint(el, nå)) return;

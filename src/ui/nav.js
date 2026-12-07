@@ -7,7 +7,6 @@ import { fraTider, settFraTid, KLOKKESLETT_VALG } from '../fraTider.js';
 import { hjemStopp, leggTilHjem, fjernHjem, søkHjemStopp } from '../hjemover.js';
 import { lesSagt } from '../profil.js';
 import { fastSvar } from '../fasteStopp.js';
-import { erNyBruker } from '../onboarding.js';
 import { esc } from './fmt.js';
 import { dinRuteValg } from '../dinRute.js';
 import { renderBoardProfileSwitcher, setActiveRoute, syncRouteFields } from '../views/settings.js';
@@ -255,15 +254,19 @@ function _arvetMeny() {
   return MENY_STANDARD.filter(v => på[v]).slice(0, MENY_MAKS);
 }
 /**
- * ONBOARDINGEN ER BESVART (v1.218.373): Rute-menypunktet vises ikke før brukeren har svart på onboardingsspørsmålene («dine faste stopp»: hjem og jobb, eller «ikke nå»/«ferdig»).
- * En profil som alt har brukt appen (historikk, favoritter …; `erNyBruker`) mister ikke Rute ved en oppdatering. Fail-åpen: kan ikke lagringen leses, står Rute.
+ * ONBOARDINGEN ER BESVART (v1.218.373, strammet inn v1.218.382): Rute i menyen, hurtigvalgene og Auto-tavle selv vises først når brukeren har svart på «Hvor reiser du fra?» (hjem og jobb) eller trykket «Hopp over for nå»/«Ferdig».
+ * Gjelder ALLE profiler som ikke har svart, også de som alt har reist (v1.218.382: en eksisterende profil kom aldri til onboarding-siden, og så Rute og hurtigvalg uten å ha svart). Ett trykk («Hopp over for nå») åpner alt.
+ * Fail-åpen: kan ikke lagringen leses, eller kortet aldri kunne tegnes (ingen stopp hentet; `opphevOnboarding`), står alt som vanlig.
  */
+let _onbOpphevet = false;
+/** Kortet kom aldri (ingen stopp/dekning): ikke hold Rute og hurtigvalg skjult for alltid. Bare i økta. */
+export function opphevOnboarding() { if (_onbOpphevet) return; _onbOpphevet = true; try { _renderNav(); } catch { /* */ } }
 export function onboardingBesvart() {
   try {
+    if (_onbOpphevet) return true;
     if (storage.get('t.fasteStoppAvvist') === '1') return true;
     const sagt = lesSagt();
-    if (fastSvar(sagt, 'hjem') && fastSvar(sagt, 'jobb')) return true;
-    return !erNyBruker(k => storage.get(k));
+    return !!(fastSvar(sagt, 'hjem') && fastSvar(sagt, 'jobb'));
   } catch { return true; }
 }
 /** Skjermene i menylinjen, i brukerens rekkefølge (høyst MENY_MAKS). Uten lagret valg: standardene i fast rekkefølge. Ren gitt lagringen. */

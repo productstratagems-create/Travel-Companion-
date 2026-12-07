@@ -22,6 +22,6 @@ describe('utgangszoom', () => {
     expect(mod.zoomFor(her, [[59.862, 10.82]], [382, 382])).toBeLessThan(mod.START_ZOOM);
   });
   it('rammen bruker taket, ikke et eget tall', () => {
-    expect(readFileSync('src/views/auto.js', 'utf8')).toContain('Math.min(FIT_MAKS_ZOOM, pass)');
+    expect(readFileSync('src/views/auto.js', 'utf8')).toContain('Math.min(FIT_MAKS_ZOOM, passRk)');   // v1.218.396: passRk = pass uten Reisekort
   });
 });

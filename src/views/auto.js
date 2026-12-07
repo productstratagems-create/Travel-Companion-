@@ -20,6 +20,7 @@
  */
 import { metresBetween } from '../haversine.js';
 import { POS_HYST_M, snapPos, snapMin } from '../ui/kartHysterese.js';
+import { aktiverReisekort, reisekortBunn } from '../ui/reisekort.js';
 import { linjemerke, modusOrd } from '../ui/linjemerke.js';
 import { lappMedLogo } from '../ui/tilbyderlogo.js';
 import { esc, clk, clkDay } from '../ui/fmt.js';
@@ -4189,7 +4190,9 @@ let _visLike = false;
 let _tegning = 0;
 
 let _keyPos = null, _gangSist = { g: null, a: null };
+const _kartSkjultRå = () => kartSkjult();
 function _renderMap() {
+  const kartSkjult = () => _kartSkjultRå() && !_reisekort;   // Reisekort: kartet ER bakgrunnen og kan ikke skjules (v1.218.396)
   const wrap = _el('auto-map-wrap');
   const el = _el('auto-map');
   if (!wrap || !el) return;
@@ -4279,7 +4282,7 @@ function _renderMap() {
   // The size is part of the fit key, because a different container is a
   // different frame. Nothing to fit into yet means nothing to fit.
   const box = el.getBoundingClientRect();
-  const sizeKey = Math.round(box.width) + 'x' + Math.round(box.height);
+  const sizeKey = Math.round(box.width) + 'x' + Math.round(box.height) + (reisekortBunn() ? ':rk' + Math.round(reisekortBunn() / 24) : '');   // kortets hvilehøyde er en del av rammen (v1.218.396)
   if (!box.width || !box.height) return;
 
   // The walk, from the one cache that owns it. The board reads the same
@@ -4483,7 +4486,10 @@ function _renderMap() {
     // being left, so the readability check below measured the old zoom and
     // kept every bead — 12px median where the threshold is 21.
     const pass = _aMap.getBoundsZoom(L.latLngBounds(rammePts), false, L.point(2 * FIT_PAD, 2 * FIT_PAD));
-    _rammer(() => _aMap.setView(midtpunkt(rammePts), Math.min(FIT_MAKS_ZOOM, pass), { animate: false }));
+    const _rkB = reisekortBunn();   // Reisekort (v1.218.396): kortet dekker kartets nedre del; punktene rommes over det
+    const passRk = _rkB > 0 ? _aMap.getBoundsZoom(L.latLngBounds(rammePts), false, L.point(2 * FIT_PAD, 2 * FIT_PAD + _rkB)) : pass;
+    _rammer(() => _aMap.setView(midtpunkt(rammePts), Math.min(FIT_MAKS_ZOOM, passRk), { animate: false }));
+    if (_rkB > 0) _rammer(() => _aMap.panBy([0, Math.round(_rkB / 2)], { animate: false }));
   }
 
   let stoppHinder = null;
@@ -5943,6 +5949,16 @@ function _maybeJump() {
  * intervju, «neste reise», ombord) skjules med klassen `auto-tavle`. */
 let _autoTavle = false;
 export function erAutoTavle() { return _autoTavle; }
+/** REISEKORT (v1.218.396): Auto-tavle med fullskjerms kart og trinnløst bunnkort (src/ui/reisekort.js). En modus av Auto-tavle, som «ett bytte unna». */
+let _reisekort = false;
+export function erReisekort() { return _reisekort; }
+export function settReisekort(på) {
+  const ny = !!på && _autoTavle;
+  const byttet = ny !== _reisekort;
+  _reisekort = ny;
+  if (typeof document !== 'undefined') { aktiverReisekort(_reisekort); oppdaterAutoTittel(); }
+  if (byttet) { _aKey = ''; _aFitKey = ''; }
+}
 let _profilHjem = null;
 function _flyttProfil(tavle) {
   if (typeof document === 'undefined') return;
@@ -5977,6 +5993,7 @@ export function settAutoTavle(på) {
   const byttet = _autoTavle !== !!på;
   _autoTavle = !!på;
   _zoomKnapper();
+  if (!på && _reisekort) settReisekort(false);
   // Knutepunktet er større i tavla (gangavstand, v1.218.171): hent på nytt
   // når modusen byttes, ellers står 250 m-svaret fra Auto-reise.
   if (byttet && _stop && typeof document !== 'undefined') { _dirs = []; _asked = false; setTimeout(() => _stop && _load(), 0); }
@@ -6002,7 +6019,7 @@ export function settAutoTavle(på) {
  * TITTELEN PÅ AUTO-SKJERMEN (v1.218.375): på første åpning (forklaringskortet før posisjonsspørsmålet) står APPENS navn, «reisefølge», ikke modusens («auto-tavle»/«auto-reise»). Ren gitt `posVenter`.
  */
 export const APPNAVN = 'reisefølge';
-export function autoTittel(autoTavle, posVenter = !!state.posVenter || _onbSide) { return posVenter ? APPNAVN : (autoTavle ? 'auto-tavle' : 'auto-reise'); }
+export function autoTittel(autoTavle, posVenter = !!state.posVenter || _onbSide) { return posVenter ? APPNAVN : (_reisekort && autoTavle ? 'reisekort' : autoTavle ? 'auto-tavle' : 'auto-reise'); }
 /** Setter tittelen på nytt (kalles når forklaringskortet vises og når det er besvart). */
 export function oppdaterAutoTittel() {
   const v = typeof document !== 'undefined' && document.getElementById('v-auto'), lab = v && v.querySelector('.screen-label');
@@ -6567,7 +6584,7 @@ export function settEttBytte(på) {
   _atRetning = på ? ETT_BYTTE_VALG : lagretRetning(); // ETT BYTTE (eksperiment)
   _atRull = { vist: -1, tomme: 0 };
 }
-if (typeof window !== 'undefined') { window._settAutoTavle = settAutoTavle; window._erAutoTavle = erAutoTavle; window._settEttBytte = settEttBytte; window._erEttBytte = erEttBytte; }
+if (typeof window !== 'undefined') { window._settAutoTavle = settAutoTavle; window._erAutoTavle = erAutoTavle; window._settEttBytte = settEttBytte; window._erEttBytte = erEttBytte; window._settReisekort = settReisekort; window._erReisekort = erReisekort; }
 
 function _renderBody() {
   _kortRute = null;

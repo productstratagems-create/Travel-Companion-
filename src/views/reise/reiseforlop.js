@@ -23,7 +23,13 @@ export function fyllForløp(doc, rot, forløp, vekt, h) {
     return;
   }
   rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Reiseforløp' }), el(doc, 'ol', { class: 'rs-etapper' }, forløp.rader.map(r => etappe(doc, r))));
-  if (forløp.stopp && forløp.stopp.length > 1) rot.append(el(doc, 'details', { class: 'rs-stopp' }, el(doc, 'summary', { text: `${forløp.stopp.length} stopp på turen` }), el(doc, 'ol', { class: 'rs-stopp-liste' }, forløp.stopp.map(s => el(doc, 'li', {}, el(doc, 'span', { class: 'rs-stopp-kl', text: s.kl || '–' }), ' ', s.navn)))));
+  if (forløp.stopp && forløp.stopp.length > 1 && h && h.onAnkomst && forløp.stopp.some(s => s.fra)) {
+    // Som Autos «ofte brukt» / «alle stopp»: velg hvor du går av før du starter. Ett trykk velger; «Start reisen» starter mot det valgte.
+    const knapp = s => { const b = el(doc, 'button', { type: 'button', class: `rs-ank-stopp${s.mål ? ' rs-ank-stopp--valgt' : ''}`, 'data-ankomst': s.navn, 'aria-pressed': s.mål ? 'true' : 'false' }, el(doc, 'strong', { text: s.navn }), el(doc, 'span', { text: (s.mål ? 'går av her · ' : '') + (s.kl ? 'framme ' + s.kl : '') })); b.addEventListener('click', () => h.onAnkomst(s.navn)); return b; };
+    const etter = forløp.stopp.filter(s => !s.fra), fav = etter.filter(s => s.ofte);
+    if (fav.length) rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Ofte brukt å gå av' }), el(doc, 'div', { class: 'rs-ank-liste' }, fav.map(knapp)));
+    rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Hvor går du av?' }), el(doc, 'div', { class: 'rs-ank-liste' }, etter.map(knapp)));
+  } else if (forløp.stopp && forløp.stopp.length > 1) rot.append(el(doc, 'details', { class: 'rs-stopp' }, el(doc, 'summary', { text: `${forløp.stopp.length} stopp på turen` }), el(doc, 'ol', { class: 'rs-stopp-liste' }, forløp.stopp.map(s => el(doc, 'li', {}, el(doc, 'span', { class: 'rs-stopp-kl', text: s.kl || '–' }), ' ', s.navn)))));
   if (forløp.ankomst) rot.append(el(doc, 'p', { class: 'rs-ankomst', text: `Forventet ankomst ${forløp.ankomst}` }));
   if (forløp.fremdrift && forløp.fremdrift.neste) rot.append(el(doc, 'div', { class: 'rs-strip', id: 'rs-strip', 'aria-label': 'Fremdrift' }));
 }

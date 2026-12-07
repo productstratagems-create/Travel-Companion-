@@ -138,3 +138,6 @@ Reise manglet tre ting som Auto-reise/Underveis har. Alle bygger på eksisterend
 Valget går `reiseforlop.onAvstigning` → `inngang.velgAvstigning(navn)` → `journey.settAvstigning(jny, meta, idx)` (ren; flytter `dest`, `arrival`, koordinater og siste etappes `toStation`/`arrTime`, ingen ny etappe, ingen ny «startet»-registrering) + `saveJny`.
 Samme mønster som «gå av ved …» i Underveis. Auto-reise har ikke en egen avstigningsvelger. Valget teller ikke som reise (bare GPS og et ja gjør det).
 Kjent: valg før «Følg reisen» (hypotesekortet) er ikke bygd; `følgTur(nøkkel, nå, tilNavn)` tar imot stoppet, men kortet har ingen velger ennå. Kartets markører kuttes fortsatt ved målet.
+
+### Velg ankomststopp før start (samme dag)
+Slik Auto-reise gjør det (velg rute → «ofte brukt» + «alle stopp» med «framme kl»): i «Reise valgt» viser forløpet alle stoppene etter påstigning som knapper. Ett trykk → `inngang.velgAnkomst(valgt, navn)` (ren; nytt `tilNavn`/`ankomstMs`), «Start reisen» starter mot det valgte (`startValgt` bruker `valgt.tilNavn`). «Ofte brukt» = Autos `stopShortcuts` over `loadFreq('arr')`. Stopptidene er nå ankomsttider.

@@ -157,6 +157,14 @@ export function discoverFakta(nå, valg = {}) {
 
 // ── valgt avgang (Reise eier valget; state.sel røres ikke før start) ─────────
 /** Bygg «valgt» av en rad: stoppene videre på turen og ankomst, fra avgangens egen stoppliste (ingen ny spørring). null uten grunnlag. */
+/** «Ofte brukt» blant stoppene på turen (Autos `stopShortcuts`, samme vanehistorikk), uten påstigningsstoppet (indeks 0). Navn. Ren bortsett fra å lese historikken. */
+function ofteNavn(stopp) { return stopShortcuts(stopp, loadFreq('arr')).filter(i => i > 0).map(i => stopp[i].name); }
+/** BRUKEREN VELGER ANKOMSTSTOPP før start (som Autos «alle stopp»): gir valgt-objektet med nytt mål og ankomsttid. Ukjent stopp eller påstigningsstoppet → uendret. Ren. */
+export function velgAnkomst(valgt, navn) {
+  const i = valgt && Array.isArray(valgt.stopp) ? valgt.stopp.findIndex(s => s.navn === navn) : -1;
+  if (i < 1) return valgt;
+  return { ...valgt, tilNavn: navn, ankomstMs: Number.isFinite(valgt.stopp[i].ms) ? valgt.stopp[i].ms : null };
+}
 export function byggValgt(rad, stopp, nå) {
   const sjc = rad && rad.call && rad.call.serviceJourney && rad.call.serviceJourney.estimatedCalls;
   if (!Array.isArray(sjc) || sjc.length < 2) return null;
@@ -165,7 +173,7 @@ export function byggValgt(rad, stopp, nå) {
   const g = walkMinsTo({ lat: stopp.lat, lon: stopp.lon });
   return { rad: { id: rad.id, linje: rad.linje, mot: rad.mot }, call: rad.call, stoppId: stopp.id, fraNavn: stopp.navn, fraLL: { lat: stopp.lat, lon: stopp.lon }, tilNavn: navn(siste), avgangMs: rad.nesteMs, ankomstMs: tid(siste, true),
     gangM: Number.isFinite(stopp.gangM) ? stopp.gangM : null, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null, quay: (rad.call.quay && rad.call.quay.publicCode && rad.call.quay.publicCode !== '?' && rad.call.quay.publicCode) || null,
-    stopp: videre.map(c => ({ navn: navn(c), ms: tid(c, false) })), alternativer: stopp.rader.filter(r => r.id !== rad.id), nå };
+    stopp: videre.map(c => ({ navn: navn(c), ms: tid(c, true) })), ofte: ofteNavn(videre.map(c => ({ name: navn(c) }))), alternativer: stopp.rader.filter(r => r.id !== rad.id), nå };
 }
 
 // ── skrivefunksjoner: de eneste stedene Reise endrer delt tilstand ────────────

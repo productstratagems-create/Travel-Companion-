@@ -251,3 +251,7 @@
 .rs-hypotese-tekst{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .5rem;margin-bottom:.35rem}
 .rs-hypotese-neste{flex:1 1 100%;font-size:12.5px;color:var(--rs-dempet)}
 .rs-foran-kilde{margin:0 0 .4rem;font-size:12.5px;color:var(--rs-dempet)}
+.rs-ank-liste{display:flex;flex-direction:column;gap:.4rem;margin-bottom:.6rem}
+.rs-ank-stopp{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:.5rem .8rem;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:inherit;text-align:left}
+.rs-ank-stopp span{color:var(--text-muted);font-size:13px}
+.rs-ank-stopp--valgt{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}

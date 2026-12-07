@@ -1,7 +1,10 @@
 import { linjeSvarOversikt, glemLinjeSvar } from '../api/linjeSvar.js';
 import { ZOOM, ramme } from '../ui/kartRamme.js';
 import { nesteSvarOversikt, glemNesteSvar } from '../api/nesteSvar.js';
-import { profil, vaneMatrise, reiserI, DØGNDELER, DAGTYPER, REISETYPER, avvisSted, svarReise, glemProfil } from '../profil.js';
+import { profil, vaneMatrise, reiserI, DØGNDELER, DAGTYPER, REISETYPER, avvisSted, svarReise, glemProfil, lesSagt, settSted } from '../profil.js';
+import { gyldigFastStopp } from '../fasteStopp.js';
+import { søkHjemStopp } from '../hjemover.js';
+import { bindPlaceInput } from '../ui/suggest.js';
 import { turopptak, turJson, slettTur, glemTuropptak } from '../api/turopptak.js';
 import config from '../config.js';
 import { stopKey, findStop } from '../stopId.js';
@@ -996,7 +999,11 @@ export function profilHtml(p, m) {
       ? esc(s.navn) + ' · ' + (s.kilde === 'bekreftet' ? 'bekreftet' : 'foreslått')
         + (s.nær && s.nær.length ? ' · ' + s.nær.length + (s.nær.length === 1 ? ' holdeplass' : ' holdeplasser') + ' innen gangavstand' : '')
         + ' <button type="button" class="mem-profil-nei" data-rolle="' + rolle + '">ikke riktig</button>'
-      : 'ikke kjent ennå') + '</span></div>';
+        + ' <button type="button" class="mem-profil-velg" data-rolle="' + rolle + '">endre</button>'
+      : 'ikke kjent ennå <button type="button" class="mem-profil-velg" data-rolle="' + rolle + '">velg stopp</button>')
+    + '</span></div>'
+    // Stoppvelgeren (v1.218.380): onboarding sa at dette kan endres her, så det må gå å velge og endre, ikke bare fjerne.
+    + '<div class="mem-profil-velger" data-velger="' + rolle + '" hidden><input type="search" class="mem-profil-sok" data-sok="' + rolle + '" autocomplete="off" placeholder="søk etter holdeplass …" aria-label="Søk etter holdeplass for ' + rolle + '"><div class="sugg-list mem-profil-sugg" hidden></div><div class="faste-feil mem-profil-feil" role="alert" hidden></div></div>';
   const celler = [];
   DAGTYPER.forEach(dt => DØGNDELER.forEach(d => {
     const r = reiserI(p, m, dt.id, d.id);
@@ -1010,6 +1017,15 @@ export function profilHtml(p, m) {
     + '<button type="button" class="mem-clear mem-profil-glem">glem profilen</button>';
 }
 
+/** Setter hjem/jobb fra en holdeplass fra stoppsøket. Samme regler som onboardingkortet (`gyldigFastStopp`: et stoppested, og ikke den andre rollens stopp). @returns {{ok:boolean, grunn?:string}} */
+export function velgFastStopp(rolle, r) {
+  const g = gyldigFastStopp(r, lesSagt(), rolle);
+  if (!g.ok) return { ok: false, grunn: g.grunn };
+  settSted(rolle, { navn: r.name || r.label || r.navn, stopId: g.id, lat: r.lat, lon: r.lon }, []);
+  try { if (typeof window !== 'undefined' && window._oppdaterNav) window._oppdaterNav(); } catch { /* menyen (Rute) følger onboarding */ }
+  return { ok: true };
+}
+
 function _renderProfil() {
   const el = document.getElementById('mem-profil');
   if (!el) return;
@@ -1021,6 +1037,18 @@ function _renderProfil() {
     if (s) avvisSted(b.dataset.rolle, s);
     _renderProfil();
   }));
+  el.querySelectorAll('.mem-profil-velg').forEach(b => b.addEventListener('click', () => {
+    const v = el.querySelector('.mem-profil-velger[data-velger="' + b.dataset.rolle + '"]'); if (!v) return;
+    v.hidden = !v.hidden; const inp = v.querySelector('.mem-profil-sok'); if (!v.hidden && inp) inp.focus();
+  }));
+  el.querySelectorAll('.mem-profil-sok').forEach(inp => {
+    const rolle = inp.dataset.sok, v = inp.closest('.mem-profil-velger'), feil = v.querySelector('.mem-profil-feil');
+    bindPlaceInput(inp, v.querySelector('.mem-profil-sugg'), q => søkHjemStopp(q).then(l => l.map(x => ({ ...x, label: x.name + (x.sted ? ', ' + x.sted : '') }))), r => {
+      const u = velgFastStopp(rolle, r);
+      if (!u.ok) { feil.textContent = u.grunn || 'Det stoppet kan ikke velges.'; feil.hidden = false; return; }
+      _renderProfil();
+    });
+  });
   el.querySelectorAll('.mem-profil-reise-nei').forEach(b => b.addEventListener('click', () => {
     svarReise(b.dataset.celle, b.dataset.type, false);
     _renderProfil();

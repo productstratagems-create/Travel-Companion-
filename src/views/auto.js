@@ -113,7 +113,7 @@ import { innganger as _innganger, hentInnganger as _hentInnganger, valgtInngang 
 import { storage } from '../storage.js';
 import { fraTider, settFraTid, fraDatoer, settFraDatoTid, KLOKKESLETT_VALG } from '../fraTider.js';
 import { hjemStopp, gårHjemover, hjemDom, hjemFørsteEtapper, hjemRaskest, annetHjemStopp, hjemGange , hjemoverForslag, søkHjemStopp, lagreHjemoverFra, hjemReiser, hjemReiseFor, byttTekst, byttTillegg, videreLinjer, reiseForTur } from '../hjemover.js';
-import { navTo, oppdaterNav } from '../ui/nav.js';
+import { navTo, oppdaterNav, onboardingBesvart } from '../ui/nav.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
 import { nesteReise, tilstand } from '../nesteReise.js';
 import { nesteSvarFor, lærNesteSvar } from '../api/nesteSvar.js';
@@ -2416,17 +2416,21 @@ function _tegnFasteStopp(el) {
   // Bekreft og angre (v1.218.267): valgt stopp vises med hva det gjør, og «endre».
   const følge = { hjem: 'vises først om morgenen · Hjemover', jobb: 'vises først på vei hjem' };
   const valg = rolle => { const svar = fastSvar(sagt, rolle); const åpen = _fasteÅpen === rolle;
-    return '<div class="faste-rad"><span class="faste-sp">' + (rolle === 'hjem' ? 'Om morgenen reiser jeg fra' : 'På vei hjem reiser jeg fra') + '</span>'
+    return '<div class="faste-rad faste-kort"><span class="faste-sp"><span class="faste-ikon" aria-hidden="true">' + (rolle === 'hjem' ? '🏠' : '💼') + '</span>' + (rolle === 'hjem' ? 'Om morgenen reiser jeg fra' : 'På vei hjem reiser jeg fra') + '</span>'
     + (svar && !åpen ? '<b>' + esc(svar.navn) + '</b> <span class="faste-følge">' + følge[rolle] + '</span> <button type="button" class="neste-nei faste-endre" data-fast-apne="' + rolle + '">endre</button>'
       : (åpen
         ? '<span class="faste-valg">' + fasteForslagFor(rolle, sagt, nær).map((s, i) => '<button type="button" class="neste-ja faste-knapp" data-fast="' + rolle + '|' + i + '">' + esc(s.name) + '</button>').join('')
           + '<input class="faste-sok" data-fast-sok="' + rolle + '" type="search" autocomplete="off" placeholder="annet stopp …"><div class="sugg-list faste-sugg" hidden></div>'
           + (_fasteFeil && _fasteFeil.rolle === rolle ? '<div class="faste-feil" role="alert">' + esc(_fasteFeil.grunn) + '</div>' : '') + '</span>'
         : '<button type="button" class="neste-ja faste-knapp" data-fast-apne="' + rolle + '">velg</button>')) + '</div>'; };
-  const html = '<div class="profil-q faste-stopp"><div class="set-label">dine faste stopp</div>'
-    + '<div class="faste-tekst">Oppgi stoppene du pleier å reise fra, så viser appen dem først på hverdager.</div>'
+  // ONBOARDINGSKORTET (v1.218.380): to-toners overskrift, hva du får igjen, to tydelige kort (hjem/jobb), og «hopp over» med ærlig info om hvor det lagres og at det kan endres (Innstillinger → Min profil).
+  const harSvar = !!(fastSvar(sagt, 'hjem') || fastSvar(sagt, 'jobb'));
+  const html = '<div class="profil-q faste-stopp faste-hero"><div class="set-label">dine faste stopp</div>'
+    + '<h2 class="faste-overskrift">Hvor reiser du <span>fra?</span></h2>'
+    + '<div class="faste-tekst">Si fra hvor du pleier å reise fra, så ser du riktig avgang først, hver dag, uten å lete.</div>'
     + valg('hjem') + valg('jobb')
-    + '<div class="neste-svar"><button type="button" class="neste-nei" data-fast-ferdig="1">' + (fastSvar(sagt, 'hjem') || fastSvar(sagt, 'jobb') ? 'ferdig' : 'ikke nå') + '</button></div></div>';
+    + '<div class="neste-svar faste-bunn"><button type="button" class="neste-nei faste-hopp" data-fast-ferdig="1">' + (harSvar ? 'Ferdig' : 'Hopp over for nå') + '</button></div>'
+    + '<p class="faste-info"><span aria-hidden="true">🔒</span> Dette lagres bare på telefonen din. Du kan endre eller fjerne det når som helst under <b>Innstillinger → Min profil</b>.</p></div>';
   el.style.display = '';
   // FOKUS I SØKEFELTET (v1.218.260). Rapportert: «inputfeltet for annet stopp
   // holder seg ikke i fokus». Kortet ble byttet hvert sekund: el.innerHTML er
@@ -4120,6 +4124,7 @@ let _linjerFeilet = false;
 let _visLike = false;
 let _tegning = 0;
 
+let _kartUtvidet = false;   // brukeren har selv åpnet kartet under onboarding (økta)
 function _renderMap() {
   const wrap = _el('auto-map-wrap');
   const el = _el('auto-map');
@@ -4129,7 +4134,12 @@ function _renderMap() {
   const skjul = _el('auto-map-skjul');
   if (vis && !vis._bundet) {
     vis._bundet = true;
-    vis.addEventListener('click', () => { settKartSkjult(false); _aKey = ''; _aFitKey = ''; _renderMap(); });
+    // Utvid: trykk, eller dra ned (kartet står som en tynn stripe mens onboarding ikke er besvart, v1.218.380).
+    const åpne = () => { _kartUtvidet = true; settKartSkjult(false); _aKey = ''; _aFitKey = ''; _renderMap(); };
+    vis.addEventListener('click', åpne);
+    let y0 = null;
+    vis.addEventListener('touchstart', e => { y0 = e.touches && e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
+    vis.addEventListener('touchmove', e => { if (y0 != null && e.touches[0] && e.touches[0].clientY - y0 > 24) { y0 = null; åpne(); } }, { passive: true });
   }
   if (skjul && !skjul._bundet) {
     skjul._bundet = true;
@@ -4152,10 +4162,12 @@ function _renderMap() {
     knapp.className = 'auto-kart-chip';
     knapp.setAttribute('aria-label', kartSkjult() ? 'Vis kart' : 'Skjul kart');
   }
-  if (vis) vis.hidden = !kartSkjult();   // veien tilbake står der kartet var (v1.218.346)
+  // KARTET I MINIMUM UNDER ONBOARDING (v1.218.380): onboardingsspørsmålene skal i fokus. Til de er besvart (eller brukeren har utvidet) står kartet som én tynn stripe, og kan trekkes ned/trykkes åpent.
+  const kartMin = !onboardingBesvart() && !_kartUtvidet;
+  if (vis) { vis.hidden = !(kartSkjult() || kartMin); vis.dataset.min = kartMin ? '1' : ''; vis.textContent = kartMin ? '▾ vis kart — trykk eller dra ned' : '▸ vis kart'; }   // veien tilbake står der kartet var (v1.218.346)
   // «skjul kart» under kartet: samme knapp som over, foldet bort.
   if (skjul) skjul.hidden = true;
-  if (kartSkjult()) {
+  if (kartSkjult() || kartMin) {
     wrap.style.display = 'none';
     return;
   }
@@ -6327,7 +6339,7 @@ function _tegnAutoTavle(body) {
     if (tilFots && del.rekker[0]) del.rekker[0].best = true;
   }
   // «Ett bytte unna» er en modus (v1.218.322): de andre hurtigvalgene står ikke da, bare lista og kartet for modusen.
-  const retningKnapper = harBegge && _atRetning !== ETT_BYTTE_VALG /* ETT BYTTE (eksperiment) */ ? '<div class="auto-fra at-retning" role="group" aria-label="retning">'
+  const retningKnapper = harBegge && _atRetning !== ETT_BYTTE_VALG /* ETT BYTTE (eksperiment) */ && onboardingBesvart() /* hurtigvalgene vises først når onboarding er besvart (v1.218.380) */ ? '<div class="auto-fra at-retning" role="group" aria-label="retning">'
     + knappValg.filter(k => k !== ETT_BYTTE_VALG /* ETT BYTTE (eksperiment) */).map(k => '<button type="button" class="auto-fra-knapp' + (k === _atRetning ? ' valgt' : '')
       + '" data-retning="' + k + '" aria-pressed="' + (k === _atRetning) + '"' + (k === 'hjem' ? ' title="hold for å velge stoppene"' : '') + '>' + esc(_retningTekst(k))
       + ((l => k !== 'alle' && l.length ? '<small class="omr-linjer">' + esc(knappLinjer(l)) + '</small>' : '')(k === ETT_BYTTE_VALG ? [] /* ETT BYTTE (eksperiment) */ : linjerI(k))) + '</button>').join('') + '</div>' : '';

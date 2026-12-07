@@ -1,0 +1,52 @@
+// Onboarding i fokus (v1.218.380): kartet i minimum, hurtigvalg skjult til onboarding er besvart, nytt kort, og hjem/jobb kan settes og endres i Innstillinger.
+import { describe, it, expect, beforeEach } from 'vitest';
+import fs from 'node:fs';
+import { storage } from '../src/storage.js';
+import { profilHtml, velgFastStopp } from '../src/views/settings.js';
+import { lesSagt, settSted, avvisSted } from '../src/profil.js';
+import { onboardingBesvart } from '../src/ui/nav.js';
+
+const les = f => fs.readFileSync(f, 'utf8');
+const ren = () => { for (const k of ['t.fasteStoppAvvist', 't.profilSagt', 't.smartHist', 't.dep', 't.dest', 't.favs', 't.recentDests', 't.spurtDag', 't.posForklart', 't.linjeSvar']) storage.remove(k); try { storage.set('t.profil', ''); } catch { /* */ } };
+const MORT = { name: 'Mortensrud', id: 'NSR:StopPlace:5687', stopId: 'NSR:StopPlace:5687', lat: 59.8493, lon: 10.8297 };
+const JBT = { name: 'Jernbanetorget', id: 'NSR:StopPlace:3990', stopId: 'NSR:StopPlace:3990', lat: 59.9122, lon: 10.7511 };
+beforeEach(ren);
+
+describe('kan brukeren sette og endre hjem/jobb i Innstillinger? (onboarding lover det)', () => {
+  it('«min profil» har «velg stopp»/«endre» pr. rolle, med søkefelt', () => {
+    const h = profilHtml({ hjem: null, jobb: { navn: 'Helsfyr', kilde: 'bekreftet', nær: [] }, nei: { hjem: [], jobb: [] }, reiser: {} }, {});
+    expect(h).toMatch(/mem-profil-velg" data-rolle="hjem">velg stopp/); expect(h).toMatch(/mem-profil-velg" data-rolle="jobb">endre/); expect(h).toContain('data-sok="hjem"'); expect(h).toContain('data-sok="jobb"');
+  });
+  it('sette, endre og fjerne-og-sette-på-nytt virker (ikke bare «ikke riktig»)', () => {
+    expect(velgFastStopp('hjem', MORT)).toEqual({ ok: true }); expect(lesSagt().hjem.navn).toBe('Mortensrud');
+    expect(velgFastStopp('hjem', JBT)).toEqual({ ok: true }); expect(lesSagt().hjem.navn).toBe('Jernbanetorget');   // endret
+    avvisSted('hjem', lesSagt().hjem); expect(lesSagt().hjem).toBeNull();
+    expect(velgFastStopp('hjem', MORT)).toEqual({ ok: true }); expect(lesSagt().hjem.navn).toBe('Mortensrud');   // og satt på nytt
+  });
+  it('samme regler som onboardingkortet: ikke samme stopp som den andre rollen', () => {
+    velgFastStopp('hjem', MORT); const r = velgFastStopp('jobb', MORT);
+    expect(r.ok).toBe(false); expect(r.grunn).toBeTruthy();
+  });
+  it('å svare i Innstillinger løser onboarding (hjem og jobb) og dermed Rute/hurtigvalg', () => {
+    expect(onboardingBesvart()).toBe(false); velgFastStopp('hjem', MORT); expect(onboardingBesvart()).toBe(false); velgFastStopp('jobb', JBT); expect(onboardingBesvart()).toBe(true);
+  });
+});
+
+describe('onboardingkortet «Hvor reiser du fra?»', () => {
+  const a = les('src/views/auto.js');
+  it('to-toners overskrift, motivasjon, hjem/jobb som kort, og «Hopp over for nå» med ærlig info om lagring og Innstillinger → Min profil', () => {
+    expect(a).toContain('Hvor reiser du <span>fra?</span>'); expect(a).toContain('riktig avgang først, hver dag, uten å lete');
+    expect(a).toContain('faste-kort'); expect(a).toContain('Hopp over for nå'); expect(a).toContain('Dette lagres bare på telefonen din'); expect(a).toContain('Innstillinger → Min profil');
+    expect(a).toContain("data-fast-ferdig=\"1\"");   // samme handling som «ikke nå» (avvist) → Rute/hurtigvalg åpnes
+  });
+});
+
+describe('kartet i minimum og hurtigvalg skjult til onboarding er besvart', () => {
+  const a = les('src/views/auto.js');
+  it('hurtigvalgene (retningsknappene) krever onboardingBesvart()', () => { expect(a).toMatch(/const retningKnapper = harBegge && _atRetning !== ETT_BYTTE_VALG[^?]*&& onboardingBesvart\(\)/); });
+  it('kartet står som tynn stripe (vis kart) under onboarding, kan trykkes eller dras åpent, og husker utvidelsen i økta', () => {
+    expect(a).toMatch(/const kartMin = !onboardingBesvart\(\) && !_kartUtvidet;/); expect(a).toMatch(/if \(kartSkjult\(\) \|\| kartMin\) \{\s*wrap\.style\.display = 'none';/);
+    expect(a).toContain("vis.addEventListener('touchmove'"); expect(a).toMatch(/const åpne = \(\) => \{ _kartUtvidet = true;/);
+    expect(les('src/style/settings.css')).toMatch(/#auto-map-vis\[data-min="1"\]\{display:block;width:100%;min-height:36px/);
+  });
+});

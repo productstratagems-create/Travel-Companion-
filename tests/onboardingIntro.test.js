@@ -23,6 +23,9 @@ describe('forklaringskortet sier hva appen er (ikke bare hvorfor posisjon)', () 
     expect(h).toContain('her-eksempel-merke">Eksempel'); expect(h).toMatch(/class="at-rad[^"]*"/); expect(h).not.toMatch(/<button[^>]*class="at-rad/); expect(h).toContain('gå om'); expect(h).toContain('til Jernbanetorget');
     expect(h.indexOf('data-her="pos"')).toBeLessThan(h.indexOf('her-merk')); expect(h.indexOf('her-merk')).toBeLessThan(h.indexOf('data-her="velg"')); expect(h).toContain('cta-btn her-hoved');
   });
+  it('v1.218.377: sier at valget kan endres senere og hvor (stedet øverst), under begge valgene', () => {
+    expect(h).toMatch(/Du kan endre dette senere/); expect(h).toMatch(/trykk på stedet øverst/); expect(h.indexOf('her-endre')).toBeGreaterThan(h.indexOf('data-her="velg"'));
+  });
 });
 
 describe('uten Permissions API: forklar før popup', () => {

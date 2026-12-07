@@ -170,3 +170,4 @@ Toppteksten i forklaringskortet er appens navn («reisefølge», `APPNAVN`), ikk
 
 ## Første åpning: imøtekommende (v1.218.376)
 `posForklaringHtml()` (ui/stedVelger.js): to-toners overskrift («Ikke bare når banen går — **når du må gå.**», aksentfarge på poenget), én støttelinje, en MERKET eksempelrad bygget av den ekte `tavleRadHtml` (ikke klikkbar, `role=img` med tekstalternativ; følger appen i stedet for et skjermbilde), hovedknapp (`cta-btn her-hoved`) med personvern-linja rett under, og «Velg sted i stedet» som egen sekundærknapp. ↻ og ⋮ skjules til posisjon er valgt (`.auto-pos-venter`). Ordlyd og eksempel er byttbare; strukturen er hero → eksempel → valg.
+Første-siden sier også at valget kan endres senere og hvor (v1.218.377): «Du kan endre dette senere — trykk på stedet øverst …» (`her-endre`). Det stemmer med stedslinja (`her-bekreftet`, `data-her="velg"`) og «↺ bruk GPS igjen» i stedvelgeren.

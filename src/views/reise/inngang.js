@@ -383,7 +383,17 @@ export function kartFakta(nå, modell, valgt = null) {
       f.tilbud = tb;
       if (tb.length) {
         let nøytrale = 0;
-        f.stopp.forEach(s => { const t = perStopp.get(s.id); if (t) s.tilbud = t; else if (!s.anbefalt) { s.nøytral = nøytrale < NØYTRALE_MAKS; nøytrale++; } });
+        f.stopp.forEach(s => {
+          const t = perStopp.get(s.id);
+          if (t) {
+            s.tilbud = t;
+            // BRIKKENE FØLGER SYMBOLET: avgangen for hvert transportmiddel stoppet er nærmeste for (ikke de to tidligste avgangene uansett modus: da tok to busser plassen til T-banen som var anbefalt), pluss anbefalt avgang fra dette stoppet.
+            const kilde = d.stopp.find(x => x.id === s.id) || {}, rader = kilde.rader || [], valgt = tb.filter(x => x.stoppId === s.id).map(x => ({ linje: x.linje, min: x.min, radId: x.radId, rekker: x.rekker, gåOm: x.gåOm, anbefalt: !!anbRad && x.radId === anbRad, modus: x.modus }));
+            const anbHer = anbRad && !valgt.some(x => x.radId === anbRad) ? rader.find(r => r.id === anbRad) : null;
+            if (anbHer) valgt.push({ linje: (anbHer.linje && anbHer.linje.code) || '', min: Math.floor((anbHer.nesteMs - nå) / 60000), radId: anbHer.id, rekker: rekker({ avgangMs: anbHer.nesteMs, gangMin: kilde.gangMin, posisjon: pos, nå }), gåOm: Number.isFinite(kilde.gangMin) ? Math.floor((anbHer.nesteMs - kilde.gangMin * 60000 - nå) / 60000) : null, anbefalt: true });
+            s.avg = valgt.sort((a, b) => a.min - b.min).slice(0, 3); s.anbefalt = s.avg.some(x => x.anbefalt);
+          } else if (!s.anbefalt) { s.nøytral = nøytrale < NØYTRALE_MAKS; nøytrale++; }
+        });
         f.stopp = f.stopp.filter(s => s.tilbud || s.anbefalt || s.nøytral);
       }
     }

@@ -313,3 +313,6 @@ body.jny-chip-visible .rs{bottom:calc(var(--app-nav-h,56px) + var(--jny-chip-h,6
 .rs-ark[data-trinn=peek] .rs-neste .rs-knapper{margin:0;display:flex;justify-content:flex-end}
 .rs-ark[data-trinn=peek] .rs-neste .rs-knapp--hoved{flex:0 0 auto;width:auto;min-height:32px;padding:.15rem .8rem;font-size:.95rem}
 .rs-ark[data-trinn=peek] .rs-innganger{margin:.35rem 0 0}
+
+.rs-mark--tilbud{flex-direction:column;align-items:flex-start;gap:.15rem}
+.rs-mark-rad,.rs-mark-avgr{display:flex;align-items:center;gap:.25rem;width:max-content}

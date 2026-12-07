@@ -10,7 +10,9 @@ import { createMap, drawRoute, drawWalk, userDot } from '../../ui/map.js';
 import { ramme, ZOOM } from '../../ui/kartRamme.js';
 import { makeStoppEtikettIcon } from '../../ui/mapIcons.js';
 
-const TRINN = { oversikt: ZOOM.NÆRHET, gå: ZOOM.GANG, reise: ZOOM.REISE, bytte: ZOOM.GANG, framme: ZOOM.GANG };
+const TRINN = { oversikt: ZOOM.GANG, gå: ZOOM.GANG, reise: ZOOM.REISE, bytte: ZOOM.GANG, framme: ZOOM.GANG };
+/** Flater som ligger OVER kartet: statuspillene øverst og stoppetikettene som henger til høyre for prikken. Innrammingen romme dem, ellers havner stopp og deg under pillene/utenfor kanten. */
+const OVERLAGG_TOPP = 90, ETIKETT_BREDDE = 150;
 const ll = p => (p && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? [p.lat, p.lon] : null);
 const r4 = x => Math.round(x * 1e4) / 1e4;
 
@@ -34,7 +36,7 @@ export function lagReiseKart(el, opt = {}) {
   const geo = L.layerGroup().addTo(map);
   let dot = null, tema = null, sig = null, eier = false, prog = false, ventRamme = false;   // ventRamme: temaet er nytt og venter på punkter å romme
   map.on('dragstart zoomstart', () => { if (!prog) eier = true; });
-  const innram = (fokus, f) => { const pts = rammePunkter(fokus, f); if (!pts.length) return false; prog = true; ramme(map, pts, TRINN[fokus] || ZOOM.NÆRHET, { ettPunkt: TRINN[fokus], bunn: opt.bunn ? Math.max(0, opt.bunn()) : 0 }); setTimeout(() => { prog = false; }, 600); return true; };
+  const innram = (fokus, f) => { const pts = rammePunkter(fokus, f); if (!pts.length) return false; prog = true; ramme(map, pts, TRINN[fokus] || ZOOM.NÆRHET, { ettPunkt: TRINN[fokus], topp: OVERLAGG_TOPP, høyre: fokus === 'oversikt' || fokus === 'gå' ? ETIKETT_BREDDE : 0, bunn: opt.bunn ? Math.max(0, opt.bunn()) : 0 }); setTimeout(() => { prog = false; }, 600); return true; };
   return {
     map,
     /** @param f kartfakta (inngang.kartFakta)  @param kart { tema, fokus } fra modellen */

@@ -47,3 +47,11 @@ describe('ingen kart velger sitt eget tall', () => {
     });
   });
 });
+
+describe('ramme: flater over kartet (v1.218.384)', () => {
+  it('topp og høyre blir padding, så pillene øverst og etikettene til høyre ikke dekker punktene', () => {
+    const kall = []; const map = { getContainer: () => ({ clientHeight: 500 }), fitBounds: (...a) => kall.push(a) };
+    ramme(map, [[59.9, 10.8], [59.91, 10.81]], 17, { topp: 90, høyre: 150, bunn: 200 });
+    const o = kall[0][1]; expect(o.paddingTopLeft[1]).toBe(60 + 90); expect(o.paddingBottomRight).toEqual([60 + 150, 60 + 200]); expect(o.maxZoom).toBe(17);
+  });
+});

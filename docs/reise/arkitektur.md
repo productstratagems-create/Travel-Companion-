@@ -145,3 +145,8 @@ Slik Auto-reise gjør det (velg rute → «ofte brukt» + «alle stopp» med «f
 ## Stoppvalg i hypotesekortet og én målvalg-definisjon (v1.218.367)
 - Hypotesekortet har «Hvor går du av? (valgfritt)» pr. kandidat med samme `fyllStoppvalg` som «Reise valgt». Valget bor i `L.hypoteseMål` (index.js), ikke i `state`, og følger «Følg reisen» (`følgTur(nøkkel, nå, tilNavn)`).
 - `journey.velgMålIdx(meta, tilNavn, målNavn)` er den ene regelen (valgt stopp → vanemål → endestopp); Auto-reise (`.ombord-valg`) og Reise (`følgTur`) bruker den. `flyttMål` flytter de fire målfeltene for både overgang og valgt avstigning. `flyttReise` (vanetelling) heter nå `flyttTelling`.
+
+## Menylinjen: alle skjermer er mulige valg (v1.218.370)
+Innstillinger → «menylinjen» lister alle åtte skjermer (Rute, Auto-reise, Auto-tavle, Utflukt, Reise, Lagret, Utforsk, Ett bytte unna) som avkrysning, **høyst fem** (`MENY_MAKS`). Underveis er utenfor tallet og kommer av seg selv når en reise er i gang (`_reachable('v-track')`).
+Lagring: én liste `t.menyValg` (`menyValg()`/`settMenySkjerm()` i `ui/nav.js`), fast rekkefølge (`MENY_SKJERMER`). Uten lagret liste leses de gamle på/av-valgene (`t.autoReiseIMeny` m.fl.) som utgangspunkt, så ingen mister menyen sin; de gamle setter-funksjonene (`settReiseIMeny` …) skriver til samme liste. Den sjette avvises, og den siste kan ikke fjernes. «Rute står alltid» gjelder ikke lenger: også Rute kan velges bort.
+Rekkefølgen styres av brukeren (v1.218.370): `t.menyValg` er en ORDNET liste. Ny skjerm kommer sist; ◀ ▶ i innstillinger flytter ett steg (`flyttMenySkjerm`); knappene i menylinjen legges i denne rekkefølgen (`menyRekkefølge`). Underveis står alltid sist, utenfor de fem.

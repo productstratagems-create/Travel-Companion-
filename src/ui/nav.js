@@ -219,37 +219,78 @@ export const NAV_ITEMS = [
   { view: 'v-pakker', icon: '🥾', label: 'utflukt' },
   // REISE (eksperiment, valgfri): én samlet, situasjonsbevisst reisevisning. Skjult som standard; skrus på i innstillinger (`reiseIMeny`).
   { view: 'v-reise', icon: '🧳', label: 'reise' },
+  // ALLE SKJERMER ER MULIGE VALG (v1.218.370): lagret, utforsk og ett bytte unna står også i menylinjen når du velger dem.
+  { view: 'v-saved', icon: '★', label: 'lagret' },
+  { view: 'v-leisure', icon: '🌟', label: 'utforsk' },
+  { view: 'v-bytte', icon: '🧭', label: 'ett bytte unna' },
 ];
 
-/** Valget i innstillinger: Auto-tavle i menylinjen (v1.218.123). */
 const AUTOTAVLE_MENY_KEY = 't.autoTavleIMeny';
-/** Valget i innstillinger: Utflukt i menylinjen. Standard på; et valg lagres uttrykkelig ('på'/'av'). */
 const UTFLUKT_MENY_KEY = 't.utfluktIMeny';
 export const UTFLUKT_STANDARD = true;
-/** Valget i innstillinger: Reise (eksperiment) i menylinjen. Standard AV; et valg lagres uttrykkelig ('på'/'av'). */
 const REISE_MENY_KEY = 't.reiseIMeny';
 export const REISE_STANDARD = false;
-/** Valget i innstillinger: Auto-reise i menylinjen (v1.218.125). */
 const AUTOREISE_MENY_KEY = 't.autoReiseIMeny';
 /* STANDARD (v1.218.182): Auto-reise AV, Auto-tavle PÅ. Fravær = standard;
    et valg lagres uttrykkelig ('på'/'av'), så det overlever en ny standard. */
 export const AUTOREISE_STANDARD = false;
 export const AUTOTAVLE_STANDARD = true;
 const lesValg = (key, std) => { const v = storage.get(key); return v === 'på' ? true : v === 'av' ? false : std; };
-export function autoReiseIMeny() { try { return lesValg(AUTOREISE_MENY_KEY, AUTOREISE_STANDARD); } catch { return AUTOREISE_STANDARD; } }
-export function settAutoReiseIMeny(på) { try { storage.set(AUTOREISE_MENY_KEY, på ? 'på' : 'av'); } catch { /* */ } }
+
+/**
+ * MENYLINJEN: ÉN LISTE (v1.218.370). Bestilt: «alle skjermer som mulige valg inn på menylinjen — men maks fem + Underveis. Underveis kommer automatisk opp når en reise er valgt.»
+ * Før: fire på/av-valg (Auto-reise, Auto-tavle, Utflukt, Reise) og Rute som alltid sto. Nå velges hvilke som helst av skjermene under, høyst `MENY_MAKS`; Underveis er utenfor tallet
+ * og styres av om en reise er i gang (`_reachable`). Uten et lagret valg leses de gamle på/av-valgene som utgangspunkt (Rute + de som sto på), så ingen mister menyen sin.
+ */
+export const MENY_MAKS = 5;
+export const MENY_SKJERMER = Object.freeze(['v-board', 'v-auto', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte']);
+const MENY_KEY = 't.menyValg';
+function _arvetMeny() {
+  const på = { 'v-board': true, 'v-auto': lesValg(AUTOREISE_MENY_KEY, AUTOREISE_STANDARD), 'v-autotavle': lesValg(AUTOTAVLE_MENY_KEY, AUTOTAVLE_STANDARD), 'v-pakker': lesValg(UTFLUKT_MENY_KEY, UTFLUKT_STANDARD), 'v-reise': lesValg(REISE_MENY_KEY, REISE_STANDARD) };
+  return MENY_SKJERMER.filter(v => på[v]).slice(0, MENY_MAKS);
+}
+/** Skjermene i menylinjen, i brukerens rekkefølge (høyst MENY_MAKS). Uten lagret valg: standardene i fast rekkefølge. Ren gitt lagringen. */
+export function menyValg() {
+  try {
+    const raw = storage.get(MENY_KEY);
+    if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) { const l = [...new Set(a)].filter(v => MENY_SKJERMER.includes(v)).slice(0, MENY_MAKS); if (l.length) return l; } }
+  } catch { /* faller til utgangspunktet */ }
+  return _arvetMeny();
+}
+const _lagreMeny = l => { try { storage.set(MENY_KEY, JSON.stringify(l)); return true; } catch { return false; } };
+/** Slå en skjerm på/av i menylinjen. false (og ingen endring) når fem allerede er valgt, eller når det ville fjernet den siste. */
+export function settMenySkjerm(view, på) {
+  if (!MENY_SKJERMER.includes(view)) return false;
+  const nå = menyValg(), har = nå.includes(view);
+  if (på === har) return true;
+  const ny = på ? [...nå, view] : nå.filter(v => v !== view);   // en ny skjerm kommer sist; de andre beholder plassen sin
+  if (ny.length > MENY_MAKS || ny.length < 1) return false;
+  return _lagreMeny(ny);
+}
+/** Flytt en skjerm i menylinjen ett steg (`retning` -1 = mot venstre/opp, +1 = mot høyre/ned). false ved kanten eller for en skjerm som ikke står i menyen. */
+export function flyttMenySkjerm(view, retning) {
+  const l = menyValg(), i = l.indexOf(view), j = i + (retning < 0 ? -1 : 1);
+  if (i < 0 || j < 0 || j >= l.length) return false;
+  [l[i], l[j]] = [l[j], l[i]];
+  return _lagreMeny(l);
+}
+/** Rekkefølgen knappene står i: valgte skjermer i brukerens rekkefølge, så Underveis (når den finnes), så de uvalgte (skjulte). Ren. */
+export function menyRekkefølge() { const v = menyValg(); return [...v, 'v-track', ...NAV_ITEMS.map(i => i.view).filter(x => x !== 'v-track' && !v.includes(x))]; }
+const iMeny = v => menyValg().includes(v);
+export function autoReiseIMeny() { return iMeny('v-auto'); }
+export function settAutoReiseIMeny(på) { settMenySkjerm('v-auto', !!på); }
 /**
  * BARE AUTO-TAVLE I MENYEN (v1.218.125): da ER auto-skjermen Auto-tavle —
  * oppstart i auto-modus og lenker til v-auto skal ikke føre til en skjerm
  * menyen ikke har. Ren gitt valgene.
  */
 export function bareAutoTavle() { return !autoReiseIMeny() && autoTavleIMeny(); }
-export function autoTavleIMeny() { try { return lesValg(AUTOTAVLE_MENY_KEY, AUTOTAVLE_STANDARD); } catch { return AUTOTAVLE_STANDARD; } }
-export function utfluktIMeny() { try { return lesValg(UTFLUKT_MENY_KEY, UTFLUKT_STANDARD); } catch { return UTFLUKT_STANDARD; } }
-export function reiseIMeny() { try { return lesValg(REISE_MENY_KEY, REISE_STANDARD); } catch { return REISE_STANDARD; } }
-export function settReiseIMeny(på) { try { storage.set(REISE_MENY_KEY, på ? 'på' : 'av'); } catch { /* */ } }
-export function settUtfluktIMeny(på) { try { storage.set(UTFLUKT_MENY_KEY, på ? 'på' : 'av'); } catch { /* */ } }
-export function settAutoTavleIMeny(på) { try { storage.set(AUTOTAVLE_MENY_KEY, på ? 'på' : 'av'); } catch { /* */ } }
+export function autoTavleIMeny() { return iMeny('v-autotavle'); }
+export function utfluktIMeny() { return iMeny('v-pakker'); }
+export function reiseIMeny() { return iMeny('v-reise'); }
+export function settReiseIMeny(på) { settMenySkjerm('v-reise', !!på); }
+export function settUtfluktIMeny(på) { settMenySkjerm('v-pakker', !!på); }
+export function settAutoTavleIMeny(på) { settMenySkjerm('v-autotavle', !!på); }
 
 /**
  * Står menypunktet? Samme regel som om skjermen finnes (`_reachable`), så
@@ -257,11 +298,8 @@ export function settAutoTavleIMeny(på) { try { storage.set(AUTOTAVLE_MENY_KEY, 
  * er underveis, vises heller ikke menypunktet.» (v1.218.118)
  */
 export function navSynlig(id) {
-  if (id === 'v-autotavle') return autoTavleIMeny();
-  if (id === 'v-pakker') return utfluktIMeny();
-  if (id === 'v-reise') return reiseIMeny();
-  if (id === 'v-auto') return autoReiseIMeny();
-  return _reachable(id);
+  if (MENY_SKJERMER.includes(id)) return iMeny(id);
+  return _reachable(id);   // Underveis (og valgt avgang): bare mens tilstanden finnes
 }
 
 /**
@@ -290,20 +328,35 @@ export function tegnSkjermerIInnstillinger(el) {
   el.innerHTML = NAV_UNDER_INNSTILLINGER.map(i => '<button class="pref-btn" type="button" data-view="' + i.view + '">'
     + i.icon + ' ' + i.label + '</button>').join('');
   el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => navTo(b.dataset.view)));
-  // MENYLINJEN (v1.218.125): Auto-reise og Auto-tavle valgt på ett sted.
+  // MENYLINJEN (v1.218.370): velg hvilke skjermer som står i menyen — alle er mulige, høyst MENY_MAKS. Underveis kommer av seg selv når en reise er i gang.
   const gr = document.createElement('fieldset');
   gr.className = 'pref-meny';
-  gr.innerHTML = '<legend>menylinjen</legend>'
-    + '<label class="pref-check"><input type="checkbox" id="pref-autoreise-meny"' + (autoReiseIMeny() ? ' checked' : '') + '> ⚡ Auto-reise</label>'
-    + '<label class="pref-check"><input type="checkbox" id="pref-autotavle-meny"' + (autoTavleIMeny() ? ' checked' : '') + '> 🧪 Auto-tavle</label>'
-    + '<label class="pref-check"><input type="checkbox" id="pref-utflukt-meny"' + (utfluktIMeny() ? ' checked' : '') + '> 🥾 Utflukt</label>'
-    + '<label class="pref-check"><input type="checkbox" id="pref-reise-meny"' + (reiseIMeny() ? ' checked' : '') + '> 🧳 Reise – ny samlet reisevisning</label>'
-    + '<div class="pref-meny-merk">Rute står alltid. Underveis kommer når en reise er i gang.</div>';
+  const ID = { 'v-board': 'pref-board-meny', 'v-auto': 'pref-autoreise-meny', 'v-autotavle': 'pref-autotavle-meny', 'v-pakker': 'pref-utflukt-meny', 'v-reise': 'pref-reise-meny', 'v-saved': 'pref-saved-meny', 'v-leisure': 'pref-leisure-meny', 'v-bytte': 'pref-bytte-meny' };
+  const NAVN = { 'v-board': 'Rute', 'v-auto': 'Auto-reise', 'v-autotavle': 'Auto-tavle', 'v-pakker': 'Utflukt', 'v-reise': 'Reise – ny samlet reisevisning', 'v-saved': 'Lagret', 'v-leisure': 'Utforsk', 'v-bytte': 'Ett bytte unna' };
+  const ikon = v => (NAV_ITEMS.find(i => i.view === v) || {}).icon || '';
+  const tegn = () => {
+    const valgt = menyValg(), full = valgt.length >= MENY_MAKS;
+    gr.innerHTML = '<legend>menylinjen</legend>'
+      + MENY_SKJERMER.map(v => { const på = valgt.includes(v), sperret = (!på && full) || (på && valgt.length <= 1);
+        return '<label class="pref-check"><input type="checkbox" id="' + ID[v] + '" data-view="' + v + '"' + (på ? ' checked' : '') + (sperret ? ' disabled' : '') + '> ' + ikon(v) + ' ' + NAVN[v] + '</label>'; }).join('')
+      + '<div class="pref-meny-rekke" id="pref-meny-rekke" role="group" aria-label="Rekkefølge i menylinjen"><span class="pref-meny-merk">Rekkefølge, fra venstre:</span>'
+      + valgt.map((v, i) => '<div class="pref-rekke-rad"><span>' + (i + 1) + '. ' + ikon(v) + ' ' + NAVN[v].split(' – ')[0] + '</span>'
+        + '<button type="button" class="pref-rekke-knapp" data-flytt="' + v + '" data-dir="-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="Flytt ' + NAVN[v].split(' – ')[0] + ' mot venstre">◀</button>'
+        + '<button type="button" class="pref-rekke-knapp" data-flytt="' + v + '" data-dir="1"' + (i === valgt.length - 1 ? ' disabled' : '') + ' aria-label="Flytt ' + NAVN[v].split(' – ')[0] + ' mot høyre">▶</button></div>').join('')
+      + '</div>'
+      + '<div class="pref-meny-merk" id="pref-meny-teller">Valgt ' + valgt.length + ' av ' + MENY_MAKS + (full ? ' – fjern en for å velge en annen' : '') + '. Underveis kommer i tillegg når en reise er i gang.</div>';
+  };
+  tegn();
   el.appendChild(gr);
-  gr.querySelector('#pref-autoreise-meny').addEventListener('change', e => { settAutoReiseIMeny(e.target.checked); _renderNav(); });
-  gr.querySelector('#pref-autotavle-meny').addEventListener('change', e => { settAutoTavleIMeny(e.target.checked); _renderNav(); });
-  gr.querySelector('#pref-utflukt-meny').addEventListener('change', e => { settUtfluktIMeny(e.target.checked); _renderNav(); });
-  gr.querySelector('#pref-reise-meny').addEventListener('change', e => { settReiseIMeny(e.target.checked); _renderNav(); });
+  gr.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('button[data-flytt]') : null; if (!b) return;
+    if (flyttMenySkjerm(b.dataset.flytt, Number(b.dataset.dir))) { tegn(); _renderNav(); }
+  });
+  gr.addEventListener('change', e => {
+    const b = e.target && e.target.closest ? e.target.closest('input[data-view]') : null; if (!b) return;
+    if (!settMenySkjerm(b.dataset.view, b.checked)) b.checked = !b.checked;
+    tegn(); _renderNav();
+  }, true);   // fangstfasen: virker også for en `change` som ikke bobler
   // HJEMOVER (v1.218.146): stoppene som betyr «hjemover» i Auto-tavle,
   // valgt med Entur-geokoderens forslag.
   tegnHjemover(el);
@@ -364,7 +417,10 @@ export function tegnHjemover(el) {
 /** Which entry is lit for a given `state.view`, or null when none of them. */
 export function navActive(view) {
   // Auto-tavle er en modus av auto-reise: da lyser den, ikke auto-reise (v1.218.123).
-  if (view === 'auto' && typeof window !== 'undefined' && window._erAutoTavle && window._erAutoTavle() && autoTavleIMeny()) return window._erEttBytte && window._erEttBytte() ? 'v-bytte' : 'v-autotavle';
+  if (view === 'auto' && typeof window !== 'undefined' && window._erAutoTavle && window._erAutoTavle()) {
+    if (window._erEttBytte && window._erEttBytte() && iMeny('v-bytte')) return 'v-bytte';
+    if (autoTavleIMeny()) return 'v-autotavle';
+  }
   const id = 'v-' + String(view || '');
   return NAV_ITEMS.some(i => i.view === id) ? id : null;
 }
@@ -448,6 +504,9 @@ function _renderNav() {
   _buildNav();
   el.hidden = navHidden(state.view);
   const active = navActive(state.view);
+  // Brukerens rekkefølge (flytter bare eksisterende knapper).
+  const knapper = new Map([...el.querySelectorAll('.app-nav-btn')].map(b => [b.dataset.view, b]));
+  menyRekkefølge().forEach(v => { const b = knapper.get(v); if (b) el.appendChild(b); });
   el.querySelectorAll('.app-nav-btn').forEach(b => {
     b.hidden = !navSynlig(b.dataset.view);
     const on = b.dataset.view === active;

@@ -98,7 +98,7 @@ describe('the fixed navigation menu', () => {
     // utforsk og utflukt (opplevelsespakker) ligger under innstillinger (NAV_UNDER_INNSTILLINGER); utflukt er godkjent som inngang i B0 (30.11.).
     // v1.218.118: underveis til høyre for auto-reise, bare med en reise.
     // v1.218.123: + auto-tavle helt til høyre, bare når valgt.
-    expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker', 'v-reise']);
+    expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte']);   // v1.218.370: alle skjermer er mulige valg (lagret, utforsk, ett bytte unna er lagt til)
     // v1.218.107: testsiden Auto-tavle står her også.
     expect(NAV_UNDER_INNSTILLINGER.map(i => i.view)).toEqual(['v-saved', 'v-leisure', 'v-pakker', 'v-autotavle', 'v-bytte', 'v-reise']);   // + Reise (eksperiment): alltid nåbar her   // ett bytte unna flyttet hit da Utflukt tok plassen i menylinjen
     NAV_ITEMS.forEach(i => expect(i.label).toBeTruthy());
@@ -108,8 +108,9 @@ describe('the fixed navigation menu', () => {
     expect(navActive('board')).toBe('v-board');
     expect(navActive('auto')).toBe('v-auto');
     // Lagret og utforsk er ikke i bunnmenyen lenger (v1.218.75): ingen knapp tent.
-    expect(navActive('saved')).toBe(null);
-    expect(navActive('leisure')).toBe(null);
+    // v1.218.370: de er mulige valg i menylinjen, så de lyser når de står der og du er på dem.
+    expect(navActive('saved')).toBe('v-saved');
+    expect(navActive('leisure')).toBe('v-leisure');
   });
 
   // A screen that is not in the menu leaves every entry unmarked, rather than
@@ -137,13 +138,13 @@ describe('the fixed navigation menu', () => {
   it('standard: Auto-reise av, Auto-tavle på — og et uttrykkelig valg står (v1.218.182)', async () => {
     const nav = await import('../src/ui/nav.js');
     const { storage } = await import('../src/storage.js');
-    storage.remove('t.autoReiseIMeny'); storage.remove('t.autoTavleIMeny');
+    storage.remove('t.autoReiseIMeny'); storage.remove('t.autoTavleIMeny'); storage.remove('t.menyValg');
     expect(nav.autoReiseIMeny()).toBe(false);
     expect(nav.autoTavleIMeny()).toBe(true);
     nav.settAutoReiseIMeny(true); nav.settAutoTavleIMeny(false);
     expect(nav.autoReiseIMeny()).toBe(true);
     expect(nav.autoTavleIMeny()).toBe(false);
-    storage.remove('t.autoReiseIMeny'); storage.remove('t.autoTavleIMeny');
+    storage.remove('t.autoReiseIMeny'); storage.remove('t.autoTavleIMeny'); storage.remove('t.menyValg');
   });
   it('«auto-tavle» står bare når valgt i innstillinger (v1.218.123)', async () => {
     const { navSynlig, settAutoTavleIMeny } = await import('../src/ui/nav.js');
@@ -360,7 +361,7 @@ describe('lagret og utforsk under innstillinger (v1.218.75)', () => {
   it('én knapp per skjerm i lista, i samme rekkefølge', () => {
     const el = document.createElement('div');
     tegnSkjermerIInnstillinger(el);
-    expect([...el.querySelectorAll('button')].map(b => b.dataset.view)).toEqual(NAV_UNDER_INNSTILLINGER.map(i => i.view));
+    expect([...el.querySelectorAll('button[data-view]')].map(b => b.dataset.view)).toEqual(NAV_UNDER_INNSTILLINGER.map(i => i.view));
     expect(el.textContent).toContain('lagret');
     expect(el.textContent).toContain('utforsk');
   });
@@ -382,7 +383,7 @@ describe('menylinjen i innstillinger (v1.218.125)', () => {
     n.settAutoReiseIMeny(true); n.settAutoTavleIMeny(false);
   });
   it('rekkefølgen er fast', () => {
-    expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker', 'v-reise']);
+    expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte']);
   });
   it('bare Auto-tavle: auto-skjermen åpner som Auto-tavle', () => {
     const src = fs.readFileSync('src/ui/nav.js', 'utf8');

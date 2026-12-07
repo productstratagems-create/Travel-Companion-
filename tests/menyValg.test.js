@@ -12,33 +12,37 @@ describe('menyValg', () => {
   });
   it('de gamle på/av-valgene leses som utgangspunkt til noe er valgt', () => {
     storage.set('t.autoReiseIMeny', 'på'); storage.set('t.reiseIMeny', 'på'); storage.set('t.utfluktIMeny', 'av');
-    expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-auto', 'v-reise']);
+    expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-auto']);   // v1.218.383: høyst tre; de to første i standardrekkefølgen + Auto-reise
   });
   it('alle skjermer kan velges — også Rute, lagret, utforsk og ett bytte unna', () => {
     for (const v of nav.MENY_SKJERMER) expect(nav.NAV_ITEMS.some(i => i.view === v), v).toBe(true);
-    expect(nav.settMenySkjerm('v-saved', true)).toBe(true); expect(nav.navSynlig('v-saved')).toBe(true);
+    expect(nav.settMenySkjerm('v-pakker', false)).toBe(true); expect(nav.settMenySkjerm('v-saved', true)).toBe(true); expect(nav.navSynlig('v-saved')).toBe(true);
     expect(nav.settMenySkjerm('v-board', false)).toBe(true); expect(nav.navSynlig('v-board')).toBe(false);
   });
-  it('høyst fem: den sjette avvises og ingenting endres', () => {
-    expect(nav.menyValg().length).toBe(3);
-    expect(nav.settMenySkjerm('v-saved', true)).toBe(true); expect(nav.settMenySkjerm('v-leisure', true)).toBe(true);
-    expect(nav.menyValg().length).toBe(nav.MENY_MAKS);
-    expect(nav.settMenySkjerm('v-bytte', true)).toBe(false); expect(nav.menyValg().length).toBe(5); expect(nav.navSynlig('v-bytte')).toBe(false);
+  it('høyst tre (v1.218.383): den fjerde avvises og ingenting endres; fjern en, så kan en annen velges', () => {
+    expect(nav.MENY_MAKS).toBe(3); expect(nav.menyValg().length).toBe(3);
+    expect(nav.settMenySkjerm('v-saved', true)).toBe(false); expect(nav.menyValg().length).toBe(3); expect(nav.navSynlig('v-saved')).toBe(false);
+    expect(nav.settMenySkjerm('v-pakker', false)).toBe(true); expect(nav.settMenySkjerm('v-saved', true)).toBe(true); expect(nav.menyValg().length).toBe(3);
+  });
+  it('en gammel lagret liste med fem kuttes til de tre første, i brukerens rekkefølge', () => {
+    storage.set('t.menyValg', JSON.stringify(['v-reise', 'v-board', 'v-pakker', 'v-saved', 'v-leisure']));
+    expect(nav.menyValg()).toEqual(['v-reise', 'v-board', 'v-pakker']);
   });
   it('minst én skjerm står igjen; ukjente skjermer avvises', () => {
     for (const v of ['v-board', 'v-autotavle']) nav.settMenySkjerm(v, false);
     expect(nav.menyValg()).toEqual(['v-pakker']); expect(nav.settMenySkjerm('v-pakker', false)).toBe(false); expect(nav.menyValg()).toEqual(['v-pakker']);
     expect(nav.settMenySkjerm('v-finnes-ikke', true)).toBe(false);
   });
-  it('Underveis kommer av seg selv med reise, og teller ikke blant de fem', () => {
-    for (const v of ['v-saved', 'v-leisure']) nav.settMenySkjerm(v, true);   // fem valgt
+  it('Underveis kommer av seg selv med reise, og teller ikke blant de tre', () => {
     expect(nav.navSynlig('v-track')).toBe(false);
-    state.jny = { dest: 'X', legs: [] }; expect(nav.navSynlig('v-track')).toBe(true); expect(nav.menyValg().length).toBe(5);
+    state.jny = { dest: 'X', legs: [] }; expect(nav.navSynlig('v-track')).toBe(true); expect(nav.menyValg().length).toBe(3);
     expect(nav.menyValg()).not.toContain('v-track');
   });
   it('en ny skjerm kommer sist, de andre beholder plassen; gamle setter-funksjoner skriver til samme liste', () => {
-    nav.settMenySkjerm('v-leisure', true); nav.settReiseIMeny(false); nav.settAutoReiseIMeny(true);
-    expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-pakker', 'v-leisure', 'v-auto']); expect(nav.autoReiseIMeny()).toBe(true);
+    nav.settMenySkjerm('v-pakker', false); nav.settMenySkjerm('v-leisure', true);
+    expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-leisure']);
+    nav.settReiseIMeny(true); expect(nav.reiseIMeny()).toBe(false);   // full: avvist, ingenting endres
+    nav.settMenySkjerm('v-leisure', false); nav.settReiseIMeny(true); expect(nav.reiseIMeny()).toBe(true);
   });
   it('brukeren styrer rekkefølgen: flytt ett steg, lagres, og kanten flytter ikke', () => {
     expect(nav.flyttMenySkjerm('v-board', -1)).toBe(true); expect(nav.menyValg()).toEqual(['v-board', 'v-autotavle', 'v-pakker']);
@@ -50,20 +54,21 @@ describe('menyValg', () => {
     nav.flyttMenySkjerm('v-pakker', -1); nav.flyttMenySkjerm('v-pakker', -1);   // utflukt først
     state.jny = { dest: 'X', legs: [] };
     document.body.innerHTML = '<nav id="app-nav"></nav>'; state.view = 'board'; nav.oppdaterNav();
-    const synlige = [...document.querySelectorAll('#app-nav .app-nav-btn')].filter(b => !b.hidden).map(b => b.dataset.view);
+    const synlige = [...document.querySelectorAll('#app-nav .app-nav-btn')].filter(b => !b.hidden && b.dataset.view).map(b => b.dataset.view);
     expect(synlige).toEqual(['v-pakker', 'v-autotavle', 'v-board', 'v-track']);
     expect(nav.menyRekkefølge().slice(0, 4)).toEqual(['v-pakker', 'v-autotavle', 'v-board', 'v-track']);
   });
-  it('innstillinger: alle åtte som avkrysning, teller «Valgt N av 5», uvalgte sperres ved fem, den siste kan ikke fjernes', () => {
+  it('innstillinger: alle åtte som avkrysning, teller «Valgt N av 3», uvalgte sperres ved tre, den siste kan ikke fjernes', () => {
     const el = document.createElement('div'); document.body.append(el); nav.tegnSkjermerIInnstillinger(el);
     const bokser = () => [...el.querySelectorAll('input[data-view]')];
     expect(bokser().map(b => b.dataset.view)).toEqual([...nav.MENY_SKJERMER]);
     const flytt = () => [...el.querySelectorAll('button[data-flytt]')];
     expect(flytt().length).toBe(6);   // ◀ ▶ for hver av de tre valgte; første ◀ og siste ▶ er sperret
     expect(flytt()[0].disabled).toBe(true); expect(flytt().at(-1).disabled).toBe(true);
-    el.querySelector('button[data-flytt="v-autotavle"][data-dir="-1"]').click(); expect(nav.menyValg()[0]).toBe('v-autotavle'); expect(el.querySelector('.pref-rekke-rad').textContent).toContain('Auto-tavle'); expect(el.querySelector('#pref-meny-teller').textContent).toMatch(/Valgt 3 av 5/);
-    for (const v of ['v-saved', 'v-leisure']) { const b = el.querySelector(`input[data-view="${v}"]`); b.checked = true; b.dispatchEvent(new Event('change')); }
-    expect(nav.menyValg().length).toBe(5); expect(bokser().filter(b => !b.checked).every(b => b.disabled)).toBe(true); expect(el.querySelector('#pref-meny-teller').textContent).toMatch(/Valgt 5 av 5/);
+    el.querySelector('button[data-flytt="v-autotavle"][data-dir="-1"]').click(); expect(nav.menyValg()[0]).toBe('v-autotavle'); expect(el.querySelector('.pref-rekke-rad').textContent).toContain('Auto-tavle'); expect(el.querySelector('#pref-meny-teller').textContent).toMatch(/Valgt 3 av 3/);
+    expect(bokser().filter(b => !b.checked).every(b => b.disabled)).toBe(true);   // tre valgt: de andre sperres
+    const pakker = el.querySelector('input[data-view="v-pakker"]'); pakker.checked = false; pakker.dispatchEvent(new Event('change'));
+    expect(nav.menyValg().length).toBe(2); expect(bokser().filter(b => !b.checked).every(b => !b.disabled)).toBe(true); expect(el.querySelector('#pref-meny-teller').textContent).toMatch(/Valgt 2 av 3/);
     expect(el.querySelector('#pref-meny-teller').textContent).toMatch(/Underveis kommer i tillegg/);
   });
 });
@@ -115,4 +120,30 @@ describe('appens navn i toppen av forklaringskortet (v1.218.375)', () => {
 // SIST i fila: opphevOnboarding er økt-tilstand i modulen og påvirker alle senere tester.
 describe('fail-åpen (v1.218.382)', () => {
   it('kortet kom aldri (ingen stopp): opphevOnboarding slipper Rute i økta', () => { for (const k of ['t.fasteStoppAvvist', 't.profilSagt', 't.smartHist', 't.dep', 't.dest', 't.favs', 't.recentDests', 't.spurtDag', 't.posForklart', 't.linjeSvar', 't.menyValg']) storage.remove(k); expect(nav.navSynlig('v-board')).toBe(false); nav.opphevOnboarding(); expect(nav.navSynlig('v-board')).toBe(true); });
+});
+
+describe('to faste knapper i menylinjen (v1.218.383): Innstillinger og oppdater, plassert etter håndinnstillingen', () => {
+  const bygg = () => { document.body.innerHTML = '<nav id="app-nav"></nav>'; state.view = 'board'; nav.oppdaterNav(); const k = [...document.querySelectorAll('#app-nav .app-nav-btn')]; return k; };
+  it('høyrehendt: Innstillinger helt til venstre, oppdater helt til høyre', async () => {
+    storage.set('t.hånd', 'høyre'); const k = bygg();
+    expect(k[0].dataset.fast).toBe('innst'); expect(k.at(-1).dataset.fast).toBe('oppdater');
+  });
+  it('venstrehendt: omvendt (oppdater helt til venstre, Innstillinger helt til høyre), og byttet tegnes på nytt ved innstillingsendring', async () => {
+    storage.set('t.hånd', 'venstre'); const k = bygg();
+    expect(k[0].dataset.fast).toBe('oppdater'); expect(k.at(-1).dataset.fast).toBe('innst');
+    storage.set('t.hånd', 'høyre'); nav.oppdaterNav(); const k2 = [...document.querySelectorAll('#app-nav .app-nav-btn')]; expect(k2[0].dataset.fast).toBe('innst');
+  });
+  it('Innstillinger-knappen åpner «mer»-menyen (data-more); skjermenes egne ⋮ og ↻ skjules der menylinjen står (CSS)', async () => {
+    storage.set('t.hånd', 'høyre'); const k = bygg(); expect(k[0].hasAttribute('data-more')).toBe(true); expect(k[0].getAttribute('aria-label')).toMatch(/Innstillinger/);
+    const fs = await import('node:fs'), css = fs.readFileSync('src/style/components.css', 'utf8');
+    expect(css).toMatch(/body\.app-nav-visible \[data-more\]:not\(\.app-nav-fast\),body\.app-nav-visible \.board-refresh-btn\{display:none!important\}/);
+  });
+  it('oppdater kjører skjermens egen oppdatering uten sidelast: Auto → #auto-refresh, Rute → _refreshBoard, Reise → _startReise', async () => {
+    storage.set('t.hånd', 'høyre'); const k = bygg(), knapp = k.at(-1);
+    let a = 0, b = 0, r = 0;
+    document.body.insertAdjacentHTML('beforeend', '<button id="auto-refresh"></button>'); document.getElementById('auto-refresh').addEventListener('click', () => { a++; });
+    window._refreshBoard = () => { b++; }; window._startReise = () => { r++; };
+    state.view = 'auto'; knapp.click(); state.view = 'board'; knapp.click(); state.view = 'reise'; knapp.click();
+    expect([a, b, r]).toEqual([1, 1, 1]);
+  });
 });

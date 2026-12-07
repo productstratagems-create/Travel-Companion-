@@ -28,9 +28,9 @@ describe('Reise i navigasjonen', () => {
   it('Reise skjules når du går til en annen visning, og Rute, Auto-reise og Underveis kan åpnes som før', () => {
     nav.navTo('v-reise'); state.jny = { legs: [] }; for (const v of ['v-board', 'v-auto', 'v-track']) { nav.navTo(v === 'v-auto' ? 'v-auto' : v); expect(syn('v-reise'), 'etter ' + v).toBe(false); expect(syn(v === 'v-auto' ? 'v-auto' : v)).toBe(true); } state.jny = null;
   });
-  it('v-reise er nåbar uten reise (som Utflukt) og aktiv i menyen når den er åpen', () => { expect(nav.navSynlig('v-reise')).toBe(false); nav.settReiseIMeny(true); expect(nav.navSynlig('v-reise')).toBe(true); state.view = 'reise'; expect(nav.navActive('reise')).toBe('v-reise'); });
+  it('v-reise er nåbar uten reise (som Utflukt) og aktiv i menyen når den er åpen', () => { expect(nav.navSynlig('v-reise')).toBe(false); nav.settMenySkjerm('v-pakker', false); nav.settReiseIMeny(true); expect(nav.navSynlig('v-reise')).toBe(true); state.view = 'reise'; expect(nav.navActive('reise')).toBe('v-reise'); });
   it('menyknappen «reise» vises/skjules med innstillingen og tegner menyen på nytt', () => {
-    nav.oppdaterNav(); const knapp = () => document.querySelector('.app-nav-btn[data-view="v-reise"]'); expect(knapp().hidden).toBe(true); nav.settReiseIMeny(true); nav.oppdaterNav(); expect(knapp().hidden).toBe(false); expect(knapp().textContent.toLowerCase()).toContain('reise'); nav.settReiseIMeny(false); nav.oppdaterNav(); expect(knapp().hidden).toBe(true);
+    nav.oppdaterNav(); const knapp = () => document.querySelector('.app-nav-btn[data-view="v-reise"]'); expect(knapp().hidden).toBe(true); nav.settMenySkjerm('v-pakker', false); nav.settReiseIMeny(true); nav.oppdaterNav(); expect(knapp().hidden).toBe(false); expect(knapp().textContent.toLowerCase()).toContain('reise'); nav.settReiseIMeny(false); nav.oppdaterNav(); expect(knapp().hidden).toBe(true);
     for (const v of ['v-board', 'v-pakker']) expect(document.querySelector(`.app-nav-btn[data-view="${v}"]`).hidden).toBe(v === 'v-pakker' ? !nav.utfluktIMeny() : false);
   });
   it('historikk: å gå inn i Reise legger en oppføring {v:"v-reise"}; show til en annen visning legger en ny; den eksisterende historikkmekanismen brukes', () => {

@@ -489,3 +489,11 @@ html.view-auto #onboard-chip{display:none!important}
 .edd-ende-lapp .edd-ende-navn{display:block;font-weight:700;letter-spacing:.02em;margin-bottom:2px;white-space:nowrap}
 .edd-ende-lapp .edd-topp{display:flex;align-items:center;gap:4px}
 .app-nav-btn[hidden]{display:none!important}
+
+/* TO FASTE KNAPPER I MENYLINJEN (v1.218.383): Innstillinger (⚙) og oppdater (↻). Skjermenes egne ⋮/↻ skjules der menylinjen står. */
+.app-nav-fast{flex:0 0 56px;max-width:56px}
+.app-nav-fast .app-nav-ic{font-size:1.4rem}
+body.app-nav-visible [data-more]:not(.app-nav-fast),body.app-nav-visible .board-refresh-btn{display:none!important}
+@keyframes navSpinn{to{transform:rotate(360deg)}}
+.app-nav-fast.is-busy .app-nav-ic{display:inline-block;animation:navSpinn .7s linear}
+@media (prefers-reduced-motion:reduce){.app-nav-fast.is-busy .app-nav-ic{animation:none}}

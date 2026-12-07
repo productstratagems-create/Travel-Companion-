@@ -6,6 +6,7 @@ import { storage } from '../storage.js';
 import { fraTider, settFraTid, KLOKKESLETT_VALG } from '../fraTider.js';
 import { hjemStopp, leggTilHjem, fjernHjem, søkHjemStopp } from '../hjemover.js';
 import { lesSagt } from '../profil.js';
+import { lastHånd, HÅND_HENDELSE } from '../haand.js';
 import { fastSvar } from '../fasteStopp.js';
 import { esc } from './fmt.js';
 import { dinRuteValg } from '../dinRute.js';
@@ -244,7 +245,7 @@ const lesValg = (key, std) => { const v = storage.get(key); return v === 'på' ?
  * Før: fire på/av-valg (Auto-reise, Auto-tavle, Utflukt, Reise) og Rute som alltid sto. Nå velges hvilke som helst av skjermene under, høyst `MENY_MAKS`; Underveis er utenfor tallet
  * og styres av om en reise er i gang (`_reachable`). Uten et lagret valg leses de gamle på/av-valgene som utgangspunkt (Rute + de som sto på), så ingen mister menyen sin.
  */
-export const MENY_MAKS = 5;
+export const MENY_MAKS = 3;   // v1.218.383: tre valgfrie (var fem); plassen brukes av de to faste knappene (Innstillinger og oppdater)
 export const MENY_SKJERMER = Object.freeze(['v-board', 'v-auto', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte']);
 const MENY_KEY = 't.menyValg';
 /** STANDARD MENY (v1.218.373): Auto-tavle, Rute, Utflukt (i den rekkefølgen), pluss Auto-reise/Reise når de gamle valgene har dem på. */
@@ -504,6 +505,17 @@ export function navTo(id) {
   if (_enter[id]) _enter[id]();
 }
 
+/** Oppdater den skjermen som vises: samme handling som skjermens egen ↻ der den finnes, ellers gjeninngang (`_enter`). Ingen sidelast (en sidelast ville kjørt landingstrappen på nytt). */
+function _oppdaterAktiv(b) {
+  const v = 'v-' + state.view;
+  if (b) { b.classList.add('is-busy'); setTimeout(() => b.classList.remove('is-busy'), 700); }
+  const auto = document.getElementById('auto-refresh');
+  if (v === 'v-auto' && auto) { auto.click(); return; }
+  if (v === 'v-board' && window._refreshBoard) { window._refreshBoard(); return; }
+  if (v === 'v-reise' && window._startReise) { window._startReise(); return; }
+  if (_enter[v]) _enter[v]();
+}
+
 function _buildNav() {
   const el = document.getElementById('app-nav');
   if (!el || el.dataset.built) return;
@@ -511,11 +523,19 @@ function _buildNav() {
   el.innerHTML = NAV_ITEMS.map(i =>
     '<button class="app-nav-btn" type="button" data-view="' + i.view + '">'
     + '<span class="app-nav-ic" aria-hidden="true">' + i.icon + '</span>'
-    + '<span class="app-nav-lb">' + i.label + '</span></button>').join('');
+    + '<span class="app-nav-lb">' + i.label + '</span></button>').join('')
+    // TO FASTE KNAPPER (v1.218.383): Innstillinger (⚙ åpner «mer»-menyen, der innstillinger står) og oppdater (↻) bor i menylinjen på alle skjermer som har den, ikke i skjermenes topp.
+    // Plassering følger håndinnstillingen: høyrehendt = oppdater helt til høyre og Innstillinger helt til venstre; venstrehendt omvendt (`_renderNav`).
+    + '<button class="app-nav-btn app-nav-fast" type="button" data-fast="innst" data-more aria-haspopup="true" aria-expanded="false" aria-label="Innstillinger og mer" title="Innstillinger"><span class="app-nav-ic" aria-hidden="true">⚙</span></button>'
+    + '<button class="app-nav-btn app-nav-fast" type="button" data-fast="oppdater" aria-label="Oppdater" title="Oppdater"><span class="app-nav-ic" aria-hidden="true">↻</span></button>';
   el.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('.app-nav-btn');
-    if (b) navTo(b.dataset.view);
+    if (!b) return;
+    if (b.dataset.fast === 'oppdater') { _oppdaterAktiv(b); return; }
+    if (b.dataset.fast === 'innst') return;   // åpnes av den delegerte [data-more]-lytteren
+    navTo(b.dataset.view);
   });
+  try { window.addEventListener(HÅND_HENDELSE, () => _renderNav()); } catch { /* */ }
 }
 
 /** Tegn menyen på nytt, f.eks. når en reise starter eller slutter (v1.218.118). */
@@ -531,7 +551,10 @@ function _renderNav() {
   // Brukerens rekkefølge (flytter bare eksisterende knapper).
   const knapper = new Map([...el.querySelectorAll('.app-nav-btn')].map(b => [b.dataset.view, b]));
   menyRekkefølge().forEach(v => { const b = knapper.get(v); if (b) el.appendChild(b); });
-  el.querySelectorAll('.app-nav-btn').forEach(b => {
+  // De to faste knappene: høyrehendt = Innstillinger helt til venstre, oppdater helt til høyre; venstrehendt omvendt.
+  const innstB = el.querySelector('[data-fast="innst"]'), oppdB = el.querySelector('[data-fast="oppdater"]'), venstre = lastHånd() === 'venstre';
+  if (innstB && oppdB) { el.insertBefore(venstre ? oppdB : innstB, el.firstChild); el.appendChild(venstre ? innstB : oppdB); }
+  el.querySelectorAll('.app-nav-btn:not(.app-nav-fast)').forEach(b => {
     b.hidden = !navSynlig(b.dataset.view);
     const on = b.dataset.view === active;
     b.classList.toggle('is-active', on);

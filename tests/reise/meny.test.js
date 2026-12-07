@@ -14,16 +14,17 @@ describe('Reise i menylinjen', () => {
     for (const v of ['v-board', 'v-auto', 'v-autotavle', 'v-pakker']) expect(nav.NAV_ITEMS.some(i => i.view === v)).toBe(true);
   });
   it('på/av lagres uttrykkelig og styrer synligheten; de andre menypunktene påvirkes ikke', () => {
+    nav.settMenySkjerm('v-pakker', false);   // høyst tre valgfrie (v1.218.383): slipp en plass
     const før = ['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker'].map(v => nav.navSynlig(v));
     nav.settReiseIMeny(true); expect(JSON.parse(storage.get('t.menyValg'))).toContain('v-reise'); expect(nav.reiseIMeny()).toBe(true); expect(nav.navSynlig('v-reise')).toBe(true);
     expect(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker'].map(v => nav.navSynlig(v))).toEqual(før);
     nav.settReiseIMeny(false); expect(JSON.parse(storage.get('t.menyValg'))).not.toContain('v-reise'); expect(nav.navSynlig('v-reise')).toBe(false);
   });
   it('valget overlever omstart (les fra lagring i en ny modulinstans)', async () => {
-    nav.settReiseIMeny(true); const { vi } = await import('vitest'); vi.resetModules(); const ny = await import('../../src/ui/nav.js'); expect(ny.reiseIMeny()).toBe(true);
+    nav.settMenySkjerm('v-pakker', false); nav.settReiseIMeny(true); const { vi } = await import('vitest'); vi.resetModules(); const ny = await import('../../src/ui/nav.js'); expect(ny.reiseIMeny()).toBe(true);
   });
   it('innstillinger har bryteren «Reise – ny samlet reisevisning» (av som standard) som endrer valget; Reise er alltid nåbar under innstillinger', () => {
-    const el = document.createElement('div'); document.body.append(el); nav.tegnSkjermerIInnstillinger(el);
+    nav.settMenySkjerm('v-pakker', false); const el = document.createElement('div'); document.body.append(el); nav.tegnSkjermerIInnstillinger(el);
     const boks = el.querySelector('#pref-reise-meny'); expect(boks).toBeTruthy(); expect(boks.checked).toBe(false); expect(boks.closest('label').textContent).toMatch(/Reise.*ny samlet reisevisning/);
     boks.checked = true; boks.dispatchEvent(new Event('change')); expect(nav.reiseIMeny()).toBe(true);
     expect([...el.querySelectorAll('button[data-view]')].map(b => b.dataset.view)).toContain('v-reise');
@@ -32,12 +33,11 @@ describe('Reise i menylinjen', () => {
     expect(fs.readFileSync('index.html', 'utf8')).toMatch(/<div id="v-reise"/); expect(fs.readFileSync('src/ui/nav.js', 'utf8')).toMatch(/'v-pakker', 'v-reise', 'v-auto'\]\.forEach/);
     const s = fs.readFileSync('src/storage.js', 'utf8'), blokk = s.slice(s.indexOf('const ALL_KEYS'), s.indexOf('];', s.indexOf('const ALL_KEYS'))); expect(blokk).toContain("'t.reiseIMeny'");
   });
-  it('seks synlige menypunkt gir menylinjen en «tett»-klasse (smalere avstand); fem eller færre gjør ikke', () => {
-    document.body.innerHTML = '<nav id="app-nav"></nav>'; nav.settAutoReiseIMeny(true); nav.settAutoTavleIMeny(true); nav.settUtfluktIMeny(true); nav.settReiseIMeny(true);
+  it('seks synlige knapper (tre valgte + underveis + de to faste) gir menylinjen en «tett»-klasse (smalere avstand); fem eller færre gjør ikke', () => {
+    document.body.innerHTML = '<nav id="app-nav"></nav>';
     const synlig = () => [...document.getElementById('app-nav').querySelectorAll('.app-nav-btn')].filter(b => !b.hidden).length, n = () => document.getElementById('app-nav');
     state.jny = { legs: [] };   // en reise i gang: «underveis» står også i menyen
-    nav.oppdaterNav(); expect(synlig()).toBe(6); expect(n().classList.contains('app-nav--tett')).toBe(true);   // board, auto-reise, underveis, auto-tavle, utflukt, reise
-    nav.settReiseIMeny(false); nav.oppdaterNav(); expect(synlig()).toBe(5); expect(n().classList.contains('app-nav--tett')).toBe(false); state.jny = null; nav.oppdaterNav(); expect(n().classList.contains('app-nav--tett')).toBe(false);
-    nav.settAutoReiseIMeny(false); nav.settAutoTavleIMeny(true); nav.settUtfluktIMeny(true);
+    nav.oppdaterNav(); expect(synlig()).toBe(6); expect(n().classList.contains('app-nav--tett')).toBe(true);   // tre valgte, underveis, Innstillinger, oppdater
+    state.jny = null; nav.oppdaterNav(); expect(synlig()).toBe(5); expect(n().classList.contains('app-nav--tett')).toBe(false);
   });
 });

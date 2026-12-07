@@ -11,7 +11,7 @@
  */
 
 /** Prioriteten per lapptype — én tabell for kartet. Lavere tall = viktigere. */
-export const LAPP_PRIO = { stopp: 1, gang: 2, plattformDin: 3, annet: 4, linje: 5, plattform: 6 };
+export const LAPP_PRIO = { stopp: 1, symbol: 1.5, gang: 2, plattformDin: 3, annet: 4, linje: 5, plattform: 6 };
 
 const kolliderer = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
@@ -38,6 +38,7 @@ export function ryddLapper(lapper, hindre = [], forrige = new Set()) {
 export function lappType(klasser) {
   const k = new Set(klasser);
   if (k.has('lapp-stopp')) return 'stopp';
+  if (k.has('rs-mark')) return 'symbol';   // Reise-symbolet (v1.218.401): glyfen blir stående, gåtid og brikker rydder
   if (k.has('gang-pille')) return 'gang';
   if (k.has('quay-pin')) return k.has('aktiv') ? 'plattformDin' : 'plattform';
   if (k.has('edd-ende-merke')) return 'linje';
@@ -51,13 +52,13 @@ let _forrige = new Set();
  */
 export function ryddKart(el) {
   if (!el || typeof el.querySelectorAll !== 'function') return 0;
-  const noder = [...el.querySelectorAll('.leaflet-tooltip, .quay-pin')];
+  const noder = [...el.querySelectorAll('.leaflet-tooltip, .quay-pin, .rs-mark--tilbud')];
   noder.forEach(n => n.classList.remove('lapp-skjult', 'kort'));
   const id = n => n.dataset.lappId || (n.dataset.lappId = 'l' + Math.random().toString(36).slice(2));
   const lapper = noder.map(n => {
     const rekt = n.getBoundingClientRect();
     let kortRekt = null;
-    if (n.querySelector('.lapp-lang')) { n.classList.add('kort'); kortRekt = n.getBoundingClientRect(); n.classList.remove('kort'); }
+    if (n.querySelector('.lapp-lang') || n.querySelector('.rs-mark-avgr')) { n.classList.add('kort'); kortRekt = n.getBoundingClientRect(); n.classList.remove('kort'); }
     const nøkkel = (n.textContent || '').trim() || id(n);
     return { id: nøkkel, node: n, prio: LAPP_PRIO[lappType(n.classList)], rekt: rekt.width ? rekt : null, kortRekt };
   });

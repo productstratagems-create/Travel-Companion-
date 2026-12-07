@@ -1309,3 +1309,8 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 /* Kartets kontroller (◎ fokus, lag, kreditteringen) står like over kortet og følger det 1:1 under drag (v1.218.400). --rk-h settes på #v-auto av reisekort.js. */
 #v-auto.reisekort #auto-map .leaflet-bottom{bottom:calc(var(--rk-h,0px) + 8px)}
 #v-auto.reisekort.rk-trangt #auto-map .kart-verktøy{display:none}
+
+/* Symbolnivå og rydding (v1.218.401): kortform = uten brikker; skjult = bare glyfen blir stående (selve stoppet forsvinner aldri, bare etikettene). */
+.rs-mark.kort .rs-mark-avgr{display:none}
+.rs-mark.lapp-skjult{visibility:visible!important}
+.rs-mark.lapp-skjult .rs-mark-gang,.rs-mark.lapp-skjult .rs-mark-avgr{display:none}

@@ -471,8 +471,16 @@ export function avgTekst(a) {
   const gå = a && a.rekker === 'rekker' && Number.isFinite(a.gåOm) ? (a.gåOm <= 0 ? 'gå nå' : 'gå om ' + a.gåOm + ' min') : '';
   return [a && a.linje, gå || tid].filter(Boolean).join(' · ');
 }
-export function stoppEtikettHtml(e) {
-  const a = (e && e.avg) || [], vis = a.slice(0, 2), flere = a.length > 2 ? ' +' + (a.length - 2) : '';
+/**
+ * @param nivå  symbolnivå 0–3 (src/ui/kartNivå.js): 0 glyf alene · 1 + gåtid · 2 + beste avgang · 3 full. Utelatt = full (Reise uten nivåsystem er uendret).
+ */
+export function stoppEtikettHtml(e, nivå) {
+  const full = nivå == null || nivå >= 3;
+  let a = (e && e.avg) || [];
+  // Nivå 2: bare den viktigste brikken (anbefalt, ellers den første).
+  if (!full && nivå === 2 && a.length) a = [a.find(x => x.anbefalt) || a[0]];
+  if (!full && nivå < 2) a = [];
+  const vis = a.slice(0, 2), flere = full && a.length > 2 ? ' +' + (a.length - 2) : '';
   const brikker = vis.map((x, i) => {
     const t = avgTekst(x) + (i === vis.length - 1 ? flere : '');
     return '<span class="rs-mark-tekst' + (x.anbefalt ? ' rs-mark-anbefalt' : '') + (x.rekker === 'rekker-ikke' ? ' rs-mark-ikke' : '') + '"' + (x.radId ? ' data-rad="' + _esc(x.radId) + '"' : '') + '>' + _esc(t) + '</span>';
@@ -480,12 +488,13 @@ export function stoppEtikettHtml(e) {
   // TILBUDET RUNDT DEG: stoppet er nærmeste for disse transportmidlene → modusglyf(er) i modusfarge i stedet for prikken, og gangtiden («gå 4 min»).
   const tb = (e && Array.isArray(e.tilbud)) ? e.tilbud : [];
   const glyfer = tb.map(t => '<span class="rs-mark-glyf" style="--g:' + (LINJE_FARGE[t.modus] || '#475569') + '" data-modus="' + _esc(t.modus) + '">' + modusGlyf(t.modus, 13) + '</span>').join('');
-  const gang = tb.length && Number.isFinite(tb[0].gangMin) ? '<span class="rs-mark-gang">' + (tb[0].gangMin <= 0 ? 'ved stoppet' : 'gåtid: ' + tb[0].gangMin + ' min') + '</span>' : '';
+  const visGang = full || nivå >= 1;
+  const gang = visGang && tb.length && Number.isFinite(tb[0].gangMin) ? '<span class="rs-mark-gang">' + (tb[0].gangMin <= 0 ? 'ved stoppet' : 'gåtid: ' + tb[0].gangMin + ' min') + '</span>' : '';
   // GÅTID PÅ ØVERSTE LINJE, AVGANGENE UNDER (v1.218.384): «gå 8 min» var tvetydig ved siden av «73 · 2 min»; nå står «gåtid: 8 min» alene, og linje + minutter ligger på linja under.
-  if (glyfer) return '<div class="rs-mark rs-mark--tilbud' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + '"><span class="rs-mark-rad"><span class="rs-mark-glyfer">' + glyfer + '</span>' + gang + '</span>' + (brikker ? '<span class="rs-mark-avgr">' + brikker + '</span>' : '') + '</div>';
+  if (glyfer) return '<div class="rs-mark rs-mark--tilbud' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + (!full ? ' rs-mark--n' + nivå : '') + '"><span class="rs-mark-rad"><span class="rs-mark-glyfer">' + glyfer + '</span>' + gang + '</span>' + (brikker ? '<span class="rs-mark-avgr">' + brikker + '</span>' : '') + '</div>';
   const hode = '<span class="rs-mark-prikk"></span>';
-  return '<div class="rs-mark' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + (glyfer ? ' rs-mark--tilbud' : '') + '">' + hode + brikker + '</div>';
+  return '<div class="rs-mark' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + (glyfer ? ' rs-mark--tilbud' : '') + (!full ? ' rs-mark--n' + nivå : '') + '">' + hode + brikker + '</div>';
 }
-export function makeStoppEtikettIcon(e) {
-  return L.divIcon({ className: 'rs-mark-ikon', html: stoppEtikettHtml(e), iconSize: [0, 0], iconAnchor: [7, 7] });
+export function makeStoppEtikettIcon(e, nivå) {
+  return L.divIcon({ className: 'rs-mark-ikon', html: stoppEtikettHtml(e, nivå), iconSize: [0, 0], iconAnchor: [7, 7] });
 }

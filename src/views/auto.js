@@ -2842,7 +2842,7 @@ function _åpneStedListe(el) {
 function _settSted(label, ll) {
   if (!ll || !Number.isFinite(ll.lat)) return;
   // Stedet er valgt: forklaringen har fått sitt svar (v1.218.251).
-  if (state.posVenter) { state.posVenter = false; state.velkomst = false; try { storage.set('t.posForklart', '1'); storage.set(VELKOMMEN_KEY, '1'); } catch { /* */ } try { oppdaterNav(); } catch { /* menyen kommer tilbake */ } }
+  if (state.posVenter) { state.posVenter = false; state.velkomst = false; try { storage.set('t.posForklart', '1'); storage.set(VELKOMMEN_KEY, '1'); } catch { /* */ } try { oppdaterNav(); oppdaterAutoTittel(); } catch { /* menyen kommer tilbake */ } }
   state.walkFromLL = { lat: ll.lat, lon: ll.lon };
   saveWalkFrom({ label, lat: ll.lat, lon: ll.lon });
   _herAnker = state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon } : null;
@@ -5918,8 +5918,18 @@ export function settAutoTavle(på) {
   if (v) {
     v.classList.toggle('auto-tavle', _autoTavle);
     const lab = v.querySelector('.screen-label');
-    if (lab) lab.textContent = _autoTavle ? 'auto-tavle' : 'auto-reise';
+    if (lab) lab.textContent = autoTittel(_autoTavle);
   }
+}
+/**
+ * TITTELEN PÅ AUTO-SKJERMEN (v1.218.375): på første åpning (forklaringskortet før posisjonsspørsmålet) står APPENS navn, «reisefølge», ikke modusens («auto-tavle»/«auto-reise»). Ren gitt `posVenter`.
+ */
+export const APPNAVN = 'reisefølge';
+export function autoTittel(autoTavle, posVenter = !!state.posVenter) { return posVenter ? APPNAVN : (autoTavle ? 'auto-tavle' : 'auto-reise'); }
+/** Setter tittelen på nytt (kalles når forklaringskortet vises og når det er besvart). */
+export function oppdaterAutoTittel() {
+  const v = typeof document !== 'undefined' && document.getElementById('v-auto'), lab = v && v.querySelector('.screen-label');
+  if (lab) lab.textContent = autoTittel(_autoTavle);
 }
 // Sidene du har rullet til, avgangene hentet utover første svar, og om
 // gruppen «rekker ikke» er åpen. Nullstilt når stoppet byttes.
@@ -7574,6 +7584,7 @@ function _renderStops(body) {
 let _askedFor = null;
 
 export function renderAuto() {
+  oppdaterAutoTittel();
   // Your usual routes, under the directions and above "skriv hvor du skal":
   // from where you are, to where the line goes, to where you usually go, to
   // typing something of your own. Shared with «velg rute» — one row, one

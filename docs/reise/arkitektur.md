@@ -166,3 +166,4 @@ Bestilt: «samme app» — Auto-tavlas uttrykk i Reise uten å miste tydelighete
 
 ## Ingen meny i forklaringskortet (v1.218.374)
 Første åpning viser forklaringskortet før posisjonsspørsmålet («Appen viser når du må gå … Bruk posisjonen min / velg sted i stedet», `state.posVenter`). Der står ingen bunnmeny: `navHidden('auto')` er sann mens `posVenter` gjelder, og menyen tegnes på nytt (`oppdaterNav`) når kortet besvares (main.js `__startPos`, auto.js). Rute-risikoen (skjult til faste stopp er besvart) står ved lag.
+Toppteksten i forklaringskortet er appens navn («reisefølge», `APPNAVN`), ikke modusens («auto-tavle»): `autoTittel()`/`oppdaterAutoTittel()` i views/auto.js, satt ved `renderAuto` og når kortet besvares.

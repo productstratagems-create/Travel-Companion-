@@ -25,7 +25,7 @@ import { renderLeisure } from './views/leisure.js';
 import { renderExplore } from './views/explore.js';
 import { monterPakker } from './views/pakker.js';
 import { monterReise } from './views/reise/index.js';
-import { renderAuto, resetAuto, armAutoJump } from './views/auto.js';
+import { renderAuto, resetAuto, armAutoJump, oppdaterAutoTittel } from './views/auto.js';
 import { initDebugToggle, logMsg } from './ui/log.js';
 import { trengerPosForklaring } from './fasteStopp.js';
 const POS_FORKLART_KEY = 't.posForklart';
@@ -280,7 +280,7 @@ const _startPos = () => locateUser(() => {
   // posisjonen din ennå" forever, which reads as still-looking.
   if (loadAutoMode()) renderAuto();
 });
-window.__startPos = () => { try { storage.set(POS_FORKLART_KEY, '1'); storage.set('t.velkommenSett', '1'); } catch { /* */ } state.posVenter = false; state.velkomst = false; oppdaterNav(); _startPos(); };
+window.__startPos = () => { try { storage.set(POS_FORKLART_KEY, '1'); storage.set('t.velkommenSett', '1'); } catch { /* */ } state.posVenter = false; state.velkomst = false; oppdaterNav(); oppdaterAutoTittel(); _startPos(); };
 (navigator.permissions && navigator.permissions.query
   ? navigator.permissions.query({ name: 'geolocation' }).then(r => r.state, () => undefined)
   : Promise.resolve(undefined))

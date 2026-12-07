@@ -104,3 +104,10 @@ describe('ingen meny i forklaringskortet før posisjonsspørsmålet (v1.218.374)
     expect(main).toMatch(/state\.posVenter = true; renderAuto\(\); oppdaterNav\(\)/); expect(main).toMatch(/state\.posVenter = false; state\.velkomst = false; oppdaterNav\(\)/); expect(auto).toMatch(/state\.posVenter = false;[^\n]*oppdaterNav\(\)/);
   });
 });
+
+describe('appens navn i toppen av forklaringskortet (v1.218.375)', () => {
+  it('autoTittel: «reisefølge» mens posVenter, ellers modusens navn', async () => {
+    const { autoTittel, APPNAVN } = await import('../src/views/auto.js');
+    expect(APPNAVN).toBe('reisefølge'); expect(autoTittel(true, true)).toBe('reisefølge'); expect(autoTittel(false, true)).toBe('reisefølge'); expect(autoTittel(true, false)).toBe('auto-tavle'); expect(autoTittel(false, false)).toBe('auto-reise');
+  });
+});

@@ -200,3 +200,6 @@ Mens en ny bruker venter på første tavle (høyst ONB_VENT_MS = 8 s), står tek
 
 ## Lesbart utsnitt (v1.218.386)
 Oversikten rammer aldri lenger ut enn ZOOM.NÆRHET (16): `lesbareKartpunkter` dropper fjerneste stopp til resten får plass; deg og nærmeste stopp blir alltid igjen. Fjernede stopp tegnes fortsatt, de ligger bare utenfor utsnittet (brukeren kan zoome ut).
+
+## Ventesiden slipper alltid (v1.218.387)
+Slipp-sjekken for ventesiden lå bare i render; uten svar fra Entur rendret ingenting, og siden sto til brukeren trykket oppfrisk. Nå har ventetiden egen klokke (`_planleggOnbSlipp`), og grensen er 5 s (var 8 s). Reprodusert ikke mot ekte Entur; årsaken er utledd fra koden.

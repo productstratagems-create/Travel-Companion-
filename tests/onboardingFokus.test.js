@@ -49,11 +49,20 @@ describe('onboarding-siden (v1.218.381): kortet er HELE siden for en ny bruker, 
     expect(a).toMatch(/v\.classList\.toggle\('auto-onboarding', på\)/);
   });
   it('ventetid: ny bruker med valgt sted ser en rolig side («Finner stoppene …») i høyst ONB_VENT_MS i stedet for kart/stopp som blinker; så vanlig tavle', () => {
-    expect(a).toContain('Finner stoppene nær deg …'); expect(a).toMatch(/const ONB_VENT_MS = 8000;/); expect(a).toMatch(/nå - _onbVentFra < ONB_VENT_MS && !_fasteVist/);
+    expect(a).toContain('Finner stoppene nær deg …'); expect(a).toMatch(/const ONB_VENT_MS = 5000;/); expect(a).toMatch(/nå - _onbVentFra < ONB_VENT_MS && !_fasteVist/);
   });
   it('CSS: alt unntatt tittel og kortet skjules (kart, nærmeste stopp, ↻/⋮, tavle); ingen kartstripe/«vis kart» på forklaringssiden', () => {
     expect(css).toMatch(/#v-auto\.auto-onboarding > \*:not\(#auto-topp\):not\(#auto-profil\)\{display:none!important\}/); expect(css).toMatch(/#v-auto\.auto-onboarding #auto-topp > \*:not\(\.auto-tittel\)\{display:none!important\}/);
     expect(a).not.toMatch(/kartMin|_kartUtvidet|vis kart — trykk eller dra ned/);
   });
   it('tittelen er appens navn («reisefølge») også på onboarding-siden', () => { expect(a).toMatch(/autoTittel\(autoTavle, posVenter = !!state\.posVenter \|\| _onbSide\)/); });
+});
+
+describe('ventesiden slipper alltid (v1.218.387)', () => {
+  it('egen klokke planlegges når ventetiden starter og rendrer på nytt etter ONB_VENT_MS; 5 s', () => {
+    const a = les('src/views/auto.js');
+    expect(a).toMatch(/const ONB_VENT_MS = 5000;/);
+    expect(a).toMatch(/if \(_onbVentFra == null\) _onbVentFra = nå;\n\s+_planleggOnbSlipp\(\);/);
+    expect(a).toMatch(/setTimeout\(\(\) => \{ _onbVentTid = null; try \{ _renderProfilQ\(Date\.now\(\)\)[^]*ONB_VENT_MS \+ 80/);
+  });
 });

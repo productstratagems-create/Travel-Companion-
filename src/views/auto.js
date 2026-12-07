@@ -3294,6 +3294,8 @@ export function edderkoppBein(dirs, stopName, now, foretrukket, walkMins = null,
       const { color, mode } = openLine(d);
       return { key: nøkkel(d), dir: d, farge: color, modus: mode || l.mode || null, kode: l.code || null,
         linjeId: l.id || null, tekst: l.tekst || null, front: d.frontText, ms: ride.ms, stopp,
+        // Stoppet du går på (v1.218.392): et kall fra nabostoppet i knutepunktet (`_fra`) går IKKE fra tavlas eget stopp.
+        fra: (ride.call && ride.call._fra) ? { id: ride.call._fra.id || null, name: ride.call._fra.name || '', lat: ride.call._fra.lat, lon: ride.call._fra.lon } : null,
         // Sporet avgangen går fra (v1.218.81): beinet starter der.
         spor: (ride.call && ride.call.quay && ride.call.quay.publicCode) || null,
         // Turens id, for veiformen (v1.218.98).
@@ -3330,7 +3332,7 @@ export function velgBein(bein, maks) {
  * forblir sitt eget. Ren; rekkefølgen fra kalleren beholdes.
  */
 export function slåSammenBein(acc, b) {
-  const korridor = x => (x.linjeId || x.kode || '') + '|' + x.stopp.slice(0, 2).map(s => s.id || s.name).join('>');
+  const korridor = x => (x.linjeId || x.kode || '') + '|' + ((x.fra && (x.fra.id || x.fra.name)) || '') + '|' + x.stopp.slice(0, 2).map(s => s.id || s.name).join('>');
   const k = korridor(b);
   const før = acc.find(x => korridor(x) === k);
   if (!før) { acc.push({ ...b, fronter: [b.front] }); return acc; }
@@ -4070,6 +4072,18 @@ export function kartFormValgt() { try { const v = storage.get(FORM_KEY); return 
  * midtpunkt. Nå starter hvert ved plattformen avgangen går fra, når den er
  * kjent; ellers i midtpunktet som før. Ren.
  */
+/** Stoppet beinet går fra (v1.218.392): tavlas stopp, eller nabostoppet i knutepunktet når raden kommer derfra. Ren. */
+export function beinFraStopp(b, stopp) {
+  const f = b && b.fra;
+  return !f || (!!stopp && ((f.id && f.id === stopp.id) || (!f.id && f.name === stopp.name)));
+}
+/** Der beinet starter på kartet: nabostoppets koordinater for en rad derfra, ellers tavlas stopp. Ren. */
+export function beinOrigo(b, stopper, stopp) {
+  const f = b && b.fra;
+  if (!f || beinFraStopp(b, stopp)) return { lat: stopp.lat, lon: stopp.lon };
+  const k = Number.isFinite(f.lat) ? f : (stopper || []).find(s => s && ((f.id && s.id === f.id) || (!f.id && s.name === f.name)));
+  return k && Number.isFinite(k.lat) ? { lat: k.lat, lon: k.lon } : { lat: stopp.lat, lon: stopp.lon };
+}
 export function beinStart(b, plattformListe, stopp) {
   const p = b && b.spor ? (plattformListe || []).find(q => q.kode === String(b.spor)) : null;
   return p ? { lat: p.lat, lon: p.lon } : { lat: stopp.lat, lon: stopp.lon };
@@ -4485,7 +4499,7 @@ function _renderMap() {
     })
       // LINJENE VED STOPPET (v1.218.222): «Mortensrud · 12 min» + linjene som
       // går herfra, og den valgte avgangens «gå om» — der du skal gå på.
-      .bindTooltip(lappMedLogo((sentrert ? (GANG_PILLE_PÅ && midt && _gm ? _stop.name : gangLapp(_stop)) : _stop.name) + (sentrert ? stoppLinjerLapp(bein, _gang ? _gang.mins : null, Date.now()) : ''), stoppLinjer(_stop.id)),
+      .bindTooltip(lappMedLogo((sentrert ? (GANG_PILLE_PÅ && midt && _gm ? _stop.name : gangLapp(_stop)) : _stop.name) + (sentrert ? stoppLinjerLapp(bein.filter(b => beinFraStopp(b, _stop)), _gang ? _gang.mins : null, Date.now()) : ''), stoppLinjer(_stop.id)),
         (() => {
           // Bort fra beina og gangruta, og lenger ut når stasjonsdetaljene vises.
           const z = _aMap.getZoom();
@@ -4537,8 +4551,8 @@ function _renderMap() {
   const W = box.width, H = box.height, grunnHindre = _kartHindre(el, box).concat(stoppHinder ? [stoppHinder] : []);
   const stopPt = _stop && Number.isFinite(_stop.lat) ? _aMap.latLngToContainerPoint([_stop.lat, _stop.lon]) : { x: W / 2, y: H / 2 };
   const tilPt = st => _aMap.latLngToContainerPoint([st.lat, st.lon]);
-  const kandidaterFor = b => [{ lat: (_stop.lat + b.stopp[0].lat) / 2, lon: (_stop.lon + b.stopp[0].lon) / 2 }, ...b.stopp,
-    ...(b.rester || []).flatMap(r => r.slice(1))].filter(st => st && st.lat != null);
+  const kandidaterFor = b => { const o = beinOrigo(b, _stops(), _stop); return [{ lat: (o.lat + b.stopp[0].lat) / 2, lon: (o.lon + b.stopp[0].lon) / 2 }, ...b.stopp,
+    ...(b.rester || []).flatMap(r => r.slice(1))].filter(st => st && st.lat != null); };
   const plasser = ruterModus ? [] : plasserLapper(bein.length, {
     nivå: i => nivåer[i], kandidater: i => kandidaterFor(bein[i]), hindre: grunnHindre,
     naturlig: (i, st) => lappRetning(stopPt, tilPt(st)),
@@ -4555,7 +4569,7 @@ function _renderMap() {
     const først = b.ms === førsteMs;
     const g = L.layerGroup().addTo(_aLayer);
     const _pl = _plattformer(_stop.id);
-    const start = beinStart(b, Array.isArray(_pl) ? _pl : [], _stop);
+    const start = beinFraStopp(b, _stop) ? beinStart(b, Array.isArray(_pl) ? _pl : [], _stop) : beinOrigo(b, _stops(), _stop);   // v1.218.392: fra stoppet raden går fra
     // Veien bussen kjører (v1.218.98), fra sporet ditt; rette streker uten form.
     const vei = turForm(b.jid, start, b.stopp[b.stopp.length - 1], _formKom);
     drawStopLine(g, [start, ...b.stopp], { color: b.farge, mode: normMode(b.modus), dots: false,
@@ -4673,7 +4687,7 @@ function _renderMap() {
       keyboard: false,
     })
       // Gangtid med fast merkelapp på de relevante, prikk med verktøytips på resten.
-      .bindTooltip(lappMedLogo(gangLapp(s), stoppLinjer(s.id)), { className: fast ? lappKlasse : 'map-label', direction: 'top', offset: [0, -8], permanent: fast })
+      .bindTooltip(lappMedLogo(gangLapp(s) + stoppLinjerLapp(bein.filter(b => b.fra && !beinFraStopp(b, _stop) && (b.fra.id === s.id || (!b.fra.id && b.fra.name === s.name))), null, Date.now()), stoppLinjer(s.id)), { className: fast ? lappKlasse : 'map-label', direction: 'top', offset: [0, -8], permanent: fast })
       .on('click', () => pinStop(s.id))
       .addTo(_aLayer);
   });

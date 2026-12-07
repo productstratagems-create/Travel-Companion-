@@ -15,8 +15,13 @@ const DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120';
 describe('forklaringskortet sier hva appen er (ikke bare hvorfor posisjon)', () => {
   const h = posForklaringHtml();
   it('når du må gå · hvilket stopp og hvordan du kommer deg dit · hva som venter framme · de to valgene · «blir på telefonen»', () => {
-    expect(h).toMatch(/når du må gå/); expect(h).toMatch(/hvilket stopp du skal til, og hvordan du kommer deg dit/);
+    expect(h).toMatch(/når du må gå/); expect(h).toMatch(/hvilket stopp du skal til og hvordan du kommer deg dit/);
     expect(h).toMatch(/hva som venter framme/); expect(h).toContain('data-her="pos"'); expect(h).toContain('data-her="velg"'); expect(h).toMatch(/Posisjonen blir på telefonen/);
+  });
+  it('v1.218.376: to-toners overskrift, MERKET eksempelrad fra den ekte tavleraden (ikke klikkbar), hovedknapp + sekundærknapp, personvern under hovedknappen', () => {
+    expect(h).toMatch(/<h2 class="her-overskrift">Ikke bare når banen går — <span>når du må gå\.<\/span><\/h2>/);
+    expect(h).toContain('her-eksempel-merke">Eksempel'); expect(h).toMatch(/class="at-rad[^"]*"/); expect(h).not.toMatch(/<button[^>]*class="at-rad/); expect(h).toContain('gå om'); expect(h).toContain('til Jernbanetorget');
+    expect(h.indexOf('data-her="pos"')).toBeLessThan(h.indexOf('her-merk')); expect(h.indexOf('her-merk')).toBeLessThan(h.indexOf('data-her="velg"')); expect(h).toContain('cta-btn her-hoved');
   });
 });
 
@@ -27,7 +32,7 @@ describe('uten Permissions API: forklar før popup', () => {
   });
   it('main.js: ingen annen vei til locateUser før forklaringen enn trengerPosForklaring-grenen (kilde)', () => {
     const m = fs.readFileSync('src/main.js', 'utf8');
-    expect(m).toMatch(/if \(trengerPosForklaring\(t, forklart\) && loadAutoMode\(\)\) \{ state\.posVenter = true; renderAuto\(\); \}\s*\n\s*else _startPos\(\);/);
+    expect(m).toMatch(/if \(trengerPosForklaring\(t, forklart\) && loadAutoMode\(\)\) \{ state\.posVenter = true; renderAuto\(\); oppdaterNav\(\); \}\s*\n\s*else _startPos\(\);/);
   });
 });
 

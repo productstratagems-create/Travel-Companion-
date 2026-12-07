@@ -5930,6 +5930,7 @@ export function autoTittel(autoTavle, posVenter = !!state.posVenter) { return po
 export function oppdaterAutoTittel() {
   const v = typeof document !== 'undefined' && document.getElementById('v-auto'), lab = v && v.querySelector('.screen-label');
   if (lab) lab.textContent = autoTittel(_autoTavle);
+  if (v) v.classList.toggle('auto-pos-venter', !!state.posVenter);   // forklaringskortet: ↻ og ⋮ betyr ikke noe før posisjon er valgt (CSS)
 }
 // Sidene du har rullet til, avgangene hentet utover første svar, og om
 // gruppen «rekker ikke» er åpen. Nullstilt når stoppet byttes.

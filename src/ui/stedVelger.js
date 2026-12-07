@@ -6,6 +6,7 @@
  * innstillinger, og prikken tegnes allerede som «satt av deg».
  */
 import { esc } from './fmt.js';
+import { tavleRadHtml } from './tavleRad.js';
 
 /** Linja. Ren. */
 export function herLinjeHtml({ kind, navn, acc, flyttet, ca }) {
@@ -63,13 +64,24 @@ export function stedPanelHtml(nære, manuell) {
 /** Har du flyttet deg langt fra der du valgte stedet? Da spør vi om GPS igjen. */
 export const MANUELL_FLYTT_M = 300;
 
-/** Første åpning (v1.218.251, utvidet v1.218.334): hva appen er og hvorfor den vil vite hvor du er — før nettleseren spør. Ren. */
-export function posForklaringHtml() {
-  return '<div class="her-linje her-forklar"><span class="her-tekst">Appen viser <strong>når du må gå</strong> — ikke bare når bussen eller banen går.</span>'
-    + '<ul class="her-intro"><li>hvilket stopp du skal til, og hvordan du kommer deg dit</li><li>når du må gå hjemmefra for å rekke den</li><li>og hva som venter framme</li></ul>'
-    + '<span class="her-valg"><button type="button" class="her-knapp" data-her="pos">📍 Bruk posisjonen min</button>'
-    + '<button type="button" class="her-knapp her-stille" data-her="velg">velg sted i stedet</button></span>'
-    + '<small class="her-merk">Posisjonen blir på telefonen.</small></div>';
+/**
+ * Første åpning (v1.218.376, bygger på v1.218.251/.334): hva appen er og hvorfor den vil vite hvor du er — før nettleseren spør. Ren.
+ * Bestilt: mer imøtekommende og pen for en ny bruker, uten å diktere for mye. Overskrift i to toner (poenget i aksentfarge), én støttelinje, en MERKET EKSEMPELRAD
+ * (den ekte tavleraden, ikke et skjermbilde: den følger appen), én tydelig hovedknapp med personvern-linja rett under, og «velg sted i stedet» som egen knapp.
+ * Ordlyd og eksempel er byttbare deler; strukturen er hero → eksempel → valg.
+ */
+export function posForklaringHtml(nå = Date.now()) {
+  const eks = tavleRadHtml({ d: { lines: [{ code: '3', mode: 'metro' }], frontText: 'Kolsås' }, ms: nå + 9 * 60000, call: { quay: { publicCode: '2' } }, rekker: true, gåOm: 4, best: true,
+    ank: { navn: 'Jernbanetorget', ms: nå + 34 * 60000 }, herNavn: null }, nå, 0).replace(/^<button type="button"/, '<div').replace(/<\/button>$/, '</div>');
+  return '<div class="her-linje her-forklar her-hero">'
+    + '<h2 class="her-overskrift">Ikke bare når banen går — <span>når du må gå.</span></h2>'
+    + '<p class="her-støtte">Se hvilket stopp du skal til og hvordan du kommer deg dit, når du må gå hjemmefra for å rekke den, og hva som venter framme.</p>'
+    + '<div class="her-eksempel" role="img" aria-label="Eksempel på en avgang: gå om 4 minutter, T-bane 3 mot Kolsås, spor 2"><span class="her-eksempel-merke">Eksempel</span>' + eks + '</div>'
+    + '<div class="her-valg her-valg-stor">'
+    + '<button type="button" class="cta-btn her-hoved" data-her="pos">📍 Bruk posisjonen min</button>'
+    + '<small class="her-merk">🔒 Posisjonen blir på telefonen.</small>'
+    + '<button type="button" class="her-sekundær" data-her="velg">Velg sted i stedet</button></div>'
+    + '</div>';
 }
 /** Velkomstlinjen (v1.218.334): vises én gang for den som alt har gitt tillatelse (ingen forklaringskort), og kan lukkes. Ren. */
 export function velkommenHtml() {

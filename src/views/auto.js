@@ -127,7 +127,10 @@ import { antaAvstigning, venterAvstigning, svarAvstigning } from '../api/avstign
 import { kandidatAv } from '../api/kandidat.js';
 import { taOpp, lagreTuropptak } from '../api/turopptak.js';
 import { kontekst, lærSvar, svarFor } from '../api/linjeSvar.js';
-import { makeStopIcon } from '../ui/mapIcons.js';
+import { makeStopIcon, makeStoppEtikettIcon } from '../ui/mapIcons.js';
+import { reisekortStopp } from './reisekortKart.js';
+import { lesPosisjon } from './reise/inngang.js';
+import { rekker as _rkRekker } from './reise/situasjon.js';
 import * as brukerKontekst from '../kontekst.js';
 import { ensureApproach, approachPoints, AT_STOP_M } from '../api/approach.js';
 import { centreward, CENTRE_LABEL, sentrumFor } from '../api/centre.js';
@@ -4505,7 +4508,19 @@ function _renderMap() {
   // kortet til Mortensrud.» Pillen på gangstreken er av (GANG_PILLE_PÅ); tallet
   // står ett sted — i stopplappen, «Mortensrud · 12 min».
   const _pilleVis = GANG_PILLE_PÅ && !!(midt && _gm && _aMap.getZoom() >= STOPP_LAPP_ZOOM && !_gåHitVis);
-  if (_stop && _stop.lat != null) {
+  // REISEKORT (v1.218.398): samme symbolikk som Reise (modusglyf, gåtid, avgangsbrikker, stille prikker), regnet av Reises egne funksjoner (src/views/reisekortKart.js).
+  // Auto-tavlas egne lag (bein, plattformer, gangrute) tegnes som før.
+  const _rkSym = new Map();
+  if (_reisekort && _stop) {
+    const _nåRk = Date.now(), _ids = new Set(), _alleRk = [_stop, ...others, _altStopp()].filter(x => x && x.id && Number.isFinite(x.lat) && !_ids.has(x.id) && _ids.add(x.id));
+    reisekortStopp({ stopper: _alleRk, dirs: _iRetning(_dirs), tavleStopp: _stop, gangMinFor: x => { const g = gangTil(x); return g ? g.mins : null; }, posisjon: lesPosisjon(_nåRk), nå: _nåRk })
+      .forEach(x => _rkSym.set(x.id, x));
+  }
+  const _rkEtikett = (x, s) => L.marker([s.lat, s.lon], { icon: makeStoppEtikettIcon(x), keyboard: true, title: (s.name || '') + ' (' + (x.avg || []).map(a => a.linje).join(', ') + ')' });
+  const _rkMain = _stop ? _rkSym.get(_stop.id) : null;
+  if (_stop && _stop.lat != null && _rkMain && (_rkMain.tilbud || _rkMain.anbefalt)) {
+    _rkEtikett(_rkMain, _stop).addTo(_aLayer);
+  } else if (_stop && _stop.lat != null) {
     L.marker([_stop.lat, _stop.lon], {
       icon: makeStopIcon(normMode((_stop.modes || [])[0]), (_stop.modes || []).length, { primary: true }),
     })
@@ -4694,6 +4709,13 @@ function _renderMap() {
     // Står allerede som alternativet, med gangtid og gangrute (v1.218.197).
     if (_altId && (s.id === _altId || s.name === _altId)) return;
     const fast = relevante.includes(s) || s === viktigst;
+    if (_reisekort) {   // Reise-symbolikk (v1.218.398): glyfetikett for tilbudet, stille prikk for resten, ingenting for det som ikke er listet
+      const x = _rkSym.get(s.id);
+      if (!x) return;
+      if (x.tilbud || x.anbefalt) _rkEtikett(x, s).on('click', () => pinStop(s.id)).addTo(_aLayer);
+      else L.circleMarker([s.lat, s.lon], { radius: 4, weight: 1.5, color: '#fff', fillColor: '#64748b', fillOpacity: .85 }).bindTooltip(esc(s.name || ''), { className: 'map-label', direction: 'top', offset: [0, -6] }).on('click', () => pinStop(s.id)).addTo(_aLayer);
+      return;
+    }
     L.marker([s.lat, s.lon], {
       icon: makeStopIcon(normMode((s.modes || [])[0]), (s.modes || []).length, { viktig: s === viktigst }),
       keyboard: false,
@@ -4786,7 +4808,15 @@ function _renderMap() {
     // samme info på lappen ved Stenbråten som ved Mortensrud?» Én definisjon:
     // navn · gangtid, og linjene derfra med den førstes «gå om» (stoppLinjerLapp).
     // Stoppets eget transportmiddel (v1.218.246): en T-stasjon som alternativ var tegnet som buss.
-    L.marker([_alt.lat, _alt.lon], { icon: makeStopIcon(altModus(_alt, _stops()), 1, { primary: true }) })
+    let _rkAlt = _rkSym.get(_alt.id);
+    // Alternativstoppet har sjelden egne rader i tavla (avgangene kommer fra «rekk den lenger ned»): symbolet bygges av avgangene lappen allerede kjenner, med Reises «rekker».
+    if (_reisekort && !(_rkAlt && (_rkAlt.tilbud || _rkAlt.anbefalt)) && (_alt.avganger || []).length) {
+      const _n = Date.now(), _ps = lesPosisjon(_n);
+      _rkAlt = { avg: _alt.avganger.slice().sort((a, b) => a.ms - b.ms).slice(0, 3).map(a => ({ linje: a.kode, min: Math.floor((a.ms - _n) / 60000), rekker: _rkRekker({ avgangMs: a.ms, gangMin: _alt.gangMin, posisjon: _ps, nå: _n }),
+        gåOm: Number.isFinite(_alt.gangMin) ? Math.floor((a.ms - _alt.gangMin * 60000 - _n) / 60000) : null, anbefalt: false })), tilbud: [{ modus: altModus(_alt, _stops()), gangMin: Number.isFinite(_alt.gangMin) ? _alt.gangMin : null }], anbefalt: false };
+    }
+    if (_rkAlt && (_rkAlt.tilbud || _rkAlt.anbefalt)) _rkEtikett(_rkAlt, _alt).addTo(_aLayer);
+    else L.marker([_alt.lat, _alt.lon], { icon: makeStopIcon(altModus(_alt, _stops()), 1, { primary: true }) })
       .bindTooltip(esc((_alt.name || '') + gm) + stoppLinjerLapp(_alt.avganger || [], _alt.gangMin, Date.now()), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
       .addTo(_aLayer);
   }

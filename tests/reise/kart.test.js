@@ -87,3 +87,14 @@ describe('tilbudet rundt deg: stille stopp og signatur', () => {
     expect(m.markører).toBe(0); expect(m.circles).toBe(c0 + 1);
   });
 });
+
+describe('lesbart utsnitt (v1.218.386)', () => {
+  it('fjerneste stopp droppes til resten får plass på minstetrinnet; deg + nærmeste blir alltid igjen', async () => {
+    const { lesbareKartpunkter } = await import('../../src/views/reise/kart.js');
+    const pts = [[59.9, 10.8], [59.95, 10.8], [59.901, 10.801], [59.92, 10.8]];
+    const zoomFor = q => (q.length >= 4 ? 13 : q.length === 3 ? 14 : 16);
+    expect(lesbareKartpunkter(pts, zoomFor, 16)).toEqual([[59.9, 10.8], [59.901, 10.801]]);
+    expect(lesbareKartpunkter(pts, () => 17, 16)).toHaveLength(4);
+    expect(lesbareKartpunkter(pts, () => 1, 16)).toHaveLength(2);
+  });
+});

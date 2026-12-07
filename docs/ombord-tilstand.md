@@ -1,6 +1,6 @@
 # «Hvor er du i trafikken» – delt tilstand (v1.218.361, leveranse A)
 
-> **Én betegnelse for «neste stopp» (v1.218.365).** Auto-reise, Underveis og Reise sier det samme om samme tur: «neste stopp», «om N stopp», «N stopp igjen», «siste stopp» (også for T-bane og tog). Ordene bor i `src/ui/stoppOrd.js`; `auto.js`, `journeyStrip.js` og `reise/visningsmodell.js` leser dem derfra. «Nærmeste stopp» betyr bare stoppet nærmest deg, aldri turens neste. Ikke gjort: Auto-reise viser fortsatt «nærmeste stopp» når låsen på turen mangler selv om en reise er startet.
+> **Én betegnelse for «neste stopp» (v1.218.365).** Auto-reise, Underveis og Reise sier det samme om samme tur: «neste stopp», «om N stopp», «N stopp igjen», «siste stopp» (også for T-bane og tog). Ordene bor i `src/ui/stoppOrd.js`; `auto.js`, `journeyStrip.js` og `reise/visningsmodell.js` leser dem derfra. «Nærmeste stopp» betyr bare stoppet nærmest deg, aldri turens neste. Del B (v1.218.366): er en reise startet og du er i fart, men låsen på turen mangler, viser Auto-reise turens neste stopp etter rutetid («neste stopp X · kl · etter rutetid», `reiseNesteStopp`/`reiseNesteHtml` i `auto.js`) i stedet for «nærmeste stopp», som bare betyr stoppet nærmest deg. Etappens stopp har ikke stopp-id, så navn og tid leses med `callPlace`.
 
 Mål (produkteier): appen skal utnytte GPS-sporet de siste minuttene og matche det mot den mest sannsynlige linjen/turen fra Entur, og alle visninger (Auto-reise, Auto-tavle, Reise) skal ta beslutninger ut fra **samme** svar – uavhengig av hvilken visning som er åpen.
 

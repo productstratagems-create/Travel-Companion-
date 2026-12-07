@@ -118,6 +118,7 @@ import { lagreLås, hentLås } from '../api/ombordLagring.js';
 import { nesteReise, tilstand } from '../nesteReise.js';
 import { nesteSvarFor, lærNesteSvar } from '../api/nesteSvar.js';
 import { omStoppTekst, stoppIgjenTekst, NESTE_STOPP } from '../ui/stoppOrd.js';
+import { callPlace } from '../api/place.js';
 import { intervjuKlart, intervjuUtsett, målSpørsmål, avstigningSpørsmål } from '../intervju.js';
 import { avstigningsStopp, påstigningsStopp } from '../api/avstigning.js';
 import { antaAvstigning, venterAvstigning, svarAvstigning } from '../api/avstigningVent.js';
@@ -2958,12 +2959,15 @@ function _renderWhere() {
   _reiseInfo = r ? { r, igjen: fra ? stasjonerIgjen(r.k, fra.id, r.dest, nåW) : null } : null;
   const vn = picked.linjer ? (syn.lås ? linjeHodeHtml(syn.lås, state.jny) : '') + vedNesteHtml(påLinja, nåW) + (_reiseInfo ? avstigningHtml(r, _reiseInfo.igjen) : '')
     + fokusNavHtml(påLinja, nåW, r && r.dest) : '';
+  // Reise startet, men ingen lås på turen: turens neste stopp etter rutetid, ikke «nærmeste stopp» (som er stoppet nærmest deg).
+  const jnyNeste = !vn && fart && !syn.lås && state.jny ? reiseNesteStopp(state.jny, nåW) : null;
+  const vn2 = vn || reiseNesteHtml(jnyNeste, nåW);
   // Foreløpig: «nærmeste stopp» (en påstand appen kan stå for) og én dempet linje.
   const merkelapp = foreløpig && !fart ? 'nærmeste stopp'
     : beste_for(merkelappMedRo(_sistMerkelapp, whereLabel(fart, picked.linjer, w ? w.dist : null, ikkeNærmest(_stop, _stops())), w ? w.dist : null, fart));
   _sistMerkelapp = merkelapp;
   // På samme linje som merkelappen: når den forsvinner, flytter ingenting seg.
-  const _html = (vn || '<div class="set-label">' + esc(merkelapp)
+  const _html = (vn2 || '<div class="set-label">' + esc(merkelapp)
     + (foreløpig && !fart ? '<span class="avklar-linje" role="status"> · finner beste stopp …</span>' : '') + '</div>')
     + stopHeadHtml(_stop, others.length, open, {
       iFart: fart,
@@ -2972,7 +2976,7 @@ function _renderWhere() {
       // Når «neste stasjon» står over med klokkeslett, sier ikke stopphodet
       // det igjen (v1.218.69); det blir en liten linje med «▾ N» for holdeplassene.
       ombordAt: !(syn.lås && vn) && syn.lås && påLinja && påLinja.stop && Number.isFinite(påLinja.stop.at) ? påLinja.stop.at : null,
-      kompakt: !!(syn.lås && vn),
+      kompakt: !!((syn.lås || jnyNeste) && vn2),
       // Toget står ved stasjonen som vises (v1.218.49).
       ombordHer: !!(syn.lås && påLinja && påLinja.ved && påLinja.stop && påLinja.ved.id === påLinja.stop.id),
       walkDist: w ? w.dist : null,
@@ -5427,6 +5431,31 @@ export function reiseKortHtml(r, igjen) {
     + '<span class="auto-dest-top"><span class="auto-dest-name">' + esc(r.dest) + '</span>'
     + (Number.isFinite(r.ank) ? '<span class="auto-dest-at">' + esc('framme ' + clk(r.ank)) + '</span>' : '') + '</span>'
     + '<span class="auto-dest-how">' + esc(deler.join(' · ')) + '</span></div>';
+}
+
+/**
+ * TURENS NESTE STOPP FRA REISEN, UTEN GPS-LÅS (del B, v1.218.366). Rapportert: du sitter på en startet reise («din reise: 3 → Jernbanetorget»), men låsen på turen er borte,
+ * og skjermen sier «NÆRMESTE STOPP Helsfyr 405 m» – stoppet nærmest deg, ikke turens neste. Da leser vi reisens egen etappe (rutetid) og sier det: «etter rutetid». Ren.
+ * @returns {{navn:string, at:number}|null}
+ */
+export function reiseNesteStopp(jny, nå) {
+  const legs = (jny && Array.isArray(jny.legs)) ? jny.legs : [];
+  for (const l of legs) {
+    if (!l || !Array.isArray(l.stops)) continue;
+    // Etappens stopp har ikke stopp-id (journey.legFraMeta), så `stoppFram` (som krever id) duger ikke: navn og tid fra `callPlace`.
+    for (const c of l.stops) {
+      const p = callPlace(c), t = p && (p.arr || p.dep) ? new Date(p.arr || p.dep).getTime() : NaN;
+      if (p && p.name && Number.isFinite(t) && t > nå) return { navn: p.name, at: t };
+    }
+  }
+  return null;
+}
+/** «neste stopp X · kl · etter rutetid» i samme rad som ved/neste. Ren. */
+export function reiseNesteHtml(n, nå) {
+  if (!n) return '';
+  const nåNå = Number.isFinite(n.at) && n.at - nå <= 30000;
+  return '<div class="ved-neste"><div class="ved-rad"><span class="ved-merke">' + NESTE_STOPP + '</span> <b>' + esc(n.navn) + '</b>'
+    + (Number.isFinite(n.at) ? ' · ' + (nåNå ? 'nå' : clk(n.at)) : '') + ' · etter rutetid</div></div>';
 }
 
 /** Linja under «neste stasjon»: hvor du går av. Ren. */

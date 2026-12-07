@@ -44,6 +44,6 @@ describe('gangminuttene i kartnøkkelen (v1.218.232: «12 og 11 min»)', () => {
     expect(kartGangNøkkel(null, null)).toBe('|w-:-');
   });
   it('kartnøkkelen bruker den', () => {
-    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/\+ kartGangNøkkel\(_stop \? gangTil\(_stop\) : null, _altStopp\(\)\)/);
+    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/\+ kartGangNøkkel\(\{ mins: _gangSist\.g \}, \{ gangMin: _gangSist\.a \}\)/);   // v1.218.395: med hysterese (snapMin)
   });
 });

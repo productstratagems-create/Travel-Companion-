@@ -1,3 +1,4 @@
+import { snapPos } from '../ui/kartHysterese.js';
 import { erHelgLik } from '../dagtype.js';
 import { festLappRydding } from '../ui/lappPlass.js';
 import { stoppLinjerLapp, ruteAvgangerFra } from '../ui/stoppLapp.js';
@@ -694,15 +695,17 @@ function _tegnRuteFokus(ukjent) {
     merket: !!ukjent, aktiv: _bKartFokus !== 'oversikt' });
 }
 
+let _bKeyPos = null;
 function renderBoardMap(pos, modes) {
   if (!_ensureMap(pos)) return;
+  _bKeyPos = snapPos(pos, _bKeyPos);   // v1.218.395: hysterese, ikke avrundingskant
 
   // Only re-fetch and redraw when something meaningful changes.
   // The 2-minute time bucket ensures bikes/scooters still refresh periodically.
   const dir = config.dirs[state.dIdx];
   const destName = dir.to || '';
   const mapKey = [
-    pos ? pos.lat.toFixed(3) + ',' + pos.lon.toFixed(3) : '',
+    _bKeyPos ? _bKeyPos.lat.toFixed(3) + ',' + _bKeyPos.lon.toFixed(3) : '',
     Object.keys(modes).filter(k => modes[k]).sort().join(','),
     destName,
     Math.floor(Date.now() / 120000),

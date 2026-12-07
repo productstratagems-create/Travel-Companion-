@@ -5,6 +5,9 @@ import { addFav } from './favs.js';
 import { storage } from '../storage.js';
 import { fraTider, settFraTid, KLOKKESLETT_VALG } from '../fraTider.js';
 import { hjemStopp, leggTilHjem, fjernHjem, søkHjemStopp } from '../hjemover.js';
+import { lesSagt } from '../profil.js';
+import { fastSvar } from '../fasteStopp.js';
+import { erNyBruker } from '../onboarding.js';
 import { esc } from './fmt.js';
 import { dinRuteValg } from '../dinRute.js';
 import { renderBoardProfileSwitcher, setActiveRoute, syncRouteFields } from '../views/settings.js';
@@ -245,9 +248,23 @@ const lesValg = (key, std) => { const v = storage.get(key); return v === 'på' ?
 export const MENY_MAKS = 5;
 export const MENY_SKJERMER = Object.freeze(['v-board', 'v-auto', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte']);
 const MENY_KEY = 't.menyValg';
+/** STANDARD MENY (v1.218.373): Auto-tavle, Rute, Utflukt (i den rekkefølgen), pluss Auto-reise/Reise når de gamle valgene har dem på. */
+export const MENY_STANDARD = Object.freeze(['v-autotavle', 'v-board', 'v-pakker', 'v-auto', 'v-reise']);
 function _arvetMeny() {
   const på = { 'v-board': true, 'v-auto': lesValg(AUTOREISE_MENY_KEY, AUTOREISE_STANDARD), 'v-autotavle': lesValg(AUTOTAVLE_MENY_KEY, AUTOTAVLE_STANDARD), 'v-pakker': lesValg(UTFLUKT_MENY_KEY, UTFLUKT_STANDARD), 'v-reise': lesValg(REISE_MENY_KEY, REISE_STANDARD) };
-  return MENY_SKJERMER.filter(v => på[v]).slice(0, MENY_MAKS);
+  return MENY_STANDARD.filter(v => på[v]).slice(0, MENY_MAKS);
+}
+/**
+ * ONBOARDINGEN ER BESVART (v1.218.373): Rute-menypunktet vises ikke før brukeren har svart på onboardingsspørsmålene («dine faste stopp»: hjem og jobb, eller «ikke nå»/«ferdig»).
+ * En profil som alt har brukt appen (historikk, favoritter …; `erNyBruker`) mister ikke Rute ved en oppdatering. Fail-åpen: kan ikke lagringen leses, står Rute.
+ */
+export function onboardingBesvart() {
+  try {
+    if (storage.get('t.fasteStoppAvvist') === '1') return true;
+    const sagt = lesSagt();
+    if (fastSvar(sagt, 'hjem') && fastSvar(sagt, 'jobb')) return true;
+    return !erNyBruker(k => storage.get(k));
+  } catch { return true; }
 }
 /** Skjermene i menylinjen, i brukerens rekkefølge (høyst MENY_MAKS). Uten lagret valg: standardene i fast rekkefølge. Ren gitt lagringen. */
 export function menyValg() {
@@ -298,6 +315,7 @@ export function settAutoTavleIMeny(på) { settMenySkjerm('v-autotavle', !!på); 
  * er underveis, vises heller ikke menypunktet.» (v1.218.118)
  */
 export function navSynlig(id) {
+  if (id === 'v-board') return iMeny(id) && onboardingBesvart();   // Rute først når onboardingsspørsmålene er besvart
   if (MENY_SKJERMER.includes(id)) return iMeny(id);
   return _reachable(id);   // Underveis (og valgt avgang): bare mens tilstanden finnes
 }

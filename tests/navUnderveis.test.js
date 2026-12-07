@@ -43,6 +43,7 @@ const VIEWS = ['v-board', 'v-selected', 'v-track', 'v-settings', 'v-prefs',
 
 const { state } = await import('../src/state.js');
 const { show, navTo, navHidden, NAV_ITEMS } = await import('../src/ui/nav.js');
+import { beforeEach as _svart } from 'vitest'; import { storage as _lager } from '../src/storage.js'; _svart(() => _lager.set('t.fasteStoppAvvist', '1'));   // onboardingen er besvart (Rute vises først da, v1.218.373)
 
 const REISE = {
   dest: 'Jernbanetorget', lineCode: '3', lineBg: '#e60000',

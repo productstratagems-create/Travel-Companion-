@@ -113,7 +113,7 @@ import { innganger as _innganger, hentInnganger as _hentInnganger, valgtInngang 
 import { storage } from '../storage.js';
 import { fraTider, settFraTid, fraDatoer, settFraDatoTid, KLOKKESLETT_VALG } from '../fraTider.js';
 import { hjemStopp, gårHjemover, hjemDom, hjemFørsteEtapper, hjemRaskest, annetHjemStopp, hjemGange , hjemoverForslag, søkHjemStopp, lagreHjemoverFra, hjemReiser, hjemReiseFor, byttTekst, byttTillegg, videreLinjer, reiseForTur } from '../hjemover.js';
-import { navTo } from '../ui/nav.js';
+import { navTo, oppdaterNav } from '../ui/nav.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
 import { nesteReise, tilstand } from '../nesteReise.js';
 import { nesteSvarFor, lærNesteSvar } from '../api/nesteSvar.js';
@@ -2594,7 +2594,7 @@ function _spørsmålNå(nå) {
   return kilde;
 }
 /** Et svar på spørsmålet som står: dagens er brukt. */
-function _spørsmålBesvart() { merkBesvart(Date.now()); _spørsmålPågår = null; _spørsmålMemo = { t: 0, kilde: null }; _hypMemo = { t: 0, h: null }; }
+function _spørsmålBesvart() { merkBesvart(Date.now()); try { oppdaterNav(); } catch { /* menyen (Rute) kan ha ventet på dette svaret */ } _spørsmålPågår = null; _spørsmålMemo = { t: 0, kilde: null }; _hypMemo = { t: 0, h: null }; }
 function _renderNeste(nå) {
   const el = _el('auto-neste');
   if (!el) return;

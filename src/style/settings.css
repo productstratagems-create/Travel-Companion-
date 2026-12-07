@@ -1237,3 +1237,7 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 .at-rekkevidde{align-items:center}
 .at-rekkevidde-tittel{color:var(--text-muted);font-size:.8rem;margin-right:.15rem}
 .at-rekkevidde .at-tom{opacity:.45}
+
+/* «ikke nå» i installasjonshintet står i #auto-profil, ikke #auto-her: samme knappestil der (rapportert: knappen manglet stil). */
+#auto-profil .her-knapp{font:inherit;font-size:13px;color:var(--accent);background:none;border:1px solid var(--line,currentColor);border-radius:6px;padding:.35rem .6rem;min-height:36px;cursor:pointer}
+#auto-profil .her-stille{border-color:transparent;padding-left:0}

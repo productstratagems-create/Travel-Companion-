@@ -122,7 +122,8 @@ describe('sammenlign transportmiddel og foretrukket modus (DOM)', () => {
   const rad = m => document.querySelector(`#rs-sammenlign [data-modus=${m}]`), knapp = m => document.querySelector(`#rs-sammenlign [data-foretrekk=${m}]`);
   it('beste avgang pr. modus står side om side, med «Foretrekk» (ikke trykket) og uten egen overskrift utover blokken', async () => {
     await åpne(); const moduser = [...document.querySelectorAll('#rs-sammenlign .rs-sml-rad')].map(x => x.dataset.modus); expect(moduser.length).toBeGreaterThanOrEqual(2); expect(moduser[0]).toBe('metro'); expect(document.getElementById('rs-sammenlign').hidden).toBe(false);
-    expect(rad('metro').textContent).toMatch(/T-bane/); expect(rad('metro').textContent).toMatch(/går \d\d:\d\d/); expect(knapp('metro').getAttribute('aria-pressed')).toBe('false'); expect(knapp('metro').textContent).toBe('Foretrekk');
+    expect(rad('metro').textContent).toMatch(/T-bane/); expect(rad('metro').querySelector('.at-rad .at-min')).toBeTruthy(); expect(rad('metro').querySelector('.at-rad .lm')).toBeTruthy();   // v1.218.371: samme rad som Auto-tavle (ikke klikkbar)
+    expect(rad('metro').querySelector('button.at-rad')).toBeNull(); expect(knapp('metro').getAttribute('aria-pressed')).toBe('false'); expect(knapp('metro').textContent).toBe('Foretrekk');
   });
   it('«Foretrekk» lagres i t.autoSort (retningen bevart), merkes aria-pressed, flytter Anbefalt og forklarer i toppkortet; samme knapp igjen fjerner valget', async () => {
     await åpne(); storage.set('t.autoSort', 'type-desc'); const bytt = m => { knapp(m).click(); return vent(); };
@@ -144,5 +145,13 @@ describe('sammenlign transportmiddel og foretrukket modus (DOM)', () => {
   });
   it('sammenligningen finnes bare i Finn: skjult når en avgang er valgt', async () => {
     const r = await åpne(); document.querySelector('#rs-alt .rs-rad').click(); await vent(); expect(r.tilstand().situasjon).toBe('SELECTED'); expect(document.getElementById('rs-sammenlign').hidden).toBe(true);
+  });
+});
+
+describe('leveranse 3: samme brikker og rader som Auto-tavle', () => {
+  it('«Mot sentrum»/«Hjemover» er Auto-tavlas retningsbrikker (.auto-fra-knapp) med linjene i .omr-linjer; valgt = .valgt og aria-pressed', async () => {
+    await åpne(); const mot = document.querySelector('#rs-innganger [data-inngang=mot]');
+    expect(mot.classList.contains('auto-fra-knapp')).toBe(true); expect(mot.querySelector('.omr-linjer')).toBeTruthy(); expect(mot.classList.contains('valgt')).toBe(mot.getAttribute('aria-pressed') === 'true');
+    expect(document.querySelector('#rs-innganger [data-inngang=hjem]').classList.contains('auto-fra-knapp')).toBe(true);
   });
 });

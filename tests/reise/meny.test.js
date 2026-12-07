@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import * as nav from '../../src/ui/nav.js';
 import { storage } from '../../src/storage.js';
 import { state } from '../../src/state.js';
+import { beforeEach as _svart } from 'vitest'; import { storage as _lager } from '../../src/storage.js'; _svart(() => _lager.set('t.fasteStoppAvvist', '1'));   // onboardingen er besvart (Rute vises først da, v1.218.373)
 
 beforeEach(() => { storage.remove('t.reiseIMeny'); storage.remove('t.menyValg'); document.body.innerHTML = ''; });
 describe('Reise i menylinjen', () => {

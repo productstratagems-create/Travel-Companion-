@@ -4,15 +4,15 @@ import { storage } from '../src/storage.js';
 import { state } from '../src/state.js';
 import * as nav from '../src/ui/nav.js';
 
-beforeEach(() => { for (const k of ['t.menyValg', 't.autoReiseIMeny', 't.autoTavleIMeny', 't.utfluktIMeny', 't.reiseIMeny']) storage.remove(k); state.jny = null; document.body.innerHTML = ''; });
+beforeEach(() => { storage.set('t.fasteStoppAvvist', '1'); for (const k of ['t.menyValg', 't.autoReiseIMeny', 't.autoTavleIMeny', 't.utfluktIMeny', 't.reiseIMeny']) storage.remove(k); state.jny = null; document.body.innerHTML = ''; });
 
 describe('menyValg', () => {
   it('uten lagret valg: de gamle standardene (Rute, Auto-tavle, Utflukt) — ingen mister menyen sin', () => {
-    expect(nav.menyValg()).toEqual(['v-board', 'v-autotavle', 'v-pakker']);
+    expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-pakker']);   // v1.218.373: standard = Auto-tavle, Rute, Utflukt
   });
   it('de gamle på/av-valgene leses som utgangspunkt til noe er valgt', () => {
     storage.set('t.autoReiseIMeny', 'på'); storage.set('t.reiseIMeny', 'på'); storage.set('t.utfluktIMeny', 'av');
-    expect(nav.menyValg()).toEqual(['v-board', 'v-auto', 'v-autotavle', 'v-reise']);
+    expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-auto', 'v-reise']);
   });
   it('alle skjermer kan velges — også Rute, lagret, utforsk og ett bytte unna', () => {
     for (const v of nav.MENY_SKJERMER) expect(nav.NAV_ITEMS.some(i => i.view === v), v).toBe(true);
@@ -38,21 +38,21 @@ describe('menyValg', () => {
   });
   it('en ny skjerm kommer sist, de andre beholder plassen; gamle setter-funksjoner skriver til samme liste', () => {
     nav.settMenySkjerm('v-leisure', true); nav.settReiseIMeny(false); nav.settAutoReiseIMeny(true);
-    expect(nav.menyValg()).toEqual(['v-board', 'v-autotavle', 'v-pakker', 'v-leisure', 'v-auto']); expect(nav.autoReiseIMeny()).toBe(true);
+    expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-pakker', 'v-leisure', 'v-auto']); expect(nav.autoReiseIMeny()).toBe(true);
   });
   it('brukeren styrer rekkefølgen: flytt ett steg, lagres, og kanten flytter ikke', () => {
-    expect(nav.flyttMenySkjerm('v-autotavle', -1)).toBe(true); expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-pakker']);
-    expect(nav.flyttMenySkjerm('v-autotavle', -1)).toBe(false); expect(nav.flyttMenySkjerm('v-pakker', 1)).toBe(false); expect(nav.flyttMenySkjerm('v-reise', 1)).toBe(false);
-    expect(nav.flyttMenySkjerm('v-board', 1)).toBe(true); expect(nav.menyValg()).toEqual(['v-autotavle', 'v-pakker', 'v-board']);
-    expect(JSON.parse(storage.get('t.menyValg'))).toEqual(['v-autotavle', 'v-pakker', 'v-board']);
+    expect(nav.flyttMenySkjerm('v-board', -1)).toBe(true); expect(nav.menyValg()).toEqual(['v-board', 'v-autotavle', 'v-pakker']);
+    expect(nav.flyttMenySkjerm('v-board', -1)).toBe(false); expect(nav.flyttMenySkjerm('v-pakker', 1)).toBe(false); expect(nav.flyttMenySkjerm('v-reise', 1)).toBe(false);
+    expect(nav.flyttMenySkjerm('v-autotavle', 1)).toBe(true); expect(nav.menyValg()).toEqual(['v-board', 'v-pakker', 'v-autotavle']);
+    expect(JSON.parse(storage.get('t.menyValg'))).toEqual(['v-board', 'v-pakker', 'v-autotavle']);
   });
   it('menylinjens knapper står i brukerens rekkefølge; Underveis kommer sist, uvalgte skjult etter den', () => {
     nav.flyttMenySkjerm('v-pakker', -1); nav.flyttMenySkjerm('v-pakker', -1);   // utflukt først
     state.jny = { dest: 'X', legs: [] };
     document.body.innerHTML = '<nav id="app-nav"></nav>'; state.view = 'board'; nav.oppdaterNav();
     const synlige = [...document.querySelectorAll('#app-nav .app-nav-btn')].filter(b => !b.hidden).map(b => b.dataset.view);
-    expect(synlige).toEqual(['v-pakker', 'v-board', 'v-autotavle', 'v-track']);
-    expect(nav.menyRekkefølge().slice(0, 4)).toEqual(['v-pakker', 'v-board', 'v-autotavle', 'v-track']);
+    expect(synlige).toEqual(['v-pakker', 'v-autotavle', 'v-board', 'v-track']);
+    expect(nav.menyRekkefølge().slice(0, 4)).toEqual(['v-pakker', 'v-autotavle', 'v-board', 'v-track']);
   });
   it('innstillinger: alle åtte som avkrysning, teller «Valgt N av 5», uvalgte sperres ved fem, den siste kan ikke fjernes', () => {
     const el = document.createElement('div'); document.body.append(el); nav.tegnSkjermerIInnstillinger(el);
@@ -65,5 +65,30 @@ describe('menyValg', () => {
     for (const v of ['v-saved', 'v-leisure']) { const b = el.querySelector(`input[data-view="${v}"]`); b.checked = true; b.dispatchEvent(new Event('change')); }
     expect(nav.menyValg().length).toBe(5); expect(bokser().filter(b => !b.checked).every(b => b.disabled)).toBe(true); expect(el.querySelector('#pref-meny-teller').textContent).toMatch(/Valgt 5 av 5/);
     expect(el.querySelector('#pref-meny-teller').textContent).toMatch(/Underveis kommer i tillegg/);
+  });
+});
+
+describe('Rute vises først når onboardingsspørsmålene er besvart (v1.218.373)', () => {
+  const ren = () => { for (const k of ['t.fasteStoppAvvist', 't.profilSagt', 't.smartHist', 't.dep', 't.dest', 't.favs', 't.recentDests', 't.spurtDag', 't.posForklart', 't.linjeSvar', 't.menyValg']) storage.remove(k); };
+  it('ny profil uten svar: Rute skjult (selv om den står i menyen), de andre står', () => {
+    ren(); expect(nav.menyValg()).toContain('v-board'); expect(nav.onboardingBesvart()).toBe(false);
+    expect(nav.navSynlig('v-board')).toBe(false); expect(nav.navSynlig('v-autotavle')).toBe(true); expect(nav.navSynlig('v-pakker')).toBe(true);
+  });
+  it('«ikke nå»/«ferdig» (avvist) gjør at Rute vises', () => { ren(); storage.set('t.fasteStoppAvvist', '1'); expect(nav.navSynlig('v-board')).toBe(true); });
+  it('en profil som alt har brukt appen mister ikke Rute ved oppdatering', () => { ren(); storage.set('t.smartHist', JSON.stringify([{ x: 1 }])); expect(nav.navSynlig('v-board')).toBe(true); });
+  it('menylinjen: Rute-knappen er skjult til svaret er gitt, og kommer ved oppdaterNav()', () => {
+    ren(); document.body.innerHTML = '<nav id="app-nav"></nav>'; state.view = 'auto'; nav.oppdaterNav();
+    const knapp = () => document.querySelector('#app-nav .app-nav-btn[data-view="v-board"]');
+    expect(knapp().hidden).toBe(true); storage.set('t.fasteStoppAvvist', '1'); nav.oppdaterNav(); expect(knapp().hidden).toBe(false);
+  });
+  it('å besvare spørsmålet i Auto oppdaterer menyen (kobling i _spørsmålBesvart)', async () => {
+    const fs = await import('node:fs'); expect(fs.readFileSync('src/views/auto.js', 'utf8')).toMatch(/function _spørsmålBesvart\(\) \{[^}]*oppdaterNav\(\)/);
+  });
+});
+
+describe('«ikke nå» i installasjonshintet har knappestil (rapportert: manglet)', () => {
+  it('.her-knapp og .her-stille er stilt også i #auto-profil, der hintet står', async () => {
+    const fs = await import('node:fs'), css = fs.readFileSync('src/style/settings.css', 'utf8');
+    expect(css).toMatch(/#auto-profil \.her-knapp\{[^}]*border:1px solid[^}]*border-radius:6px/); expect(css).toMatch(/#auto-profil \.her-stille\{/);
   });
 });

@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
 import * as nav from '../src/ui/nav.js';
 import { storage } from '../src/storage.js';
+import { beforeEach as _svart } from 'vitest'; import { storage as _lager } from '../src/storage.js'; _svart(() => _lager.set('t.fasteStoppAvvist', '1'));   // onboardingen er besvart (Rute vises først da, v1.218.373)
 
 beforeEach(() => { storage.remove('t.utfluktIMeny'); storage.remove('t.menyValg'); document.body.innerHTML = ''; });
 describe('Utflukt i menylinjen', () => {

@@ -75,3 +75,15 @@ describe('markører med avgangsetikett (flere reisemuligheter på kartet)', () =
   });
   it('uten onVelg eller uten rad-id er markøren ikke klikkbar (ingen feil)', () => { const k = lagReiseKart({}); k.oppdater(f({ stopp: med() }), { tema: 'discover', fokus: 'oversikt' }); expect(m.klikk).toBeNull(); });
 });
+
+describe('tilbudet rundt deg: stille stopp og signatur', () => {
+  it('signaturen følger tilbud og stille stopp', () => {
+    const a = [{ navn: 'A', lat: 59.9, lon: 10.8, avg: [{ linje: '3', min: 5 }] }], b = [{ ...a[0], tilbud: [{ modus: 'metro', gangMin: 4 }] }], c = [{ ...a[0], nøytral: true }], d = [{ ...a[0], tilbud: [{ modus: 'metro', gangMin: 5 }] }];
+    const s = x => geometriSignatur(f({ stopp: x }));
+    expect(new Set([s(a), s(b), s(c), s(d)]).size).toBe(4);
+  });
+  it('et stille stopp tegnes som liten prikk (ingen markør med brikker)', () => {
+    m.markører = 0; const k = lagReiseKart({}, { onVelg() {} }); const c0 = m.circles; k.oppdater(f({ stopp: [{ navn: 'A', lat: 59.9, lon: 10.8, avg: [{ linje: '3', min: 5, radId: 'r' }], nøytral: true }] }), { tema: 'discover', fokus: 'oversikt' });
+    expect(m.markører).toBe(0); expect(m.circles).toBe(c0 + 1);
+  });
+});

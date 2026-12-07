@@ -12,6 +12,7 @@
  * reisesøk med bytte fra Reise (bruk Auto-reise); alternative avganger underveis.
  */
 import { rekker } from './situasjon.js';
+import { tilbudPerModus } from './tilbud.js';
 import { state } from '../../state.js';
 import { posNå, walkMinsTo, haver, loadAutoSort, saveAutoSort, loadForetrukketModus, saveForetrukketModus, loadWalkBuffer } from '../../geo.js';
 import { posState, posGrå } from '../../position.js';
@@ -207,6 +208,8 @@ export function lesFakta(nå, lokal = {}) {
 export const FORAN_MAKS = 8;
 /** Så mange stopp foran tilbys som avstigning (lenger enn FORAN_MAKS, så målet kan flyttes lenger fram). */
 export const AVSTIGNING_MAKS = 16;
+/** Høyst så mange «stille» stopp (uten symbol) i oversikten når tilbudet rundt deg vises. */
+export const NØYTRALE_MAKS = 8;
 /** Så mange av de nærmeste stoppene foran spørres det om overganger for (og høyst OVERGANG_BUDSJETT kall pr. tur) — aldri pr. sekund. */
 export const OVERGANG_STOPP = 3, OVERGANG_BUDSJETT = 8;
 const OV = { jid: null, brett: new Map(), pågår: false, brukt: 0 };
@@ -373,6 +376,17 @@ export function kartFakta(nå, modell, valgt = null) {
       const avg = medAvg ? (s.rader || []).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs).slice(0, 2).map(r => ({ linje: (r.linje && r.linje.code) || '', min: Math.floor((r.nesteMs - nå) / 60000), radId: r.id, rekker: rekker({ avgangMs: r.nesteMs, gangMin: s.gangMin, posisjon: pos, nå }), gåOm: Number.isFinite(s.gangMin) ? Math.floor((r.nesteMs - s.gangMin * 60000 - nå) / 60000) : null, anbefalt: !!anbRad && r.id === anbRad })) : [];
       return { navn: s.navn, id: s.id, lat: s.lat, lon: s.lon, avg, anbefalt: avg.some(a => a.anbefalt) };
     });
+    // TILBUDET RUNDT DEG: nærmeste stopp pr. transportmiddel får modusglyf + gangtid; de andre stoppene foldes til små, stille prikker (høyst NØYTRALE_MAKS, de nærmeste). Ingen avganger = ingen tilbud = som før.
+    if (medAvg) {
+      const tb = tilbudPerModus(d.stopp, { posisjon: pos, nå }), perStopp = new Map();
+      tb.forEach(t => perStopp.set(t.stoppId, [...(perStopp.get(t.stoppId) || []), { modus: t.modus, gangMin: t.gangMin }]));
+      f.tilbud = tb;
+      if (tb.length) {
+        let nøytrale = 0;
+        f.stopp.forEach(s => { const t = perStopp.get(s.id); if (t) s.tilbud = t; else if (!s.anbefalt) { s.nøytral = nøytrale < NØYTRALE_MAKS; nøytrale++; } });
+        f.stopp = f.stopp.filter(s => s.tilbud || s.anbefalt || s.nøytral);
+      }
+    }
   }
   let fra = valgt && valgt.fraLL ? { ...valgt.fraLL, navn: valgt.fraNavn } : null;
   if (!fra && l0 && Array.isArray(l0.stops) && l0.stops[0]) { const p = callPlace(l0.stops[0]); if (p && Number.isFinite(p.lat)) fra = { lat: p.lat, lon: p.lon, navn: l0.fromStation }; }

@@ -115,6 +115,14 @@ describe('Reise: gjenoppretting midt i en reise (startet utenfra, f.eks. i Under
     expect(s0.anbefalt).toBe(true); expect(s0.avg.map(a => a.anbefalt)).toEqual([false, true]); expect(s0.avg.every(a => ['rekker', 'rekker-ikke', 'vet-ikke'].includes(a.rekker) && 'gåOm' in a)).toBe(true);
     expect(kartFakta(NÅ, { kart: { fokus: 'oversikt' } }).stopp[0].anbefalt).toBe(false);
   });
+  it('kartfakta: tilbudet rundt deg — ett symbol pr. modus på nærmeste stopp, øvrige stopp foldes til stille prikker (høyst NØYTRALE_MAKS)', async () => {
+    const r = monter(); r.start(); await vent();
+    const f = kartFakta(NÅ, { kart: { fokus: 'oversikt' } });
+    expect(Array.isArray(f.tilbud)).toBe(true); expect(new Set(f.tilbud.map(t => t.modus)).size).toBe(f.tilbud.length);
+    for (const t of f.tilbud) expect(f.stopp.some(s => (s.tilbud || []).some(x => x.modus === t.modus))).toBe(true);
+    expect(f.stopp.filter(s => s.nøytral).length).toBeLessThanOrEqual(8); expect(f.stopp.every(s => s.tilbud || s.anbefalt || s.nøytral)).toBe(true);
+    expect(kartFakta(NÅ, { kart: { fokus: 'gå' } }).tilbud).toBeUndefined();   // bare i oversikten
+  });
   it('«Mot sentrum» uten avganger den veien herfra er deaktivert og sier det; trykk lagrer ingen retning og åpner ikke flaten', async () => {
     const r = monter(); r.start(); await vent(); const mot = document.querySelector('[data-inngang=mot]'), hjem = document.querySelector('[data-inngang=hjem]');
     expect(mot.getAttribute('aria-disabled')).toBe('true'); expect(mot.textContent).toMatch(/ingen avganger herfra/); expect(hjem.getAttribute('aria-disabled')).toBeNull();

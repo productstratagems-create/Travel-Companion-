@@ -118,6 +118,14 @@ function farge(f, modus) {
  *   eller uten #). Tekstfargen er tilbyderens — Ruter melder hvitt på oransje —
  *   og regnes bare ut når den mangler. stil: ekstra inline-stil.
  */
+/** Modusglyfen alene (Enturs ikon, 16×16) som SVG-streng, til kartmarkører. Ukjent modus → tom streng. Ren. */
+export function modusGlyf(modus, px = 14) {
+  const i = IKON[IKON_FOR[modus] || modus];
+  if (!i) return '';
+  return '<svg class="lm-ikon" width="' + px + '" height="' + px + '" viewBox="0 0 16 16" aria-hidden="true" focusable="false">'
+    + i.d.map(d => '<path' + (i.evenodd ? ' fill-rule="evenodd" clip-rule="evenodd"' : '') + ' d="' + d + '"/>').join('') + '</svg>';
+}
+
 export function linjemerke(o) {
   const t = tilbyder(o.linjeId);
   const egen = o.farge && /^#?[0-9a-f]{6}$/i.test(String(o.farge));

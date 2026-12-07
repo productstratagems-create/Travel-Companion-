@@ -1,4 +1,4 @@
-import { LINJE_FARGE } from './linjemerke.js';
+import { LINJE_FARGE, modusGlyf } from './linjemerke.js';
 import L from 'leaflet';
 
 const _BUS_SVG = '<svg viewBox="0 0 16 16" width="13" height="13" fill="white" xmlns="http://www.w3.org/2000/svg">'
@@ -477,7 +477,12 @@ export function stoppEtikettHtml(e) {
     const t = avgTekst(x) + (i === vis.length - 1 ? flere : '');
     return '<span class="rs-mark-tekst' + (x.anbefalt ? ' rs-mark-anbefalt' : '') + (x.rekker === 'rekker-ikke' ? ' rs-mark-ikke' : '') + '"' + (x.radId ? ' data-rad="' + _esc(x.radId) + '"' : '') + '>' + _esc(t) + '</span>';
   }).join('');
-  return '<div class="rs-mark' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + '"><span class="rs-mark-prikk"></span>' + brikker + '</div>';
+  // TILBUDET RUNDT DEG: stoppet er nærmeste for disse transportmidlene → modusglyf(er) i modusfarge i stedet for prikken, og gangtiden («gå 4 min»).
+  const tb = (e && Array.isArray(e.tilbud)) ? e.tilbud : [];
+  const glyfer = tb.map(t => '<span class="rs-mark-glyf" style="--g:' + (LINJE_FARGE[t.modus] || '#475569') + '" data-modus="' + _esc(t.modus) + '">' + modusGlyf(t.modus, 13) + '</span>').join('');
+  const gang = tb.length && Number.isFinite(tb[0].gangMin) ? '<span class="rs-mark-gang">' + (tb[0].gangMin <= 0 ? 'ved stoppet' : 'gå ' + tb[0].gangMin + ' min') + '</span>' : '';
+  const hode = glyfer ? '<span class="rs-mark-glyfer">' + glyfer + '</span>' + gang : '<span class="rs-mark-prikk"></span>';
+  return '<div class="rs-mark' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + (glyfer ? ' rs-mark--tilbud' : '') + '">' + hode + brikker + '</div>';
 }
 export function makeStoppEtikettIcon(e) {
   return L.divIcon({ className: 'rs-mark-ikon', html: stoppEtikettHtml(e), iconSize: [0, 0], iconAnchor: [7, 7] });

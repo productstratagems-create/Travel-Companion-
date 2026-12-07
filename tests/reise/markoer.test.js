@@ -25,3 +25,14 @@ describe('rekker / gå om / anbefalt på markøren', () => {
     expect(stoppEtikettHtml({ mål: true, avg: [] })).toContain('rs-mark--mål');
   });
 });
+
+describe('tilbudet rundt deg på markøren', () => {
+  it('nærmeste stopp for et transportmiddel får modusglyf og gangtid i stedet for prikken; knutepunkt = flere glyfer', () => {
+    const h = stoppEtikettHtml({ tilbud: [{ modus: 'metro', gangMin: 4 }, { modus: 'bus', gangMin: 4 }], avg: [{ linje: '3', min: 5 }] });
+    expect(h).toContain('rs-mark--tilbud'); expect(h).not.toContain('rs-mark-prikk'); expect(h.match(/rs-mark-glyf"/g)).toHaveLength(2); expect(h).toContain('data-modus="metro"'); expect(h).toContain('<svg'); expect(h).toContain('gå 4 min');
+  });
+  it('ved stoppet og ukjent gangtid; uten tilbud som før (prikk)', () => {
+    expect(stoppEtikettHtml({ tilbud: [{ modus: 'bus', gangMin: 0 }], avg: [] })).toContain('ved stoppet'); expect(stoppEtikettHtml({ tilbud: [{ modus: 'bus', gangMin: null }], avg: [] })).not.toContain('rs-mark-gang');
+    expect(stoppEtikettHtml({ avg: [] })).toContain('rs-mark-prikk');
+  });
+});

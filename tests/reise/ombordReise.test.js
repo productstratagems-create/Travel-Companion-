@@ -1,5 +1,5 @@
 // Reise bruker den delte «hvor er du i trafikken»-tilstanden: bekreftelse, hypotese (følg/avvis), GPS-baserte stopp foran og ro mot Entur. KONSTRUERTE data.
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 vi.mock('../../src/ui/nav.js', () => ({ show: () => {}, oppdaterNav: () => {} }));
 vi.mock('../../src/views/track.js', () => ({ buildTrackBar: () => {}, startTracking: () => {}, stopTracking: () => {} }));
@@ -26,7 +26,9 @@ const leg = (o = {}) => ({ lineCode: '3', lineBg: '#ec700c', lineFg: '#fff', mod
 const jny = (l = leg()) => ({ legs: [l], arrival: { time: iso(12), clk: '10:12' }, dest: 'E' });
 const snap = (o = {}) => ({ nå: t(0), dom: { kind: 'vet-ikke', grunn: 'x', kandidater: [] }, lås: null, påLinja: null, ...o });
 const vent = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); };
-beforeEach(() => { T._tilbakestill(); _nullstillForan(); _nullstillDiscover(); J.join = vi.fn(); J.arr = vi.fn(async () => ({ departures: [] })); J.avg = vi.fn(async () => ({ name: 'Bogerud', estimatedCalls: [] })); state.jny = null; state.sel = null; });
+// Klokka fryses til fikstursdagen: koden bruker Date.now() (følgTur, tick), og fiksturens tider ligger i fortiden etter fikstursdagen (rapportert: to tester feilet fra og med 2026-12-06).
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(T0); T._tilbakestill(); _nullstillForan(); _nullstillDiscover(); J.join = vi.fn(); J.arr = vi.fn(async () => ({ departures: [] })); J.avg = vi.fn(async () => ({ name: 'Bogerud', estimatedCalls: [] })); state.jny = null; state.sel = null; });
+afterEach(() => { vi.useRealTimers(); });
 
 describe('ombordBekreftelse og hypoteseNå (rene)', () => {
   it('bekreftelsen: låst tur → ombord; dom «ombord» med turen øverst → ombord; tvil med turen blant kandidatene → ombord-tvil; ellers null', () => {

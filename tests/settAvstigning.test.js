@@ -36,3 +36,20 @@ describe('settAvstigning', () => {
     expect(j.dest).toBe('Ellingsrudåsen');
   });
 });
+
+const { velgMålIdx } = await import('../src/journey.js');
+describe('velgMålIdx: én definisjon for Auto-reise og Reise', () => {
+  it('valgt stopp → vanemål → endestopp; aldri påstigningsstoppet', () => {
+    expect(velgMålIdx(META, 'Hellerud', 'Furuset')).toBe(2);
+    expect(velgMålIdx(META, null, 'Furuset')).toBe(4);
+    expect(velgMålIdx(META, null, null)).toBe(5);
+    expect(velgMålIdx(META, 'Tøyen', null)).toBe(5);
+    expect(velgMålIdx(META, 'finnes ikke', 'finnes heller ikke')).toBe(5);
+    expect(velgMålIdx({ calls: [META.calls[0]] }, null, null)).toBe(-1);
+  });
+  it('begge kallere bruker den (ingen egen kopi av «vanemål ellers endestopp»)', async () => {
+    const fs = await import('node:fs');
+    for (const f of ['src/views/auto.js', 'src/views/reise/inngang.js']) expect(fs.readFileSync(f, 'utf8'), f).toMatch(/velgMålIdx\(/);
+    expect(fs.readFileSync('src/views/auto.js', 'utf8')).not.toMatch(/idx > 0 \? idx : meta\.calls\.length - 1/);
+  });
+});

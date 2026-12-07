@@ -20,8 +20,7 @@ import { hentStoppAvganger, fetchArrBoard } from '../../api/entur.js';
 import { stoppFram, stoppEtterId, nesteStopp, reiseMeta } from '../../api/ombord.js';
 import { hent as hentOmbord, avvis as avvisOmbord } from '../../ombordTilstand.js';
 import { predictDest } from '../../api/smart.js';
-import { stopKey } from '../../stopId.js';
-import { joinJourney, settAvstigning, saveJny } from '../../journey.js';
+import { joinJourney, settAvstigning, velgMålIdx, saveJny } from '../../journey.js';
 import { overganger, arrBoardSpørsmål, ARR_BOARD_ASK } from '../../overganger.js';
 import { turForm } from '../../ui/turForm.js';
 import { callPlace } from '../../api/place.js';
@@ -274,9 +273,8 @@ export function følgTur(nøkkel, nå = Date.now(), tilNavn = null) {
   const s = hentOmbord(), k = s && ((s.lås && s.lås.nøkkel === nøkkel ? s.lås.k : null) || (s.dom && s.dom.kandidater || []).find(x => x.nøkkel === nøkkel));
   const meta = k && reiseMeta(k.call, nå);
   if (!meta || meta.calls.length < 2) return false;
-  const valgt = tilNavn ? meta.calls.findIndex((c, i) => i > 0 && c.name === tilNavn) : -1;
-  const mål = predictDest(), idx = valgt > 0 ? valgt : mål && mål.toName ? meta.calls.findIndex((c, i) => i > 0 && stopKey(c.name) === stopKey(mål.toName)) : -1;
-  joinJourney(meta, idx > 0 ? idx : meta.calls.length - 1, { skjerm: 'v-reise' });   // blir i Reise (som startValgt), ikke til Underveis
+  const mål = predictDest();
+  joinJourney(meta, velgMålIdx(meta, tilNavn, mål && mål.toName), { skjerm: 'v-reise' });   // blir i Reise (som startValgt), ikke til Underveis
   return true;
 }
 /**

@@ -9,12 +9,12 @@
  * antagelse, ikke en reise: den lagres her og spørres om i intervjuet
  * (src/intervju.js). Bare «ja» endrer vanene:
  *   art 'ny'    en tur tur-låsen i auto-reise fulgte → registrerReise
- *   art 'flytt' en startet reise, av et annet sted enn målet → flyttReise
+ *   art 'flytt' en startet reise, av et annet sted enn målet → flyttTelling
  * «Nei» forkaster den. Ubesvart i AVSTIGNING_VENT_DØGN døgn: forkastet, ingenting
  * lært — å tie er ikke å si ja.
  */
 import { storage } from '../storage.js';
-import { registrerReise, flyttReise } from './smart.js';
+import { registrerReise, flyttTelling } from './smart.js';
 import { MEMORY_DAYS } from './eventLog.js';
 
 const KEY = 't.avstigningVent';
@@ -48,7 +48,7 @@ export function svarAvstigning(id, ja) {
   skriv(alle.filter(x => x.id !== id));
   if (!o || !ja) return false;
   if (o.art === 'flytt') {
-    return flyttReise({ fra: o.fra, fraStopId: o.fraStopId, planlagt: o.planlagt, faktisk: o.til,
+    return flyttTelling({ fra: o.fra, fraStopId: o.fraStopId, planlagt: o.planlagt, faktisk: o.til,
       tilStopId: o.tilStopId, tilLat: o.tilLat, tilLon: o.tilLon, boardedAt: o.påMs, linje: o.linje }, null);
   }
   registrerReise({ fra: o.fra, til: o.til, tilStopId: o.tilStopId, fraStopId: o.fraStopId,

@@ -77,7 +77,7 @@ import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD } from '../omb
 import { journeyShapeCached, fetchJourneyShape } from '../api/entur.js';
 import { turForm } from '../ui/turForm.js';
 import { tavleUtvalg, tavleRadHtml, tavleDel, TAVLE_SIDE } from '../ui/tavleRad.js';
-import { joinJourney } from '../journey.js';
+import { joinJourney, velgMålIdx } from '../journey.js';
 import { logEvent, recentEvents } from '../api/eventLog.js';
 import { loadConsent } from '../api/consent.js';
 import { renderRouteShortcuts, relevanteSnarveier } from '../ui/favs.js';
@@ -1953,9 +1953,7 @@ function _renderOmbord() {
     // Mot vanemålet ditt når denne turen går dit, ellers til endestasjonen.
     // Samme navneoppskrift som resten av appen.
     const mål = predictDest();
-    const idx = mål && mål.toName
-      ? meta.calls.findIndex((c, i) => i > 0 && stopKey(c.name) === stopKey(mål.toName)) : -1;
-    joinJourney(meta, idx > 0 ? idx : meta.calls.length - 1);
+    joinJourney(meta, velgMålIdx(meta, null, mål && mål.toName));
   }));
   const x = el.querySelector('.ombord-x');
   if (x) x.addEventListener('click', () => {

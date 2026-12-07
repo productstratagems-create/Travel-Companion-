@@ -5,6 +5,7 @@ import { state, intervals } from './state.js';
 import { findArr } from './geo.js';
 import { storage } from './storage.js';
 import { callPlace } from './api/place.js';
+import { stopKey } from './stopId.js';
 import { legEnds } from './api/adapt.js';
 import { registrerReise } from './api/smart.js';
 import { antaAvstigning } from './api/avstigningVent.js';
@@ -68,6 +69,26 @@ export function legFraMeta(meta, fraIdx, tilIdx) {
   };
 }
 
+/** Reisens mål flyttes til `dest` (et kall fra turen) med ankomsten `arrTime`: de fire feltene som hører sammen. Én definisjon for overgang og valgt avstigning. */
+function flyttMål(jny, dest, arrTime) {
+  jny.dest = dest.name;
+  jny.arrival = arrTime;
+  jny._toLat = dest.lat; jny._toLon = dest.lon;
+  jny.arrQuay = dest.quay || null;
+}
+/**
+ * HVILKET STOPP REISEN GÅR TIL (én definisjon for Auto-reise og Reise): stoppet brukeren valgte (`tilNavn`) → vanemålet (`målNavn`, via `stopKey`) → endestopp.
+ * Indeksen i turens stoppliste (aldri 0, påstigningsstoppet). Ren.
+ */
+export function velgMålIdx(meta, tilNavn = null, målNavn = null) {
+  const calls = (meta && meta.calls) || [];
+  if (calls.length < 2) return -1;
+  const valgt = tilNavn ? calls.findIndex((c, i) => i > 0 && c.name === tilNavn) : -1;
+  if (valgt > 0) return valgt;
+  const vane = målNavn ? calls.findIndex((c, i) => i > 0 && stopKey(c.name) === stopKey(målNavn)) : -1;
+  return vane > 0 ? vane : calls.length - 1;
+}
+
 /**
  * EN OVERGANG LAGT TIL UNDERVEIS (v1.218.120). Bestilt: «Her ønsker jeg
  * mulighet til å legge til en overgang ved å klikke på en gitt avgang.»
@@ -81,10 +102,7 @@ export function leggTilOvergang(jny, meta, fraIdx, tilIdx) {
   const dest = meta.calls[tilIdx];
   leg._forrige = { dest: jny.dest, arrival: jny.arrival, _toLat: jny._toLat, _toLon: jny._toLon, arrQuay: jny.arrQuay || null };
   jny.legs.push(leg);
-  jny.dest = dest.name;
-  jny.arrival = leg.arrTime;
-  jny._toLat = dest.lat; jny._toLon = dest.lon;
-  jny.arrQuay = dest.quay || null;
+  flyttMål(jny, dest, leg.arrTime);
   return true;
 }
 /** Angre siste overgang lagt til underveis. Bare den, aldri reisens egne etapper. */
@@ -110,10 +128,7 @@ export function settAvstigning(jny, meta, tilIdx) {
   if (!ny) return false;
   const dest = meta.calls[tilIdx];
   leg.toStation = ny.toStation; leg.arrTime = ny.arrTime; leg.stops = ny.stops;
-  jny.dest = dest.name;
-  jny.arrival = ny.arrTime;
-  jny._toLat = dest.lat; jny._toLon = dest.lon;
-  jny.arrQuay = dest.quay || null;
+  flyttMål(jny, dest, ny.arrTime);
   return true;
 }
 

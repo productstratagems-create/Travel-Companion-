@@ -107,3 +107,22 @@ describe('modell og DOM: «Stopp foran»', () => {
     for (const f of ['index.js', 'kart.js', 'reiseforlop.js', 'topp.js', 'visningsmodell.js']) expect(fs.readFileSync('src/views/reise/' + f, 'utf8')).not.toMatch(/fetchArrBoard|journey\.js/);
   });
 });
+
+describe('velg avstigningsstopp', () => {
+  it('stoppene foran kuttes ikke ved gjeldende mål (så målet kan flyttes lenger fram), og målet er merket', () => {
+    const r = reiseForan(jny(), ombord, t(0));
+    expect(r.stopp.map(s => s.navn)).toEqual(['B', 'C', 'D', 'E', 'F', 'G']);
+    expect(r.stopp.filter(s => s.mål).map(s => s.navn)).toEqual(['F']);
+  });
+  it('DOM: «Gå av her» på hvert stopp unntatt målet, som sier «går av her»; trykk gir stoppets navn', () => {
+    const rot = document.createElement('section'), valgt = [];
+    const f = { mangler: false, stopp: [{ id: 'S:B', navn: 'B', kl: '10:03', om: 'om 3 min', mål: false, overganger: null }, { id: 'S:C', navn: 'C', kl: '10:06', om: 'om 6 min', mål: true, overganger: null }] };
+    fyllForan(document, rot, f, { onAvstigning: n => valgt.push(n) });
+    const knapper = rot.querySelectorAll('.rs-foran-gaav'); expect(knapper).toHaveLength(1); knapper[0].click();
+    expect(valgt).toEqual(['B']); expect(rot.querySelector('.rs-foran-mål').textContent).toBe('går av her');
+  });
+  it('modellen bærer målet videre', () => {
+    const f = reiseForan(jny(), ombord, t(0)), inn = { nå: t(0), posisjon: { kind: 'ok', usable: true, grå: false, acc: 10 }, jny: jny(), fase: ombord, foran: f };
+    expect(bygg(inn, { situasjon: S.ONBOARD, bekreftelse: 'rutetid' }).foran.stopp.find(s => s.mål).navn).toBe('F');
+  });
+});

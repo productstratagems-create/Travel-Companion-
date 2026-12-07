@@ -6,7 +6,7 @@
 import { el } from '../pakkerDom.js';
 import { avgjør, ny } from './situasjon.js';
 import { bygg } from './visningsmodell.js';
-import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, avvisHypotese, _discoverTilstand } from './inngang.js';
+import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
 import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign, fyllHypotese } from './topp.js';
 import { byggBunnflate } from './bunnflate.js';
 import { fyllForløp, fyllForan } from './reiseforlop.js';
@@ -78,7 +78,7 @@ export function monterReise(opt = {}) {
       fyllHode(doc, sek.hode, m.hode); fyllNeste(doc, sek.neste, m.neste, hh); fyllHypotese(doc, sek.hypotese, m.hypotese, hh);
       fyllInnganger(doc, sek.innganger, m.alternativer.valg || null, L.visHjem, hh);
       fyllSammenlign(doc, sek.sammenlign, valgFor === 'DISCOVER' ? m.sammenlign : null, hh);
-      fyllForan(doc, sek.foran, m.foran, { åpen: (id, i) => (L.foranValg.has(id) ? L.foranValg.get(id) : i === 0), onToggle: (id, åpen) => { L.foranValg.set(id, åpen); } });
+      fyllForan(doc, sek.foran, m.foran, { åpen: (id, i) => (L.foranValg.has(id) ? L.foranValg.get(id) : i === 0), onToggle: (id, åpen) => { L.foranValg.set(id, åpen); }, onAvstigning: (navn) => { if (!velgAvstigning(navn)) L.melding = 'Kunne ikke bytte avstigningsstopp.'; tegn(true); } });
       fyllForløp(doc, sek.forløp, m.forløp, m.vekt.forløp, hh);
       fyllAlternativer(doc, sek.alternativer, m.alternativer, m.vekt.alternativer, hh, { søkbar: valgFor === 'DISCOVER', søk: L.søk, søkTreff: s.treff });
       m.rekkefølge.forEach((k, i) => { sek[k === 'hode' ? 'hode' : k].style.order = String(i); });

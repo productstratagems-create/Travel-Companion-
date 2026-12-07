@@ -63,7 +63,7 @@ export function kortInnhold(doc, k) {
  * Åpen/lukket-valget eies av kalleren (`åpen(id, i)`, `onToggle(id, åpen)`), så ombygging (nytt minutt) ikke lukker det brukeren åpnet.
  * Ærlig om hva vi ikke vet: «henter …», «fikk ikke hentet», «ingen overganger innen 30 min» er tre ulike setninger.
  */
-export function fyllForan(doc, rot, foran, { åpen, onToggle } = {}) {
+export function fyllForan(doc, rot, foran, { åpen, onToggle, onAvstigning } = {}) {
   rot.textContent = ''; rot.hidden = !foran;
   if (!foran) return;
   rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Stopp foran' }));
@@ -72,7 +72,8 @@ export function fyllForan(doc, rot, foran, { åpen, onToggle } = {}) {
   const tekstFor = o => !o ? 'Overganger hentes for de nærmeste stoppene.' : o.status === 'venter' || o.status === 'henter' ? 'Henter overgangsmuligheter …' : o.status === 'feil' ? 'Fikk ikke hentet overgangsmuligheter.' : (o.rader.length ? null : 'Ingen overganger innen 30 min.');
   rot.append(el(doc, 'ul', { class: 'rs-foran-liste' }, foran.stopp.map((s, i) => {
     const o = s.overganger, tekst = tekstFor(o);
-    const d = el(doc, 'details', { class: 'rs-foran-stopp', 'data-stopp': s.id }, el(doc, 'summary', {}, el(doc, 'strong', { text: s.navn }), el(doc, 'span', { class: 'rs-foran-tid', text: [s.kl, s.om].filter(Boolean).join(' · ') }), o && o.status === 'ok' && o.totalt ? el(doc, 'small', { class: 'rs-foran-ant', text: o.totalt === 1 ? '1 overgang' : o.totalt + ' overganger' }) : null),
+    const d = el(doc, 'details', { class: 'rs-foran-stopp', 'data-stopp': s.id }, el(doc, 'summary', {}, el(doc, 'strong', { text: s.navn }), s.mål ? el(doc, 'span', { class: 'rs-foran-mål', text: 'går av her' }) : null, el(doc, 'span', { class: 'rs-foran-tid', text: [s.kl, s.om].filter(Boolean).join(' · ') }), o && o.status === 'ok' && o.totalt ? el(doc, 'small', { class: 'rs-foran-ant', text: o.totalt === 1 ? '1 overgang' : o.totalt + ' overganger' }) : null),
+      s.mål || !onAvstigning ? null : (() => { const b = el(doc, 'button', { type: 'button', class: 'rs-knapp rs-foran-gaav', 'data-gaav': s.navn, text: 'Gå av her' }); b.addEventListener('click', () => onAvstigning(s.navn)); return b; })(),
       tekst ? el(doc, 'p', { class: 'rs-tom', text: tekst }) : el(doc, 'ul', { class: 'rs-ov' }, o.rader.map(r => el(doc, 'li', { class: `rs-ov-rad${r.relevant ? ' rs-ov-rad--relevant' : ''}` }, badge(doc, r.linje), ' ', el(doc, 'strong', { text: r.mot }), el(doc, 'span', { class: 'rs-ov-tid', text: [r.kl, r.mins != null ? `${r.mins} min etter ankomst` : null, r.spor ? `spor ${r.spor}` : null].filter(Boolean).join(' · ') })))));
     if (åpen ? åpen(s.id, i) : i === 0) d.open = true;
     d.addEventListener('toggle', () => { if (onToggle) onToggle(s.id, d.open); });

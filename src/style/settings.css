@@ -1270,4 +1270,7 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 .faste-hero .faste-hopp{min-height:44px;padding:.3rem 1.1rem}
 .faste-hero .faste-info{margin:.6rem 0 0;font-size:12.5px;line-height:1.45;color:var(--text-soft)}
 /* Kartet som tynn stripe under onboarding */
-#auto-map-vis[data-min="1"]{display:block;width:100%;min-height:36px;margin:.2rem 0 .5rem;font:inherit;font-size:12.5px;color:var(--text-soft);background:rgba(var(--accent-rgb),.06);border:1px dashed rgba(var(--accent-rgb),.35);border-radius:10px;cursor:pointer}
+/* ONBOARDING-SIDEN (v1.218.381): bare tittelen og «Hvor reiser du fra?»-kortet; alt annet (kart, nærmeste stopp, ↻/⋮, tavle) skjules til svar eller «hopp over». */
+#v-auto.auto-onboarding > *:not(#auto-topp):not(#auto-profil){display:none!important}
+#v-auto.auto-onboarding #auto-topp > *:not(.auto-tittel){display:none!important}
+#auto-profil .onb-venter{margin:1rem 0;font-size:14px;color:var(--text-soft)}

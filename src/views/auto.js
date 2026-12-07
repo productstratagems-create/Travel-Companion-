@@ -2396,6 +2396,19 @@ export function profilSpørsmålHtml(q) {
     + '<button type="button" class="neste-nei profil-senere">senere</button></div>'
     + '</div>';
 }
+/**
+ * ONBOARDING-SIDEN (v1.218.381). Bestilt: etter at posisjon/sted er valgt, er «Hvor reiser du fra?» HELE siden (ikke kart, nærmeste stopp, ↻/⋮ eller tavle over/under); når brukeren har svart eller hoppet over, kommer Auto-tavle.
+ * Bare for en ny bruker (`!onboardingBesvart()`) og bare når kortet faktisk er tegnet, så ingen ender på en tom side. CSS skjuler resten (`#v-auto.auto-onboarding`).
+ */
+let _onbSide = false, _onbVentFra = null;
+const ONB_VENT_MS = 8000;
+function _settOnbSide(på) {
+  if (_onbSide === på) return;
+  _onbSide = på;
+  const v = typeof document !== 'undefined' && document.getElementById('v-auto');
+  if (v) v.classList.toggle('auto-onboarding', på);
+  try { oppdaterAutoTittel(); } catch { /* */ }
+}
 const FASTE_AVVIST_KEY = 't.fasteStoppAvvist';
 let _fasteÅpen = null, _fasteVist = false, _fasteListe = null, _fasteFeil = null;   // rollen som velges nå: 'hjem' | 'jobb' | null
 function _tegnFasteStopp(el) {
@@ -2404,8 +2417,9 @@ function _tegnFasteStopp(el) {
   // på nytt og _dirs er tom et øyeblikk.
   const tavleVist = (!!(_dirs && _dirs.length) && _autoTavle) || _fasteVist;
   const sagt = lesSagt();
-  if (!tilbyFasteStopp({ sagt, avvist, tavleVist })) { _fasteVist = false; return false; }
+  if (!tilbyFasteStopp({ sagt, avvist, tavleVist })) { _fasteVist = false; _settOnbSide(false); return false; }
   _fasteVist = true;
+  _settOnbSide(!onboardingBesvart() && !state.posVenter);   // for en NY bruker er kortet hele siden (v1.218.381)
   // Rangeringskonseptet (fasteKandidater → nærViktigFørst), og ro: lista
   // fryses til du har flyttet deg 300 m, eller én gang når tilbudet blir kjent.
   const alle = _stops();
@@ -2501,6 +2515,16 @@ function _renderProfilQ(nå) {
   // andre spørsmål. Samme plass som intervjuet — ett sted for spørsmål.
   const valgt = _spørsmålNå(nå);
   if (valgt === 'faste' && _tegnFasteStopp(el)) return;
+  // VENTETID FØR KORTET (v1.218.381): en ny bruker som har valgt posisjon/sted skal ikke se kartet og nærmeste stopp blinke forbi mens tavla hentes. Siden står i ro med en kort tekst i opptil ONB_VENT_MS; kommer ikke kortet, åpnes tavla som vanlig.
+  if (!onboardingBesvart() && !state.posVenter && (state.homeLL || state.walkFromLL)) {
+    if (_onbVentFra == null) _onbVentFra = nå;
+    if (nå - _onbVentFra < ONB_VENT_MS && !_fasteVist) {
+      _settOnbSide(true); el.style.display = '';
+      if (!el.querySelector('.onb-venter')) el.innerHTML = '<p class="onb-venter" role="status">Finner stoppene nær deg …</p>';
+      return;
+    }
+  }
+  if (_onbSide && !_fasteVist) _settOnbSide(false);
   if (valgt === 'hjemover' && _tegnHjemover(el)) return;
   // «Legg til på hjemskjermen» (v1.218.334 del B): bare når ingen spørsmål står, aldri i første øyeblikk.
   if (!valgt && _tegnInstallHint(el, nå)) return;
@@ -4124,7 +4148,6 @@ let _linjerFeilet = false;
 let _visLike = false;
 let _tegning = 0;
 
-let _kartUtvidet = false;   // brukeren har selv åpnet kartet under onboarding (økta)
 function _renderMap() {
   const wrap = _el('auto-map-wrap');
   const el = _el('auto-map');
@@ -4134,12 +4157,7 @@ function _renderMap() {
   const skjul = _el('auto-map-skjul');
   if (vis && !vis._bundet) {
     vis._bundet = true;
-    // Utvid: trykk, eller dra ned (kartet står som en tynn stripe mens onboarding ikke er besvart, v1.218.380).
-    const åpne = () => { _kartUtvidet = true; settKartSkjult(false); _aKey = ''; _aFitKey = ''; _renderMap(); };
-    vis.addEventListener('click', åpne);
-    let y0 = null;
-    vis.addEventListener('touchstart', e => { y0 = e.touches && e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
-    vis.addEventListener('touchmove', e => { if (y0 != null && e.touches[0] && e.touches[0].clientY - y0 > 24) { y0 = null; åpne(); } }, { passive: true });
+    vis.addEventListener('click', () => { settKartSkjult(false); _aKey = ''; _aFitKey = ''; _renderMap(); });
   }
   if (skjul && !skjul._bundet) {
     skjul._bundet = true;
@@ -4162,12 +4180,10 @@ function _renderMap() {
     knapp.className = 'auto-kart-chip';
     knapp.setAttribute('aria-label', kartSkjult() ? 'Vis kart' : 'Skjul kart');
   }
-  // KARTET I MINIMUM UNDER ONBOARDING (v1.218.380): onboardingsspørsmålene skal i fokus. Til de er besvart (eller brukeren har utvidet) står kartet som én tynn stripe, og kan trekkes ned/trykkes åpent.
-  const kartMin = !onboardingBesvart() && !_kartUtvidet;
-  if (vis) { vis.hidden = !(kartSkjult() || kartMin); vis.dataset.min = kartMin ? '1' : ''; vis.textContent = kartMin ? '▾ vis kart — trykk eller dra ned' : '▸ vis kart'; }   // veien tilbake står der kartet var (v1.218.346)
+  if (vis) vis.hidden = !kartSkjult();   // veien tilbake står der kartet var (v1.218.346)
   // «skjul kart» under kartet: samme knapp som over, foldet bort.
   if (skjul) skjul.hidden = true;
-  if (kartSkjult() || kartMin) {
+  if (kartSkjult()) {
     wrap.style.display = 'none';
     return;
   }
@@ -5942,7 +5958,7 @@ export function settAutoTavle(på) {
  * TITTELEN PÅ AUTO-SKJERMEN (v1.218.375): på første åpning (forklaringskortet før posisjonsspørsmålet) står APPENS navn, «reisefølge», ikke modusens («auto-tavle»/«auto-reise»). Ren gitt `posVenter`.
  */
 export const APPNAVN = 'reisefølge';
-export function autoTittel(autoTavle, posVenter = !!state.posVenter) { return posVenter ? APPNAVN : (autoTavle ? 'auto-tavle' : 'auto-reise'); }
+export function autoTittel(autoTavle, posVenter = !!state.posVenter || _onbSide) { return posVenter ? APPNAVN : (autoTavle ? 'auto-tavle' : 'auto-reise'); }
 /** Setter tittelen på nytt (kalles når forklaringskortet vises og når det er besvart). */
 export function oppdaterAutoTittel() {
   const v = typeof document !== 'undefined' && document.getElementById('v-auto'), lab = v && v.querySelector('.screen-label');

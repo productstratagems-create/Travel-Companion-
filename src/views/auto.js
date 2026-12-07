@@ -2401,7 +2401,13 @@ export function profilSpørsmålHtml(q) {
  * Bare for en ny bruker (`!onboardingBesvart()`) og bare når kortet faktisk er tegnet, så ingen ender på en tom side. CSS skjuler resten (`#v-auto.auto-onboarding`).
  */
 let _onbSide = false, _onbVentFra = null;
-const ONB_VENT_MS = 8000;
+const ONB_VENT_MS = 5000;   // v1.218.387: 8 s → 5 s («tar alt for lang tid»)
+let _onbVentTid = null;
+/** Ventesiden SLIPPER ALLTID etter ONB_VENT_MS (v1.218.387). Rapportert: brukeren måtte trykke oppfrisk for å komme videre. Slipp-sjekken lå bare i en render, og ingenting rendret hvis svaret aldri kom — nå har ventetiden sin egen klokke. */
+function _planleggOnbSlipp() {
+  if (_onbVentTid != null || typeof setTimeout !== 'function') return;
+  _onbVentTid = setTimeout(() => { _onbVentTid = null; try { _renderProfilQ(Date.now()); _renderBody && _renderBody(); } catch { /* */ } }, ONB_VENT_MS + 80);
+}
 /** Ventesiden: teksten + et skjelett i avgangsradens form (v1.218.385). Bestilt: «en bar eller liknende så bruker ikke blir utålmodig». Proven: skeleton for kjent layout, ikke en falsk fremdriftsbar. */
 export const ONB_VENTER_HTML = '<div class="onb-venter" role="status" aria-live="polite"><p>Finner stoppene nær deg …</p><div class="onb-skjelett" aria-hidden="true">' + '<span class="onb-skj-rad"><i class="onb-skj-min"></i><i class="onb-skj-linje"></i><i class="onb-skj-tekst"></i></span>'.repeat(3) + '</div></div>';
 function _settOnbSide(på) {
@@ -2520,6 +2526,10 @@ function _renderProfilQ(nå) {
   // VENTETID FØR KORTET (v1.218.381): en ny bruker som har valgt posisjon/sted skal ikke se kartet og nærmeste stopp blinke forbi mens tavla hentes. Siden står i ro med en kort tekst i opptil ONB_VENT_MS; kommer ikke kortet, åpnes tavla som vanlig.
   if (!onboardingBesvart() && !state.posVenter && (state.homeLL || state.walkFromLL)) {
     if (_onbVentFra == null) _onbVentFra = nå;
+    _planleggOnbSlipp();
+
+
+
     if (nå - _onbVentFra < ONB_VENT_MS && !_fasteVist) {
       _settOnbSide(true); el.style.display = '';
       if (!el.querySelector('.onb-venter')) el.innerHTML = ONB_VENTER_HTML;

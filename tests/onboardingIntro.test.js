@@ -24,7 +24,7 @@ describe('forklaringskortet sier hva appen er (ikke bare hvorfor posisjon)', () 
     expect(h.indexOf('data-her="pos"')).toBeLessThan(h.indexOf('her-merk')); expect(h.indexOf('her-merk')).toBeLessThan(h.indexOf('data-her="velg"')); expect(h).toContain('cta-btn her-hoved');
   });
   it('v1.218.377: sier at valget kan endres senere og hvor (stedet øverst), under begge valgene', () => {
-    expect(h).toMatch(/Du kan endre dette senere/); expect(h).toMatch(/trykk på stedet øverst/); expect(h.indexOf('her-endre')).toBeGreaterThan(h.indexOf('data-her="velg"'));
+    expect(h).toMatch(/Du kan endre dette senere under Innstillinger → Sted/); expect(h).toMatch(/prikken din i kartet/); expect(h).not.toMatch(/stedet øverst/); expect(h.indexOf('her-endre')).toBeGreaterThan(h.indexOf('data-her="velg"'));
   });
 });
 

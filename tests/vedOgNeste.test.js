@@ -64,7 +64,7 @@ describe('du er ved + neste stasjon', () => {
     expect(p.neste.name).toBe('Skøyenåsen');
     const html = vedNesteHtml(p, ts('16:09:30'));
     expect(html).toContain('du er ved <b>Godlia</b>');
-    expect(html).toContain('neste stasjon</span> <b>Skøyenåsen</b>');
+    expect(html).toContain('neste stopp</span> <b>Skøyenåsen</b>');
   });
   it('uten tur: ingen rad, uendret', () => {
     expect(vedNesteHtml(null, 0)).toBe('');

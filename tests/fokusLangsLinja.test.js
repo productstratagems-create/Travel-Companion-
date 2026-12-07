@@ -41,9 +41,9 @@ describe('bla langs linja om bord', () => {
   it('fokus 2 fra Brynseng: Godlia; vei tilbake til Brynseng', () => {
     const r = p(2);
     expect(r.stop.name).toBe('Godlia');
-    expect(vedNesteHtml(r, NÅ)).toContain('neste stasjon</span> <b>Hellerud</b>');
+    expect(vedNesteHtml(r, NÅ)).toContain('neste stopp</span> <b>Hellerud</b>');
     const h = fokusNavHtml(r, NÅ);
-    expect(h).toContain('om 2 stasjoner');
+    expect(h).toContain('om 2 stopp');
     expect(h).toContain('‹ Hellerud');
     expect(h).toContain('Skøyenåsen ›');
     // v1.218.50: én vei tilbake — fra to steg ut er midten hoppet hjem.

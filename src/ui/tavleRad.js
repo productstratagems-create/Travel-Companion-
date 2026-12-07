@@ -127,9 +127,25 @@ export const TAVLE_SIDE = 12;
  */
 export function tavleDel(dirs, nå, kanRekke, grense) {
   const alle = tavleUtvalg(dirs, nå, kanRekke, Infinity, Infinity);
-  const rekker = alle.filter(x => x.rekker);
-  return { ikke: alle.filter(x => !x.rekker), rekker: rekker.slice(0, grense),
+  // INNSTILTE HØRER TIL GRUPPEN DU IKKE KAN TA (v1.218.399). Rapportert (skjermbilde): en innstilt avgang du rekker TIDSMESSIG sto som første rad i hovedlista, med «første du rekker»-streken.
+  // En innstilt avgang kan ikke tas: samme test som «ikke rekker». Den foldes (ikke kastes, v1.218.126: den som venter på den skal se at den er innstilt).
+  const rekker = alle.filter(x => x.rekker && !x.innstilt);
+  return { ikke: alle.filter(x => !x.rekker || x.innstilt), rekker: rekker.slice(0, grense),
     tomForLokale: rekker.length <= grense, sisteMs: alle.length ? alle[alle.length - 1].ms : null };
+}
+
+/**
+ * Overskriften på den sammenfoldede gruppen (v1.218.399): «N avganger du ikke rekker», «N innstilte avganger», eller begge («2 avganger du ikke rekker · 1 innstilt»).
+ * En innstilt avgang telles som innstilt, ikke også som «ikke rekker». Ren.
+ */
+export function ikkeTekst(ikke) {
+  const l = ikke || [];
+  const inn = l.filter(x => x && x.innstilt).length, ikkeRekker = l.filter(x => x && !x.innstilt).length;
+  const a = n => (n === 1 ? ' avgang' : ' avganger');
+  if (!inn && !ikkeRekker) return '';
+  if (!inn) return ikkeRekker + a(ikkeRekker) + ' du ikke rekker';
+  if (!ikkeRekker) return inn + (inn === 1 ? ' innstilt avgang' : ' innstilte avganger');
+  return ikkeRekker + a(ikkeRekker) + ' du ikke rekker · ' + inn + ' innstilt';
 }
 
 /** Fra-stoppet som merke: «⬤ Mortensrud · 12 min å gå». Én definisjon for tavlerad og kombinasjonsrad. Ren. */

@@ -78,7 +78,7 @@ import { sporVindu } from '../trail.js';
 import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD } from '../ombordTilstand.js';
 import { journeyShapeCached, fetchJourneyShape } from '../api/entur.js';
 import { turForm } from '../ui/turForm.js';
-import { tavleUtvalg, tavleRadHtml, tavleDel, TAVLE_SIDE } from '../ui/tavleRad.js';
+import { tavleUtvalg, tavleRadHtml, tavleDel, ikkeTekst, TAVLE_SIDE } from '../ui/tavleRad.js';
 import { joinJourney, velgMålIdx } from '../journey.js';
 import { logEvent, recentEvents } from '../api/eventLog.js';
 import { loadConsent } from '../api/consent.js';
@@ -6504,8 +6504,8 @@ function _tegnAutoTavle(body) {
     : hs.feil ? '<div class="at-filter">fant ikke reiser hjem med bytte herfra — viser bare direkte</div>' : (gåHjemHtml(hs, gang) || raskestHtml);
   const merknad = skjulteNavn.length ? '<div class="at-filter">skjult i kartets filter: ' + esc(skjulteNavn.join(', ')) + '</div>' : '';
   const ikkeHtml = del.ikke.length
-    ? '<details class="at-ikke"' + (_atIkkeÅpen ? ' open' : '') + '><summary>' + del.ikke.length
-      + (del.ikke.length === 1 ? ' avgang' : ' avganger') + ' du ikke rekker</summary><div class="at-liste">'
+    ? (del.rekker.length ? '' : '<div class="dest-prev-empty">ingen avganger du kan ta nå</div>')   // bare ikke-rekkbare og innstilte igjen (v1.218.399)
+      + '<details class="at-ikke"' + (_atIkkeÅpen ? ' open' : '') + '><summary>' + esc(ikkeTekst(del.ikke)) + '</summary><div class="at-liste">'
       + del.ikke.map((x, i) => tavleRadHtml(x, nå, i, meld)).join('') + '</div></details>'
     : '';
   const bunn = '<div class="at-bunn">' + (_atSlutt ? 'ikke flere avganger herfra' : _atHenter ? 'henter flere …' : '') + '</div>';

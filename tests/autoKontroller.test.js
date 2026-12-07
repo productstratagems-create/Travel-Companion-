@@ -23,7 +23,7 @@ describe('kart og sortering ved «du er ved»', () => {
     for (const id of ['auto-kart-knapp', 'auto-sort-knapp']) expect(html.match(new RegExp('id="' + id + '"', 'g'))).toHaveLength(1);
   });
   it('den røde blokka er foldet bort: «vis kart», «skjul kart» og segmentbryteren', () => {
-    expect(src).toMatch(/if \(vis\) vis\.hidden = !kartSkjult\(\);/);   // veien tilbake står der kartet var
+    expect(src).toMatch(/if \(vis\) \{ vis\.hidden = !\(kartSkjult\(\) \|\| kartMin\);/);   // veien tilbake står der kartet var
     expect(src).toMatch(/if \(skjul\) skjul\.hidden = true;/);
     const sort = src.slice(src.indexOf('function _showSort('));
     expect(sort.slice(0, 1500)).toMatch(/el\.style\.display = 'none';/);

@@ -517,6 +517,7 @@ function _buildNav() {
 
 /** Tegn menyen på nytt, f.eks. når en reise starter eller slutter (v1.218.118). */
 export function oppdaterNav() { _renderNav(); }
+if (typeof window !== 'undefined') window._oppdaterNav = oppdaterNav;   // settings.js kan ikke importere nav (syklus)
 function _renderNav() {
   tegnSkjermerIInnstillinger(document.getElementById('pref-skjermer'));
   const el = document.getElementById('app-nav');

@@ -177,3 +177,10 @@ Første-siden lovet «trykk på stedet øverst», men stedslinja skjules når po
 
 ## Kompakt bunnflate (v1.218.379)
 Bestilt: kortet dekket for mye av kartet; kartet skal ha minst halve skjermen, «Velg denne» var for stor, og for mye luft under menylinjen. Kompakt trinn (`peek`) viser nå stopphode + hero-rad + én linje (grunn til venstre med «…», liten «Velg denne» til høyre); gangtid-setningen er skjult (står i stopphodet). Målt i en 390×844-visning med ekte komponenter og CSS: bunnflaten 271 px, kartet ≈ 60 % av høyden over menylinjen. «Velg denne» er 40 px i halv/full og 32 px i kompakt. Menyens bunnluft er `--nav-safe` (40 % av safe-area; knappene ligger øverst i linja). Kjent risiko: nær hjem-indikatoren på iPhone; ikke prøvd på ekte telefon.
+
+## Onboarding i fokus (v1.218.380)
+Auto-tavle åpner for en ny bruker med onboardingsspørsmålet i fokus:
+- **Kartet i minimum:** til onboarding er besvart (`onboardingBesvart()`) står kartet som én tynn stripe («▾ vis kart — trykk eller dra ned», `#auto-map-vis.auto-kart-min`); trykk eller dra ned åpner det (`_kartUtvidet`, bare i økta).
+- **Hurtigvalgene** (retningsknappene «alle / mot sentrum / hjemover …») vises først når onboarding er besvart eller hoppet over — samme regel som Rute i menyen.
+- **Kortet «Hvor reiser du fra?»:** to-toners overskrift, hva du får igjen, hjem/jobb som egne kort, og «Hopp over for nå» (var «ikke nå») med ærlig info: lagres bare på telefonen, kan endres under Innstillinger → Min profil.
+- **Det lovet kunne ikke alltid gjøres:** «Min profil» kunne bare fjerne hjem/jobb («ikke riktig»). Nå har hver rolle «velg stopp»/«endre» med stoppsøk (`velgFastStopp`, samme regler som kortet), og å svare der løser onboarding (menyen oppdateres via `window._oppdaterNav`).

@@ -1256,3 +1256,18 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 #auto-her .her-valg-stor .her-merk{text-align:center;font-size:12.5px;color:var(--text-soft)}
 #auto-her .her-sekundær{font:inherit;font-size:15px;min-height:48px;border-radius:10px;border:1.5px solid rgba(var(--accent-rgb),.5);background:none;color:var(--accent);cursor:pointer}
 #auto-her .her-valg-stor .her-endre{margin-top:.2rem;font-size:12.5px;line-height:1.4;color:var(--text-soft)}
+
+/* ONBOARDINGSKORTET «Hvor reiser du fra?» (v1.218.380) */
+.faste-hero{padding:.2rem 0 .4rem}
+.faste-hero .faste-overskrift{margin:.2rem 0 .1rem;font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:clamp(2.2rem,10vw,3rem);line-height:1;letter-spacing:.02em;color:var(--text)}
+.faste-hero .faste-overskrift span{color:var(--accent)}
+.faste-hero .faste-tekst{font-size:15px;line-height:1.45;color:var(--text-soft);margin:.2rem 0 .7rem}
+.faste-hero .faste-kort{border:1px solid rgba(var(--accent-rgb),.3);border-radius:14px;padding:.7rem .8rem;margin:.5rem 0;background:rgba(var(--accent-rgb),.06)}
+.faste-hero .faste-sp{display:flex;align-items:center;gap:.5rem;font-size:14px;color:var(--text)}
+.faste-hero .faste-ikon{font-size:1.4rem;line-height:1}
+.faste-hero .faste-knapp{min-height:44px}
+.faste-hero .faste-bunn{margin-top:.6rem}
+.faste-hero .faste-hopp{min-height:44px;padding:.3rem 1.1rem}
+.faste-hero .faste-info{margin:.6rem 0 0;font-size:12.5px;line-height:1.45;color:var(--text-soft)}
+/* Kartet som tynn stripe under onboarding */
+#auto-map-vis[data-min="1"]{display:block;width:100%;min-height:36px;margin:.2rem 0 .5rem;font:inherit;font-size:12.5px;color:var(--text-soft);background:rgba(var(--accent-rgb),.06);border:1px dashed rgba(var(--accent-rgb),.35);border-radius:10px;cursor:pointer}

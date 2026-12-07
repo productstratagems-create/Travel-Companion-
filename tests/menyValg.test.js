@@ -75,7 +75,7 @@ describe('Rute vises først når onboardingsspørsmålene er besvart (v1.218.373
     expect(nav.navSynlig('v-board')).toBe(false); expect(nav.navSynlig('v-autotavle')).toBe(true); expect(nav.navSynlig('v-pakker')).toBe(true);
   });
   it('«ikke nå»/«ferdig» (avvist) gjør at Rute vises', () => { ren(); storage.set('t.fasteStoppAvvist', '1'); expect(nav.navSynlig('v-board')).toBe(true); });
-  it('en profil som alt har brukt appen mister ikke Rute ved oppdatering', () => { ren(); storage.set('t.smartHist', JSON.stringify([{ x: 1 }])); expect(nav.navSynlig('v-board')).toBe(true); });
+  it('v1.218.382: også en profil som alt har reist, men ikke har svart, må svare (eller hoppe over) før Rute vises', () => { ren(); storage.set('t.smartHist', JSON.stringify([{ x: 1 }])); expect(nav.onboardingBesvart()).toBe(false); expect(nav.navSynlig('v-board')).toBe(false); storage.set('t.fasteStoppAvvist', '1'); expect(nav.navSynlig('v-board')).toBe(true); });
   it('menylinjen: Rute-knappen er skjult til svaret er gitt, og kommer ved oppdaterNav()', () => {
     ren(); document.body.innerHTML = '<nav id="app-nav"></nav>'; state.view = 'auto'; nav.oppdaterNav();
     const knapp = () => document.querySelector('#app-nav .app-nav-btn[data-view="v-board"]');
@@ -110,4 +110,9 @@ describe('appens navn i toppen av forklaringskortet (v1.218.375)', () => {
     const { autoTittel, APPNAVN } = await import('../src/views/auto.js');
     expect(APPNAVN).toBe('reisefølge'); expect(autoTittel(true, true)).toBe('reisefølge'); expect(autoTittel(false, true)).toBe('reisefølge'); expect(autoTittel(true, false)).toBe('auto-tavle'); expect(autoTittel(false, false)).toBe('auto-reise');
   });
+});
+
+// SIST i fila: opphevOnboarding er økt-tilstand i modulen og påvirker alle senere tester.
+describe('fail-åpen (v1.218.382)', () => {
+  it('kortet kom aldri (ingen stopp): opphevOnboarding slipper Rute i økta', () => { for (const k of ['t.fasteStoppAvvist', 't.profilSagt', 't.smartHist', 't.dep', 't.dest', 't.favs', 't.recentDests', 't.spurtDag', 't.posForklart', 't.linjeSvar', 't.menyValg']) storage.remove(k); expect(nav.navSynlig('v-board')).toBe(false); nav.opphevOnboarding(); expect(nav.navSynlig('v-board')).toBe(true); });
 });

@@ -420,8 +420,8 @@ html.view-auto #onboard-chip{display:none!important}
   margin:0 10px 10px 0!important;border:0;background:none}
 .kart-verktøy .kv-knapp{position:static!important;width:40px;height:40px;min-height:40px;padding:0;margin:0;
   display:flex;align-items:center;justify-content:center;border-radius:10px;
-  border:1px solid rgba(var(--border-rgb),.3);background:rgba(var(--bg-rgb),.82);color:var(--accent);
-  font:600 18px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(4px);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  border:1px solid rgba(var(--border-rgb),.3);background:var(--kart-knapp-bg);color:var(--accent);
+  font:600 18px/1 system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(3px);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .kart-verktøy .kv-knapp[hidden]{display:none!important}
 /* Tett søyle (v1.218.110): mindre knapper før søylen blir rad. */
 .kart-verktøy.kv-tett .kv-knapp{width:34px;height:34px;min-height:34px;font-size:16px;border-radius:9px}
@@ -473,7 +473,7 @@ html.view-auto #onboard-chip{display:none!important}
 /* Kompasset øverst til høyre (v1.218.79), samme firkant som søylen. */
 .leaflet-control.kart-kompass{margin:10px 10px 0 0!important;border:0;background:none}
 .kart-kompass .kv-knapp{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;
-  border:1px solid rgba(var(--border-rgb),.3);background:rgba(var(--bg-rgb),.82);cursor:pointer;backdrop-filter:blur(4px);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  border:1px solid rgba(var(--border-rgb),.3);background:var(--kart-knapp-bg);cursor:pointer;backdrop-filter:blur(3px);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .kart-kompass .kv-knapp[hidden]{display:none!important}
 /* Din avgang (v1.218.86): raden for tavlas valg, uten å flytte den. */
 .auto-dir.auto-din{border-color:var(--accent)!important;box-shadow:inset 3px 0 0 var(--accent)}

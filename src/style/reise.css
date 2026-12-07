@@ -39,7 +39,7 @@
 .rs-kart[data-vekt=middels] .rs-kart-innhold{height:min(32vh,15rem)}
 .rs-kart[data-vekt=liten] .rs-kart-innhold{height:min(20vh,9rem)}
 .rs-kart-el{position:absolute;inset:0}
-.rs-sentrer{position:absolute;z-index:500;left:.6rem;top:.6rem;min-height:36px;padding:.2rem .7rem;border-radius:6px;border:1px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.rs-sentrer{position:absolute;z-index:500;left:.6rem;top:.6rem;min-height:36px;padding:.2rem .7rem;border-radius:6px;border:1px solid var(--rs-kant);background:var(--kart-knapp-bg);backdrop-filter:blur(3px);color:var(--text);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
 /* reiseforløp */
 .rs-h3{margin:0 0 .45rem;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--rs-dempet)}
 .rs-h4{margin:.5rem 0 .25rem;font-size:13px;font-weight:700}

@@ -944,7 +944,7 @@
 /* Høyden settes bare når JS har satt --auto-kart-h; da må bredden holdes (aspect-ratio ville ellers regnet bredden ut fra høyden). */
 #v-auto #auto-topp[style*="--auto-kart-h"] #auto-map:not(.expanded){aspect-ratio:auto;width:100%;height:var(--auto-kart-h)}
 /* v1.218.346: «kart» på kartet (øverst til venstre; ⤢ og kartets knapper står til høyre), sorteringen på listeoverskriften. */
-.auto-kart-chip{position:absolute;top:6px;left:6px;z-index:500;min-height:44px;padding:0 .75rem;border-radius:999px;border:1px solid rgba(var(--border-rgb),.35);background:rgba(var(--bg-rgb),.72);backdrop-filter:blur(4px);color:var(--accent);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+.auto-kart-chip{position:absolute;top:6px;left:6px;z-index:500;min-height:44px;padding:0 .75rem;border-radius:999px;border:1px solid rgba(var(--border-rgb),.35);background:var(--kart-knapp-bg);backdrop-filter:blur(3px);color:var(--accent);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 #v-auto .auto-where-rad{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .auto-ctl-btn{min-height:44px;min-width:44px;padding:0 .75rem;background:none;border:1px solid rgba(var(--border-rgb),.35);border-radius:999px;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 .auto-ctl-btn.active{border-color:var(--accent)}

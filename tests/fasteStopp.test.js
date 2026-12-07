@@ -53,7 +53,7 @@ describe('koblingen (v1.218.251)', () => {
     expect(a).toMatch(/settSted\(rolle, sted, \[\]\)/);   // v1.218.270: straks, stoppene rundt etterpå
   });
   it('posisjonen forklares før nettleseren spør; knappen starter den', () => {
-    expect(m).toMatch(/if \(trengerPosForklaring\(t, forklart\) && loadAutoMode\(\)\) \{ state\.posVenter = true; renderAuto\(\); \}/);
+    expect(m).toMatch(/if \(trengerPosForklaring\(t, forklart\) && loadAutoMode\(\)\) \{ state\.posVenter = true; renderAuto\(\); oppdaterNav\(\); \}/);
     expect(a).toMatch(/if \(v === 'pos'\) \{ if \(window\.__startPos\) window\.__startPos\(\);/);
   });
 });

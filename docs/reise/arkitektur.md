@@ -167,3 +167,6 @@ Bestilt: «samme app» — Auto-tavlas uttrykk i Reise uten å miste tydelighete
 ## Ingen meny i forklaringskortet (v1.218.374)
 Første åpning viser forklaringskortet før posisjonsspørsmålet («Appen viser når du må gå … Bruk posisjonen min / velg sted i stedet», `state.posVenter`). Der står ingen bunnmeny: `navHidden('auto')` er sann mens `posVenter` gjelder, og menyen tegnes på nytt (`oppdaterNav`) når kortet besvares (main.js `__startPos`, auto.js). Rute-risikoen (skjult til faste stopp er besvart) står ved lag.
 Toppteksten i forklaringskortet er appens navn («reisefølge», `APPNAVN`), ikke modusens («auto-tavle»): `autoTittel()`/`oppdaterAutoTittel()` i views/auto.js, satt ved `renderAuto` og når kortet besvares.
+
+## Første åpning: imøtekommende (v1.218.376)
+`posForklaringHtml()` (ui/stedVelger.js): to-toners overskrift («Ikke bare når banen går — **når du må gå.**», aksentfarge på poenget), én støttelinje, en MERKET eksempelrad bygget av den ekte `tavleRadHtml` (ikke klikkbar, `role=img` med tekstalternativ; følger appen i stedet for et skjermbilde), hovedknapp (`cta-btn her-hoved`) med personvern-linja rett under, og «Velg sted i stedet» som egen sekundærknapp. ↻ og ⋮ skjules til posisjon er valgt (`.auto-pos-venter`). Ordlyd og eksempel er byttbare; strukturen er hero → eksempel → valg.

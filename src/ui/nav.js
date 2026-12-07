@@ -235,6 +235,8 @@ export const NAV_ITEMS = [
   { view: 'v-bytte', icon: '🧭', label: 'ett bytte unna' },
   // REISEKORT (v1.218.396): Auto-tavlas innhold i et bunnkort som trekkes trinnløst over et fullskjerms kart. En modus av Auto-tavle, som «ett bytte unna».
   { view: 'v-reisekort', icon: '🗺️', label: 'reisekort' },
+  // AUTO-KORT (v1.218.402): Auto-reises innhold i bunnkortet over fullskjerms kart, som Reisekort er for Auto-tavle. En modus av Auto-reise.
+  { view: 'v-autokort', icon: '🚏', label: 'auto-kort' },
 ];
 
 const AUTOTAVLE_MENY_KEY = 't.autoTavleIMeny';
@@ -255,7 +257,7 @@ const lesValg = (key, std) => { const v = storage.get(key); return v === 'på' ?
  * og styres av om en reise er i gang (`_reachable`). Uten et lagret valg leses de gamle på/av-valgene som utgangspunkt (Rute + de som sto på), så ingen mister menyen sin.
  */
 export const MENY_MAKS = 3;   // v1.218.383: tre valgfrie (var fem); plassen brukes av de to faste knappene (Innstillinger og oppdater)
-export const MENY_SKJERMER = Object.freeze(['v-board', 'v-auto', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort']);
+export const MENY_SKJERMER = Object.freeze(['v-board', 'v-auto', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort', 'v-autokort']);
 const MENY_KEY = 't.menyValg';
 /** STANDARD MENY (v1.218.373): Auto-tavle, Rute, Utflukt (i den rekkefølgen), pluss Auto-reise/Reise når de gamle valgene har dem på. */
 export const MENY_STANDARD = Object.freeze(['v-autotavle', 'v-board', 'v-pakker', 'v-auto', 'v-reise']);
@@ -349,6 +351,7 @@ export const NAV_UNDER_INNSTILLINGER = [
   // «Ett bytte unna» (eksperiment) er en modus av Auto-tavla; menypunktet flyttet hit da Utflukt tok plassen i menylinjen. Samme navTo og modus som før.
   { view: 'v-bytte', icon: '🧭', label: 'ett bytte unna' },
   { view: 'v-reisekort', icon: '🗺️', label: 'reisekort' },
+  { view: 'v-autokort', icon: '🚏', label: 'auto-kort' },
   // Reise (eksperiment): alltid nåbar her, også når menypunktet er av.
   { view: 'v-reise', icon: '🧳', label: 'reise' },
 ];
@@ -363,8 +366,8 @@ export function tegnSkjermerIInnstillinger(el) {
   // MENYLINJEN (v1.218.370): velg hvilke skjermer som står i menyen — alle er mulige, høyst MENY_MAKS. Underveis kommer av seg selv når en reise er i gang.
   const gr = document.createElement('fieldset');
   gr.className = 'pref-meny';
-  const ID = { 'v-board': 'pref-board-meny', 'v-auto': 'pref-autoreise-meny', 'v-autotavle': 'pref-autotavle-meny', 'v-pakker': 'pref-utflukt-meny', 'v-reise': 'pref-reise-meny', 'v-saved': 'pref-saved-meny', 'v-leisure': 'pref-leisure-meny', 'v-bytte': 'pref-bytte-meny', 'v-reisekort': 'pref-reisekort-meny' };
-  const NAVN = { 'v-board': 'Rute', 'v-auto': 'Auto-reise', 'v-autotavle': 'Auto-tavle', 'v-pakker': 'Utflukt', 'v-reise': 'Reise – ny samlet reisevisning', 'v-saved': 'Lagret', 'v-leisure': 'Utforsk', 'v-bytte': 'Ett bytte unna', 'v-reisekort': 'Reisekort' };
+  const ID = { 'v-board': 'pref-board-meny', 'v-auto': 'pref-autoreise-meny', 'v-autotavle': 'pref-autotavle-meny', 'v-pakker': 'pref-utflukt-meny', 'v-reise': 'pref-reise-meny', 'v-saved': 'pref-saved-meny', 'v-leisure': 'pref-leisure-meny', 'v-bytte': 'pref-bytte-meny', 'v-reisekort': 'pref-reisekort-meny', 'v-autokort': 'pref-autokort-meny' };
+  const NAVN = { 'v-board': 'Rute', 'v-auto': 'Auto-reise', 'v-autotavle': 'Auto-tavle', 'v-pakker': 'Utflukt', 'v-reise': 'Reise – ny samlet reisevisning', 'v-saved': 'Lagret', 'v-leisure': 'Utforsk', 'v-bytte': 'Ett bytte unna', 'v-reisekort': 'Reisekort', 'v-autokort': 'Auto-kort' };
   const ikon = v => (NAV_ITEMS.find(i => i.view === v) || {}).icon || '';
   const tegn = () => {
     const valgt = menyValg(), full = valgt.length >= MENY_MAKS;
@@ -448,6 +451,8 @@ export function tegnHjemover(el) {
 
 /** Which entry is lit for a given `state.view`, or null when none of them. */
 export function navActive(view) {
+  // Auto-kort er en modus av auto-reise (v1.218.402): da lyser den, ikke auto-reise.
+  if (view === 'auto' && typeof window !== 'undefined' && window._erAutoKort && window._erAutoKort() && iMeny('v-autokort')) return 'v-autokort';
   // Auto-tavle er en modus av auto-reise: da lyser den, ikke auto-reise (v1.218.123).
   if (view === 'auto' && typeof window !== 'undefined' && window._erAutoTavle && window._erAutoTavle()) {
     if (window._erReisekort && window._erReisekort() && iMeny('v-reisekort')) return 'v-reisekort';
@@ -498,17 +503,17 @@ export function navHidden(view) {
 /** Move to one of the four. Navigation only — no mode flag is written. */
 export function navTo(id) {
   // AUTO-TAVLE ER EN MODUS AV AUTO-REISE (v1.218.107), ikke en egen skjerm.
-  if (id === 'v-autotavle' || id === 'v-auto' || id === 'v-bytte' || id === 'v-reisekort') {
-    const bytte = id === 'v-bytte', kort = id === 'v-reisekort';
-    const på = id === 'v-autotavle' || bytte || kort || bareAutoTavle();
+  if (id === 'v-autotavle' || id === 'v-auto' || id === 'v-bytte' || id === 'v-reisekort' || id === 'v-autokort') {
+    const bytte = id === 'v-bytte', rk = id === 'v-reisekort', ak = id === 'v-autokort', kort = rk || ak;
+    const på = id === 'v-autotavle' || bytte || rk || (!ak && bareAutoTavle());   // Auto-kort er alltid Auto-reise (ikke tavle)
     id = 'v-auto';
     if (window._settAutoTavle) {
       const var_ = window._erAutoTavle && window._erAutoTavle();
       const varBytte = !!(window._erEttBytte && window._erEttBytte());
-      const varKort = !!(window._erReisekort && window._erReisekort());
+      const varKort = !!((window._erReisekort && window._erReisekort()) || (window._erAutoKort && window._erAutoKort()));
       window._settAutoTavle(på);
       if (window._settEttBytte) window._settEttBytte(bytte);   // modusen følger menypunktet
-      if (window._settReisekort) window._settReisekort(kort);  // Reisekort (v1.218.396): samme mønster
+      if (window._settReisekort) window._settReisekort(kort);  // Reisekort/Auto-kort (v1.218.396/402): kortformen følger menypunktet
       if ('v-' + state.view === id && (var_ !== på || varBytte !== bytte || varKort !== kort)) { window._renderAuto && window._renderAuto(); _renderNav(); return; }
     }
   }

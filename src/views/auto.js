@@ -5990,9 +5990,11 @@ let _autoTavle = false;
 export function erAutoTavle() { return _autoTavle; }
 /** REISEKORT (v1.218.396): Auto-tavle med fullskjerms kart og trinnløst bunnkort (src/ui/reisekort.js). En modus av Auto-tavle, som «ett bytte unna». */
 let _reisekort = false;
-export function erReisekort() { return _reisekort; }
+export function erReisekort() { return _reisekort && _autoTavle; }
+/** AUTO-KORT (v1.218.402): samme kortform over Auto-reise (ikke tavle). Én kortform (`_reisekort`), to innhold. */
+export function erAutoKort() { return _reisekort && !_autoTavle; }
 export function settReisekort(på) {
-  const ny = !!på && _autoTavle;
+  const ny = !!på;
   const byttet = ny !== _reisekort;
   _reisekort = ny;
   if (typeof document !== 'undefined') { aktiverReisekort(_reisekort); oppdaterAutoTittel(); }
@@ -6032,7 +6034,6 @@ export function settAutoTavle(på) {
   const byttet = _autoTavle !== !!på;
   _autoTavle = !!på;
   _zoomKnapper();
-  if (!på && _reisekort) settReisekort(false);
   // Knutepunktet er større i tavla (gangavstand, v1.218.171): hent på nytt
   // når modusen byttes, ellers står 250 m-svaret fra Auto-reise.
   if (byttet && _stop && typeof document !== 'undefined') { _dirs = []; _asked = false; setTimeout(() => _stop && _load(), 0); }
@@ -6058,7 +6059,7 @@ export function settAutoTavle(på) {
  * TITTELEN PÅ AUTO-SKJERMEN (v1.218.375): på første åpning (forklaringskortet før posisjonsspørsmålet) står APPENS navn, «reisefølge», ikke modusens («auto-tavle»/«auto-reise»). Ren gitt `posVenter`.
  */
 export const APPNAVN = 'reisefølge';
-export function autoTittel(autoTavle, posVenter = !!state.posVenter || _onbSide) { return posVenter ? APPNAVN : (_reisekort && autoTavle ? 'reisekort' : autoTavle ? 'auto-tavle' : 'auto-reise'); }
+export function autoTittel(autoTavle, posVenter = !!state.posVenter || _onbSide) { return posVenter ? APPNAVN : (_reisekort && autoTavle ? 'reisekort' : _reisekort ? 'auto-kort' : autoTavle ? 'auto-tavle' : 'auto-reise'); }
 /** Setter tittelen på nytt (kalles når forklaringskortet vises og når det er besvart). */
 export function oppdaterAutoTittel() {
   const v = typeof document !== 'undefined' && document.getElementById('v-auto'), lab = v && v.querySelector('.screen-label');
@@ -6623,7 +6624,7 @@ export function settEttBytte(på) {
   _atRetning = på ? ETT_BYTTE_VALG : lagretRetning(); // ETT BYTTE (eksperiment)
   _atRull = { vist: -1, tomme: 0 };
 }
-if (typeof window !== 'undefined') { window._settAutoTavle = settAutoTavle; window._erAutoTavle = erAutoTavle; window._settEttBytte = settEttBytte; window._erEttBytte = erEttBytte; window._settReisekort = settReisekort; window._erReisekort = erReisekort; }
+if (typeof window !== 'undefined') { window._settAutoTavle = settAutoTavle; window._erAutoTavle = erAutoTavle; window._settEttBytte = settEttBytte; window._erEttBytte = erEttBytte; window._settReisekort = settReisekort; window._erReisekort = erReisekort; window._erAutoKort = erAutoKort; }
 
 function _renderBody() {
   _kortRute = null;

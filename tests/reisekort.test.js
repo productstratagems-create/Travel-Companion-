@@ -82,7 +82,7 @@ describe('Reisekort i menyen og i koden', () => {
   });
   it('en modus av Auto-tavle: navTo, tittel, kart som ikke kan skjules, innramming over kortet', () => {
     const n = readFileSync('src/ui/nav.js', 'utf8'), a = readFileSync('src/views/auto.js', 'utf8');
-    expect(n).toMatch(/id === 'v-reisekort'\) \{\s*const bytte = id === 'v-bytte', kort = id === 'v-reisekort';/);
+    expect(n).toMatch(/id === 'v-autokort'\) \{\s*const bytte = id === 'v-bytte', rk = id === 'v-reisekort', ak = id === 'v-autokort', kort = rk \|\| ak;/);
     expect(n).toMatch(/window\._settReisekort\(kort\)/);
     expect(n).toMatch(/window\._erReisekort && window\._erReisekort\(\) && iMeny\('v-reisekort'\)\) return 'v-reisekort'/);
     expect(a).toMatch(/_reisekort && autoTavle \? 'reisekort'/);
@@ -163,5 +163,23 @@ describe('kartets kontroller over kortet (v1.218.400)', () => {
     expect(a).toMatch(/function _rammFokus\(r\) \{\s+const _rkB = reisekortBunn\(\);/);
     expect(a).toMatch(/40 \+ \(lappB \? 30 : 0\) \+ _rkB\]/);
     expect(a).toMatch(/nesteFokus\(_kartFokus, _autoTavle \? KART_FOKUS_TAVLE : KART_FOKUS\)/);   // samme fokusrekke som Auto-tavle
+  });
+});
+
+describe('Auto-kort (v1.218.402): Auto-reises innhold i samme kortform', () => {
+  it('er en skjerm på lik linje med de andre: menylinjen, valgene og under innstillinger', () => {
+    expect(NAV_ITEMS.some(i => i.view === 'v-autokort' && i.label === 'auto-kort')).toBe(true);
+    expect(MENY_SKJERMER).toContain('v-autokort');
+    expect(NAV_UNDER_INNSTILLINGER.some(i => i.view === 'v-autokort')).toBe(true);
+  });
+  it('en modus av Auto-REISE (ikke tavle): kortformen er den samme, tittelen og aktiv-merket skiller dem', () => {
+    const n = readFileSync('src/ui/nav.js', 'utf8'), a = readFileSync('src/views/auto.js', 'utf8');
+    expect(n).toMatch(/const på = id === 'v-autotavle' \|\| bytte \|\| rk \|\| \(!ak && bareAutoTavle\(\)\);/);   // auto-kort er aldri tavle
+    expect(n).toMatch(/window\._settReisekort\(kort\)/);
+    expect(n).toMatch(/window\._erAutoKort && window\._erAutoKort\(\) && iMeny\('v-autokort'\)\) return 'v-autokort'/);
+    expect(a).toMatch(/export function erReisekort\(\) \{ return _reisekort && _autoTavle; \}/);
+    expect(a).toMatch(/export function erAutoKort\(\) \{ return _reisekort && !_autoTavle; \}/);
+    expect(a).toMatch(/const ny = !!på;/);                                  // kortformen krever ikke tavle lenger
+    expect(a).not.toMatch(/if \(!på && _reisekort\) settReisekort\(false\);/);   // å slå av tavle slår ikke av kortformen
   });
 });

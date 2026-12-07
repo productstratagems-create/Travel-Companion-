@@ -1255,3 +1255,4 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 #auto-her .her-hoved{width:100%;min-height:52px;font-size:16px}
 #auto-her .her-valg-stor .her-merk{text-align:center;font-size:12.5px;color:var(--text-soft)}
 #auto-her .her-sekundær{font:inherit;font-size:15px;min-height:48px;border-radius:10px;border:1.5px solid rgba(var(--accent-rgb),.5);background:none;color:var(--accent);cursor:pointer}
+#auto-her .her-valg-stor .her-endre{margin-top:.2rem;font-size:12.5px;line-height:1.4;color:var(--text-soft)}

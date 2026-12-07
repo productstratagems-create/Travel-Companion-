@@ -80,7 +80,9 @@ export function posForklaringHtml(nå = Date.now()) {
     + '<div class="her-valg her-valg-stor">'
     + '<button type="button" class="cta-btn her-hoved" data-her="pos">📍 Bruk posisjonen min</button>'
     + '<small class="her-merk">🔒 Posisjonen blir på telefonen.</small>'
-    + '<button type="button" class="her-sekundær" data-her="velg">Velg sted i stedet</button></div>'
+    + '<button type="button" class="her-sekundær" data-her="velg">Velg sted i stedet</button>'
+    // Valget er ikke bundet (v1.218.377): sier hvor det endres. Stedslinja øverst (`her-bekreftet`, data-her="velg") åpner stedvelgeren, med «bruk GPS igjen».
+    + '<small class="her-merk her-endre">Du kan endre dette senere — trykk på stedet øverst, så kan du bytte mellom posisjonen din og et valgt sted.</small></div>'
     + '</div>';
 }
 /** Velkomstlinjen (v1.218.334): vises én gang for den som alt har gitt tillatelse (ingen forklaringskort), og kan lukkes. Ren. */

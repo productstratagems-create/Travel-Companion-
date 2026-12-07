@@ -276,3 +276,15 @@ body.jny-chip-visible .rs{bottom:calc(var(--app-nav-h,56px) + var(--jny-chip-h,6
 .pref-rekke-rad span{flex:1}
 .pref-rekke-knapp{min-width:44px;min-height:44px;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:inherit}
 .pref-rekke-knapp:disabled{opacity:.35}
+/* TOPPKORTET I TAVLAS SPRÅK (v1.218.371): nøytral kontur (grønt bare på «Anbefalt»), hero-raden er Auto-tavlas rad, stopphode som i Auto. */
+.rs-neste:has(.at-hero){border-color:var(--rs-kant);background:var(--rs-flate)}
+.rs-neste .at-hero{width:100%;cursor:default;margin:.2rem 0 .1rem}
+.rs-neste .at-hero:hover{background:none}
+.rs-stopphode{margin:0 0 .2rem}
+.rs-stopphode .auto-stop-name{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;margin:0}
+.rs-stopphode-gang{color:var(--text-muted);font-size:13px;font-weight:600}
+.rs-rad.at-li{list-style:none;padding:0;margin:0}
+.rs-rad.at-li .at-rad{width:100%}
+.rs-rad--anbefalt .rs-anbefalt{align-self:flex-start}
+/* Stoppnavnet i stopphodet = Auto-tavlas stoppnavn (samme skrift, størrelse og glød). Auto-regelen er scopet til #v-auto og låst av tester, så Reise har sin egen med samme verdier. */
+.rs-stopphode .auto-stop-label{font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:clamp(2rem,8vw,2.8rem);letter-spacing:.04em;line-height:1;color:var(--accent);text-shadow:0 0 20px rgba(var(--accent-rgb),.8),0 0 40px rgba(var(--accent-rgb),.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}

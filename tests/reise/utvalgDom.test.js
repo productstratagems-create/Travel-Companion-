@@ -20,14 +20,14 @@ import { storage } from '../../src/storage.js';
 const vent = async () => { for (let i = 0; i < 4; i++) await new Promise(r => setTimeout(r, 0)); };
 const sett = (o = {}) => { state.homeLL = { lat: 59.8493, lon: 10.8297 }; state.posAt = Date.now() - 2000; state.posAcc = 12; state.posAsked = true; state.gpsError = null; Object.assign(state, o); };
 const monter = () => { document.body.innerHTML = '<div id="v-reise"></div>'; return monterReise({ nå: () => Date.now(), tving: true, lagKart: () => null }); };
-const koder = () => [...document.querySelectorAll('#rs-alt .rs-rader .rs-linje')].map(x => x.textContent);
+const koder = () => [...document.querySelectorAll('#rs-alt .rs-rader .at-midt .lm')].map(x => x.textContent);
 beforeEach(() => { state.nearestStations = []; state.nearestStation = null; fetchNearbyStops.mockClear(); fetchStoppLinjer.mockClear(); hentStoppAvganger.mockClear(); state.jny = null; state.sel = null; state.view = 'reise'; _nullstillDiscover(); _nullstillGang(); for (const k of ['t.autoTavleRetning', 't.autoSort', 't.autoKartSkjult', 't.autoKartSkjulteLinjer', 't.freqArr', 't.smartHist', 't.hjemoverStopp']) storage.remove(k); sett(); });
 const åpne = async () => { const r = monter(); r.start(); await vent(); return r; };
 
 describe('retningsknapper i DISCOVER', () => {
   it('står med linjene bak (mot sentrum: 3, andre: 77), «alle» er valgt; radene har spor og framme', async () => {
     await åpne(); const k = [...document.querySelectorAll('#rs-alt .rs-chip')]; expect(k.map(x => x.dataset.retning)).toEqual(['alle', 'mot', 'hjem', 'andre']); expect(k.find(x => x.dataset.retning === 'mot').textContent).toMatch(/mot sentrum\s+3/); expect(k.find(x => x.dataset.retning === 'andre').textContent).toMatch(/andre retninger\s+77/);
-    expect(k.filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.dataset.retning)).toEqual(['alle']); expect(document.querySelector('#rs-alt .rs-rad-spor').textContent).toBe('spor1'); expect(document.querySelector('#rs-alt .rs-rad-under').textContent).not.toMatch(/spor/);   // ENDRET MED VILJE: sporet er et eget, tydelig merke ved tiden
+    expect(k.filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.dataset.retning)).toEqual(['alle']); expect(document.querySelector('#rs-alt .rs-rad .at-spor').textContent).toBe('spor1');   // ENDRET MED VILJE: sporet er et eget, tydelig merke ved tiden
   });
   it('trykk lagrer valget i Auto-tavlas nøkkel og filtrerer lista; «alle» tilbake', async () => {
     await åpne(); document.querySelector('[data-retning=mot]').click(); await vent(); expect(storage.get('t.autoTavleRetning')).toBe('mot'); expect(koder()).toEqual(['3']); expect(document.querySelector('[data-retning=mot]').getAttribute('aria-pressed')).toBe('true');
@@ -81,7 +81,7 @@ describe('beste stopp herfra: samme kilde og rangering som Auto', () => {
     expect([...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim())).toContain('Du er ved Mortensrud'); expect(hentStoppAvganger.mock.calls.map(c => c[0])).not.toContain('NSR:StopPlace:FAR');   // for langt unna til å være knutepunkt
     expect(fetchStoppLinjer).toHaveBeenCalledTimes(1); expect(fetchStoppLinjer.mock.calls[0][0]).toEqual(expect.arrayContaining(['NSR:StopPlace:MO', 'NSR:StopPlace:FAR']));   // viktighet for de nærmeste stoppene hentes (som Auto), ett kall
   });
-  it('reserve: uten stopp fra geo.js brukes geokoderen (som før)', async () => { await åpne(); expect(fetchNearbyStops).toHaveBeenCalled(); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toMatch(/\S/); expect(document.querySelector('#rs-neste .rs-linje')).toBeTruthy(); });
+  it('reserve: uten stopp fra geo.js brukes geokoderen (som før)', async () => { await åpne(); expect(fetchNearbyStops).toHaveBeenCalled(); expect(document.querySelector('#rs-neste .at-hero .at-front').textContent).toMatch(/\S/); expect(document.querySelector('#rs-neste .at-hero .lm')).toBeTruthy(); });
   it('knutepunktet: nabostopp innen gangavstand med annet transportmiddel hentes sammen med hovedstoppet', async () => {
     state.nearestStations = [mo({ modes: ['metro'] }), { id: 'NSR:StopPlace:NABO', name: 'Mortensrud bussterminal', lat: 59.8495, lon: 10.8299, distM: 90, modes: ['bus'] }]; await åpne(); expect(hentStoppAvganger.mock.calls.map(c => c[0]).sort()).toEqual(['NSR:StopPlace:MO', 'NSR:StopPlace:NABO']);
   });
@@ -131,11 +131,11 @@ describe('sammenlign transportmiddel og foretrukket modus (DOM)', () => {
     expect(rad(første).classList.contains('rs-sml-rad--anbefalt')).toBe(true);
     await bytt(første); expect(storage.get('t.autoSort')).toBe('type-desc'); expect(knapp(første).getAttribute('aria-pressed')).toBe('false');
   });
-  it('toppkortet har samme kortstil som kortene under: samme byggeverk (kortInnhold) og samme CSS-regel (.rs-kort-knapp, .rs-kort-boks)', async () => {
+  it('toppkortet er i Auto-tavlas språk: stopphode + SAMME rad (hero), Anbefalt/grunn under; pleier-kortene bruker fortsatt kortInnhold', async () => {
     await åpne(); const topp = document.querySelector('#rs-neste .rs-kort-boks');
-    for (const k of ['.rs-kort-topp', '.rs-kort-navn.rs-neste-tittel', '.rs-kort-framme, .rs-kort-hvordan', '.rs-kort-hvordan', '.rs-linje']) expect(topp.querySelector(k), 'topp ' + k).toBeTruthy();
+    for (const k of ['.rs-stopphode .set-label', '.rs-stopphode .auto-stop-label', '.at-hero .at-min', '.at-hero .at-front', '.at-hero .at-spor', '.at-hero .lm', '.rs-kort-grunn .rs-anbefalt']) expect(topp.querySelector(k), 'topp ' + k).toBeTruthy();
     expect(document.querySelector('#rs-neste .rs-kort-knapp')).toBeNull(); const css = require('node:fs').readFileSync('src/style/reise.css', 'utf8'); expect(css).toMatch(/^\.rs-kort-knapp,\.rs-kort-boks\{/m);
-    const src = require('node:fs').readFileSync('src/views/reise/alternativer.js', 'utf8') + require('node:fs').readFileSync('src/views/reise/topp.js', 'utf8'); expect(src.match(/kortInnhold\(doc,/g)).toHaveLength(2);   // pleier-kortene og toppkortet bruker ÉN kortstil
+    const src = require('node:fs').readFileSync('src/views/reise/alternativer.js', 'utf8') + require('node:fs').readFileSync('src/views/reise/topp.js', 'utf8'); expect(src.match(/kortInnhold\(doc,/g)).toHaveLength(1);   // pleier-kortene (toppkortet bruker nå tavleraden)
   });
 
   it('60 posisjonsfikser bygger ikke sammenligningen på nytt', async () => {

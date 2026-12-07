@@ -64,7 +64,7 @@ const rekkerTekst = (r, gangMin, avgangMs, nå, p) => {
 const gåOmTekst = (min, rek, nå) => (rek !== 'rekker' || !Number.isFinite(min) ? null : min <= 0 ? 'gå nå' : min > 60 ? 'gå ' + kl(nå + min * 60000) : `gå om ${min} min`);
 /** «24 min» fra avgang til ankomst; null uten begge tider (si ikke mer enn vi vet). */
 export const reisetidTekst = (fraMs, tilMs) => { const m = Number.isFinite(fraMs) && Number.isFinite(tilMs) ? Math.round((tilMs - fraMs) / 60000) : null; return m != null && m > 0 ? m + ' min' : null; };
-const radTekst = (r, nå) => ({ id: r.id, linje: r.linje, mot: r.mot, tid: kl(r.nesteMs), om: omMin(minTil(r.nesteMs, nå)), min: minTil(r.nesteMs, nå), neste: (r.flereMs || []).filter(x => x > r.nesteMs).slice(0, 2).map(kl), gangMin: r.gangMin ?? null, fra: r.avgangFra || null, rekker: r.rekker || 'vet-ikke',
+const radTekst = (r, nå) => ({ id: r.id, linje: r.linje, ms: r.nesteMs, gåOmMin: r.rekker === 'rekker' && Number.isFinite(r.gåOm) ? r.gåOm : null, til: (r.framme && r.framme.navn) || null, frammeMs: r.framme && Number.isFinite(r.framme.ms) ? r.framme.ms : null, mot: r.mot, tid: kl(r.nesteMs), om: omMin(minTil(r.nesteMs, nå)), min: minTil(r.nesteMs, nå), neste: (r.flereMs || []).filter(x => x > r.nesteMs).slice(0, 2).map(kl), gangMin: r.gangMin ?? null, fra: r.avgangFra || null, rekker: r.rekker || 'vet-ikke',
   spor: r.spor || null, gåOm: gåOmTekst(r.gåOm, r.rekker, nå), framme: r.framme && Number.isFinite(r.framme.ms) ? `framme ${kl(r.framme.ms)}` : null,
   reisetid: reisetidTekst(r.nesteMs, r.framme && r.framme.ms), gangM: Number.isFinite(r.gangM) ? Math.round(r.gangM) : null, direkte: true, anbefalt: !!r.anbefalt, modus: modusAv(r) });
 
@@ -85,7 +85,7 @@ export const KARUSELL_MAKS = 5;
 function avgangsKort(r, nå, p, anbefalt = false) {
   const rt = rekkerTekst(r.rekker, r.gangMin, r.nesteMs, nå, p);
   return { ikon: 'avgang', fakta: faktaRad({ spor: r.spor, avgangMs: r.nesteMs, gåOm: gåOmTekst(r.gåOm, r.rekker, nå) }), tittel: `${linjeTekst(r.linje)} mot ${r.mot} ${omMin(minTil(r.nesteMs, nå))}`,
-    under: (gangTekst(r.gangMin, r.avgangFra) ? gangTekst(r.gangMin, r.avgangFra).replace(/^./, c => c.toUpperCase()) + '. ' : '') + rt.tekst, tone: rt.tone, tid: r.nesteMs, rik: { navn: r.mot, linje: r.linje, spor: r.spor || null, går: kl(r.nesteMs), om: omMin(minTil(r.nesteMs, nå)), gåOm: gåOmTekst(r.gåOm, r.rekker, nå), modus: modusAv(r) }, anbefalt, direkte: true, framme: r.framme && Number.isFinite(r.framme.ms) ? kl(r.framme.ms) : null, reisetid: reisetidTekst(r.nesteMs, r.framme && r.framme.ms), gangM: Number.isFinite(r.gangM) ? Math.round(r.gangM) : null,
+    under: (gangTekst(r.gangMin, r.avgangFra) ? gangTekst(r.gangMin, r.avgangFra).replace(/^./, c => c.toUpperCase()) + '. ' : '') + rt.tekst, tone: rt.tone, tid: r.nesteMs, rik: { navn: r.mot, linje: r.linje, ms: r.nesteMs, gåOmMin: r.rekker === 'rekker' && Number.isFinite(r.gåOm) ? r.gåOm : null, til: (r.framme && r.framme.navn) || null, frammeMs: r.framme && Number.isFinite(r.framme.ms) ? r.framme.ms : null, fra: r.avgangFra || null, gangMin: r.gangMin ?? null, rekker: r.rekker || 'vet-ikke', spor: r.spor || null, går: kl(r.nesteMs), om: omMin(minTil(r.nesteMs, nå)), gåOm: gåOmTekst(r.gåOm, r.rekker, nå), modus: modusAv(r) }, anbefalt, direkte: true, framme: r.framme && Number.isFinite(r.framme.ms) ? kl(r.framme.ms) : null, reisetid: reisetidTekst(r.nesteMs, r.framme && r.framme.ms), gangM: Number.isFinite(r.gangM) ? Math.round(r.gangM) : null,
     knapper: [{ id: 'velg', tekst: 'Velg denne', rad: r.id }] };
 }
 function discover(inn, m) {
@@ -112,7 +112,9 @@ function discover(inn, m) {
   else if (!sortert.length && d.ingenHoldeplass) neste = { ikon: 'søk', tittel: 'Ingen holdeplass i nærheten', under: 'Søk etter et reisemål, eller gå nærmere en holdeplass.', tone: 'info', knapper: [] };
   else if (!sortert.length) neste = { ikon: 'søk', tittel: 'Ingen avganger like ved', under: 'Søk etter et reisemål for å se reisemuligheter.', tone: 'info', knapper: [] };
   else if (beste) {
-    neste = { ...avgangsKort(beste, nå, p, true), grunn, modus: modusAv(beste) };
+    neste = { ...avgangsKort(beste, nå, p, true), grunn, modus: modusAv(beste),
+      // STOPPHODET (som Auto-tavle): «beste stopp herfra» + stoppnavnet stort + gangtid — det stoppet den anbefalte avgangen går fra.
+      stopphode: beste.avgangFra ? { etikett: Number.isFinite(beste.gangMin) && beste.gangMin <= 0 ? 'du er ved' : 'beste stopp herfra', navn: beste.avgangFra, gang: Number.isFinite(beste.gangMin) ? (beste.gangMin <= 0 ? null : beste.gangMin + ' min å gå') : null } : null };
     // KARUSELL: beste avgang først, så de neste du rekker (uten god posisjon: de tidligste), én pr. linje og retning, høyst KARUSELL_MAKS. Kandidat 1 er alltid `neste`.
     const god = !!(p && !p.grå && p.usable), kand = sortert.filter(r => (god ? r.rekker === 'rekker' : true)).slice(0, KARUSELL_MAKS);
     if (kand.length >= 2) neste = { ...neste, kandidater: kand.map(r => avgangsKort(r, nå, p, !!beste && r.id === beste.id)) };

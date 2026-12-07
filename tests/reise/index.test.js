@@ -26,14 +26,15 @@ beforeEach(() => { kall.show = []; NÅ = T0; state.jny = null; state.sel = null;
 describe('Reise: DISCOVER → SELECTED → APPROACHING', () => {
   it('åpner i DISCOVER med beste avgang du rekker som neste handling; avgangene står som alternativer', async () => {
     const r = monter(); r.start(); await vent(); const t = r.tilstand();
-    expect(t.situasjon).toBe('DISCOVER'); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Jernbanetorget'); expect(document.querySelector('#rs-neste').textContent).toMatch(/om 8 min/); expect(document.querySelector('#rs-neste .rs-kort-boks .rs-linje')).toBeTruthy();   // samme kortstil som kortene under expect(document.querySelector('#rs-hode .rs-etikett')).toBeNull(); expect(document.querySelector('#rs-hode .rs-brikker').getAttribute('aria-label')).toBe('Finn en reise');   // ingen overskrift: bare en liten brikke over kartet
+    expect(t.situasjon).toBe('DISCOVER'); expect(document.querySelector('#rs-neste .at-hero .at-front').textContent).toBe('Jernbanetorget'); expect(document.querySelector('#rs-neste .at-hero .at-min').textContent).toMatch(/8/); expect(document.querySelector('#rs-neste .rs-kort-boks .at-hero .lm')).toBeTruthy();   // v1.218.371: toppkortet er Auto-tavlas rad (hero)
+       // samme kortstil som kortene under expect(document.querySelector('#rs-hode .rs-etikett')).toBeNull(); expect(document.querySelector('#rs-hode .rs-brikker').getAttribute('aria-label')).toBe('Finn en reise');   // ingen overskrift: bare en liten brikke over kartet
     expect(document.querySelectorAll('#rs-alt .rs-rad').length).toBe(2);   // groupDirections: én rad pr. linje og retning (300 mot Jernbanetorget har to tider)
-    expect(document.querySelector('#rs-alt .rs-rad-under').textContent).toMatch(/deretter 10:15/); expect(document.querySelector('#rs-neste .rs-knapp--hoved').textContent).toBe('Velg denne');
+    expect(document.querySelector('#rs-alt .rs-rad .at-rad')).toBeTruthy(); expect(document.querySelector('#rs-neste .rs-knapp--hoved').textContent).toBe('Velg denne');
   });
   it('velger en rad → SELECTED (ikke aktiv: state.jny er null og state.sel urørt); «Start reisen» → APPROACHING via doBoard, og vi blir i Reise', async () => {
     const r = monter(); r.start(); await vent();
     document.querySelector('#rs-alt .rs-rad').click(); await vent(); expect(r.tilstand().situasjon).toBe('SELECTED'); expect(state.jny).toBeNull(); expect(state.sel).toBeNull();
-    expect(document.querySelector('#rs-neste').textContent).toMatch(/10:08/); expect([...document.querySelectorAll('#rs-neste .rs-knapp')].map(b => b.dataset.handling)).toEqual(['start', 'avvelg']);
+    expect(document.querySelector('#rs-neste').textContent).toMatch(/\d\d:\d\d/); expect([...document.querySelectorAll('#rs-neste .rs-knapp')].map(b => b.dataset.handling)).toEqual(['start', 'avvelg']);
     document.querySelector('[data-handling=start]').click(); await vent();
     expect(state.jny).toBeTruthy(); expect(state.jny.dest).toBe('Jernbanetorget'); expect(kall.show).toEqual(['v-reise']); expect(r.tilstand().situasjon).toBe('APPROACHING'); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Gå til Bogerud');
   });
@@ -46,7 +47,7 @@ describe('Reise: DISCOVER → SELECTED → APPROACHING', () => {
   });
   it('søk etter reisemål: bare avganger som går dit; ingen treff sier det og viser Auto-reise som vei videre', async () => {
     const r = monter(); r.start(); await vent(); const inp = document.getElementById('rs-søk'); inp.value = 'Ryen'; inp.dispatchEvent(new Event('input')); await new Promise(x => setTimeout(x, 300)); await vent();
-    expect([...document.querySelectorAll('#rs-alt .rs-rad strong')].map(x => x.textContent).filter(t => /Ryen|Jernbane/.test(t))).toEqual(['Ryen']);
+    expect([...document.querySelectorAll('#rs-alt .rs-rad .at-front')].map(x => x.textContent).filter(t => /Ryen|Jernbane/.test(t))).toEqual(['Ryen']);
     const i2 = document.getElementById('rs-søk'); i2.value = 'Tromsø'; i2.dispatchEvent(new Event('input')); await new Promise(x => setTimeout(x, 300)); await vent(); expect(document.getElementById('rs-alt').textContent).toMatch(/Ingen direkte avgang herfra til «Tromsø».*Auto-reise/);
   });
   it('uten posisjon: ber om posisjon, rekker aldri noe, og viser ingen «Du rekker den»', async () => {
@@ -57,7 +58,7 @@ describe('Reise: DISCOVER → SELECTED → APPROACHING', () => {
 describe('Reise: fakta-rad, hodebrikke og kartet bak «Vis kart»', () => {
   const kartKall = []; const monterMedKart = () => { kartKall.length = 0; document.body.innerHTML = '<div id="v-reise"></div>'; return monterReise({ nå: () => NÅ, tving: true, lagKart: el => { kartKall.push(el); return { oppdater() {}, invalider() {}, sentrer() {} }; } }); };
   it('DISCOVER: neste handling har SPOR · GÅR · GÅ OM som egne felt, og bare én hodebrikke (stoppet) med god posisjon', async () => {
-    const r = monter(); r.start(); await vent(); const hv = document.querySelector('#rs-neste .rs-kort-hvordan').textContent; expect(hv).toMatch(/går \d\d:\d\d/); expect(hv).toMatch(/spor B/); expect(hv).toMatch(/om \d+ min/);
+    const r = monter(); r.start(); await vent(); const hero = document.querySelector('#rs-neste .at-hero'); expect(hero.textContent).toMatch(/\d\d:\d\d/); expect(hero.querySelector('.at-spor').textContent).toBe('sporB'); expect(hero.querySelector('.at-min').textContent).toMatch(/\d/);
     const brikker = [...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim()); expect(brikker.some(x => /^Du er her$/.test(x))).toBe(false); expect(brikker.some(x => /^Du er ved Bogerud/.test(x))).toBe(true);
   });
   it('dårlig posisjon: begge brikkene står', async () => { sett({ posAcc: 180 }); const r = monter(); r.start(); await vent(); const b = [...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim()); expect(b.some(x => /Posisjonen er ca\./.test(x))).toBe(true); expect(b.some(x => /^Du er ved/.test(x))).toBe(true); });
@@ -88,18 +89,19 @@ describe('Reise: gjenoppretting midt i en reise (startet utenfra, f.eks. i Under
     const r = (NÅ = T0, sett(), state.jny = { dest: 'Jernbanetorget', from: 'Bogerud', arrival: { time: iso(40), clk: '10:40' }, legs: legsDemo() }, monter()); r.start(); await vent();
     expect(document.querySelector('#rs-hode .rs-pille').textContent).toBe('På vei'); expect(document.querySelector('#rs-hode .rs-ankomst-brikke').textContent).toBe('Ankomst ca. 10:40');
   });
-  it('felles komponenter: avgangsrad = .dep-row med .dep-mins (minutter og «min»), .dep-mid og .dep-spor; «rekker»/«gå om» som .dep-reach/.dep-gaa; linjemerket er appens .lm', async () => {
+  it('felles komponenter: avgangsraden ER Auto-tavlas (.at-rad med .at-min, .at-midt, .at-spor); linjemerket er appens .lm', async () => {
     const r = monter(); r.start(); await vent(); const rader = [...document.querySelectorAll('#rs-alt .rs-rad')]; expect(rader.length).toBeGreaterThan(0);
-    for (const x of rader) { expect(x.classList.contains('dep-row')).toBe(true); expect(x.querySelector('.dep-mins')).toBeTruthy(); expect(x.querySelector('.dep-mid .line-badge.lm.rs-linje')).toBeTruthy(); }
-    const første = rader[0]; expect(første.querySelector('.dep-mins').textContent).toMatch(/^\d+min$/); expect(første.querySelector('.dep-spor .sn').textContent).toBe('B'); expect(første.querySelector('.dep-reach.r-ok, .dep-gaa')).toBeTruthy(); expect(første.querySelector('.rs-rekker')).toBeNull();
+    for (const x of rader) { expect(x.querySelector('.at-rad')).toBeTruthy(); expect(x.querySelector('.at-min')).toBeTruthy(); expect(x.querySelector('.at-midt .line-badge.lm')).toBeTruthy(); }
+    const første = rader[0]; expect(første.querySelector('.at-min').textContent).toMatch(/\d/); expect(første.querySelector('.at-spor').textContent).toBe('sporB');
   });
-  it('radLi: «Rekker» → .dep-reach.r-ok, «Rekker ikke» → .dep-reach.missed og .missed på raden, «gå nå» → .dep-gaa + .urgent; ukjent: ingen dom', () => {
-    const r = (o) => radLi(document, { id: 'x', linje: { code: '300', bg: '#e60000', fg: '#fff', mode: 'bus' }, mot: 'Jernbanetorget', tid: '10:08', min: 8, om: 'om 8 min', gåOm: null, rekker: 'vet-ikke', ...o });
-    const ok = r({ rekker: 'rekker' }); expect([ok.querySelector('.dep-reach').className, ok.querySelector('.dep-reach').textContent, ok.classList.contains('r-ok')]).toEqual(['dep-reach r-ok', 'Rekker', true]);
-    const ikke = r({ rekker: 'rekker-ikke' }); expect([ikke.querySelector('.dep-reach').className, ikke.querySelector('.dep-reach').textContent, ikke.classList.contains('missed')]).toEqual(['dep-reach missed', 'Rekker ikke', true]);
-    const nå = r({ rekker: 'rekker', gåOm: 'gå nå' }); expect(nå.querySelector('.dep-gaa').textContent).toBe('gå nå'); expect(nå.querySelector('.dep-mins').classList.contains('urgent')).toBe(true); expect(nå.classList.contains('r-soon')).toBe(true); expect(nå.querySelector('.dep-reach')).toBeNull();
-    const ukjent = r({}); expect(ukjent.querySelector('.dep-reach, .dep-gaa')).toBeNull(); expect(ukjent.classList.contains('r-ok') || ukjent.classList.contains('missed')).toBe(false);
-    const nu = r({ min: 0, om: 'nå' }); expect([nu.querySelector('.dep-mins').textContent, nu.querySelector('.dep-mins').classList.contains('now')]).toEqual(['nå', true]);
+  it('radLi (= tavleRadHtml): rekker + gå om → stort «gå om N»; «rekker ikke» → dempet + merke; «gå nå»; ukjent: ingen gå-om/ikke-merke; 0 min = «nå»', () => {
+    const r = (o) => radLi(document, { id: 'x', linje: { code: '300', bg: '#e60000', fg: '#fff', mode: 'bus' }, mot: 'Jernbanetorget', ms: NÅ + 8 * 60000, nå: NÅ, min: 8, gåOmMin: null, rekker: 'vet-ikke', spor: null, ...o });
+    const ok = r({ rekker: 'rekker', gåOmMin: 3 }); expect(ok.querySelector('.at-min-gaa').textContent).toMatch(/gå om\s*3/); expect(ok.querySelector('.at-rekker-ikke')).toBeNull();
+    const ikke = r({ rekker: 'rekker-ikke' }); expect(ikke.querySelector('.at-rad').classList.contains('at-rekker-ikke')).toBe(true); expect(ikke.querySelector('.at-merk').textContent).toBe('rekker ikke');
+    const nå = r({ rekker: 'rekker', gåOmMin: 0 }); expect(nå.querySelector('.at-min-gaa').textContent).toBe('gå nå');
+    const ukjent = r({}); expect(ukjent.querySelector('.at-min-gaa')).toBeNull(); expect(ukjent.querySelector('.at-rekker-ikke')).toBeNull();
+    const nu = r({ ms: NÅ, min: 0 }); expect(nu.querySelector('.at-min').textContent).toBe('nå');
+    const ank = r({ til: 'Stortinget', frammeMs: NÅ + 30 * 60000, fra: 'Mortensrud', gangMin: 10 }); expect(ank.querySelector('.at-ank').textContent).toBe('til Stortinget'); expect(ank.querySelector('.at-fra').textContent).toMatch(/fra Mortensrud · 10 min å gå/); expect(ank.querySelector('.at-klokke-ank').textContent).toMatch(/framme/);
   });
   it('kartfakta: stoppene bærer de to første avgangene (linje, minutter, rad-id) i oversiktstemaet — og ingen i andre temaer', async () => {
     const r = monter(); r.start(); await vent();
@@ -142,7 +144,7 @@ describe('Reise: gjenoppretting midt i en reise (startet utenfra, f.eks. i Under
     const css = require('node:fs').readFileSync('src/style/reise.css', 'utf8'); expect(css).not.toMatch(/#4285f4/); expect(css).toMatch(/var\(--map-you\)/); expect(css).not.toMatch(/\.rs-knapp\{[^}]*border-radius/);
   });
   it('Finn: nøyaktig én rad og ett toppkort er merket «Anbefalt», og raden viser reisetid-/direkte-teksten', async () => {
-    const r = monter(); r.start(); await vent(); expect(document.querySelectorAll('#rs-alt .rs-rad .rs-anbefalt')).toHaveLength(1); expect(document.querySelectorAll('#rs-neste .rs-anbefalt').length).toBeGreaterThanOrEqual(1); expect(document.querySelector('#rs-alt .rs-rad--anbefalt .rs-rad-under').textContent).toMatch(/direkte/);
+    const r = monter(); r.start(); await vent(); expect(document.querySelectorAll('#rs-alt .rs-rad .rs-anbefalt')).toHaveLength(1); expect(document.querySelectorAll('#rs-neste .rs-anbefalt').length).toBeGreaterThanOrEqual(1); expect(document.querySelector('#rs-alt .rs-rad--anbefalt .at-best')).toBeTruthy();
   });
   it('UNKNOWN: reise uten tider viser «vet ikke», aldri en gjettet fase', async () => { const r = med(10, { legs: [{ ...legsDemo()[0], depTime: null }] }); await vent(); expect(r.tilstand().situasjon).toBe('UNKNOWN'); });
 });

@@ -1,6 +1,7 @@
 /** REISE: reiseforløpet (DOM): hele reisen i kronologisk rekkefølge, aktiv etappe fremhevet, tidligere og kommende synlige. Snarveier (mot sentrum/hjemover) i DISCOVER. */
 import { el } from '../pakkerDom.js';
 import { linjemerke } from '../../ui/linjemerke.js';
+import { tavleRadHtml } from '../../ui/tavleRad.js';
 
 /** Linjemerket er appens felles (ui/linjemerke.js, `.lm`) — samme merke som Auto og Rute. `rs-linje` beholdes som krok. */
 export const badge = (doc, l) => { const w = doc.createElement('span'); w.innerHTML = linjemerke({ kode: (l && l.code) || '?', farge: l && l.bg, tekst: l && l.fg, modus: l && l.mode, logo: false, klasse: 'rs-linje' }); return w.firstChild; };
@@ -41,20 +42,40 @@ export function fyllStoppvalg(doc, rot, stopp, onVelg, { overskrifter = true } =
   rot.append(overskrifter ? el(doc, 'h3', { class: 'rs-h3', text: 'Hvor går du av?' }) : el(doc, 'p', { class: 'rs-ank-merke', text: 'Alle stopp' }), el(doc, 'div', { class: 'rs-ank-liste' }, stopp.map(knapp)));
 }
 
-/** En avgangsrad: linjemerke, mål, tid, hvor lenge til, gangtid og om du rekker den (bare fra god posisjon). */
+/**
+ * REISES RAD = AUTO-TAVLAS RAD (v1.218.371). Samme markup og stil som Auto-tavle (`tavleRadHtml`, ui/tavleRad.js: stort «GÅ OM N MIN», linjemerke + destinasjon, «til …», «○ fra … · N min å gå»,
+ * FRAMME / går / reisetid, SPOR-boks, aksentstripe på anbefalt, dempet «rekker ikke»), så de to skjermene ER samme app. Reise-radens data gjøres om til tavleradens form her, og ingen egen radmarkup finnes lenger.
+ * @param r { id, linje:{code,bg,fg,mode}, mot, ms, min, gåOmMin, rekker:'rekker'|'rekker-ikke'|'vet-ikke', til, frammeMs, fra, gangMin, spor, anbefalt }
+ */
+export function radTilTavle(r) {
+  const l = r.linje || {}, ankKjent = Number.isFinite(r.frammeMs) && r.til;
+  return { d: { lines: [{ code: l.code, colour: l.bg, tekst: l.fg, id: l.id, mode: l.mode }], frontText: r.mot || '' }, ms: r.ms, innstilt: false,
+    call: { quay: { publicCode: r.spor || null }, _fra: r.fra ? { name: r.fra } : null },
+    rekker: r.rekker !== 'rekker-ikke', gåOm: Number.isFinite(r.gåOmMin) ? r.gåOmMin : null, gang: Number.isFinite(r.gangMin) ? r.gangMin : null, herNavn: null,
+    ank: ankKjent ? { navn: r.til, ms: r.frammeMs } : null, best: !!r.anbefalt };
+}
+// «Nå» regnes tilbake fra radens egen tid og minutter (stabilt: ingen flyktig klokke i modellen, som ville bygget DOM på nytt hvert sekund). Uten begge: klokka.
+const tavleNå = r => (Number.isFinite(r.ms) && Number.isFinite(r.min) ? r.ms - r.min * 60000 : Date.now());
+/** Radens HTML (tavleradens), som element: en `<button class="at-rad">`. `div` = ikke klikkbar (toppkortets hero). */
+function tavleRadEl(doc, r, { knapp = true } = {}) {
+  const w = doc.createElement('div');
+  const ms = Number.isFinite(r.ms) ? r.ms : tavleNå(r) + (Number(r.min) || 0) * 60000;
+  let html = tavleRadHtml(radTilTavle({ ...r, ms }), tavleNå(r), 0);
+  if (!knapp) html = html.replace(/^<button type="button"/, '<div').replace(/<\/button>$/, '</div>');
+  w.innerHTML = html;
+  return w.firstChild;
+}
+/** HERO-RADEN i toppkortet: samme rad, men ikke en knapp (knappen «Velg denne» står under). */
+export function heroRad(doc, r) { const x = tavleRadEl(doc, { ...r, anbefalt: true }, { knapp: false }); x.classList.add('at-hero'); return x; }
+
+/** En avgangsrad i lista: tavleradens, med «Anbefalt»-pille når den er anbefalt (Reises egen tydelighet), og klikk som velger den. */
 export function radLi(doc, r, h) {
-  const nå = r.gåOm === 'gå nå', ikke = r.rekker === 'rekker-ikke', rek = r.rekker === 'rekker';
-  const tilstand = ikke ? 'missed' : nå ? 'r-soon' : rek ? 'r-ok' : '';
-  const under = [r.fra, r.gangMin != null ? (r.gangMin <= 0 ? 'ved stoppet' : `${r.gangMin} min å gå${r.gangM ? ' (' + r.gangM + ' m)' : ''}`) : null, r.direkte ? 'direkte' : null, r.framme ? r.framme + (r.reisetid ? ' · ' + r.reisetid : '') : null, r.neste && r.neste.length ? `deretter ${r.neste.join(', ')}` : null].filter(Boolean).join(' · ');
-  const mins = Number.isFinite(r.min) ? el(doc, 'div', { class: `dep-mins${nå ? ' urgent' : ''}${r.min <= 0 ? ' now' : ''}` }, r.min <= 0 ? 'nå' : String(r.min), r.min > 0 ? el(doc, 'span', { class: 'unit', text: 'min' }) : null) : el(doc, 'div', { class: 'dep-mins clock', text: r.tid || '–' });
-  const b = el(doc, 'li', { class: `rs-rad dep-row${tilstand ? ' ' + tilstand : ''}${ikke ? ' rs-rad--ikke' : ''}${r.anbefalt ? ' rs-rad--anbefalt' : ''}` },
-    mins,
-    el(doc, 'div', { class: 'rs-rad-tekst dep-mid' }, badge(doc, r.linje), ' ', el(doc, 'strong', { text: r.mot }), r.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null, el(doc, 'span', { class: 'rs-rad-under', text: under }),
-      el(doc, 'span', { class: 'rs-rad-tid', text: r.tid || '' }),
-      r.gåOm ? el(doc, 'div', { class: `dep-gaa rs-gaa${nå ? ' rs-gaa--nå' : ''}`, text: r.gåOm }) : rek ? el(doc, 'div', { class: 'dep-reach r-ok', text: 'Rekker' }) : ikke ? el(doc, 'div', { class: 'dep-reach missed', text: 'Rekker ikke' }) : null),
-    r.spor ? el(doc, 'div', { class: 'dep-spor rs-rad-spor', 'aria-label': `spor ${r.spor}` }, el(doc, 'div', { class: 'sl', text: 'spor' }), el(doc, 'div', { class: 'sn', text: String(r.spor) })) : el(doc, 'div', { class: 'dep-spor-tom', 'aria-hidden': 'true' }));
-  if (h && h.onVelg) { b.tabIndex = 0; b.setAttribute('role', 'button'); b.setAttribute('aria-label', `Velg ${r.mot} ${r.tid || ''}`.trim()); b.addEventListener('click', () => h.onVelg(r.id)); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onVelg(r.id); } }); }
-  return b;
+  const li = el(doc, 'li', { class: `rs-rad at-li${r.anbefalt ? ' rs-rad--anbefalt' : ''}` });
+  const rad = tavleRadEl(doc, r);
+  if (r.anbefalt) { const midt = rad.querySelector('.at-midt'); if (midt) midt.append(el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' })); }
+  li.append(rad);
+  if (h && h.onVelg) li.addEventListener('click', () => h.onVelg(r.id));   // også klikk på selve li (testbar), knappen inni boble hit
+  return li;
 }
 
 /**

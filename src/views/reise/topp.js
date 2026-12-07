@@ -1,6 +1,6 @@
 /** REISE: situasjonshodet og NESTE HANDLING (DOM). Neste handling er alltid det tydeligste på skjermen: størst tekst, egen farge etter tone, og handlingsknappene rett under. */
 import { el } from '../pakkerDom.js';
-import { kortInnhold, badge, fyllStoppvalg } from './reiseforlop.js';
+import { kortInnhold, badge, fyllStoppvalg, heroRad } from './reiseforlop.js';
 
 const TONE = { ok: 'rs-tone-ok', varsel: 'rs-tone-varsel', ukjent: 'rs-tone-ukjent', info: 'rs-tone-info' };
 
@@ -25,8 +25,13 @@ export function fyllHode(doc, rot, hode) {
  */
 export function byggNesteKort(doc, neste, h) {
   const rik = neste.rik;
+  const grunn = rik && (neste.grunn || (neste.anbefalt ? 'Første du rekker' : null));
+  const sh = rik && neste.stopphode;
   const innhold = rik
-    ? kortInnhold(doc, { erTopp: true, navn: rik.navn, framme: neste.framme ? 'framme ' + neste.framme : null, reisetid: neste.reisetid, grunn: neste.grunn || (neste.anbefalt ? 'Første du rekker' : null), anbefalt: !!neste.anbefalt, linje: rik.linje, går: rik.går, om: rik.om, spor: rik.spor, gåOm: rik.gåOm })
+    // TOPPKORTET I TAVLAS SPRÅK: stopphode (etikett + stort stoppnavn + gangtid), så SAMME rad som i Auto-tavle (stort «GÅ OM N MIN», til/fra, FRAMME, SPOR) som «hero», og under den Reises egen tydelighet: Anbefalt-pille + grunn. «Velg denne» under (knapper).
+    ? [sh ? el(doc, 'div', { class: 'rs-stopphode' }, el(doc, 'div', { class: 'set-label', text: sh.etikett }), el(doc, 'div', { class: 'auto-stop-name' }, el(doc, 'span', { class: 'auto-stop-label', text: sh.navn }), sh.gang ? el(doc, 'span', { class: 'rs-stopphode-gang', text: sh.gang }) : null)) : null,
+      heroRad(doc, { ...rik, mot: rik.navn, anbefalt: !!neste.anbefalt, id: null, fra: sh ? null : rik.fra, gangMin: sh ? null : rik.gangMin }),   // gangtiden står én gang: i stopphodet (som i Auto-tavle)
+      neste.anbefalt || grunn ? el(doc, 'span', { class: 'rs-kort-grunn' }, neste.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null, neste.anbefalt && grunn ? ' ' : null, grunn ? doc.createTextNode(grunn) : null) : null].filter(Boolean)
     : [el(doc, 'strong', { class: 'rs-kort-navn rs-neste-tittel', text: neste.tittel }),
       neste.fakta && neste.fakta.length ? el(doc, 'dl', { class: 'rs-fakta' }, neste.fakta.map(f => el(doc, 'div', { class: `rs-faktum rs-faktum--${f.etikett}` }, el(doc, 'dt', { text: f.etikett }), el(doc, 'dd', { text: f.verdi })))) : null];
   const kort = el(doc, 'div', { class: `rs-neste ${TONE[neste.tone] || TONE.info}` },

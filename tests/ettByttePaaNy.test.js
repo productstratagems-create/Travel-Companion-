@@ -47,7 +47,8 @@ describe('ett bytte unna er en modus i menylinjen (v1.218.321)', () => {
     const { NAV_ITEMS, navSynlig } = await import('../src/ui/nav.js');
     // ENDRET MED VILJE: Utflukt tok plassen i menylinjen; ett bytte unna bor under innstillinger (samme navTo og modus).
     const { NAV_UNDER_INNSTILLINGER } = await import('../src/ui/nav.js');
-    expect(NAV_ITEMS.some(i => i.view === 'v-bytte')).toBe(false); expect(NAV_UNDER_INNSTILLINGER.find(i => i.view === 'v-bytte').label).toBe('ett bytte unna'); void navSynlig;
+    // v1.218.370: ett bytte unna er et mulig valg i menylinjen (av som standard), og bor fortsatt under innstillinger.
+    expect(NAV_ITEMS.some(i => i.view === 'v-bytte')).toBe(true); expect(navSynlig('v-bytte')).toBe(false); expect(NAV_UNDER_INNSTILLINGER.find(i => i.view === 'v-bytte').label).toBe('ett bytte unna'); void navSynlig;
     const src = fs.readFileSync('src/views/auto.js', 'utf8');
     expect(src).toContain("knappValg.filter(k => k !== ETT_BYTTE_VALG");
     expect(src).toContain('window._settEttBytte = settEttBytte');

@@ -3783,7 +3783,8 @@ export function fokusSignatur(fokus, d) {
   return fokus + ':' + (d.du ? 1 : 0) + ((d.gang || []).length ? 1 : 0) + (d.plattform ? 1 : 0) + (d.inngang ? 1 : 0) + ((d.bein || []).length ? 1 : 0);
 }
 function _rammFokus(r) {
-  if (r.pts.length === 1) _rammer(() => _aMap.setView(r.pts[0], r.maksZoom));
+  const _rkB = reisekortBunn();   // Reisekort (v1.218.400): fokusene rammes over kortet, som oversikten
+  if (r.pts.length === 1) { _rammer(() => _aMap.setView(r.pts[0], r.maksZoom)); if (_rkB > 0) _rammer(() => _aMap.panBy([0, Math.round(_rkB / 2)], { animate: false })); }
   else {
     // Rammen holder plass til knappene nede til høyre (fokusknappen og +/−),
     // ellers ligger plattformen du skal til under dem — sett i proben.
@@ -3795,7 +3796,7 @@ function _rammFokus(r) {
     // «Hele ruter»: lappene stikker ut fra endestasjonene; plass til dem også.
     const lappB = _kartFokus === 'ruter' ? HELE_RUTER_LAPP_PX : 0;
     _rammer(() => _aMap.fitBounds(L.latLngBounds(r.pts), { paddingTopLeft: [(venstre ? side : 40) + lappB, 40 + (lappB ? 30 : 0)],
-      paddingBottomRight: [(venstre ? 40 : side) + lappB, 40 + (lappB ? 30 : 0)], maxZoom: r.maksZoom }));
+      paddingBottomRight: [(venstre ? 40 : side) + lappB, 40 + (lappB ? 30 : 0) + _rkB], maxZoom: r.maksZoom }));
   }
 }
 const _FOKUS_IKON = FOKUS_IKON;

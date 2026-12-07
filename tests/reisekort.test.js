@@ -135,3 +135,33 @@ describe('dra-feltet er håndtaket + topplinja med beste stopp (v1.218.397)', ()
     expect(css).toMatch(/\.rk-topp\{flex:none;touch-action:none;/);
   });
 });
+
+describe('kartets kontroller over kortet (v1.218.400)', () => {
+  beforeEach(() => { lagSide(); for (const k in store) delete store[k]; if (reisekortAktivt()) aktiverReisekort(false); });
+  it('kartTrangt: søylen skjules når kartstripa over kortet er for lav', async () => {
+    const { kartTrangt, RK_SØYLE_PX } = await import('../src/ui/reisekort.js');
+    expect(kartTrangt(800, 400)).toBe(false);
+    expect(kartTrangt(800, 800 - RK_SØYLE_PX)).toBe(false);
+    expect(kartTrangt(800, 800 - RK_SØYLE_PX + 1)).toBe(true);
+    expect(kartTrangt(NaN, 100)).toBe(false);
+  });
+  it('--rk-h følger kortet på #v-auto (kartets kontroller bruker den), og ryddes når modusen slås av', () => {
+    aktiverReisekort(true);
+    const v = document.getElementById('v-auto'), h = document.getElementById('rk-handle');
+    expect(v.style.getPropertyValue('--rk-h')).toBe(reisekortBunn() + 'px');
+    h.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    expect(v.style.getPropertyValue('--rk-h')).toBe(reisekortBunn() + 'px');
+    h.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    expect(v.classList.contains('rk-trangt')).toBe(true);
+    aktiverReisekort(false);
+    expect(v.style.getPropertyValue('--rk-h')).toBe(''); expect(v.classList.contains('rk-trangt')).toBe(false);
+  });
+  it('CSS løfter søylen over kortet, og fokusrammen romme kortet', () => {
+    const css = readFileSync('src/style/settings.css', 'utf8'), a = readFileSync('src/views/auto.js', 'utf8');
+    expect(css).toMatch(/#v-auto\.reisekort #auto-map \.leaflet-bottom\{bottom:calc\(var\(--rk-h,0px\) \+ 8px\)\}/);
+    expect(css).toMatch(/#v-auto\.reisekort\.rk-trangt #auto-map \.kart-verktøy\{display:none\}/);
+    expect(a).toMatch(/function _rammFokus\(r\) \{\s+const _rkB = reisekortBunn\(\);/);
+    expect(a).toMatch(/40 \+ \(lappB \? 30 : 0\) \+ _rkB\]/);
+    expect(a).toMatch(/nesteFokus\(_kartFokus, _autoTavle \? KART_FOKUS_TAVLE : KART_FOKUS\)/);   // samme fokusrekke som Auto-tavle
+  });
+});

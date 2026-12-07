@@ -27,6 +27,10 @@ export function klemKortHøyde(h, vindu, min = RK_MIN_PX, maksAndel = RK_MAKS_AN
 export function høydeVedDrag(startHøyde, startY, y, vindu, min = RK_MIN_PX) {
   return klemKortHøyde(startHøyde + (startY - y), vindu, min);
 }
+/** Kartstripa over kortet må være minst så høy for at verktøysøylen (◎, lag) får plass uten å legge seg over kompasset eller kanten; ellers skjules søylen (v1.218.400). */
+export const RK_SØYLE_PX = 200;
+/** Ren: er kartet over kortet for lavt til søylen? `vindu` er høyden kortet og kartet deler. */
+export function kartTrangt(vindu, høyde, min = RK_SØYLE_PX) { return Number.isFinite(vindu) && Number.isFinite(høyde) && vindu - høyde < min; }
 /** Så mye fingeren må flytte seg før en berøring på topplinja er et drag og ikke et trykk (ren). */
 export const RK_DRAG_TERSKEL_PX = 6;
 export function erDrag(startY, y, terskel = RK_DRAG_TERSKEL_PX) { return Number.isFinite(startY) && Number.isFinite(y) && Math.abs(y - startY) >= terskel; }
@@ -55,6 +59,8 @@ function _sett(h, { lagre = false } = {}) {
   if (!_akt) return;
   _akt.høyde = klemKortHøyde(h, _vindu(), _min());
   _akt.ark.style.setProperty('--rk-h', _akt.høyde + 'px');
+  // Kartets kontroller (◎, lag) står like over kortet og følger det: høyden er også på #v-auto, og søylen skjules når kartstripa blir for lav (v1.218.400).
+  _akt.v.style.setProperty('--rk-h', _akt.høyde + 'px'); _akt.v.classList.toggle('rk-trangt', kartTrangt(_vindu(), _akt.høyde));
   _akt.håndtak.setAttribute('aria-valuenow', String(Math.round(_akt.høyde)));
   if (lagre) { _lagre(_akt.høyde); if (typeof window !== 'undefined' && window._invalidateAutoMap) window._invalidateAutoMap(); }
 }
@@ -120,7 +126,7 @@ export function aktiverReisekort(på, doc = typeof document !== 'undefined' ? do
   if (kart && kartFra.forelder) kartFra.forelder.insertBefore(kart, kartFra.neste && kartFra.neste.parentNode === kartFra.forelder ? kartFra.neste : null);
   orig.forEach(n => { if (n !== kart) v.appendChild(n); });
   if (ark.parentNode) ark.parentNode.removeChild(ark);
-  v.classList.remove('reisekort');
+  v.classList.remove('reisekort', 'rk-trangt'); v.style.removeProperty('--rk-h');
   if (typeof window !== 'undefined') window.removeEventListener('resize', _omDimensjon);
   _akt = null;
   if (typeof window !== 'undefined' && window._invalidateAutoMap) setTimeout(() => window._invalidateAutoMap(), 0);

@@ -1305,3 +1305,7 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 #v-auto.reisekort .rk-topp #auto-topp{position:static;margin:0;padding:0 0 .4rem;max-height:none;overflow:visible;background:none;z-index:auto}
 /* Åpnes «andre holdeplasser» i topplinja, rulles bare den lista (maks ca. 40 % av området); resten av topplinja er dra-feltet. */
 #v-auto.reisekort .rk-topp #auto-alts{max-height:calc((100dvh - var(--app-nav-h,56px) - var(--nav-safe,0px)) * .4);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+
+/* Kartets kontroller (◎ fokus, lag, kreditteringen) står like over kortet og følger det 1:1 under drag (v1.218.400). --rk-h settes på #v-auto av reisekort.js. */
+#v-auto.reisekort #auto-map .leaflet-bottom{bottom:calc(var(--rk-h,0px) + 8px)}
+#v-auto.reisekort.rk-trangt #auto-map .kart-verktøy{display:none}

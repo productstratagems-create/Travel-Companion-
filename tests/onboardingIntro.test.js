@@ -82,3 +82,11 @@ describe('velkomstlinjen: én gang, bare for nye brukere', () => {
     expect(fs.readFileSync('src/storage.js', 'utf8')).toContain("'t.velkommenSett'");
   });
 });
+
+describe('ventesiden har skjelett (v1.218.385)', () => {
+  it('teksten står, og tre skjelettrader (skjult for skjermleser) under; pulsen skrus av ved redusert bevegelse', async () => {
+    const { ONB_VENTER_HTML } = await import('../src/views/auto.js');
+    expect(ONB_VENTER_HTML).toContain('Finner stoppene nær deg'); expect(ONB_VENTER_HTML.match(/onb-skj-rad"/g)).toHaveLength(3); expect(ONB_VENTER_HTML).toContain('aria-hidden="true"');
+    const css = (await import('node:fs')).readFileSync('src/style/settings.css', 'utf8'); expect(css).toMatch(/prefers-reduced-motion:reduce\)\{\.onb-skj-rad i\{animation:none/);
+  });
+});

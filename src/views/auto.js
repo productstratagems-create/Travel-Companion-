@@ -2402,6 +2402,8 @@ export function profilSpørsmålHtml(q) {
  */
 let _onbSide = false, _onbVentFra = null;
 const ONB_VENT_MS = 8000;
+/** Ventesiden: teksten + et skjelett i avgangsradens form (v1.218.385). Bestilt: «en bar eller liknende så bruker ikke blir utålmodig». Proven: skeleton for kjent layout, ikke en falsk fremdriftsbar. */
+export const ONB_VENTER_HTML = '<div class="onb-venter" role="status" aria-live="polite"><p>Finner stoppene nær deg …</p><div class="onb-skjelett" aria-hidden="true">' + '<span class="onb-skj-rad"><i class="onb-skj-min"></i><i class="onb-skj-linje"></i><i class="onb-skj-tekst"></i></span>'.repeat(3) + '</div></div>';
 function _settOnbSide(på) {
   if (_onbSide === på) return;
   _onbSide = på;
@@ -2520,7 +2522,7 @@ function _renderProfilQ(nå) {
     if (_onbVentFra == null) _onbVentFra = nå;
     if (nå - _onbVentFra < ONB_VENT_MS && !_fasteVist) {
       _settOnbSide(true); el.style.display = '';
-      if (!el.querySelector('.onb-venter')) el.innerHTML = '<p class="onb-venter" role="status">Finner stoppene nær deg …</p>';
+      if (!el.querySelector('.onb-venter')) el.innerHTML = ONB_VENTER_HTML;
       return;
     }
   }

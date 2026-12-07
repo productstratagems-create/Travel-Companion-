@@ -1,6 +1,6 @@
 /** REISE: situasjonshodet og NESTE HANDLING (DOM). Neste handling er alltid det tydeligste på skjermen: størst tekst, egen farge etter tone, og handlingsknappene rett under. */
 import { el } from '../pakkerDom.js';
-import { kortInnhold, badge, fyllStoppvalg, heroRad } from './reiseforlop.js';
+import { kortInnhold, badge, fyllStoppvalg, heroRad, tavleRadEl } from './reiseforlop.js';
 
 const TONE = { ok: 'rs-tone-ok', varsel: 'rs-tone-varsel', ukjent: 'rs-tone-ukjent', info: 'rs-tone-info' };
 
@@ -60,7 +60,8 @@ export function fyllInnganger(doc, rot, valg, visHjem, h) {
   if (!valg) return;
   const lag = (id, tekst, tomTekst) => {
     const k = (valg.knapper || []).find(x => x.id === id), tom = id === 'mot' && !k, på = !!(k && k.aktiv) || (id === 'hjem' && visHjem);
-    const b = el(doc, 'button', { type: 'button', class: `rs-inngang${på ? ' rs-inngang--på' : ''}`, 'data-inngang': id, 'aria-pressed': String(på), 'aria-disabled': tom ? 'true' : null, title: tom ? tomTekst : null }, el(doc, 'strong', { text: tekst }), k && k.linjer ? el(doc, 'small', { text: k.linjer }) : tom ? el(doc, 'small', { text: 'ingen avganger herfra' }) : null);
+    // SAMME BRIKKE SOM AUTO-TAVLE (`.auto-fra-knapp`): pille med navnet og linjene i liten skrift. `rs-inngang` beholdes som krok.
+    const b = el(doc, 'button', { type: 'button', class: `auto-fra-knapp rs-inngang${på ? ' valgt rs-inngang--på' : ''}`, 'data-inngang': id, 'aria-pressed': String(på), 'aria-disabled': tom ? 'true' : null, title: tom ? tomTekst : null }, tekst, k && k.linjer ? el(doc, 'small', { class: 'omr-linjer', text: k.linjer }) : tom ? el(doc, 'small', { class: 'omr-linjer', text: 'ingen avganger herfra' }) : null);
     b.addEventListener('click', () => { if (!tom) h.onRetning(id); });
     return b;
   };
@@ -76,9 +77,10 @@ export function fyllSammenlign(doc, rot, sml, h) {
   rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Sammenlign transportmiddel' }), el(doc, 'ul', { class: 'rs-sml' }, sml.rader.map(r => {
     const b = el(doc, 'button', { type: 'button', class: `rs-foretrekk${r.foretrukket ? ' rs-foretrekk--på' : ''}`, 'data-foretrekk': r.modus, 'aria-pressed': String(!!r.foretrukket), 'aria-label': `${r.foretrukket ? 'Fjern' : 'Foretrekk'} ${r.navn}`, text: r.foretrukket ? 'Foretrukket ✓' : 'Foretrekk' });
     b.addEventListener('click', () => h.onForetrekk(r.modus));
-    const fakta = [r.tid ? `går ${r.tid}` : null, r.om, r.framme, r.reisetid].filter(Boolean).join(' · ');
+    // SAMME RAD SOM AUTO-TAVLE (ikke klikkbar; «Foretrekk» er knappen): modusnavn + Anbefalt + Foretrekk over, tavleraden under.
     return el(doc, 'li', { class: `rs-sml-rad${r.anbefalt ? ' rs-sml-rad--anbefalt' : ''}`, 'data-modus': r.modus },
-      el(doc, 'div', { class: 'rs-sml-tekst' }, el(doc, 'span', { class: 'rs-sml-topp' }, el(doc, 'strong', { text: r.navn }), ' ', badge(doc, r.linje), r.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null), el(doc, 'span', { class: 'rs-sml-fakta', text: fakta }), r.gåOm ? el(doc, 'span', { class: `rs-gaa${r.gåOm === 'gå nå' ? ' rs-gaa--nå' : ''}`, text: r.gåOm }) : (r.rekker === 'rekker-ikke' ? el(doc, 'span', { class: 'rs-sml-ikke', text: 'rekker ikke' }) : null)), b);
+      el(doc, 'div', { class: 'rs-sml-topp' }, el(doc, 'strong', { class: 'rs-sml-navn', text: r.navn }), r.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null, b),
+      tavleRadEl(doc, { ...r, mot: r.mot || r.navn, anbefalt: !!r.anbefalt }, { knapp: false }));
   })));
 }
 

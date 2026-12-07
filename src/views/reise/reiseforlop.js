@@ -57,7 +57,7 @@ export function radTilTavle(r) {
 // «Nå» regnes tilbake fra radens egen tid og minutter (stabilt: ingen flyktig klokke i modellen, som ville bygget DOM på nytt hvert sekund). Uten begge: klokka.
 const tavleNå = r => (Number.isFinite(r.ms) && Number.isFinite(r.min) ? r.ms - r.min * 60000 : Date.now());
 /** Radens HTML (tavleradens), som element: en `<button class="at-rad">`. `div` = ikke klikkbar (toppkortets hero). */
-function tavleRadEl(doc, r, { knapp = true } = {}) {
+export function tavleRadEl(doc, r, { knapp = true } = {}) {
   const w = doc.createElement('div');
   const ms = Number.isFinite(r.ms) ? r.ms : tavleNå(r) + (Number(r.min) || 0) * 60000;
   let html = tavleRadHtml(radTilTavle({ ...r, ms }), tavleNå(r), 0);

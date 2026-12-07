@@ -161,12 +161,11 @@
 .rs-ark .rs-neste-tittel{font-size:17px;margin:0 0 .2rem}
 .rs-ark .rs-neste-innhold{display:block}
 /* innganger: Mot sentrum / Hjemover */
-.rs-innganger{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.6rem 0 0}
+.rs-innganger{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 0}   /* pillene = Auto-tavlas retningsbrikker (.auto-fra-knapp) */
 .rs-innganger[hidden]{display:none}
-.rs-inngang{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem;min-height:56px;padding:.5rem .8rem;border-radius:10px;border:1.5px solid var(--rs-kant);background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
-.rs-inngang strong{font-size:16px}
-.rs-inngang small{font-size:12px;color:var(--rs-dempet)}
-.rs-inngang--på{border-color:var(--accent);background:rgba(var(--accent-rgb),.16)}
+/* .rs-inngang er nå .auto-fra-knapp (pille); bare min. trykkflate og deaktivert beholdes */
+.rs-inngang{min-height:44px}
+.rs-inngang .omr-linjer{margin-left:.4em;font-size:.8em;opacity:.7}
 .rs-inngang[aria-disabled=true]{opacity:.5;cursor:default}
 /* kartmarkører med avgangsetikett */
 .rs-mark-ikon{background:none;border:0}
@@ -288,3 +287,9 @@ body.jny-chip-visible .rs{bottom:calc(var(--app-nav-h,56px) + var(--jny-chip-h,6
 .rs-rad--anbefalt .rs-anbefalt{align-self:flex-start}
 /* Stoppnavnet i stopphodet = Auto-tavlas stoppnavn (samme skrift, størrelse og glød). Auto-regelen er scopet til #v-auto og låst av tester, så Reise har sin egen med samme verdier. */
 .rs-stopphode .auto-stop-label{font-family:"Bebas Neue",sans-serif;font-weight:400;font-size:clamp(2rem,8vw,2.8rem);letter-spacing:.04em;line-height:1;color:var(--accent);text-shadow:0 0 20px rgba(var(--accent-rgb),.8),0 0 40px rgba(var(--accent-rgb),.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* Sammenlign i tavlas språk: modus-rad (navn + Anbefalt + Foretrekk) over samme rad som i Auto-tavle. */
+.rs-sml-rad{flex-direction:column;align-items:stretch;gap:.2rem;padding:.5rem .6rem}
+.rs-sml-topp{display:flex;align-items:center;gap:.5rem}
+.rs-sml-navn{flex:1;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--rs-dempet)}
+.rs-sml-rad .at-rad{width:100%}

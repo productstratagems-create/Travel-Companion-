@@ -12,6 +12,7 @@
  *   fase { fase, i, next, minIgjen }, fremdrift { next, left, at } (fra journeyStrip._journeyProgress for aktiv etappe), her {lat,lon}
  */
 import { rekker, SITUASJON as S } from './situasjon.js';
+import { stoppIgjenTekst, nesteStoppTekst } from '../../ui/stoppOrd.js';
 
 const NAVN = { DISCOVER: 'Finn en reise', SELECTED: 'Reise valgt', APPROACHING: 'På vei til avgangen', ONBOARD: 'Om bord', TRANSFER: 'Bytte', ARRIVING: 'Nærmer seg målet', COMPLETED: 'Reisen er ferdig', UNKNOWN: 'Reisen' };
 export const REKKEFØLGE = Object.freeze({
@@ -157,13 +158,13 @@ function approaching(inn, m) {
   return { neste: { ikon: 'gå', fakta: faktaRad({ spor: l0 && l0.quay, avgangMs: avgang, gåOm: gåOmTekst(Number.isFinite(gangMin) ? Math.floor((avgang - gangMin * 60000 - nå) / 60000) : null, rek, nå) }), tittel: `Gå til ${fraNavn}`, under: `${gangMin != null ? (gangMin <= 0 ? 'du er ved stoppet · ' : `ca. ${gangMin} min å gå · `) : ''}${kjør} (${omMin(minTil(avgang, nå))}). ${rt.tekst}`, tone: rt.tone, tid: avgang, knapper: [{ id: 'avslutt', tekst: 'Avbryt reisen' }] }, forløp, alternativer: v ? valgtDel(inn, m).alt : alternativerFraListen(inn, m, l0, avgang), kart: { fokus: 'gå', tema: 'gå:' + (l0 && l0.journeyId || fraNavn) } };
 }
 
-const stoppTekst = n => (n == null ? null : n <= 0 ? 'siste stopp' : n === 1 ? '1 stopp igjen' : n + ' stopp igjen');
+const stoppTekst = stoppIgjenTekst;
 function ombord(inn, m) {
   const j = inn.jny, f = inn.fase || {}, i = f.i ?? 0, l = j.legs[i], nå = inn.nå, fr = inn.fremdrift || null;
   const forløp = { type: 'etapper', rader: j.legs.map((x, k) => etappeRad(x, k, i, nå)), ankomst: j.arrival ? klTid(j.arrival) : null, fremdrift: fr && { neste: fr.next, igjen: fr.left } };
   const avArr = l.arrTime ? new Date(l.arrTime.time).getTime() : null, sist = i === j.legs.length - 1;
   const bek = m.bekreftelse === 'bekreftet' ? 'Du er om bord' : m.bekreftelse === 'usikker' ? 'Du er trolig om bord' : 'Om bord etter rutetid';
-  const nesteStopp = fr && fr.next ? `Neste stopp: ${fr.next}` : `Gå av på ${l.toStation}`;
+  const nesteStopp = fr && fr.next ? nesteStoppTekst(fr.next) : `Gå av på ${l.toStation}`;
   const under = [stoppTekst(fr && fr.left), sist ? `Gå av ${l.toStation} ${klTid(l.arrTime) || ''}`.trim() : `Bytt på ${l.toStation} ${klTid(l.arrTime) || ''}`.trim(), bek, m.sanntidMerke === 'sanntid' ? 'sanntid' : (m.bekreftelse === 'rutetid' ? null : 'etter rutetid')].filter(Boolean).join(' · ');
   return { neste: { ikon: 'buss', tittel: nesteStopp, under, tone: m.bekreftelse === 'bekreftet' ? 'ok' : 'info', tid: avArr, knapper: [{ id: 'avslutt', tekst: 'Avslutt reisen' }] }, forløp, alternativer: { tittel: 'Alternativer', rader: [], tom: 'Ingen alternative avganger hentet underveis.' }, kart: { fokus: 'reise', tema: 'ombord:' + (l.journeyId || i) } };
 }

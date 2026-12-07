@@ -20,7 +20,7 @@ describe('om bord: hver opplysning ett sted (v1.218.69)', () => {
   it('hodet sier ankomsttiden stripa sier', () => {
     const r = reiseAktiv(jny, lås, null);
     expect(r.ank).toBe(Date.parse(ISO));
-    expect(avstigningHtml(r, 8)).toContain('Jernbanetorget · ' + clk(Date.parse(ISO)) + ' · 8 stasjoner igjen');
+    expect(avstigningHtml(r, 8)).toContain('Jernbanetorget · ' + clk(Date.parse(ISO)) + ' · 8 stopp igjen');
   });
   it('stripa og hodet leser samme kilde', () => {
     expect(fs.readFileSync('src/ui/chip.js', 'utf8')).toMatch(/ankomstMs\(/);

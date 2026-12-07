@@ -117,6 +117,7 @@ import { navTo } from '../ui/nav.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
 import { nesteReise, tilstand } from '../nesteReise.js';
 import { nesteSvarFor, lærNesteSvar } from '../api/nesteSvar.js';
+import { omStoppTekst, stoppIgjenTekst, NESTE_STOPP } from '../ui/stoppOrd.js';
 import { intervjuKlart, intervjuUtsett, målSpørsmål, avstigningSpørsmål } from '../intervju.js';
 import { avstigningsStopp, påstigningsStopp } from '../api/avstigning.js';
 import { antaAvstigning, venterAvstigning, svarAvstigning } from '../api/avstigningVent.js';
@@ -1854,7 +1855,7 @@ export function fokusNavHtml(p, nå, dest) {
   void min;
   // Antall stasjoner fram regnes fra der toget er: står det ved en, er den 0.
   const fram = n + (p.ved ? 0 : 1);
-  const rolle = n === 0 ? '' : (fram === 1 ? 'neste stasjon' : 'om ' + fram + ' stasjoner') + (Number.isFinite(p.stop.at) ? ' · ' + clk(p.stop.at) : '');
+  const rolle = n === 0 ? '' : omStoppTekst(fram) + (Number.isFinite(p.stop.at) ? ' · ' + clk(p.stop.at) : '');
   /* ÉN VEI TILBAKE (v1.218.50). Rapportert: «To knapper for å gå tilbake gir
    * ikke mening» — ‹ Skullerud og «↩ tilbake til Skullerud» gjorde det samme.
    * Nå: ‹ er ett steg. Først fra to steg ut blir midten selv hoppet hjem,
@@ -1906,7 +1907,7 @@ export function vedNesteHtml(påLinja, nå) {
   const nåNå = Number.isFinite(ns.at) && ns.at - nå <= 30000;
   return '<div class="ved-neste">'
     + '<div class="ved-rad">' + her + '</div>'
-    + '<div class="ved-rad"><span class="ved-merke">neste stasjon</span> <b>' + esc(ns.name) + '</b>'
+    + '<div class="ved-rad"><span class="ved-merke">' + NESTE_STOPP + '</span> <b>' + esc(ns.name) + '</b>'
     + (Number.isFinite(ns.at) ? ' · ' + (nåNå ? 'nå' : clk(ns.at)) : '') + '</div>'
     + '</div>';
 }
@@ -5420,7 +5421,7 @@ export function stasjonerIgjen(k, fraId, målNavn, nå) {
 export function reiseKortHtml(r, igjen) {
   if (!r) return '';
   const deler = ['bli sittende' + (r.linje ? ' på ' + r.linje : '')];
-  if (Number.isFinite(igjen) && igjen > 0) deler.push(igjen + (igjen === 1 ? ' stasjon igjen' : ' stasjoner igjen'));
+  if (Number.isFinite(igjen) && igjen > 0) deler.push(stoppIgjenTekst(igjen));
   return '<div class="set-label">din reise</div>'
     + '<div class="nearby-btn auto-dest auto-reise-kort">'
     + '<span class="auto-dest-top"><span class="auto-dest-name">' + esc(r.dest) + '</span>'
@@ -5433,7 +5434,7 @@ export function avstigningHtml(r, igjen) {
   if (!r || !Number.isFinite(igjen)) return '';
   const tekst = igjen <= 0 ? 'gå av her'
     : igjen === 1 ? 'neste: gå av på ' + r.dest
-    : 'går av på ' + r.dest + (Number.isFinite(r.ank) ? ' · ' + clk(r.ank) : '') + ' · ' + igjen + ' stasjoner igjen';
+    : 'går av på ' + r.dest + (Number.isFinite(r.ank) ? ' · ' + clk(r.ank) : '') + ' · ' + stoppIgjenTekst(igjen);
   return '<div class="ved-rad avstigning' + (igjen <= 1 ? ' avstigning-nå' : '') + '">' + esc(tekst) + '</div>';
 }
 

@@ -165,6 +165,11 @@ export function velgAnkomst(valgt, navn) {
   if (i < 1) return valgt;
   return { ...valgt, tilNavn: navn, ankomstMs: Number.isFinite(valgt.stopp[i].ms) ? valgt.stopp[i].ms : null };
 }
+/** Etappens stopp til og med avstigningsstoppet. `legFraMeta` tar med stoppene helt til endestopp, så «N stopp igjen» talte til enden av linja, ikke til målet. Ren. */
+export function stopTilMål(l) {
+  const st = (l && l.stops) || [], navn = c => (callPlace(c) || {}).name, i = st.map(navn).lastIndexOf(l && l.toStation);
+  return i > 0 ? st.slice(0, i + 1) : st;
+}
 export function byggValgt(rad, stopp, nå) {
   const sjc = rad && rad.call && rad.call.serviceJourney && rad.call.serviceJourney.estimatedCalls;
   if (!Array.isArray(sjc) || sjc.length < 2) return null;
@@ -190,7 +195,7 @@ export function avsluttReise() { clearJny(); return !state.jny; }
 export function lesFakta(nå, lokal = {}) {
   const jny = state.jny || null, posisjon = lesPosisjon(nå), fase = jny ? reiseFase(jny.legs, nå) : null;
   let fremdrift = null;
-  if (jny && fase && fase.fase) { const l = jny.legs[fase.fase === 'bytte' ? (fase.next ?? fase.i) : fase.i]; const p = l && Array.isArray(l.stops) && l.stops.length ? _journeyProgress(l.stops, nå, null) : null; if (p) fremdrift = { next: p.next, left: p.left, at: p.at }; }
+  if (jny && fase && fase.fase) { const l = jny.legs[fase.fase === 'bytte' ? (fase.next ?? fase.i) : fase.i]; const p = l && Array.isArray(l.stops) && l.stops.length ? _journeyProgress(stopTilMål(l), nå, null) : null; if (p) fremdrift = { next: p.next, left: p.left, at: p.at }; }
   let valgt = lokal.valgt || null;
   if (valgt && valgt.fraLL) { const g = stabilGang('valgt:' + valgt.stoppId, walkMinsTo(valgt.fraLL), state.homeLL); valgt = { ...valgt, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null }; }
   const inn = { nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), avstigningBekreftet: false, søk: lokal.søk || '' };

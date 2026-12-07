@@ -18,7 +18,7 @@ describe('din reise', () => {
     expect(reiseAktiv(null, { k }, 'SJ3')).toBe(null);
     expect(reiseAktiv(jny, null, 'SJ3')).toBe(null);
   });
-  it('stasjoner igjen: Mortensrud → Jernbanetorget er 14', () => {
+  it('stopp igjen: Mortensrud → Jernbanetorget er 14', () => {
     expect(stasjonerIgjen(k, 'NSR:Mortensrud', 'Jernbanetorget', T)).toBe(14);
     expect(stasjonerIgjen(k, 'NSR:Grønland', 'Jernbanetorget', T + 26 * 60000)).toBe(1);
     expect(stasjonerIgjen(k, 'NSR:Mortensrud', 'Kolsås', T)).toBe(null);
@@ -27,12 +27,12 @@ describe('din reise', () => {
     const h = reiseKortHtml(reiseAktiv(jny, { k }, 'SJ3'), 14);
     expect(h).toContain('din reise');
     expect(h).toContain('Jernbanetorget');
-    expect(h).toContain('bli sittende på 3 · 14 stasjoner igjen');
+    expect(h).toContain('bli sittende på 3 · 14 stopp igjen');
     expect(h).not.toContain('dit du ofte skal');
   });
   it('avstigning: igjen, neste, her', () => {
     const r = reiseAktiv(jny, { k }, 'SJ3');
-    expect(avstigningHtml(r, 14)).toMatch(/går av på Jernbanetorget .* · 14 stasjoner igjen/);
+    expect(avstigningHtml(r, 14)).toMatch(/går av på Jernbanetorget .* · 14 stopp igjen/);
     expect(avstigningHtml(r, 1)).toContain('neste: gå av på Jernbanetorget');
     expect(avstigningHtml(r, 0)).toContain('gå av her');
   });

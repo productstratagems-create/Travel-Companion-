@@ -1,4 +1,5 @@
 import { esc } from '../ui/fmt.js';
+import { stoppIgjenTekst } from '../ui/stoppOrd.js';
 import { haver } from '../geo.js';
 import { projectOnSegment } from '../ui/corridor.js';
 import { SRC_LABEL } from './trainPosition.js';
@@ -218,7 +219,7 @@ export function renderJourneyStrip(el, calls, now, pos, tider = null) {
   // good, so the reader is told which one this is. ("stopp" does not inflect,
   // so there is no plural branch to get wrong.)
   const src = (pos && pos.src) || 'rutetid';
-  const caption = (p.framme ? 'framme' : p.left + ' stopp igjen')
+  const caption = (p.framme ? 'framme' : stoppIgjenTekst(p.left))
     + ' \u00b7 ' + SRC_LABEL[src];
   const title = (p.framme ? 'framme' : p.at ? 'ved ' + p.at : p.next ? 'neste stopp ' + p.next : 'framme')
     + ' \u00b7 ' + SRC_LABEL[src];

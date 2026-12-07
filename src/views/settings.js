@@ -262,7 +262,7 @@ function initPrefs() {
   });
   // Høyre- eller venstrehendt (v1.218.73): kartknappenes hjørne, på alle kart.
   document.querySelectorAll('#pref-hånd .pref-btn').forEach(btn => {
-    btn.addEventListener('click', () => { lagreHånd(btn.dataset.val); _highlightPrefs(); });
+    btn.addEventListener('click', () => { lagreHånd(btn.dataset.val); _highlightPrefs(); try { if (window._oppdaterNav) window._oppdaterNav(); } catch { /* */ } });
   });
   // The one place that decides which screen the app opens on. It used to be
   // written as a side effect of navigating, from two different buttons, and

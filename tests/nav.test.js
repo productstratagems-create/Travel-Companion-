@@ -130,7 +130,8 @@ describe('the fixed navigation menu', () => {
     state.jny = { dest: 'Hellerud', legs: [] };
     expect(navSynlig('v-track')).toBe(true);
     // Auto-reise er av som standard (v1.218.182); her slått på med vilje.
-    const { settAutoReiseIMeny } = await import('../src/ui/nav.js');
+    const { settAutoReiseIMeny, settMenySkjerm } = await import('../src/ui/nav.js');
+    settMenySkjerm('v-pakker', false);   // høyst tre valgfrie (v1.218.383)
     settAutoReiseIMeny(true);
     expect(navSynlig('v-auto')).toBe(true);
     state.jny = null;
@@ -141,7 +142,7 @@ describe('the fixed navigation menu', () => {
     storage.remove('t.autoReiseIMeny'); storage.remove('t.autoTavleIMeny'); storage.remove('t.menyValg');
     expect(nav.autoReiseIMeny()).toBe(false);
     expect(nav.autoTavleIMeny()).toBe(true);
-    nav.settAutoReiseIMeny(true); nav.settAutoTavleIMeny(false);
+    nav.settAutoTavleIMeny(false); nav.settAutoReiseIMeny(true);   // høyst tre: slipp en før en annen velges
     expect(nav.autoReiseIMeny()).toBe(true);
     expect(nav.autoTavleIMeny()).toBe(false);
     storage.remove('t.autoReiseIMeny'); storage.remove('t.autoTavleIMeny'); storage.remove('t.menyValg');
@@ -372,7 +373,7 @@ describe('lagret og utforsk under innstillinger (v1.218.75)', () => {
 describe('menylinjen i innstillinger (v1.218.125)', () => {
   it('standard: auto-reise står, auto-tavle ikke; begge kan velges bort', async () => {
     const n = await import('../src/ui/nav.js');
-    n.settAutoReiseIMeny(true); n.settAutoTavleIMeny(false);
+    n.settAutoTavleIMeny(false); n.settAutoReiseIMeny(true);
     expect(n.navSynlig('v-auto')).toBe(true);
     expect(n.navSynlig('v-autotavle')).toBe(false);
     n.settAutoReiseIMeny(false);

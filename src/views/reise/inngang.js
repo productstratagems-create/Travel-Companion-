@@ -11,6 +11,7 @@
  * IKKE integrert (dokumentert i docs/reise/arkitektur.md): ombord()-signalet (krever kandidatbygging som bor i auto.js) → `ombord` er alltid null = «etter rutetid»;
  * reisesøk med bytte fra Reise (bruk Auto-reise); alternative avganger underveis.
  */
+import { rekker } from './situasjon.js';
 import { state } from '../../state.js';
 import { posNå, walkMinsTo, haver, loadAutoSort, saveAutoSort, loadForetrukketModus, saveForetrukketModus, loadWalkBuffer } from '../../geo.js';
 import { posState, posGrå } from '../../position.js';
@@ -363,12 +364,22 @@ export function kartFakta(nå, modell, valgt = null) {
   const d = discoverFakta(nå);
   // Avgangsetikettene (linje + minutter) bare i oversiktstemaet: der kartet viser flere reisemuligheter. Radene er allerede én pr. linje og retning.
   const medAvg = !modell || !modell.kart || modell.kart.fokus === 'oversikt';
-  const faseN = jny ? reiseFase(jny.legs, nå) : null, lFørst = jny && faseN && (faseN.fase === 'ombord' || faseN.fase === 'framme') ? jny.legs[faseN.i] : null, foran = lFørst ? stoppForan(lFørst.stops, nå, FORAN_MAKS, lFørst.toStation) : [];
-  if (foran.length) { f.stopp = foran.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon)).map(s => ({ navn: s.navn, id: s.id, lat: s.lat, lon: s.lon, foran: true, avg: [{ linje: s.navn, min: Math.floor((s.etaMs - nå) / 60000) }] })); }   // underveis: stoppene foran på turen, ikke stoppene nær deg
-  else f.stopp = d.stopp.map(s => ({ navn: s.navn, lat: s.lat, lon: s.lon, avg: medAvg ? (s.rader || []).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs).slice(0, 2).map(r => ({ linje: (r.linje && r.linje.code) || '', min: Math.floor((r.nesteMs - nå) / 60000), radId: r.id })) : [] }));
+  const faseN = jny ? reiseFase(jny.legs, nå) : null, lFørst = jny && faseN && (faseN.fase === 'ombord' || faseN.fase === 'framme') ? jny.legs[faseN.i] : null, foran = lFørst ? stoppForan(lFørst.stops, nå, AVSTIGNING_MAKS) : [];   // ALLE stopp foran (som i «Stopp foran»), ikke kuttet ved målet: målet er bare merket
+  if (foran.length) { f.stopp = foran.filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon)).map(s => ({ navn: s.navn, id: s.id, lat: s.lat, lon: s.lon, foran: true, mål: !!lFørst && s.navn === lFørst.toStation, avg: [{ linje: s.navn, min: Math.floor((s.etaMs - nå) / 60000) }] })); }   // underveis: stoppene foran på turen, ikke stoppene nær deg
+  else {
+    // ANBEFALT AVGANG (samme som toppkortet): radId fra modellen, ikke regnet på nytt. Rekker/gå om pr. avgang fra den ene definisjonen `rekker` + samme gåOm-formel som radene.
+    const anb = modell && modell.neste && Array.isArray(modell.neste.kandidater) ? (modell.neste.kandidater.find(k => k.anbefalt) || {}).knapper : null, anbRad = anb && anb[0] ? anb[0].rad : null, pos = lesPosisjon(nå);
+    f.stopp = d.stopp.map(s => {
+      const avg = medAvg ? (s.rader || []).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs).slice(0, 2).map(r => ({ linje: (r.linje && r.linje.code) || '', min: Math.floor((r.nesteMs - nå) / 60000), radId: r.id, rekker: rekker({ avgangMs: r.nesteMs, gangMin: s.gangMin, posisjon: pos, nå }), gåOm: Number.isFinite(s.gangMin) ? Math.floor((r.nesteMs - s.gangMin * 60000 - nå) / 60000) : null, anbefalt: !!anbRad && r.id === anbRad })) : [];
+      return { navn: s.navn, id: s.id, lat: s.lat, lon: s.lon, avg, anbefalt: avg.some(a => a.anbefalt) };
+    });
+  }
   let fra = valgt && valgt.fraLL ? { ...valgt.fraLL, navn: valgt.fraNavn } : null;
   if (!fra && l0 && Array.isArray(l0.stops) && l0.stops[0]) { const p = callPlace(l0.stops[0]); if (p && Number.isFinite(p.lat)) fra = { lat: p.lat, lon: p.lon, navn: l0.fromStation }; }
   if (fra) { f.fra = fra; if (du && modell.kart && modell.kart.fokus === 'gå') { sikreGang(du, fra); f.gange = gangRuteTil(fra); } }
+  // GANGRUTE TIL ANBEFALT STOPP også i oversikten («10 min · gå nå» skal kunne følges på kartet, ikke bare leses): ruten hentes async og tegnes når den kommer (geometriSignatur).
+  const anbS = f.stopp.find(x => x.anbefalt);
+  if (anbS && du && !f.gange && (!modell || !modell.kart || modell.kart.fokus === 'oversikt')) { const mål = { lat: anbS.lat, lon: anbS.lon }; sikreGang(du, mål); f.gange = gangRuteTil(mål); }
   return f;
 }
 

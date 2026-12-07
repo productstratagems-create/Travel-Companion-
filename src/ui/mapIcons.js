@@ -465,11 +465,19 @@ export function vendorColour(operator) {
  * @param {{avg?:Array<{linje:string,min:number|null}>, navn?:string}} e
  */
 const _esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** Tekst på én avgangsbrikke: «linje · N min», «gå om N min» (rekker) eller «gå nå»; «rekker ikke» dempes av klassen, ikke av tekst. Ren. */
+export function avgTekst(a) {
+  const tid = a && Number.isFinite(a.min) ? (a.min <= 0 ? 'nå' : a.min + ' min') : '';
+  const gå = a && a.rekker === 'rekker' && Number.isFinite(a.gåOm) ? (a.gåOm <= 0 ? 'gå nå' : 'gå om ' + a.gåOm + ' min') : '';
+  return [a && a.linje, gå || tid].filter(Boolean).join(' · ');
+}
 export function stoppEtikettHtml(e) {
-  const a = (e && e.avg) || [], f = a[0];
-  const tid = f && Number.isFinite(f.min) ? (f.min <= 0 ? 'nå' : f.min + ' min') : '';
-  const tekst = f ? [f.linje, tid].filter(Boolean).join(' · ') + (a.length > 1 ? ' +' + (a.length - 1) : '') : '';
-  return '<div class="rs-mark"><span class="rs-mark-prikk"></span>' + (tekst ? '<span class="rs-mark-tekst">' + _esc(tekst) + '</span>' : '') + '</div>';
+  const a = (e && e.avg) || [], vis = a.slice(0, 2), flere = a.length > 2 ? ' +' + (a.length - 2) : '';
+  const brikker = vis.map((x, i) => {
+    const t = avgTekst(x) + (i === vis.length - 1 ? flere : '');
+    return '<span class="rs-mark-tekst' + (x.anbefalt ? ' rs-mark-anbefalt' : '') + (x.rekker === 'rekker-ikke' ? ' rs-mark-ikke' : '') + '"' + (x.radId ? ' data-rad="' + _esc(x.radId) + '"' : '') + '>' + _esc(t) + '</span>';
+  }).join('');
+  return '<div class="rs-mark' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + '"><span class="rs-mark-prikk"></span>' + brikker + '</div>';
 }
 export function makeStoppEtikettIcon(e) {
   return L.divIcon({ className: 'rs-mark-ikon', html: stoppEtikettHtml(e), iconSize: [0, 0], iconAnchor: [7, 7] });

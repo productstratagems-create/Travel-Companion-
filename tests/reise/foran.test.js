@@ -77,7 +77,7 @@ describe('turens bane (legForm) og kartet', () => {
   it('kartfakta underveis: formler fra banen, og stopp foran som markører med ETA-etikett (ikke stoppene nær deg); utenfor om bord som før', () => {
     state.homeLL = { lat: 59.9, lon: 10.8 }; state.posAt = t(0); state.posAcc = 10; state.jny = jny(leg({ depTime: { time: iso(-5) }, arrTime: { time: iso(15) } }));
     const f = kartFakta(t(0), { kart: { fokus: 'reise' } }); expect(f.formler).toHaveLength(1); expect(f.formler[0].length).toBe(6);
-    expect(f.stopp.map(s => s.navn)).toEqual(['B', 'C', 'D', 'E', 'F']); expect(f.stopp.every(s => s.foran === true)).toBe(true); expect(f.stopp[0].avg).toEqual([{ linje: 'B', min: 3 }]);
+    expect(f.stopp.map(s => s.navn)).toEqual(['B', 'C', 'D', 'E', 'F', 'G']); expect(f.stopp.filter(s => s.mål).map(s => s.navn)).toEqual(['F']); expect(f.stopp.every(s => s.foran === true)).toBe(true);   // ikke kuttet ved målet (så målet kan flyttes), målet er merket expect(f.stopp[0].avg).toEqual([{ linje: 'B', min: 3 }]);
     state.jny = jny(leg({ depTime: { time: iso(30) }, arrTime: { time: iso(60) } })); expect(kartFakta(t(0), { kart: { fokus: 'reise' } }).stopp.every(s => !s.foran)).toBe(true);
   });
 });

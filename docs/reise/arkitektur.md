@@ -141,3 +141,7 @@ Kjent: valg før «Følg reisen» (hypotesekortet) er ikke bygd; `følgTur(nøkk
 
 ### Velg ankomststopp før start (samme dag)
 Slik Auto-reise gjør det (velg rute → «ofte brukt» + «alle stopp» med «framme kl»): i «Reise valgt» viser forløpet alle stoppene etter påstigning som knapper. Ett trykk → `inngang.velgAnkomst(valgt, navn)` (ren; nytt `tilNavn`/`ankomstMs`), «Start reisen» starter mot det valgte (`startValgt` bruker `valgt.tilNavn`). «Ofte brukt» = Autos `stopShortcuts` over `loadFreq('arr')`. Stopptidene er nå ankomsttider.
+
+## Stoppvalg i hypotesekortet og én målvalg-definisjon (v1.218.367)
+- Hypotesekortet har «Hvor går du av? (valgfritt)» pr. kandidat med samme `fyllStoppvalg` som «Reise valgt». Valget bor i `L.hypoteseMål` (index.js), ikke i `state`, og følger «Følg reisen» (`følgTur(nøkkel, nå, tilNavn)`).
+- `journey.velgMålIdx(meta, tilNavn, målNavn)` er den ene regelen (valgt stopp → vanemål → endestopp); Auto-reise (`.ombord-valg`) og Reise (`følgTur`) bruker den. `flyttMål` flytter de fire målfeltene for både overgang og valgt avstigning. `flyttReise` (vanetelling) heter nå `flyttTelling`.

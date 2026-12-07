@@ -156,3 +156,10 @@ symbol collision, Google, Apple, OpenLayers declutter), i `src/ui/lappPlass.js`:
 ## Flate over kartet og klikkbare markører (Reise, v1.218.356)
 - **`ramme(..., { bunn })`**: når en flate (Reise: bunnflaten) dekker kartets nedre del, gis flatens høyde i px som `bunn`. Flere punkter får `paddingBottomRight` økt med `bunn`; ett punkt løftes opp med `panBy([0, bunn/2])`. Innrammingen skjer fortsatt bare ved temaskifte (§4) — å åpne/dra flaten rammer ikke inn kartet på nytt.
 - **Markørklikk er ikke et temaskifte.** Stoppmarkører med avgangsetikett kaller `onVelg(radId)`; det er valget (situasjonsskiftet) som evt. gir nytt tema, ikke klikket. Etikettene (linje · minutter) inngår i `geometriSignatur`, så laget bygges på nytt bare når en etikett faktisk endres (nytt minutt), aldri per posisjonsfiks.
+
+## Markørene i Reise (v1.218.367)
+- **Én brikke pr. avgang** (høyst to pr. stopp, «+N» for flere). Trykk på en brikke velger nettopp den avgangen (`data-rad`); trykk ellers på stoppet velger den første. Klikk er ikke et temaskifte: kartet rammes ikke inn.
+- **Rekker / gå om:** brikken sier «gå om N min» (eller «gå nå») når du rekker den, ellers vanlige minutter; «rekker ikke» dempes av stil (`rs-mark-ikke`), ikke av tekst. Tallene kommer fra den ene definisjonen `situasjon.rekker` + samme gåOm-formel som radene (`kartFakta`).
+- **Anbefalt:** avgangen toppkortet anbefaler (radId fra modellen, ikke regnet på nytt) får fremhevet brikke og større prikk, og det stoppet får gangrute (`sikreGang`/`gangRuteTil`, hentet async og tegnet når den kommer).
+- **Innramming:** uendret regel — bare ved nytt tema, med `bunn` = høyden på flaten. Anbefalt stopp er alltid blant stoppene i oversiktsrammen. Trinnbytte på flaten og klikk rammer ikke inn på nytt.
+- **Underveis:** alle stopp foran vises (opptil `AVSTIGNING_MAKS`), målet er merket rødt, ikke lenger kuttet ved målet.

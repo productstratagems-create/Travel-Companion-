@@ -66,3 +66,11 @@ describe('ventesiden slipper alltid (v1.218.387)', () => {
     expect(a).toMatch(/setTimeout\(\(\) => \{ _onbVentTid = null; try \{ _renderProfilQ\(Date\.now\(\)\)[^]*ONB_VENT_MS \+ 80/);
   });
 });
+
+describe('onboarding og tavle kommer aldri sammen (v1.218.388)', () => {
+  it('når ventetiden har sluppet tavla, tilbys ikke faste stopp oppå den i denne økta', () => {
+    const a = les('src/views/auto.js');
+    expect(a).toMatch(/valgt === 'faste' && \(!_onbSluppet \|\| _fasteVist\) && _tegnFasteStopp\(el\)/);
+    expect(a).toMatch(/!_fasteVist\) \{ _onbSluppet = true; opphevOnboarding\(\); \}/);
+  });
+});

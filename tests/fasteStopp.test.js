@@ -49,7 +49,7 @@ describe('koblingen (v1.218.251)', () => {
   });
   it('kortet står før andre spørsmål, og lagrer i profilen', () => {
     // v1.218.257: gjennom spørsmålskøen.
-    expect(a).toMatch(/if \(valgt === 'faste' && _tegnFasteStopp\(el\)\) return;/);
+    expect(a).toMatch(/if \(valgt === 'faste' && \(!_onbSluppet || _fasteVist\) && _tegnFasteStopp\(el\)\) return;/);   // v1.218.388: ikke oppå tavla
     expect(a).toMatch(/settSted\(rolle, sted, \[\]\)/);   // v1.218.270: straks, stoppene rundt etterpå
   });
   it('posisjonen forklares før nettleseren spør; knappen starter den', () => {

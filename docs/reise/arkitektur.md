@@ -203,3 +203,6 @@ Oversikten rammer aldri lenger ut enn ZOOM.NÆRHET (16): `lesbareKartpunkter` dr
 
 ## Ventesiden slipper alltid (v1.218.387)
 Slipp-sjekken for ventesiden lå bare i render; uten svar fra Entur rendret ingenting, og siden sto til brukeren trykket oppfrisk. Nå har ventetiden egen klokke (`_planleggOnbSlipp`), og grensen er 5 s (var 8 s). Reprodusert ikke mot ekte Entur; årsaken er utledd fra koden.
+
+## Onboarding og tavle sammen (v1.218.388)
+Skjermbilde: kartet og «nærmeste stopp» sto over «Hvor reiser du fra?». Årsak (utledet fra koden): ventetiden gikk ut (nå 5 s) før tavla var hentet, tavla ble åpnet og onboarding opphevet; da svaret kom, ble faste-stopp-kortet tegnet under den. Nå husker økta at tavla er sluppet (`_onbSluppet`), og kortet tilbys ikke oppå den. Det tilbys igjen ved neste åpning. Ikke reprodusert mot ekte Entur.

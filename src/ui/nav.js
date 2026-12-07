@@ -61,6 +61,11 @@ function _meldPåLyttere() {
 /**
  * @param {Element} [knapp] knappen som åpnet menyen. Menyen ankres under den.
  */
+/** Menyen under/over knappen, forankret til KNAPPENS side (v1.218.394): knapp i venstre halvdel → venstre kant i linje, ellers høyre. Rapportert: ⚙ ved venstre kant åpnet menyen ut over skjermen. Ren. */
+export function forankreMeny(r, vinduBredde) {
+  const venstre = (r.left + r.right) / 2 < vinduBredde / 2;
+  return venstre ? { venstre: Math.max(8, Math.round(r.left)), høyre: null } : { venstre: null, høyre: Math.max(8, Math.round(vinduBredde - r.right)) };
+}
 export function toggleBoardMenu(knapp) {
   const menu = document.getElementById('board-more-menu');
   if (!menu) return;
@@ -73,7 +78,9 @@ export function toggleBoardMenu(knapp) {
   if (open && el) {
     const r = el.getBoundingClientRect();
     menu.style.top = Math.round(r.bottom + MENY_GAP) + 'px'; menu.style.bottom = 'auto'; menu.style.maxHeight = '';
-    menu.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
+    const f = forankreMeny(r, window.innerWidth);
+    menu.style.left = f.venstre != null ? f.venstre + 'px' : 'auto'; menu.style.right = f.høyre != null ? f.høyre + 'px' : 'auto';
+    menu.style.maxWidth = 'calc(100vw - 16px)';
   }
   if (open) { _åpnetAv = el; _meldPåLyttere(); }
   menu.style.display = open ? 'flex' : 'none';

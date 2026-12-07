@@ -221,3 +221,8 @@ En rad blir alternativ ved et stopp («rekk den på …», lappen på kartet, st
 
 ## Rotårsak: bein fra nabostoppet (v1.218.393)
 Rapportert: T-bane 3 tegnet fra bussstoppet Stenbråten. Reprodusert med ekte Entur-data (tests/fixtures/mortensrud-t3-entur.json): Stenbråten (bussstopp) er tavlas stopp, Mortensrud T er nabostopp i knutepunktet; T-bane-radene stemples med `_fra` (Mortensrud), men `edderkoppBein` lot alle bein starte i tavlas stopp og stopplappen listet alle beins linjer. Nå har hvert bein `fra`; tegningen starter i `beinOrigo` (nabostoppets koordinater), lappen ved tavlas stopp viser bare egne bein (`beinFraStopp`), nabostoppets lapp viser sine. Linje-vernet fra v1.218.392 står (alternativstoppet). Knutepunktet (`knutepunkt`) er uendret: det velger nærmeste stopp som tavla, og tar med nabostopp med andre transportmidler først.
+
+## ⚙-menyen innenfor skjermen og skjul-chipen bort fra kompasset (v1.218.394)
+- `forankreMeny` (src/ui/nav.js): mer-menyen forankres til knappens side (venstre halvdel → venstre kant i linje, ellers høyre), alltid med 8 px margin og `max-width: calc(100vw - 16px)`. Før: alltid til høyre, så ⚙ ved venstre kant (høyrehendt, v1.218.383) åpnet menyen ut over skjermen.
+- `kartChipSide` (src/haand.js): «▴ skjul» står på motsatt side av kompasset (`kompassHjørne`): høyrehendt → chip til høyre, venstrehendt → til venstre. Før: alltid til venstre, over kompasset for høyrehendt. `settKartChip` (src/ui/kartVerktoy.js) oppdaterer ved hånd-hendelsen.
+- Sett som statisk snapshot (bygget CSS, 390 px, begge hender): menyen innenfor vinduet, chip og kompass overlapper ikke. Ikke sett på ekte telefon.

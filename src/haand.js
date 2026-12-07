@@ -27,6 +27,8 @@ export function lagreHånd(h) {
  * om dersom bruker velger venstrehendt.» Da står det aldri over søylen.
  */
 export function kompassHjørne(h) { return h === 'venstre' ? 'topright' : 'topleft'; }
+/** «▴ skjul»-chipen på Auto-tavle-kartet står på motsatt side av kompasset (v1.218.394): før lå den alltid til venstre og dekket kompassnåla for høyrehendt. Ren. */
+export function kartChipSide(h) { return kompassHjørne(h) === 'topleft' ? 'høyre' : 'venstre'; }
 export function verktøyHjørne(h) { return h === 'venstre' ? 'bottomleft' : 'bottomright'; }
 /** Hjørnet skalastreken står i: det andre. Ren. */
 export function skalaHjørne(h) { return h === 'venstre' ? 'bottomright' : 'bottomleft'; }

@@ -10,7 +10,7 @@
  * Rekkefølgen er ÉN tabell, ovenfra og ned.
  */
 import L from 'leaflet';
-import { lastHånd, verktøyHjørne, skalaHjørne, kompassHjørne, HÅND_HENDELSE } from '../haand.js';
+import { lastHånd, verktøyHjørne, skalaHjørne, kompassHjørne, kartChipSide, HÅND_HENDELSE } from '../haand.js';
 
 // v1.218.82: ◎ nederst, under − (skjermbilde med pil ned).
 // v1.218.89: kartformen (bredt/kvadratisk, ⤢ på andre kart) mellom − og ◎.
@@ -60,8 +60,14 @@ export function byttHjørne(map, hånd) {
   }
   tilpassForm(map);
 }
+/** Skjul-chipen bort fra kompasset (v1.218.394). Uavhengig av om noe kart er tegnet. */
+export function settKartChip(hånd = lastHånd()) {
+  const k = typeof document !== 'undefined' && document.getElementById('auto-kart-knapp');
+  if (k) k.classList.toggle('auto-kart-chip--høyre', kartChipSide(hånd) === 'høyre');
+}
 if (typeof window !== 'undefined') {
-  window.addEventListener(HÅND_HENDELSE, e => _levende.forEach(m => byttHjørne(m, e.detail)));
+  window.addEventListener(HÅND_HENDELSE, e => { _levende.forEach(m => byttHjørne(m, e.detail)); settKartChip(e.detail); });
+  if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => settKartChip()); else settKartChip(); }
 }
 
 /** Søylen på et kart; lages første gang. */

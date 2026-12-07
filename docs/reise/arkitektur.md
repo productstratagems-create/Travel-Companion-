@@ -215,3 +215,6 @@ Rapportert: appen hoppet over onboarding-spørsmålene. Mest sannsynlige årsak 
 
 ## Etter svaret slipper tavla (v1.218.391)
 Rapportert: etter at spørsmålene var besvart sto siden stille til nettleser-refresh. Årsak (utledet fra koden): `_fasteVist` ble satt når kortet ble tegnet, men aldri nullstilt når køen sluttet å tilby det (begge svart, eller «ikke nå»/besvart i dag). `_settOnbSide(false)` krever `!_fasteVist`, så onboarding-siden (som skjuler tavla) ble stående. Nå nullstilles `_fasteVist` når kortet ikke tegnes, og kartet måles på nytt (`_invalidateAutoMap`) når siden åpnes, siden det målte 0 px mens det var skjult. Ikke reprodusert i nettleser mot ekte Entur.
+
+## Alternativstoppet tilbyr bare linjer det betjener (v1.218.392)
+En rad blir alternativ ved et stopp («rekk den på …», lappen på kartet, streken) bare når stoppets kjente linjer (`stoppLinjer`) inneholder radens linje. Er stoppets linjer ukjente, foldes ingenting bort. Én definisjon: `linjeGjelderStopp` i src/views/auto.js, brukt i `avgangerFra`, valget av alternativstopp (`_atAlt`) og tildelingen av «rekk den lenger ned». Rapportert: T-bane 3 sto som tilbud ved bussstoppet Stenbråten. Årsaken i datastrømmen er ikke påvist (ikke reprodusert mot ekte Entur); dette er vernet som gjør at feilen ikke kan vises, ikke funnet rotårsak.

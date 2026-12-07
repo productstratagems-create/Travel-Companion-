@@ -975,3 +975,6 @@ i `docs/smilefjes.md`. Bundet av `tests/smilefjes.test.js`.
 
 ## Foretrukket transportmiddel (delt med Reise)
 `t.autoSort` har formatet `type[-desc][|pref=<modus>]` (modus: metro, tram, bus, rail, water). Gamle verdier gir ingen foretrukket. Settes i Reise («Foretrekk» under «Sammenlign»). **I Auto-tavle løfter det modusen først i LISTA** (`dirCmp(desc, local, pref)`, foran retningen); **«du er ved»-kortet følger det ikke** — den avgjørelsen (`foretrukket()` ble fjernet med vilje etter klagen «bussavgang blandes inn i kortet med t-bane») står. `saveAutoSort(desc)` bevarer valget og `saveForetrukketModus(m)` bevarer retningen. Bundet av `tests/autoSortPref.test.js` og `tests/autoSort.test.js`.
+
+## Alternativstoppet tilbyr bare linjer det betjener (v1.218.392)
+En rad blir alternativ ved et stopp («rekk den på …», lappen på kartet, streken) bare når stoppets kjente linjer (`stoppLinjer`) inneholder radens linje. Er stoppets linjer ukjente, foldes ingenting bort. Én definisjon: `linjeGjelderStopp` i src/views/auto.js, brukt i `avgangerFra`, valget av alternativstopp (`_atAlt`) og tildelingen av «rekk den lenger ned». Rapportert: T-bane 3 sto som tilbud ved bussstoppet Stenbråten. Årsaken i datastrømmen er ikke påvist (ikke reprodusert mot ekte Entur); dette er vernet som gjør at feilen ikke kan vises, ikke funnet rotårsak.

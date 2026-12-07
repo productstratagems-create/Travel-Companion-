@@ -3881,8 +3881,14 @@ function _formKom() {
   if (_formTid) return;
   _formTid = setTimeout(() => { _formTid = null; _aKey = ''; _renderMap(); _renderBody(); }, FORM_SAMLE_MS);
 }
-export function avgangerFra(rader, stoppId) {
-  return (rader || []).map(x => {
+/** SAMME DEFINISJON for «går denne linja herfra?» (v1.218.392). Rapportert: T-bane 3 sto som tilbud ved bussstoppet Stenbråten. Kjenner vi stoppets linjer og linja ikke er blant dem, hører raden ikke hjemme der; kjenner vi dem ikke, foldes den ikke bort. Ren. */
+export function linjeGjelderStopp(stoppId, linjeId, linjerAv) {
+  const l = typeof linjerAv === 'function' ? linjerAv(stoppId) : null;
+  return !(Array.isArray(l) && l.length && linjeId && !l.includes(linjeId));
+}
+const _radLinjeId = x => (x && x.d && x.d.lines && x.d.lines[0] && x.d.lines[0].id) || null;
+export function avgangerFra(rader, stoppId, linjerAv = stoppLinjer) {
+  return (rader || []).filter(x => linjeGjelderStopp(stoppId, _radLinjeId(x), linjerAv)).map(x => {
     const kode = x.d && x.d.lines && x.d.lines[0] && x.d.lines[0].code;
     if (x.rekk && (x.rekk.stopp.id || x.rekk.stopp.navn) === stoppId) return { kode, ms: x.rekk.ms };
     const f = x.call && x.call._fra;
@@ -6332,7 +6338,8 @@ function _tegnAutoTavle(body) {
   if (tilFots) {
     const flytt = [];
     del.ikke = del.ikke.filter(x => {
-      const rk = !x.innstilt && tavleRekk(x.call, x.call && x.call._fra ? medKoord(x.call._fra) : _stop, _gangMålt, x.gang, nå);
+      let rk = !x.innstilt && tavleRekk(x.call, x.call && x.call._fra ? medKoord(x.call._fra) : _stop, _gangMålt, x.gang, nå);
+      if (rk && !linjeGjelderStopp(rk.stopp.id || rk.stopp.navn, _radLinjeId(x), stoppLinjer)) rk = null;   // v1.218.392: linja går ikke fra det stoppet
       if (rk && !rk.målt) sikreGang(_gangFra(), rk.stopp, { ferdig: () => _renderBody() });
       if (!rk) return true;
       Object.assign(x, { rekk: rk, rekker: true, gang: rk.gangMin, gåOm: gåOm(rk.ms, rk.gangMin, nå) });
@@ -6343,7 +6350,7 @@ function _tegnAutoTavle(body) {
   }
   // Øverste rad som går fra et annet stopp, til kartet (v1.218.194).
   {
-    const x = del.rekker.find(r => r.rekk || (r.call && r.call._fra));
+    const x = del.rekker.find(r => { const f = r.rekk ? r.rekk.stopp : (r.call && r.call._fra); return f && linjeGjelderStopp(f.id || f.navn || f.name, _radLinjeId(r), stoppLinjer); });   // v1.218.392: bare en rad som går fra stoppet
     const s = x && (x.rekk ? { id: x.rekk.stopp.id, name: x.rekk.stopp.navn, lat: x.rekk.stopp.lat, lon: x.rekk.stopp.lon, gangMin: x.rekk.gangMin, målt: x.rekk.målt }
       : (k => k && { id: k.id, name: k.name, lat: k.lat, lon: k.lon, gangMin: x.gang, målt: (gangTil(k) || {}).målt })(medKoord(x.call._fra)));
     const før = _atAlt && (_atAlt.id || _atAlt.name), nå2 = s && (s.id || s.name);

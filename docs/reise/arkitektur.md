@@ -229,3 +229,10 @@ Rapportert: T-bane 3 tegnet fra bussstoppet Stenbråten. Reprodusert med ekte En
 
 ## Kartene blinker: hysterese i kartnøkkelen (v1.218.395)
 Rapportert (skjermopptak): elementer på kartene blinker. Reprodusert i nettleser (Playwright mot bygget app, ekte Entur-data, GPS-jitter ±3 m, 16 posisjoner): 440–1270 DOM-mutasjoner per 8 s — hele kartet tegnet på nytt hvert sekund — i 14 av 16 posisjoner; 9 etter rettelsen. Årsak: nøkkelen avrundet posisjonen til tre desimaler (~100 m), og nær en avrundingskant flipper nøkkelen for hver GPS-fiks. Samme feil for gangminuttene. Rettelse: `src/ui/kartHysterese.js` (`snapPos`, `snapMin`): nøkkelen bytter først når du har flyttet deg POS_HYST_M (60 m); brukt i Auto-tavle og Rute. I samme leveranse: skjul-chipens modifikator (v1.218.394) ble slettet ved hver tegning (`className` ble satt på nytt) → chipen havnet igjen over kompasset; nå beholdt.
+
+## Reisekort (v1.218.396)
+Ny skjerm «Reisekort» i menylinjen og under Innstillinger (`v-reisekort`, 🗺️), på lik linje med de andre. Bestilt: Auto-tavlas innhold og Reises bruk av kart i bakgrunnen, med et bunnkort som trekkes TRINNLØST (ikke i steg som Reise). Valg av produkteier: Auto-tavlas eget kart fullskjerm bak, og kortet hviler hvor som helst (høyden huskes, `t.reisekortH`).
+- En MODUS av Auto-tavle, som «ett bytte unna» (`settReisekort`/`erReisekort`, `navTo('v-reisekort')`): stoppvalg, rader, gangtid og henting har ett hjem i auto.js.
+- `src/ui/reisekort.js` eier bare formen: kartet flyttes ut av toppen og legges fullskjerm bak (CSS `#v-auto.reisekort`), resten av #v-auto flyttes (ikke bygges på nytt) inn i `#rk-ark` med et håndtak som følger fingeren 1:1 (pointer-capture), piltaster, Home/End. Slås modusen av, legges hvert element tilbake.
+- Kartet kan ikke skjules i Reisekort, og innrammingen rommer punktene OVER kortet (`reisekortBunn`).
+- Sett i bygget app mot ekte Entur (Playwright, 390 px): kortet dras i 50 px-steg uten trinn, laveste 168 px, høyden huskes over reload, struktur gjenopprettet ved bytte til Auto-tavle, begge hender.

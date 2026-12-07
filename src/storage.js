@@ -26,7 +26,7 @@ const ALL_KEYS = [
   't.hånd',
   't.gangAlternativ',  // v1.218.302: lengste gange til et annet stopp for færre bytter (min, 0 = av)            // v1.218.73: høyre- eller venstrehendt (kartknappenes hjørne)   // v1.218.67: skjulte transportmidler i auto-reise-kartet
   // Om kartet i auto-reise er skjult (v1.218.4).
-  't.autoKart',
+  't.autoKart', 't.reisekortH',
   't.autoKartForm',
   // Linjene du har bekreftet eller rettet i auto-reise (v1.218.19). Nivå 1.
   't.linjeSvar',

@@ -62,6 +62,6 @@ describe('tegningen i Reisekort', () => {
     expect(a).toMatch(/if \(_reisekort\) \{   \/\/ Reise-symbolikk/);
     expect(a).toMatch(/_rkEtikett\(x, s\)\.on\('click', \(\) => pinStop\(s\.id\)\)/);   // klikk velger stoppet som før
     expect(a).toMatch(/makeStopIcon\(normMode\(\(s\.modes \|\| \[\]\)\[0\]\)/);          // Auto-tavle uendret
-    expect(a).toMatch(/_alt\.avganger\.slice\(\)\.sort/);
+    expect(a).toMatch(/_a\.avganger\.slice\(\)\.sort/);   // v1.218.401: alternativstoppets symbol bygges sammen med de andre (nivåene)
   });
 });

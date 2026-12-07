@@ -21,6 +21,7 @@
 import { metresBetween } from '../haversine.js';
 import { POS_HYST_M, snapPos, snapMin } from '../ui/kartHysterese.js';
 import { aktiverReisekort, reisekortBunn } from '../ui/reisekort.js';
+import { nivåTak, symbolNivå, ledigFlate } from '../ui/kartNivå.js';
 import { linjemerke, modusOrd } from '../ui/linjemerke.js';
 import { lappMedLogo } from '../ui/tilbyderlogo.js';
 import { esc, clk, clkDay } from '../ui/fmt.js';
@@ -3384,11 +3385,8 @@ export const LAPP_ANDEL = 0.15;
 /** Den viktigste lappen viser alltid minst neste avgang du rekker. */
 export const LAPP_GULV_FØRST = 2;
 
-/** Høyeste nivå zoomen tillater. Ren. */
-export function nivåTak(zoom) {
-  if (!Number.isFinite(zoom)) return 3;
-  return zoom < 12 ? 1 : zoom < 14 ? 2 : zoom < 16 ? 3 : 4;
-}
+/** Høyeste nivå zoomen tillater: flyttet til src/ui/kartNivå.js (v1.218.401), én tabell for beinlapper og stoppsymboler. */
+export { nivåTak };
 
 /**
  * Nivå per bein. Alle starter på taket; så lenge lappene dekker mer enn
@@ -4373,6 +4371,7 @@ function _renderMap() {
     // avgang, «fremme før») sto ellers med den gamle tiden på kartet.
     + '|k' + (kortLinje ? (_kortRute.id || _kortRute.navn) + ':' + kortLinje.length + ':' + ((_kortRute.call && _kortRute.call.serviceJourney && _kortRute.call.serviceJourney.id) || '') : '-')
     + '|z' + (_aMap.getZoom ? Math.round(_aMap.getZoom() * 2) / 2 : 0)
+    + (reisekortBunn() ? '|rk' + Math.round(reisekortBunn() / 24) : '')   // symbolnivåene følger ledig flate (v1.218.401)
     // Beina endres når en avgang går, ikke hvert sekund (ro).
     + '|e' + (!line && !kortLinje ? (_dirs || []).map(d => d.nextMs).join(',')
       // og når en avgang glipper fra rekkevidde: minuttet, bare når nettet vises
@@ -4516,8 +4515,23 @@ function _renderMap() {
     const _nåRk = Date.now(), _ids = new Set(), _alleRk = [_stop, ...others, _altStopp()].filter(x => x && x.id && Number.isFinite(x.lat) && !_ids.has(x.id) && _ids.add(x.id));
     reisekortStopp({ stopper: _alleRk, dirs: _iRetning(_dirs), tavleStopp: _stop, gangMinFor: x => { const g = gangTil(x); return g ? g.mins : null; }, posisjon: lesPosisjon(_nåRk), nå: _nåRk })
       .forEach(x => _rkSym.set(x.id, x));
+    // Alternativstoppet har sjelden egne rader i tavla (avgangene kommer fra «rekk den lenger ned»): symbolet bygges av avgangene lappen allerede kjenner, med Reises «rekker».
+    const _a = _altStopp();
+    if (_a && _a.id && Number.isFinite(_a.lat) && !(_rkSym.get(_a.id) && (_rkSym.get(_a.id).tilbud || _rkSym.get(_a.id).anbefalt)) && (_a.avganger || []).length) {
+      const _ps = lesPosisjon(_nåRk);
+      _rkSym.set(_a.id, { id: _a.id, navn: _a.name, lat: _a.lat, lon: _a.lon, avg: _a.avganger.slice().sort((x, y) => x.ms - y.ms).slice(0, 3).map(av => ({ linje: av.kode, min: Math.floor((av.ms - _nåRk) / 60000), rekker: _rkRekker({ avgangMs: av.ms, gangMin: _a.gangMin, posisjon: _ps, nå: _nåRk }),
+        gåOm: Number.isFinite(_a.gangMin) ? Math.floor((av.ms - _a.gangMin * 60000 - _nåRk) / 60000) : null, anbefalt: false })), tilbud: [{ modus: altModus(_a, _stops()), gangMin: Number.isFinite(_a.gangMin) ? _a.gangMin : null }], anbefalt: false, nøytral: false });
+    }
   }
-  const _rkEtikett = (x, s) => L.marker([s.lat, s.lon], { icon: makeStoppEtikettIcon(x), keyboard: true, title: (s.name || '') + ' (' + (x.avg || []).map(a => a.linje).join(', ') + ')' });
+  // SYMBOLNIVÅ (v1.218.401, src/ui/kartNivå.js): form etter zoom og LEDIG flate (kartet minus kortet), minst viktige først ned. Anbefalt først, så nærmeste per transportmiddel.
+  const _rkNivå = (() => {
+    if (!_rkSym.size) return new Map();
+    const sym = [..._rkSym.values()].filter(x => x.tilbud || x.anbefalt);
+    const gm = x => Math.min(...((x.tilbud || []).map(t => (Number.isFinite(t.gangMin) ? t.gangMin : 999)).concat(999)));
+    sym.sort((a, b) => (b.anbefalt ? 1 : 0) - (a.anbefalt ? 1 : 0) || gm(a) - gm(b));
+    return symbolNivå({ zoom: _aMap.getZoom(), flate: ledigFlate(_aMap.getSize(), { kortBunn: reisekortBunn() }), symboler: sym.map((x, i) => ({ id: x.id, prio: i, gulv: i === 0 ? 1 : 0 })) });
+  })();
+  const _rkEtikett = (x, s) => L.marker([s.lat, s.lon], { icon: makeStoppEtikettIcon(x, _rkNivå.get(x.id)), keyboard: true, title: (s.name || '') + ' (' + (x.avg || []).map(a => a.linje).join(', ') + ')' });
   const _rkMain = _stop ? _rkSym.get(_stop.id) : null;
   if (_stop && _stop.lat != null && _rkMain && (_rkMain.tilbud || _rkMain.anbefalt)) {
     _rkEtikett(_rkMain, _stop).addTo(_aLayer);
@@ -4567,7 +4581,7 @@ function _renderMap() {
   _sisteBein = bein;
   // HELE RUTER (v1.218.112): hele linja i full styrke, lappen ved endestasjonen.
   const ruterModus = _autoTavle && _kartFokus === 'ruter';
-  const nivåer = lappNivåer(bein, { bredde: box.width, høyde: box.height, zoom: _aMap.getZoom() });
+  const nivåer = lappNivåer(bein, { bredde: box.width, høyde: Math.max(0, box.height - reisekortBunn()), zoom: _aMap.getZoom() });   // LEDIG høyde: ikke delen bak Reisekortet (v1.218.401)
   // Restene først, så de klare beina ligger oppå dem.
   bein.forEach(b => (b.rester || []).forEach(r => {
     const g = L.layerGroup().addTo(_aLayer);
@@ -4809,13 +4823,7 @@ function _renderMap() {
     // samme info på lappen ved Stenbråten som ved Mortensrud?» Én definisjon:
     // navn · gangtid, og linjene derfra med den førstes «gå om» (stoppLinjerLapp).
     // Stoppets eget transportmiddel (v1.218.246): en T-stasjon som alternativ var tegnet som buss.
-    let _rkAlt = _rkSym.get(_alt.id);
-    // Alternativstoppet har sjelden egne rader i tavla (avgangene kommer fra «rekk den lenger ned»): symbolet bygges av avgangene lappen allerede kjenner, med Reises «rekker».
-    if (_reisekort && !(_rkAlt && (_rkAlt.tilbud || _rkAlt.anbefalt)) && (_alt.avganger || []).length) {
-      const _n = Date.now(), _ps = lesPosisjon(_n);
-      _rkAlt = { avg: _alt.avganger.slice().sort((a, b) => a.ms - b.ms).slice(0, 3).map(a => ({ linje: a.kode, min: Math.floor((a.ms - _n) / 60000), rekker: _rkRekker({ avgangMs: a.ms, gangMin: _alt.gangMin, posisjon: _ps, nå: _n }),
-        gåOm: Number.isFinite(_alt.gangMin) ? Math.floor((a.ms - _alt.gangMin * 60000 - _n) / 60000) : null, anbefalt: false })), tilbud: [{ modus: altModus(_alt, _stops()), gangMin: Number.isFinite(_alt.gangMin) ? _alt.gangMin : null }], anbefalt: false };
-    }
+    const _rkAlt = _rkSym.get(_alt.id);
     if (_rkAlt && (_rkAlt.tilbud || _rkAlt.anbefalt)) _rkEtikett(_rkAlt, _alt).addTo(_aLayer);
     else L.marker([_alt.lat, _alt.lon], { icon: makeStopIcon(altModus(_alt, _stops()), 1, { primary: true }) })
       .bindTooltip(esc((_alt.name || '') + gm) + stoppLinjerLapp(_alt.avganger || [], _alt.gangMin, Date.now()), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })

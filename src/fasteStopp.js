@@ -48,11 +48,11 @@ export function fastFørst(list, sagt, nå, ved = 100) {
 }
 
 /**
- * Skal kortet «dine faste stopp» stå? Etter første tavle, til begge er
+ * Skal kortet «dine faste stopp» stå? Så snart stoppene ved deg er funnet (v1.218.389: ikke etter tavla), til begge er
  * oppgitt eller du har trykket «ikke nå» / «ferdig» (avvist).
  */
-export function tilbyFasteStopp({ sagt, avvist, tavleVist }) {
-  return !!tavleVist && !avvist && !(fastSvar(sagt, 'hjem') && fastSvar(sagt, 'jobb'));
+export function tilbyFasteStopp({ sagt, avvist, stoppFunnet }) {
+  return !!stoppFunnet && !avvist && !(fastSvar(sagt, 'hjem') && fastSvar(sagt, 'jobb'));
 }
 
 /**

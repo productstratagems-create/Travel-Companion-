@@ -2402,7 +2402,7 @@ export function profilSpørsmålHtml(q) {
  */
 let _onbSide = false, _onbVentFra = null;
 const ONB_VENT_MS = 5000;   // v1.218.387: 8 s → 5 s («tar alt for lang tid»)
-let _onbVentTid = null;
+let _onbVentTid = null, _onbSluppet = false;   // sluppet: ventetiden gikk ut før kortet kom (v1.218.388) → kortet tilbys ikke oppå tavla i denne økta
 /** Ventesiden SLIPPER ALLTID etter ONB_VENT_MS (v1.218.387). Rapportert: brukeren måtte trykke oppfrisk for å komme videre. Slipp-sjekken lå bare i en render, og ingenting rendret hvis svaret aldri kom — nå har ventetiden sin egen klokke. */
 function _planleggOnbSlipp() {
   if (_onbVentTid != null || typeof setTimeout !== 'function') return;
@@ -2419,13 +2419,15 @@ function _settOnbSide(på) {
 }
 const FASTE_AVVIST_KEY = 't.fasteStoppAvvist';
 let _fasteÅpen = null, _fasteVist = false, _fasteListe = null, _fasteFeil = null;   // rollen som velges nå: 'hjem' | 'jobb' | null
+/** Kortet trenger bare stoppene ved deg, ikke tavla (v1.218.389): onboarding kommer FØR tavla. */
+const _stoppFunnet = () => !!(state.nearestStation || (state.nearestStations && state.nearestStations.length));
 function _tegnFasteStopp(el) {
   let avvist = false; try { avvist = storage.get(FASTE_AVVIST_KEY) === '1'; } catch { /* */ }
   // Kortet blir stående når det er vist (v1.218.252), også mens tavla henter
   // på nytt og _dirs er tom et øyeblikk.
-  const tavleVist = (!!(_dirs && _dirs.length) && _autoTavle) || _fasteVist;
+  const stoppFunnet = _stoppFunnet() || _fasteVist;
   const sagt = lesSagt();
-  if (!tilbyFasteStopp({ sagt, avvist, tavleVist })) { _fasteVist = false; _settOnbSide(false); return false; }
+  if (!tilbyFasteStopp({ sagt, avvist, stoppFunnet })) { _fasteVist = false; _settOnbSide(false); return false; }
   _fasteVist = true;
   _settOnbSide(!onboardingBesvart() && !state.posVenter);   // for en NY bruker er kortet hele siden (v1.218.381)
   // Rangeringskonseptet (fasteKandidater → nærViktigFørst), og ro: lista
@@ -2522,7 +2524,7 @@ function _renderProfilQ(nå) {
   // DINE FASTE STOPP (v1.218.251): tilbys én gang, etter første tavle, før
   // andre spørsmål. Samme plass som intervjuet — ett sted for spørsmål.
   const valgt = _spørsmålNå(nå);
-  if (valgt === 'faste' && _tegnFasteStopp(el)) return;
+  if (valgt === 'faste' && (!_onbSluppet || _fasteVist) && _tegnFasteStopp(el)) return;   // aldri oppå tavla (v1.218.388)
   // VENTETID FØR KORTET (v1.218.381): en ny bruker som har valgt posisjon/sted skal ikke se kartet og nærmeste stopp blinke forbi mens tavla hentes. Siden står i ro med en kort tekst i opptil ONB_VENT_MS; kommer ikke kortet, åpnes tavla som vanlig.
   if (!onboardingBesvart() && !state.posVenter && (state.homeLL || state.walkFromLL)) {
     if (_onbVentFra == null) _onbVentFra = nå;
@@ -2538,7 +2540,7 @@ function _renderProfilQ(nå) {
   }
   if (_onbSide && !_fasteVist) _settOnbSide(false);
   // Ventetiden er over og kortet kom aldri (ingen stopp/dekning): slipp Rute og hurtigvalg, så ingen står fast (v1.218.382).
-  if (!onboardingBesvart() && !state.posVenter && (state.homeLL || state.walkFromLL) && _onbVentFra != null && nå - _onbVentFra >= ONB_VENT_MS && !_fasteVist) opphevOnboarding();
+  if (!onboardingBesvart() && !state.posVenter && (state.homeLL || state.walkFromLL) && _onbVentFra != null && nå - _onbVentFra >= ONB_VENT_MS && !_fasteVist) { _onbSluppet = true; opphevOnboarding(); }
   if (valgt === 'hjemover' && _tegnHjemover(el)) return;
   // «Legg til på hjemskjermen» (v1.218.334 del B): bare når ingen spørsmål står, aldri i første øyeblikk.
   if (!valgt && _tegnInstallHint(el, nå)) return;
@@ -2623,7 +2625,7 @@ function _spørsmålNå(nå) {
   if (nå - _spørsmålMemo.t < SPØRSMÅL_MS) return _spørsmålMemo.kilde;
   const klare = new Set();
   let avvist = false; try { avvist = storage.get(FASTE_AVVIST_KEY) === '1'; } catch { /* */ }
-  if (tilbyFasteStopp({ sagt: lesSagt(), avvist, tavleVist: (!!(_dirs && _dirs.length) && _autoTavle) || _fasteVist })) klare.add('faste');
+  if (tilbyFasteStopp({ sagt: lesSagt(), avvist, stoppFunnet: _stoppFunnet() || _fasteVist })) klare.add('faste');
   if (_hjemoverForslagNå()) klare.add('hjemover');
   if (avstigningSpørsmål(venterAvstigning(nå)).some(x => !_profilSenere.has(x.nøkkel))) klare.add('avstigning');
   const h = _nesteHypotese(nå), nk = h ? h.toName + '|' + h.bucket + '|' + h.helg : null;

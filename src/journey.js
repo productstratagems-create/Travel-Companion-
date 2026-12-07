@@ -97,6 +97,26 @@ export function fjernOvergang(jny) {
   return true;
 }
 
+/**
+ * BRUKEREN VELGER HVOR HEN GÅR AV (Reise). Flytter målet på siste etappe til stopp `tilIdx` på samme tur — ingen ny etappe,
+ * ingen ny «startet»-registrering (valget teller ikke som reise; bare GPS og et ja gjør det). Ren; kalleren lagrer (`saveJny`).
+ */
+export function settAvstigning(jny, meta, tilIdx) {
+  if (!jny || !Array.isArray(jny.legs) || !jny.legs.length || !meta || !meta.calls) return false;
+  const leg = jny.legs[jny.legs.length - 1];
+  if (!leg || leg.journeyId !== meta.journeyId) return false;
+  const fraIdx = meta.calls.findIndex(c => c.name === leg.fromStation);
+  const ny = legFraMeta(meta, Math.max(0, fraIdx), tilIdx);
+  if (!ny) return false;
+  const dest = meta.calls[tilIdx];
+  leg.toStation = ny.toStation; leg.arrTime = ny.arrTime; leg.stops = ny.stops;
+  jny.dest = dest.name;
+  jny.arrival = ny.arrTime;
+  jny._toLat = dest.lat; jny._toLon = dest.lon;
+  jny.arrQuay = dest.quay || null;
+  return true;
+}
+
 export function joinJourney(meta, toIdx, opt) {
   if (!meta || !meta.calls || !meta.calls[toIdx]) return;
   const first = meta.calls[0];

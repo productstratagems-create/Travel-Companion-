@@ -6,7 +6,7 @@
 import { el } from '../pakkerDom.js';
 import { avgjør, ny } from './situasjon.js';
 import { bygg } from './visningsmodell.js';
-import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, avvisHypotese, _discoverTilstand } from './inngang.js';
+import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, velgAnkomst, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
 import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign, fyllHypotese } from './topp.js';
 import { byggBunnflate } from './bunnflate.js';
 import { fyllForløp, fyllForan } from './reiseforlop.js';
@@ -64,7 +64,7 @@ export function monterReise(opt = {}) {
 
   /** Siste modell for «Velg denne»-knappen i neste handling: den velger den beste raden i DISCOVER. */
   const handl = (id, k) => { if (id === 'velg' && k && k.rad) h.onVelg(k.rad); else h.onHandling(id, k); };
-  const hh = { onHandling: handl, onVelg: h.onVelg, onSøk: h.onSøk, onRetning: h.onRetning, onSorter: h.onSorter, onForetrekk: h.onForetrekk, onFølg: h.onFølg, onAvvis: h.onAvvis };
+  const hh = { onHandling: handl, onVelg: h.onVelg, onSøk: h.onSøk, onRetning: h.onRetning, onSorter: h.onSorter, onForetrekk: h.onForetrekk, onFølg: h.onFølg, onAvvis: h.onAvvis, onAnkomst: (navn) => { if (L.valgt) { L.valgt = velgAnkomst(L.valgt, navn); tegn(true); } } };
 
   function tegn(tving = false) {
     const t = nå(), { inn, situasjon } = lesFakta(t, L), s = filtrerSøk(inn.discover, L.søk);
@@ -78,7 +78,7 @@ export function monterReise(opt = {}) {
       fyllHode(doc, sek.hode, m.hode); fyllNeste(doc, sek.neste, m.neste, hh); fyllHypotese(doc, sek.hypotese, m.hypotese, hh);
       fyllInnganger(doc, sek.innganger, m.alternativer.valg || null, L.visHjem, hh);
       fyllSammenlign(doc, sek.sammenlign, valgFor === 'DISCOVER' ? m.sammenlign : null, hh);
-      fyllForan(doc, sek.foran, m.foran, { åpen: (id, i) => (L.foranValg.has(id) ? L.foranValg.get(id) : i === 0), onToggle: (id, åpen) => { L.foranValg.set(id, åpen); } });
+      fyllForan(doc, sek.foran, m.foran, { åpen: (id, i) => (L.foranValg.has(id) ? L.foranValg.get(id) : i === 0), onToggle: (id, åpen) => { L.foranValg.set(id, åpen); }, onAvstigning: (navn) => { if (!velgAvstigning(navn)) L.melding = 'Kunne ikke bytte avstigningsstopp.'; tegn(true); } });
       fyllForløp(doc, sek.forløp, m.forløp, m.vekt.forløp, hh);
       fyllAlternativer(doc, sek.alternativer, m.alternativer, m.vekt.alternativer, hh, { søkbar: valgFor === 'DISCOVER', søk: L.søk, søkTreff: s.treff });
       m.rekkefølge.forEach((k, i) => { sek[k === 'hode' ? 'hode' : k].style.order = String(i); });

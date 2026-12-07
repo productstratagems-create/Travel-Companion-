@@ -132,3 +132,12 @@ Reise manglet tre ting som Auto-reise/Underveis har. Alle bygger på eksisterend
 - **Kart:** underveis vises stoppene foran som markører med «Navn · N min» (ikke stoppene nær deg); klikk åpner stoppet i flaten (`onForan`, ikke et temaskifte).
 - **Visning:** «Stopp foran» (`#rs-foran`, `reiseforlop.fyllForan`) øverst i flatens innhold: ett sammenleggbart stopp pr. linje, det første åpent; åpen/lukket eies av `L.foranValg` og overlever ombygging.
 - **Ikke gjort / ikke verifisert:** stoppene «foran» følger rutetid, ikke GPS-posisjon (Autos `vedOgNeste` er ikke brukt her); ingen «raskere å gå av» (krever mål); fiksturen stubber Enturs svar, så ekte `arrBoard`/`pointsOnLink` for alle operatører og linjer er ikke prøvd, og heller ikke Entur-belastning med ekte svar. Skjermbilder: `onboard-halv-390-*` og `onboard-full-390-*`.
+
+## Velg hvor du går av (v1.218.363)
+«Stopp foran» tilbyr alle stoppene foran på turen (opptil `AVSTIGNING_MAKS`), ikke bare fram til målet. Hvert stopp unntatt gjeldende mål har «Gå av her»; målet er merket «går av her».
+Valget går `reiseforlop.onAvstigning` → `inngang.velgAvstigning(navn)` → `journey.settAvstigning(jny, meta, idx)` (ren; flytter `dest`, `arrival`, koordinater og siste etappes `toStation`/`arrTime`, ingen ny etappe, ingen ny «startet»-registrering) + `saveJny`.
+Samme mønster som «gå av ved …» i Underveis. Auto-reise har ikke en egen avstigningsvelger. Valget teller ikke som reise (bare GPS og et ja gjør det).
+Kjent: valg før «Følg reisen» (hypotesekortet) er ikke bygd; `følgTur(nøkkel, nå, tilNavn)` tar imot stoppet, men kortet har ingen velger ennå. Kartets markører kuttes fortsatt ved målet.
+
+### Velg ankomststopp før start (samme dag)
+Slik Auto-reise gjør det (velg rute → «ofte brukt» + «alle stopp» med «framme kl»): i «Reise valgt» viser forløpet alle stoppene etter påstigning som knapper. Ett trykk → `inngang.velgAnkomst(valgt, navn)` (ren; nytt `tilNavn`/`ankomstMs`), «Start reisen» starter mot det valgte (`startValgt` bruker `valgt.tilNavn`). «Ofte brukt» = Autos `stopShortcuts` over `loadFreq('arr')`. Stopptidene er nå ankomsttider.

@@ -21,12 +21,12 @@ import { stoppFram, stoppEtterId, nesteStopp, reiseMeta } from '../../api/ombord
 import { hent as hentOmbord, avvis as avvisOmbord } from '../../ombordTilstand.js';
 import { predictDest } from '../../api/smart.js';
 import { stopKey } from '../../stopId.js';
-import { joinJourney } from '../../journey.js';
+import { joinJourney, settAvstigning, saveJny } from '../../journey.js';
 import { overganger, arrBoardSpørsmål, ARR_BOARD_ASK } from '../../overganger.js';
 import { turForm } from '../../ui/turForm.js';
 import { callPlace } from '../../api/place.js';
 import { sikreGang, gangRuteTil } from '../../api/gangTilStopp.js';
-import { groupDirections, rankStops, pickStop, stopBand, knutepunkt, filtrerRetning, filtrerRetninger, utenSkjulteLinjerRetninger, filterModus, linjeNøkkel, knappLinjer, AT_RETNINGER, AT_RETNING_TEKST, AT_RETNING_KEY, lagretRetning, MODI_NAVN, SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, destinations, grunnUtenVane, localCodespace, sortDirs, sortEndLabels, sorterKnappTekst, listeOverskrift } from '../auto.js';
+import { stopShortcuts, groupDirections, rankStops, pickStop, stopBand, knutepunkt, filtrerRetning, filtrerRetninger, utenSkjulteLinjerRetninger, filterModus, linjeNøkkel, knappLinjer, AT_RETNINGER, AT_RETNING_TEKST, AT_RETNING_KEY, lagretRetning, MODI_NAVN, SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, destinations, grunnUtenVane, localCodespace, sortDirs, sortEndLabels, sorterKnappTekst, listeOverskrift } from '../auto.js';
 import { storage } from '../../storage.js';
 import { loadFreq, depUses } from '../../api/usage.js';
 import { fastFørst } from '../../fasteStopp.js';
@@ -157,6 +157,14 @@ export function discoverFakta(nå, valg = {}) {
 
 // ── valgt avgang (Reise eier valget; state.sel røres ikke før start) ─────────
 /** Bygg «valgt» av en rad: stoppene videre på turen og ankomst, fra avgangens egen stoppliste (ingen ny spørring). null uten grunnlag. */
+/** «Ofte brukt» blant stoppene på turen (Autos `stopShortcuts`, samme vanehistorikk), uten påstigningsstoppet (indeks 0). Navn. Ren bortsett fra å lese historikken. */
+function ofteNavn(stopp) { return stopShortcuts(stopp, loadFreq('arr')).filter(i => i > 0).map(i => stopp[i].name); }
+/** BRUKEREN VELGER ANKOMSTSTOPP før start (som Autos «alle stopp»): gir valgt-objektet med nytt mål og ankomsttid. Ukjent stopp eller påstigningsstoppet → uendret. Ren. */
+export function velgAnkomst(valgt, navn) {
+  const i = valgt && Array.isArray(valgt.stopp) ? valgt.stopp.findIndex(s => s.navn === navn) : -1;
+  if (i < 1) return valgt;
+  return { ...valgt, tilNavn: navn, ankomstMs: Number.isFinite(valgt.stopp[i].ms) ? valgt.stopp[i].ms : null };
+}
 export function byggValgt(rad, stopp, nå) {
   const sjc = rad && rad.call && rad.call.serviceJourney && rad.call.serviceJourney.estimatedCalls;
   if (!Array.isArray(sjc) || sjc.length < 2) return null;
@@ -165,7 +173,7 @@ export function byggValgt(rad, stopp, nå) {
   const g = walkMinsTo({ lat: stopp.lat, lon: stopp.lon });
   return { rad: { id: rad.id, linje: rad.linje, mot: rad.mot }, call: rad.call, stoppId: stopp.id, fraNavn: stopp.navn, fraLL: { lat: stopp.lat, lon: stopp.lon }, tilNavn: navn(siste), avgangMs: rad.nesteMs, ankomstMs: tid(siste, true),
     gangM: Number.isFinite(stopp.gangM) ? stopp.gangM : null, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null, quay: (rad.call.quay && rad.call.quay.publicCode && rad.call.quay.publicCode !== '?' && rad.call.quay.publicCode) || null,
-    stopp: videre.map(c => ({ navn: navn(c), ms: tid(c, false) })), alternativer: stopp.rader.filter(r => r.id !== rad.id), nå };
+    stopp: videre.map(c => ({ navn: navn(c), ms: tid(c, true) })), ofte: ofteNavn(videre.map(c => ({ name: navn(c) }))), alternativer: stopp.rader.filter(r => r.id !== rad.id), nå };
 }
 
 // ── skrivefunksjoner: de eneste stedene Reise endrer delt tilstand ────────────
@@ -192,6 +200,8 @@ export function lesFakta(nå, lokal = {}) {
 
 // ── underveis: stopp foran, overganger fra stoppene, og turens bane ───────────
 export const FORAN_MAKS = 8;
+/** Så mange stopp foran tilbys som avstigning (lenger enn FORAN_MAKS, så målet kan flyttes lenger fram). */
+export const AVSTIGNING_MAKS = 16;
 /** Så mange av de nærmeste stoppene foran spørres det om overganger for (og høyst OVERGANG_BUDSJETT kall pr. tur) — aldri pr. sekund. */
 export const OVERGANG_STOPP = 3, OVERGANG_BUDSJETT = 8;
 const OV = { jid: null, brett: new Map(), pågår: false, brukt: 0 };
@@ -255,12 +265,27 @@ export function hypoteseNå(nå, snap = hentOmbord()) {
     return { id: k.nøkkel, linje: { code: k.linje || ln.publicCode, bg: farge(ln.presentation && ln.presentation.colour), fg: ln.presentation && ln.presentation.textColour, mode: ln.transportMode, modus: filterModus(ln.transportMode) }, mot: k.front, neste: n ? n.name : null }; }) };
 }
 /** «Følg reisen»: starter reisen via Autos `joinJourney` (mot vanemålet når turen går dit, ellers endestopp). Gir false uten grunnlag. */
-export function følgTur(nøkkel, nå = Date.now()) {
+export function følgTur(nøkkel, nå = Date.now(), tilNavn = null) {
   const s = hentOmbord(), k = s && ((s.lås && s.lås.nøkkel === nøkkel ? s.lås.k : null) || (s.dom && s.dom.kandidater || []).find(x => x.nøkkel === nøkkel));
   const meta = k && reiseMeta(k.call, nå);
   if (!meta || meta.calls.length < 2) return false;
-  const mål = predictDest(), idx = mål && mål.toName ? meta.calls.findIndex((c, i) => i > 0 && stopKey(c.name) === stopKey(mål.toName)) : -1;
+  const valgt = tilNavn ? meta.calls.findIndex((c, i) => i > 0 && c.name === tilNavn) : -1;
+  const mål = predictDest(), idx = valgt > 0 ? valgt : mål && mål.toName ? meta.calls.findIndex((c, i) => i > 0 && stopKey(c.name) === stopKey(mål.toName)) : -1;
   joinJourney(meta, idx > 0 ? idx : meta.calls.length - 1, { skjerm: 'v-reise' });   // blir i Reise (som startValgt), ikke til Underveis
+  return true;
+}
+/**
+ * BRUKEREN VELGER AVSTIGNINGSSTOPP: flytter målet på reisen du følger til stoppet `navn` på samme tur (`journey.settAvstigning`). Turens egne kall kommer fra låsen
+ * (eller reisens låste meta). false uten grunnlag (ukjent stopp, annen tur, ingen reise).
+ */
+export function velgAvstigning(navn, nå = Date.now()) {
+  const jny = state.jny, l = jny && jny.legs && jny.legs[jny.legs.length - 1]; if (!l) return false;
+  const s = hentOmbord(), k = s && s.lås && s.lås.nøkkel === l.journeyId ? s.lås.k : null;
+  const meta = (k && reiseMeta(k.call, nå)) || (state.lockedJourneyMeta && state.lockedJourneyMeta.journeyId === l.journeyId ? state.lockedJourneyMeta : null);
+  if (!meta || !meta.calls) return false;
+  const idx = meta.calls.findIndex(c => c.name === navn);
+  if (idx < 0 || !settAvstigning(jny, meta, idx)) return false;
+  saveJny();
   return true;
 }
 /** «Nei, ikke på denne»: legges i den delte avvist-mengden (gjelder også Auto-reise). */
@@ -281,9 +306,10 @@ export function reiseForan(jny, fase, nå, snap = hentOmbord()) {
   const kilder = låsKall.length ? låsKall : (l.stops || []);
   const jid = l.journeyId || null;
   if (OV.jid !== jid) { OV.jid = jid; OV.brett = new Map(); OV.pågår = false; OV.brukt = 0; }
-  const stopp = gps ? stoppForanGps(kilder, gps.neste.id, nå, FORAN_MAKS, l.toStation) : stoppForan(kilder, nå, FORAN_MAKS, l.toStation);
+  const stopp = gps ? stoppForanGps(kilder, gps.neste.id, nå, AVSTIGNING_MAKS) : stoppForan(kilder, nå, AVSTIGNING_MAKS);
   if (!stopp.length) return { stopp: [], mangler: true, kilde: gps ? 'gps' : 'rutetid', ved: null };   // ingen stopp å vise (f.eks. etter gjenoppretting): sier vi, vi gjetter ikke
   const ofte = () => loadFreq('arr').map(p => p.name);
+  const fav = new Set(stopShortcuts(stopp, loadFreq('arr')));   // «ofte brukt» (Autos stopShortcuts, samme vanehistorikk)
   return { mangler: false, kilde: gps ? 'gps' : 'rutetid', ved: gps && gps.ved ? gps.ved.name : null, stopp: stopp.map((s, i) => {
     let ov = null;
     if (i < OVERGANG_STOPP && s.id && Number.isFinite(s.etaMs)) {
@@ -302,7 +328,7 @@ export function reiseForan(jny, fase, nå, snap = hentOmbord()) {
         ov = { status: 'ok', totalt: r.totalt, rader: r.rader.map(({ c, mins, rcls, relevant }) => { const ln = c.ln || {}; return { linje: { code: ln.publicCode, bg: farge(ln.presentation && ln.presentation.colour), fg: ln.presentation && ln.presentation.textColour, mode: ln.transportMode, modus: filterModus(ln.transportMode) }, mot: c.dest || '', depMs: c.depTs, mins, spor: kvay(c), dom: rcls, relevant: !!relevant }; }) };
       } else ov = { status: e.status, rader: [], totalt: 0 };
     }
-    return { ...s, overganger: ov };
+    return { ...s, overganger: ov, mål: s.navn === l.toStation, ofte: fav.has(i) };
   }) };
 }
 

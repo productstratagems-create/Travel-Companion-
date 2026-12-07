@@ -23,7 +23,13 @@ export function fyllForløp(doc, rot, forløp, vekt, h) {
     return;
   }
   rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Reiseforløp' }), el(doc, 'ol', { class: 'rs-etapper' }, forløp.rader.map(r => etappe(doc, r))));
-  if (forløp.stopp && forløp.stopp.length > 1) rot.append(el(doc, 'details', { class: 'rs-stopp' }, el(doc, 'summary', { text: `${forløp.stopp.length} stopp på turen` }), el(doc, 'ol', { class: 'rs-stopp-liste' }, forløp.stopp.map(s => el(doc, 'li', {}, el(doc, 'span', { class: 'rs-stopp-kl', text: s.kl || '–' }), ' ', s.navn)))));
+  if (forløp.stopp && forløp.stopp.length > 1 && h && h.onAnkomst && forløp.stopp.some(s => s.fra)) {
+    // Som Autos «ofte brukt» / «alle stopp»: velg hvor du går av før du starter. Ett trykk velger; «Start reisen» starter mot det valgte.
+    const knapp = s => { const b = el(doc, 'button', { type: 'button', class: `rs-ank-stopp${s.mål ? ' rs-ank-stopp--valgt' : ''}`, 'data-ankomst': s.navn, 'aria-pressed': s.mål ? 'true' : 'false' }, el(doc, 'strong', { text: s.navn }), el(doc, 'span', { text: (s.mål ? 'går av her · ' : '') + (s.kl ? 'framme ' + s.kl : '') })); b.addEventListener('click', () => h.onAnkomst(s.navn)); return b; };
+    const etter = forløp.stopp.filter(s => !s.fra), fav = etter.filter(s => s.ofte);
+    if (fav.length) rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Ofte brukt å gå av' }), el(doc, 'div', { class: 'rs-ank-liste' }, fav.map(knapp)));
+    rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Hvor går du av?' }), el(doc, 'div', { class: 'rs-ank-liste' }, etter.map(knapp)));
+  } else if (forløp.stopp && forløp.stopp.length > 1) rot.append(el(doc, 'details', { class: 'rs-stopp' }, el(doc, 'summary', { text: `${forløp.stopp.length} stopp på turen` }), el(doc, 'ol', { class: 'rs-stopp-liste' }, forløp.stopp.map(s => el(doc, 'li', {}, el(doc, 'span', { class: 'rs-stopp-kl', text: s.kl || '–' }), ' ', s.navn)))));
   if (forløp.ankomst) rot.append(el(doc, 'p', { class: 'rs-ankomst', text: `Forventet ankomst ${forløp.ankomst}` }));
   if (forløp.fremdrift && forløp.fremdrift.neste) rot.append(el(doc, 'div', { class: 'rs-strip', id: 'rs-strip', 'aria-label': 'Fremdrift' }));
 }
@@ -63,16 +69,23 @@ export function kortInnhold(doc, k) {
  * Åpen/lukket-valget eies av kalleren (`åpen(id, i)`, `onToggle(id, åpen)`), så ombygging (nytt minutt) ikke lukker det brukeren åpnet.
  * Ærlig om hva vi ikke vet: «henter …», «fikk ikke hentet», «ingen overganger innen 30 min» er tre ulike setninger.
  */
-export function fyllForan(doc, rot, foran, { åpen, onToggle } = {}) {
+export function fyllForan(doc, rot, foran, { åpen, onToggle, onAvstigning } = {}) {
   rot.textContent = ''; rot.hidden = !foran;
   if (!foran) return;
   rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Stopp foran' }));
   rot.append(el(doc, 'p', { class: 'rs-foran-kilde', text: foran.kilde === 'gps' ? (foran.ved ? `Du er ved ${foran.ved} (fra GPS).` : 'Fra GPS-sporet ditt.') : 'Etter rutetid – vi har ikke bekreftet hvor du er.' }));
   if (foran.mangler || !foran.stopp.length) { rot.append(el(doc, 'p', { class: 'rs-tom', text: 'Vi har ikke stoppene foran på denne turen ennå.' })); return; }
   const tekstFor = o => !o ? 'Overganger hentes for de nærmeste stoppene.' : o.status === 'venter' || o.status === 'henter' ? 'Henter overgangsmuligheter …' : o.status === 'feil' ? 'Fikk ikke hentet overgangsmuligheter.' : (o.rader.length ? null : 'Ingen overganger innen 30 min.');
+  const favoritter = foran.stopp.filter(s => s.ofte && !s.mål);
+  if (onAvstigning && favoritter.length) {
+    rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Ofte brukt å gå av' }));
+    rot.append(el(doc, 'div', { class: 'rs-foran-ofte' }, favoritter.map(s => { const b = el(doc, 'button', { type: 'button', class: 'rs-foran-ofte-knapp', 'data-gaav': s.navn }, el(doc, 'strong', { text: s.navn }), el(doc, 'span', { text: s.kl ? 'framme ' + s.kl : '' })); b.addEventListener('click', () => onAvstigning(s.navn)); return b; })));
+    rot.append(el(doc, 'h3', { class: 'rs-h3', text: 'Alle stopp' }));
+  }
   rot.append(el(doc, 'ul', { class: 'rs-foran-liste' }, foran.stopp.map((s, i) => {
     const o = s.overganger, tekst = tekstFor(o);
-    const d = el(doc, 'details', { class: 'rs-foran-stopp', 'data-stopp': s.id }, el(doc, 'summary', {}, el(doc, 'strong', { text: s.navn }), el(doc, 'span', { class: 'rs-foran-tid', text: [s.kl, s.om].filter(Boolean).join(' · ') }), o && o.status === 'ok' && o.totalt ? el(doc, 'small', { class: 'rs-foran-ant', text: o.totalt === 1 ? '1 overgang' : o.totalt + ' overganger' }) : null),
+    const d = el(doc, 'details', { class: 'rs-foran-stopp', 'data-stopp': s.id }, el(doc, 'summary', {}, el(doc, 'strong', { text: s.navn }), s.mål ? el(doc, 'span', { class: 'rs-foran-mål', text: 'går av her' }) : null, el(doc, 'span', { class: 'rs-foran-tid', text: [s.kl, s.om].filter(Boolean).join(' · ') }), o && o.status === 'ok' && o.totalt ? el(doc, 'small', { class: 'rs-foran-ant', text: o.totalt === 1 ? '1 overgang' : o.totalt + ' overganger' }) : null),
+      s.mål || !onAvstigning ? null : (() => { const b = el(doc, 'button', { type: 'button', class: 'rs-knapp rs-foran-gaav', 'data-gaav': s.navn, text: 'Gå av her' }); b.addEventListener('click', () => onAvstigning(s.navn)); return b; })(),
       tekst ? el(doc, 'p', { class: 'rs-tom', text: tekst }) : el(doc, 'ul', { class: 'rs-ov' }, o.rader.map(r => el(doc, 'li', { class: `rs-ov-rad${r.relevant ? ' rs-ov-rad--relevant' : ''}` }, badge(doc, r.linje), ' ', el(doc, 'strong', { text: r.mot }), el(doc, 'span', { class: 'rs-ov-tid', text: [r.kl, r.mins != null ? `${r.mins} min etter ankomst` : null, r.spor ? `spor ${r.spor}` : null].filter(Boolean).join(' · ') })))));
     if (åpen ? åpen(s.id, i) : i === 0) d.open = true;
     d.addEventListener('toggle', () => { if (onToggle) onToggle(s.id, d.open); });

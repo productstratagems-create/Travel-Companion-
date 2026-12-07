@@ -133,7 +133,7 @@ const etappeRad = (l, i, aktivI, nå) => {
 function valgtDel(inn, m, medGang) {
   const v = inn.valgt, nå = inn.nå, p = inn.posisjon; if (!v) return null;
   const rek = rekker({ avgangMs: v.avgangMs, gangMin: v.gangMin, posisjon: p, nå });
-  const forløp = { type: 'etapper', rader: [{ type: 'etappe', status: 'kommer', linje: v.rad && v.rad.linje, mot: v.rad && v.rad.mot, fra: v.fraNavn, til: v.tilNavn, fraKl: kl(v.avgangMs), tilKl: kl(v.ankomstMs), spor: v.quay || null, gåEtterMin: null, blisittende: false }], stopp: (v.stopp || []).map(s => ({ navn: s.navn, kl: kl(s.ms) })), ankomst: kl(v.ankomstMs) };
+  const forløp = { type: 'etapper', rader: [{ type: 'etappe', status: 'kommer', linje: v.rad && v.rad.linje, mot: v.rad && v.rad.mot, fra: v.fraNavn, til: v.tilNavn, fraKl: kl(v.avgangMs), tilKl: kl(v.ankomstMs), spor: v.quay || null, gåEtterMin: null, blisittende: false }], stopp: (v.stopp || []).map((s, i) => ({ navn: s.navn, kl: kl(s.ms), fra: i === 0, mål: i > 0 && s.navn === v.tilNavn, ofte: i > 0 && (v.ofte || []).includes(s.navn) })), ankomst: kl(v.ankomstMs) };
   return { rek, forløp, rt: rekkerTekst(rek, v.gangMin, v.avgangMs, nå, p), alt: { tittel: 'Andre avganger', rader: (v.alternativer || []).slice(0, 6).map(r => radTekst({ ...r, rekker: rekker({ avgangMs: r.nesteMs, gangMin: v.gangMin, posisjon: p, nå }) }, nå)), tom: 'Ingen andre avganger å vise.' } };
 }
 
@@ -207,7 +207,7 @@ function hypoteseModell(h) {
 
 /** Stoppene foran og overgangene fra dem (ren). `mangler` = vi har ikke stoppene (sies, gjettes ikke). */
 function foranModell(f, nå) {
-  return { mangler: !!f.mangler, kilde: f.kilde || 'rutetid', ved: f.ved || null, stopp: (f.stopp || []).map(s => ({ id: s.id, navn: s.navn, kl: kl(s.etaMs), minTil: minTil(s.etaMs, nå), om: omMin(minTil(s.etaMs, nå)),
+  return { mangler: !!f.mangler, kilde: f.kilde || 'rutetid', ved: f.ved || null, stopp: (f.stopp || []).map(s => ({ id: s.id, navn: s.navn, mål: !!s.mål, ofte: !!s.ofte, kl: kl(s.etaMs), minTil: minTil(s.etaMs, nå), om: omMin(minTil(s.etaMs, nå)),
     overganger: s.overganger ? { status: s.overganger.status, totalt: s.overganger.totalt || 0, rader: (s.overganger.rader || []).map(r => ({ linje: r.linje, mot: r.mot, kl: kl(r.depMs), mins: r.mins, spor: r.spor || null, relevant: !!r.relevant })) } : null })) };
 }
 

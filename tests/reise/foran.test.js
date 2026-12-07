@@ -7,9 +7,9 @@ vi.mock('../../src/views/board.js', () => ({ startBoard: () => {}, stopBoard: ()
 vi.mock('../../src/views/selected.js', () => ({ renderSelected: () => {}, startSelRefresh: () => {}, stopSelRefresh: () => {} }));
 const bord = { fetchArrBoard: vi.fn(), formKall: [] };
 vi.mock('../../src/api/entur.js', async orig => ({ ...(await orig()), fetchArrBoard: (...a) => bord.fetchArrBoard(...a), journeyShapeCached: () => undefined, fetchJourneyShape: vi.fn(async () => null) }));
-import { stoppForan, reiseForan, legForm, FORAN_MAKS, OVERGANG_STOPP, OVERGANG_BUDSJETT, _nullstillForan, kartFakta } from '../../src/views/reise/inngang.js';
+import { velgAnkomst, stoppForan, reiseForan, legForm, FORAN_MAKS, OVERGANG_STOPP, OVERGANG_BUDSJETT, _nullstillForan, kartFakta } from '../../src/views/reise/inngang.js';
 import { bygg } from '../../src/views/reise/visningsmodell.js';
-import { fyllForan } from '../../src/views/reise/reiseforlop.js';
+import { fyllForan, fyllForløp } from '../../src/views/reise/reiseforlop.js';
 import { SITUASJON as S } from '../../src/views/reise/situasjon.js';
 import { state } from '../../src/state.js';
 
@@ -105,5 +105,45 @@ describe('modell og DOM: «Stopp foran»', () => {
   it('kildetekst: stoppmarkør-klikk og arkitektur (ingen state-skriving, entur bare via adapteren)', () => {
     const k = fs.readFileSync('src/views/reise/kart.js', 'utf8'); expect(k).toMatch(/p\.foran && opt\.onForan/);
     for (const f of ['index.js', 'kart.js', 'reiseforlop.js', 'topp.js', 'visningsmodell.js']) expect(fs.readFileSync('src/views/reise/' + f, 'utf8')).not.toMatch(/fetchArrBoard|journey\.js/);
+  });
+});
+
+describe('velg avstigningsstopp', () => {
+  it('stoppene foran kuttes ikke ved gjeldende mål (så målet kan flyttes lenger fram), og målet er merket', () => {
+    const r = reiseForan(jny(), ombord, t(0));
+    expect(r.stopp.map(s => s.navn)).toEqual(['B', 'C', 'D', 'E', 'F', 'G']);
+    expect(r.stopp.filter(s => s.mål).map(s => s.navn)).toEqual(['F']);
+  });
+  it('DOM: «Gå av her» på hvert stopp unntatt målet, som sier «går av her»; trykk gir stoppets navn', () => {
+    const rot = document.createElement('section'), valgt = [];
+    const f = { mangler: false, stopp: [{ id: 'S:B', navn: 'B', kl: '10:03', om: 'om 3 min', mål: false, overganger: null }, { id: 'S:C', navn: 'C', kl: '10:06', om: 'om 6 min', mål: true, overganger: null }] };
+    fyllForan(document, rot, f, { onAvstigning: n => valgt.push(n) });
+    const knapper = rot.querySelectorAll('.rs-foran-gaav'); expect(knapper).toHaveLength(1); knapper[0].click();
+    expect(valgt).toEqual(['B']); expect(rot.querySelector('.rs-foran-mål').textContent).toBe('går av her');
+  });
+  it('modellen bærer målet videre', () => {
+    const f = reiseForan(jny(), ombord, t(0)), inn = { nå: t(0), posisjon: { kind: 'ok', usable: true, grå: false, acc: 10 }, jny: jny(), fase: ombord, foran: f };
+    expect(bygg(inn, { situasjon: S.ONBOARD, bekreftelse: 'rutetid' }).foran.stopp.find(s => s.mål).navn).toBe('F');
+  });
+  it('«ofte brukt å gå av»: stopp med ofte-flagg får egne knapper først (som Autos «ofte brukt»), målet ikke', () => {
+    const rot = document.createElement('section'), valgt = [];
+    const f = { mangler: false, stopp: [{ id: 'S:B', navn: 'B', kl: '10:03', mål: false, ofte: true, overganger: null }, { id: 'S:C', navn: 'C', kl: '10:06', mål: true, ofte: true, overganger: null }] };
+    fyllForan(document, rot, f, { onAvstigning: n => valgt.push(n) });
+    const k = rot.querySelectorAll('.rs-foran-ofte-knapp'); expect(k).toHaveLength(1); expect(k[0].textContent).toMatch(/B.*framme 10:03/); k[0].click(); expect(valgt).toEqual(['B']);
+  });
+});
+
+describe('velg ankomststopp før start (som Autos «alle stopp»)', () => {
+  const v = () => ({ tilNavn: 'G', ankomstMs: t(20), stopp: [{ navn: 'A', ms: t(0) }, { navn: 'B', ms: t(3) }, { navn: 'C', ms: t(6) }] });
+  it('velgAnkomst flytter mål og ankomsttid; påstigningsstoppet og ukjent stopp gir uendret', () => {
+    expect(velgAnkomst(v(), 'B')).toMatchObject({ tilNavn: 'B', ankomstMs: t(3) });
+    expect(velgAnkomst(v(), 'A').tilNavn).toBe('G'); expect(velgAnkomst(v(), 'Z').tilNavn).toBe('G'); expect(velgAnkomst(null, 'B')).toBeNull();
+  });
+  it('DOM: alle stopp etter påstigning som knapper med «framme», valgt merket, trykk gir navnet; «ofte brukt» først', () => {
+    const rot = document.createElement('section'), valgt = [];
+    const fl = { type: 'etapper', rader: [], ankomst: '10:06', stopp: [{ navn: 'A', kl: '10:00', fra: true }, { navn: 'B', kl: '10:03', ofte: true }, { navn: 'C', kl: '10:06', mål: true }] };
+    fyllForløp(document, rot, fl, 'middels', { onAnkomst: n => valgt.push(n) });
+    const alle = [...rot.querySelectorAll('.rs-ank-stopp')]; expect(alle.map(b => b.dataset.ankomst)).toEqual(['B', 'B', 'C']);
+    expect(rot.querySelector('.rs-ank-stopp--valgt').dataset.ankomst).toBe('C'); expect(alle[2].textContent).toMatch(/framme 10:06/); alle[2].click(); alle[0].click(); expect(valgt).toEqual(['C', 'B']);
   });
 });

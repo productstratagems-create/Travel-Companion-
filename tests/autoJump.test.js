@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -27,9 +27,11 @@ const hist = (rows) => storage.set('t.smartHist', JSON.stringify(rows.map(r => (
 }))));
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW);   // fikstur med fast dato låser klokka: historikken eldes mot Date.now()
   localStorage.clear();
   localStorage.setItem('__activeProfile', 'default');
 });
+afterEach(() => { vi.useRealTimers(); });
 
 // ── The threshold ──────────────────────────────────────────────────────────
 describe('autoJumpDest — the app only moves you when it is sure', () => {

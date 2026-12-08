@@ -151,5 +151,9 @@ kartet når hun har rørt det. Les det før du endrer et kart.
   stedet (som `båndFor`), og ingen spørring skal vokse ubegrenset med
   tettheten (som `STOPP_BIT`). Fiksturer veksler mellom steder; de er ikke
   bundet til ett nabolag.
+- **Fikstur med fast dato låser klokka.** Koden eldes og filtrerer mot
+  `Date.now()`; en fikstur fra september ble stille 28 røde tester i desember.
+  Bruk `vi.useFakeTimers({ toFake: ['Date'] })` + `vi.setSystemTime(NOW)` i
+  `beforeEach`, og `vi.useRealTimers()` i `afterEach`.
 - **Ingenting kastes for å rydde.** Kan vi ikke bevise at noe er irrelevant,
   foldes det sammen — det slettes ikke.

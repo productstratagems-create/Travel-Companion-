@@ -97,7 +97,16 @@ describe('onboarding-siden og kortformen (v1.218.407)', () => {
   });
   it('kortformen er AV mens onboarding-siden står, og på igjen når den er besvart', () => {
     const a = les('src/views/auto.js');
-    expect(a).toMatch(/aktiverReisekort\(_reisekort && !på, document, 'auto'\)/);               // _settOnbSide
-    expect(a).toMatch(/aktiverReisekort\(_reisekort && !_onbSide\); oppdaterAutoTittel\(\);/);   // settReisekort respekterer onboarding
+    expect(a).toMatch(/aktiverReisekort\(_reisekort && !på && !state\.posVenter, document, 'auto'\)/);          // _settOnbSide
+    expect(a).toMatch(/aktiverReisekort\(_reisekort && !_onbSide && !state\.posVenter\); oppdaterAutoTittel\(\);/);   // settReisekort respekterer onboarding (v1.218.408: og posisjonsspørsmålet)
+  });
+});
+
+describe('forklaringskortet (første onboarding-side) og kortformen (v1.218.408)', () => {
+  it('kortformen er AV mens posisjonsspørsmålet venter (state.posVenter), og styres av én regel på alle tre steder', () => {
+    const a = les('src/views/auto.js');
+    expect(a).toMatch(/aktiverReisekort\(_reisekort && !på && !state\.posVenter, document, 'auto'\)/);          // _settOnbSide
+    expect(a).toMatch(/aktiverReisekort\(_reisekort && !_onbSide && !state\.posVenter\); oppdaterAutoTittel\(\);/);   // settReisekort
+    expect(a).toMatch(/aktiverReisekort\(_reisekort && !_onbSide && !state\.posVenter, document, 'auto'\)/);         // oppdaterAutoTittel (kalt når posVenter endres)
   });
 });

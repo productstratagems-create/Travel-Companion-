@@ -5,7 +5,7 @@ import * as nav from '../src/ui/nav.js';
 import { storage } from '../src/storage.js';
 import { beforeEach as _svart } from 'vitest'; import { storage as _lager } from '../src/storage.js'; _svart(() => _lager.set('t.fasteStoppAvvist', '1'));   // onboardingen er besvart (Rute vises først da, v1.218.373)
 
-beforeEach(() => { storage.remove('t.utfluktIMeny'); storage.remove('t.menyValg'); document.body.innerHTML = ''; });
+beforeEach(() => { storage.remove('t.utfluktIMeny'); storage.remove('t.menyValg'); storage.set('t.autoTavleIMeny', 'på'); document.body.innerHTML = ''; });
 describe('Utflukt i menylinjen', () => {
   it('Utflukt står i menylinjen (🥾) etter Auto-tavle; standard er på', () => {
     const v = nav.NAV_ITEMS.map(i => i.view); expect(v.indexOf('v-pakker')).toBe(v.indexOf('v-autotavle') + 1); expect(nav.NAV_ITEMS.find(i => i.view === 'v-pakker')).toMatchObject({ icon: '🥾', label: 'utflukt' });   // Reise (eksperiment) står sist, etter Utflukt

@@ -26,7 +26,10 @@ beforeEach(() => {
   // state is a module singleton, so the view leaks between tests — and navTo
   // deliberately refuses to move to the screen you are already on.
   state.view = 'board';
+  _lagerNav.set('t.autoTavleIMeny', 'på');   // profil med gamle på/av-valg: den gamle standarden (v1.218.405 ga ny profil Auto-rute + Reisekort)
 });
+
+import { storage as _lagerNav } from '../src/storage.js';
 
 describe('show', () => {
   it('shows exactly one view and hides the rest', () => {
@@ -139,7 +142,7 @@ describe('the fixed navigation menu', () => {
   it('standard: Auto-reise av, Auto-tavle på — og et uttrykkelig valg står (v1.218.182)', async () => {
     const nav = await import('../src/ui/nav.js');
     const { storage } = await import('../src/storage.js');
-    storage.remove('t.autoReiseIMeny'); storage.remove('t.autoTavleIMeny'); storage.remove('t.menyValg');
+    storage.remove('t.autoReiseIMeny'); storage.remove('t.autoTavleIMeny'); storage.remove('t.menyValg'); storage.set('t.reiseIMeny', 'av');   // et gammelt valg er lagret: den gamle standarden gjelder (v1.218.405)
     expect(nav.autoReiseIMeny()).toBe(false);
     expect(nav.autoTavleIMeny()).toBe(true);
     nav.settAutoTavleIMeny(false); nav.settAutoReiseIMeny(true);   // høyst tre: slipp en før en annen velges
@@ -390,7 +393,8 @@ describe('menylinjen i innstillinger (v1.218.125)', () => {
   it('bare Auto-tavle: auto-skjermen åpner som Auto-tavle', () => {
     const src = fs.readFileSync('src/ui/nav.js', 'utf8');
     expect(src).toMatch(/const på = id === 'v-autotavle' \|\| bytte \|\| rk \|\| \(!ak && bareAutoTavle\(\)\);/);
-    expect(src).toMatch(/if \(id === 'v-auto' && bareAutoTavle\(\) && window\._settAutoTavle/);
+    expect(src).toMatch(/if \(id === 'v-auto' && window\._settAutoTavle && !\(window\._erAutoTavle/);   // v1.218.405: via autoStartModus
+    expect(src).toMatch(/if \(m === 'tavle'\) window\._settAutoTavle\(true\);/);
   });
 });
 

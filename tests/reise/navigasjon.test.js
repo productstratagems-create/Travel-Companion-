@@ -17,7 +17,7 @@ import { beforeEach as _svart } from 'vitest'; import { storage as _lager } from
 const syn = id => document.getElementById(id).style.display !== 'none';
 beforeEach(() => {
   document.body.innerHTML = VIEWS.map(v => `<div id="${v}" tabindex="-1"${v === 'v-board' ? '' : ' style="display:none"'}></div>`).join('') + '<nav id="app-nav"></nav>';
-  document.documentElement.className = ''; state.view = 'board'; storage.remove('t.reiseIMeny'); storage.remove('t.menyValg'); delete window._startReise; delete window._renderBoard;
+  document.documentElement.className = ''; state.view = 'board'; storage.remove('t.reiseIMeny'); storage.remove('t.menyValg'); storage.set('t.autoTavleIMeny', 'på'); delete window._startReise; delete window._renderBoard;
 });
 
 describe('Reise i navigasjonen', () => {

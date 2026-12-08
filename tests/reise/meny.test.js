@@ -6,7 +6,7 @@ import { storage } from '../../src/storage.js';
 import { state } from '../../src/state.js';
 import { beforeEach as _svart } from 'vitest'; import { storage as _lager } from '../../src/storage.js'; _svart(() => _lager.set('t.fasteStoppAvvist', '1'));   // onboardingen er besvart (Rute vises først da, v1.218.373)
 
-beforeEach(() => { storage.remove('t.reiseIMeny'); storage.remove('t.menyValg'); document.body.innerHTML = ''; });
+beforeEach(() => { storage.remove('t.reiseIMeny'); storage.remove('t.menyValg'); storage.set('t.autoTavleIMeny', 'på'); document.body.innerHTML = ''; });
 describe('Reise i menylinjen', () => {
   it('standard er AV: menypunktet finnes i NAV_ITEMS (sist) men er skjult, og ingen andre standardvalg er endret', () => {
     expect(nav.REISE_STANDARD).toBe(false); expect(nav.reiseIMeny()).toBe(false); expect(nav.NAV_ITEMS.find(i => i.view === 'v-reise')).toMatchObject({ view: 'v-reise', label: 'reise' }); expect(nav.navSynlig('v-reise')).toBe(false);

@@ -4,11 +4,16 @@ import { storage } from '../src/storage.js';
 import { state } from '../src/state.js';
 import * as nav from '../src/ui/nav.js';
 
-beforeEach(() => { storage.set('t.fasteStoppAvvist', '1'); for (const k of ['t.menyValg', 't.autoReiseIMeny', 't.autoTavleIMeny', 't.utfluktIMeny', 't.reiseIMeny']) storage.remove(k); state.jny = null; document.body.innerHTML = ''; });
+beforeEach(() => { storage.set('t.fasteStoppAvvist', '1'); for (const k of ['t.menyValg', 't.autoReiseIMeny', 't.autoTavleIMeny', 't.utfluktIMeny', 't.reiseIMeny']) storage.remove(k); storage.set('t.autoTavleIMeny', 'på'); /* en profil med gamle på/av-valg arver den gamle standarden (v1.218.405: ny profil uten valg får Auto-rute + Reisekort) */ state.jny = null; document.body.innerHTML = ''; });
 
 describe('menyValg', () => {
-  it('uten lagret valg: de gamle standardene (Rute, Auto-tavle, Utflukt) — ingen mister menyen sin', () => {
-    expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-pakker']);   // v1.218.373: standard = Auto-tavle, Rute, Utflukt
+  it('uten lagret valg, men med gamle på/av-valg: den gamle standarden (Auto-tavle, Rute, Utflukt) — ingen mister menyen sin', () => {
+    expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-pakker']);   // v1.218.373
+  });
+  it('NY STANDARD (v1.218.405): en profil uten lagret valg og uten gamle på/av-valg får Auto-rute og Reisekort, i den rekkefølgen', () => {
+    for (const k of ['t.menyValg', 't.autoReiseIMeny', 't.autoTavleIMeny', 't.utfluktIMeny', 't.reiseIMeny']) storage.remove(k);
+    expect(nav.menyValg()).toEqual(['v-autorute', 'v-reisekort']); expect([...nav.MENY_STANDARD]).toEqual(['v-autorute', 'v-reisekort']);
+    storage.set('t.menyValg', JSON.stringify(['v-board'])); expect(nav.menyValg()).toEqual(['v-board']);   // lagret valg vinner
   });
   it('de gamle på/av-valgene leses som utgangspunkt til noe er valgt', () => {
     storage.set('t.autoReiseIMeny', 'på'); storage.set('t.reiseIMeny', 'på'); storage.set('t.utfluktIMeny', 'av');
@@ -145,5 +150,29 @@ describe('to faste knapper i menylinjen (v1.218.383): Innstillinger og oppdater,
     window._refreshBoard = () => { b++; }; window._startReise = () => { r++; };
     state.view = 'auto'; knapp.click(); state.view = 'board'; knapp.click(); state.view = 'reise'; knapp.click();
     expect([a, b, r]).toEqual([1, 1, 1]);
+  });
+});
+
+describe('oppstart følger menyen (v1.218.405)', () => {
+  const sett = l => storage.set('t.menyValg', JSON.stringify(l));
+  it('autoStartModus: Auto-reise → vanlig; ellers Auto-tavle → tavle; ellers Reisekort; ellers Auto-kort; ellers vanlig', () => {
+    sett(['v-auto', 'v-reisekort']); expect(nav.autoStartModus()).toBe('auto');
+    sett(['v-autotavle', 'v-reisekort']); expect(nav.autoStartModus()).toBe('tavle');
+    sett(['v-autorute', 'v-reisekort']); expect(nav.autoStartModus()).toBe('reisekort');   // den nye standarden: ny bruker lander på Reisekort
+    sett(['v-autokort', 'v-board']); expect(nav.autoStartModus()).toBe('autokort');
+    sett(['v-board', 'v-pakker']); expect(nav.autoStartModus()).toBe('auto');
+  });
+  it('show(v-auto) åpner i menyens modus bare i ren standard-tilstand, og overstyrer aldri et eksplisitt valg', async () => {
+    const kall = [];
+    window._settAutoTavle = v => kall.push('tavle:' + v); window._erAutoTavle = () => false;
+    window._settReisekort = v => kall.push('kort:' + v); window._erAutoKort = () => false;
+    document.body.innerHTML = '<div id="v-auto"></div>';
+    sett(['v-autorute', 'v-reisekort']); nav.show('v-auto');
+    expect(kall).toEqual(['tavle:true', 'kort:true']);                       // Reisekort = tavle + kortform
+    kall.length = 0; window._erAutoKort = () => true; nav.show('v-auto');
+    expect(kall).toEqual([]);                                                 // Auto-kort er valgt: røres ikke
+    kall.length = 0; window._erAutoKort = () => false; window._erAutoTavle = () => true; nav.show('v-auto');
+    expect(kall).toEqual([]);                                                 // tavle er valgt: røres ikke
+    delete window._settAutoTavle; delete window._erAutoTavle; delete window._settReisekort; delete window._erAutoKort;
   });
 });

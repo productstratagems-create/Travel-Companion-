@@ -261,11 +261,19 @@ const lesValg = (key, std) => { const v = storage.get(key); return v === 'på' ?
 export const MENY_MAKS = 3;   // v1.218.383: tre valgfrie (var fem); plassen brukes av de to faste knappene (Innstillinger og oppdater)
 export const MENY_SKJERMER = Object.freeze(['v-board', 'v-auto', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort', 'v-autokort', 'v-autorute']);
 const MENY_KEY = 't.menyValg';
-/** STANDARD MENY (v1.218.373): Auto-tavle, Rute, Utflukt (i den rekkefølgen), pluss Auto-reise/Reise når de gamle valgene har dem på. */
-export const MENY_STANDARD = Object.freeze(['v-autotavle', 'v-board', 'v-pakker', 'v-auto', 'v-reise']);
+/**
+ * STANDARD MENY (v1.218.405, bestilt med skjermbilde: «Dette skal være default menyen»): Auto-rute og Reisekort, i den rekkefølgen. Auto-rute kommer først når onboardingen er besvart (som Rute),
+ * så en ny bruker ser bare Reisekort til da. Før (v1.218.373): Auto-tavle, Rute, Utflukt.
+ */
+export const MENY_STANDARD = Object.freeze(['v-autorute', 'v-reisekort']);
+/** Den gamle standarden og rekkefølgen, bare for dem som har lagret de gamle på/av-valgene (ingen mister menyen sin). */
+const MENY_ARV = Object.freeze(['v-autotavle', 'v-board', 'v-pakker', 'v-auto', 'v-reise']);
 function _arvetMeny() {
+  // Uten noen lagrede på/av-valg (ny profil, eller aldri rørt): den nye standarden.
+  let harGamle = false; try { harGamle = [AUTOREISE_MENY_KEY, AUTOTAVLE_MENY_KEY, UTFLUKT_MENY_KEY, REISE_MENY_KEY].some(k => storage.get(k) != null && storage.get(k) !== ''); } catch { /* */ }
+  if (!harGamle) return [...MENY_STANDARD].slice(0, MENY_MAKS);
   const på = { 'v-board': true, 'v-auto': lesValg(AUTOREISE_MENY_KEY, AUTOREISE_STANDARD), 'v-autotavle': lesValg(AUTOTAVLE_MENY_KEY, AUTOTAVLE_STANDARD), 'v-pakker': lesValg(UTFLUKT_MENY_KEY, UTFLUKT_STANDARD), 'v-reise': lesValg(REISE_MENY_KEY, REISE_STANDARD) };
-  return MENY_STANDARD.filter(v => på[v]).slice(0, MENY_MAKS);
+  return MENY_ARV.filter(v => på[v]).slice(0, MENY_MAKS);
 }
 /**
  * ONBOARDINGEN ER BESVART (v1.218.373, strammet inn v1.218.382): Rute i menyen, hurtigvalgene og Auto-tavle selv vises først når brukeren har svart på «Hvor reiser du fra?» (hjem og jobb) eller trykket «Hopp over for nå»/«Ferdig».
@@ -319,6 +327,17 @@ export function settAutoReiseIMeny(på) { settMenySkjerm('v-auto', !!på); }
  * menyen ikke har. Ren gitt valgene.
  */
 export function bareAutoTavle() { return !autoReiseIMeny() && autoTavleIMeny(); }
+/**
+ * HVILKEN MODUS AUTO-SKJERMEN ÅPNER I når ingen er valgt (v1.218.405): appen skal åpne på en skjerm som står i menylinjen. Auto-reise i menyen → vanlig; ellers Auto-tavle → tavle (som før, `bareAutoTavle`);
+ * ellers Reisekort; ellers Auto-kort; ellers vanlig. Ren gitt menyen.
+ */
+export function autoStartModus() {
+  if (autoReiseIMeny()) return 'auto';
+  if (autoTavleIMeny()) return 'tavle';
+  if (iMeny('v-reisekort')) return 'reisekort';
+  if (iMeny('v-autokort')) return 'autokort';
+  return 'auto';
+}
 export function autoTavleIMeny() { return iMeny('v-autotavle'); }
 export function utfluktIMeny() { return iMeny('v-pakker'); }
 export function reiseIMeny() { return iMeny('v-reise'); }
@@ -660,7 +679,13 @@ export function pushTrinn(id, trinn) {
 
 export function show(id) {
   // Bare Auto-tavle i menyen: auto-skjermen åpner som Auto-tavle (v1.218.125).
-  if (id === 'v-auto' && bareAutoTavle() && window._settAutoTavle && !(window._erAutoTavle && window._erAutoTavle())) window._settAutoTavle(true);
+  // Bare tavle/kort-formene i menyen: auto-skjermen åpner i den (v1.218.405), men bare i ren standard-tilstand (ikke tavle, ikke kort), så et eksplisitt valg (navTo) aldri overstyres.
+  if (id === 'v-auto' && window._settAutoTavle && !(window._erAutoTavle && window._erAutoTavle()) && !(window._erAutoKort && window._erAutoKort())) {
+    const m = autoStartModus();
+    if (m === 'tavle') window._settAutoTavle(true);
+    else if (m === 'reisekort') { window._settAutoTavle(true); if (window._settReisekort) window._settReisekort(true); }
+    else if (m === 'autokort' && window._settReisekort) window._settReisekort(true);
+  }
   // Ett skjermbesøk for knappebruken: neste bilde, når skjermen er tegnet.
   // Bunnmenyen også: den ligger utenfor skjermene, og proben viste den med
   // trykk men aldri vist.

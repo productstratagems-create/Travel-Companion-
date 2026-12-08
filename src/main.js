@@ -16,7 +16,7 @@ import './style/leisure.css';
 import './style/plan.css';
 import './style/theme-light.css';
 
-import { attachEventListeners, updateHeader, show, initHistory, toggleBoardMenu, maybeSwitchToReturn, oppdaterNav } from './ui/nav.js';
+import { attachEventListeners, updateHeader, show, initHistory, toggleBoardMenu, maybeSwitchToReturn, oppdaterNav, reisekortIMeny } from './ui/nav.js';
 import { initTheme } from './theme.js';
 import { registerServiceWorker, initOfflineBanner } from './pwa.js';
 import './views/favs.js';
@@ -170,6 +170,7 @@ const landing = landingChoice({
   hasJourney: !!restored,
   hasDeepLink: prefilledRoute,
   autoPref: autoModePref(),
+  reisekortStart: reisekortIMeny(),   // Reisekort er startskjermen når den står i menyen (v1.218.406)
   weekend: loadWeekendMode(),
   storedRoute: !!stored,
   savedDest,

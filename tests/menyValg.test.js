@@ -155,9 +155,11 @@ describe('to faste knapper i menylinjen (v1.218.383): Innstillinger og oppdater,
 
 describe('oppstart følger menyen (v1.218.405)', () => {
   const sett = l => storage.set('t.menyValg', JSON.stringify(l));
-  it('autoStartModus: Auto-reise → vanlig; ellers Auto-tavle → tavle; ellers Reisekort; ellers Auto-kort; ellers vanlig', () => {
-    sett(['v-auto', 'v-reisekort']); expect(nav.autoStartModus()).toBe('auto');
-    sett(['v-autotavle', 'v-reisekort']); expect(nav.autoStartModus()).toBe('tavle');
+  it('autoStartModus: Reisekort i menyen → Reisekort (startskjermen, v1.218.406); ellers Auto-reise → vanlig; ellers Auto-tavle → tavle; ellers Auto-kort; ellers vanlig', () => {
+    sett(['v-auto', 'v-reisekort']); expect(nav.autoStartModus()).toBe('reisekort');        // også foran Auto-reise
+    sett(['v-autotavle', 'v-reisekort']); expect(nav.autoStartModus()).toBe('reisekort');   // og foran Auto-tavle
+    sett(['v-auto', 'v-board']); expect(nav.autoStartModus()).toBe('auto');
+    sett(['v-autotavle', 'v-board']); expect(nav.autoStartModus()).toBe('tavle');
     sett(['v-autorute', 'v-reisekort']); expect(nav.autoStartModus()).toBe('reisekort');   // den nye standarden: ny bruker lander på Reisekort
     sett(['v-autokort', 'v-board']); expect(nav.autoStartModus()).toBe('autokort');
     sett(['v-board', 'v-pakker']); expect(nav.autoStartModus()).toBe('auto');

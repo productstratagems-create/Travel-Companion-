@@ -33,6 +33,7 @@
  * Rute (med «Din rute»-kortet, v1.218.261) er for den som slo auto-reise av. Absence
  * of a preference is not that — see autoModePref in geo.js.
  *
+ * `reisekortStart`: Reisekort står i menylinjen (v1.218.406).
  * @returns {'journey'|'deeplink'|'utflukt'|'auto'|'leisure'|'stored'|'legacy'|'rute'}
  */
 export function landingChoice(o) {
@@ -40,6 +41,8 @@ export function landingChoice(o) {
   if (s.hasJourney) return 'journey';
   if (s.hasDeepLink) return 'deeplink';
   if (s.hasUtfluktFortsett) return 'utflukt';   // en Utflukt pågikk (en omlasting kaster ellers brukeren til Auto-reise); en reise og en delt lenke går likevel foran
+  // REISEKORT ER STARTSKJERMEN (v1.218.406, bestilt): står Reisekort i menyen, åpner appen der — foran en lagret rute, helgemodus og det gamle «sist brukte». Bare et uttrykkelig «auto-reise av» (Rute) vinner.
+  if (s.reisekortStart && s.autoPref !== 'off') return 'auto';
   if (s.autoPref === 'on') return 'auto';
   if (s.weekend) return 'leisure';
   if (s.storedRoute) return 'stored';

@@ -2421,6 +2421,9 @@ function _settOnbSide(på) {
   _onbSide = på;
   const v = typeof document !== 'undefined' && document.getElementById('v-auto');
   if (v) v.classList.toggle('auto-onboarding', på);
+  // KORTFORMEN OG ONBOARDING (v1.218.407): onboarding-siden er HELE siden uten kart. I kortformen lå «Hvor reiser du fra?» inne i bunnkortet, som onboarding-CSS-en skjuler (`> *:not(#auto-topp):not(#auto-profil)`),
+  // så nye brukere (som nå lander i Reisekort) aldri fikk siden. Kortformen slås derfor av mens siden står, og på igjen når den er besvart.
+  if (typeof document !== 'undefined') { try { aktiverReisekort(_reisekort && !på, document, 'auto'); } catch { /* */ } }
   if (!på) { try { window._invalidateAutoMap && window._invalidateAutoMap(); } catch { /* */ } }   // kartet målte 0 px mens siden var skjult
   try { oppdaterAutoTittel(); } catch { /* */ }
 }
@@ -5998,7 +6001,7 @@ export function settReisekort(på) {
   const ny = !!på;
   const byttet = ny !== _reisekort;
   _reisekort = ny;
-  if (typeof document !== 'undefined') { aktiverReisekort(_reisekort); oppdaterAutoTittel(); }
+  if (typeof document !== 'undefined') { aktiverReisekort(_reisekort && !_onbSide); oppdaterAutoTittel(); }   // ikke mens onboarding-siden står (v1.218.407)
   if (byttet) { _aKey = ''; _aFitKey = ''; }
 }
 let _profilHjem = null;

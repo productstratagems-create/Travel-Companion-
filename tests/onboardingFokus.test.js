@@ -89,3 +89,15 @@ describe('onboarding slipper tavla etter svaret (v1.218.391)', () => {
     expect(a).toMatch(/if \(!på\) \{ try \{ window\._invalidateAutoMap && window\._invalidateAutoMap\(\);/);
   });
 });
+
+describe('onboarding-siden og kortformen (v1.218.407)', () => {
+  it('REPRODUKSJON: kortformen la «Hvor reiser du fra?» inne i et bunnkort som onboarding-CSS-en skjuler (CSS-regelen finnes fortsatt)', () => {
+    const css = les('src/style/settings.css');
+    expect(css).toMatch(/#v-auto\.auto-onboarding > \*:not\(#auto-topp\):not\(#auto-profil\)\{display:none!important\}/);   // direkte barn: et bunnkort (#rk-ark) faller utenfor og skjules
+  });
+  it('kortformen er AV mens onboarding-siden står, og på igjen når den er besvart', () => {
+    const a = les('src/views/auto.js');
+    expect(a).toMatch(/aktiverReisekort\(_reisekort && !på, document, 'auto'\)/);               // _settOnbSide
+    expect(a).toMatch(/aktiverReisekort\(_reisekort && !_onbSide\); oppdaterAutoTittel\(\);/);   // settReisekort respekterer onboarding
+  });
+});

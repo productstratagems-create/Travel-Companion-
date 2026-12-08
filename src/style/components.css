@@ -63,7 +63,7 @@
   text-shadow: none;
 }
 
-#chip-end-btn{
+.chip-end{
   background: none;
   border: none;
   color: #6b6862;
@@ -75,8 +75,8 @@
   min-width: 44px;
   min-height: 44px;
 }
-#chip-end-btn:active{ color: var(--err); }
-#chip-end-btn.confirm-armed{
+.chip-end:active{ color: var(--err); }
+.chip-end.confirm-armed{
   color: var(--err);
   background: rgba(220,38,38,.12);
   border-radius: 6px;

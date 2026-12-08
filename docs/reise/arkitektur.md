@@ -297,3 +297,13 @@ så `src/main.js` kaller `show('v-board')` etter `startBoard()`.
 Unntak: trykker du selv på «Rute» når både Rute og Auto-rute står i menyen,
 markerer `navTo` valget (`_ruteValgt`) og du får vanlig Rute. Uten Auto-rute i
 menyen er alt som før. Testet i `tests/autoRuteInngang.test.js`.
+
+## «Underveis»-stripa i Reisekort (v1.218.410)
+
+Stripa «3 # underveis · til … ANK 09:04 ×» som Auto-rute viser (global `#onboard-chip`
+over menyen) står i Reisekort (og Auto-kort) som et element i kortet, rett under
+tittelen: `#rk-chip` i `#auto-topp`. `ui/chip.js` (`updateOnboardChip`) fyller begge
+fra samme markup (`fyllChip`), så innhold og knapper (trykk → underveis, × avslutter)
+er like. Utenfor kortformen er `#rk-chip` skjult (`#v-auto:not(.reisekort)`); den
+globale stripa er fortsatt skjult på v-auto. Øvrige elementer i kortet flyttes ned.
+Testet i `tests/rkChip.test.js`.

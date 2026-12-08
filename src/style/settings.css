@@ -1324,3 +1324,7 @@ html.view-board #v-board.reisekort{display:block;height:auto;flex:none;padding:0
 #v-board.reisekort.rk-trangt #board-map .kart-verktøy{display:none}
 html.view-board #v-board.reisekort .rk-innhold #dep-list{flex:none;overflow:visible;min-height:0}
 #v-board.reisekort .rk-topp .board-header-slim{margin:0;padding:.2rem 0 .4rem;background:none}
+
+/* ===== «Underveis»-stripa i kortet (v1.218.410): rett under tittelen i Reisekort/Auto-kort, ellers skjult ===== */
+.rk-chip{align-items:stretch;gap:.25rem;margin:0 0 .4rem;padding:0 0 0 .75rem;border:1px solid rgba(var(--warn-rgb),.25);border-radius:10px;background:rgba(var(--bg-rgb),.6)}
+#v-auto:not(.reisekort) #rk-chip{display:none!important}

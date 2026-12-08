@@ -543,6 +543,8 @@
   <div id="auto-topp">
   <!-- TITTEL ØVERST (v1.218.343), som «sist oppdatert» på Rute: en liten linje over kartet, ikke en egen bar. -->
   <div class="auto-tittel"><span class="screen-label" role="heading" aria-level="2">auto-reise</span></div>
+  <!-- «Underveis»-stripa som i Auto-rute, men inne i kortet rett under tittelen (v1.218.410). Fylles av ui/chip.js; vises bare i kortformen. -->
+  <div id="rk-chip" class="rk-chip" role="group" aria-label="Reise underveis" style="display:none"></div>
   <!-- KART FØRST (v1.218.341), som på Rute: kartet svarer på «hvor er jeg, hvor er stoppet, hvordan kommer jeg dit» (rettesnor 3); tittelen står over det, ↻ og ⋮ ved stoppnavnet under. «Sitter du på noe?» og meldinger blir stående over kartet. -->
   <!-- The orientation map, and it is OUTSIDE #auto-where and #auto-body for
        the same reason everything else here is: both have their innerHTML

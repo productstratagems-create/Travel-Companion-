@@ -238,6 +238,8 @@ if (landing === 'journey') {
 } else if (hasRoute) {
   // deeplink, stored, legacy and «din rute» all open the same screen.
   startBoard();
+  // Rute er startskjermen uten å gå gjennom show(); la regelen «alle veier inn i Rute ender i Auto-rute» gjelde også her (v1.218.409).
+  show('v-board');
 } else {
   showSettings();
   show('v-settings');

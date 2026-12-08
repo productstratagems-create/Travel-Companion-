@@ -543,8 +543,10 @@ export function navTo(id) {
     }
   }
   // RUTE OG AUTO-RUTE (v1.218.404): samme skjerm (#v-board), to former. Menypunktet bestemmer kortformen.
+  let valgtPlain = false;   // trykk på «Rute» (ikke «Auto-rute») i menylinjen: ditt eget valg, show() overstyrer det ikke (v1.218.409)
   if (id === 'v-board' || id === 'v-autorute') {
     const kort = id === 'v-autorute';
+    valgtPlain = id === 'v-board';
     id = 'v-board';
     if (window._settRuteKort) {
       const var_ = !!(window._erRuteKort && window._erRuteKort());
@@ -554,7 +556,7 @@ export function navTo(id) {
   }
   if (!id || 'v-' + state.view === id) return;
   closeBoardMenu();
-  show(id);
+  _ruteValgt = valgtPlain; try { show(id); } finally { _ruteValgt = false; }
   if (_enter[id]) _enter[id]();
 }
 
@@ -678,6 +680,8 @@ export function pushTrinn(id, trinn) {
   try { history.pushState({ v: id, t: trinn }, ''); _depth++; return true; } catch { return false; }
 }
 
+/** navTo kaller show() for et uttrykkelig trykk på «Rute»: da skal show() ikke gjøre det om til Auto-rute (v1.218.409). */
+let _ruteValgt = false;
 export function show(id) {
   // Bare Auto-tavle i menyen: auto-skjermen åpner som Auto-tavle (v1.218.125).
   // Bare tavle/kort-formene i menyen: auto-skjermen åpner i den (v1.218.405), men bare i ren standard-tilstand (ikke tavle, ikke kort), så et eksplisitt valg (navTo) aldri overstyres.
@@ -710,6 +714,9 @@ export function show(id) {
     if (el) el.style.display = (v === id ? '' : 'none');
   });
   state.view = id.replace('v-', '');
+  // ALLE VEIER INN I RUTE ENDER I AUTO-RUTE (v1.218.409, bestilt): innstillinger «bruk», favoritter, utforsk, avsluttet reise, «andre avganger», oppstart osv. kaller alle show('v-board').
+  // Står Auto-rute i menylinjen, slås kortformen på her, ett sted. Unntak: ditt eget trykk på «Rute» (`_ruteValgt`). Uten Auto-rute i menyen er alt som før.
+  if (id === 'v-board' && !_ruteValgt && iMeny('v-autorute') && window._settRuteKort && !(window._erRuteKort && window._erRuteKort())) window._settRuteKort(true);
   // The board is a fixed screen: everything above the departure list stays
   // put and only the list scrolls. Scoped to a body class so every other
   // screen keeps scrolling as an ordinary page.

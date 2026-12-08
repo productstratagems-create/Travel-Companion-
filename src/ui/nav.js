@@ -328,17 +328,18 @@ export function settAutoReiseIMeny(på) { settMenySkjerm('v-auto', !!på); }
  */
 export function bareAutoTavle() { return !autoReiseIMeny() && autoTavleIMeny(); }
 /**
- * HVILKEN MODUS AUTO-SKJERMEN ÅPNER I når ingen er valgt (v1.218.405): appen skal åpne på en skjerm som står i menylinjen. Auto-reise i menyen → vanlig; ellers Auto-tavle → tavle (som før, `bareAutoTavle`);
- * ellers Reisekort; ellers Auto-kort; ellers vanlig. Ren gitt menyen.
+ * HVILKEN MODUS AUTO-SKJERMEN ÅPNER I når ingen er valgt (v1.218.405): appen skal åpne på en skjerm som står i menylinjen. Reisekort i menyen → Reisekort (v1.218.406, startskjermen);
+ * ellers Auto-reise → vanlig; ellers Auto-tavle → tavle (som før, `bareAutoTavle`); ellers Auto-kort; ellers vanlig. Ren gitt menyen.
  */
 export function autoStartModus() {
+  if (iMeny('v-reisekort')) return 'reisekort';   // Reisekort er startskjermen når den står i menyen (v1.218.406)
   if (autoReiseIMeny()) return 'auto';
   if (autoTavleIMeny()) return 'tavle';
-  if (iMeny('v-reisekort')) return 'reisekort';
   if (iMeny('v-autokort')) return 'autokort';
   return 'auto';
 }
 export function autoTavleIMeny() { return iMeny('v-autotavle'); }
+export function reisekortIMeny() { return iMeny('v-reisekort'); }
 export function utfluktIMeny() { return iMeny('v-pakker'); }
 export function reiseIMeny() { return iMeny('v-reise'); }
 export function settReiseIMeny(på) { settMenySkjerm('v-reise', !!på); }

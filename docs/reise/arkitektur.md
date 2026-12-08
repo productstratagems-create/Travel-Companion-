@@ -285,3 +285,15 @@ Rapportert: den andre onboarding-siden («Hvor reiser du fra?», morgen og hjem)
 
 ## Forklaringskortet og kortformen (v1.218.408)
 Rapportert (skjermbilde fra iPhone): den første onboarding-siden («Ikke bare når banen går — når du må gå», «Bruk posisjonen min») sto i et bunnkort. Den skal være en hel side uten kort, kart og meny, som den andre onboarding-siden. Årsak: kortformen (startskjerm siden v1.218.406) var på mens `state.posVenter` var sann. Rettelse: kortformen er AV så lenge posisjonsspørsmålet venter, og styres av én regel (`_reisekort && !_onbSide && !state.posVenter`) i `_settOnbSide`, `settReisekort` og `oppdaterAutoTittel` (som kalles hver gang `posVenter` endres). Sett i bygget app (Playwright, ny profil): forklaringskortet som hel side (ingen kort, kart 0 px) → «Bruk posisjonen min» → onboarding-siden om faste stopp (ingen kort) → «Hopp over for nå» → Reisekort med kart og kort og Auto-rute i menyen.
+
+## Alle veier inn i Rute ender i Auto-rute (v1.218.409)
+
+Regelen sitter ett sted: `show('v-board')` i `src/ui/nav.js` slår på kortformen
+(`_settRuteKort(true)`) når Auto-rute står i menylinjen. Det dekker innstillinger
+«bruk», favoritter, plan, utforsk «følg», avsluttet reise, «andre avganger»,
+retur-veksling og goBack. Oppstart for «auto-reise av» går ikke gjennom `show()`,
+så `src/main.js` kaller `show('v-board')` etter `startBoard()`.
+
+Unntak: trykker du selv på «Rute» når både Rute og Auto-rute står i menyen,
+markerer `navTo` valget (`_ruteValgt`) og du får vanlig Rute. Uten Auto-rute i
+menyen er alt som før. Testet i `tests/autoRuteInngang.test.js`.

@@ -17,7 +17,7 @@ describe('første kort over kanten', () => {
     expect(a).not.toMatch(/'neste avganger herfra'\) \+ '<\/div>'/);
     // Bestilt: de du ikke rekker er ofte innen rekkevidde likevel (du løper, bussen er sen),
     // så de står over lista — som før v1.218.245 — men lukket, så første kort fortsatt er over kanten.
-    expect(a).toMatch(/kombiMerk \+ ikkeHtml \+ '<div class="at-liste">'/);
+    expect(a).toMatch(/kombiMerk \+ ikkeHtml \+ anbefalingAndreHtml\(anb\) \+ '<div class="at-liste">'/);   // v1.218.423: overskriften «Andre alternativer» står rett over lista
     expect(a).not.toMatch(/\+ '<\/div>' \+ ikkeHtml \+ bunn/);
     expect(a).toMatch(/_atIkkeÅpen = false/);                               // lukket som standard
     expect(a).toMatch(/'<details class="at-ikke"' \+ \(_atIkkeÅpen \? ' open' : ''\)/);

@@ -78,6 +78,7 @@ export function tavleRadHtml(x, nå, i, meldinger = () => []) {
     + '<span class="at-midt">' + merke + (avvik.length ? '<span class="at-avvik" aria-hidden="true">!</span>' : '')
     + '<span class="at-front">' + esc(x.d.frontText || '') + '</span>'
     + (x.dinReise ? '<span class="at-merk at-merk-din">din reise</span>' : '')   // reisen du følger står her før avgang (v1.218.420)
+    + (x.mer ? '<span class="at-mer">' + esc(x.mer) + '</span>' : '')   // alternativkostnad (v1.218.423)
     + (x.innstilt ? '<span class="at-merk">innstilt</span>' : '')
     // ANKOMST (v1.218.193): bare til et vanlig mål på turen — samme ord som Rute («ank.»).
     + (medAnk ? '<span class="at-ank">til ' + esc(x.ank.navn) + '</span>' : '')

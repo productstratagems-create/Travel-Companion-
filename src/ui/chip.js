@@ -4,6 +4,19 @@ import { confirmTap } from './confirm.js';
 import { ankomstMs } from '../ankomst.js';
 import { clk } from './fmt.js';
 
+/**
+ * STRIPA I KORTET SKJULES NÅR REISEN STÅR I RADEN (v1.218.420): reisen du følger står én gang i kortet. Før avgang står den i avgangsraden (merket «din reise»),
+ * underveis i stripa. Auto-tavle sier fra via `settKortStripeSkjult`; valget overlever ny tegning. Stripa over menyen er uendret.
+ */
+let _kortSkjult = false;
+export function settKortStripeSkjult(skjult) {
+  const s = !!skjult;
+  if (s === _kortSkjult) return;
+  _kortSkjult = s;
+  const kort = typeof document !== 'undefined' && document.getElementById('rk-chip');
+  if (kort) kort.style.display = state.jny && !_kortSkjult ? 'flex' : 'none';
+}
+
 export function updateOnboardChip() {
   const chip = document.getElementById('onboard-chip');
   // REISEKORT / AUTO-KORT (v1.218.410): samme stripe som i Auto-rute, men inne i kortet, rett under tittelen (#rk-chip).
@@ -13,7 +26,7 @@ export function updateOnboardChip() {
     document.body.classList.add('jny-chip-visible');
     [chip, kort].forEach(el => { if (el) fyllChip(el); });
     if (chip) chip.style.display = 'flex';
-    if (kort) kort.style.display = 'flex';
+    if (kort) kort.style.display = _kortSkjult ? 'none' : 'flex';
   } else {
     [chip, kort].forEach(el => { if (el) el.style.display = 'none'; });
     document.body.classList.remove('jny-chip-visible');

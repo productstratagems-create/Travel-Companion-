@@ -337,3 +337,6 @@ Bestilt: «Rydd opp i Innstillinger menyen. Legg test-relaterte saker under en e
 
 ## ⋮-menyen uten «auto-reise» (v1.218.417)
 Bestilt: «Ta bort Auto-reise fra menyen her.» Valget «auto-reise» (⚡) er tatt ut av ⋮-menyen (`#board-more-menu`); skjermen nås fra menylinja og fra Innstillinger → menylinja. `nav.js` tåler at `#smart-btn` mangler (`?.addEventListener`). Testet i `tests/menyUtenAutoReise.test.js` (feilet mot gammel index.html); sett i bygget app: menyen viser endre rute, favoritter, reiseplan, utforsk, finn reise og innstillinger. Ikke prøvd på telefon.
+
+## Utforsk uten «← pendler» (v1.218.418)
+Bestilt: «Slett linken "Pendler"» (øverst til høyre i Utforsk). «← pendler» er tatt bort fra begge Utforsk-hodene (`explore.js`, `leisure.js`); «← reise» står fortsatt når en reise pågår. Testet i `tests/utforskUtenPendler.test.js` (feilet mot gammel kode). Ikke prøvd på telefon.

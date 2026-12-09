@@ -399,8 +399,7 @@ describe('menylinjen i innstillinger (v1.218.125)', () => {
 });
 
 describe('«Tavla endres til Rute» (v1.218.127)', () => {
-  it('menypunktet heter rute; den lagrede verdien er uendret', () => {
+  it('menypunktet heter rute (valget «når du åpner appen» er byttet til Auto-rute/Auto-kort/Reisekort i v1.218.419, tests/startSkjerm.test.js)', () => {
     expect(NAV_ITEMS.find(i => i.view === 'v-board').label).toBe('rute');
-    expect(fs.readFileSync('index.html', 'utf8')).toContain('<button class="pref-btn" data-val="tavla">Rute</button>');
   });
 });

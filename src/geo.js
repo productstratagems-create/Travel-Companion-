@@ -167,6 +167,23 @@ export function landingPref() {
   return 'tavla';
 }
 
+/**
+ * STARTSKJERMEN (v1.218.419, bestilt): «Når du åpner appen, vis» er Auto-rute, Auto-kort eller Reisekort. Lagres i `t.startSkjerm`; uten valg er den `null`
+ * (oppstarten følger menyen som før) og innstillingen viser Reisekort. De eldre flaggene (auto-modus, helgemodus) holdes enige med valget.
+ */
+export const START_SKJERM_KEY = 't.startSkjerm';
+export const START_SKJERMER = ['autorute', 'autokort', 'reisekort'];
+export function startSkjermLagret() {
+  try { const v = storage.get(START_SKJERM_KEY); return START_SKJERMER.includes(v) ? v : null; } catch { return null; }
+}
+export function startSkjermPref() { return startSkjermLagret() || 'reisekort'; }
+export function saveStartSkjerm(v) {
+  if (!START_SKJERMER.includes(v)) return;
+  storage.set(START_SKJERM_KEY, v);
+  saveAutoMode(v !== 'autorute');
+  saveWeekendMode(false);
+}
+
 /** Set it, keeping both flags consistent with the answer. */
 export function saveLandingPref(v) {
   saveAutoMode(v === 'auto');

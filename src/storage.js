@@ -29,6 +29,8 @@ const ALL_KEYS = [
   't.autoKart', 't.reisekortH',
   // Hvilke folder brukeren har åpnet (v1.218.413): navn → åpen. Nivå 1.
   't.folder',
+  // Skjermen appen åpner på (v1.218.419): autorute · autokort · reisekort. Nivå 1.
+  't.startSkjerm',
   't.autoKartForm',
   // Linjene du har bekreftet eller rettet i auto-reise (v1.218.19). Nivå 1.
   't.linjeSvar',

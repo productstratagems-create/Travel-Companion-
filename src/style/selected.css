@@ -191,7 +191,7 @@
   margin-bottom:2rem;
 }
 .train-bar .tb-dest{font-size:12px;color:var(--text-muted-hi);flex:1}
-.train-bar .tb-dep{font-size:12px;color:var(--text-muted)}
+.train-bar .tb-dep{font-size:12px;color:var(--text-muted);white-space:nowrap;flex:none}
 .train-bar .tb-dep span{color:var(--accent)}
 
 /* 200 → 130. Asked for: the step buttons should be reachable without
@@ -354,3 +354,6 @@ body.app-nav-visible.jny-chip-visible #s-ctas > .cta-row{
    merkene på første linje så langt de rekker, resten under. */
 .train-chip,.train-bar{flex-wrap:wrap;row-gap:.4rem;min-width:0;max-width:100%}
 .train-chip .tc-dest,.train-bar .tb-dest{min-width:7rem}
+/* ÉN LINJE UNDERVEIS (v1.218.421): med ett ledd brytes ikke linja «3 Kolsås spor 1 avg 22:03 ank 22:28»; retningen kortes med … i stedet. Flere ledd får brytes som før (v1.218.309). */
+.train-bar:not(.fler-ledd){flex-wrap:nowrap}
+.train-bar:not(.fler-ledd) .tb-dest{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

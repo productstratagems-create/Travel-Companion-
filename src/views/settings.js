@@ -25,7 +25,7 @@ import L from 'leaflet';
 import { createMap } from '../ui/map.js';
 import { tokens } from '../ui/themeTokens.js';
 import { loadLeadPref, saveLeadPref, LEAD_AUTO } from '../api/ics.js';
-import { haver, walkMinsTo, loadWalkSpeed, saveWalkSpeed, loadWalkBuffer, saveWalkBuffer, loadWalkFrom, saveWalkFrom, clearWalkFrom, landingPref, saveLandingPref, focusParam } from '../geo.js';
+import { haver, walkMinsTo, loadWalkSpeed, saveWalkSpeed, loadWalkBuffer, saveWalkBuffer, loadWalkFrom, saveWalkFrom, clearWalkFrom, startSkjermPref, saveStartSkjerm, focusParam } from '../geo.js';
 import { loadTheme, setTheme, loadPalette, setPalette } from '../theme.js';
 import { lastGangTak, lagreGangTak } from '../gangAlternativ.js';
 import { geocodePlace, geocodeDest, TRANSIT_CAT } from '../api/entur.js';
@@ -220,7 +220,7 @@ function _highlightPrefs() {
   document.querySelectorAll('#pref-hånd .pref-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.val === hånd);
   });
-  const landing = landingPref();
+  const landing = startSkjermPref();
   document.querySelectorAll('#pref-landing .pref-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.val === landing);
   });
@@ -269,7 +269,7 @@ function initPrefs() {
   // written as a side effect of navigating, from two different buttons, and
   // was visible nowhere.
   document.querySelectorAll('#pref-landing .pref-btn').forEach(btn => {
-    btn.addEventListener('click', () => { saveLandingPref(btn.dataset.val); _highlightPrefs(); });
+    btn.addEventListener('click', () => { saveStartSkjerm(btn.dataset.val); _highlightPrefs(); });
   });
 }
 

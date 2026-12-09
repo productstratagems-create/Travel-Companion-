@@ -33,7 +33,7 @@ const POS_FORKLART_KEY = 't.posForklart';
 import { landingChoice } from './firstRun.js';
 import { lesFortsett, slettFortsett } from './api/utfluktFortsett.js';
 import { nærmesteDir, erNærmeste, erEgenRute } from './dinRute.js';
-import { locateUser, updateWalkDbg, loadWeekendMode, loadAutoMode, autoModePref, saveAutoMode } from './geo.js';
+import { locateUser, updateWalkDbg, loadWeekendMode, loadAutoMode, autoModePref, saveAutoMode, startSkjermLagret } from './geo.js';
 import { startRenderLoop } from './scheduler.js';
 import { loadJny, activateTracking } from './journey.js';
 import { renderTrack } from './views/track.js';
@@ -172,6 +172,7 @@ const landing = landingChoice({
   hasJourney: !!restored,
   hasDeepLink: prefilledRoute,
   autoPref: autoModePref(),
+  startSkjerm: startSkjermLagret(),   // «når du åpner appen, vis» (v1.218.419)
   reisekortStart: reisekortIMeny(),   // Reisekort er startskjermen når den står i menyen (v1.218.406)
   weekend: loadWeekendMode(),
   storedRoute: !!stored,
@@ -242,6 +243,7 @@ if (landing === 'journey') {
   startBoard();
   // Rute er startskjermen uten å gå gjennom show(); la regelen «alle veier inn i Rute ender i Auto-rute» gjelde også her (v1.218.409).
   show('v-board');
+  if (startSkjermLagret() === 'autorute' && window._settRuteKort) window._settRuteKort(true);   // valgt startskjerm: Auto-rute (v1.218.419)
 } else {
   showSettings();
   show('v-settings');

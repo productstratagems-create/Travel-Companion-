@@ -11,7 +11,7 @@ import { fastSvar } from '../fasteStopp.js';
 import { esc } from './fmt.js';
 import { dinRuteValg } from '../dinRute.js';
 import { renderBoardProfileSwitcher, setActiveRoute, syncRouteFields } from '../views/settings.js';
-import { loadAutoMode, saveAutoMode } from '../geo.js';
+import { loadAutoMode, saveAutoMode, startSkjermLagret } from '../geo.js';
 import { loadReturn, returnDir, returnWindow, shouldSwitch, skipToday, loadSkip } from '../api/returnTrip.js';
 import { routeShareUrl, canShare } from './shareRoute.js';
 import { confirmTap } from './confirm.js';
@@ -334,6 +334,8 @@ export function bareAutoTavle() { return !autoReiseIMeny() && autoTavleIMeny(); 
  * ellers Auto-reise → vanlig; ellers Auto-tavle → tavle (som før, `bareAutoTavle`); ellers Auto-kort; ellers vanlig. Ren gitt menyen.
  */
 export function autoStartModus() {
+  const valgt = startSkjermLagret();   // brukerens valg av startskjerm (v1.218.419) foran menyen
+  if (valgt === 'reisekort' || valgt === 'autokort') return valgt;
   if (iMeny('v-reisekort')) return 'reisekort';   // Reisekort er startskjermen når den står i menyen (v1.218.406)
   if (autoReiseIMeny()) return 'auto';
   if (autoTavleIMeny()) return 'tavle';

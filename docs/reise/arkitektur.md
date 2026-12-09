@@ -340,3 +340,8 @@ Bestilt: «Ta bort Auto-reise fra menyen her.» Valget «auto-reise» (⚡) er t
 
 ## Utforsk uten «← pendler» (v1.218.418)
 Bestilt: «Slett linken "Pendler"» (øverst til høyre i Utforsk). «← pendler» er tatt bort fra begge Utforsk-hodene (`explore.js`, `leisure.js`); «← reise» står fortsatt når en reise pågår. Testet i `tests/utforskUtenPendler.test.js` (feilet mot gammel kode). Ikke prøvd på telefon.
+
+## Startskjermen: Auto-rute, Auto-kort eller Reisekort (v1.218.419)
+Bestilt: «Alternativene [for når du åpner appen] skal i stedet være auto-rute, auto-kort og reisekort.» Innstillinger → «når du åpner appen, vis» tilbyr nå `autorute`, `autokort`, `reisekort` (før: Rute, Auto-reise, Utforsk). Lagres i `t.startSkjerm` (`startSkjermLagret/startSkjermPref/saveStartSkjerm`, geo.js; i ALL_KEYS); uten valg er den `null` og oppstarten følger menyen som før, mens innstillingen viser Reisekort. `landingChoice` (firstRun.js) tar `startSkjerm` bak reise, delt lenke og pågående Utflukt: `autorute` → `'rute'` (main.js slår da på Auto-rute), ellers `'auto'`, og `autoStartModus` (nav.js) velger `reisekort`/`autokort`. De eldre flaggene (auto-modus, helgemodus) holdes enige (`saveStartSkjerm`).
+- Testet i `tests/startSkjerm.test.js`; sett i bygget app: oppstart lander på Auto-rute (`v-board[kort]`), Auto-kort og Reisekort etter valget; innstillingen markerer og lagrer.
+- Ikke gjort: «Utforsk» og «Auto-reise» er ikke lenger valgbare som startskjerm (en eldre helgemodus-innstilling uten nytt valg fungerer som før); et valgt skjermvalg som ikke står i menylinja åpner likevel der, uten markering i menyen; ikke prøvd på telefon.

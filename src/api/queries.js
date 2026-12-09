@@ -429,19 +429,19 @@ export function normJid(jid) {
  * answered; asking a second time from a sandbox that cannot reach
  * api.entur.io would prove nothing the running app has not proved.
  */
-export function trackGQL(jid) {
+export function trackGQL(jid, dato) {
   return '{serviceJourney(id:"' + normJid(jid) + '"){'
-    + 'estimatedCalls{quay{latitude longitude stopPlace{id name latitude longitude}} '
+    + 'estimatedCalls' + (dato ? '(date:"' + dato + '")' : '') + '{quay{latitude longitude stopPlace{id name latitude longitude}} '
     + 'aimedArrivalTime expectedArrivalTime aimedDepartureTime expectedDepartureTime '
     + 'cancellation realtime}}}';
 }
 
 // Richer query used by fetchJourneyMeta — includes cancellation + platform per call.
 // Normalised shape is JourneyMeta (see entur.js).
-export function journeyGQL(jid) {
+export function journeyGQL(jid, dato) {
   return '{serviceJourney(id:"' + normJid(jid) + '"){'
     + 'line{id publicCode transportMode presentation{colour textColour}} '
-    + 'estimatedCalls{'
+    + 'estimatedCalls' + (dato ? '(date:"' + dato + '")' : '') + '{'
     + 'cancellation realtime '
     + 'destinationDisplay{frontText} '
     + 'quay{publicCode latitude longitude stopPlace{id name latitude longitude}} '

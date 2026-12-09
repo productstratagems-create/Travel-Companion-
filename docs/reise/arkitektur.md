@@ -322,3 +322,8 @@ Bestilt: «Skjul det meste, la bruker åpne elementene — og husk hva bruker ha
 - **Underveis:** været (`t-weather`) er foldet (`data-fold="vaer"`), oppsummering = ikon og temperatur.
 - Alltid åpent (ikke foldbart): det som svarer på fasens kjernespørsmål (når/hvor går jeg av, neste stopp, ankomst).
 - Ikke gjort: de tre eksisterende minne-lytterne (`_sideFoldÅpen` m.fl.) er ikke flyttet over til `fold.js`; stopp foran, byttekort, planlegg/del og kartlag er ikke foldet; Auto-tavle uten kort har fortsatt synlige hurtigvalg. Ikke prøvd på telefon; om hurtigvalgene bør være foldet som standard for nye brukere (oppdagbarhet av «hjemover») bør vurderes etter bruk.
+
+## Posisjon og usikkerhet kun i kartet (v1.218.414)
+Bestilt: «Marker / informer om brukers posisjon og graden av usikkerhet kun i kartet.» Utløst av skjermbilde fra Reisekort: «Du er her: ca. nær Lofsrudhøgda 17D» sto øverst i kortet og sa det prikken og usikkerhetsringen alt sier. `herVises` (src/views/auto.js) har ikke lenger `usikker` som grunn: linja står bare når den er en handling, ikke en beskrivelse — valgt sted du kan angre (`manuell`), «trykk i kartet» (`kartVelg`), ingen posisjon å vise (`ukjent`), og forklaringen/velkomsten. Kartet bærer posisjonen (blå prikk), usikkerheten (ring etter nøyaktighet; testet med 300 m) og alderen (grå prikk); trykk på prikken åpner stedvelgeren (`påTrykk`). «ca.» står fortsatt på gangtid («ca. 2 min å gå»), siden det er en følge for valget.
+- Testet i `tests/duErHer.test.js` (reproduksjonen feilet før). Sett i bygget app (Playwright, 390 px, accuracy 300 m og 10 m, mørk og lys): linja står ikke, ring og prikk synes.
+- Ikke gjort: adressen («nær …») vises ikke noe sted lenger; manuelt valgt sted har fortsatt egen linje; ikke prøvd på telefon.

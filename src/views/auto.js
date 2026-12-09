@@ -2778,8 +2778,10 @@ export function usikkerMedRo(forrige, ps, nå) {
 let _usikkerRo = null, _herRo = null, _herVist = null, _herNode = null, _herTrykk = false, _herVenter = false;
 
 /** Skal «du er her»-linja stå? Bare når den sier noe prikken ikke sier. Ren. */
-export function herVises({ manuell, kind, usikker, kartVelg }) {
-  return !!(manuell || kartVelg || usikker || kind === 'ukjent');
+export function herVises({ manuell, kind, kartVelg }) {
+  // POSISJON OG USIKKERHET KUN I KARTET (v1.218.414, bestilt): prikken, ringen (nøyaktighet) og den grå prikken (gammel) sier det. Linja står bare når den er en HANDLING:
+  // et valgt sted du kan angre (manuell), «trykk i kartet» (kartVelg), eller ingen posisjon å vise (ukjent).
+  return !!(manuell || kartVelg || kind === 'ukjent');
 }
 export function herTilstand(ps, manuell, ja, gps, usikker = false) {
   let kind = posBekreftelse(ps, manuell);
@@ -2826,7 +2828,7 @@ function _renderHer() {
     if (!sett) { try { storage.set(VELKOMMEN_KEY, '1'); } catch { /* */ } }
   }
   const velk = state.velkomst && !state.posVenter && !_herKartVelg ? velkommenHtml() : '';
-  const herVist = herVises({ manuell, kind, usikker: ca, kartVelg: _herKartVelg });
+  const herVist = herVises({ manuell, kind, kartVelg: _herKartVelg });
   const html = state.posVenter ? posForklaringHtml() : (_herKartVelg ? '<div class="her-linje her-spørsmål"><span class="her-tekst">Trykk i kartet der du er</span><button type="button" class="her-knapp her-stille" data-her="lukk">avbryt</button></div>' : velk + (!velk || herVist ? herLinjeHtml({ kind, navn, acc: ps && ps.acc, flyttet, ca }) : ''));
   // KNAPPENE SVARER (v1.218.218). Rapportert: «knappene responderer ofte
   // ikke». innerHTML ble byttet hver gang _herSist ble nullet — også med lik

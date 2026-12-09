@@ -121,9 +121,9 @@ describe('knappene svarer (v1.218.218)', () => {
 });
 import { herVises } from '../src/views/auto.js';
 describe('skjult når sikker nok (v1.218.221)', () => {
-  it('sikker GPS: skjult; usikker, manuell, ukjent, kartvelg: vist', () => {
+  it('posisjon og usikkerhet står kun i kartet (v1.218.414): sikker ELLER usikker GPS: skjult; manuell, ukjent, kartvelg: vist (handlinger)', () => {
     expect(herVises({ manuell: false, kind: 'påstand', usikker: false, kartVelg: false })).toBe(false);
-    expect(herVises({ manuell: false, kind: 'påstand', usikker: true })).toBe(true);
+    expect(herVises({ manuell: false, kind: 'påstand', usikker: true })).toBe(false);   // «ca. nær <adresse>» sa det ringen på kartet alt sier
     expect(herVises({ manuell: true, kind: 'manuell' })).toBe(true);
     expect(herVises({ kind: 'ukjent' })).toBe(true);
     expect(herVises({ kind: 'påstand', kartVelg: true })).toBe(true);

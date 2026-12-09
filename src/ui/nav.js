@@ -970,7 +970,8 @@ export function attachEventListeners() {
     if (b) b.innerHTML = '<span class="bmi-ic">⚡</span>auto-reise';
   };
   _syncSmart();
-  document.getElementById('smart-btn').addEventListener('click', () => {
+  // «auto-reise» er tatt ut av ⋮-menyen (v1.218.417): skjermen nås fra menylinja. Knappen kan mangle, derfor ?. her.
+  document.getElementById('smart-btn')?.addEventListener('click', () => {
     closeBoardMenu();
     // Already on: this is a way IN, not a way out. It used to compute
     // `!loadAutoMode()` and so switched the mode off — the reported bug, and

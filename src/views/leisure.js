@@ -147,10 +147,10 @@ function _buildHtml(pos) {
     venuesHtml = '<div class="lei-loading">laster steder…</div>';
   }
 
-  const backLabel = state.jny ? '← reise' : '← pendler';
   const header = _embedded ? '' : ('<div class="lei-header">'
     + '<div class="lei-title">Utforsk</div>'
-    + '<button class="lei-mode-btn" id="lei-commute-btn">' + backLabel + '</button>'
+    // «← pendler» er tatt bort (v1.218.418, bestilt); «← reise» står bare når en reise pågår.
+    + (state.jny ? '<button class="lei-mode-btn" id="lei-commute-btn">← reise</button>' : '')
     + '</div>');
   return header
     + wHtml

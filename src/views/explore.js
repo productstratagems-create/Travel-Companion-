@@ -252,7 +252,8 @@ export function renderExplore() {
 
   el.innerHTML = '<div class="lei-header">'
     + '<div class="lei-title">Utforsk</div>'
-    + '<button class="lei-mode-btn" id="exp-back">' + (state.jny ? '← reise' : '← pendler') + '</button>'
+    // «← pendler» er tatt bort (v1.218.418, bestilt); «← reise» står bare når en reise pågår.
+    + (state.jny ? '<button class="lei-mode-btn" id="exp-back">← reise</button>' : '')
     // Rebuilt with the header each time. The click is caught by the one
     // delegated listener in ui/nav.js, so re-rendering costs nothing.
     + '<button class="hdr-more-btn" data-more type="button" aria-haspopup="true"'

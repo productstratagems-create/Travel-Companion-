@@ -362,6 +362,13 @@ export function navSynlig(id) {
 }
 
 /**
+ * ETTER EN AVSLUTTET REISE (v1.218.422, bestilt): brukeren sendes til menyens punkt 1, første SYNLIGE skjerm i menylinja, ikke alltid til Rute. Før: `show('v-board')`, som ga Auto-rute
+ * også når den ikke sto i menyen. Tre veier avslutter en reise med navigasjon: «← avslutt», den automatiske avslutningen etter ankomst, og (uten navigasjon) × i stripa.
+ */
+export function etterReiseSkjerm() { return menyValg().find(v => navSynlig(v)) || 'v-board'; }
+export function etterReise() { navTo(etterReiseSkjerm()); }
+
+/**
  * UNDER INNSTILLINGER (v1.218.75). Bestilt: «Tavla og Auto-reise bør være
  * sentrert, og legg Lagret og Utforsk inn under innstillinger.» De to står
  * ikke lenger i bunnmenyen; de er ikke slettet, bare flyttet hit — og går
@@ -1068,8 +1075,7 @@ export function attachEventListeners() {
   document.getElementById('alight-btn').addEventListener('click', (e) => {
     if (!confirmTap(e.currentTarget, 'sikker? trykk igjen', () => {
       window._clearJny && window._clearJny();
-      show('v-board');
-      window._startBoard && window._startBoard();
+      etterReise();
     })) return;
   });
 

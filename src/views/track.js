@@ -23,8 +23,8 @@ import { fetchScooters } from '../api/scooters.js';
 import { fetchWeather, forecastAt, weatherAdvice, darknessNote } from '../api/weather.js';
 import { fetchNearbyPlaces, timeCategory, PLACE_CATS, placeEmoji, parseOpeningHours } from '../api/places.js';
 import { logMsg } from '../ui/log.js';
-import { show } from '../ui/nav.js';
-import { startBoard, _interpolateVehiclePos } from './board.js';
+import { show, etterReise } from '../ui/nav.js';
+import { _interpolateVehiclePos } from './board.js';
 import { livePosFeed } from '../api/vehicles.js';
 import { seksjon, nesteForsøk } from '../api/seksjon.js';
 import { loadRecentDests, saveRecentDest, removeRecentDest } from '../api/recentDests.js';
@@ -1920,7 +1920,7 @@ export function renderTrack() {
     if (lastLeg.arrTime && now - new Date(lastLeg.arrTime.time).getTime() > 300000) {
       logMsg('reise fullført → ' + state.jny.dest, 'ok');
       window._clearJny && window._clearJny();
-      show('v-board'); startBoard(); return;
+      etterReise(); return;   // menyens punkt 1 (v1.218.422)
     }
   }
 

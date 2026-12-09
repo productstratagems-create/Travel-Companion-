@@ -192,6 +192,7 @@ const _enter = {
   'v-track':    () => window._renderTrack && window._renderTrack(),
   'v-settings': () => window._showSettings && window._showSettings(),
   'v-prefs':    () => window._showPrefs && window._showPrefs(),
+  'v-prefs-test': () => window._showPrefs && window._showPrefs(),   // testing og måling (v1.218.416): samme id-er, samme tegning
   'v-saved':    () => window._renderSaved && window._renderSaved(),
   'v-leisure':  () => window._renderExplore && window._renderExplore(),
   'v-pakker':   () => window._startPakker && window._startPakker(),
@@ -701,7 +702,7 @@ export function show(id) {
   closeSpectatePanel();
   closeBoardMenu();
   if (id !== 'v-selected') window._destroySelMap && window._destroySelMap();
-  ['v-board', 'v-selected', 'v-track', 'v-settings', 'v-prefs', 'v-saved', 'v-leisure', 'v-pakker', 'v-reise', 'v-auto'].forEach(v => {
+  ['v-board', 'v-selected', 'v-track', 'v-settings', 'v-prefs', 'v-prefs-test', 'v-saved', 'v-leisure', 'v-pakker', 'v-reise', 'v-auto'].forEach(v => {
     // Clear the inline style rather than stamping `block`. The board is a flex
     // column under `html.view-board`, and an inline `display:block` beats that
     // stylesheet rule on specificity — which collapsed the column, left the
@@ -1082,6 +1083,9 @@ export function attachEventListeners() {
   });
 
   document.getElementById('prefs-back').addEventListener('click', () => goBack('v-board'));
+  // TESTING OG MÅLING (v1.218.416): undermenyen under Innstillinger.
+  document.getElementById('prefs-test-btn').addEventListener('click', () => { window._showPrefs && window._showPrefs(); show('v-prefs-test'); });
+  document.getElementById('prefs-test-back').addEventListener('click', () => goBack('v-prefs'));
 
   document.getElementById('set-apply').addEventListener('click', () => {
     if (window._applyRoute && window._applyRoute()) {

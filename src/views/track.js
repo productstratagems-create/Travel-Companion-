@@ -2553,6 +2553,7 @@ export function buildTrackBar() {
     linjemerke({ kode: leg.lineCode, farge: leg.lineBg, tekst: leg.lineFg, linjeId: leg.lineRef, modus: leg.mode })
   ).join('<span class="transfer-arrow" aria-hidden="true">→</span>');
   const firstDep = legs[0] && legs[0].depTime;
+  document.getElementById('t-train-bar').classList.toggle('fler-ledd', legs.length > 1);   // flere ledd får brytes (v1.218.421)
   document.getElementById('t-train-bar').innerHTML =
     badges
     + '<span class="tb-dest">' + (state.jny.frontText || state.jny.dest) + '</span>'

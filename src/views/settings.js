@@ -37,6 +37,7 @@ import { fetchNearbyPlaces } from '../api/places.js';
 import { renderRouteShortcuts } from '../ui/favs.js';
 import { loadReturn, saveReturn, clearReturn, reverseOf, suggestHHMM, returnWindow, skipToday } from '../api/returnTrip.js';
 import { loadSmartHist, glemVaner, vaneOversikt } from '../api/smart.js';
+import { glemFolder } from '../ui/fold.js';
 import { VANE_MAKS_DAGER } from '../vane.js';
 
 /**
@@ -1201,6 +1202,7 @@ export function initMemory() {
      * uten noe vindu i det hele tatt. Loggen ved siden av tømmes etter sju
      * døgn; denne ble aldri tømt av noe annet enn å slette hele profilen. */
     glemVaner();
+    glemFolder();
     // Og knappebruken: «alt» betyr alt.
     glemKnappebruk();
     // Og linjene du har bekreftet (v1.218.19).

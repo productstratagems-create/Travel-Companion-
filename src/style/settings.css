@@ -1341,3 +1341,19 @@ html.view-board #v-board.reisekort .rk-innhold #dep-list{flex:none;overflow:visi
 #v-selected.reisekort #s-ctas > .cta-row{bottom:-1rem;margin:0 -1rem;background:var(--bg-gradient)}
 /* Reisebrikken ligger i kortet i kortflyten; den globale stripa over menyen ville dekket kortet. */
 html.view-kortflyt #onboard-chip{display:none!important}
+
+/* ===== FOLDER SOM HUSKES (v1.218.413): hurtigvalgene i Reisekort er foldet bak én linje som viser valget ===== */
+.auto-filterfold{margin:.1rem 0 .3rem}
+.auto-filterfold > summary{list-style:none;display:flex;align-items:center;gap:.5rem;min-height:44px;cursor:pointer;padding:.2rem .1rem}
+.auto-filterfold > summary::-webkit-details-marker{display:none}
+.auto-filterfold-ikon{color:var(--accent)}
+.auto-filterfold-valgt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auto-filterfold > summary small{font-size:11px;letter-spacing:.08em;color:var(--text-soft)}
+.auto-filterfold > summary small::after{content:' ▾'}
+.auto-filterfold[open] > summary small::after{content:' ▴'}
+.t-wx-fold{margin:.3rem 0}
+.t-wx-fold > summary{list-style:none;display:flex;align-items:center;gap:.4rem;min-height:44px;cursor:pointer;font-size:13px}
+.t-wx-fold > summary::-webkit-details-marker{display:none}
+.t-wx-fold > summary small{font-size:11px;letter-spacing:.08em;color:var(--text-soft)}
+.t-wx-fold > summary small::after{content:' ▾'}
+.t-wx-fold[open] > summary small::after{content:' ▴'}

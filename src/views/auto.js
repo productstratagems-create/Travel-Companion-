@@ -130,6 +130,7 @@ import { taOpp, lagreTuropptak } from '../api/turopptak.js';
 import { kontekst, lærSvar, svarFor } from '../api/linjeSvar.js';
 import { makeStopIcon, makeStoppEtikettIcon } from '../ui/mapIcons.js';
 import { reisekortStopp } from './reisekortKart.js';
+import { foldAttr } from '../ui/fold.js';
 import { lesPosisjon } from './reise/inngang.js';
 import { rekker as _rkRekker } from './reise/situasjon.js';
 import * as brukerKontekst from '../kontekst.js';
@@ -6246,6 +6247,11 @@ export function rekkeviddeRadHtml(valgt, t) {
   return '<div class="auto-fra at-retning at-rekkevidde" role="group" aria-label="hvor langt"><span class="at-rekkevidde-tittel">hvor langt</span>' + REKKEVIDDER.map(knapp).join('') + '</div>'
     + (merk ? '<div class="at-filter">' + esc(merk) + '</div>' : '');
 }
+/** FILTER I EN FOLD (v1.218.413, Reisekort): hurtigvalgene og «hvor langt» er skjult bak én linje som viser valget; brukeren åpner dem, og det huskes (ui/fold.js). Ren. */
+export function filterFoldHtml(innhold, valgtTekst) {
+  if (!innhold) return '';
+  return '<details class="auto-filterfold"' + foldAttr('retning') + '><summary class="auto-filterfold-sum"><span class="auto-filterfold-ikon" aria-hidden="true">⇄</span><span class="auto-filterfold-valgt">' + esc(valgtTekst || '') + '</span><small>velg retning</small></summary>' + innhold + '</details>';
+}
 export const AT_RETNING_KEY = 't.autoTavleRetning';
 export function lagretRetning() {
   try { const v = storage.get(AT_RETNING_KEY); return AT_RETNINGER.includes(v) || (v && v.startsWith('omr:')) ? v : 'alle'; } catch { return 'alle'; }
@@ -6526,7 +6532,7 @@ function _tegnAutoTavle(body) {
     : '';
   const bunn = '<div class="at-bunn">' + (_atSlutt ? 'ikke flere avganger herfra' : _atHenter ? 'henter flere …' : '') + '</div>';
   settRekkevidde(_rekkevidde); const ebHtml = _atRetning === ETT_BYTTE_VALG ? ettBytteHtml(here, { esc, rerender: () => _renderBody(), radHtml: _kombiRadHtml }) : ''; if (_atRetning === ETT_BYTTE_VALG) rekkeTall = ettBytteRekkevidde(); // ETT BYTTE (eksperiment)
-  body.innerHTML = retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  body.innerHTML = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : ''), _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '')) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen

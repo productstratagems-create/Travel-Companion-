@@ -99,7 +99,7 @@ import { kontekstNå, kontekstLinje, stedType, profil, vaneMatrise, hypoteseNå,
 import { depUses, usesOf, loadFreq, glemSted } from '../api/usage.js';
 import { normMode } from '../api/stopCats.js';
 import { loadAutoSort, saveAutoSort, loadForetrukketModus, NEAR_STOP_MAX_M, walkMinsTo, gangTil, userLL, minsToLeave, reachCls, posState, posNå, fartNå, loadWalkBuffer, saveWalkFrom, loadWalkFrom, clearWalkFrom, findNearestStation } from '../geo.js';
-import { posBekreftelse } from '../position.js';
+import { posBekreftelse, posGrå } from '../position.js';
 import { herLinjeHtml, stedPanelHtml, MANUELL_FLYTT_M, posForklaringHtml, velkommenHtml } from '../ui/stedVelger.js';
 import { plattform, stedstjenesteSteg, VELKOMMEN_KEY, erNyBruker } from '../onboarding.js';
 import { INSTALL_KEY, erInstallert, installPlattform, skalViseInstallHint, installHintHtml, installEvent, fangInstallEvent } from '../installHint.js';
@@ -133,6 +133,8 @@ import { reisekortStopp } from './reisekortKart.js';
 import { foldAttr } from '../ui/fold.js';
 import { velgAltRad } from '../altStopp.js';
 import { settKortStripeSkjult } from '../ui/chip.js';
+import { velgAnbefalt, marginTekst, merTekst } from '../anbefaling.js';
+import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
 import { lesPosisjon } from './reise/inngang.js';
 import { rekker as _rkRekker } from './reise/situasjon.js';
 import * as brukerKontekst from '../kontekst.js';
@@ -6383,6 +6385,12 @@ function _iValg(dirs, valg, nå = Date.now()) {
   const liste = hjemStopp();
   return filtrerRetning(dirs, valg, d => retningGruppe(d, here, gang, nå), d => retningHjem(d, gang, nå, liste), d => _atOmrAv.get(_omrNøkkel(d)) || null);
 }
+/** Gangtid til stoppet den anbefalte avgangen går fra, når det ikke er stoppet i overskriften (der står gangtiden alt). null = samme stopp. */
+function _anbAnnetStopp(x) {
+  const f = x.rekk ? { id: x.rekk.stopp.id, navn: x.rekk.stopp.navn, lat: x.rekk.stopp.lat, lon: x.rekk.stopp.lon } : (x.call && x.call._fra ? { id: x.call._fra.id, navn: x.call._fra.name, lat: x.call._fra.lat, lon: x.call._fra.lon } : null);
+  if (!f || (_stop && (f.id === _stop.id || f.navn === _stop.name))) return null;
+  return { navn: f.navn, mins: x.rekk ? x.rekk.gangMin : x.gang, målt: x.rekk ? x.rekk.målt : (gangTil(f) || {}).målt };
+}
 function _tegnAutoTavle(body) {
   const nå = Date.now();
   if (!_stop || _atStopp !== _tavle().id) { _atStopp = _tavle() && _tavle().id; _atGrense = TAVLE_SIDE; _atEkstra = []; _atSlutt = false; _atIkkeÅpen = false; _atRetning = lagretRetning(); _atRull = { vist: -1, tomme: 0 }; }
@@ -6504,6 +6512,9 @@ function _tegnAutoTavle(body) {
   { const hh = hensikt(state.jny, state.route, nå), jid = hh && hh.styrke === 'reise' && hh.journeyId;
     rader.forEach(x => { x.dinReise = !!(_reisekort && jid && sammeTur(x.call && x.call.serviceJourney && x.call.serviceJourney.id, jid)); });
     settKortStripeSkjult(!!(hh && hh.fase === 'før' && rader.some(x => x.dinReise))); }
+  // ANBEFALINGEN ØVERST (v1.218.423, bare kortformen): den anbefalte avgangen løftes ut av lista og over den, med forklart margin; de andre får alternativkostnad.
+  const anb = _reisekort && tilFots ? velgAnbefalt(del.rekker) : null;
+  if (anb) anb.alternativer.forEach(x => { x.mer = merTekst(x, anb.rad); });
   // Stoppet ditt står på radene som går derfra også (v1.218.225, fraMerke).
   rader.forEach(x => { x.herNavn = _tavle() && _tavle().name; });
   // Blandet liste (v1.218.286): finnes «framme» på noen rader, sier de andre «går».
@@ -6541,17 +6552,18 @@ function _tegnAutoTavle(body) {
     : '';
   const bunn = '<div class="at-bunn">' + (_atSlutt ? 'ikke flere avganger herfra' : _atHenter ? 'henter flere …' : '') + '</div>';
   settRekkevidde(_rekkevidde); const ebHtml = _atRetning === ETT_BYTTE_VALG ? ettBytteHtml(here, { esc, rerender: () => _renderBody(), radHtml: _kombiRadHtml }) : ''; if (_atRetning === ETT_BYTTE_VALG) rekkeTall = ettBytteRekkevidde(); // ETT BYTTE (eksperiment)
-  body.innerHTML = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : ''), _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '')) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  body.innerHTML = (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), margin: marginTekst({ gåOm: anb.rad.gåOm, buf: loadWalkBuffer(), målt: (_gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, annetStopp: _anbAnnetStopp(anb.rad) }) : '') + (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : ''), _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '')) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen
     // er sen. Lukket er den én linje, så første kort er fortsatt over kanten.
     // Overskriften står når den sier noe: et valgt tidspunkt.
     ? (Number.isFinite(_fraMs) ? '<div class="set-label">avganger ' + esc(fraTidTekst(_fraMs, nå)) + '</div>' : '') + merknad + hjemMerk
-      + kombiMerk + ikkeHtml + '<div class="at-liste">' + (() => {
+      + kombiMerk + ikkeHtml + anbefalingAndreHtml(anb) + '<div class="at-liste">' + (() => {
         // Flettet inn etter «gå om» blant de direkte radene — en rad i lista, ikke en boks.
         const ut = [], k = kombi.slice();
         del.rekker.forEach((x, i) => {
+          if (anb && x === anb.rad) return;   // står i anbefalingskortet (v1.218.423)
           while (k.length && Number.isFinite(x.gåOm) && k[0].gåOm < x.gåOm) ut.push(_kombiRadHtml(k[0], kombi.indexOf(k.shift())));
           ut.push(tavleRadHtml(x, nå, del.ikke.length + i, meld));
         });

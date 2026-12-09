@@ -59,7 +59,7 @@ export function tavleRadHtml(x, nå, i, meldinger = () => []) {
   // plass, så den kan sammenlignes nedover. Venstre sier når du må gå; høyre
   // når du er framme; avgangen smått under. Uten kjent mål: som før.
   const medAnk = !!(x.ank && Number.isFinite(x.ank.ms) && !x.innstilt);
-  return '<button type="button" class="at-rad' + (x.rekker ? '' : ' at-rekker-ikke') + (x.best ? ' at-best' : '') + (x.innstilt ? ' at-innstilt' : '') + '" data-i="' + i + '"'
+  return '<button type="button" class="at-rad' + (x.rekker ? '' : ' at-rekker-ikke') + (x.best ? ' at-best' : '') + (x.innstilt ? ' at-innstilt' : '') + (x.dinReise ? ' at-din' : '') + '" data-i="' + i + '"'
     + ' aria-label="' + esc((l.code || '') + ' mot ' + (x.d.frontText || '') + ', ' + (min < 1 ? 'nå' : min >= NEDTELLING_MAKS_MIN ? 'kl. ' + clk(x.ms) : 'om ' + min + ' min')
       + (medAnk ? ', framme ' + clk(x.ank.ms) + (reisetidMin(x.ms, x.ank.ms) ? ', reisetid ' + reisetidTekst(reisetidMin(x.ms, x.ank.ms)) : '') : '')
       + (spor ? ', spor ' + spor : '') + (x.innstilt ? ', innstilt' : x.rekker ? '' : ', rekker ikke')
@@ -77,6 +77,7 @@ export function tavleRadHtml(x, nå, i, meldinger = () => []) {
       : '<span class="at-min">' + (min < 1 ? 'nå' : min) + (min < 1 ? '' : '<small>min</small>') + '</span>')
     + '<span class="at-midt">' + merke + (avvik.length ? '<span class="at-avvik" aria-hidden="true">!</span>' : '')
     + '<span class="at-front">' + esc(x.d.frontText || '') + '</span>'
+    + (x.dinReise ? '<span class="at-merk at-merk-din">din reise</span>' : '')   // reisen du følger står her før avgang (v1.218.420)
     + (x.innstilt ? '<span class="at-merk">innstilt</span>' : '')
     // ANKOMST (v1.218.193): bare til et vanlig mål på turen — samme ord som Rute («ank.»).
     + (medAnk ? '<span class="at-ank">til ' + esc(x.ank.navn) + '</span>' : '')

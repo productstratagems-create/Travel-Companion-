@@ -132,6 +132,7 @@ import { makeStopIcon, makeStoppEtikettIcon } from '../ui/mapIcons.js';
 import { reisekortStopp } from './reisekortKart.js';
 import { foldAttr } from '../ui/fold.js';
 import { velgAltRad } from '../altStopp.js';
+import { settKortStripeSkjult } from '../ui/chip.js';
 import { lesPosisjon } from './reise/inngang.js';
 import { rekker as _rkRekker } from './reise/situasjon.js';
 import * as brukerKontekst from '../kontekst.js';
@@ -3063,6 +3064,7 @@ function _renderWhere() {
       const h0 = hensikt(state.jny, state.route, nåW);
       const h = h0 && _kortRute && _kortRute.hensikt && Number.isFinite(_kortRute.ank) ? { ...h0, ank: _kortRute.ank } : h0;
       if (h) {
+        if (_reisekort && h.styrke === 'reise') return '';   // reisen du følger står ÉN gang i kortet: i raden før avgang, i stripa underveis (v1.218.420)
         const w = _stop ? gangTil(_stop) : null;
         const gåMs = h.avgang != null && w ? h.avgang - w.mins * 60000 : null;
         return '<div class="auto-kontekst auto-hensikt">' + esc(hensiktLinje(h, nåW, gåMs)) + '</div>';
@@ -6498,6 +6500,10 @@ function _tegnAutoTavle(body) {
     if (_rekkevidde) { const med = x => x.rekkevidde.r === _rekkevidde; del.ikke = del.ikke.filter(med); del.rekker = del.rekker.filter(med); }
   }
   const rader = [...del.ikke, ...del.rekker];
+  // REISEN DU FØLGER STÅR ÉN GANG (v1.218.420): i kortformen merkes raden til turen «din reise» (før avgang); stripa i kortet skjules da, og står igjen bare underveis.
+  { const hh = hensikt(state.jny, state.route, nå), jid = hh && hh.styrke === 'reise' && hh.journeyId;
+    rader.forEach(x => { x.dinReise = !!(_reisekort && jid && sammeTur(x.call && x.call.serviceJourney && x.call.serviceJourney.id, jid)); });
+    settKortStripeSkjult(!!(hh && hh.fase === 'før' && rader.some(x => x.dinReise))); }
   // Stoppet ditt står på radene som går derfra også (v1.218.225, fraMerke).
   rader.forEach(x => { x.herNavn = _tavle() && _tavle().name; });
   // Blandet liste (v1.218.286): finnes «framme» på noen rader, sier de andre «går».
@@ -6643,6 +6649,7 @@ if (typeof window !== 'undefined') { window._settAutoTavle = settAutoTavle; wind
 
 function _renderBody() {
   _kortRute = null;
+  if (!(_autoTavle && _dirs.length)) settKortStripeSkjult(false);   // stripa i kortet er bare skjult når tavla viser reisen i en rad (v1.218.420)
   // Forklaringen venter på svar (v1.218.251): lista har ingenting å si ennå.
   if (state.posVenter) { const b = _el('auto-body'); if (b) b.innerHTML = ''; return; }
   // ↑ Nullstilt hvert tikk; settes igjen bare når lista faktisk har et kort.

@@ -2,7 +2,7 @@
  * Reiseplanene er ekte: det innspilte reisesøket fra Mortensrud (samme
  * spørring som ett bytte bruker) og Skogstadrampa/Tretten 25.11 (ingen
  * kollektivreise kl. 10, gange 3,4 km, bestillingstransport om kvelden). */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import { lastOpptak, avspiller } from './fixtures/entur/avspilling.js';
 import { reiseRader } from '../src/reiseTil.js';
@@ -144,7 +144,9 @@ describe('på skjermen: kort, søketid, prikker og valgt opplevelse', () => {
   const F = JSON.parse(fs.readFileSync('tests/fixtures/opplevelser/oppegard.json', 'utf8'));
   const tr = parseTurruter(F.turrute, F.stopp);
   const data = { liste: opplevelserVed([...tr.kandidater, ...parseFriluft(F.friluft, F.stopp), ...parseWikidata(F.wikidata)], F.stopp), punkter: tr.punkter, status: {} };
-  beforeEach(() => { _nullstillEttBytte(); _settOpplevelseKilder(async () => data, async () => ({ m: 700, min: 9 })); });
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(Date.parse(lastOpptak('mortensrud_dag').scenario.tid)); /* fikstur med fast dato låser klokka */ _nullstillEttBytte(); _settOpplevelseKilder(async () => data, async () => ({ m: 700, min: 9 })); });
+
+  afterEach(() => { vi.useRealTimers(); });
 
   it('et valgt kort gir søketid med dato, opplevelseskort og prikker; prikk og kort deler valgt tilstand', async () => {
     const O = lastOpptak('mortensrud_dag'), pos = O.scenario.posisjon, nå = Date.parse(O.scenario.tid), av = avspiller(O);

@@ -1,5 +1,5 @@
 // Det delte kandidatbassenget: matet ved kilden (entur-laget), ikke av én visning; tåler ugyldig input; samme Map for alle.
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 vi.mock('../src/ui/log.js', () => ({ logMsg: vi.fn(), setDot: vi.fn() }));
 let svar = null;
@@ -10,7 +10,8 @@ import * as auto from '../src/views/auto.js';
 
 const NÅ = Date.UTC(2026, 11, 5, 8, 0, 0), MIN = 60000, iso = m => new Date(NÅ + m * MIN).toISOString();
 const kall = (id, slutt = 30) => ({ expectedDepartureTime: iso(2), destinationDisplay: { frontText: 'X' }, serviceJourney: { id, line: { id: 'L:' + id, publicCode: '3' }, estimatedCalls: [{ expectedArrivalTime: iso(2) }, { expectedArrivalTime: iso(slutt) }] } });
-beforeEach(() => { DELT_BASSENG.clear(); svar = null; });
+beforeEach(() => { DELT_BASSENG.clear(); svar = null; vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NÅ); });   // fast dato: lås klokka
+afterEach(() => { vi.useRealTimers(); });
 
 describe('matBasseng og det delte Map-et', () => {
   it('legger turene fra en hentet tavle i det ene bassenget; tåler tomt og ugyldig; aldri unntak', () => {

@@ -1256,7 +1256,9 @@ export function renderSelected() {
   // Før meldingene (v1.218.35): forrige · REIS · neste rett under kartet.
   const _vs = document.getElementById('v-selected');
   const _al = document.getElementById('s-alerts');
-  if (_al && _al.parentNode === _vs) _vs.insertBefore(ctaDiv, _al); else _vs.appendChild(ctaDiv);
+  // Kortformen (v1.218.412): innholdet bor i kortets rullefelt, ikke direkte i skjermen — knappene hører dit også.
+  const _vert = (_vs.classList.contains('reisekort') && document.getElementById('rk-innhold')) || _vs;
+  if (_al && _al.parentNode === _vert) _vert.insertBefore(ctaDiv, _al); else _vert.appendChild(ctaDiv);
   _renderSelMap(state.sel, dir.from, dir.to, now);
 }
 
@@ -1463,3 +1465,4 @@ function _refreshSelDisplay() {
 // Expose for nav bridges
 window._renderSelected = renderSelected;
 window._destroySelMap  = destroySelMap;
+window._invalidateSelMap = () => { try { if (_selMap) _selMap.invalidateSize(); } catch { /* */ } };

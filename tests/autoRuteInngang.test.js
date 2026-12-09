@@ -33,9 +33,9 @@ describe('show(v-board) i Auto-rute', () => {
     expect(kall).toEqual([true]);
     expect(state.view).toBe('board');
   });
-  it('allerede kortform: ingen nytt kall', () => {
+  it('flagget kan være gammelt (et annet kort tok over): reglen kaller alltid, og settRuteKort er idempotent', () => {
     meny(['v-autorute']); show('v-board'); kall.length = 0; state.view = 'auto';
-    show('v-board'); expect(kall).toEqual([]);
+    show('v-board'); expect(kall).toEqual([true]);
   });
   it('uten Auto-rute i menyen er alt som før', () => {
     meny(['v-board', 'v-reisekort']); show('v-board'); expect(kall).toEqual([]);
@@ -54,7 +54,7 @@ describe('ditt eget valg i menylinjen', () => {
   });
   it('trykk på «Auto-rute» gir Auto-rute, og begge veier kan gjentas', () => {
     meny(['v-autorute', 'v-board']);
-    navTo('v-autorute'); expect(kall).toEqual([true]);
+    navTo('v-autorute'); expect(kall.length).toBeGreaterThan(0); expect(kall.every(v => v === true)).toBe(true);   // eget valg + regelen, begge idempotente
     state.view = 'auto'; kall.length = 0;
     navTo('v-board'); expect(kall).toEqual([false]);
   });

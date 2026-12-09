@@ -18,6 +18,7 @@ import { confirmTap } from './confirm.js';
 import { stopSelRefresh } from '../views/selected.js';
 import { plasserMeny, MENY_GAP } from './menyPlass.js';
 import { bindAutoTopp } from './autoTopp.js';
+import { aktiverReisekort } from './reisekort.js';
 import { toggleSpectatePanel, closeSpectatePanel } from '../views/spectate.js';
 
 /** Every ⋮ on the page, on whichever screen is showing. */
@@ -682,6 +683,8 @@ export function pushTrinn(id, trinn) {
 
 /** navTo kaller show() for et uttrykkelig trykk på «Rute»: da skal show() ikke gjøre det om til Auto-rute (v1.218.409). */
 let _ruteValgt = false;
+/** Reisen i kortformen (v1.218.412): sann så lenge du kom fra Reisekort/Auto-kort og ikke har forlatt avgang → underveis. */
+let _kortFlyt = false;
 export function show(id) {
   // Bare Auto-tavle i menyen: auto-skjermen åpner som Auto-tavle (v1.218.125).
   // Bare tavle/kort-formene i menyen: auto-skjermen åpner i den (v1.218.405), men bare i ren standard-tilstand (ikke tavle, ikke kort), så et eksplisitt valg (navTo) aldri overstyres.
@@ -713,10 +716,20 @@ export function show(id) {
     const el = document.getElementById(v);
     if (el) el.style.display = (v === id ? '' : 'none');
   });
+  const _forrigeSkjerm = state.view;
   state.view = id.replace('v-', '');
+  // REISEKORT FOR HELE REISEN (v1.218.412, bestilt): valgt avgang og underveis bor i kortet når du kom fra Reisekort/Auto-kort, så kartet og kortet aldri forlates under en reise.
+  // Flyten er sann til du forlater avgang/underveis; andre veier inn (Rute, favoritter …) får skjermene som før.
+  {
+    const _fraKort = _forrigeSkjerm === 'auto' && !!((window._erReisekort && window._erReisekort()) || (window._erAutoKort && window._erAutoKort()));
+    const _iFlyt = id === 'v-selected' || id === 'v-track';
+    _kortFlyt = _iFlyt && (_fraKort || (_kortFlyt && (_forrigeSkjerm === 'selected' || _forrigeSkjerm === 'track' || _forrigeSkjerm === 'walk')));
+    try { aktiverReisekort(_kortFlyt && id === 'v-selected', document, 'valgt'); aktiverReisekort(_kortFlyt && id === 'v-track', document, 'under'); } catch { /* */ }
+    document.documentElement.classList.toggle('view-kortflyt', _kortFlyt);
+  }
   // ALLE VEIER INN I RUTE ENDER I AUTO-RUTE (v1.218.409, bestilt): innstillinger «bruk», favoritter, utforsk, avsluttet reise, «andre avganger», oppstart osv. kaller alle show('v-board').
   // Står Auto-rute i menylinjen, slås kortformen på her, ett sted. Unntak: ditt eget trykk på «Rute» (`_ruteValgt`). Uten Auto-rute i menyen er alt som før.
-  if (id === 'v-board' && !_ruteValgt && iMeny('v-autorute') && window._settRuteKort && !(window._erRuteKort && window._erRuteKort())) window._settRuteKort(true);
+  if (id === 'v-board' && !_ruteValgt && iMeny('v-autorute') && window._settRuteKort) window._settRuteKort(true);   // alltid kall: flagget kan være gammelt (et annet kort tok over), og settRuteKort er idempotent (v1.218.412)
   // The board is a fixed screen: everything above the departure list stays
   // put and only the list scrolls. Scoped to a body class so every other
   // screen keeps scrolling as an ordinary page.

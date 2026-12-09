@@ -1328,3 +1328,16 @@ html.view-board #v-board.reisekort .rk-innhold #dep-list{flex:none;overflow:visi
 /* ===== «Underveis»-stripa i kortet (v1.218.410): rett under tittelen i Reisekort/Auto-kort, ellers skjult ===== */
 .rk-chip{align-items:stretch;gap:.25rem;margin:0 0 .4rem;padding:0 0 0 .75rem;border:1px solid rgba(var(--warn-rgb),.25);border-radius:10px;background:rgba(var(--bg-rgb),.6)}
 #v-auto:not(.reisekort) #rk-chip{display:none!important}
+
+/* ===== REISEKORT FOR HELE REISEN (v1.218.412): valgt avgang (#v-selected) og underveis (#v-track) i kortformen. Samme regler som #v-auto.reisekort. ===== */
+#v-selected.reisekort,#v-track.reisekort{padding:0!important;margin:0!important;overflow:hidden}
+#v-selected.reisekort > .map-wrap,#v-track.reisekort > .map-wrap{position:fixed;left:0;right:0;top:0;bottom:calc(var(--app-nav-h,56px) + var(--nav-safe,0px));z-index:1;margin:0;padding:0}
+#v-selected.reisekort #sel-map,#v-track.reisekort #t-map{position:absolute;inset:0;width:100%;height:100%!important;aspect-ratio:auto;border-radius:0;margin:0}
+#v-selected.reisekort #sel-map-expand,#v-track.reisekort #t-map-expand{display:none!important}
+#v-selected.reisekort #sel-map .leaflet-bottom,#v-track.reisekort #t-map .leaflet-bottom{bottom:calc(var(--rk-h,0px) + 8px)}
+#v-selected.reisekort.rk-trangt #sel-map .kart-verktøy,#v-track.reisekort.rk-trangt #t-map .kart-verktøy{display:none}
+#v-selected.reisekort .rk-topp .screen-header,#v-track.reisekort .rk-topp .screen-header{margin:0;padding:.2rem 0 .4rem;background:none}
+/* Knapperaden (REIS) klistrer til kortets bunn, ikke til menyen: kortet ligger allerede over menyen. */
+#v-selected.reisekort #s-ctas > .cta-row{bottom:-1rem;margin:0 -1rem;background:var(--bg-gradient)}
+/* Reisebrikken ligger i kortet i kortflyten; den globale stripa over menyen ville dekket kortet. */
+html.view-kortflyt #onboard-chip{display:none!important}

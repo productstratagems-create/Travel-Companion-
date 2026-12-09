@@ -2850,6 +2850,7 @@ function _tegnUnderveisFokus(ukjent) {
   settVerktøy(_tMap, 'fokus', { ikon: FOKUS_IKON[_tKartFokus], tekst: fokusTekst(_tKartFokus, false).replace(/^\S+\s/, '') + (ukjent ? ' · spor ukjent' : ''),
     merket: !!ukjent, aktiv: _tKartFokus !== 'oversikt' });
 }
+window._invalidateTrackMap = () => { try { if (_tMap) _tMap.invalidateSize(); } catch { /* */ } };
 window._toggleTrackMap = () => {
   if (UNDERVEIS_KART_ALLTID) return;   // alltid synlig (v1.218.154)
   _tMapOpen = !_tMapOpen;

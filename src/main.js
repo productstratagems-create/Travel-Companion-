@@ -16,6 +16,7 @@ import './style/leisure.css';
 import './style/plan.css';
 import './style/theme-light.css';
 
+import { bindFold } from './ui/fold.js';
 import { attachEventListeners, updateHeader, show, initHistory, toggleBoardMenu, maybeSwitchToReturn, oppdaterNav, reisekortIMeny } from './ui/nav.js';
 import { initTheme } from './theme.js';
 import { registerServiceWorker, initOfflineBanner } from './pwa.js';
@@ -132,6 +133,7 @@ initTheme();
 registerServiceWorker();
 initOfflineBanner();
 attachEventListeners();
+bindFold();
 initDebugToggle();
 initSettings();
 monterPakker();

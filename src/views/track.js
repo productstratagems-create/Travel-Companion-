@@ -47,6 +47,7 @@ import { fetchWalkRoute } from '../api/route.js';
 import { createMap, bindMapExpand, fitExpandedMap, drawRoute, drawWalk, userDot, drawLeg, drawJourneyPoints, fitPadding, tømLag } from '../ui/map.js';
 import { storage } from '../storage.js';
 import { NAER_FRAMME_MINS, faseFraLegs } from '../reisefase.js';
+import { foldAttr } from '../ui/fold.js';
 
 function pad(n) { return String(n).padStart(2, '0'); }
 
@@ -1440,7 +1441,8 @@ function _trackWeatherHtml() {
 
   if (w.advice) html += '<span class="t-wx-adv">' + w.advice + '</span>';
 
-  return '<div class="t-weather-strip">' + html + '</div>';
+  // FOLDET (v1.218.413): underveis er været ikke avgjørende. Oppsummeringen sier temperaturen; resten åpnes og huskes (ui/fold.js).
+  return '<details class="t-wx-fold"' + foldAttr('vaer') + '><summary class="t-wx-sum">' + w.icon + ' ' + w.temp + '° <small>vær</small></summary><div class="t-weather-strip">' + html + '</div></details>';
 }
 
 function _updateWeatherSection() {

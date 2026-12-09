@@ -1357,3 +1357,11 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .t-wx-fold > summary small{font-size:11px;letter-spacing:.08em;color:var(--text-soft)}
 .t-wx-fold > summary small::after{content:' ▾'}
 .t-wx-fold[open] > summary small::after{content:' ▴'}
+
+/* ===== INNSTILLINGER RYDDET (v1.218.416): hjelpetekster og raden til «testing og måling» ===== */
+.set-link-knapp{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;text-align:left;background:none;border:0;font:inherit;cursor:pointer}
+#v-prefs .set-section > .set-hint{margin:.1rem 0 .45rem;font-size:12px;line-height:1.4;color:var(--text-soft)}
+.set-gruppe{margin:1.4rem 0 .2rem;padding-top:.3rem;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text);border-top:1px solid rgba(var(--border-rgb),.5)}
+.set-gruppe:first-of-type{border-top:0;margin-top:.6rem}
+#v-prefs .set-section{margin-top:1rem}
+#v-prefs .set-gruppe + .set-section{margin-top:.5rem}

@@ -1091,6 +1091,9 @@ export function renderMemory() {
   oppdaterFikstaktSamtykke(); if (!on) slettFikstakt(); oppdaterDrift(); if (!on) slettDrift();
   cb.checked = on;
   box.hidden = !on;
+  // Målingene bor i «testing og måling» (v1.218.416), bak samme samtykke; uten samtykke står en forklaring i stedet for tomme lister.
+  const maling = document.getElementById('test-maling'), malingAv = document.getElementById('test-maling-av');
+  if (maling) maling.hidden = !on; if (malingAv) malingAv.hidden = on;
   if (!on) { _destroyMemMap(); return; }
 
   const events = recentEvents(Date.now()).map(describeEvent).filter(Boolean);

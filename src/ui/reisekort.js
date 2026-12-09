@@ -42,6 +42,9 @@ export function erDrag(startY, y, terskel = RK_DRAG_TERSKEL_PX) { return Number.
 export const KORT_VISNINGER = Object.freeze({
   auto: { viewId: 'v-auto', kart: v => v.querySelector('#auto-map-wrap'), topp: n => n.id === 'auto-topp', tittel: null },
   rute: { viewId: 'v-board', kart: v => v.querySelector(':scope > .map-wrap'), topp: n => n.classList && n.classList.contains('board-header-slim'), tittel: 'auto-rute' },
+  // HELE REISEN (v1.218.412): valgt avgang og underveis bor i kortet når du kom fra Reisekort. Kartet bak er avgangens/turens eget, topplinja er skjermhodet (← tilbake, tittel, ⋮).
+  valgt: { viewId: 'v-selected', kart: v => v.querySelector(':scope > #sel-map-wrap'), topp: n => n.classList && n.classList.contains('screen-header'), tittel: null },
+  under: { viewId: 'v-track', kart: v => v.querySelector(':scope > #t-map-wrap'), topp: n => n.classList && n.classList.contains('screen-header'), tittel: null },
 });
 
 let _akt = null;   // { v, ark, innhold, orig, kartFra, høyde, visning }
@@ -67,7 +70,7 @@ function _min() {
 /** Kartet i visningen måles og rammes på nytt (kortet endret flaten). Hver visning har sin egen krok. */
 function _ugyldiggjør(visning) {
   if (typeof window === 'undefined') return;
-  const f = visning === 'rute' ? window._invalidateBoardMap : window._invalidateAutoMap;
+  const f = visning === 'rute' ? window._invalidateBoardMap : visning === 'valgt' ? window._invalidateSelMap : visning === 'under' ? window._invalidateTrackMap : window._invalidateAutoMap;
   if (typeof f === 'function') f();
 }
 function _sett(h, { lagre = false } = {}) {

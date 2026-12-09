@@ -307,3 +307,11 @@ fra samme markup (`fyllChip`), så innhold og knapper (trykk → underveis, × a
 er like. Utenfor kortformen er `#rk-chip` skjult (`#v-auto:not(.reisekort)`); den
 globale stripa er fortsatt skjult på v-auto. Øvrige elementer i kortet flyttes ned.
 Testet i `tests/rkChip.test.js`.
+
+## Reisekort for hele reisen (v1.218.412)
+Bestilt: valgt avgang og underveis skal bo i Reisekort (kortet forlates aldri under en reise). `src/ui/reisekort.js` har to nye oppsett i `KORT_VISNINGER`: `valgt` (`#v-selected`, kart `#sel-map-wrap`) og `under` (`#v-track`, kart `#t-map-wrap`); topplinja er skjermhodet (← tilbake, tittel, ⋮). Regelen sitter i `show()` (nav.js): kortformen slås på for `v-selected`/`v-track` når du kom fra Reisekort/Auto-kort (`_kortFlyt`), og forblir på avgang → underveis; andre veier inn (Rute, favoritter …) gir skjermene som før. Den globale underveis-stripa skjules i kortflyten (`html.view-kortflyt`), siden kortet ligger over menyen.
+- Kartet bak rammes over kortet uten at hvert kall må si det: `ramme()` (`src/ui/kartRamme.js`) bruker `reisekortBunn()` som standard `bunn` når kartet ligger i `#v-selected.reisekort`/`#v-track.reisekort`. Kartene får `window._invalidateSelMap`/`_invalidateTrackMap` for omtegning når kortet dras.
+- Knapperaden (forrige · REIS · neste) legges i kortets rullefelt (`#rk-innhold`) og klistrer til kortets bunn; før lå den utenfor kortet og havnet øverst (funnet i skjermbildet).
+- Rettet underveis: Auto-rute-regelen (v1.218.409) sjekket et gammelt flagg (`erRuteKort`) og hoppet over kortformen når et annet kort hadde tatt over (avsluttet reise endte i vanlig Rute). Nå kalles `settRuteKort(true)` alltid (idempotent).
+- Testet: `tests/reisekortHeleReisen.test.js`; sett i bygget app (Playwright, 390 px, mot ekte Entur): rad → valgt avgang i kort, REIS → underveis i kort med ekte bane, ← avganger → Reisekort, avslutt → Auto-rute.
+- Ikke gjort: fase 3-innholdet er Underveis-skjermens eget innhold (ikke Reise-kortets stopp foran, «Gå av her» og overganger); «framme → retur-forslag» i kortet; lys modus og venstrehendt er ikke sett for valgt avgang; ikke prøvd på ekte telefon.

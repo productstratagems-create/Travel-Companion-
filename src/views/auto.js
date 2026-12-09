@@ -131,6 +131,7 @@ import { kontekst, lærSvar, svarFor } from '../api/linjeSvar.js';
 import { makeStopIcon, makeStoppEtikettIcon } from '../ui/mapIcons.js';
 import { reisekortStopp } from './reisekortKart.js';
 import { foldAttr } from '../ui/fold.js';
+import { velgAltRad } from '../altStopp.js';
 import { lesPosisjon } from './reise/inngang.js';
 import { rekker as _rkRekker } from './reise/situasjon.js';
 import * as brukerKontekst from '../kontekst.js';
@@ -6441,7 +6442,7 @@ function _tegnAutoTavle(body) {
   }
   // Øverste rad som går fra et annet stopp, til kartet (v1.218.194).
   {
-    const x = del.rekker.find(r => { const f = r.rekk ? r.rekk.stopp : (r.call && r.call._fra); return f && linjeGjelderStopp(f.id || f.navn || f.name, _radLinjeId(r), stoppLinjer); });   // v1.218.392: bare en rad som går fra stoppet
+    const x = velgAltRad(del.rekker, { gjelder: (stoppId, linje) => linjeGjelderStopp(stoppId, linje, stoppLinjer), linjeId: _radLinjeId });   // v1.218.392: bare en rad som går fra stoppet · v1.218.415: ikke når samme linje og retning går like tidlig fra hovedstoppet (src/altStopp.js)
     const s = x && (x.rekk ? { id: x.rekk.stopp.id, name: x.rekk.stopp.navn, lat: x.rekk.stopp.lat, lon: x.rekk.stopp.lon, gangMin: x.rekk.gangMin, målt: x.rekk.målt }
       : (k => k && { id: k.id, name: k.name, lat: k.lat, lon: k.lon, gangMin: x.gang, målt: (gangTil(k) || {}).målt })(medKoord(x.call._fra)));
     const før = _atAlt && (_atAlt.id || _atAlt.name), nå2 = s && (s.id || s.name);

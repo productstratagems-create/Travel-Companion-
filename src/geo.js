@@ -335,7 +335,8 @@ export function gangMinutter(d, spd, buf) {
 }
 
 export function walkMinsTo(stopLL, fromLL) {
-  const pos = fromLL || state.walkFromLL || state.homeLL;
+  // Fra ro-punktet (v1.218.440), ikke rå GPS: `hvorErDu().ll` er valgt sted ellers ro-GPS, så «rekker / rekker ikke» og «10 min å gå» ikke hopper ved 5–20 m skjelving.
+  const pos = fromLL || hvorErDu().ll;
   if (!pos || !stopLL || stopLL.lat == null || stopLL.lon == null) return null;
   // Fallbacken er NAVNET. `|| 83.33` er `SPEED_MPN.middels` skrevet ned en
   // gang til, og den ville overlevd en endring av tabellen i stillhet.

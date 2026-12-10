@@ -2,6 +2,7 @@ import config from '../config.js';
 import { enturFetch } from './http.js';
 import { arrBoardGQL, boardGQL, boardTruncated, nextBoardAsk, NEXT_DEPARTURE_HORIZON_MINS, inflightGQL, journeyGQL, normJid, shapeGQL, SHAPE_RUNGS, trackGQL, tripGQL } from './queries.js';
 import { quayLatLon } from './adapt.js';
+import { medTjenestedato } from './tjenestedato.js';
 import { decodePolyline } from '../ui/polyline.js';
 import { addSituation, collectStopSituations } from './situations.js';
 import { logMsg, setDot } from '../ui/log.js';
@@ -1113,18 +1114,20 @@ export function fetchArrBoard(stopId, n, o) {
  * console the reader has no way to open.
  */
 export function fetchTrack(journeyId) {
-  return enturFetch(config.api.journeyPlanner, {
+  // Tjenestedøgnet (v1.218.424): etter midnatt hører en nattur til går­sdagens døgn; se api/tjenestedato.js.
+  const hent = dato => enturFetch(config.api.journeyPlanner, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: trackGQL(journeyId) }),
+    body: JSON.stringify({ query: trackGQL(journeyId, dato) }),
   })
     .then(r => r.json())
     .then(j => {
       if (j && j.errors && j.errors.length) throw new Error(j.errors[0].message);
       const sj = j && j.data && j.data.serviceJourney;
-      const calls = (sj && sj.estimatedCalls) || null;
-      return { calls, fetchedAt: Date.now() };
+      return (sj && sj.estimatedCalls) || null;
     });
+  return medTjenestedato(hent, Date.now(), d => { try { logMsg('tjenestedato rettet til ' + d + ' (' + journeyId + ')', 'ok'); } catch { /* */ } })
+    .then(calls => ({ calls, fetchedAt: Date.now() }));
 }
 
 /**
@@ -1139,16 +1142,23 @@ export function fetchTrack(journeyId) {
  * state.lockedJourneyMeta is kept in sync with the latest result.
  */
 export function fetchJourneyMeta(journeyId) {
-  return enturFetch(config.api.journeyPlanner, {
+  // Tjenestedøgnet (v1.218.424): se fetchTrack og api/tjenestedato.js.
+  const hent = dato => enturFetch(config.api.journeyPlanner, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: journeyGQL(journeyId) }),
+    body: JSON.stringify({ query: journeyGQL(journeyId, dato) }),
   })
     .then(r => r.json())
     .then(j => {
       if (j && j.errors) throw new Error(j.errors[0].message);
       const sj = j && j.data && j.data.serviceJourney;
       if (!sj || !sj.estimatedCalls) return null;
+      const t = sj.estimatedCalls.slice(); t._sj = sj; return t;
+    });
+  return medTjenestedato(hent, Date.now(), d => { try { logMsg('tjenestedato rettet til ' + d + ' (' + journeyId + ')', 'ok'); } catch { /* */ } })
+    .then(rå => {
+      if (!rå) return null;
+      const sj = rå._sj;
       const calls = sj.estimatedCalls.map(c => {
         const sp = c.quay && c.quay.stopPlace;
         const ll = quayLatLon(c.quay);

@@ -10,6 +10,7 @@ import { state } from '../state.js';
 import { posNå } from '../geo.js';
 import { posState, posGrå } from '../position.js';
 import { kursNå } from '../gangSteg.js';
+import { hvorErDu } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 /**
  * One place that owns basemap tiles, map init options and the live-map
@@ -632,7 +633,7 @@ export function userDot(layer, ll, opts = {}) {
    * (v1.218.138): Utforsk og Underveis flytter prikken i stedet for å tegne
    * den på nytt, og da hang fargen og ringen igjen. */
   const restil = () => {
-    const manuell = opts.manuell != null ? opts.manuell : !!state.walkFromLL;
+    const manuell = opts.manuell != null ? opts.manuell : !!hvorErDu().valgt;
     const st = prikkStil(manuell ? null : posState(posNå()), manuell);
     // Kursen på skjermen: dit du går, minus kartets egen dreining.
     const kart = layer && (layer.getBearing ? layer : layer._map);

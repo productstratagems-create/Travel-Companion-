@@ -477,9 +477,38 @@ export function walkFocus(minsToLeave) {
 export function startPunkt() {
   return state.walkFromLL || kontekst.posisjon() || state.homeLL || null;
 }
-export function userLL() {
-  return state.walkFromLL || state.homeLL || null;
+/**
+ * ETT NAVN FOR «HVOR DU ER» (v1.218.428, bestilt). Før: `state.homeLL` (bare GPS), `userLL()` (valgt sted ellers GPS) og `startPunkt()` (valgt, kontekst, GPS) ble brukt om hverandre,
+ * og skjermene skrev `state.walkFromLL || state.homeLL` for hånd. Nå leses posisjonen ett sted: ingen fil utenfor geo.js leser `state.homeLL`/`state.walkFromLL` (tests/hvorErDu.test.js).
+ *
+ *   ll     punktet appen behandler som deg: valgt «gå fra»-sted ellers GPS (gangtid regnes herfra)
+ *   gps    fysisk GPS, uavhengig av valgt sted (prikken på kartet, mot/fra)
+ *   valgt  valgt sted, eller null (modus: «har brukeren valgt et sted?»)
+ *   kilde  'valgt' | 'gps' | null
+ *   kvalitet · grå · nøyaktighetM · alderMs   (utsatt regning: koster ingenting før de leses)
+ */
+export function hvorErDu(nå) {
+  const t = Number.isFinite(nå) ? nå : Date.now();
+  const gps = state.homeLL || null, valgt = state.walkFromLL || null;
+  let ps = null;
+  const kvalitet = () => (ps = ps || posState(posNå(t)));
+  const h = { ll: valgt || gps, gps, valgt, kilde: valgt ? 'valgt' : gps ? 'gps' : null };
+  Object.defineProperties(h, {
+    kvalitet: { enumerable: true, get: () => kvalitet().kind },
+    grå: { enumerable: true, get: () => !!posGrå(kvalitet()) },
+    nøyaktighetM: { enumerable: true, get: () => kvalitet().acc },
+    alderMs: { enumerable: true, get: () => (Number.isFinite(state.posAt) ? Math.max(0, t - state.posAt) : null) },
+  });
+  return h;
 }
+/** Utdatert navn: bruk `hvorErDu().ll`. */
+export function userLL() { return hvorErDu().ll; }
+/** Velg et sted å gå fra (erstatter direkte skriving til state.walkFromLL). `label` huskes. */
+export function settValgtSted(ll) {
+  state.walkFromLL = { lat: ll.lat, lon: ll.lon };
+  saveWalkFrom({ label: ll.label, lat: ll.lat, lon: ll.lon });
+}
+export const slettValgtSted = clearWalkFrom;
 
 export function minsToLeave(depTs, walkMins, now) {
   if (!Number.isFinite(depTs) || !Number.isFinite(walkMins)) return NaN;

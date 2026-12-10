@@ -130,6 +130,7 @@ import { BOARD_MODES, LOOKBACK_MINS, normJid, BOARD_WINDOW_MINS } from '../api/q
 import { takeDropReasons } from '../api/adapt.js';
 import { plattformer, hentPlattformer, plattformMedKode } from '../api/quays.js';
 import { loadReturn, returnWindow, loadSkip, dayKey, departAtMs } from '../api/returnTrip.js';
+import { hvorErDu } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 function pad(n) { return String(n).padStart(2, '0'); }
 
@@ -498,10 +499,10 @@ let _naboDeps = [];
 let _naboNøkkel = null, _naboAt = 0, _naboVenter = false;
 export const NABO_FERSK_MS = 2 * 60_000;
 function _hentNabo(dir, at) {
-  if (!isWalkActive(dir) || state.walkFromLL) { _naboDeps = []; return; }
+  if (!isWalkActive(dir) || hvorErDu().valgt) { _naboDeps = []; return; }
   const egenGang = walkInfo().mins;
   const kand = naboKandidater(state.nearestStations, { id: dir.stopId, name: dir.from },
-    s => { const w = walkMinsTo(s); if (w && !w.målt) sikreGang(state.walkFromLL || state.homeLL, s, { ferdig: () => renderBoard() }); return w ? { mins: w.mins, målt: w.målt } : null; }, egenGang);
+    s => { const w = walkMinsTo(s); if (w && !w.målt) sikreGang(hvorErDu().ll, s, { ferdig: () => renderBoard() }); return w ? { mins: w.mins, målt: w.målt } : null; }, egenGang);
   const til = dir.toStopId || (Number.isFinite(dir._toLat) ? { lat: dir._toLat, lon: dir._toLon } : null);
   if (!kand.length || !til) { _naboDeps = []; return; }
   const nøkkel = dir.stopId + '>' + (dir.toStopId || dir.to) + '|' + kand.map(k => k.id).join(',');
@@ -1981,7 +1982,7 @@ export function radRekkLengerNed(c, dir, nå) {
   const rk = rekkLengerNed(c.serviceJourney && c.serviceJourney.estimatedCalls, fra, slutt, gangTil, egen, nå);
   // MÅL FØR VI LOVER (v1.218.194): stoppet tilbudet peker på, rutes; neste
   // tegning leser den målte lengden og står ved — eller trekker — tilbudet.
-  if (rk && !rk.målt) sikreGang(state.walkFromLL || state.homeLL, rk.stopp, { ferdig: () => renderBoard() });
+  if (rk && !rk.målt) sikreGang(hvorErDu().ll, rk.stopp, { ferdig: () => renderBoard() });
   return rk;
 }
 /** Stoppene Rute faktisk går fra nå (v1.218.177). Ren. */
@@ -2876,7 +2877,7 @@ function renderWalkSummary() {
   const dir = config.dirs[state.dIdx];
   if (isWalkActive(dir)) {
     const wk = walkInfo();
-    const wf = state.walkFromLL ? loadWalkFrom() : null;
+    const wf = hvorErDu().valgt ? loadWalkFrom() : null;
     // The stop the route departs from, as the geocoder named it — not
     // stops[0]. They are different the moment you stand by a kerb and travel
     // from the station behind it, and naming the kerb here would put a stop
@@ -2895,7 +2896,7 @@ function renderWalkSummary() {
     // posisjonen er» — ingeniørspråk, og det samme som den grå prikken alt
     // sa. Utprøvd: kartet viser tilstanden; teksten sier bare følgen. Her er
     // følgen at gangtida er et anslag: «ca.», dempet.
-    const ps = state.walkFromLL ? null : posState(posNå());
+    const ps = hvorErDu().valgt ? null : posState(posNå());
     const usikker = !!ps && ps.kind !== 'ok' && ps.kind !== 'ingen-stopp';
     /* OG ER DET TRINNFRITT NÅR DU KOMMER FRAM?
      *
@@ -2927,7 +2928,7 @@ function renderWalkSummary() {
     // GRÅ PRIKK MED EN POSISJON (v1.218.180): gangtida er et anslag — si det
     // som «ca.», ikke som en setning om sensoren. Prikken sier resten.
     const ns = nearStopMatch(dir.stopId, dir.from) || state.nearestStation;
-    if (posGrå(ps) && state.homeLL && ns && ps.kind !== 'avslatt') {
+    if (posGrå(ps) && hvorErDu().gps && ns && ps.kind !== 'avslatt') {
       const w = walkMinsTo(ns);
       if (w) { el.textContent = ns.name + ' · ca. ' + w.mins + ' min gange'; el.className = 'usikker'; el.style.display = 'block'; return; }
     }
@@ -3199,7 +3200,7 @@ function renderRuteGåHit() {
   if (!RUTE_GÅHIT_KORT) { el.style.display = 'none'; _ruteGåVis = null; return; }
   const dir = config.dirs[state.dIdx];
   const mål = ruteMål(dir);
-  const pos = state.homeLL;
+  const pos = hvorErDu().gps;
   // Grå prikk (v1.218.180): et råd regnet fra en gammel posisjon er ikke et råd.
   if (!mål || !pos || !erEgenRute(dir) || dir.key === 'in' || posGråNå()) { el.style.display = 'none'; _ruteGåVis = null; return; }
   el.style.display = '';
@@ -3288,7 +3289,7 @@ function _venterRute(id) {
 function refreshBoardMap() {
   // Rådet kom eller gikk: ramm inn på nytt — men bare om du ikke har flyttet kartet selv.
   if (!_bUserMoved) _bFitted = false;
-  if (_bMap) renderBoardMap(state.homeLL, loadModes());
+  if (_bMap) renderBoardMap(hvorErDu().gps, loadModes());
 }
 
 export function renderBoard() {
@@ -3331,7 +3332,7 @@ export function renderBoard() {
     const pl = dir.stopId ? plattformMedKode(plattformer(dir.stopId), førsteKode) : null;
     const midt = state.statLL && state.statLL[dir.key];
     const stopLL = pl ? { lat: pl.lat, lon: pl.lon } : midt;
-    const fraLL = isWalkActive(dir) ? (state.walkFromLL || state.homeLL) : null;
+    const fraLL = isWalkActive(dir) ? (hvorErDu().ll) : null;
     // INNGANGEN (v1.218.57): har OSM innganger, går ruten til den som gir
     // kortest vei fra deg og videre til plattformen. Uten svar: som før.
     if (dir.stopId && midt && innganger(dir.stopId) === undefined) hentInnganger(dir.stopId, midt).then(() => { if (_bMap) settStasjonAktiv(_bMap, _bMap._stasjonslag && _bMap._stasjonslag.aktiv); });
@@ -3533,7 +3534,7 @@ export function renderBoard() {
   const nearCount = visibleDeps.length;
   // SI DET: i fart regnes ikke gangtid (`isWalkActive`), og ustrøkne rader
   // uten forklaring leses som at alt kan nås. Samme tekst som auto-reise.
-  let html = gangGjelder(fartNå(), state.walkFromLL !== null) ? ''
+  let html = gangGjelder(fartNå(), !!hvorErDu().valgt) ? ''
     : '<div class="i-fart-notis">' + esc(I_FART_NOTIS) + '</div>';
   let urgentShown = false;
   rowDeps.forEach(({ c, origIdx }, rowIdx) => {
@@ -3883,7 +3884,7 @@ export function startBoard() {
   // Ingen rute ennå: bare «Din rute»-kortet, ingen henting mot en tom «til».
   // Svarene fra onboardingen gir en rute (v1.218.264): hjem ↔ jobb.
   { const før = config.dirs[state.dIdx];
-    const nå = ruteUtenValg(før, lesSagt(), state.nearestStation, state.nearestStation || state.homeLL, Date.now());
+    const nå = ruteUtenValg(før, lesSagt(), state.nearestStation, state.nearestStation || hvorErDu().gps, Date.now());
     if (nå !== før) { config.dirs[state.dIdx] = nå; window._updateHeader && window._updateHeader(); } }
   // Kortet følger ruta med én gang, ikke først ved neste tegning (v1.218.268).
   renderDemoNote();

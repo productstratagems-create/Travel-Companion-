@@ -59,7 +59,7 @@ vi.mock('../src/ui/themeTokens.js', () => ({
   tokens: () => ({ mapInk: '#05070d', mapYou: '#facc15', accent: '#f59e0b' }),
 }));
 
-vi.mock('../src/geo.js', () => ({ posNå: () => globalThis.__pos }));
+vi.mock('../src/geo.js', () => ({ posNå: () => globalThis.__pos, hvorErDu: () => ({ valgt: null }) }));
 globalThis.__pos = { asked: true, homeLL: { lat: 59.9, lon: 10.8 }, posAt: Date.now(), acc: null };
 import { userDot, prikkStil, BRUKER_BLÅ, BRUKER_GRÅ, RING_MAKS_M, prikkIkon, BRUKER_RADIUS, BRUKER_KANT_PX } from '../src/ui/map.js';
 const prikk = () => made.find(m => !m.ring);

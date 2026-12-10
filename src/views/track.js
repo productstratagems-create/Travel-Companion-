@@ -521,6 +521,7 @@ function _stegFokus(now, leg, du) {
  * samme spørsmål om neste stopp underveis. Én definisjon, eksportert videre. */
 export { ARR_BOARD_LOOKBACK_MINS, ARR_BOARD_ASK, ARR_BOARD_PER_LINE, ARR_BOARD_HORIZON_MINS, arrBoardSpørsmål } from '../overganger.js';
 import { ARR_BOARD_ASK, ARR_BOARD_HORIZON_MINS, arrBoardSpørsmål } from '../overganger.js';
+import { hvorErDu } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 /**
  * HVILKET STOPP «VIDERE MED KOLLEKTIVT» GJELDER (v1.218.120). Det sto
@@ -971,16 +972,16 @@ function _addArrBoardSection(arrStation) {
 }
 
 function _updateUserMarker() {
-  if (!_arrMap || !state.homeLL) return;
+  if (!_arrMap || !hvorErDu().gps) return;
   if (_userMarker) {
-    _userMarker.setLatLng([state.homeLL.lat, state.homeLL.lon]);
+    _userMarker.setLatLng([hvorErDu().gps.lat, hvorErDu().gps.lon]);
   } else {
     // --map-you, the one colour reserved for «you». It used to be #60a5fa —
     // the SAME blue as the destination pin two functions below, and as Tier's
     // vendor colour — so the dot that means «you are here» was indistinguish-
     // able from the dot that means «that is where you are going». The token
     // exists precisely so this cannot happen; the board map already uses it.
-    _userMarker = userDot(_arrMap, state.homeLL);
+    _userMarker = userDot(_arrMap, hvorErDu().gps);
   }
 }
 
@@ -1061,7 +1062,7 @@ export function onwardPrefill(dest, arrLL, arrName) {
 
 function _fitArrMap(arrLL) {
   if (!_arrMap || _arrUserMoved) return;
-  const pts = arrMapPoints(arrLL, _walkDestLL, state.homeLL);
+  const pts = arrMapPoints(arrLL, _walkDestLL, hvorErDu().gps);
   if (!pts.length) return;
   // 15, as it was. One point is «here is the place you are arriving», and at
   // 16 you see the platform and nothing around it — the question this screen
@@ -1245,7 +1246,7 @@ function _applyWalkResult() {
   if (!_walkDestLL) return;
   // Without a position nothing can be ranked, and the ranking below renders
   // empty — so say nothing rather than "? min".
-  const pos = _arrLL || state.homeLL || state.walkFromLL;
+  const pos = _arrLL || hvorErDu().gps || hvorErDu().valgt;
   if (!pos) return;
   // Update map walk-destination pin and mobility rankings after dest changes
   _resolveArrivalLL().then(arrLL => _updateArrMapWalkPin(arrLL));
@@ -1293,10 +1294,10 @@ function _resolveArrivalLL() {
   }
   if (dir.to) {
     return geocodePlace(dir.to)
-      .then(r => r[0] ? { lat: r[0].lat, lon: r[0].lon } : (state.homeLL || null))
-      .catch(() => state.homeLL || null);
+      .then(r => r[0] ? { lat: r[0].lat, lon: r[0].lon } : (hvorErDu().gps || null))
+      .catch(() => hvorErDu().gps || null);
   }
-  return Promise.resolve(state.homeLL || null);
+  return Promise.resolve(hvorErDu().gps || null);
 }
 
 // The moment the user actually arrives — the correct basis for "will it still
@@ -2524,7 +2525,7 @@ function _resolveTrainPos(now, cs, legs) {
   return _trainPosition({
     calls: _legRouteStops(leg), routePts: _tRoutePts, snapDist: _tSnapDist,
     now, phase: cs.phase, livePos: livePosFeed(leg.lineRef), journeyId: leg.journeyId,
-    userLL: state.homeLL, posAt: state.posAt,
+    userLL: hvorErDu().gps, posAt: state.posAt,
   });
 }
 

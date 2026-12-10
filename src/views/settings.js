@@ -39,6 +39,7 @@ import { loadReturn, saveReturn, clearReturn, reverseOf, suggestHHMM, returnWind
 import { loadSmartHist, glemVaner, vaneOversikt } from '../api/smart.js';
 import { glemFolder } from '../ui/fold.js';
 import { VANE_MAKS_DAGER } from '../vane.js';
+import { hvorErDu, settValgtSted } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 /**
  * How many suggestions to ask for before filtering to stops.
@@ -191,7 +192,7 @@ function syncClear(inputId, clearId) {
 /** «Sted · posisjon» (v1.218.378): status og de to valgene, så byttet alltid finnes (stedslinja i Auto skjules når posisjonen er sikker). */
 export function stedStatus(wf) { return wf && wf.label ? 'Du har valgt: ' + wf.label : wf ? 'Du har valgt et sted' : 'Posisjon: GPS (stedet du er)'; }
 function _stedPrefs() {
-  const wf = state.walkFromLL || loadWalkFrom();
+  const wf = hvorErDu().valgt || loadWalkFrom();
   const st = document.getElementById('pref-sted-status'); if (st) st.textContent = stedStatus(wf);
   document.querySelectorAll('#pref-sted .pref-btn').forEach(b => b.classList.toggle('active', (b.dataset.val === 'velg') === !!wf));
 }
@@ -613,8 +614,7 @@ export function initSettings() {
               sugg.hidden = true;
               sugg.innerHTML = '';
               syncClear('set-walkfrom', 'set-walkfrom-clear');
-              state.walkFromLL = { lat: r.lat, lon: r.lon };
-              saveWalkFrom({ label: r.label, lat: r.lat, lon: r.lon });
+              settValgtSted({ label: r.label, lat: r.lat, lon: r.lon });
               window._logMsg && window._logMsg('gå fra: ' + r.label);
             }));
           });

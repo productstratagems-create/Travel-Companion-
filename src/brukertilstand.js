@@ -34,7 +34,7 @@ export function hentBrukertilstandFra(kilder, nå = Date.now()) {
   const { state, userLL, posState, posNå, posGrå, hentOmbord } = kilder;
   const ps = posState(posNå(nå));
   const ll = userLL();
-  const posisjon = { ll, kilde: state.walkFromLL ? 'valgt' : state.homeLL ? 'gps' : null, kvalitet: ps.kind, grå: !!posGrå(ps), nøyaktighetM: ps.acc, alderMs: Number.isFinite(state.posAt) ? Math.max(0, nå - state.posAt) : null };
+  const posisjon = { ll, kilde: hvorErDu().valgt ? 'valgt' : hvorErDu().gps ? 'gps' : null, kvalitet: ps.kind, grå: !!posGrå(ps), nøyaktighetM: ps.acc, alderMs: Number.isFinite(state.posAt) ? Math.max(0, nå - state.posAt) : null };
   return bygg({ nå, posisjon, jny: state.jny, ombord: hentOmbord() });
 }
 

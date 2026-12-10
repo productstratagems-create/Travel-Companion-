@@ -6,6 +6,7 @@ import { renderSelected } from './views/selected.js';
 import { renderAuto } from './views/auto.js';
 import { renderTrack } from './views/track.js';
 import { tikk as tikkOmbord } from './ombordTilstand.js';
+import { hvorErDu } from './geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 /**
  * One tick's render, and it must not be able to stop the next one.
@@ -25,7 +26,7 @@ export const TREG_TEGNING_MS = 250;
 let _tregLogget = 0;
 function render() {
   // Dommen om hvilken tur du er om bord på holdes ved like uavhengig av visning (høyst hvert 3. s; regner ikke dobbelt når Auto-reise er åpen).
-  if (state.homeLL && !(typeof document !== 'undefined' && document.hidden)) { try { tikkOmbord(Date.now()); } catch { /* aldri la dette stoppe tegningen */ } }
+  if (hvorErDu().gps && !(typeof document !== 'undefined' && document.hidden)) { try { tikkOmbord(Date.now()); } catch { /* aldri la dette stoppe tegningen */ } }
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   try { _render(); } finally {
     const ms = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;

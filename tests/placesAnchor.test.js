@@ -87,7 +87,7 @@ describe('renderPlaces', () => {
   it('still plans «reis dit» from the reader, not from the anchor', () => {
     const src = fs.readFileSync('src/views/leisure.js', 'utf8');
     const fn = src.slice(src.indexOf('function _reisDit'), src.indexOf('function _updateWeatherEl'));
-    expect(fn).toMatch(/const pos = _locOvr \|\| state\.homeLL;/);
+    expect(fn).toMatch(/const pos = _locOvr \|\| hvorErDu\(\)\.gps;/);
     expect(fn.replace(/\/\/[^\n]*/g, '')).not.toMatch(/_anchor\b/);
   });
 });

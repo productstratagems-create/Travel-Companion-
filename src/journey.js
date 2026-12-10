@@ -16,6 +16,7 @@ import { show, oppdaterNav } from './ui/nav.js';
 import { startBoard, stopBoard } from './views/board.js';
 import { renderSelected, startSelRefresh, stopSelRefresh } from './views/selected.js';
 import { buildTrackBar, startTracking, stopTracking } from './views/track.js';
+import { hvorErDu } from './geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 
 export function tap(i) {
@@ -167,7 +168,7 @@ export function joinJourney(meta, toIdx, opt) {
 
 /** Hvor du var da reisen startet, for reiseloggen. */
 function _posForLogg() {
-  return state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon, acc: state.posAcc } : null;
+  return hvorErDu().gps ? { lat: hvorErDu().gps.lat, lon: hvorErDu().gps.lon, acc: state.posAcc } : null;
 }
 
 /**

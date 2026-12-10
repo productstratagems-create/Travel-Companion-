@@ -13,6 +13,7 @@ import {
   quickTimes, horizonText, localInputValue, parseLocalInput,
   TRIP_SCAN_MINS, TRIP_PICK_HORIZON_MINS,
 } from '../api/tripTime.js';
+import { hvorErDu } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 /**
  * «Utforsk» — which journeys are possible, forward in time, between two
@@ -296,7 +297,7 @@ function _attach(el) {
       // already on the device; neither leaves it.
       q => geocodeDest(q, {
         role: side === 'from' ? 'dep' : 'arr',
-        here: state.homeLL,
+        here: hvorErDu().gps,
         freq: loadFreq(side === 'from' ? 'dep' : 'arr'),
       }),
       r => {

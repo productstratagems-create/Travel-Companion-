@@ -23,8 +23,8 @@ const nå = () => siste.at + 500;
 
 it('én verdi: geo.AT_STOP_M = userContext.STOPP_VED_M', () => { expect(fs.readFileSync('src/geo.js', 'utf8')).toContain('AT_STOP_M = ' + STOPP_VED_M + ';'); });
 
-it('auto.js har ingen dupliserte importnavn (vitest slipper dem gjennom, vite build gjør ikke)', () => {
-  const src = fs.readFileSync('src/views/auto.js', 'utf8');
+it.each(['auto', 'board', 'track', 'selected'])('%s.js har ingen dupliserte importnavn (vitest slipper dem gjennom, vite build gjør ikke)', f => {
+  const src = fs.readFileSync('src/views/' + f + '.js', 'utf8');
   const navn = [];
   for (const m of src.matchAll(/^import\s+([^;]+?)\s+from\s+'[^']+';/gm)) {
     const k = m[1].replace(/^\*\s+as\s+(\w+)$/, '{ $1 }').replace(/^(\w+),\s*/, '');
@@ -121,7 +121,7 @@ describe('ro og prioritet', () => {
   });
   it('10 Rute: eksplisitt startpunkt vinner over kontekstposisjon (source)', () => {
     const geo = fs.readFileSync('src/geo.js', 'utf8');
-    expect(geo).toMatch(/return state\.walkFromLL \|\| kontekst\.posisjon\(\) \|\| state\.homeLL/);
+    expect(geo).toMatch(/start: \{ enumerable: true, get: \(\) => valgt \|\| kontekst\.posisjon\(\) \|\| gps/);
   });
   it('11 aktiv reise: kontekst utløp rører ingen reisetilstand (modulen eier ingen)', () => {
     const src = fs.readFileSync('src/kontekst.js', 'utf8');
@@ -130,7 +130,7 @@ describe('ro og prioritet', () => {
 });
 
 describe('tre konsumenter, én tolkning', () => {
-  it('tavla (stopWay), Reise (via rankStops) og Rute (startPunkt) leser samme kontekst', () => {
+  it('tavla (stopWay), Reise (via rankStops) og Rute (hvorErDu().start) leser samme kontekst', () => {
     mat(gå(1, 0));
     const a = { id: 'A', name: 'A', distM: 300, lat: LAT, lon: meterTilLon(500) }, b = { id: 'B', name: 'B', distM: 300, lat: LAT, lon: meterTilLon(-400) };
     expect(stopWay(a, [])).toBe(K.retningTil(a, nå()));

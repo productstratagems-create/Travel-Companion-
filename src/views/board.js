@@ -18,7 +18,7 @@ import { saveBoardSnapshot, loadBoardSnapshot } from '../boardCache.js';
 import { state, intervals } from '../state.js';
 import { storage } from '../storage.js';
 import { DEFAULT_MODES, loadModes, saveModes } from '../tavlaModuser.js';
-import { startPunkt, posGråNå, walkInfo, walkMinsTo, mToLeave, minsToLeave, reachCls, rekkeTekst, findArr, isWalkActive, nearStopMatch, loadWalkFrom, haver, SPEED_MPN, loadWalkSpeed, loadWalkBuffer, normStopName, posState, posNå, geoFocus, clusterByDistance, MOBILITY_CLUSTER_M, STOP_CLUSTER_M } from '../geo.js';
+import { posGråNå, walkInfo, walkMinsTo, mToLeave, minsToLeave, reachCls, rekkeTekst, findArr, isWalkActive, nearStopMatch, loadWalkFrom, haver, SPEED_MPN, loadWalkSpeed, loadWalkBuffer, normStopName, posState, posNå, geoFocus, clusterByDistance, MOBILITY_CLUSTER_M, STOP_CLUSTER_M } from '../geo.js';
 import { turForm } from '../ui/turForm.js';
 import { rekkLengerNed, rekkTekst, rekkLinje } from '../rekkLengerNed.js';
 import { startGåHitSøk, ruteRåd, ruteMedStopp, ruteMål, rådMotEget, rådReiseTekst } from '../gaaHit.js';
@@ -118,7 +118,6 @@ import { innganger, hentInnganger, valgtInngang } from '../api/innganger.js';
 import { leggTilLag, sett as settVerktøy, leggTil as leggTilVerktøy, verktøyFlate, kartForm, settKartForm } from '../ui/kartVerktoy.js';
 import { nesteFokus, fokusRamme, fokusTekst, FOKUS_IKON, KART_FOKUS } from '../ui/kartFokus.js';
 import { lastHånd } from '../haand.js';
-import { userLL } from '../geo.js';
 import { settStasjonAktiv, uthevAvgang } from '../ui/stasjonslag.js';
 import { tokens, alpha } from '../ui/themeTokens.js';
 import { closeSpectatePanel } from './spectate.js';
@@ -682,7 +681,7 @@ function _brukRuteFokus() {
   if (!_bMap) return;
   if (_bKartFokus === 'oversikt') { _bUserMoved = false; _bFitted = false; _tegnRuteFokus(); renderBoard(); return; }
   const dir = config.dirs[state.dIdx];
-  const r = fokusRamme(_bKartFokus, ruteFokusData(dir, userLL(), (state.deps || [])[0]));
+  const r = fokusRamme(_bKartFokus, ruteFokusData(dir, hvorErDu().ll, (state.deps || [])[0]));
   _tegnRuteFokus(r && r.ukjent);
   if (!r) return;
   _bUserMoved = true;
@@ -3311,7 +3310,7 @@ export function renderBoard() {
   // read them. Tavla still COLLECTS the messages — track, selected and auto
   // all read state.serviceAlerts from here — it just does not show them.
   const _rows = boardRowDeps(state.deps, _pages, modes, _lineOn);
-  const pos = startPunkt() || (state.statLL && state.statLL[dir.key]);
+  const pos = hvorErDu().start || (state.statLL && state.statLL[dir.key]);
   const walkFrom = (state.statLL && state.statLL[dir.key]) || pos;
 
   // Walk-only check before map render to avoid async race with transit map

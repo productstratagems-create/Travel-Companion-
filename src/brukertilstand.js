@@ -31,9 +31,9 @@ export function bygg({ nå, posisjon, jny, ombord }) {
 
 /** Snapshot av appen akkurat nå (leser geo.js, position.js, ombordTilstand.js, state). */
 export function hentBrukertilstandFra(kilder, nå = Date.now()) {
-  const { state, userLL, posState, posNå, posGrå, hentOmbord } = kilder;
+  const { state, ll: hentLL, posState, posNå, posGrå, hentOmbord } = kilder;
   const ps = posState(posNå(nå));
-  const ll = userLL();
+  const ll = hentLL();
   const posisjon = { ll, kilde: hvorErDu().valgt ? 'valgt' : hvorErDu().gps ? 'gps' : null, kvalitet: ps.kind, grå: !!posGrå(ps), nøyaktighetM: ps.acc, alderMs: Number.isFinite(state.posAt) ? Math.max(0, nå - state.posAt) : null };
   return bygg({ nå, posisjon, jny: state.jny, ombord: hentOmbord() });
 }
@@ -45,7 +45,7 @@ import * as position from './position.js';
 import * as ombordTilstand from './ombordTilstand.js';
 export function hentBrukertilstand(nå = Date.now()) {
   try {
-    return hentBrukertilstandFra({ state, userLL: geo.userLL, posState: position.posState, posNå: geo.posNå, posGrå: position.posGrå, hentOmbord: ombordTilstand.hent }, nå);
+    return hentBrukertilstandFra({ state, ll: () => geo.hvorErDu().ll, posState: position.posState, posNå: geo.posNå, posGrå: position.posGrå, hentOmbord: ombordTilstand.hent }, nå);
   } catch {
     return bygg({ nå, posisjon: null, jny: state.jny, ombord: null });
   }

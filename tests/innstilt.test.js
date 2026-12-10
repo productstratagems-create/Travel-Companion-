@@ -320,17 +320,17 @@ describe('ankomsten på en rad med brutt reise', () => {
   /* Tiden står igjen, strøket. Den sier hva planen var — og at den ikke
    * gjelder. Fjernet ville raden tidd om at det fantes en plan. */
   it('men tiden står, strøket', () => {
-    expect(ankomstHtml(ARR, T, { brudd: true })).toMatch(/<s>ank\. [^<]*<\/s>/);
+    expect(ankomstHtml(ARR, T, { brudd: true })).toMatch(/<s>framme [^<]*<\/s>/);
   });
 
   it('og uten brudd er den som før', () => {
     const h = ankomstHtml(ARR, T, {});
     expect(h).not.toMatch(/<s>|ankommer ikke/);
-    expect(tekst(h)).toMatch(/^ank\. /);
+    expect(tekst(h)).toMatch(/^framme /);
   });
 
   it('og «ank. ukjent» fra stopptavla står som før', () => {
-    expect(tekst(ankomstHtml(null, T, { fraStopptavle: true }))).toBe('ank. ukjent');
+    expect(tekst(ankomstHtml(null, T, { fraStopptavle: true }))).toBe('framme ukjent');
     expect(ankomstHtml(null, T, {})).toBe('');
   });
 

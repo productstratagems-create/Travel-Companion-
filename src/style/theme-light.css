@@ -117,6 +117,8 @@ html[data-theme="light"] .dep-mins .unit { color: var(--text-soft); }
 html[data-theme="light"] .dep-dest { color: var(--text-muted); }
 html[data-theme="light"] .dep-dep { color: var(--accent); }
 html[data-theme="light"] .dep-arr { color: var(--text-muted); }
+html[data-theme="light"] .dep-times .dep-arr:not(.dep-varighet):not(.dep-arr-brutt) { color: var(--accent); }
+html[data-theme="light"] .dep-gaar { color: var(--text-muted); }
 html[data-theme="light"] .dep-tag { color: var(--warn); }
 
 html[data-theme="light"] .dep-reach.r-ok { color: var(--ok); }

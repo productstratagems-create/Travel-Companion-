@@ -78,3 +78,10 @@ Hvert steg: tester først (reproduser avviket), mutasjon, full suite, bygg, skje
 ## 7. Åpne spørsmål
 1. Skal «fase» være en liste av gjensidig utelukkende tilstander (som over), eller et sett av fakta (ved stopp, om bord, har valgt reise) som skjermen kombinerer selv? Anbefaling: fakta først, fase avledet.
 2. Hva skal Rute gjøre når brukeren sitter på en tur (skjule rader, vise «du sitter på», gå til Underveis)? Produktbeslutning, ikke teknikk.
+
+## 8. Status (v1.218.427): steg 0 og første bit av steg 2
+Beslutninger fra produkteier: **fakta først** (fase er avledet), og **Rute sender den som sitter på en valgt reise til Underveis**.
+- `src/brukertilstand.js` (adapter; `bygg` er ren): fakta `harPosisjon`, `posisjonGrå`, `harValgtReise`, `reisefase`, `venterPåValgtReise`, `omBordPåValgtReise`, `ombordDom`; fase avledet (`på-reise` / `venter-på-reise` / `fri`). Ikke med ennå: ved/neste stopp, gå-retning.
+- Første leser: `show()` i `nav.js`: en programmatisk vei inn i Rute mens du sitter på en valgt reise (reisefase om bord, bytte eller framme) går til Underveis. Ditt eget trykk på Rute/Auto-rute i menylinja respekteres (`navTrykk`). En reise som ikke har gått ennå sender deg ikke bort (du kan se alternativer). Reisekort/Auto-kort er ikke berørt.
+- Testet i `tests/brukertilstand.test.js` (reproduksjonen feilet før; mutasjon feller); sett i bygget app: oppstart og tilbake fra Innstillinger lander i Underveis, eget trykk på Auto-rute blir i Rute.
+- Gjenstår: steg 1 (ett navn for «hvor du er»: `state.homeLL`/`userLL()`/`startPunkt()` brukes om hverandre; ikke mekanisk, fordi prikken på Underveis-kartet bevisst bør være GPS selv når et sted er valgt), steg 3–4, og å legge ved/neste stopp og gå-retning inn som fakta. Ikke prøvd på telefon eller med ekte GPS.

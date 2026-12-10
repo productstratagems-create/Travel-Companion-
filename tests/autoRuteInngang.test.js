@@ -61,6 +61,6 @@ describe('ditt eget valg i menylinjen', () => {
   it('kilde: regelen sitter i show(), og navTo markerer valget rundt show-kallet', () => {
     const n = readFileSync('src/ui/nav.js', 'utf8');
     expect(n).toMatch(/if \(id === 'v-board' && !_ruteValgt && iMeny\('v-autorute'\) && window\._settRuteKort/);
-    expect(n).toMatch(/_ruteValgt = valgtPlain; try \{ show\(id\); \} finally \{ _ruteValgt = false; \}/);
+    expect(n).toMatch(/_ruteValgt = valgtPlain; _eksplisittRute = eksplisitt; try \{ show\(id\); \} finally \{ _ruteValgt = false; _eksplisittRute = false; \}/);   // v1.218.427: + eget menytrykk
   });
 });

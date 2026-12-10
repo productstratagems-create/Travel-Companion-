@@ -19,6 +19,7 @@ import { stopSelRefresh } from '../views/selected.js';
 import { plasserMeny, MENY_GAP } from './menyPlass.js';
 import { bindAutoTopp } from './autoTopp.js';
 import { aktiverReisekort } from './reisekort.js';
+import { hentBrukertilstand as hentBrukertilstand } from '../brukertilstand.js';
 import { toggleSpectatePanel, closeSpectatePanel } from '../views/spectate.js';
 
 /** Every ⋮ on the page, on whichever screen is showing. */
@@ -537,6 +538,8 @@ export function navHidden(view) {
 }
 
 /** Move to one of the four. Navigation only — no mode flag is written. */
+/** Trykk i menylinja: som navTo, men Rute/Auto-rute respekteres selv mens du sitter på en reise (v1.218.427). */
+export function navTrykk(id) { _menyTrykk = true; try { navTo(id); } finally { _menyTrykk = false; } }
 export function navTo(id) {
   // AUTO-TAVLE ER EN MODUS AV AUTO-REISE (v1.218.107), ikke en egen skjerm.
   if (id === 'v-autotavle' || id === 'v-auto' || id === 'v-bytte' || id === 'v-reisekort' || id === 'v-autokort') {
@@ -554,10 +557,10 @@ export function navTo(id) {
     }
   }
   // RUTE OG AUTO-RUTE (v1.218.404): samme skjerm (#v-board), to former. Menypunktet bestemmer kortformen.
-  let valgtPlain = false;   // trykk på «Rute» (ikke «Auto-rute») i menylinjen: ditt eget valg, show() overstyrer det ikke (v1.218.409)
+  let valgtPlain = false, eksplisitt = false;   // trykk på «Rute» (ikke «Auto-rute») i menylinjen: ditt eget valg, show() overstyrer det ikke (v1.218.409)
   if (id === 'v-board' || id === 'v-autorute') {
     const kort = id === 'v-autorute';
-    valgtPlain = id === 'v-board';
+    valgtPlain = id === 'v-board'; eksplisitt = _menyTrykk;
     id = 'v-board';
     if (window._settRuteKort) {
       const var_ = !!(window._erRuteKort && window._erRuteKort());
@@ -567,7 +570,7 @@ export function navTo(id) {
   }
   if (!id || 'v-' + state.view === id) return;
   closeBoardMenu();
-  _ruteValgt = valgtPlain; try { show(id); } finally { _ruteValgt = false; }
+  _ruteValgt = valgtPlain; _eksplisittRute = eksplisitt; try { show(id); } finally { _ruteValgt = false; _eksplisittRute = false; }
   if (_enter[id]) _enter[id]();
 }
 
@@ -599,7 +602,7 @@ function _buildNav() {
     if (!b) return;
     if (b.dataset.fast === 'oppdater') { _oppdaterAktiv(b); return; }
     if (b.dataset.fast === 'innst') return;   // åpnes av den delegerte [data-more]-lytteren
-    navTo(b.dataset.view);
+    navTrykk(b.dataset.view);
   });
   try { window.addEventListener(HÅND_HENDELSE, () => _renderNav()); } catch { /* */ }
 }
@@ -693,9 +696,14 @@ export function pushTrinn(id, trinn) {
 
 /** navTo kaller show() for et uttrykkelig trykk på «Rute»: da skal show() ikke gjøre det om til Auto-rute (v1.218.409). */
 let _ruteValgt = false;
+/** Ditt eget trykk på Rute/Auto-rute i menylinjen: respekteres, også mens du sitter på en reise (v1.218.427). */
+let _eksplisittRute = false;
+let _menyTrykk = false;   // navTo kalles fra et trykk i menylinja (ikke programmatisk)
 /** Reisen i kortformen (v1.218.412): sann så lenge du kom fra Reisekort/Auto-kort og ikke har forlatt avgang → underveis. */
 let _kortFlyt = false;
 export function show(id) {
+  // SITTER DU PÅ EN VALGT REISE, ER RUTE IKKE STEDET (v1.218.427, bestilt: «sende henne til Underveis»): programmatiske veier inn i Rute går til Underveis. Fakta fra brukertilstand.
+  if (id === 'v-board' && !_ruteValgt && !_eksplisittRute && hentBrukertilstand().fakta.omBordPåValgtReise) id = 'v-track';
   // Bare Auto-tavle i menyen: auto-skjermen åpner som Auto-tavle (v1.218.125).
   // Bare tavle/kort-formene i menyen: auto-skjermen åpner i den (v1.218.405), men bare i ren standard-tilstand (ikke tavle, ikke kort), så et eksplisitt valg (navTo) aldri overstyres.
   if (id === 'v-auto' && window._settAutoTavle && !(window._erAutoTavle && window._erAutoTavle()) && !(window._erAutoKort && window._erAutoKort())) {

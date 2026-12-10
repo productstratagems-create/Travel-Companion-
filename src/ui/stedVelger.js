@@ -9,11 +9,17 @@ import { esc } from './fmt.js';
 import { tavleRadHtml } from './tavleRad.js';
 
 /** Linja. Ren. */
-export function herLinjeHtml({ kind, navn, acc, flyttet, ca }) {
+export function herLinjeHtml({ kind, navn, acc, flyttet, ca, spør, flyttetM }) {
   const n = esc(navn || 'ukjent sted');
+  if (kind === 'manuell' && spør) {
+    // SPØRSMÅLET (v1.218.430): GPS har flyttet seg vedvarende siden du valgte stedet (src/valgtSted.js). Valget er ditt; «nei, behold» setter terskelen på nytt.
+    const avst = Number.isFinite(flyttetM) ? ' (ca. ' + (flyttetM >= 1000 ? (flyttetM / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(flyttetM / 50) * 50 + ' m') + ')' : '';
+    return '<div class="her-linje her-spørsmål"><span class="her-tekst">Du har flyttet deg siden du valgte <b>' + n + '</b>' + avst + '. Gå tilbake til posisjonen din?</span>'
+      + '<span class="her-valg"><button type="button" class="her-knapp" data-her="gps">ja, bruk posisjonen min</button>'
+      + '<button type="button" class="her-knapp her-stille" data-her="behold">nei, behold stedet</button></span></div>';
+  }
   if (kind === 'manuell') {
     return '<div class="her-linje her-manuell"><span class="her-tekst">📍 Du har valgt: <b>' + n + '</b></span>'
-      + (flyttet ? '<span class="her-merk">du ser ut til å være et annet sted</span>' : '')
       + '<button type="button" class="her-knapp" data-her="gps">↺ bruk GPS igjen</button>'
       + '<button type="button" class="her-knapp her-stille" data-her="velg">endre</button></div>';
   }
@@ -62,7 +68,7 @@ export function stedPanelHtml(nære, manuell) {
 }
 
 /** Har du flyttet deg langt fra der du valgte stedet? Da spør vi om GPS igjen. */
-export const MANUELL_FLYTT_M = 300;
+export { FLYTT_MIN_M as MANUELL_FLYTT_M } from '../valgtSted.js';   // én terskel (v1.218.430)
 
 /**
  * Første åpning (v1.218.376, bygger på v1.218.251/.334): hva appen er og hvorfor den vil vite hvor du er — før nettleseren spør. Ren.

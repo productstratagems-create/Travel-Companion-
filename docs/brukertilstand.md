@@ -105,3 +105,6 @@ Grenseverdien (`src/valgtSted.js`, én definisjon, `hvorErDu().valgtAvvik`):
 - **stående spørsmål:** når spørsmålet først er stilt blir det stående til du svarer eller er tydelig tilbake (innen halve terskelen). En gammel (grå) posisjon fjerner det ikke — funnet i nettleseren: uten dette blafret linja bort mens du leste, og knappen lot seg ikke trykke.
 
 Vist i dag bare i Auto-linja `#auto-her` (Reisekort/Auto-kort). Ikke prøvd på telefon eller ekte GPS; i nettleseren ble steg sett med emulert gange i 8–14 trinn (fixJump avviser teleportering). Ikke gjort: automatisk fall tilbake når du ankommer det valgte stedet.
+
+## 12. Status (v1.218.431): spørsmålet om valgt sted også i Rute og Underveis
+`src/ui/valgtStedSpm.js` (`valgtStedSpmHtml`, `visValgtStedSpm`) gjenbruker `herLinjeHtml` og `hvorErDu().valgtAvvik`: samme tekst, samme to svar. Tegnet i `#valgt-sted-spm` (Rute, under gangtida) og `#t-valgt-sted-spm` (Underveis, øverst). Tomt og skjult uten grunn. CSS-reglene for `.her-*` gjelder nå begge steder (ett regelsett). Sett i bygget app i Auto-rute (mørk, 390 px, emulert gange 500 m); Underveis er dekket av test, ikke sett på skjerm.

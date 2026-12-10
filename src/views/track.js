@@ -1,3 +1,4 @@
+import { visValgtStedSpm } from '../ui/valgtStedSpm.js';
 import { linjemerke } from '../ui/linjemerke.js';
 import { festLappRydding } from '../ui/lappPlass.js';
 import { ZOOM, ramme } from '../ui/kartRamme.js';
@@ -1889,6 +1890,7 @@ function _maybeInitArrMap() {
 }
 
 export function renderTrack() {
+  visValgtStedSpm(document.getElementById('t-valgt-sted-spm'), renderTrack);   // v1.218.431: samme spørsmål som i Auto
   if (!state.jny || !state.jny.legs || !state.jny.legs.length) {
     // NO JOURNEY IS NOT NO CONTEXT. `null` here meant splitSituations never
     // ran and the whole board list stood open — the very thing v1.105.0 was

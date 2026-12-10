@@ -1297,6 +1297,8 @@ export function stopHeadHtml(stop, count, open, extra) {
   else if (!fart && extra && extra.walkMins != null) bits.push(ca + extra.walkMins + ' min å gå');
   else if (extra && extra.walkDist != null) bits.push(ca + extra.walkDist + ' m');
   else if (stop && stop.distM != null) bits.push(stop.distM + ' m');
+  // RETNINGEN (v1.218.439, visjonens «romlig, ikke bare tekstlig»): «12 min å gå · mot nordøst». Fra hvorErDu().til(), samme regning som pila i Detaljer.
+  { const _r = stop && Number.isFinite(stop.lat) && Number.isFinite(stop.lon) ? retningTekst(hvorErDu().til(stop), { fart, ombord: ombordAt != null }) : ''; if (_r) bits.push(_r); }
   // WHY THIS STOP AND NOT ANOTHER.
   //
   // From v1.141.0 the ranking can prefer a stop you are walking TOWARDS over
@@ -3737,6 +3739,7 @@ function _minAvgang() {
 // Zoomnivåene og utsnittsregelen bor i ui/kartFokus.js (v1.218.129): Rute-kartet bruker dem også.
 export { KART_FOKUS, KART_FOKUS_TAVLE, HELE_RUTER_LAPP_PX, nesteFokus, fokusTekst, fokusRamme, FOKUS_IKON } from '../ui/kartFokus.js';
 import { KART_FOKUS, KART_FOKUS_TAVLE, HELE_RUTER_LAPP_PX, nesteFokus, fokusTekst, fokusRamme, FOKUS_IKON } from '../ui/kartFokus.js';
+import { retningTekst } from '../stoppFakta.js';
 import { hvorErDu, settValgtSted, beholdValgtSted } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 /**

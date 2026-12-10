@@ -26,3 +26,10 @@ export function stoppFakta(ll, stopp) {
   const g = retningGrader(ll, stopp);
   return { id: stopp.id || null, navn: stopp.name || stopp.navn || null, lat: stopp.lat, lon: stopp.lon, distM, retningGrader: g, retning: kompassOrd(g) };
 }
+
+/** «mot nordøst» (v1.218.439): hvilken vei stoppet ligger. Tom når den ikke hjelper: ukjent retning, du står ved stoppet (< 50 m), eller du er i fart/om bord. Ren. */
+export const RETNING_MIN_M = 50;
+export function retningTekst(f, { fart = false, ombord = false } = {}) {
+  if (!f || fart || ombord || !f.retning || !Number.isFinite(f.distM) || f.distM < RETNING_MIN_M) return '';
+  return 'mot ' + f.retning;
+}

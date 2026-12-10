@@ -51,3 +51,28 @@ describe('én definisjon av retning og avstand (v1.218.437)', () => {
     expect(k).not.toMatch(/_headingDeg\(/); expect(k).toMatch(/hvorErDu\(\)\.til\(/);
   });
 });
+
+import { retningTekst } from '../src/stoppFakta.js';
+describe('retningTekst (v1.218.439)', () => {
+  const f = (distM, retning = 'nordøst') => ({ distM, retning });
+  it('«mot nordøst» når den hjelper', () => expect(retningTekst(f(300))).toBe('mot nordøst'));
+  it('tom når du står ved stoppet, er i fart, er om bord eller retning mangler', () => {
+    expect(retningTekst(f(30))).toBe(''); expect(retningTekst(f(300), { fart: true })).toBe(''); expect(retningTekst(f(300), { ombord: true })).toBe('');
+    expect(retningTekst(f(300, null))).toBe(''); expect(retningTekst(null)).toBe('');
+  });
+  it('Auto-stopphodet bruker den', () => { expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/retningTekst\(hvorErDu\(\)\.til\(stop\)/); });
+});
+
+describe('stopphodet viser retningen (v1.218.439)', () => {
+  it('«7 min å gå · mot øst», og ingenting om bord eller i fart', async () => {
+    const { stopHeadHtml } = await import('../src/views/auto.js');
+    const lagre = { h: state.homeLL, w: state.walkFromLL };
+    state.homeLL = A; state.walkFromLL = null;
+    const stopp = { id: 'S', name: 'Torget', lat: 59.9, lon: 10.7589, distM: 500 };
+    const h = stopHeadHtml(stopp, 1, false, { walkMins: 7 });
+    expect(h.replace(/<[^>]+>/g, ' ')).toMatch(/7 min å gå\s*·\s*mot øst/);
+    expect(stopHeadHtml(stopp, 1, false, { walkMins: 7, iFart: true })).not.toContain('mot øst');
+    expect(stopHeadHtml(stopp, 1, false, { walkMins: 7, ombordAt: Date.now() + 60000 })).not.toContain('mot øst');
+    state.homeLL = lagre.h; state.walkFromLL = lagre.w;
+  });
+});

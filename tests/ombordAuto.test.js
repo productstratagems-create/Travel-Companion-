@@ -245,7 +245,7 @@ describe('gangtid i fart', () => {
     // v1.218.36: «oppdatert» står mellom notisen og radene.
     expect(strip('src/views/auto.js')).toMatch(/body\.innerHTML = fartNotis \+ oppdatertHtml\([^\n]*[\s\S]{0,250}\+ ordered\.map/);   // v1.218.158: «gå hjem» mellom
     expect(strip('src/views/auto.js')).toMatch(/esc\(I_FART_NOTIS\)/);
-    expect(strip('src/views/board.js')).toMatch(/let html = gangGjelder\(fartNå\(\), state\.walkFromLL !== null\) \? ''\s*: '<div class="i-fart-notis">' \+ esc\(I_FART_NOTIS\)/);
+    expect(strip('src/views/board.js')).toMatch(/let html = gangGjelder\(fartNå\(\), !!hvorErDu\(\)\.valgt\) \? ''\s*: '<div class="i-fart-notis">' \+ esc\(I_FART_NOTIS\)/);
   });
 });
 
@@ -267,7 +267,7 @@ describe('ganglinja fra deg til stoppet', () => {
     expect(strip('src/views/auto.js'))
       // v1.218.48: og ikke om bord (låst), også når toget står stille.
       // v1.218.73: målet er plattformen når den er kjent, ellers stoppet.
-      .toMatch(/ensureApproach\(!_lås && gangGjelder\(fartKtx\(\), state\.walkFromLL !== null\) \? userPos : null, _pl \? \{ lat: _pl\.lat, lon: _pl\.lon \} : _stop\)/);
+      .toMatch(/ensureApproach\(!_lås && gangGjelder\(fartKtx\(\), !!hvorErDu\(\)\.valgt\) \? userPos : null, _pl \? \{ lat: _pl\.lat, lon: _pl\.lon \} : _stop\)/);
   });
 
   it('og avgangsdetaljene tegner den ikke i fart', () => {
@@ -276,7 +276,7 @@ describe('ganglinja fra deg til stoppet', () => {
     // Påstanden er den samme: ingen strek i fart.
     const i = s.indexOf('drawWalk(_selLayer, linje)');
     expect(i).toBeGreaterThan(0);
-    expect(s).toMatch(/const gå = gangGjelder\(fartNå\(\), state\.walkFromLL !== null\);/);
+    expect(s).toMatch(/const gå = gangGjelder\(fartNå\(\), !!hvorErDu\(\)\.valgt\);/);
     // Og at `if`-en BRUKER svaret. Første utgave så bare at uttrykket stod
     // like før streken — mutanten som lot `if`-en ignorere det overlevde.
     expect(s.slice(i - 300, i)).toMatch(/if \(gå && harPåstigning\) \{\s*const linje = gangLinje\(/);

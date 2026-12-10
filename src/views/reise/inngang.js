@@ -42,6 +42,7 @@ import { reiseFase, faseFraLegs } from '../../reisefase.js';
 import { renderReiseStrip } from '../journeyStrip.js';
 import { decodePolyline } from '../../ui/polyline.js';
 import { doBoard, clearJny } from '../../journey.js';
+import { hvorErDu } from '../../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 export const OPPFRISK_MS = 60_000;    // avganger hentes høyst hvert minutt …
 export const FLYTT_M = 150;           // … eller når du har flyttet deg så langt (ikke per fiks)
@@ -105,7 +106,7 @@ async function reserveListe(her) {
 
 /** Hent avganger ved de nærmeste stoppene. Ett kall om gangen, høyst hvert OPPFRISK_MS eller ved FLYTT_M flytting; aldri per posisjonsfiks. */
 export async function oppdaterDiscover(nå, { tving = false } = {}) {
-  const her = state.homeLL;
+  const her = hvorErDu().gps;
   if (!her) { if (!D.stopp.length) D.status = 'ingen-posisjon'; return D; }
   if (D.ventende) return D;
   const gammel = !D.hentet || nå - D.hentet >= OPPFRISK_MS, flyttet = !!D.fra && haver(her.lat, her.lon, D.fra.lat, D.fra.lon) >= FLYTT_M;
@@ -132,7 +133,7 @@ export async function oppdaterDiscover(nå, { tving = false } = {}) {
 /** Fakta for DISCOVER: radene med gangtid til hvert stopp, og snarveiene mot sentrum/hjemover fra eksisterende rene funksjoner. */
 export function discoverFakta(nå, valg = {}) {
   const stopp = D.stopp.map(s => {
-    const g = stabilGang('stopp:' + s.id, walkMinsTo({ lat: s.lat, lon: s.lon }), state.homeLL), rader = s.rader.filter(r => Number.isFinite(r.nesteMs) && r.nesteMs >= nå - 30000);
+    const g = stabilGang('stopp:' + s.id, walkMinsTo({ lat: s.lat, lon: s.lon }), hvorErDu().ll), rader = s.rader.filter(r => Number.isFinite(r.nesteMs) && r.nesteMs >= nå - 30000);
     return { id: s.id, navn: s.navn, lat: s.lat, lon: s.lon, gangM: Number.isFinite(s.dist) ? Math.round(s.dist) : null, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null, rader, raw: s.raw };
   });
   const s0 = stopp[0], ktx = s0 ? { her: { lat: s0.lat, lon: s0.lon }, fraNavn: s0.navn, gang: s0.gangMin, nå, hjemListe: hjemStopp(), hjemSøk: null, reiser: null } : null;
@@ -198,7 +199,7 @@ export function lesFakta(nå, lokal = {}) {
   let fremdrift = null;
   if (jny && fase && fase.fase) { const l = jny.legs[fase.fase === 'bytte' ? (fase.next ?? fase.i) : fase.i]; const p = l && Array.isArray(l.stops) && l.stops.length ? _journeyProgress(stopTilMål(l), nå, null) : null; if (p) fremdrift = { next: p.next, left: p.left, at: p.at }; }
   let valgt = lokal.valgt || null;
-  if (valgt && valgt.fraLL) { const g = stabilGang('valgt:' + valgt.stoppId, walkMinsTo(valgt.fraLL), state.homeLL); valgt = { ...valgt, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null }; }
+  if (valgt && valgt.fraLL) { const g = stabilGang('valgt:' + valgt.stoppId, walkMinsTo(valgt.fraLL), hvorErDu().ll); valgt = { ...valgt, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null }; }
   const inn = { nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), hypoteseMål: lokal.hypoteseMål || {}, avstigningBekreftet: false, søk: lokal.søk || '' };
   const situasjon = { nå, valgt: !!valgt, aktiv: !!jny, fase: fase ? fase.fase : null, ombord: inn.ombord, bevegelse: 'unknown', posisjon, sanntid: inn.sanntid, avstigningBekreftet: false, hypotese: null };   // `hypotese` her er den gamle «hypotese om mål» (ubrukt); ombord-hypotesen er `inn.ombordHypotese`
   return { inn, situasjon };
@@ -361,7 +362,7 @@ export function legForm(l) {
 
 // ── kartfakta (geometri; posisjonen er IKKE med i kartets tema) ───────────────
 export function kartFakta(nå, modell, valgt = null) {
-  const du = state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon, acc: state.posAcc, grå: lesPosisjon(nå).grå } : null;
+  const du = hvorErDu().gps ? { lat: hvorErDu().gps.lat, lon: hvorErDu().gps.lon, acc: state.posAcc, grå: lesPosisjon(nå).grå } : null;
   const jny = state.jny, l0 = jny && jny.legs && jny.legs[0], formler = ((jny && jny.legs) || []).map(legForm).filter(Boolean);
   const f = { du, stopp: [], gange: null, formler, mål: jny && Number.isFinite(jny._toLat) ? { lat: jny._toLat, lon: jny._toLon, navn: jny.dest } : null };
   const d = discoverFakta(nå);

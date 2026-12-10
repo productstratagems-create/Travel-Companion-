@@ -25,6 +25,6 @@ describe('Innstillinger → sted · posisjon', () => {
   it('stedslinja, stedvelgeren og Innstillinger bruker ÉN «tilbake til GPS» (ingen kopi av clearWalkFrom-kjeden)', () => {
     const a = les('src/views/auto.js');
     expect(a).toMatch(/v === 'gps'\) \{ _brukGps\(\)/); expect(a).toMatch(/onGps: \(\) => _brukGps\(\)/);
-    expect((a.match(/clearWalkFrom\(\); _herAnker = null; _herSist = null; if \(state\.homeLL\) _hentStoppVed/g) || []).length).toBe(1);
+    expect((a.match(/clearWalkFrom\(\); _herAnker = null; _herSist = null; if \(hvorErDu\(\)\.gps\) _hentStoppVed/g) || []).length).toBe(1);
   });
 });

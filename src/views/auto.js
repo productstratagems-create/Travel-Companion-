@@ -2542,7 +2542,7 @@ function _renderProfilQ(nå) {
   if (valgt === 'faste' && (!_onbSluppet || _fasteVist) && _tegnFasteStopp(el)) return;   // aldri oppå tavla (v1.218.388)
   _fasteVist = false;   // kortet er ikke tegnet nå (v1.218.391): ellers sto onboarding-siden igjen etter svaret og tavla uteble til nettleser-refresh
   // VENTETID FØR KORTET (v1.218.381): en ny bruker som har valgt posisjon/sted skal ikke se kartet og nærmeste stopp blinke forbi mens tavla hentes. Siden står i ro med en kort tekst i opptil ONB_VENT_MS; kommer ikke kortet, åpnes tavla som vanlig.
-  if (!onboardingBesvart() && !state.posVenter && (state.homeLL || state.walkFromLL)) {
+  if (!onboardingBesvart() && !state.posVenter && (hvorErDu().gps || hvorErDu().valgt)) {
     if (_onbVentFra == null) _onbVentFra = nå;
     _planleggOnbSlipp();
 
@@ -2556,7 +2556,7 @@ function _renderProfilQ(nå) {
   }
   if (_onbSide && !_fasteVist) _settOnbSide(false);
   // Ventetiden er over og kortet kom aldri (ingen stopp/dekning): slipp Rute og hurtigvalg, så ingen står fast (v1.218.382).
-  if (!onboardingBesvart() && !state.posVenter && (state.homeLL || state.walkFromLL) && _onbVentFra != null && nå - _onbVentFra >= ONB_VENT_MS && !_fasteVist) { _onbSluppet = true; opphevOnboarding(); }
+  if (!onboardingBesvart() && !state.posVenter && (hvorErDu().gps || hvorErDu().valgt) && _onbVentFra != null && nå - _onbVentFra >= ONB_VENT_MS && !_fasteVist) { _onbSluppet = true; opphevOnboarding(); }
   if (valgt === 'hjemover' && _tegnHjemover(el)) return;
   // «Legg til på hjemskjermen» (v1.218.334 del B): bare når ingen spørsmål står, aldri i første øyeblikk.
   if (!valgt && _tegnInstallHint(el, nå)) return;
@@ -2811,17 +2811,17 @@ const _klokke = ms => new Date(ms).toLocaleTimeString('nb-NO', { hour: '2-digit'
 function _renderHer() {
   const el = _el('auto-her');
   if (!el || _herÅpen) return;
-  const manuell = !!state.walkFromLL;
+  const manuell = !!hvorErDu().valgt;
   const ps = _posState();
   _usikkerRo = usikkerMedRo(_usikkerRo, ps, Date.now());
-  const kind = herTilstand(ps, manuell, _herJa, state.homeLL, _usikkerRo.usikker);
+  const kind = herTilstand(ps, manuell, _herJa, hvorErDu().gps, _usikkerRo.usikker);
   const wf = manuell ? loadWalkFrom() : null;
   // RO-PUNKTET (v1.218.212, src/roPunkt.js): adressen følger stedet du er,
   // ikke hver fiks (81D → 81C → 81D).
-  if (!manuell && state.homeLL) _herRo = roPunkt(_herRo, { lat: state.homeLL.lat, lon: state.homeLL.lon, acc: ps && ps.acc }, Date.now());
+  if (!manuell && hvorErDu().gps) _herRo = roPunkt(_herRo, { lat: hvorErDu().gps.lat, lon: hvorErDu().gps.lon, acc: ps && ps.acc }, Date.now());
   const oppslag = !manuell && _herRo ? stedNavn(_herRo, () => { _herSist = null; _renderHer(); }) : null;
   const navn = (wf && wf.label) || oppslag || (_stop ? 'nær ' + _stop.name : null);
-  const flyttet = manuell && _herAnker && state.homeLL && _avst(_herAnker, state.homeLL) > MANUELL_FLYTT_M;
+  const flyttet = manuell && _herAnker && hvorErDu().gps && _avst(_herAnker, hvorErDu().gps) > MANUELL_FLYTT_M;
   // «ca.» bare fra hysteresen (v1.218.221): den rå 100 m-terskelen blafret.
   const ca = !manuell && _usikkerRo.usikker;
   // FØRSTE ÅPNING (v1.218.251): forklaringen før nettleserens spørsmål.
@@ -2869,7 +2869,7 @@ function _bindHer(el) {
     const v = b.dataset.her;
     if (v === 'velkommen-ok') { state.velkomst = false; _herSist = null; _renderHer(); return; }
     if (v === 'pos') { if (window.__startPos) window.__startPos(); _herSist = null; _renderHer(); return; }
-    if (v === 'ja') { _herJa = state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon } : null; _lagreHerJa(_herJa); _herSist = null; _renderHer(); }
+    if (v === 'ja') { _herJa = hvorErDu().gps ? { lat: hvorErDu().gps.lat, lon: hvorErDu().gps.lon } : null; _lagreHerJa(_herJa); _herSist = null; _renderHer(); }
     else if (v === 'gps') { _brukGps(); _herÅpen = false; }
     else if (v === 'kart') { _herKartVelg = true; _herÅpen = false; _herSist = null; _renderHer(); }
     else if (v === 'lukk') { _herKartVelg = false; _herÅpen = false; _herSist = null; _renderHer(); }
@@ -2877,17 +2877,17 @@ function _bindHer(el) {
   }));
 }
 /** Tilbake til GPS: det valgte stedet slippes. Én definisjon for stedslinja, stedvelgeren og Innstillinger (v1.218.378). */
-function _brukGps() { clearWalkFrom(); _herAnker = null; _herSist = null; if (state.homeLL) _hentStoppVed(state.homeLL); _renderHer(); }
+function _brukGps() { clearWalkFrom(); _herAnker = null; _herSist = null; if (hvorErDu().gps) _hentStoppVed(hvorErDu().gps); _renderHer(); }
 /** «Velg sted» fra Innstillinger: til Auto, og samme stedvelger som stedslinja åpner. */
 function _stedFraInnstillinger() { navTo('v-auto'); setTimeout(() => { try { _åpneStedPanel(); } catch { /* */ } }, 60); }
 if (typeof window !== 'undefined') { window._brukGps = _brukGps; window._åpneSted = _stedFraInnstillinger; }
 /* KARTET MED FAST NÅL (v1.218.198) er døra; lista-panelet under står, foldet. */
 function _åpneStedPanel() {
-  const gps = state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon } : null;
-  const start = state.walkFromLL || gps || (_stop && Number.isFinite(_stop.lat) ? { lat: _stop.lat, lon: _stop.lon } : null);
+  const gps = hvorErDu().gps ? { lat: hvorErDu().gps.lat, lon: hvorErDu().gps.lon } : null;
+  const start = hvorErDu().valgt || gps || (_stop && Number.isFinite(_stop.lat) ? { lat: _stop.lat, lon: _stop.lon } : null);
   if (!start || typeof document === 'undefined') return _åpneStedListe(_el('auto-her'));
   const ps = _posState();
-  åpneStedKart({ start, acc: ps && ps.acc, gps, nære: _stops().slice(0, 4), manuell: !!state.walkFromLL,
+  åpneStedKart({ start, acc: ps && ps.acc, gps, nære: _stops().slice(0, 4), manuell: !!hvorErDu().valgt,
     navnFor: (ll, ferdig) => stedNavn(ll, ferdig, { logg: m => logMsg(m) }), søk: q => geocodePlace(q),
     målingFor: ll => stedMåling(ll), målingLinje,
     onVelg: (label, ll) => _settSted(label, ll),
@@ -2897,7 +2897,7 @@ function _åpneStedListe(el) {
   if (!el) return;
   _herÅpen = true;
   const nære = _stops().slice(0, 5).map(s => ({ ...s, distM: s.distM }));
-  el.innerHTML = stedPanelHtml(nære, !!state.walkFromLL);
+  el.innerHTML = stedPanelHtml(nære, !!hvorErDu().valgt);
   _bindHer(el);
   el.querySelectorAll('[data-her-i]').forEach(b => b.addEventListener('click', () => {
     const s = nære[Number(b.dataset.herI)]; if (s) _settSted(s.name, s);
@@ -2910,9 +2910,8 @@ function _settSted(label, ll) {
   if (!ll || !Number.isFinite(ll.lat)) return;
   // Stedet er valgt: forklaringen har fått sitt svar (v1.218.251).
   if (state.posVenter) { state.posVenter = false; state.velkomst = false; try { storage.set('t.posForklart', '1'); storage.set(VELKOMMEN_KEY, '1'); } catch { /* */ } try { oppdaterNav(); oppdaterAutoTittel(); } catch { /* menyen kommer tilbake */ } }
-  state.walkFromLL = { lat: ll.lat, lon: ll.lon };
-  saveWalkFrom({ label, lat: ll.lat, lon: ll.lon });
-  _herAnker = state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon } : null;
+  settValgtSted({ label, lat: ll.lat, lon: ll.lon });
+  _herAnker = hvorErDu().gps ? { lat: hvorErDu().gps.lat, lon: hvorErDu().gps.lon } : null;
   _herÅpen = false; _herSist = null;
   _hentStoppVed(ll);
   _renderHer();
@@ -3737,6 +3736,7 @@ function _minAvgang() {
 // Zoomnivåene og utsnittsregelen bor i ui/kartFokus.js (v1.218.129): Rute-kartet bruker dem også.
 export { KART_FOKUS, KART_FOKUS_TAVLE, HELE_RUTER_LAPP_PX, nesteFokus, fokusTekst, fokusRamme, FOKUS_IKON } from '../ui/kartFokus.js';
 import { KART_FOKUS, KART_FOKUS_TAVLE, HELE_RUTER_LAPP_PX, nesteFokus, fokusTekst, fokusRamme, FOKUS_IKON } from '../ui/kartFokus.js';
+import { hvorErDu, settValgtSted } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 /**
  * Lappene ved endestasjonene (v1.218.112): én per endestasjon, med linjene
@@ -4313,7 +4313,7 @@ function _renderMap() {
     // fra når den er kjent — ikke midt i stoppet. Samme regel som tavla.
     const _akt = aktivFraAvgang(_minAvgang(), _stop.id);
     const _pl = _akt ? _plattformMedKode(_plattformer(_stop.id), _akt.kode) : null;
-    ensureApproach(!_lås && gangGjelder(fartKtx(), state.walkFromLL !== null) ? userPos : null, _pl ? { lat: _pl.lat, lon: _pl.lon } : _stop);
+    ensureApproach(!_lås && gangGjelder(fartKtx(), !!hvorErDu().valgt) ? userPos : null, _pl ? { lat: _pl.lat, lon: _pl.lon } : _stop);
   }
   const walkPts = approachPoints();
   // DIN PLATTFORM (v1.218.60): åpen retning vinner, så kortet — samme
@@ -6959,7 +6959,7 @@ function _renderBody() {
   let iFold = false;
   // SI DET: i fart strykes ingen rad på gangtid, og ustrøkne rader uten
   // forklaring leses som at alt kan nås.
-  const fartNotis = gangGjelder(fartKtx(now), state.walkFromLL !== null) ? ''
+  const fartNotis = gangGjelder(fartKtx(now), !!hvorErDu().valgt) ? ''
     : '<div class="i-fart-notis">' + esc(I_FART_NOTIS) + '</div>';
   body.innerHTML = fartNotis + oppdatertHtml(_hentetMs, now, typeof navigator !== 'undefined' ? navigator.onLine !== false : true)
     // NÆR HJEM (v1.218.158): «gå hjem» øverst; avgangene er da ikke hjemover.

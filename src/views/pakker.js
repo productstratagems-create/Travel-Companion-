@@ -24,6 +24,7 @@ import { byggOpplevelseArk } from './utflukt/opplevelseark.js';
 import { byggMatArk } from './utflukt/matark.js';
 import { byggGjennom, oppdaterVær } from './utflukt/gjennomforbarhet.js';
 import { oppdaterSøkRammer } from './utflukt/ramme.js';
+import { hvorErDu } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 const LAGRET = 'utflukt_lagret';
 /** Variasjon for Utflukt (topp-N og variasjon i type, docs/opplevelsestrakt-variasjon.md): blant de 3 beste ved hvert stopp velges en ubrukt attraksjon og en annen typegruppe. Motorens standard er 1 (uendret). */
@@ -50,7 +51,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
   const hentStart = opt.hentStart || (() => null), lagKilder = opt.lagKilder || (signal => lagPakkeKilder({ signal })), nå = opt.nå || (() => Date.now());
   const lagring = opt.lagring || { les: () => { try { return JSON.parse(storage.get(LAGRET) || '[]'); } catch { return []; } }, skriv: l => storage.set(LAGRET, JSON.stringify(l)) };
   const S = { skjerm: 'oppdag', valgt: null, fane: 'tidslinje', filter: null, sortering: 'anbefalt', dato: nesteLørdag(nå()).dato, tid: 10, start: null, stedÅpen: false, antall: 1, lunsj: true, søkt: null, søktStart: null, stack: 0 };
-  const finnStederStandard = async q => { const [{ geocodeDest }, { loadFreq }] = await Promise.all([import('../api/entur.js'), import('../api/usage.js')]); return geocodeDest(q, { role: 'dep', here: state.homeLL, freq: loadFreq('dep') }); };
+  const finnStederStandard = async q => { const [{ geocodeDest }, { loadFreq }] = await Promise.all([import('../api/entur.js'), import('../api/usage.js')]); return geocodeDest(q, { role: 'dep', here: hvorErDu().gps, freq: loadFreq('dep') }); };
   const effektivStart = () => S.start || hentStart(), idag = () => osloDato(nå());
   const nøkkel = () => { const s = effektivStart(); return JSON.stringify([s ? +s.lat.toFixed(4) : null, s ? +s.lon.toFixed(4) : null, S.dato, S.tid, S.antall, S.lunsj]); };
   let kjører = false, harStartet = false, modell = null, visning = null, forrigeVisning = null, ac = null, kjøring = 0, feil = false, melding_ = null;

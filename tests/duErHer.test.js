@@ -56,7 +56,7 @@ describe('overskriften motsier seg ikke', () => {
 describe('koblingen', () => {
   it('stedet du velger blir walkFromLL, og stoppene søkes der', () => {
     const a = readFileSync('src/views/auto.js', 'utf8'), g = readFileSync('src/geo.js', 'utf8');
-    expect(a).toMatch(/state\.walkFromLL = \{ lat: ll\.lat, lon: ll\.lon \};\s*saveWalkFrom\(\{ label, lat: ll\.lat, lon: ll\.lon \}\);/);
+    expect(a).toMatch(/settValgtSted\(\{ label, lat: ll\.lat, lon: ll\.lon \}\);/);
     expect(g).toMatch(/export function søkePunkt\(gps\) \{ return state\.walkFromLL \|\| gps; \}/);
     expect(g).toMatch(/const sp = søkePunkt\(accepted\);/);
   });

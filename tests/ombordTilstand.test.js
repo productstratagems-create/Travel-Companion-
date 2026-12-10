@@ -48,7 +48,7 @@ describe('uavhengig av visning', () => {
     await import('../src/views/auto.js'); const s = T.tikk(Date.now()); expect(s).toBeTruthy(); expect(s.dom.kind).toBe('vet-ikke'); expect(s.lås).toBeNull(); expect(T.hent()).toBe(s);
   });
   it('scheduler driver tikken for alle visninger (ikke bare «auto»), bare med posisjon og synlig side', () => {
-    const k = fs.readFileSync('src/scheduler.js', 'utf8'); expect(k).toMatch(/import \{ tikk as tikkOmbord \} from '\.\/ombordTilstand\.js'/); expect(k).toMatch(/if \(state\.homeLL && !\(typeof document !== 'undefined' && document\.hidden\)\) \{ try \{ tikkOmbord\(Date\.now\(\)\)/);
+    const k = fs.readFileSync('src/scheduler.js', 'utf8'); expect(k).toMatch(/import \{ tikk as tikkOmbord \} from '\.\/ombordTilstand\.js'/); expect(k).toMatch(/if \(hvorErDu\(\)\.gps && !\(typeof document !== 'undefined' && document\.hidden\)\) \{ try \{ tikkOmbord\(Date\.now\(\)\)/);
     expect(k.indexOf('tikkOmbord(')).toBeLessThan(k.indexOf('switch (state.view)'));   // utenfor view-switchen
   });
   it('arkitektur: modulen importerer ingen visning, state eller geo (Reise/Tavle leser den uten å importere auto.js)', () => {

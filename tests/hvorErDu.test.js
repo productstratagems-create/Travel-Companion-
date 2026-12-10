@@ -1,0 +1,54 @@
+// Ett navn for «hvor du er» (v1.218.428): `hvorErDu()` i geo.js. Ingen skjerm leser `state.homeLL` / `state.walkFromLL` direkte.
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { state } from '../src/state.js';
+import { hvorErDu, settValgtSted, slettValgtSted, userLL } from '../src/geo.js';
+
+const NÅ = Date.UTC(2026, 11, 10, 8, 0);
+beforeEach(() => { localStorage.clear(); localStorage.setItem('__activeProfile', 'default'); state.homeLL = null; state.walkFromLL = null; state.posAt = null; state.posAcc = null; state.gpsError = null; state.posAsked = true; });
+
+describe('hvorErDu', () => {
+  it('uten posisjon: alt null, ingen kilde', () => {
+    const h = hvorErDu(NÅ);
+    expect(h.ll).toBeNull(); expect(h.gps).toBeNull(); expect(h.valgt).toBeNull(); expect(h.kilde).toBeNull();
+  });
+  it('bare GPS: ll = gps, kilde gps, nøyaktighet og alder', () => {
+    state.homeLL = { lat: 59.85, lon: 10.82 }; state.posAcc = 12; state.posAt = NÅ - 4000;
+    const h = hvorErDu(NÅ);
+    expect(h.ll).toEqual(state.homeLL); expect(h.gps).toEqual(state.homeLL); expect(h.valgt).toBeNull();
+    expect(h.kilde).toBe('gps'); expect(h.nøyaktighetM).toBe(12); expect(h.alderMs).toBe(4000);
+  });
+  it('REPRODUKSJON: valgt sted vinner `ll`, men fysisk GPS beholdes i `gps`', () => {
+    state.homeLL = { lat: 59.85, lon: 10.82 }; state.posAt = NÅ;
+    settValgtSted({ lat: 60.39, lon: 5.32 });
+    const h = hvorErDu(NÅ);
+    expect(h.ll).toEqual({ lat: 60.39, lon: 5.32 }); expect(h.gps).toEqual({ lat: 59.85, lon: 10.82 }); expect(h.valgt).toEqual({ lat: 60.39, lon: 5.32 });
+    expect(h.kilde).toBe('valgt');
+    expect(userLL()).toEqual(h.ll);                      // det gamle navnet er alias
+    slettValgtSted(); expect(hvorErDu(NÅ).kilde).toBe('gps');
+  });
+  it('kvalitet og grå kommer fra posState/posGrå, ett sted', () => {
+    state.homeLL = { lat: 59.85, lon: 10.82 }; state.posAt = NÅ - 10 * 60000; state.posAcc = 10;
+    const h = hvorErDu(NÅ);
+    expect(typeof h.kvalitet).toBe('string'); expect(h.grå).toBe(true);   // 10 min gammel posisjon er grå
+  });
+});
+
+function filer(dir, ut = []) {
+  for (const n of readdirSync(dir)) { const f = join(dir, n); if (statSync(f).isDirectory()) filer(f, ut); else if (f.endsWith('.js')) ut.push(f); }
+  return ut;
+}
+describe('håndheving', () => {
+  it('ingen fil utenfor geo.js leser eller skriver `state.homeLL` / `state.walkFromLL` direkte', () => {
+    const TILLATT = new Set(['src/geo.js', 'src/state.js']);   // geo.js eier tilstanden
+    const brudd = [];
+    for (const f of filer('src')) {
+      if (TILLATT.has(f.replace(/\\/g, '/'))) continue;
+      const kode = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      kode.split('\n').forEach((l, i) => { if (/state\.(homeLL|walkFromLL)\b/.test(l)) brudd.push(f + ':' + (i + 1)); });
+    }
+    expect(brudd).toEqual([]);
+  });
+});

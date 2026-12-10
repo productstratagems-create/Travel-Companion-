@@ -11,6 +11,7 @@ import config from '../config.js';
 import { show, updateHeader } from '../ui/nav.js';
 import { bindPlaceInput } from '../ui/suggest.js';
 import { esc, venueDetailHtml } from '../ui/fmt.js';
+import { hvorErDu } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 const HANDEL = { label: 'handel', emoji: '🛍', amenities: 'commercial.clothing,commercial.shoes,commercial.sport,commercial.books,commercial.electronics,commercial.shopping_mall,commercial.department_store,commercial.gift,commercial.jewelry' };
 const LEISURE_CATS = [...PLACE_CATS, HANDEL];
@@ -32,7 +33,7 @@ let _anchorKey = '';     // which point the loaded venues are about
 // finding journeys, and the places became a folded section under the answer
 // — about the DESTINATION, which is the point a reader who has just found a
 // journey to Kongsberg is asking about. Nothing was deleted to make room;
-// the browser takes its point from outside instead of reading state.homeLL.
+// the browser takes its point from outside instead of reading hvorErDu().gps.
 let _mountId = 'v-leisure';
 let _embedded = false;
 let _anchorLabel = null;
@@ -55,7 +56,7 @@ export function renderLeisure(opts) {
 
   _destroyLeisureMap();
 
-  const pos = o.pos || _locOvr || state.homeLL;
+  const pos = o.pos || _locOvr || hvorErDu().gps;
   _anchor = pos;
 
   // The anchor moved, so what is loaded is about somewhere else. Showing it
@@ -311,7 +312,7 @@ function _reisDit(venue) {
   const ns = state.nearestStation;
   // DELIBERATELY not `_anchor`. The section may be about the far end of a
   // journey, but «reis dit» plans from where the reader actually is.
-  const pos = _locOvr || state.homeLL;
+  const pos = _locOvr || hvorErDu().gps;
   setActiveRoute({
     key: 'custom-out',
     from: ns ? ns.name : (_locOvr ? _locOvr.label : 'Min posisjon'),

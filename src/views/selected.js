@@ -61,6 +61,7 @@ import { makeVehicleIcon, VEHICLE_MARKER_OPTS } from '../ui/mapIcons.js';
 import { departureVehicle, depLineRef, depMode, SRC_LABEL } from './trainPosition.js';
 import { VEHICLE_NOUN } from '../api/posSource.js';
 import { livePosFeed } from '../api/vehicles.js';
+import { hvorErDu } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 function cleanName(s) { return (s || '').replace(/,\s*\S.*$/, '').replace(/\s+T$/i, '').trim(); }
 
@@ -167,7 +168,7 @@ export function retningInfo(her, stopp, walk) {
 }
 
 function _svingHtml(rekk) {
-  if (!gangGjelder(fartNå(), state.walkFromLL !== null)) return '';
+  if (!gangGjelder(fartNå(), !!hvorErDu().valgt)) return '';
   const navn = rekk ? rekk.stopp.navn : (state.sel && state.sel._fra && state.sel._fra.name) || null;
   // Av sammen med Auto (v1.218.230, SVING_PÅ i gangSteg.js): ikke etter proven.
   const t = SVING_PÅ ? svingTekst(nesteSving(approachPoints(), userLL(), kursNå(state.posTrail)), navn) : '';
@@ -567,7 +568,7 @@ function _renderSelMap(dep, fromName, toName, now) {
   const påstigning = rekk ? { lat: rekk.stopp.lat, lon: rekk.stopp.lon, name: rekk.stopp.navn }
     : legs[0] && legs[0].stops && legs[0].stops[0];
   const harPåstigning = !!(påstigning && påstigning.lat != null && påstigning.lon != null);
-  const gå = gangGjelder(fartNå(), state.walkFromLL !== null);
+  const gå = gangGjelder(fartNå(), !!hvorErDu().valgt);
   const herfra = userLL();
   ensureApproach(gå && herfra && harPåstigning ? herfra : null,
     harPåstigning ? { lat: påstigning.lat, lon: påstigning.lon } : null);
@@ -1056,7 +1057,7 @@ export function renderSelected() {
   }
 
   // Fetch weather at user's position if not already available
-  const _wxPos = state.walkFromLL || state.homeLL;
+  const _wxPos = hvorErDu().ll;
   if (!_selWeather && _wxPos) {
     fetchWeather(_wxPos.lat, _wxPos.lon)
       .then(w => {

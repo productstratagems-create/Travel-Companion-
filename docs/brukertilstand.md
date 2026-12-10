@@ -132,3 +132,6 @@ Før flere skjermer ble byttet til `hvorErDu`-abonnementet (steg 6) ble render-t
 
 ## 20. Status (v1.218.439): retningen til stoppet i Auto-stopphodet
 «12 min å gå · mot nordøst» (`retningTekst`, `src/stoppFakta.js`, fra `hvorErDu().til(stop)`). Tom når du står ved stoppet (< 50 m), er i fart, er om bord, eller retning mangler — da hjelper den ikke. **Ikke sett på skjerm:** sandkassen når ikke Entur, så stopp-listen er tom; dekket av en test som kjører `stopHeadHtml` med posisjon og stopp, ikke av skjermbilde. Ikke prøvd på telefon. Reisekort-kortet har egen tekstlinje og er ikke endret.
+
+## 21. Status (v1.218.440): gangtiden regnes fra ro-punktet
+Funnet: `walkMinsTo` — grunnlaget for «10 min å gå», «rekker / rekker ikke» og stripa — leste rå `state.homeLL` selv om `hvorErDu().ll` var gjort rolig i v1.218.433. Reprodusert: 10 m GPS-skjelving ga 13 m forskjell i gangavstand (637 mot 650 m). Nå `fromLL || hvorErDu().ll`: valgt sted ellers ro-GPS. En tydelig flytting slår igjennom etter ro-punktets 8 s. Ikke sett på skjerm (sandkassen når ikke Entur, så ingen rader å se); dekket av tester på tallene. Hvor ofte skjelvingen ga synlig blafring på ekte telefon er ikke målt.

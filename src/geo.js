@@ -291,7 +291,7 @@ export const STOP_CLUSTER_M = 80;
 // modulens eget skop, og geo.js kaller haver() selv ni steder — uten denne
 // linja bygger det, men kaster «haver is not defined» ved kjøring.
 import { haver } from './haversine.js';
-import { gangGjelder } from './api/ombord.js';
+import { gangGjelder, iFart as _iFart } from './api/ombord.js';
 export { haver, metresBetween, EARTH_R_M } from './haversine.js';
 
 /**
@@ -490,16 +490,29 @@ export function startPunkt() {
 export function hvorErDu(nå) {
   const t = Number.isFinite(nå) ? nå : Date.now();
   const gps = state.homeLL || null, valgt = state.walkFromLL || null;
-  let ps = null;
+  let ps = null, fart = null;
   const kvalitet = () => (ps = ps || posState(posNå(t)));
-  const h = { ll: valgt || gps, gps, valgt, kilde: valgt ? 'valgt' : gps ? 'gps' : null };
+  const fartf = () => (fart = fart || fartFakta(fartNå(t), !!valgt));
+  const test = hentTestPos();   // testposisjonen (Innstillinger → testing og måling), eller null
+  const h = { ll: valgt || gps, gps, valgt, test, kilde: valgt ? 'valgt' : (gps && test) ? 'test' : gps ? 'gps' : null };
   Object.defineProperties(h, {
+    fartMS: { enumerable: true, get: () => fartf().fartMS },
+    iFart: { enumerable: true, get: () => fartf().iFart },
+    gangGjelder: { enumerable: true, get: () => fartf().gangGjelder },
     kvalitet: { enumerable: true, get: () => kvalitet().kind },
     grå: { enumerable: true, get: () => !!posGrå(kvalitet()) },
     nøyaktighetM: { enumerable: true, get: () => kvalitet().acc },
     alderMs: { enumerable: true, get: () => (Number.isFinite(state.posAt) ? Math.max(0, t - state.posAt) : null) },
   });
   return h;
+}
+/**
+ * Fart som fakta (v1.218.429): `fartMS` (Kalman-farten, null utenfor framskrivingsvinduet), `iFart` (≥ ca. 10 km/t, samme terskel som api/ombord.js) og `gangGjelder`
+ * (gangtid til stoppet gjelder bare når du ikke er i fart, eller har valgt et fast sted). Ren; `hvorErDu` bruker den. Ikke med: «stille/går» (de isolerte
+ * bevegelses- og ferdselsmodulene er ikke validert mot ekte GPS og leses ikke her).
+ */
+export function fartFakta(fartMS, harValgtSted) {
+  return { fartMS: Number.isFinite(fartMS) ? fartMS : null, iFart: _iFart(fartMS), gangGjelder: gangGjelder(fartMS, harValgtSted) };
 }
 /** Utdatert navn: bruk `hvorErDu().ll`. */
 export function userLL() { return hvorErDu().ll; }

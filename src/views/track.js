@@ -10,7 +10,7 @@ import { whereAmI, whereAmILabel } from '../api/whereAmI.js';
 import { callPlace, placeLL } from '../api/place.js';
 import { logEvent, skalLogges } from '../api/eventLog.js';
 import { posState } from '../position.js';
-import { fartNå, findArr, haver, atPlace, loadWalkSpeed, loadWalkBuffer, SPEED_MPN, walkMinsTo, reachCls, clusterByDistance, MOBILITY_CLUSTER_M, userLL, posNå } from '../geo.js';
+import { findArr, haver, atPlace, loadWalkSpeed, loadWalkBuffer, SPEED_MPN, walkMinsTo, reachCls, clusterByDistance, MOBILITY_CLUSTER_M, userLL, posNå } from '../geo.js';
 import { fetchTrack, geocodePlace, fetchArrBoard, resolveToStop, fetchJourneyMeta } from '../api/entur.js';
 import { leggTilOvergang, fjernOvergang, saveJny } from '../journey.js';
 import { quayLatLon, legShape, journeyPoints } from '../api/adapt.js';
@@ -511,7 +511,7 @@ function _stegFokus(now, leg, du) {
     return;
   }
   if (steg !== 'ombord' || !du) return;
-  _tFart = fartMedRo(_tFart, fartNå(now), now);
+  _tFart = fartMedRo(_tFart, hvorErDu(now).fartMS, now);
   const pt = _tMap.latLngToContainerPoint([du.lat, du.lon]), sz = _tMap.getSize();
   const kant = pt.x < sz.x * 0.15 || pt.x > sz.x * 0.85 || pt.y < sz.y * 0.15 || pt.y > sz.y * 0.85;
   if (_tFart.zoom !== _tMap.getZoom() || kant) { _tProg = true; try { _tMap.setView([du.lat, du.lon], _tFart.zoom, { animate: false }); } finally { _tProg = false; } }

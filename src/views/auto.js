@@ -98,7 +98,7 @@ import { fetchStoppLinjer, stoppLinjer, stoppInfoUtdatert, stoppInfo, nærViktig
 import { kontekstNå, kontekstLinje, stedType, profil, vaneMatrise, hypoteseNå, nesteSpørsmål, settSted, avvisSted, svarReise, lesSagt } from '../profil.js';
 import { depUses, usesOf, loadFreq, glemSted } from '../api/usage.js';
 import { normMode } from '../api/stopCats.js';
-import { loadAutoSort, saveAutoSort, loadForetrukketModus, NEAR_STOP_MAX_M, walkMinsTo, gangTil, userLL, minsToLeave, reachCls, posState, posNå, fartNå, loadWalkBuffer, saveWalkFrom, loadWalkFrom, clearWalkFrom, findNearestStation } from '../geo.js';
+import { loadAutoSort, saveAutoSort, loadForetrukketModus, NEAR_STOP_MAX_M, walkMinsTo, gangTil, userLL, minsToLeave, reachCls, posState, posNå, loadWalkBuffer, saveWalkFrom, loadWalkFrom, clearWalkFrom, findNearestStation } from '../geo.js';
 import { posBekreftelse, posGrå } from '../position.js';
 import { herLinjeHtml, stedPanelHtml, MANUELL_FLYTT_M, posForklaringHtml, velkommenHtml } from '../ui/stedVelger.js';
 import { plattform, stedstjenesteSteg, VELKOMMEN_KEY, erNyBruker } from '../onboarding.js';
@@ -1564,12 +1564,12 @@ export function ombordKortHtml(dom, nå) {
  */
 /** Fart til «i fart»-vurderingene: Kalman-farten, men sitter brukeren på noe ifølge konteksten, regnes det som i fart. */
 function fartKtx(nå) {
-  const f = fartNå(nå);
+  const f = hvorErDu(nå).fartMS;
   return brukerKontekst.iKjøretøy(nå) ? Math.max(Number.isFinite(f) ? f : 0, OMBORD_MIN_FART_MS) : f;
 }
 function _ombordDom(nå) {
   const spor = sporVindu(state.posTrail, state.posTrailLang, nå);   // de siste minuttene (ikke bare 12 fikser): ombord() krever ≥ 20 s spenn
-  const dom = ombord({ spor, fartMS: fartNå(nå), kandidater: ombordKandidater(kandidatKall(_rå, _kandidatBasseng, nå), spor, _avvistOmbord) });
+  const dom = ombord({ spor, fartMS: hvorErDu(nå).fartMS, kandidater: ombordKandidater(kandidatKall(_rå, _kandidatBasseng, nå), spor, _avvistOmbord) });
   brukerKontekst.meld({ ombord: { kind: dom.kind } });   // samme dom til den felles konteksten
   return dom;
 }
@@ -1762,7 +1762,7 @@ function _påLinjaMedLåsRå(nå) {
   [_lås && _lås.k, ...(dom.kind === 'ombord-tvil' ? (_sisteRang || []).map(r => r.k).concat(dom.kandidater).slice(0, TVIL_FORMER) : [])]
     .filter(k => k && k.nøkkel && journeyShapeCached(k.nøkkel) === undefined)
     .forEach(k => { fetchJourneyShape(k.nøkkel).catch(() => {}); });
-  const r = oppdaterLås(_lås, { låstK, vinner, vinnerKilde, fartMS: fartNå(nå), spor: sp,
+  const r = oppdaterLås(_lås, { låstK, vinner, vinnerKilde, fartMS: hvorErDu(nå).fartMS, spor: sp,
     lang: state.posTrailLang, nå });
   if (r.hendelse) {
     const k = (r.lås && r.lås.k) || (_lås && _lås.k);
@@ -1782,9 +1782,9 @@ function _påLinjaMedLåsRå(nå) {
   // eller har en lås. Se api/turopptak.js.
   // OGSÅ I FART UTEN NOEN TUR (v1.218.24): turen på linje 3 der appen aldri
   // kjente igjen T-banen, ga ikke noe opptak — det var nettopp den som trengtes.
-  if (_lås || r.hendelse || dom.kind === 'ombord' || dom.kind === 'ombord-tvil' || iFart(fartNå(nå))) {
+  if (_lås || r.hendelse || dom.kind === 'ombord' || dom.kind === 'ombord-tvil' || hvorErDu(nå).iFart) {
     const siste = (sp)[(sp).length - 1];
-    taOpp({ nå, fiks: siste, fart: fartNå(nå), dom: dom.kind, domGrunn: dom.grunn, kandidater: dom.kandidater, rang: _sisteRang,
+    taOpp({ nå, fiks: siste, fart: hvorErDu(nå).fartMS, dom: dom.kind, domGrunn: dom.grunn, kandidater: dom.kandidater, rang: _sisteRang,
       vinner, vinnerKilde, lås: _lås, hendelse: r.hendelse, form: n => journeyShapeCached(n) });
   }
   const grunn = _lås ? { linjer: [_lås.k.linje], k: _lås.k } : fri;

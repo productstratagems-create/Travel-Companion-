@@ -8,7 +8,7 @@ import { normJid } from '../api/queries.js';
 import { stopKey } from '../stopId.js';
 import { clk, clkDay, dayPrefix, countdownText } from '../ui/fmt.js';
 import { state, intervals } from '../state.js';
-import { posGråNå, walkInfo, walkMinsTo, minsToLeave, reachCls, haver, findArr, isWalkActive, walkFocus, userLL, fartNå, loadWalkBuffer } from '../geo.js';
+import { posGråNå, walkInfo, walkMinsTo, minsToLeave, reachCls, haver, findArr, isWalkActive, walkFocus, userLL, loadWalkBuffer } from '../geo.js';
 import { gangGjelder } from '../api/ombord.js';
 import { plattformTekst } from '../bytte.js';
 import { belegg, beleggTekst } from '../api/belegg.js';
@@ -168,7 +168,7 @@ export function retningInfo(her, stopp, walk) {
 }
 
 function _svingHtml(rekk) {
-  if (!gangGjelder(fartNå(), !!hvorErDu().valgt)) return '';
+  if (!hvorErDu().gangGjelder) return '';
   const navn = rekk ? rekk.stopp.navn : (state.sel && state.sel._fra && state.sel._fra.name) || null;
   // Av sammen med Auto (v1.218.230, SVING_PÅ i gangSteg.js): ikke etter proven.
   const t = SVING_PÅ ? svingTekst(nesteSving(approachPoints(), userLL(), kursNå(state.posTrail)), navn) : '';
@@ -568,7 +568,7 @@ function _renderSelMap(dep, fromName, toName, now) {
   const påstigning = rekk ? { lat: rekk.stopp.lat, lon: rekk.stopp.lon, name: rekk.stopp.navn }
     : legs[0] && legs[0].stops && legs[0].stops[0];
   const harPåstigning = !!(påstigning && påstigning.lat != null && påstigning.lon != null);
-  const gå = gangGjelder(fartNå(), !!hvorErDu().valgt);
+  const gå = hvorErDu().gangGjelder;
   const herfra = userLL();
   ensureApproach(gå && herfra && harPåstigning ? herfra : null,
     harPåstigning ? { lat: påstigning.lat, lon: påstigning.lon } : null);
@@ -902,7 +902,7 @@ export function påstigningPerler(dep, ruteEtapper) {
  */
 export function selGangAktiv(dir, c) {
   const alternativ = (dir && dir.key === 'auto-tavle') || !!(c && (c._fra || c._rekkLengerNed));
-  if (alternativ) return gangGjelder(fartNå(), false) && !posGråNå();
+  if (alternativ) return !hvorErDu().iFart && !posGråNå();
   return isWalkActive(dir);
 }
 

@@ -28,7 +28,7 @@ describe('koblingen i _renderSelMap', () => {
   const kart = src.slice(src.indexOf('function _renderSelMap('), src.indexOf('export function renderSelected('));
   it('ber om ruta fra den felles bufferen, og bare når du går', () => {
     expect(kart).toMatch(/ensureApproach\(gå && herfra && harPåstigning \? herfra : null/);
-    expect(kart).toMatch(/const gå = gangGjelder\(/);
+    expect(kart).toMatch(/const gå = hvorErDu\(\)\.gangGjelder/);
   });
   it('ruta er en del av kartnøkkelen, så kartet bygges om når den kommer', () => {
     expect(kart).toMatch(/_selMapStructKey\([^)]*\) \+ '\|gang:' \+ \(gangrute \? gangrute\.length/);

@@ -48,11 +48,11 @@ describe('marginTekst', () => {
 
 describe('merTekst (alternativkostnad)', () => {
   it('framme-tid når begge kjenner den', () => {
-    expect(merTekst(rad(NÅ + 20 * MIN, { ank: NÅ + 45 * MIN }), rad(NÅ + 14 * MIN, { ank: NÅ + 35 * MIN }))).toBe('10 min senere enn anbefalt');
-    expect(merTekst(rad(NÅ, { ank: NÅ + 30 * MIN }), rad(NÅ, { ank: NÅ + 40 * MIN }))).toBe('10 min tidligere framme enn anbefalt');
+    expect(merTekst(rad(NÅ + 20 * MIN, { ank: NÅ + 45 * MIN }), rad(NÅ + 14 * MIN, { ank: NÅ + 35 * MIN }))).toBe('10 min senere framme');
+    expect(merTekst(rad(NÅ, { ank: NÅ + 30 * MIN }), rad(NÅ, { ank: NÅ + 40 * MIN }))).toBe('10 min tidligere framme');
   });
   it('ellers avgangstid', () => {
-    expect(merTekst(rad(NÅ + 20 * MIN), rad(NÅ + 14 * MIN))).toBe('6 min senere avgang enn anbefalt');
+    expect(merTekst(rad(NÅ + 20 * MIN), rad(NÅ + 14 * MIN))).toBe('6 min senere');
   });
   it('en tidligere avgang uten kjent ankomst er ingen kostnad: ingenting', () => {
     expect(merTekst(rad(NÅ + 10 * MIN), rad(NÅ + 14 * MIN))).toBe('');
@@ -67,5 +67,19 @@ describe('kortet i auto.js', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
     expect(a).toMatch(/from '\.\.\/anbefaling\.js'/);
     expect(a).toMatch(/_reisekort && tilFots[^;]*velgAnbefalt\(/);
+  });
+});
+
+describe('én felles avgangsvisning (v1.218.425)', () => {
+  it('REPRODUKSJON: anbefalingskortet bruker tavleRadHtml, ikke egen rutenett-rad', () => {
+    const k = readFileSync('src/ui/anbefalingKort.js', 'utf8');
+    expect(k).toMatch(/import \{ tavleRadHtml \} from '\.\/tavleRad\.js'/);
+    expect(k).toMatch(/tavleRadHtml\(/);
+    expect(k).not.toMatch(/class="at-rad anb-rad"/);
+    expect(k).not.toMatch(/anb-gaa|anb-tider|anb-spor/);
+  });
+  it('alternativkostnaden er kort nok til å stå på én linje', () => {
+    expect(merTekst(rad(NÅ + 20 * MIN, { ank: NÅ + 45 * MIN }), rad(NÅ + 14 * MIN, { ank: NÅ + 35 * MIN }))).toBe('10 min senere framme');
+    expect(merTekst(rad(NÅ + 20 * MIN), rad(NÅ + 14 * MIN))).toBe('6 min senere');
   });
 });

@@ -39,12 +39,12 @@ export function marginTekst({ gåOm, buf = 0, målt = true, posGrå = false }) {
     : { tone: 'ok', tekst: 'Går du om ' + gåOm + ' min, rekker du akkurat — ingen ekstra margin.' };
 }
 
-/** «10 min senere enn anbefalt» for en alternativ rad. Tom når forskjellen er under ett minutt. Ren. */
+/** «10 min senere framme» / «6 min senere» (mot anbefalt) for en alternativ rad: kort nok til å stå på én linje under raden. Tom når forskjellen er under ett minutt. Ren. */
 export function merTekst(rad, anbefalt) {
   if (!rad || !anbefalt) return '';
   const harAnk = rad.ank && anbefalt.ank && Number.isFinite(rad.ank.ms) && Number.isFinite(anbefalt.ank.ms);
   const diff = Math.round(((harAnk ? rad.ank.ms - anbefalt.ank.ms : rad.ms - anbefalt.ms)) / 60000);
   if (!diff) return '';
-  if (harAnk) return diff > 0 ? diff + ' min senere enn anbefalt' : -diff + ' min tidligere framme enn anbefalt';
-  return diff > 0 ? diff + ' min senere avgang enn anbefalt' : '';   // en tidligere avgang er ingen «kostnad» (den går fra et annet stopp, og gangen dit er lengre)
+  if (harAnk) return diff > 0 ? diff + ' min senere framme' : -diff + ' min tidligere framme';
+  return diff > 0 ? diff + ' min senere' : '';   // en tidligere avgang er ingen «kostnad» (den går fra et annet stopp, og gangen dit er lengre)
 }

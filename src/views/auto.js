@@ -6385,12 +6385,6 @@ function _iValg(dirs, valg, nå = Date.now()) {
   const liste = hjemStopp();
   return filtrerRetning(dirs, valg, d => retningGruppe(d, here, gang, nå), d => retningHjem(d, gang, nå, liste), d => _atOmrAv.get(_omrNøkkel(d)) || null);
 }
-/** Gangtid til stoppet den anbefalte avgangen går fra, når det ikke er stoppet i overskriften (der står gangtiden alt). null = samme stopp. */
-function _anbAnnetStopp(x) {
-  const f = x.rekk ? { id: x.rekk.stopp.id, navn: x.rekk.stopp.navn, lat: x.rekk.stopp.lat, lon: x.rekk.stopp.lon } : (x.call && x.call._fra ? { id: x.call._fra.id, navn: x.call._fra.name, lat: x.call._fra.lat, lon: x.call._fra.lon } : null);
-  if (!f || (_stop && (f.id === _stop.id || f.navn === _stop.name))) return null;
-  return { navn: f.navn, mins: x.rekk ? x.rekk.gangMin : x.gang, målt: x.rekk ? x.rekk.målt : (gangTil(f) || {}).målt };
-}
 function _tegnAutoTavle(body) {
   const nå = Date.now();
   if (!_stop || _atStopp !== _tavle().id) { _atStopp = _tavle() && _tavle().id; _atGrense = TAVLE_SIDE; _atEkstra = []; _atSlutt = false; _atIkkeÅpen = false; _atRetning = lagretRetning(); _atRull = { vist: -1, tomme: 0 }; }
@@ -6552,7 +6546,7 @@ function _tegnAutoTavle(body) {
     : '';
   const bunn = '<div class="at-bunn">' + (_atSlutt ? 'ikke flere avganger herfra' : _atHenter ? 'henter flere …' : '') + '</div>';
   settRekkevidde(_rekkevidde); const ebHtml = _atRetning === ETT_BYTTE_VALG ? ettBytteHtml(here, { esc, rerender: () => _renderBody(), radHtml: _kombiRadHtml }) : ''; if (_atRetning === ETT_BYTTE_VALG) rekkeTall = ettBytteRekkevidde(); // ETT BYTTE (eksperiment)
-  body.innerHTML = (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), margin: marginTekst({ gåOm: anb.rad.gåOm, buf: loadWalkBuffer(), målt: (_gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, annetStopp: _anbAnnetStopp(anb.rad) }) : '') + (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : ''), _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '')) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  body.innerHTML = (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), margin: marginTekst({ gåOm: anb.rad.gåOm, buf: loadWalkBuffer(), målt: (_gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : ''), _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '')) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen

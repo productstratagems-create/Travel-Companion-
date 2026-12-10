@@ -11,7 +11,7 @@ import { whereAmI, whereAmILabel } from '../api/whereAmI.js';
 import { callPlace, placeLL } from '../api/place.js';
 import { logEvent, skalLogges } from '../api/eventLog.js';
 import { posState } from '../position.js';
-import { findArr, haver, atPlace, loadWalkSpeed, loadWalkBuffer, SPEED_MPN, walkMinsTo, reachCls, clusterByDistance, MOBILITY_CLUSTER_M, userLL, posNå } from '../geo.js';
+import { findArr, haver, atPlace, loadWalkSpeed, loadWalkBuffer, SPEED_MPN, walkMinsTo, reachCls, clusterByDistance, MOBILITY_CLUSTER_M, posNå } from '../geo.js';
 import { fetchTrack, geocodePlace, fetchArrBoard, resolveToStop, fetchJourneyMeta } from '../api/entur.js';
 import { leggTilOvergang, fjernOvergang, saveJny } from '../journey.js';
 import { quayLatLon, legShape, journeyPoints } from '../api/adapt.js';
@@ -469,7 +469,7 @@ function _renderTrackMap(now, cs, legs) {
   // it falls back to the raw GPS fix.
   // While the train marker was placed from your own fix it already is you —
   // a second dot on the same point says there are two things there.
-  const userPos = _tPosSrc === 'gps' ? null : userLL();
+  const userPos = _tPosSrc === 'gps' ? null : hvorErDu().ll;
   if (userPos) {
     const snapped = snapToCorridor(userPos, _tRoutePts, _tSnapDist) || userPos;
     if (_tUserMarker) {
@@ -2011,7 +2011,7 @@ export function renderTrack() {
       stops: rows.map(r => r.place),
       clockIdx,
       trail: state.posTrail,
-      pos: userLL(),
+      pos: hvorErDu().ll,
       quality: posState(posNå()),
     });
   }
@@ -2036,7 +2036,7 @@ export function renderTrack() {
       svarte: hvor.source,
       hvorfor: hvor.why || null,
       stopp: (rad && rad.nm) || null,
-    }, userLL() ? { ...userLL(), acc: state.posAcc } : null);
+    }, hvorErDu().ll ? { ...hvorErDu().ll, acc: state.posAcc } : null);
   }
 
   function renderStopRows(rows, cardIdx) {
@@ -2840,7 +2840,7 @@ function _brukUnderveisFokus(allPts) {
     const leg = legs.find(l => l && l.stops && l.stops.length) || null;
     const st = leg ? _legRouteStops(leg) : [];
     const sp = st.length ? placeLL(callPlace(st[st.length - 1])) || quayLatLon(st[st.length - 1].quay) : null;
-    const r = fokusRamme(_tKartFokus, underveisFokusData(userLL(), sp));
+    const r = fokusRamme(_tKartFokus, underveisFokusData(hvorErDu().ll, sp));
     _tegnUnderveisFokus(r && r.ukjent);
     if (!r) return;
     _tUserMoved = true;

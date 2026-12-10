@@ -8,7 +8,7 @@ import { normJid } from '../api/queries.js';
 import { stopKey } from '../stopId.js';
 import { clk, clkDay, dayPrefix, countdownText } from '../ui/fmt.js';
 import { state, intervals } from '../state.js';
-import { posGråNå, walkInfo, walkMinsTo, minsToLeave, reachCls, haver, findArr, isWalkActive, walkFocus, userLL, loadWalkBuffer } from '../geo.js';
+import { posGråNå, walkInfo, walkMinsTo, minsToLeave, reachCls, haver, findArr, isWalkActive, walkFocus, loadWalkBuffer } from '../geo.js';
 import { gangGjelder } from '../api/ombord.js';
 import { plattformTekst } from '../bytte.js';
 import { belegg, beleggTekst } from '../api/belegg.js';
@@ -171,7 +171,7 @@ function _svingHtml(rekk) {
   if (!hvorErDu().gangGjelder) return '';
   const navn = rekk ? rekk.stopp.navn : (state.sel && state.sel._fra && state.sel._fra.name) || null;
   // Av sammen med Auto (v1.218.230, SVING_PÅ i gangSteg.js): ikke etter proven.
-  const t = SVING_PÅ ? svingTekst(nesteSving(approachPoints(), userLL(), kursNå(state.posTrail)), navn) : '';
+  const t = SVING_PÅ ? svingTekst(nesteSving(approachPoints(), hvorErDu().ll, kursNå(state.posTrail)), navn) : '';
   return t ? '<div class="sel-sving">' + esc(t) + '</div>' : '';
 }
 function _retningHtml(dir, rekk) {
@@ -183,8 +183,8 @@ function _retningHtml(dir, rekk) {
   // gangtiden sin selv. Skjermen bruker `walkInfo()` overalt ellers.
   // Rekkes avgangen lenger ned (v1.218.176), peker pila dit — ikke til stoppet du ikke rekker.
   const r = rekk
-    ? retningInfo(userLL(), { lat: rekk.stopp.lat, lon: rekk.stopp.lon }, { dist: Math.round(haver((userLL() || rekk.stopp).lat, (userLL() || rekk.stopp).lon, rekk.stopp.lat, rekk.stopp.lon)), mins: rekk.gangMin })
-    : retningInfo(userLL(), _selStoppLL(dir), _selGang(dir));
+    ? retningInfo(hvorErDu().ll, { lat: rekk.stopp.lat, lon: rekk.stopp.lon }, { dist: Math.round(haver((hvorErDu().ll || rekk.stopp).lat, (hvorErDu().ll || rekk.stopp).lon, rekk.stopp.lat, rekk.stopp.lon)), mins: rekk.gangMin })
+    : retningInfo(hvorErDu().ll, _selStoppLL(dir), _selGang(dir));
   if (r.kind === 'ukjent') {
     return '<div class="sel-heading sel-heading-ukjent">'
       + 'vet ikke hvor du er — ingen retning til stoppet</div>';
@@ -569,7 +569,7 @@ function _renderSelMap(dep, fromName, toName, now) {
     : legs[0] && legs[0].stops && legs[0].stops[0];
   const harPåstigning = !!(påstigning && påstigning.lat != null && påstigning.lon != null);
   const gå = hvorErDu().gangGjelder;
-  const herfra = userLL();
+  const herfra = hvorErDu().ll;
   ensureApproach(gå && herfra && harPåstigning ? herfra : null,
     harPåstigning ? { lat: påstigning.lat, lon: påstigning.lon } : null);
   const gangrute = approachPoints();
@@ -745,7 +745,7 @@ function _renderSelMap(dep, fromName, toName, now) {
   }
 
   // User position
-  const userPos = userLL();
+  const userPos = hvorErDu().ll;
   if (userPos) {
     userDot(_selLayer, userPos, { radius: 6 });
 
@@ -805,7 +805,7 @@ function _renderSelMap(dep, fromName, toName, now) {
     } else {
       // FRA AVGANGEN SELV (v1.218.165): ruta på Rute er ikke nødvendigvis denne
       // avgangens, og uten stoppets koordinat gjorde «vei» ingenting.
-      const r = fokusRamme(_selFokus, detaljFokusData(dep, userLL(), _selGå));
+      const r = fokusRamme(_selFokus, detaljFokusData(dep, hvorErDu().ll, _selGå));
       if (r) { if (r.pts.length === 1) _selMap.setView(r.pts[0], r.maksZoom); else _selMap.fitBounds(L.latLngBounds(r.pts), { padding: [pad, pad], maxZoom: r.maksZoom }); }
     }
     _tegnSelFokus();

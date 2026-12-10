@@ -37,7 +37,7 @@ import { gangTre, stierFraPrikken } from '../veivalg.js';
 let _gangTreLogg = '';
 /** Felles startpunkt (v1.218.208): første punkt på ruta til hovedstoppet —
  *  der rutetjenesten alt satte deg på veien — så alle ruter starter på samme vei. */
-function _gangFra() { const p = approachPoints(); const f = p && p[0]; return f ? (Array.isArray(f) ? { lat: f[0], lon: f[1] } : f) : userLL(); }
+function _gangFra() { const p = approachPoints(); const f = p && p[0]; return f ? (Array.isArray(f) ? { lat: f[0], lon: f[1] } : f) : hvorErDu().ll; }
 import { reiseRader, kombiRader, kombiKall, besteFraReiser } from '../reiseTil.js';
 import { fraMerke } from '../ui/tavleRad.js';
 import { roPunkt } from '../roPunkt.js';
@@ -98,7 +98,7 @@ import { fetchStoppLinjer, stoppLinjer, stoppInfoUtdatert, stoppInfo, nærViktig
 import { kontekstNå, kontekstLinje, stedType, profil, vaneMatrise, hypoteseNå, nesteSpørsmål, settSted, avvisSted, svarReise, lesSagt } from '../profil.js';
 import { depUses, usesOf, loadFreq, glemSted } from '../api/usage.js';
 import { normMode } from '../api/stopCats.js';
-import { loadAutoSort, saveAutoSort, loadForetrukketModus, NEAR_STOP_MAX_M, walkMinsTo, gangTil, userLL, minsToLeave, reachCls, posState, posNå, loadWalkBuffer, saveWalkFrom, loadWalkFrom, clearWalkFrom, findNearestStation } from '../geo.js';
+import { loadAutoSort, saveAutoSort, loadForetrukketModus, NEAR_STOP_MAX_M, walkMinsTo, gangTil, minsToLeave, reachCls, posState, posNå, loadWalkBuffer, saveWalkFrom, loadWalkFrom, clearWalkFrom, findNearestStation } from '../geo.js';
 import { posBekreftelse, posGrå } from '../position.js';
 import { herLinjeHtml, stedPanelHtml, MANUELL_FLYTT_M, posForklaringHtml, velkommenHtml } from '../ui/stedVelger.js';
 import { plattform, stedstjenesteSteg, VELKOMMEN_KEY, erNyBruker } from '../onboarding.js';
@@ -2449,7 +2449,7 @@ function _tegnFasteStopp(el) {
   // fryses til du har flyttet deg 300 m, eller én gang når tilbudet blir kjent.
   const alle = _stops();
   const kjent = alle.some(s => stoppInfo(s.id));
-  const pos = userLL();
+  const pos = hvorErDu().ll;
   _fasteListe = fasteRo(_fasteListe, fasteKandidater(alle, _stop, s => stoppInfo(s.id)), pos, kjent, (a, b) => metresBetween(a, b));
   const nær = _fasteListe.liste;
   // Bekreft og angre (v1.218.267): valgt stopp vises med hva det gjør, og «endre».
@@ -2631,7 +2631,7 @@ function _nesteHypotese(nå) {
   // Delt mellom køen og «neste reise», husket SPØRSMÅL_MS (v1.218.259).
   if (nå - _hypMemo.t < SPØRSMÅL_MS) return _hypMemo.h;
   const { p: prof, m: matr } = _profilNå();
-  const h = kontekstNå(nå, _herSom(), prof, matr).neste || nesteReise({ nå, her: userLL(), rangering: at => destRanking(at), svar: nesteSvarFor });
+  const h = kontekstNå(nå, _herSom(), prof, matr).neste || nesteReise({ nå, her: hvorErDu().ll, rangering: at => destRanking(at), svar: nesteSvarFor });
   _hypMemo = { t: nå, h };
   return h;
 }
@@ -3055,7 +3055,7 @@ function _renderWhere() {
       // SVINGEN AV (v1.218.230): «Ta det bort dersom vi ikke greier å lage det
       // iht. proven.» Proven (Google/Apple gange): svinger bare i en navigasjon
       // du har startet, med pil, gatenavn og kurs — ikke som tekst på tavla.
-      sving: SVING_PÅ && !fart && !syn.lås ? svingTekst(nesteSving(approachPoints(), userLL(), kursNå(state.posTrail)), _stop && _stop.name) : '',
+      sving: SVING_PÅ && !fart && !syn.lås ? svingTekst(nesteSving(approachPoints(), hvorErDu().ll, kursNå(state.posTrail)), _stop && _stop.name) : '',
     })
     // HVA APPEN TROR (v1.218.55): dag, del av døgnet, hvor du er og neste
     // reise, sagt — ikke bare brukt. Bare til fots; om bord sier raden over det.
@@ -3769,7 +3769,7 @@ export function endeLappHtml(g) {
 
 let _kartFokus = 'oversikt', _fokusKontroll = null, _fokusStopp = null, _sisteBein = [];
 function _fokusData() {
-  const du = userLL();
+  const du = hvorErDu().ll;
   const aktiv = _stop ? aktivFraAvgang(_minAvgang(), _stop.id) : null;
   const pl = _stop ? _plattformer(_stop.id) : null;
   const plattform = aktiv ? _plattformMedKode(pl, aktiv.kode) : null;
@@ -4247,7 +4247,7 @@ function _renderMap() {
     return;
   }
 
-  const userPos = userLL();
+  const userPos = hvorErDu().ll;
   // Nothing to orient by. A map showing neither you nor a stop is a grey
   // rectangle taking 140px from the departures, so it is not shown at all.
   if (!_stop && !userPos) { wrap.style.display = 'none'; return; }
@@ -6891,7 +6891,7 @@ function _renderBody() {
    * er flyttet til index.html, rett over bryteren, så overskriften og
    * kontrollen hører sammen uten at noen av dem tegnes på nytt hvert sekund. */
   // GÅ HIT (v1.218.143): søk fra der du står, kort der rådet er et annet stopp.
-  const _her = userLL();
+  const _her = hvorErDu().ll;
   // Et hopp (testposisjonen byttet) tømmer alt: ingen råd fra forrige sted.
   if (_her && _gåHitSist && metresBetween(_gåHitSist, _her) > GÅHIT_HOPP_M) { _gåHit.clear(); _gåHitVis = null; _gåHitBedt.clear(); }
   if (_her) _gåHitSist = { lat: _her.lat, lon: _her.lon };

@@ -4,7 +4,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { state } from '../src/state.js';
-import { hvorErDu, settValgtSted, slettValgtSted, userLL } from '../src/geo.js';
+import { hvorErDu, settValgtSted, slettValgtSted } from '../src/geo.js'
+import * as geoAlle from '../src/geo.js';
 
 const NÅ = Date.UTC(2026, 11, 10, 8, 0);
 beforeEach(() => { localStorage.clear(); localStorage.setItem('__activeProfile', 'default'); state.homeLL = null; state.walkFromLL = null; state.posAt = null; state.posAcc = null; state.gpsError = null; state.posAsked = true; });
@@ -26,7 +27,7 @@ describe('hvorErDu', () => {
     const h = hvorErDu(NÅ);
     expect(h.ll).toEqual({ lat: 60.39, lon: 5.32 }); expect(h.gps).toEqual({ lat: 59.85, lon: 10.82 }); expect(h.valgt).toEqual({ lat: 60.39, lon: 5.32 });
     expect(h.kilde).toBe('valgt');
-    expect(userLL()).toEqual(h.ll);                      // det gamle navnet er alias
+    expect(geoAlle.userLL).toBeUndefined(); expect(geoAlle.startPunkt).toBeUndefined();   // de gamle navnene er borte (steg 7)
     slettValgtSted(); expect(hvorErDu(NÅ).kilde).toBe('gps');
   });
   it('kvalitet og grå kommer fra posState/posGrå, ett sted', () => {
@@ -99,5 +100,17 @@ describe('håndheving: fart og testposisjon leses via hvorErDu', () => {
   });
   it('testStripe leser testposisjonen fra hvorErDu', () => {
     expect(readFileSync('src/ui/testStripe.js', 'utf8')).toMatch(/hvorErDu\(\)\.test/);
+  });
+});
+
+import { readFileSync as _les } from 'node:fs';
+describe('steg 7: ingen bruker de gamle navnene', () => {
+  it('ingen kode i src kaller userLL() eller startPunkt()', () => {
+    for (const f of ['src/views/auto.js', 'src/views/track.js', 'src/views/selected.js', 'src/views/board.js', 'src/brukertilstand.js']) expect(_les(f, 'utf8'), f).not.toMatch(/(?<![\w.])(userLL|startPunkt)\(\)/);
+  });
+  it('geo.js definerer dem ikke lenger', () => { expect(_les('src/geo.js', 'utf8')).not.toMatch(/export function (userLL|startPunkt)\b/); });
+  it('hvorErDu().start: valgt sted > kontekst > GPS', () => {
+    settValgtSted({ lat: 60.39, lon: 5.32 }); expect(hvorErDu(NÅ).start).toEqual({ lat: 60.39, lon: 5.32 }); slettValgtSted();
+    expect(hvorErDu(NÅ).start).toEqual(hvorErDu(NÅ).gps);
   });
 });

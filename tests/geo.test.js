@@ -9,7 +9,7 @@ vi.mock('../src/config.js', () => ({
 }));
 vi.mock('../src/ui/log.js', () => ({ logMsg: vi.fn() }));
 
-import { haver, reachCls, findArr, walkInfo, walkFocus, WALK_FOCUS_MINS, minsToLeave, mToLeave, userLL } from '../src/geo.js';
+import { haver, reachCls, findArr, walkInfo, walkFocus, WALK_FOCUS_MINS, minsToLeave, mToLeave, hvorErDu } from '../src/geo.js';
 import { state } from '../src/state.js';
 import { saveWalkDist } from '../src/api/walkDist.js';
 
@@ -290,23 +290,23 @@ describe('minsToLeave', () => {
 // board.js used walkFromLL || homeLL; track.js used homeLL || walkFromLL.
 // Same two values, opposite precedence — so the same reader could be in two
 // places on two screens of the same app.
-describe('userLL', () => {
+describe('hvorErDu().ll', () => {
   it('prefers a place the reader set themselves over a GPS fix', () => {
     state.homeLL = { lat: 59.9, lon: 10.8 };
     state.walkFromLL = { lat: 60.0, lon: 11.0 };
-    expect(userLL()).toEqual({ lat: 60.0, lon: 11.0 });
+    expect(hvorErDu().ll).toEqual({ lat: 60.0, lon: 11.0 });
     state.walkFromLL = null;
   });
 
   it('falls back to the GPS fix', () => {
     state.homeLL = { lat: 59.9, lon: 10.8 };
     state.walkFromLL = null;
-    expect(userLL()).toEqual({ lat: 59.9, lon: 10.8 });
+    expect(hvorErDu().ll).toEqual({ lat: 59.9, lon: 10.8 });
   });
 
   it('is null when nothing is known', () => {
     state.homeLL = null;
     state.walkFromLL = null;
-    expect(userLL()).toBe(null);
+    expect(hvorErDu().ll).toBe(null);
   });
 });

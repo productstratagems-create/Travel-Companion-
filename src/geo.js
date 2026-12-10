@@ -475,13 +475,6 @@ export function walkFocus(minsToLeave) {
  * homeLL`), so this is that rule given a name rather than a new one.
  */
 /**
- * Rutes startpunkt: 1) eksplisitt valgt («gå fra») > 2) fast startsted (statLL, tas av kalleren) > 3) gyldig, fersk kontekstposisjon
- * > 4) homeLL (dagens fallback). Kontekst overstyrer aldri et manuelt valg.
- */
-export function startPunkt() {
-  return state.walkFromLL || kontekst.posisjon() || state.homeLL || null;
-}
-/**
  * ETT NAVN FOR «HVOR DU ER» (v1.218.428, bestilt). Før: `state.homeLL` (bare GPS), `userLL()` (valgt sted ellers GPS) og `startPunkt()` (valgt, kontekst, GPS) ble brukt om hverandre,
  * og skjermene skrev `state.walkFromLL || state.homeLL` for hånd. Nå leses posisjonen ett sted: ingen fil utenfor geo.js leser `state.homeLL`/`state.walkFromLL` (tests/hvorErDu.test.js).
  *
@@ -521,6 +514,8 @@ export function hvorErDu(nå) {
     stopp: { enumerable: true, get: () => stoppFakta(h.ll, state.nearestStation) },
     // Ved / neste stopp når du er om bord: det delte svaret (src/ombordTilstand.js), ikke en ny vurdering. null når appen ikke vet.
     ombord: { enumerable: true, get: () => { const s = ombordTilstand.hent(); const p = s && s.påLinja; return p ? { dom: s.dom && s.dom.kind, ved: p.ved || null, neste: p.neste || null } : null; } },
+    // Startpunktet for en rute (v1.218.435, erstatter startPunkt()): valgt sted > fersk kontekstposisjon > GPS. Kontekst overstyrer aldri et manuelt valg.
+    start: { enumerable: true, get: () => valgt || kontekst.posisjon() || gps || null },
     fartMS: { enumerable: true, get: () => fartf().fartMS },
     iFart: { enumerable: true, get: () => fartf().iFart },
     gangGjelder: { enumerable: true, get: () => fartf().gangGjelder },
@@ -540,7 +535,6 @@ export function fartFakta(fartMS, harValgtSted) {
   return { fartMS: Number.isFinite(fartMS) ? fartMS : null, iFart: _iFart(fartMS), gangGjelder: gangGjelder(fartMS, harValgtSted) };
 }
 /** Utdatert navn: bruk `hvorErDu().ll`. */
-export function userLL() { return hvorErDu().ll; }
 /** Velg et sted å gå fra (erstatter direkte skriving til state.walkFromLL). `label` huskes. */
 export function settValgtSted(ll) {
   state.walkFromLL = { lat: ll.lat, lon: ll.lon };

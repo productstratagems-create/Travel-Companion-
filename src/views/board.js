@@ -1,3 +1,4 @@
+import { visValgtStedSpm } from '../ui/valgtStedSpm.js';
 import { snapPos } from '../ui/kartHysterese.js';
 import { aktiverReisekort, reisekortBunn } from '../ui/reisekort.js';
 import { erHelgLik } from '../dagtype.js';
@@ -2872,6 +2873,7 @@ function _stedKaier() {
 }
 
 function renderWalkSummary() {
+  visValgtStedSpm(document.getElementById('valgt-sted-spm'), renderWalkSummary);   // v1.218.431: samme spørsmål som i Auto
   const el = document.getElementById('walk-summary');
   if (!el) return;
   const dir = config.dirs[state.dIdx];

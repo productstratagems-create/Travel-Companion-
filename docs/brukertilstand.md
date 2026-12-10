@@ -93,3 +93,15 @@ Beslutninger fra produkteier: **fakta først** (fase er avledet), og **Rute send
 `hvorErDu()` har nå `fartMS`, `iFart` (≥ ca. 10 km/t, terskelen i `api/ombord.js`) og `gangGjelder` (gangtid gjelder bare når du ikke er i fart, eller har valgt et fast sted), bygd av den rene `fartFakta()`. Alle direkte kall til `fartNå()` utenfor `geo.js` er flyttet (auto, Underveis, avgangsdetaljer, Rute); en test feiler hvis de kommer tilbake. `fartKtx()` i `auto.js` beholdes (den legger til «sitter på noe ifølge konteksten») men bygger på `hvorErDu().fartMS`. «Stille/går» er bevisst IKKE med: `bevegelse`- og `ferdsel`-modulene er isolerte og ikke validert mot ekte GPS.
 Testposisjon er en kilde: `kilde` er `'test'` mens testposisjonen er på (valgt sted vinner fortsatt `ll`), og `hvorErDu().test` bærer navnet; testStripe leser den derfra. Datalogging (`eventLog`, `turopptak`, `fikstakt`, `smart`) beholder `testPosPå()` i bladmodulene (de kan ikke importere `geo.js`).
 Ikke prøvd på telefon eller med ekte GPS-fart (fart er testet som ren funksjon og via kildeform; testposisjon er sett i bygget app).
+
+## 11. Status (v1.218.430): «valgt sted» har en levetid (steg 3)
+Et valgt sted levde før til brukeren selv trykket «bruk GPS igjen». Nå spør appen, når du har flyttet deg: «Du har flyttet deg siden du valgte *Sted* (ca. 500 m). Gå tilbake til posisjonen din?» — «ja, bruk posisjonen min» sletter stedet, «nei, behold stedet» beholder det og setter ankeret på nåværende posisjon (spør først igjen etter ny flytting).
+
+**Målet er hvor langt GPS-en har flyttet seg siden du valgte — ikke avstanden til det valgte stedet.** Å planlegge reisen fra et sted langt unna er legitimt og skal ikke trigge spørsmål. Ankeret (GPS-posisjonen da du valgte) lagres sammen med stedet og overlever omstart. Eldre lagrede steder uten anker spør aldri.
+
+Grenseverdien (`src/valgtSted.js`, én definisjon, `hvorErDu().valgtAvvik`):
+- **terskel = max(300 m, 3 × nøyaktighet).** 300 m er 2 × «usikker»-grensen (150 m), ca. 3,6 min gange (5 km/t) — mer enn de 2 minuttene som «ekstra tid» regnes i. Nøyaktighetsleddet hindrer at et grovt fiks (f.eks. 400 m) spør uten at du har flyttet deg.
+- **varighet ≥ 30 s** over terskelen (ro: en fiks som hopper forbi gir ikke spørsmål).
+- **stående spørsmål:** når spørsmålet først er stilt blir det stående til du svarer eller er tydelig tilbake (innen halve terskelen). En gammel (grå) posisjon fjerner det ikke — funnet i nettleseren: uten dette blafret linja bort mens du leste, og knappen lot seg ikke trykke.
+
+Vist i dag bare i Auto-linja `#auto-her` (Reisekort/Auto-kort). Ikke prøvd på telefon eller ekte GPS; i nettleseren ble steg sett med emulert gange i 8–14 trinn (fixJump avviser teleportering). Ikke gjort: automatisk fall tilbake når du ankommer det valgte stedet.

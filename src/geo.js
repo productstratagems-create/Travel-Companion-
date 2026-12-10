@@ -53,7 +53,7 @@ export function saveWalkFrom(v) {
 /** Der stoppene søkes rundt: stedet du har valgt, ellers GPS-punktet. Én definisjon. */
 export function søkePunkt(gps) { return state.walkFromLL || gps; }
 export function clearWalkFrom() {
-  state.walkFromLL = null;
+  state.walkFromLL = null; _settAnker(null, 0);
   storage.remove(WALK_FROM_KEY);
 }
 
@@ -292,6 +292,7 @@ export const STOP_CLUSTER_M = 80;
 // linja bygger det, men kaster «haver is not defined» ved kjøring.
 import { haver } from './haversine.js';
 import { gangGjelder, iFart as _iFart } from './api/ombord.js';
+import { vurderValgtSted } from './valgtSted.js';
 export { haver, metresBetween, EARTH_R_M } from './haversine.js';
 
 /**
@@ -496,6 +497,12 @@ export function hvorErDu(nå) {
   const test = hentTestPos();   // testposisjonen (Innstillinger → testing og måling), eller null
   const h = { ll: valgt || gps, gps, valgt, test, kilde: valgt ? 'valgt' : (gps && test) ? 'test' : gps ? 'gps' : null };
   Object.defineProperties(h, {
+    // Spør appen «gå tilbake til posisjonen din?» (v1.218.430, src/valgtSted.js)? Bare med et valgt sted og et anker.
+    valgtAvvik: { enumerable: true, get: () => {
+      if (!valgt) return { spør: false, flyttetM: null, terskelM: null };
+      const v = vurderValgtSted(_flyttTilstand, { anker: state.walkFromAnker, gps, acc: kvalitet().acc, grå: !!posGrå(kvalitet()), nå: t });
+      _flyttTilstand = v.tilstand; return { spør: v.spør, flyttetM: v.flyttetM, terskelM: v.terskelM };
+    } },
     fartMS: { enumerable: true, get: () => fartf().fartMS },
     iFart: { enumerable: true, get: () => fartf().iFart },
     gangGjelder: { enumerable: true, get: () => fartf().gangGjelder },
@@ -519,9 +526,20 @@ export function userLL() { return hvorErDu().ll; }
 /** Velg et sted å gå fra (erstatter direkte skriving til state.walkFromLL). `label` huskes. */
 export function settValgtSted(ll) {
   state.walkFromLL = { lat: ll.lat, lon: ll.lon };
-  saveWalkFrom({ label: ll.label, lat: ll.lat, lon: ll.lon });
+  // ANKERET (v1.218.430): hvor GPS var da stedet ble valgt. Brukes til å oppdage at du har flyttet deg siden (src/valgtSted.js); lagres med stedet og overlever omstart.
+  _settAnker(state.homeLL ? { lat: state.homeLL.lat, lon: state.homeLL.lon } : null, Date.now());
+  saveWalkFrom({ label: ll.label, lat: ll.lat, lon: ll.lon, anker: state.walkFromAnker || undefined });
 }
-export const slettValgtSted = clearWalkFrom;
+let _flyttTilstand = { overSiden: null };
+function _settAnker(a, nå) { state.walkFromAnker = a ? { lat: a.lat, lon: a.lon, at: nå } : null; _flyttTilstand = { overSiden: null }; }
+/** «Nei, behold stedet»: ankeret flyttes dit du er nå, og spørsmålet kommer først etter en ny forflytning. */
+export function beholdValgtSted(nå = Date.now()) {
+  if (!state.walkFromLL) return;
+  const lagret = loadWalkFrom() || {};
+  _settAnker(state.homeLL, nå);
+  saveWalkFrom({ ...lagret, lat: state.walkFromLL.lat, lon: state.walkFromLL.lon, anker: state.walkFromAnker || undefined });
+}
+export function slettValgtSted() { clearWalkFrom(); }
 
 export function minsToLeave(depTs, walkMins, now) {
   if (!Number.isFinite(depTs) || !Number.isFinite(walkMins)) return NaN;
@@ -1169,6 +1187,7 @@ export function updateWalkDbg() {
 const _wfSaved = loadWalkFrom();
 if (_wfSaved && _wfSaved.lat && _wfSaved.lon) {
   state.walkFromLL = { lat: _wfSaved.lat, lon: _wfSaved.lon };
+  if (_wfSaved.anker && Number.isFinite(_wfSaved.anker.lat)) state.walkFromAnker = _wfSaved.anker;   // v1.218.430
 }
 try {
   const _hlSaved = storage.get(HOME_LL_KEY);

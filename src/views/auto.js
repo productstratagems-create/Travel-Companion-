@@ -2759,7 +2759,7 @@ export function tilpassNavn(lab) {
 export const HER_JA_KEY = 't.herBekreftet';
 function _lesHerJa() { try { const v = JSON.parse(storage.get(HER_JA_KEY) || 'null'); return v && Number.isFinite(v.lat) ? v : null; } catch { return null; } }
 function _lagreHerJa(v) { try { if (v) storage.set(HER_JA_KEY, JSON.stringify({ lat: v.lat, lon: v.lon })); else storage.remove(HER_JA_KEY); } catch { /* */ } }
-let _herÅpen = false, _herJa = _lesHerJa(), _herAnker = null, _herKartVelg = false, _herSist = null;
+let _herÅpen = false, _herJa = _lesHerJa(), _herKartVelg = false, _herSist = null;
 /* USIKKERHET MED RO (v1.218.205). Bestilt: en svært usikker posisjon skal
    oppheve bekreftelsen — «men dersom en situasjon gir masse fluktueringer …
    så må det håndteres på en måte som skaper ro». Hysterese med ventetid:
@@ -2821,7 +2821,8 @@ function _renderHer() {
   if (!manuell && hvorErDu().gps) _herRo = roPunkt(_herRo, { lat: hvorErDu().gps.lat, lon: hvorErDu().gps.lon, acc: ps && ps.acc }, Date.now());
   const oppslag = !manuell && _herRo ? stedNavn(_herRo, () => { _herSist = null; _renderHer(); }) : null;
   const navn = (wf && wf.label) || oppslag || (_stop ? 'nær ' + _stop.name : null);
-  const flyttet = manuell && _herAnker && hvorErDu().gps && _avst(_herAnker, hvorErDu().gps) > MANUELL_FLYTT_M;
+  const flyttet = manuell && hvorErDu().valgtAvvik.spør;   // v1.218.430: terskel, nøyaktighet og varighet i src/valgtSted.js, ankeret følger stedet (også etter omstart)
+  const flyttetM = manuell ? hvorErDu().valgtAvvik.flyttetM : null;
   // «ca.» bare fra hysteresen (v1.218.221): den rå 100 m-terskelen blafret.
   const ca = !manuell && _usikkerRo.usikker;
   // FØRSTE ÅPNING (v1.218.251): forklaringen før nettleserens spørsmål.
@@ -2833,7 +2834,7 @@ function _renderHer() {
   }
   const velk = state.velkomst && !state.posVenter && !_herKartVelg ? velkommenHtml() : '';
   const herVist = herVises({ manuell, kind, kartVelg: _herKartVelg });
-  const html = state.posVenter ? posForklaringHtml() : (_herKartVelg ? '<div class="her-linje her-spørsmål"><span class="her-tekst">Trykk i kartet der du er</span><button type="button" class="her-knapp her-stille" data-her="lukk">avbryt</button></div>' : velk + (!velk || herVist ? herLinjeHtml({ kind, navn, acc: ps && ps.acc, flyttet, ca }) : ''));
+  const html = state.posVenter ? posForklaringHtml() : (_herKartVelg ? '<div class="her-linje her-spørsmål"><span class="her-tekst">Trykk i kartet der du er</span><button type="button" class="her-knapp her-stille" data-her="lukk">avbryt</button></div>' : velk + (!velk || herVist ? herLinjeHtml({ kind, navn, acc: ps && ps.acc, flyttet, ca, spør: flyttet, flyttetM }) : ''));
   // KNAPPENE SVARER (v1.218.218). Rapportert: «knappene responderer ofte
   // ikke». innerHTML ble byttet hver gang _herSist ble nullet — også med lik
   // html — og en knapp byttet mellom finger ned og opp gir aldri et klikk.
@@ -2871,13 +2872,14 @@ function _bindHer(el) {
     if (v === 'pos') { if (window.__startPos) window.__startPos(); _herSist = null; _renderHer(); return; }
     if (v === 'ja') { _herJa = hvorErDu().gps ? { lat: hvorErDu().gps.lat, lon: hvorErDu().gps.lon } : null; _lagreHerJa(_herJa); _herSist = null; _renderHer(); }
     else if (v === 'gps') { _brukGps(); _herÅpen = false; }
+    else if (v === 'behold') { beholdValgtSted(); _herSist = null; _renderHer(); }   // «nei, behold stedet» (v1.218.430)
     else if (v === 'kart') { _herKartVelg = true; _herÅpen = false; _herSist = null; _renderHer(); }
     else if (v === 'lukk') { _herKartVelg = false; _herÅpen = false; _herSist = null; _renderHer(); }
     else if (v === 'velg') _åpneStedPanel();
   }));
 }
 /** Tilbake til GPS: det valgte stedet slippes. Én definisjon for stedslinja, stedvelgeren og Innstillinger (v1.218.378). */
-function _brukGps() { clearWalkFrom(); _herAnker = null; _herSist = null; if (hvorErDu().gps) _hentStoppVed(hvorErDu().gps); _renderHer(); }
+function _brukGps() { clearWalkFrom(); _herSist = null; if (hvorErDu().gps) _hentStoppVed(hvorErDu().gps); _renderHer(); }
 /** «Velg sted» fra Innstillinger: til Auto, og samme stedvelger som stedslinja åpner. */
 function _stedFraInnstillinger() { navTo('v-auto'); setTimeout(() => { try { _åpneStedPanel(); } catch { /* */ } }, 60); }
 if (typeof window !== 'undefined') { window._brukGps = _brukGps; window._åpneSted = _stedFraInnstillinger; }
@@ -2911,7 +2913,6 @@ function _settSted(label, ll) {
   // Stedet er valgt: forklaringen har fått sitt svar (v1.218.251).
   if (state.posVenter) { state.posVenter = false; state.velkomst = false; try { storage.set('t.posForklart', '1'); storage.set(VELKOMMEN_KEY, '1'); } catch { /* */ } try { oppdaterNav(); oppdaterAutoTittel(); } catch { /* menyen kommer tilbake */ } }
   settValgtSted({ label, lat: ll.lat, lon: ll.lon });
-  _herAnker = hvorErDu().gps ? { lat: hvorErDu().gps.lat, lon: hvorErDu().gps.lon } : null;
   _herÅpen = false; _herSist = null;
   _hentStoppVed(ll);
   _renderHer();
@@ -3736,7 +3737,7 @@ function _minAvgang() {
 // Zoomnivåene og utsnittsregelen bor i ui/kartFokus.js (v1.218.129): Rute-kartet bruker dem også.
 export { KART_FOKUS, KART_FOKUS_TAVLE, HELE_RUTER_LAPP_PX, nesteFokus, fokusTekst, fokusRamme, FOKUS_IKON } from '../ui/kartFokus.js';
 import { KART_FOKUS, KART_FOKUS_TAVLE, HELE_RUTER_LAPP_PX, nesteFokus, fokusTekst, fokusRamme, FOKUS_IKON } from '../ui/kartFokus.js';
-import { hvorErDu, settValgtSted } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
+import { hvorErDu, settValgtSted, beholdValgtSted } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 /**
  * Lappene ved endestasjonene (v1.218.112): én per endestasjon, med linjene

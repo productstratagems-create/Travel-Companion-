@@ -380,3 +380,6 @@ Ikke gjort: Auto-kort (retningskort) og Reise-kortene (Anbefalt-pillen, toppkort
 
 ## Brukertilstand: fakta først, Rute → Underveis (v1.218.427)
 Se `docs/brukertilstand.md` (kartlegging, skisse, status). `src/brukertilstand.js` er en tynn adapter (fakta fra posisjon, valgt reise, reisefase og den delte «om bord»-dommen; fase avledet). Første leser: `show()` sender programmatiske veier inn i Rute til Underveis mens du sitter på en valgt reise (om bord, bytte eller framme); eget menytrykk respekteres (`navTrykk`). Testet i `tests/brukertilstand.test.js`; sett i bygget app. Ikke gjort: ett navn for «hvor du er» i alle skjermer, ved/neste stopp og gå-retning som fakta. Ikke prøvd på telefon eller med ekte GPS.
+
+### Valgt sted: levetid (v1.218.430)
+`src/valgtSted.js` (ren): `vurderValgtSted` måler GPS-flytting siden valget mot `max(300 m, 3×nøyaktighet)`, 30 s varighet, stående spørsmål med hysterese. `hvorErDu().valgtAvvik` leverer `{spør, flyttetM, terskelM}`; `beholdValgtSted()` setter ankeret på nytt. Se `docs/brukertilstand.md` §11.

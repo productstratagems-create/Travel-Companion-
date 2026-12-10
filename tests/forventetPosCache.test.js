@@ -27,3 +27,27 @@ describe('stoppenes plass langs traséen regnes én gang (v1.218.436)', () => {
     expect(_ankerTelling() - før).toBe(1); expect(b.lon).not.toBeCloseTo(a.lon, 3);
   });
 });
+
+import { _callPoints, _punktTelling } from '../src/api/forventetPos.js';
+describe('hvert stopp parses én gang (v1.218.438)', () => {
+  it('REPRODUKSJON: 1000 kall gir 2 parsinger (ett per stopp), ikke 2000', () => {
+    const c = calls(10.8); const før = _punktTelling();
+    for (let i = 0; i < 1000; i++) _callPoints(c);
+    expect(_punktTelling() - før).toBe(2);
+  });
+  it('samme punkter som før, og ny tid fra en ny melding gir nytt punkt', () => {
+    const c = calls(10.8); const a = _callPoints(c);
+    expect(a[1]).toEqual({ lat: 59.9, lon: 10.8, arr: T0 + 600000, dep: T0 + 600000 });
+    c[1].expectedArrivalTime = iso(T0 + 900000); c[1].expectedDepartureTime = iso(T0 + 900000);
+    expect(_callPoints(c)[1].arr).toBe(T0 + 900000);
+  });
+  it('bare avgangstiden endres (ankomst lik): punktet regnes om', () => {
+    const c = calls(10.8); _callPoints(c);
+    c[1].expectedDepartureTime = iso(T0 + 700000);
+    expect(_callPoints(c)[1].dep).toBe(T0 + 700000);
+  });
+  it('en leser som endrer punktet skader ikke cachen', () => {
+    const c = calls(10.8); _callPoints(c)[0].lat = 0;
+    expect(_callPoints(c)[0].lat).toBe(59.9);
+  });
+});

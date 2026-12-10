@@ -1,0 +1,87 @@
+# Brukertilstand: én motor for alle skjermer (kartlegging og skisse)
+
+Bestilt: «Kan vi samkjøre motoren under panseret for alle skjermer, slik at alle skjermer kjenner igjen brukers posisjon og i hvilken tilstand brukeren er i like godt?» Dette er en kartlegging og en skisse. Ingenting er endret i appen. Tallene er antall treff i koden (`grep`), ikke kjøring; lest 2026-12-10.
+
+## 1. Det som allerede er felles
+
+| Del | Hvor | Brukt av |
+|---|---|---|
+| GPS-strømmen: én `watchPosition` (`geo.js:1055`), filter, nøyaktighet, alder, spor (`state.homeLL`, `posAcc`, `posAt`, `posTrail`) | `geo.js`, `kalman.js`, `trail.js` | alle |
+| Posisjonens kvalitet: `posState(posNå())`, `posGrå()` (ok / unøyaktig / gammel / avslått) | `position.js`, `geo.js` | Auto, Rute, Underveis, Reise |
+| «Hvor er du i trafikken»: om bord / usikker / vet ikke, låst tur, ved/neste stopp | `ombordTilstand.js` (+ `api/ombord*.js`, `kandidatBasseng.js`), tikket fra `scheduler.js` | Auto-reise, Auto-tavle (Reisekort), Reise |
+| Reisefase fra etappene: vent · om bord · bytte · framme · ferdig | `reisefase.js` (`faseFraLegs`, `reiseFase`) | Underveis, Reise |
+| Hensikt: valgt reise / tavlas mål | `hensikt.js` | Auto, Reisekort |
+| Valgt reise (`state.jny`) | `journey.js` | Underveis, Auto, Reise, menyen |
+
+## 2. Hvem leser hva (treff i koden)
+
+| | Auto/Reisekort (`auto.js`) | Rute/Auto-rute (`board.js`) | Underveis (`track.js`) | Avgangsdetaljer (`selected.js`) | Reise (`reise/inngang.js`) |
+|---|---|---|---|---|---|
+| `state.homeLL` direkte | 9 | 7 | 9 | 1 | 4 |
+| `userLL()` | 7 | 1 | 4 | 6 | 0 |
+| `state.walkFromLL` direkte | 9 | 7 | 1 | 3 | 0 |
+| `posState`/`posGrå` | 7 | 3 | 1 | 0 | 4 |
+| `state.jny` | 17 | **0** | 47 | **0** | 8 |
+| `lockedJourneyId` | 3 | 0 | 0 | 4 | 0 |
+| `ombordTilstand` (delt «om bord»-dom) | 10 | **0** | **0** | **0** | 6 |
+| `faseFraLegs` / `reiseFase` | 0 | 0 | 1 | 0 | 3 |
+| `hensikt()` | 5 | **0** | 0 | 0 | 0 |
+| `approach`/`gangRetning` (går du mot/fra stoppet) | 8 | 0 | 0 | 0 | 0 |
+| egen «står toget ved perrongen» (`_platformState`, `livePosition`) | 0 | 8 | 0 | 0 | 0 |
+
+## 3. Funn
+
+1. **Tre navn for «hvor du er».** `state.homeLL` (bare GPS), `userLL()` (= valgt «gå fra»-sted ellers GPS) og `startPunkt()` (= valgt sted, ellers kontekstposisjon, ellers GPS). Skjermene blander dem: Underveis tegner kartprikken fra `state.homeLL` (`track.js:976`) men regner gange fra `userLL()` (`track.js:471`); Rute skriver `state.walkFromLL || state.homeLL` for hånd (`board.js`, flere steder) i stedet for `userLL()`. Rettesnoren «én navngitt definisjon, ikke to som må være enige» er brutt.
+2. **Rute/Auto-rute og Avgangsdetaljer er blinde for «du sitter på»**: de leser verken den delte «om bord»-dommen, den valgte reisen eller hensikten. Reisekort vet at du sitter på 3-en; Rute vet det ikke.
+3. **Rute har sin egen «står toget ved perrongen»** (`_platformState`, `livePosition`, 8 treff) som ingen andre skjermer bruker.
+4. **«Går du mot eller fra stoppet?»** (`approach`, `gangRetning`) brukes bare i Auto; Rute bruker ikke retningssansen (i koden finnes den bare i Auto).
+5. **Underveis** regner fase av etappene alene og vet ikke om posisjonen sier noe annet (f.eks. at du ikke er om bord likevel).
+6. **Fire kall til «posisjonens kvalitet»** (`posState(posNå())`) uten felles tolkning: hver skjerm bestemmer selv hva «grå» betyr for sin rekker/rekker-ikke-dom.
+
+## 4. Skisse: ett svar, mange lesere
+
+Ny modul `src/brukertilstand.js`: en **tynn adapter** over det som finnes. Den eier ingen ny vurdering; den setter sammen svarene og gir dem ett navn.
+
+```
+brukertilstand.hent(nå) →
+{
+  posisjon: { ll, kilde: 'gps'|'valgt'|'test', nøyaktighetM, alderMs, kvalitet: 'ok'|'unøyaktig'|'gammel'|'avslått', grå: bool },
+  fase:     'ukjent' | 'hjemme' | 'mot-stopp' | 'ved-stopp' | 'om-bord' | 'bytte' | 'framme',
+  vedStopp: { stopp, avstandM } | null,         // fra ombordTilstand + approach
+  ombord:   { tur, linje, nesteStopp, sikkerhet } | null,   // fra ombordTilstand.dom/lås/påLinja
+  reise:    { valgt: jny|null, fase: reiseFase(...), hensikt: hensikt(...) },
+  gåRetning:'mot' | 'fra' | 'vet-ikke',          // approach/gangRetning
+}
+brukertilstand.abonner(fn)   // varsles bare når signaturen endres (som ombordTilstand i dag)
+```
+Regler som ligger fast:
+- **Ett navn for «hvor du er»:** `posisjon.ll` (= `userLL()`), med `kilde` så en skjerm kan skille GPS fra valgt sted. `state.homeLL` leses ikke lenger direkte av skjermer.
+- **Posisjonens kvalitet tolkes ett sted** (`posisjon.grå`, `posisjon.kvalitet`); skjermene bruker den, ikke egne terskler.
+- **Fasen** bygges av eksisterende regler (`reiseFase`, `ombordTilstand`, avstand til stopp, `approach`); ingen ny gjettelogikk i første runde.
+- **Skjermene tegner bare.** Det de i dag regner ut selv (Rutes «ved perrongen», Autos mot/fra) flyttes inn som felt i snapshotet, uten å endre svaret.
+
+## 5. Migrering i små, målbare steg
+0. Modulen + tester av adapteren mot dagens kilder (reproduser: dagens `posState`/`userLL`/`ombordTilstand` gir samme svar som snapshotet i fikstur-scenarier). Ingen skjerm endres.
+1. **Posisjon først:** alle `state.homeLL`/`walkFromLL`-lesinger i skjermene byttes til `posisjon.ll` (mekanisk; testes på at gangtid og kartprikk bruker samme punkt). Underveis-uenigheten (3 funn 1) forsvinner.
+2. **Rute/Auto-rute** får `fase`, `ombord` og `gåRetning`: «du sitter på denne», retningssans i sortering. Skjermbildetest i lys/mørk.
+3. **Avgangsdetaljer og Underveis** leser `fase` i stedet for egne regler.
+4. **Rydd:** fjern de lokale kopiene (Rutes perrong-sjekk blir et felt i snapshotet).
+Hvert steg: tester først (reproduser avviket), mutasjon, full suite, bygg, skjerm i bygget app med **emulert GPS** (stå ved stopp → gå → sitt på turen) i alle skjermer, PR uten merge.
+
+## 6. Risiko og forbehold
+- **Kjerneendring.** Posisjon og fase styrer «rekker/rekker ikke», nedtelling og avstigning. Feil her er verre enn en stygg skjerm. Derfor adapter først, og paritetstester mot dagens svar før noen skjerm flyttes.
+- **Ikke verifiserbart herfra:** ekte GPS, ekte turer og Enturs kandidater i by og bygd. Emulert posisjon i Playwright og avspilling av ekte opptak (`tests/fixtures/entur`) dekker en del; telefon og ekte tur må prøves av deg.
+- **Ytelse og tikk:** tikket (`TIKK_MS = 3000`) er i dag bare registrert for Auto-beregneren. Når Rute leser snapshotet, må beregningen fortsatt kjøre én gang per tikk, ikke per skjerm. Ikke målt.
+- **Rute har flest funksjoner og er hovedskjermen**; den tas som steg 2 og ikke først.
+- **Ikke vurdert:** nattrafikk/tjenestedøgn (v1.218.424) i `ombord`-dommen, fleksible linjer, og hva «hjemme» skal bety for en bruker uten kjent hjem.
+
+## 7. Åpne spørsmål
+1. Skal «fase» være en liste av gjensidig utelukkende tilstander (som over), eller et sett av fakta (ved stopp, om bord, har valgt reise) som skjermen kombinerer selv? Anbefaling: fakta først, fase avledet.
+2. Hva skal Rute gjøre når brukeren sitter på en tur (skjule rader, vise «du sitter på», gå til Underveis)? Produktbeslutning, ikke teknikk.
+
+## 8. Status (v1.218.427): steg 0 og første bit av steg 2
+Beslutninger fra produkteier: **fakta først** (fase er avledet), og **Rute sender den som sitter på en valgt reise til Underveis**.
+- `src/brukertilstand.js` (adapter; `bygg` er ren): fakta `harPosisjon`, `posisjonGrå`, `harValgtReise`, `reisefase`, `venterPåValgtReise`, `omBordPåValgtReise`, `ombordDom`; fase avledet (`på-reise` / `venter-på-reise` / `fri`). Ikke med ennå: ved/neste stopp, gå-retning.
+- Første leser: `show()` i `nav.js`: en programmatisk vei inn i Rute mens du sitter på en valgt reise (reisefase om bord, bytte eller framme) går til Underveis. Ditt eget trykk på Rute/Auto-rute i menylinja respekteres (`navTrykk`). En reise som ikke har gått ennå sender deg ikke bort (du kan se alternativer). Reisekort/Auto-kort er ikke berørt.
+- Testet i `tests/brukertilstand.test.js` (reproduksjonen feilet før; mutasjon feller); sett i bygget app: oppstart og tilbake fra Innstillinger lander i Underveis, eget trykk på Auto-rute blir i Rute.
+- Gjenstår: steg 1 (ett navn for «hvor du er»: `state.homeLL`/`userLL()`/`startPunkt()` brukes om hverandre; ikke mekanisk, fordi prikken på Underveis-kartet bevisst bør være GPS selv når et sted er valgt), steg 3–4, og å legge ved/neste stopp og gå-retning inn som fakta. Ikke prøvd på telefon eller med ekte GPS.

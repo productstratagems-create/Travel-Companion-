@@ -79,10 +79,27 @@ export function _interpolateVehiclePos(calls, now) {
  * anchors that do not advance. That fallback is what makes this safe for a
  * board with no geometry at all.
  */
+/**
+ * STOPPENES PLASS LANGS TRASEEN HUSKES (v1.218.436). Funnet ved profilering: å projisere alle stoppene på traséen er O(stopp × trasé), og
+ * `_interpolateOnPath` ble kalt tusenvis av ganger per tikk (hver kandidat × hver fiks × ±180 s i 10 s-steg i `avstandTilTur`) med samme trasé og
+ * samme stopp — én side-tråd brukte opptil 20 s CPU per 6 s. Samme svar, regnet én gang: nøkkelen er traseen (identitet) og stoppenes koordinater.
+ */
+const _ankerCache = new WeakMap();
+let _ankerBeregninger = 0;
+export const _ankerTelling = () => _ankerBeregninger;
+function ankerLangs(path, pts) {
+  const sig = pts.map(p => p.lat + ',' + p.lon).join(';');
+  const hit = _ankerCache.get(path);
+  if (hit && hit.sig === sig) return hit.d;
+  _ankerBeregninger++;
+  const d = anchorDistances(path, pts);
+  _ankerCache.set(path, { sig, d });
+  return d;
+}
 export function _interpolateOnPath(calls, now, path) {
   const pts = _callPoints(calls);
   if (!pts || !path || path.length < 2) return _interpolateVehiclePos(calls, now);
-  const d = anchorDistances(path, pts);
+  const d = ankerLangs(path, pts);
   if (!d) return _interpolateVehiclePos(calls, now);
   const at = (metres, fallbackFn) => {
     const p = pointAtDistance(path, metres);

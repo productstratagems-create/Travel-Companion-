@@ -33,6 +33,6 @@ describe('nedtellingen for et alternativ', () => {
   it('gangen gjelder når avgangen går fra et annet stopp — ikke bare når rutas stopp er i nærheten', () => {
     const s = readFileSync('src/views/selected.js', 'utf8');
     expect(s).toMatch(/const walkActive = selGangAktiv\(dir, c\);/);
-    expect(s).toMatch(/if \(alternativ\) return gangGjelder\(fartNå\(\), false\) && !posGråNå\(\);/);
+    expect(s).toMatch(/if \(alternativ\) return !hvorErDu\(\)\.iFart && !posGråNå\(\);/);
   });
 });

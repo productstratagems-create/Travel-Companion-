@@ -40,7 +40,7 @@ describe('koblingen (v1.218.228)', () => {
     expect(t).toMatch(/_tKartFokus = 'steg';/);
     expect(t).toMatch(/if \(!_tMap \|\| _tKartFokus !== 'steg' \|\| _tUserMoved \|\| !leg\) return;/);
     expect(t).toMatch(/if \(steg !== _tSteg \|\| \(størrelse !== _tStegStr/);
-    expect(t).toMatch(/_tFart = fartMedRo\(_tFart, fartNå\(now\), now\);/);
+    expect(t).toMatch(/_tFart = fartMedRo\(_tFart, hvorErDu\(now\)\.fartMS, now\);/);
   });
   it('avgangsdetaljene bruker samme tak for gå-steget', () => {
     expect(readFileSync('src/views/selected.js', 'utf8')).toMatch(/ramme\(_selMap, fokus, STEG_TAK\['gå'\], \{ pad \}\);/);

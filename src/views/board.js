@@ -17,7 +17,7 @@ import { saveBoardSnapshot, loadBoardSnapshot } from '../boardCache.js';
 import { state, intervals } from '../state.js';
 import { storage } from '../storage.js';
 import { DEFAULT_MODES, loadModes, saveModes } from '../tavlaModuser.js';
-import { startPunkt, posGråNå, fartNå, walkInfo, walkMinsTo, mToLeave, minsToLeave, reachCls, rekkeTekst, findArr, isWalkActive, nearStopMatch, loadWalkFrom, haver, SPEED_MPN, loadWalkSpeed, loadWalkBuffer, normStopName, posState, posNå, geoFocus, clusterByDistance, MOBILITY_CLUSTER_M, STOP_CLUSTER_M } from '../geo.js';
+import { startPunkt, posGråNå, walkInfo, walkMinsTo, mToLeave, minsToLeave, reachCls, rekkeTekst, findArr, isWalkActive, nearStopMatch, loadWalkFrom, haver, SPEED_MPN, loadWalkSpeed, loadWalkBuffer, normStopName, posState, posNå, geoFocus, clusterByDistance, MOBILITY_CLUSTER_M, STOP_CLUSTER_M } from '../geo.js';
 import { turForm } from '../ui/turForm.js';
 import { rekkLengerNed, rekkTekst, rekkLinje } from '../rekkLengerNed.js';
 import { startGåHitSøk, ruteRåd, ruteMedStopp, ruteMål, rådMotEget, rådReiseTekst } from '../gaaHit.js';
@@ -3206,7 +3206,7 @@ function renderRuteGåHit() {
   el.style.display = '';
   // I FART (v1.218.174): rapportert fra 74-bussen — et gangråd regnet fra et
   // sete i fart er ikke et råd. Ingen knapp; bestilt råd sier hvorfor det venter.
-  if (!gangGjelder(fartNå(), false)) {
+  if (hvorErDu().iFart) {
     _ruteGåVis = null;
     if (_ruteGåBedt !== mål.id) { el.style.display = 'none'; return; }
     el.innerHTML = '<div class="rute-gaa"><span class="rute-gaa-tekst">i fart — beste holdeplass vises når du går</span></div>';
@@ -3534,7 +3534,7 @@ export function renderBoard() {
   const nearCount = visibleDeps.length;
   // SI DET: i fart regnes ikke gangtid (`isWalkActive`), og ustrøkne rader
   // uten forklaring leses som at alt kan nås. Samme tekst som auto-reise.
-  let html = gangGjelder(fartNå(), !!hvorErDu().valgt) ? ''
+  let html = hvorErDu().gangGjelder ? ''
     : '<div class="i-fart-notis">' + esc(I_FART_NOTIS) + '</div>';
   let urgentShown = false;
   rowDeps.forEach(({ c, origIdx }, rowIdx) => {

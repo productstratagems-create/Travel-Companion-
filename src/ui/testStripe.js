@@ -3,8 +3,7 @@
  * gir feil avganger uten at noe sier hvorfor — så den sies, på hver skjerm.
  * Trykk slår den av.
  */
-import { hentTestPos } from '../api/testPos.js';
-import { brukTestPos } from '../geo.js';
+import { brukTestPos, hvorErDu } from '../geo.js';
 
 export function testStripeTekst(t) {
   return t ? 'TESTPOSISJON · ' + t.navn + ' · slå av' : '';
@@ -13,7 +12,7 @@ export function testStripeTekst(t) {
 export function oppdaterTestStripe() {
   const el = typeof document !== 'undefined' && document.getElementById('testpos-stripe');
   if (!el) return;
-  const t = hentTestPos();
+  const t = hvorErDu().test;   // testposisjonen er en kilde i hvorErDu (v1.218.429)
   el.hidden = !t;
   el.textContent = testStripeTekst(t);
   document.body.classList.toggle('har-testpos', !!t);

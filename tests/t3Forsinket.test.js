@@ -45,7 +45,7 @@ describe('T-bane 3, 40 s forsinket mellom Bøler og Ulsrud', () => {
 describe('turopptaket tar også opp når appen ikke kjenner igjen noen tur', () => {
   it('i fart uten tur, og med grunnen til «vet ikke»', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
-    expect(a).toContain("dom.kind === 'ombord-tvil' || iFart(fartNå(nå))) {");
+    expect(a).toContain("dom.kind === 'ombord-tvil' || hvorErDu(nå).iFart) {");
     expect(a).toContain('domGrunn: dom.grunn,');
     expect(readFileSync('src/api/turopptak.js', 'utf8')).toContain('    g: b.domGrunn || null,');
   });

@@ -80,7 +80,7 @@ describe('ikke i fart (v1.218.174)', () => {
     const src = readFileSync('src/views/board.js', 'utf8');
     const i = src.indexOf('function renderRuteGåHit');
     const del = src.slice(i, src.indexOf('startGåHitSøk(_ruteGåHit', i));
-    expect(del).toMatch(/if \(!gangGjelder\(fartNå\(\), false\)\) \{/);
+    expect(del).toMatch(/if \(hvorErDu\(\)\.iFart\) \{/);
   });
 });
 

@@ -17,16 +17,29 @@ export function _callTime(call, arrival) {
   return call.expectedDepartureTime || call.aimedDepartureTime || call.expectedArrivalTime || call.aimedArrivalTime;
 }
 
+/**
+ * HVERT STOPP PARSES ÉN GANG (v1.218.438). Profilert etter v1.218.436: `_callPoints` (quayLatLon + fire datostrenger → `new Date`) sto for 13 % av tiden, fordi
+ * `kandidatAv.posAt` kalles tusenvis av ganger per tikk med samme stopp. Punktet huskes per stopp-objekt og gjelder så lenge kaien og de to tidsstrengene er de samme
+ * — kommer en ny melding (ny tid), regnes det om. Samme svar som før.
+ */
+const _punktCache = new WeakMap();
+let _punktBeregninger = 0;
+export const _punktTelling = () => _punktBeregninger;
+function _callPunkt(call) {
+  const arrS = _callTime(call, true), depS = _callTime(call, false);
+  const hit = _punktCache.get(call);
+  if (hit && hit.quay === call.quay && hit.arrS === arrS && hit.depS === depS) return hit.pt;
+  _punktBeregninger++;
+  let pt = null;
+  const ll = quayLatLon(call.quay);
+  if (ll && arrS && depS) pt = { lat: ll.lat, lon: ll.lon, arr: new Date(arrS).getTime(), dep: new Date(depS).getTime() };
+  _punktCache.set(call, { quay: call.quay, arrS, depS, pt });
+  return pt;
+}
 export function _callPoints(calls) {
   if (!calls || !calls.length) return null;
-  const pts = calls.map(call => {
-    const ll = quayLatLon(call.quay);
-    if (!ll) return null;
-    const arr = _callTime(call, true);
-    const dep = _callTime(call, false);
-    if (!arr || !dep) return null;
-    return { lat: ll.lat, lon: ll.lon, arr: new Date(arr).getTime(), dep: new Date(dep).getTime() };
-  }).filter(Boolean);
+  // Et nytt objekt per kall: leserne kan endre det de får tilbake uten å skade cachen.
+  const pts = calls.map(call => { const p = _callPunkt(call); return p ? { ...p } : null; }).filter(Boolean);
   return pts.length >= 2 ? pts : null;
 }
 

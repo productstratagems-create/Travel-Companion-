@@ -292,7 +292,7 @@ export const STOP_CLUSTER_M = 80;
 // linja bygger det, men kaster «haver is not defined» ved kjøring.
 import { haver } from './haversine.js';
 import { gangGjelder, iFart as _iFart } from './api/ombord.js';
-import { vurderValgtSted } from './valgtSted.js';
+import { vurderValgtSted, vurderAnkomst } from './valgtSted.js';
 import { stoppFakta } from './stoppFakta.js';
 import { roPunkt } from './roPunkt.js';
 import * as ombordTilstand from './ombordTilstand.js';
@@ -546,7 +546,8 @@ export function settValgtSted(ll) {
   saveWalkFrom({ label: ll.label, lat: ll.lat, lon: ll.lon, anker: state.walkFromAnker || undefined });
 }
 let _flyttTilstand = { overSiden: null };
-function _settAnker(a, nå) { state.walkFromAnker = a ? { lat: a.lat, lon: a.lon, at: nå } : null; _flyttTilstand = { overSiden: null }; }
+let _ankomstTilstand = { innenSiden: null };
+function _settAnker(a, nå) { state.walkFromAnker = a ? { lat: a.lat, lon: a.lon, at: nå } : null; _flyttTilstand = { overSiden: null }; _ankomstTilstand = { innenSiden: null }; }
 /** «Nei, behold stedet»: ankeret flyttes dit du er nå, og spørsmålet kommer først etter en ny forflytning. */
 export function beholdValgtSted(nå = Date.now()) {
   if (!state.walkFromLL) return;
@@ -555,6 +556,19 @@ export function beholdValgtSted(nå = Date.now()) {
   saveWalkFrom({ ...lagret, lat: state.walkFromLL.lat, lon: state.walkFromLL.lon, anker: state.walkFromAnker || undefined });
 }
 export function slettValgtSted() { clearWalkFrom(); }
+/**
+ * Står du nå på det valgte stedet (som du valgte mens du var et annet sted)? Da faller appen tilbake til GPS (v1.218.441, regel i src/valgtSted.js). Kalles fra tikket;
+ * returnerer true når stedet ble tatt bort.
+ */
+export function sjekkAnkomstValgtSted(nå = Date.now()) {
+  const h = hvorErDu(nå);
+  if (!h.valgt) return false;
+  const v = vurderAnkomst(_ankomstTilstand, { valgt: h.valgt, anker: state.walkFromAnker, gps: h.gps, acc: h.nøyaktighetM, grå: h.grå, nå });
+  _ankomstTilstand = v.tilstand;
+  if (!v.ankommet) return false;
+  slettValgtSted();
+  return true;
+}
 
 export function minsToLeave(depTs, walkMins, now) {
   if (!Number.isFinite(depTs) || !Number.isFinite(walkMins)) return NaN;

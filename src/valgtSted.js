@@ -46,3 +46,26 @@ export function vurderValgtSted(forrige, inn) {
   const spør = inn.nå - siden >= FLYTT_VARIGHET_MS;
   return ut(spør, flyttetM, siden, spør);
 }
+
+/**
+ * ANKOMST (v1.218.441): du valgte et sted mens du var et annet sted, og nå står du der. Da er det valgte stedet og GPS-en samme punkt, og valget har gjort jobben sin —
+ * appen faller tilbake til GPS uten at du må trykke «bruk GPS igjen».
+ *  - nær: GPS innenfor ANKOMST_M (100 m) av stedet, med nøyaktighet ≤ ANKOMST_MAKS_ACC_M (50 m) og fersk (ikke grå), vedvarende i ANKOMST_VARIGHET_MS (30 s);
+ *  - bare når du var et annet sted da du valgte det (ankeret lå lenger unna enn flytte-terskelen): valgte du stedet du sto på, var det et bevisst valg (f.eks. fordi GPS
+ *    tok feil) og skal ikke tas bort;
+ *  - ingen måling (ingen GPS, grå) avgjør ingenting og nullstiller ikke varigheten.
+ * Ren: tilstanden `{ innenSiden }` sendes inn og ut.
+ */
+export const ANKOMST_M = 100;
+export const ANKOMST_MAKS_ACC_M = 50;
+export const ANKOMST_VARIGHET_MS = 30_000;
+export function vurderAnkomst(forrige, { valgt, anker, gps, acc, grå, nå }) {
+  const f = forrige || { innenSiden: null };
+  if (!valgt || !anker) return { ankommet: false, avstandM: null, tilstand: { innenSiden: null } };
+  if (metresBetween(anker, valgt) <= flyttTerskelM(null)) return { ankommet: false, avstandM: null, tilstand: { innenSiden: null } };   // sto der da du valgte: bevisst valg
+  if (!gps || grå) return { ankommet: false, avstandM: null, tilstand: f };
+  const avstandM = Math.round(metresBetween(gps, valgt));
+  if (avstandM > ANKOMST_M || (Number.isFinite(acc) && acc > ANKOMST_MAKS_ACC_M)) return { ankommet: false, avstandM, tilstand: { innenSiden: null } };
+  const siden = Number.isFinite(f.innenSiden) ? f.innenSiden : nå;
+  return { ankommet: nå - siden >= ANKOMST_VARIGHET_MS, avstandM, tilstand: { innenSiden: siden } };
+}

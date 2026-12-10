@@ -92,3 +92,41 @@ describe('i appen: ankeret følger det valgte stedet', () => {
     expect(kode).toMatch(/v === 'gps'/);
   });
 });
+
+import { vurderAnkomst, ANKOMST_M, ANKOMST_VARIGHET_MS } from '../src/valgtSted.js';
+describe('ankomst: tilbake til GPS (v1.218.441)', () => {
+  const VALGT = { lat: 59.9112, lon: 10.7503 }, HJEMME = { lat: 59.8498, lon: 10.8190 };
+  const inn = (o = {}) => ({ valgt: VALGT, anker: HJEMME, gps: { lat: 59.9115, lon: 10.7503 }, acc: 15, grå: false, nå: 1_000_000, ...o });
+  const t0 = { innenSiden: null };
+  it('nær stedet, men ikke før det har vart', () => {
+    const a = vurderAnkomst(t0, inn()); expect(a.ankommet).toBe(false); expect(a.avstandM).toBeLessThan(ANKOMST_M);
+    const b = vurderAnkomst(a.tilstand, inn({ nå: 1_000_000 + ANKOMST_VARIGHET_MS })); expect(b.ankommet).toBe(true);
+  });
+  it('lenger unna enn 100 m, dårlig nøyaktighet eller gammel posisjon: ikke ankommet', () => {
+    expect(vurderAnkomst(t0, inn({ gps: { lat: 59.9135, lon: 10.7503 } })).ankommet).toBe(false);
+    const a = vurderAnkomst(t0, inn({ acc: 80 })); expect(a.tilstand.innenSiden).toBeNull();
+    const b = vurderAnkomst({ innenSiden: 1_000_000 }, inn({ grå: true, nå: 1_100_000 })); expect(b.ankommet).toBe(false); expect(b.tilstand.innenSiden).toBe(1_000_000);
+  });
+  it('sto du der da du valgte det, er valget bevisst og blir stående', () => {
+    const a = vurderAnkomst(t0, inn({ anker: { lat: 59.9113, lon: 10.7503 } }));
+    const b = vurderAnkomst(a.tilstand, inn({ anker: { lat: 59.9113, lon: 10.7503 }, nå: 1_000_000 + 120_000 })); expect(b.ankommet).toBe(false);
+  });
+  it('uten anker eller sted spør den aldri', () => { expect(vurderAnkomst(t0, inn({ anker: null })).ankommet).toBe(false); expect(vurderAnkomst(t0, inn({ valgt: null })).ankommet).toBe(false); });
+  it('scheduler kaller sjekken hvert tikk', () => { expect(readFileSync('src/scheduler.js', 'utf8')).toMatch(/sjekkAnkomstValgtSted\(Date\.now\(\)\)/); });
+});
+
+import { sjekkAnkomstValgtSted } from '../src/geo.js';
+describe('ankomst i geo.js (v1.218.441)', () => {
+  const NÅ = 1_800_000_000_000;
+  beforeEach(() => { state.homeLL = null; state.walkFromLL = null; state.walkFromAnker = null; state.posAcc = 15; });
+  it('valgt sted fjernes når du har stått der i 30 s; ikke før', () => {
+    state.homeLL = { lat: 59.8498, lon: 10.8190 }; settValgtSted({ lat: 59.9112, lon: 10.7503 });
+    state.homeLL = { lat: 59.9113, lon: 10.7503 };
+    state.posAt = NÅ; expect(sjekkAnkomstValgtSted(NÅ)).toBe(false); expect(hvorErDu(NÅ).valgt).not.toBeNull();
+    state.posAt = NÅ + 30_000; expect(sjekkAnkomstValgtSted(NÅ + 31_000)).toBe(true); expect(hvorErDu(NÅ + 31_000).valgt).toBeNull();
+  });
+  it('valgt sted du valgte mens du sto der blir stående', () => {
+    state.homeLL = { lat: 59.9112, lon: 10.7503 }; settValgtSted({ lat: 59.9113, lon: 10.7503 });
+    state.posAt = NÅ; sjekkAnkomstValgtSted(NÅ); state.posAt = NÅ + 59_000; expect(sjekkAnkomstValgtSted(NÅ + 60_000)).toBe(false); expect(hvorErDu(NÅ).valgt).not.toBeNull();
+  });
+});

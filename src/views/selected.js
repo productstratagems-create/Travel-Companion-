@@ -13,7 +13,7 @@ import { gangGjelder } from '../api/ombord.js';
 import { plattformTekst } from '../bytte.js';
 import { belegg, beleggTekst } from '../api/belegg.js';
 import { ensureApproach, approachPoints } from '../api/approach.js';
-import { _headingDeg } from '../ui/path.js';
+import { retningGrader } from '../stoppFakta.js';
 import { fetchJourneyMeta, fetchArrBoard } from '../api/entur.js';
 import { uthevAvgang } from '../ui/stasjonslag.js';
 import { leggTil as leggTilVerktøy, sett as settVerktøy } from '../ui/kartVerktoy.js';
@@ -160,7 +160,7 @@ export function retningInfo(her, stopp, walk) {
   if (!her || !stopp || !Number.isFinite(stopp.lat) || !Number.isFinite(stopp.lon)) {
     return { kind: 'ukjent' };
   }
-  const deg = _headingDeg(her.lat, her.lon, stopp.lat, stopp.lon);
+  const deg = retningGrader(her, stopp);
   // `deg` er null når punktene faller sammen — da STÅR du der, og en pil
   // ville pekt i en tilfeldig retning.
   if (deg == null || !walk || !Number.isFinite(walk.dist)) return { kind: 'ved' };
@@ -183,7 +183,7 @@ function _retningHtml(dir, rekk) {
   // gangtiden sin selv. Skjermen bruker `walkInfo()` overalt ellers.
   // Rekkes avgangen lenger ned (v1.218.176), peker pila dit — ikke til stoppet du ikke rekker.
   const r = rekk
-    ? retningInfo(hvorErDu().ll, { lat: rekk.stopp.lat, lon: rekk.stopp.lon }, { dist: Math.round(haver((hvorErDu().ll || rekk.stopp).lat, (hvorErDu().ll || rekk.stopp).lon, rekk.stopp.lat, rekk.stopp.lon)), mins: rekk.gangMin })
+    ? retningInfo(hvorErDu().ll, { lat: rekk.stopp.lat, lon: rekk.stopp.lon }, { dist: (hvorErDu().til(rekk.stopp) || { distM: 0 }).distM, mins: rekk.gangMin })
     : retningInfo(hvorErDu().ll, _selStoppLL(dir), _selGang(dir));
   if (r.kind === 'ukjent') {
     return '<div class="sel-heading sel-heading-ukjent">'

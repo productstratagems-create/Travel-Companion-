@@ -1,4 +1,5 @@
 import { haver } from '../geo.js';
+import { retningGrader } from '../stoppFakta.js';
 
 /**
  * Distance along a drawn line.
@@ -145,11 +146,8 @@ export function anchorDistances(path, anchors, maxDev) {
  *   leave the symbol unrotated rather than snapping it north.
  */
 export function _headingDeg(fromLat, fromLon, toLat, toLon) {
-  const dLat = toLat - fromLat;
-  const dLon = (toLon - fromLon) * Math.cos(((fromLat + toLat) / 2) * Math.PI / 180);
-  if (dLat === 0 && dLon === 0) return null;
-  const deg = Math.atan2(dLon, dLat) * 180 / Math.PI;
-  return (deg + 360) % 360;
+  // ÉN definisjon av retning (v1.218.437): src/stoppFakta.js eier den, så pila, kompassordet og kartet aldri er uenige.
+  return retningGrader({ lat: fromLat, lon: fromLon }, { lat: toLat, lon: toLon });
 }
 
 /**

@@ -503,6 +503,8 @@ export function hvorErDu(nå) {
   const fartf = () => (fart = fart || fartFakta(fartNå(t), !!valgt));
   const test = hentTestPos();   // testposisjonen (Innstillinger → testing og måling), eller null
   const h = { ll: valgt || roLL(gps, t), gps, valgt, test, kilde: valgt ? 'valgt' : (gps && test) ? 'test' : gps ? 'gps' : null };
+  // Avstand og retning fra `ll` til et vilkårlig stopp (v1.218.437): samme regning som `stopp`, for skjermene som viser et ANNET stopp enn det nærmeste.
+  h.til = s => stoppFakta(h.ll, s);
   Object.defineProperties(h, {
     // Spør appen «gå tilbake til posisjonen din?» (v1.218.430, src/valgtSted.js)? Bare med et valgt sted og et anker.
     valgtAvvik: { enumerable: true, get: () => {

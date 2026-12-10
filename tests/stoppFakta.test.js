@@ -29,3 +29,25 @@ describe('stoppFakta (steg 4)', () => {
     state.homeLL = lagre.h; state.walkFromLL = lagre.w; state.nearestStation = lagre.n;
   });
 });
+
+import { _headingDeg } from '../src/ui/path.js';
+import { readFileSync } from 'node:fs';
+describe('én definisjon av retning og avstand (v1.218.437)', () => {
+  it('_headingDeg (kartet) og retningGrader er samme tall for samme punkter', () => {
+    const par = [[59.9, 10.75, 59.91, 10.75], [59.9, 10.75, 59.9, 10.76], [59.9, 10.75, 59.89, 10.74], [60.39, 5.32, 59.91, 10.75]];
+    for (const [a, b, c, d] of par) expect(_headingDeg(a, b, c, d)).toBe(retningGrader({ lat: a, lon: b }, { lat: c, lon: d }));
+    expect(_headingDeg(59.9, 10.75, 59.9, 10.75)).toBeNull();
+  });
+  it('hvorErDu().til(stopp) er samme regning som stopp, og null uten posisjon', () => {
+    const lagre = { h: state.homeLL, w: state.walkFromLL, n: state.nearestStation };
+    const s = { id: 'S', name: 'Nord', lat: 59.91, lon: 10.75 };
+    state.homeLL = A; state.walkFromLL = null; state.nearestStation = s;
+    expect(hvorErDu().til(s)).toEqual(hvorErDu().stopp);
+    state.homeLL = null; expect(hvorErDu().til(s)).toBeNull();
+    state.homeLL = lagre.h; state.walkFromLL = lagre.w; state.nearestStation = lagre.n;
+  });
+  it('Detaljer regner verken retning eller avstand selv', () => {
+    const k = readFileSync('src/views/selected.js', 'utf8');
+    expect(k).not.toMatch(/_headingDeg\(/); expect(k).toMatch(/hvorErDu\(\)\.til\(/);
+  });
+});

@@ -293,6 +293,8 @@ export const STOP_CLUSTER_M = 80;
 import { haver } from './haversine.js';
 import { gangGjelder, iFart as _iFart } from './api/ombord.js';
 import { vurderValgtSted } from './valgtSted.js';
+import { stoppFakta } from './stoppFakta.js';
+import * as ombordTilstand from './ombordTilstand.js';
 export { haver, metresBetween, EARTH_R_M } from './haversine.js';
 
 /**
@@ -503,6 +505,10 @@ export function hvorErDu(nå) {
       const v = vurderValgtSted(_flyttTilstand, { anker: state.walkFromAnker, gps, acc: kvalitet().acc, grå: !!posGrå(kvalitet()), nå: t });
       _flyttTilstand = v.tilstand; return { spør: v.spør, flyttetM: v.flyttetM, terskelM: v.terskelM };
     } },
+    // Nærmeste stopp sett fra `ll`: avstand og retning (v1.218.432, src/stoppFakta.js). null uten posisjon eller stopp.
+    stopp: { enumerable: true, get: () => stoppFakta(valgt || gps, state.nearestStation) },
+    // Ved / neste stopp når du er om bord: det delte svaret (src/ombordTilstand.js), ikke en ny vurdering. null når appen ikke vet.
+    ombord: { enumerable: true, get: () => { const s = ombordTilstand.hent(); const p = s && s.påLinja; return p ? { dom: s.dom && s.dom.kind, ved: p.ved || null, neste: p.neste || null } : null; } },
     fartMS: { enumerable: true, get: () => fartf().fartMS },
     iFart: { enumerable: true, get: () => fartf().iFart },
     gangGjelder: { enumerable: true, get: () => fartf().gangGjelder },

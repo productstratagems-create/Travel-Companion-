@@ -112,6 +112,8 @@
 .dep-dep{font-size:13px;color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums}
 .dep-arr{font-size:11px;color:var(--text-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 /* Brutt reise: planens ankomst strøket, med ordet i samme farge som «bytte innstilt». */
+.dep-times .dep-arr:not(.dep-varighet):not(.dep-arr-brutt){font-size:13px;color:var(--accent)}
+.dep-gaar{font-size:11px;color:var(--text-muted)}
 .dep-arr-brutt{color:var(--err)}
 .dep-arr-brutt s{color:var(--text-muted)}
 .dep-varighet{color:var(--text-muted)}

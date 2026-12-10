@@ -24,7 +24,7 @@ describe('radTider', () => {
     expect(radTider(L(5, 23, 2), L(5, 23, 30), NÅ, false).dep).toBe('23:02');
   });
   it('ankomsten regnes fra avgangsdagen, ikke fra nå', () => {
-    expect(ankomstHtml(L(6, 0, 28), NÅ, { fra: L(6, 0, 3) })).toContain('ank. 00:28');
-    expect(ankomstHtml(L(6, 0, 28), NÅ, {})).toContain('ank. i morgen 00:28');
+    expect(ankomstHtml(L(6, 0, 28), NÅ, { fra: L(6, 0, 3) })).toContain('framme 00:28');
+    expect(ankomstHtml(L(6, 0, 28), NÅ, {})).toContain('framme i morgen 00:28');
   });
 });

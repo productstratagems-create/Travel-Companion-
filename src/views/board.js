@@ -104,10 +104,10 @@ export function ankomstHtml(arrT, now, o) {
      * skrive over «17:40» og «SPOR B». «Bytte innstilt» står rett under og
      * sier hvorfor. Ordet står for skjermleseren og ved langtrykk. */
     return '<span class="dep-arr dep-arr-brutt" title="ankommer ikke som planlagt"'
-      + ' aria-label="ankommer ikke som planlagt"><s>ank. ' + ank + '</s></span>';
+      + ' aria-label="ankommer ikke som planlagt"><s>framme ' + ank + '</s></span>';
   }
-  if (arrT) return '<span class="dep-arr">ank. ' + ank + '</span>';
-  if (opt.fraStopptavle) return '<span class="dep-arr dep-tag-soft">ank. ukjent</span>';
+  if (arrT) return '<span class="dep-arr">framme ' + ank + '</span>';
+  if (opt.fraStopptavle) return '<span class="dep-arr dep-tag-soft">framme ukjent</span>';
   return '';
 }
 
@@ -3741,9 +3741,10 @@ export function renderBoard() {
       + '<div class="dep-top">'
       + lineBadges
       + '<div class="dep-times">'
-      + (() => { const d = radTider(depTs, arrT, now, isClock).dep;
-        return d ? '<span class="dep-dep">' + d + '</span>' : ''; })()
+      // SAMME ORD OG REKKEFØLGE SOM REISEKORT-RADEN (v1.218.426): «framme» først, så «går HH:MM», så reisetid; uten ankomst bare klokkeslettet. Plasseringen er uendret.
       + ankomstHtml(arrT, now, { brudd: !erInnstilt(c) && !!c._brudd, fraStopptavle: !!c._fromStopBoard, fra: depTs })
+      + (() => { const d = radTider(depTs, arrT, now, isClock).dep;
+        return d ? '<span class="dep-dep' + (arrT ? ' dep-gaar' : '') + '">' + (arrT ? 'går ' : '') + d + '</span>' : ''; })()
       + (railDuration ? '<span class="dep-arr dep-varighet">' + railDuration + '</span>' : '')
       + '</div>'
       + '</div>'

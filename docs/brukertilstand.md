@@ -108,3 +108,6 @@ Vist i dag bare i Auto-linja `#auto-her` (Reisekort/Auto-kort). Ikke prøvd på 
 
 ## 12. Status (v1.218.431): spørsmålet om valgt sted også i Rute og Underveis
 `src/ui/valgtStedSpm.js` (`valgtStedSpmHtml`, `visValgtStedSpm`) gjenbruker `herLinjeHtml` og `hvorErDu().valgtAvvik`: samme tekst, samme to svar. Tegnet i `#valgt-sted-spm` (Rute, under gangtida) og `#t-valgt-sted-spm` (Underveis, øverst). Tomt og skjult uten grunn. CSS-reglene for `.her-*` gjelder nå begge steder (ett regelsett). Sett i bygget app i Auto-rute (mørk, 390 px, emulert gange 500 m); Underveis er dekket av test, ikke sett på skjerm.
+
+## 13. Status (v1.218.432): stopp og retning som fakta (steg 4)
+`hvorErDu().stopp` = nærmeste stopp sett fra `ll` (valgt sted ellers GPS): `{ id, navn, distM, retningGrader, retning }` (kompassord, åtte retninger), regnet i den rene `src/stoppFakta.js`. `hvorErDu().ombord` = det delte svaret fra `ombordTilstand` (`{dom, ved, neste}`), eller null når appen ikke vet — ingen ny vurdering. Gangtid ligger fortsatt i `walkMinsTo`/`gangGjelder` (måler ekte gangavstand). **Ikke migrert ennå:** skjermene som regner avstand/retning selv (board, track, auto) er ikke byttet over; det tas skjerm for skjerm, med test per skjerm, så ingen skjerm endrer ordlyd uten at den ses. Ikke prøvd på telefon.

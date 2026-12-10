@@ -114,3 +114,6 @@ Vist i dag bare i Auto-linja `#auto-her` (Reisekort/Auto-kort). Ikke prøvd på 
 
 ## 14. Status (v1.218.433): ro i `ll` (steg 5)
 `hvorErDu().ll` følger nå ro-punktet (`src/roPunkt.js`, samme regel som «du er her»-linja: fast til en fiks er tydelig et annet sted, lenger unna enn 30 m og fiksens usikkerhet, i ≥ 8 s). `gps` er fortsatt den rå posisjonen (prikken, mot/fra). Valgt sted går foran som før. Virkning: gangtid og avstander som regnes fra `ll` hopper ikke ved 5–20 m skjelving. Forbehold: en reell, rask flytting (f.eks. du løper av gårde) når `ll` først etter 8 s; fart-baserte ting leser `gps`/`fartMS`, ikke `ll`. Ikke prøvd på telefon; ingen skjermendring å se i bygget.
+
+## 15. Status (v1.218.434): abonnement i stedet for spørring (steg 6)
+`src/hvorErDuVarsel.js`: `abonner(fn)` og `sjekk(h)`. Scheduler kaller `sjekk(hvorErDu())` én gang per tikk; abonnentene varsles bare når *signaturen* endres — kilde, ro-punktet (≈10 m), grå, valgt-sted-spørsmålet står, nærmeste stopp. Første bruker: `valgtStedSpm` (Rute/Underveis) tegner på nytt ved endring. **Ærlig om omfanget:** render-tikket tegner fortsatt skjermene som før; dette er infrastrukturen og én bruker. De øvrige skjermene byttes over én og én når en av dem har et reelt behov (f.eks. sluttet å tegne kartet hver tikk). Ikke prøvd på telefon.

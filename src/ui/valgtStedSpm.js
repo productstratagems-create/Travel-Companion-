@@ -8,6 +8,7 @@
  */
 import { hvorErDu, beholdValgtSted, slettValgtSted, loadWalkFrom } from '../geo.js';
 import { herLinjeHtml } from './stedVelger.js';
+import { abonner } from '../hvorErDuVarsel.js';
 
 /** Ren: HTML-en for spørsmålet, eller '' når det ikke skal stilles. */
 export function valgtStedSpmHtml(h = hvorErDu(), wf = loadWalkFrom()) {
@@ -19,6 +20,8 @@ export function valgtStedSpmHtml(h = hvorErDu(), wf = loadWalkFrom()) {
 /** Tegn i `el` (byttes bare når teksten er en annen) og bind svarene. `etter` kalles når brukeren har svart. */
 export function visValgtStedSpm(el, etter) {
   if (!el) return;
+  // Steg 6: spørsmålet tegnes på nytt når «hvor du er» endrer seg (ikke bare når skjermen tegnes); ett abonnement per element.
+  if (!el._abonnert) { el._abonnert = true; abonner(() => visValgtStedSpm(el, etter)); }
   const html = valgtStedSpmHtml();
   if (el._spm === html) return;
   el._spm = html;

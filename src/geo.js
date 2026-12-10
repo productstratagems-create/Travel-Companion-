@@ -294,6 +294,7 @@ import { haver } from './haversine.js';
 import { gangGjelder, iFart as _iFart } from './api/ombord.js';
 import { vurderValgtSted } from './valgtSted.js';
 import { stoppFakta } from './stoppFakta.js';
+import { roPunkt } from './roPunkt.js';
 import * as ombordTilstand from './ombordTilstand.js';
 export { haver, metresBetween, EARTH_R_M } from './haversine.js';
 
@@ -490,6 +491,17 @@ export function startPunkt() {
  *   kilde  'valgt' | 'gps' | null
  *   kvalitet · grå · nøyaktighetM · alderMs   (utsatt regning: koster ingenting før de leses)
  */
+/**
+ * RO I `ll` (v1.218.433, steg 5): GPS-en skjelver 5–20 m uten at du har flyttet deg. `ll` (det gangtid og avstander regnes fra) følger derfor ro-punktet (src/roPunkt.js,
+ * samme regel som «du er her»-linja): det ligger fast til en fiks er tydelig et annet sted (lenger unna enn 30 m og fiksens usikkerhet, i minst 8 s). `gps` er den rå
+ * posisjonen — prikken på kartet og alt som skal følge deg bokstavelig. Nullstilles når GPS-en forsvinner.
+ */
+let _roLL = null;
+function roLL(gps, t) {
+  if (!gps) { _roLL = null; return null; }
+  _roLL = roPunkt(_roLL, { lat: gps.lat, lon: gps.lon, acc: state.posAcc }, t);
+  return { lat: _roLL.lat, lon: _roLL.lon };
+}
 export function hvorErDu(nå) {
   const t = Number.isFinite(nå) ? nå : Date.now();
   const gps = state.homeLL || null, valgt = state.walkFromLL || null;
@@ -497,7 +509,7 @@ export function hvorErDu(nå) {
   const kvalitet = () => (ps = ps || posState(posNå(t)));
   const fartf = () => (fart = fart || fartFakta(fartNå(t), !!valgt));
   const test = hentTestPos();   // testposisjonen (Innstillinger → testing og måling), eller null
-  const h = { ll: valgt || gps, gps, valgt, test, kilde: valgt ? 'valgt' : (gps && test) ? 'test' : gps ? 'gps' : null };
+  const h = { ll: valgt || roLL(gps, t), gps, valgt, test, kilde: valgt ? 'valgt' : (gps && test) ? 'test' : gps ? 'gps' : null };
   Object.defineProperties(h, {
     // Spør appen «gå tilbake til posisjonen din?» (v1.218.430, src/valgtSted.js)? Bare med et valgt sted og et anker.
     valgtAvvik: { enumerable: true, get: () => {
@@ -506,7 +518,7 @@ export function hvorErDu(nå) {
       _flyttTilstand = v.tilstand; return { spør: v.spør, flyttetM: v.flyttetM, terskelM: v.terskelM };
     } },
     // Nærmeste stopp sett fra `ll`: avstand og retning (v1.218.432, src/stoppFakta.js). null uten posisjon eller stopp.
-    stopp: { enumerable: true, get: () => stoppFakta(valgt || gps, state.nearestStation) },
+    stopp: { enumerable: true, get: () => stoppFakta(h.ll, state.nearestStation) },
     // Ved / neste stopp når du er om bord: det delte svaret (src/ombordTilstand.js), ikke en ny vurdering. null når appen ikke vet.
     ombord: { enumerable: true, get: () => { const s = ombordTilstand.hent(); const p = s && s.påLinja; return p ? { dom: s.dom && s.dom.kind, ved: p.ved || null, neste: p.neste || null } : null; } },
     fartMS: { enumerable: true, get: () => fartf().fartMS },

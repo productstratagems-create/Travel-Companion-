@@ -196,3 +196,20 @@ describe('TRINN 4: «rekker ikke»-folden i DOM', () => {
     expect(f ? f.querySelector('summary').textContent : '').toBe(ant ? `${ant} ${ant === 1 ? 'avgang' : 'avganger'} du ikke rekker` : '');
   });
 });
+
+describe('TRINN 4: valgt avgang på kartet — linja og ÉN lapp ved enden', () => {
+  it('SELECTED: formen går fra påstigning til valgt avstigning; mål bærer lapp «linje mot X · framme»; ingen reise startet', async () => {
+    const r = monter(); r.start(); await vent();
+    document.querySelector('#rs-alt .rs-rad').click(); await vent();
+    const v = r.tilstand().valgt; expect(v).toBeTruthy();
+    const f = kartFakta(NÅ, r.tilstand().modell, v);
+    expect(f.formler).toHaveLength(1); expect(f.formler[0].length).toBeGreaterThanOrEqual(2); expect(f.mål.navn).toBe(v.tilNavn);
+    expect(f.mål.lapp).toMatch(/^300 mot Jernbanetorget · framme \d\d:\d\d$/); expect(state.jny).toBeNull();
+  });
+  it('velger du et annet avstigningsstopp, flytter lappen og linja seg dit', async () => {
+    const r = monter(); r.start(); await vent(); document.querySelector('#rs-alt .rs-rad').click(); await vent();
+    const v = r.tilstand().valgt, ann = v.stopp.find((s, i) => i > 0 && s.navn !== v.tilNavn);
+    const f1 = kartFakta(NÅ, r.tilstand().modell, v), f2 = kartFakta(NÅ, r.tilstand().modell, { ...v, tilNavn: ann.navn, ankomstMs: ann.ms });
+    expect(f2.mål.navn).toBe(ann.navn); expect(f2.formler[0].length).toBeLessThan(f1.formler[0].length);
+  });
+});

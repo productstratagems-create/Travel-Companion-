@@ -181,7 +181,7 @@ export function byggValgt(rad, stopp, nå) {
   const g = walkMinsTo({ lat: stopp.lat, lon: stopp.lon });
   return { rad: { id: rad.id, linje: rad.linje, mot: rad.mot }, call: rad.call, stoppId: stopp.id, fraNavn: stopp.navn, fraLL: { lat: stopp.lat, lon: stopp.lon }, tilNavn: navn(siste), avgangMs: rad.nesteMs, ankomstMs: tid(siste, true),
     gangM: Number.isFinite(stopp.gangM) ? stopp.gangM : null, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null, quay: (rad.call.quay && rad.call.quay.publicCode && rad.call.quay.publicCode !== '?' && rad.call.quay.publicCode) || null,
-    stopp: videre.map(c => ({ navn: navn(c), ms: tid(c, true) })), ofte: ofteNavn(videre.map(c => ({ name: navn(c) }))), alternativer: stopp.rader.filter(r => r.id !== rad.id), nå };
+    stopp: videre.map(c => { const q = callPlace(c) || {}; return { navn: navn(c), ms: tid(c, true), lat: Number.isFinite(q.lat) ? q.lat : null, lon: Number.isFinite(q.lon) ? q.lon : null }; }), ofte: ofteNavn(videre.map(c => ({ name: navn(c) }))), alternativer: stopp.rader.filter(r => r.id !== rad.id), nå };
 }
 
 // ── felles aktiv avgang (trinn 2, v1.218.458) ────────────────────────────────
@@ -410,6 +410,14 @@ export function kartFakta(nå, modell, valgt = null) {
         });
         f.stopp = f.stopp.filter(s => s.tilbud || s.anbefalt || s.nøytral);
       }
+    }
+  }
+  // VALGT AVGANG (før start): linja tegnes fra påstigning til valgt avstigning, med ÉN lapp ved enden («73 mot Ryen · framme 20:31»). Ett tema: den valgte reisen; ingen lapper for andre linjer.
+  if (valgt && !jny && Array.isArray(valgt.stopp)) {
+    const i = valgt.stopp.findIndex(s => s.navn === valgt.tilNavn), seg = (i > 0 ? valgt.stopp.slice(0, i + 1) : valgt.stopp).filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon));
+    if (seg.length >= 2) {
+      f.formler = [seg.map(s => [s.lat, s.lon])]; const e = seg[seg.length - 1], r = valgt.rad || {};
+      f.mål = { lat: e.lat, lon: e.lon, navn: valgt.tilNavn, lapp: [r.linje && (typeof r.linje === 'string' ? r.linje : r.linje.code), r.mot ? 'mot ' + r.mot : null].filter(Boolean).join(' ') + (Number.isFinite(valgt.ankomstMs) ? ' · framme ' + new Date(valgt.ankomstMs).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' }) : '') };
     }
   }
   let fra = valgt && valgt.fraLL ? { ...valgt.fraLL, navn: valgt.fraNavn } : null;

@@ -37,3 +37,11 @@ describe('Reise i navigasjonen', () => {
     nav.initHistory(); const push = vi.spyOn(history, 'pushState'); nav.navTo('v-reise'); const a = push.mock.calls.at(-1); expect(a && a[0] && a[0].v).toBe('v-reise'); nav.navTo('v-saved'); expect(push.mock.calls.at(-1)[0].v).toBe('v-saved'); push.mockRestore();
   });
 });
+
+describe('bunnkortet følger skjermbyttet (Reisekort-komponenten)', () => {
+  it('å gå til Reise slår kortet på; å gå videre slår det av og gir DOM tilbake', () => {
+    document.getElementById('v-reise').innerHTML = '<section id="rs-kart"></section><div id="rs-hode"></div><div id="rs-valgtsted"></div><div id="rs-topp"></div><div id="rs-innhold-grp"></div>';
+    nav.navTo('v-reise'); expect(document.getElementById('rk-ark')).toBeTruthy(); expect(document.querySelector('#rk-topp #rs-topp')).toBeTruthy(); expect(document.querySelector('#v-reise > #rs-hode')).toBeTruthy();
+    nav.navTo('v-board'); expect(document.getElementById('rk-ark')).toBeNull(); expect([...document.getElementById('v-reise').children].map(x => x.id)).toEqual(['rs-kart', 'rs-hode', 'rs-valgtsted', 'rs-topp', 'rs-innhold-grp']);
+  });
+});

@@ -8,7 +8,7 @@ const uten = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm
 const importer = s => [...uten(s).matchAll(/(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g)].map(m => m[1] || m[2]);
 
 describe('src/views/reise/ er et avgrenset presentasjonslag', () => {
-  it('modulene finnes', () => { expect(filer.sort()).toEqual(['alternativer.js', 'bunnflate.js', 'index.js', 'inngang.js', 'kart.js', 'reiseforlop.js', 'situasjon.js', 'tilbud.js', 'topp.js', 'visningsmodell.js']); });
+  it('modulene finnes', () => { expect(filer.sort()).toEqual(['alternativer.js', 'index.js', 'inngang.js', 'kart.js', 'reiseforlop.js', 'situasjon.js', 'tilbud.js', 'topp.js', 'visningsmodell.js']); });
   it('ren logikk (situasjon, visningsmodell): ingen state, DOM, window, nett eller lagring; bare hverandre + canCatch + posisjonsklassene', () => {
     for (const f of ['situasjon.js', 'tilbud.js', 'visningsmodell.js']) { const k = uten(les(f)); expect(k, f).not.toMatch(/\bdocument\b|\bwindow\b|\bnavigator\b|\bfetch\(|localStorage|\bstate\b/); for (const i of importer(les(f))) expect(['./situasjon.js', '../../reiseberegning.js', '../../position.js', '../../ui/stoppOrd.js', '../../anbefaling.js', '../../oppdatert.js', '../../rekkevidde.js', '../../ui/stoppVelger.js'], f + ' importerer ' + i).toContain(i); }
   });
@@ -16,9 +16,9 @@ describe('src/views/reise/ er et avgrenset presentasjonslag', () => {
     for (const f of filer.filter(x => x !== 'inngang.js')) for (const i of importer(les(f))) { expect(i, f + ' importerer ' + i).not.toMatch(/state\.js$|geo\.js$|\/api\/|journey\.js$|views\/auto|auto\.js$|board\.js|selected\.js|track\.js/); }
   });
   it('ingen GPS-watcher, ingen egen timer: ingen watchPosition/getCurrentPosition/setInterval i noen Reise-fil (tikken kommer fra scheduler)', () => { for (const f of filer) expect(uten(les(f)), f).not.toMatch(/watchPosition|getCurrentPosition|locateUser|setInterval\(/); });
-  it('ingen window._-skriving utenom oppstartskrokene i index.js (_startReise, _renderReise, _reise)', () => {
+  it('ingen window._-skriving utenom oppstartskrokene i index.js (_startReise, _renderReise, _reise, _invalidateReiseMap)', () => {
     for (const f of filer.filter(x => x !== 'index.js')) expect(uten(les(f)), f).not.toMatch(/window\._[A-Za-z]+\s*=/);
-    const k = uten(les('index.js')); expect([...k.matchAll(/window\.(_[A-Za-z]+)\s*=/g)].map(m => m[1]).sort()).toEqual(['_reise', '_renderReise', '_startReise'].sort());
+    const k = uten(les('index.js')); expect([...k.matchAll(/window\.(_[A-Za-z]+)\s*=/g)].map(m => m[1]).sort()).toEqual(['_invalidateReiseMap', '_reise', '_renderReise', '_startReise'].sort());
   });
   it('kartet følger kartreglene: ingen egne maxZoom eller px-marginer, innramming bare via ramme(), og ingen Leaflet-fitBounds/setView direkte', () => {
     const k = uten(les('kart.js')); expect(k).not.toMatch(/maxZoom|padding\s*:|fitBounds|setView\(|flyTo|panTo/); expect(k).toMatch(/ramme\(map/); expect(k).toMatch(/from '\.\.\/\.\.\/ui\/kartRamme\.js'/);

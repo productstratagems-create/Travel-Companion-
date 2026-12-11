@@ -143,31 +143,27 @@
 .rs-knapp--hoved{min-height:52px;font-size:16px;flex:1 1 100%}
 
 /* KARTSENTRERT LAYOUT: kartet er bakgrunnen, bunnflaten (peek/halv/full) ligger over, hodet er en liten brikke over kartet. */
+/* BUNNKORTET ER REISEKORT-KOMPONENTEN (src/ui/reisekort.js, visning 'reise'): kartet fullskjerm bak, kortet (.rk-ark) over, hodet og valgt-sted-spørsmålet blir stående som overlegg. Samme regler som #v-selected.reisekort. */
 #v-reise{padding:0}
-.rs{position:fixed;display:block;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:calc(var(--app-nav-h,56px) + var(--nav-safe,0px));max-width:none;margin:0;padding:0;overflow:hidden;z-index:0;isolation:isolate}   /* fast mellom statuslinja og menyen: uavhengig av body-polstring og bannere; z-index:0 + isolation = arkets 1100 gjelder bare inni Reise, menyen (190) vinner utenfra */
-.rs-kart{position:absolute;inset:0;margin:0}
+#v-reise.reisekort{display:block;max-width:none;margin:0!important;padding:0!important;overflow:hidden}
+#v-reise.reisekort > .rs-kart{position:fixed;left:0;right:0;top:0;bottom:calc(var(--app-nav-h,56px) + var(--nav-safe,0px));z-index:1;margin:0;padding:0}
 .rs-kart-innhold{position:absolute;inset:0;height:auto !important;border-radius:0;border:0;margin:0}
 .rs-sentrer{left:auto;right:.6rem}
-.rs-hode{position:absolute;z-index:1200;top:.6rem;left:.6rem;right:5.2rem;pointer-events:none}
+#v-reise.reisekort .rs-kart .leaflet-bottom{bottom:calc(var(--rk-h,0px) + 8px)}
+#v-reise.reisekort.rk-trangt .rs-kart .kart-verktøy{display:none}
+#v-reise.reisekort > .rs-hode{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + .6rem);left:.6rem;right:5.2rem;pointer-events:none}
+#v-reise.reisekort > .rs-valgtsted{position:fixed;z-index:60;top:calc(env(safe-area-inset-top,0px) + 3.4rem);left:.6rem;right:.6rem}
+#v-reise .rk-topp,#v-reise .rk-innhold{max-width:34rem;margin-left:auto;margin-right:auto;width:100%}
+#v-reise .rk-innhold{display:flex;flex-direction:column;gap:.85rem}
 .rs-hode .rs-brikke{pointer-events:auto;background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.rs-ark{position:absolute;z-index:1100;left:0;right:0;bottom:0;display:flex;flex-direction:column;background:var(--bg);border-radius:18px 18px 0 0;border-top:1px solid var(--rs-kant);box-shadow:0 -4px 16px rgba(0,0,0,.25);height:var(--rs-h,50%);max-height:92%;overflow:hidden}
-.rs-ark.rs-drar{user-select:none}
-.rs-ark-handle{flex:none;display:grid;place-items:center;width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;cursor:grab;touch-action:none}
-.rs-ark.rs-drar .rs-ark-handle{cursor:grabbing}
-.rs-ark-strek{width:2.6rem;height:4px;border-radius:2px;background:var(--rs-kant)}
-.rs-ark-topp{flex:none;width:100%;max-width:34rem;margin:0 auto;padding:0 1rem .8rem}
 /* GEST-REGEL: bare handle (og toppen i kompakt trinn, der flaten ikke scroller) eier berøringen; ellers scroller flaten med fingeren. */
-.rs-ark-topp{touch-action:none}
-.rs-ark-innhold{flex:1;min-height:0;width:100%;max-width:34rem;margin:0 auto;padding:0 1rem 1rem;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.85rem}
-.rs-ark-innhold[hidden]{display:none}
-@media (prefers-reduced-motion:reduce){.rs-ark{transition:none}}
 /* neste handling som kompakt linje i flatens topp, ikke et eget kort */
-.rs-ark .rs-neste{display:block;border:0;border-left:4px solid var(--rs-kant);border-radius:0;background:none;padding:.15rem 0 .15rem .7rem;box-shadow:none;animation:none}
-.rs-ark .rs-tone-ok{border-left-color:var(--ok);background:none}
-.rs-ark .rs-tone-varsel{border-left-color:var(--urgent);background:none}
-.rs-ark .rs-tone-ukjent{border-left-style:dashed;background:none}
-.rs-ark .rs-neste-tittel{font-size:17px;margin:0 0 .2rem}
-.rs-ark .rs-neste-innhold{display:block}
+.rk-ark .rs-neste{display:block;border:0;border-left:4px solid var(--rs-kant);border-radius:0;background:none;padding:.15rem 0 .15rem .7rem;box-shadow:none;animation:none}
+.rk-ark .rs-tone-ok{border-left-color:var(--ok);background:none}
+.rk-ark .rs-tone-varsel{border-left-color:var(--urgent);background:none}
+.rk-ark .rs-tone-ukjent{border-left-style:dashed;background:none}
+.rk-ark .rs-neste-tittel{font-size:17px;margin:0 0 .2rem}
+.rk-ark .rs-neste-innhold{display:block}
 /* innganger: Mot sentrum / Hjemover */
 .rs-innganger{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 0}   /* pillene = Auto-tavlas retningsbrikker (.auto-fra-knapp) */
 .rs-innganger[hidden]{display:none}
@@ -185,21 +181,21 @@
 .rs .leaflet-bottom.leaflet-right{bottom:auto;top:3.6rem}
 .rs-hode{right:6.4rem}
 /* kompakt fakta-rad i flaten (SPOR · GÅR · GÅ): ett skimt, ikke tre store bokser */
-.rs-ark .rs-fakta{gap:.35rem;margin:.1rem 0 .35rem}
-.rs-ark .rs-faktum{flex-direction:row;align-items:baseline;gap:.35rem;min-width:0;padding:.15rem .55rem}
-.rs-ark .rs-faktum dd{font-size:15px}
-.rs-ark .rs-faktum dt{font-size:9px}
+.rk-ark .rs-fakta{gap:.35rem;margin:.1rem 0 .35rem}
+.rk-ark .rs-faktum{flex-direction:row;align-items:baseline;gap:.35rem;min-width:0;padding:.15rem .55rem}
+.rk-ark .rs-faktum dd{font-size:15px}
+.rk-ark .rs-faktum dt{font-size:9px}
 
 /* TOPPKORT = samme kortstil som «Steder du har valgt før» (.rs-kort-knapp): innrammet, navn + framme til høyre, grunn-linje, linjemerke + går/spor */
 .rs-kort-boks{cursor:default}
 .rs-kort-boks .rs-neste-under{margin:.1rem 0 0}
 .rs-kort-boks .rs-knapper{margin-top:.5rem}
 .rs-kort-boks .rs-knapp--hoved{min-height:48px;font-size:1.3rem}
-.rs-ark .rs-neste{border:0;padding:0;background:none}
-.rs-ark .rs-tone-ok .rs-kort-boks{border-color:var(--ok)}
-.rs-ark .rs-tone-varsel .rs-kort-boks{border-color:var(--urgent)}
-.rs-ark .rs-tone-ukjent .rs-kort-boks{border-style:dashed}
-.rs-ark .rs-neste-tittel{font-size:18px;margin:0}
+.rk-ark .rs-neste{border:0;padding:0;background:none}
+.rk-ark .rs-tone-ok .rs-kort-boks{border-color:var(--ok)}
+.rk-ark .rs-tone-varsel .rs-kort-boks{border-color:var(--urgent)}
+.rk-ark .rs-tone-ukjent .rs-kort-boks{border-style:dashed}
+.rk-ark .rs-neste-tittel{font-size:18px;margin:0}
 .rs-kort-grunn .rs-anbefalt{margin:0 .3rem 0 0}
 /* Sammenlign transportmiddel */
 .rs-sammenlign[hidden]{display:none}
@@ -214,11 +210,10 @@
 .rs-foretrekk--på{border-color:var(--accent);background:rgba(var(--accent-rgb),.16);color:var(--text)}
 
 /* halv/full: hele flaten scroller (handle står fast øverst); sammenligningen vises først fra halv */
-.rs-ark[data-trinn=peek] .rs-sammenlign{display:none}
 .rs-sammenlign{margin:.6rem 0 0}
 
 /* ingen «pop»-animasjon på innholdet i flaten ved ombygging (flimmer under scroll) */
-.rs-ark .rs-neste,.rs-ark .rs-forløp,.rs-ark .rs-alt,.rs-ark .rs-sammenlign{animation:none}
+.rk-ark .rs-neste,.rk-ark .rs-forløp,.rk-ark .rs-alt,.rk-ark .rs-sammenlign{animation:none}
 
 /* Leaflets kontroller (zoom, kildeangivelse) har z-index 1000: flaten må ligge OVER dem, ellers stjeler de berøringen der de overlapper flaten (scroll-gesten som starter under dem skjer ikke) */
 
@@ -257,7 +252,6 @@
 .rs-ank-stopp{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:.5rem .8rem;border:1px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font:inherit;text-align:left}
 .rs-ank-stopp span{color:var(--text-muted);font-size:13px}
 .rs-ank-stopp--valgt{border-color:var(--accent);background:rgba(var(--accent-rgb),.12)}
-body.jny-chip-visible .rs{bottom:calc(var(--app-nav-h,56px) + var(--jny-chip-h,60px) + var(--nav-safe,0px))}   /* «underveis»-stripa ligger over menyen: bunnflaten stopper over den, ellers dekker den «Avslutt reisen» */
 .rs-hypotese-mal{margin:.5rem 0}
 .rs-hypotese-mal summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);font-weight:600}
 .rs-ank-merke{margin:.4rem 0 .2rem;font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
@@ -300,22 +294,27 @@ body.jny-chip-visible .rs{bottom:calc(var(--app-nav-h,56px) + var(--jny-chip-h,6
 /* KOMPAKT BUNNFLATE (v1.218.379). Bestilt: kortet dekket alt for mye av kartet; kartet skal ha minst halve skjermen i kompakt trinn, og «Velg denne» var alt for stor.
    Kompakt = stopphode + hero-rad + én linje (grunn til venstre, liten «Velg denne» til høyre). Gangtid-setningen faller bort (står i stopphodet og i «gå om»). */
 .rs-kort-boks .rs-knapp--hoved{min-height:40px;font-size:1.1rem;padding:.3rem 1rem}
-.rs-ark .rs-neste:has(.at-hero) .rs-kort-boks{border-color:var(--rs-kant)}
-.rs-ark[data-trinn=peek] .rs-ark-topp{padding-bottom:.35rem}
-.rs-ark[data-trinn=peek] .rs-neste:has(.at-hero) .rs-kort-boks{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:.5rem;row-gap:.15rem;padding:.35rem .55rem}
-.rs-ark[data-trinn=peek] .rs-neste:has(.at-hero) .rs-kort-boks>*{min-width:0}
-.rs-ark[data-trinn=peek] .rs-neste:has(.at-hero) .rs-stopphode,.rs-ark[data-trinn=peek] .rs-neste:has(.at-hero) .at-hero{grid-column:1/-1}
-.rs-ark[data-trinn=peek] .rs-stopphode{margin:0}
-.rs-ark[data-trinn=peek] .rs-stopphode .set-label{font-size:10px;margin:0}
-.rs-ark[data-trinn=peek] .rs-stopphode .auto-stop-label{font-size:1.7rem}
-.rs-ark[data-trinn=peek] .rs-stopphode-gang{font-size:12px}
-.rs-ark[data-trinn=peek] .rs-neste .at-hero{margin:0;padding-top:.15rem;padding-bottom:.15rem}
-.rs-ark[data-trinn=peek] .rs-neste .rs-neste-under{display:none}
-.rs-ark[data-trinn=peek] .rs-neste .rs-kort-grunn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}   /* én linje med «…» (block, ikke flex: ellipsis virker ikke på flex-tekst) */
-.rs-ark[data-trinn=peek] .rs-neste .rs-kort-grunn .rs-anbefalt{display:inline-block}
-.rs-ark[data-trinn=peek] .rs-neste .rs-knapper{margin:0;display:flex;justify-content:flex-end}
-.rs-ark[data-trinn=peek] .rs-neste .rs-knapp--hoved{flex:0 0 auto;width:auto;min-height:32px;padding:.15rem .8rem;font-size:.95rem}
-.rs-ark[data-trinn=peek] .rs-innganger{margin:.35rem 0 0}
+.rk-ark .rs-neste:has(.at-hero) .rs-kort-boks{border-color:var(--rs-kant)}
 
 .rs-mark--tilbud{flex-direction:column;align-items:flex-start;gap:.15rem}
 .rs-mark-rad,.rs-mark-avgr{display:flex;align-items:center;gap:.25rem;width:max-content}
+/* LAVT KORT (v1.218.471): kompakt toppkort når kortet står lavt. Terskelen er en FAST andel av flaten (RK_LAV_ANDEL i ui/reisekort.js), aldri en måling av toppen — da er oppsettet uavhengig av hva det måler, og kortet kan ikke flimre mellom to oppsett. */
+.rs-topp{padding-bottom:.35rem}
+#v-reise.rk-lav .rs-neste:has(.at-hero) .rs-kort-boks{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:.5rem;row-gap:.15rem;padding:.35rem .55rem}
+#v-reise.rk-lav .rs-neste:has(.at-hero) .rs-kort-boks>*{min-width:0}
+#v-reise.rk-lav .rs-neste:has(.at-hero) .rs-stopphode,#v-reise.rk-lav .rs-neste:has(.at-hero) .at-hero{grid-column:1/-1}
+#v-reise.rk-lav .rs-stopphode{margin:0}
+#v-reise.rk-lav .rs-stopphode .set-label{font-size:10px;margin:0}
+#v-reise.rk-lav .rs-stopphode .auto-stop-label{font-size:1.7rem}
+#v-reise.rk-lav .rs-stopphode-gang{font-size:12px}
+#v-reise.rk-lav .rs-neste .at-hero{margin:0;padding-top:.15rem;padding-bottom:.15rem}
+#v-reise.rk-lav .rs-neste .rs-neste-under{display:none}
+#v-reise.rk-lav .rs-neste .rs-kort-grunn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}   /* én linje med «…» (block, ikke flex: ellipsis virker ikke på flex-tekst) */
+#v-reise.rk-lav .rs-neste .rs-kort-grunn .rs-anbefalt{display:inline-block}
+#v-reise.rk-lav .rs-neste .rs-knapper{margin:0;display:flex;justify-content:flex-end}
+#v-reise.rk-lav .rs-neste .rs-knapp--hoved{flex:0 0 auto;width:auto;min-height:32px;padding:.15rem .8rem;font-size:.95rem}
+#v-reise.rk-lav .rs-innganger{margin:.35rem 0 0}
+/* eksplisitt plassering i rutenettet: grunn og knapp på samme rad, margintekst på egen rad over hele bredden (ellers skyves «Velg denne» ut av skjermen) */
+#v-reise.rk-lav .rs-neste .rs-kort-grunn{grid-column:1;grid-row:3}
+#v-reise.rk-lav .rs-neste .rs-knapper{grid-column:2;grid-row:3}
+#v-reise.rk-lav .rs-neste .rs-margin{grid-column:1/-1;grid-row:4;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}

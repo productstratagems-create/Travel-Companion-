@@ -15,6 +15,10 @@ export const RK_MIN_PX = 168;
 export const RK_MAKS_ANDEL = 0.9;
 export const RK_START_ANDEL = 0.5;
 export const RK_TASTESTEG = 48;
+/** Kortet regnes som «lavt» under denne andelen av flaten (fast terskel, ikke målt): visningen får klassen `rk-lav`, som Reise bruker til et kompakt toppkort. */
+export const RK_LAV_ANDEL = 0.45;
+/** …men aldri lavere enn dette (px), så det kompakte oppsettets laveste høyde alltid ligger under terskelen også på lave skjermer. */
+export const RK_LAV_MIN_PX = 340;
 
 /** Ren: høyden klemt mellom laveste og høyeste. `vindu` er høyden kortet kan fylle (skjermen minus menylinjen). */
 export function klemKortHøyde(h, vindu, min = RK_MIN_PX, maksAndel = RK_MAKS_ANDEL) {
@@ -44,6 +48,8 @@ export const KORT_VISNINGER = Object.freeze({
   rute: { viewId: 'v-board', kart: v => v.querySelector(':scope > .map-wrap'), topp: n => n.classList && n.classList.contains('board-header-slim'), tittel: 'auto-rute' },
   // HELE REISEN (v1.218.412): valgt avgang og underveis bor i kortet når du kom fra Reisekort. Kartet bak er avgangens/turens eget, topplinja er skjermhodet (← tilbake, tittel, ⋮).
   valgt: { viewId: 'v-selected', kart: v => v.querySelector(':scope > #sel-map-wrap'), topp: n => n.classList && n.classList.contains('screen-header'), tittel: null },
+  // REISE (v1.218.471, bestilt: samme tilnærming som Reisekort): ett bunnkort, ikke en egen variant. `blir` = elementer som står igjen over kartet (hodebrikken, valgt-sted-spørsmålet), ikke i kortet.
+  reise: { viewId: 'v-reise', kart: v => v.querySelector(':scope > #rs-kart'), topp: n => n.id === 'rs-topp', blir: n => n.id === 'rs-hode' || n.id === 'rs-valgtsted', tittel: null },
   under: { viewId: 'v-track', kart: v => v.querySelector(':scope > #t-map-wrap'), topp: n => n.classList && n.classList.contains('screen-header'), tittel: null },
 });
 
@@ -54,8 +60,6 @@ function _vindu() {
   const h = (typeof window !== 'undefined' ? window.innerHeight : 800) - (nav && nav.offsetHeight ? nav.offsetHeight : 56);
   return Math.max(RK_MIN_PX, h);
 }
-export function lagreKortHøyde(h) { try { storage.set(RK_HØYDE_KEY, String(Math.round(h))); } catch { /* */ } }
-export function lesKortHøyde() { try { const v = Number(storage.get(RK_HØYDE_KEY)); return Number.isFinite(v) && v > 0 ? v : null; } catch { return null; } }
 function _lagre(h) { try { storage.set(RK_HØYDE_KEY, String(Math.round(h))); } catch { /* */ } }
 function _lest() { try { const v = Number(storage.get(RK_HØYDE_KEY)); return Number.isFinite(v) && v > 0 ? v : null; } catch { return null; } }
 
@@ -72,11 +76,13 @@ function _min() {
 /** Kartet i visningen måles og rammes på nytt (kortet endret flaten). Hver visning har sin egen krok. */
 function _ugyldiggjør(visning) {
   if (typeof window === 'undefined') return;
-  const f = visning === 'rute' ? window._invalidateBoardMap : visning === 'valgt' ? window._invalidateSelMap : visning === 'under' ? window._invalidateTrackMap : window._invalidateAutoMap;
+  const f = visning === 'reise' ? window._invalidateReiseMap : visning === 'rute' ? window._invalidateBoardMap : visning === 'valgt' ? window._invalidateSelMap : visning === 'under' ? window._invalidateTrackMap : window._invalidateAutoMap;
   if (typeof f === 'function') f();
 }
 function _sett(h, { lagre = false } = {}) {
   if (!_akt) return;
+  // LAVT KORT: avgjøres av den ØNSKEDE høyden mot en fast andel — før laveste høyde måles, så målingen skjer i riktig oppsett og aldri påvirker avgjørelsen (ingen tilbakekobling).
+  _akt.v.classList.toggle('rk-lav', Number.isFinite(h) ? h < Math.max(_vindu() * RK_LAV_ANDEL, RK_LAV_MIN_PX) : false);
   _akt.høyde = klemKortHøyde(h, _vindu(), _min());
   _akt.ark.style.setProperty('--rk-h', _akt.høyde + 'px');
   // Kartets kontroller (◎, lag) står like over kortet og følger det: høyden er også på #v-auto, og søylen skjules når kartstripa blir for lav (v1.218.400).
@@ -84,6 +90,9 @@ function _sett(h, { lagre = false } = {}) {
   _akt.håndtak.setAttribute('aria-valuenow', String(Math.round(_akt.høyde)));
   if (lagre) { _lagre(_akt.høyde); _ugyldiggjør(_akt.visning); }
 }
+
+/** «Åpne kortet» utenfra (f.eks. trykk på «Mot sentrum»): er kortet lavt, åpnes det til startandelen; ellers røres ikke høyden. Gjør ingenting når kortet er av. */
+export function åpneKort() { if (_akt && _akt.høyde <= _min() + 12) _sett(_vindu() * RK_START_ANDEL, { lagre: true }); }
 
 /** Slå Reisekort-formen på eller av. Trygt å kalle gjentatt. */
 export function aktiverReisekort(på, doc = typeof document !== 'undefined' ? document : null, visning = 'auto') {
@@ -110,7 +119,7 @@ export function aktiverReisekort(på, doc = typeof document !== 'undefined' ? do
     // Kartet ut av toppen og først i #v-auto; resten (i opprinnelig rekkefølge) inn i kortet.
     v.insertBefore(kart, v.firstChild);
     // Beste stopp-linja (#auto-topp) står fast rett under håndtaket og er en del av dra-feltet; resten ruller i kortet.
-    orig.forEach(n => { if (n !== kart) (kfg.topp(n) ? topp : innhold).appendChild(n); });
+    orig.forEach(n => { if (n === kart || (kfg.blir && kfg.blir(n))) return; (kfg.topp(n) ? topp : innhold).appendChild(n); });
     if (kfg.tittel) { const t = doc.createElement('div'); t.className = 'auto-tittel'; t.innerHTML = '<span class="screen-label" role="heading" aria-level="2"></span>'; t.firstChild.textContent = kfg.tittel; topp.insertBefore(t, topp.firstChild); }   // skjermer uten egen tittel i topplinja
     v.appendChild(ark);
     v.classList.add('reisekort');
@@ -153,7 +162,7 @@ export function aktiverReisekort(på, doc = typeof document !== 'undefined' ? do
     orig.forEach(n => { if (n !== kart) v.appendChild(n); });
   }
   if (ark.parentNode) ark.parentNode.removeChild(ark);
-  v.classList.remove('reisekort', 'rk-trangt'); v.style.removeProperty('--rk-h');
+  v.classList.remove('reisekort', 'rk-trangt', 'rk-lav'); v.style.removeProperty('--rk-h');
   if (typeof window !== 'undefined') window.removeEventListener('resize', _omDimensjon);
   _akt = null;
   setTimeout(() => _ugyldiggjør(avVisning), 0);

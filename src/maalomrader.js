@@ -30,7 +30,7 @@ function peiling(a, b) {
   return (Math.atan2(y, x) / r + 360) % 360;
 }
 
-/** Høyst så mange kommune-/fylkesområder (v1.218.444): ett per skala (kommune, fylke). Hypotese: tre lokale + to utenfor er det en rad rommer. */
+/** Høyst så mange kommune-/fylkesområder (v1.218.444), de med flest retninger først. Hypotese: tre lokale + to utenfor er det en rad rommer. */
 export const OMR_ADMIN_MAKS = 2;
 
 /**
@@ -52,18 +52,13 @@ export function målområder(dirs, her, stoppFor, nøkkel, stedsinfoFor = null) 
     const nr = kommune ? i.kommuneNr : i.fylkeNr, navn = kommune ? i.kommune : i.fylke;
     if (!navn) { lokale.push(d); continue; }
     const id = 'omr:' + (kommune ? 'k:' : 'f:') + (nr || stopKey(navn) + (kommune ? '|' + stopKey(i.fylke || '') : ''));
-    const m = metresBetween(her, i);
-    const g = grupper.get(id) || { id, navn, tekst: 'mot ' + navn, nøkler: new Set(), peiling: peiling(her, i), skala: kommune ? 'kommune' : 'fylke', m, fjern: { name: navn, lat: i.lat, lon: i.lon }, retn: [] };
+    const g = grupper.get(id) || { id, navn, tekst: 'mot ' + navn, nøkler: new Set(), peiling: peiling(her, i), skala: kommune ? 'kommune' : 'fylke', m: metresBetween(her, i), fjern: { name: navn, lat: i.lat, lon: i.lon } };
     // `fjern` er det fjerneste endestoppet i området: «kombinasjoner i området» og proben leser det (som for lokale områder).
-    if (m > g.m) { g.m = m; g.fjern = { name: navn, lat: i.lat, lon: i.lon }; }
-    g.nøkler.add(nøkkel(d)); g.retn.push(d); grupper.set(id, g);
+    const m = metresBetween(her, i); if (m > g.m) { g.m = m; g.fjern = { name: navn, lat: i.lat, lon: i.lon }; }
+    g.nøkler.add(nøkkel(d)); grupper.set(id, g);
   }
-  // ÉN PLASS PER SKALA (v1.218.444, rettet etter sammenligning): det beste kommuneområdet og det beste fylkesområdet (flest retninger, så nærmest) — ellers tok de nærmeste
-  // kommunene alle plassene og «hele Norge» aldri ble synlig. Retninger i en gruppe som ikke fikk plass faller tilbake til de lokale sektorene; ingen retning mister områdene sine.
-  const beste = skala => [...grupper.values()].filter(g => g.skala === skala).sort((a, b) => b.nøkler.size - a.nøkler.size || a.m - b.m)[0] || null;
-  const valgt = [beste('kommune'), beste('fylke')].filter(Boolean).slice(0, OMR_ADMIN_MAKS);
-  for (const g of grupper.values()) if (!valgt.includes(g)) lokale.push(...g.retn);
-  const admin = valgt.map(({ m, retn, ...o }) => o);
+  const admin = [...grupper.values()].sort((a, b) => b.nøkler.size - a.nøkler.size || a.m - b.m).slice(0, OMR_ADMIN_MAKS)
+    .map(({ m, ...o }) => o);
   return [...lokaleOmråder(lokale, her, stoppFor, nøkkel), ...admin].sort((a, b) => a.peiling - b.peiling);
 }
 

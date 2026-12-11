@@ -17,10 +17,10 @@ Hver eksporterte `*Html`-funksjon i `auto.js` står i tabellen (låst av `tests/
 |---|---|---|
 | Posisjonslinje «du er her» med kvalitet (`herLinjeHtml`) | har | Reise: `posisjonTekst` i situasjonshodet |
 | Valgt sted og «bruk GPS igjen» (`stedPanelHtml`) | mangler | |
-| Spørsmål «gå tilbake til posisjonen din?» (`valgtStedSpm`) | mangler | delt komponent som Rute og Underveis alt bruker |
+| Spørsmål «gå tilbake til posisjonen din?» (`valgtStedSpm`) | har | delt komponent som Rute og Underveis alt bruker |
 | Velkomst og posisjonsforklaring (`posForklaringHtml`, `velkommenHtml`) | mangler | onboarding-kjeden |
 | Stopphode med gangtid (`stopHeadHtml`) | har | `gangTekst` |
-| Retningsord til stoppet, «mot nordøst» (`retningTekst`) | mangler | stoppets retning er ikke i Reise ennå |
+| Retningsord til stoppet, «mot nordøst» (`retningTekst`) | har | v1.218.468: i stopphodet |
 | Anbefalt avgang med margin (`anbefalingKortHtml`, `marginTekst`, `velgAnbefalt`) | **egen** | Reisekort: tidligst framme, ellers første du rekker. Reise: beste avgang per transportmiddel (`tilbudPerModus`, foretrukket modus). To definisjoner av «anbefalt» **v1.218.460: Reise velger «anbefalt» med samme `velgAnbefalt` og brukerens kriterium; marginteksten mangler fortsatt.** |
 | Andre alternativer under anbefalt (`anbefalingAndreHtml`) | egen | Reise har en alternativer-seksjon (`alternativer.js`) |
 | Avgangsrad (`tavleRadHtml`) | har | |

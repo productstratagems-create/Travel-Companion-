@@ -6,6 +6,7 @@
 import { el } from '../pakkerDom.js';
 import { avgjør, ny } from './situasjon.js';
 import { bygg } from './visningsmodell.js';
+import { visValgtStedSpm } from '../../ui/valgtStedSpm.js';
 import { settStedsinfoVarsel, autoValgtTur, valgtFraTur, lesFakta, kartFakta, oppdaterDiscover, byggValgt, velgAnkomst, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
 import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign, fyllHypotese } from './topp.js';
 import { byggBunnflate } from './bunnflate.js';
@@ -37,7 +38,8 @@ export function monterReise(opt = {}) {
   // KARTET ER BAKGRUNNEN; informasjonen ligger i en ekspanderbar bunnflate over det (peek/halv/full). Hodet er en liten overleggs-brikke over kartet, ikke en overskrift.
   const ark = byggBunnflate(doc, { trinn: L.trinn, onTrinn: t => { L.trinn = t; } });
   ark.topp.append(sek.hypotese, sek.neste, sek.sammenlign, sek.innganger); ark.innhold.append(sek.foran, sek.forløp, sek.alternativer);
-  root.append(sek.kart, sek.hode, ark.rot); rot.append(root);
+  sek.valgtSted = el(doc, 'div', { class: 'rs-valgtsted', id: 'rs-valgtsted', hidden: '', role: 'status' });   // «Gå tilbake til posisjonen din?» — delt komponent (ui/valgtStedSpm.js), tom og skjult når det ikke er noe å spørre om
+  root.append(sek.kart, sek.hode, sek.valgtSted, ark.rot); rot.append(root);
 
   const h = {
     onHandling: async (id) => {
@@ -73,6 +75,7 @@ export function monterReise(opt = {}) {
     inn.discover = s.discover;
     L.forrige = avgjør(L.forrige, situasjon, t, { gjenopprett: L.første }); L.første = false;
     const m = bygg(inn, L.forrige); L.modell = m;
+    if (!opt.tving) visValgtStedSpm(sek.valgtSted, () => tegn(true));
     const valgFor = m.situasjon;
     sek.hode.dataset.situasjon = valgFor; root.dataset.situasjon = valgFor;
     if (tving || m.nøkkel !== L.nøkkel) {

@@ -46,7 +46,8 @@ import { reiseFase, faseFraLegs } from '../../reisefase.js';
 import { renderReiseStrip } from '../journeyStrip.js';
 import { decodePolyline } from '../../ui/polyline.js';
 import { doBoard, clearJny } from '../../journey.js';
-import { hvorErDu } from '../../geo.js';  // ett navn for «hvor du er» (v1.218.428)
+import { hvorErDu } from '../../geo.js';
+import { retningTekst } from '../../stoppFakta.js';  // ett navn for «hvor du er» (v1.218.428)
 
 export const OPPFRISK_MS = 60_000;    // avganger hentes høyst hvert minutt …
 export const FLYTT_M = 150;           // … eller når du har flyttet deg så langt (ikke per fiks)
@@ -143,7 +144,7 @@ export function settStedsinfoVarsel(fn) { _stedsVarsel = fn; }
 export function discoverFakta(nå, valg = {}) {
   const stopp = D.stopp.map(s => {
     const g = stabilGang('stopp:' + s.id, walkMinsTo({ lat: s.lat, lon: s.lon }), hvorErDu().ll), rader = s.rader.filter(r => Number.isFinite(r.nesteMs) && r.nesteMs >= nå - 30000);
-    return { id: s.id, navn: s.navn, lat: s.lat, lon: s.lon, gangM: Number.isFinite(s.dist) ? Math.round(s.dist) : null, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null, rader, raw: s.raw };
+    return { id: s.id, navn: s.navn, lat: s.lat, lon: s.lon, gangM: Number.isFinite(s.dist) ? Math.round(s.dist) : null, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null, retning: retningTekst(hvorErDu().til({ lat: s.lat, lon: s.lon }), { fart: !!hvorErDu().iFart, ombord: !!state.jny }), rader, raw: s.raw };
   });
   const s0 = stopp[0], ktx = s0 ? { her: { lat: s0.lat, lon: s0.lon }, fraNavn: s0.navn, gang: s0.gangMin, nå, hjemListe: hjemStopp(), hjemSøk: null, reiser: null } : null;
   const ids = (fn) => { if (!s0) return []; const sett = new Set(fn(s0.raw || [], ktx).retninger.map(r => r.frontText + '|' + (r.lines && r.lines[0] && (r.lines[0].id || r.lines[0].code) || ''))); return s0.rader.filter(r => sett.has(r.mot + '|' + (r.raw.lines[0] && (r.raw.lines[0].id || r.raw.lines[0].code) || ''))); };

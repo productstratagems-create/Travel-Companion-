@@ -12,6 +12,8 @@
  *   fase { fase, i, next, minIgjen }, fremdrift { next, left, at } (fra journeyStrip._journeyProgress for aktiv etappe), her {lat,lon}
  */
 import { rekker, SITUASJON as S } from './situasjon.js';
+import { velgAnbefalt } from '../../anbefaling.js';
+import { radAnkomst } from '../../ui/stoppVelger.js';
 import { stoppIgjenTekst, nesteStoppTekst } from '../../ui/stoppOrd.js';
 
 const NAVN = { DISCOVER: 'Finn en reise', SELECTED: 'Reise valgt', APPROACHING: 'På vei til avgangen', ONBOARD: 'Om bord', TRANSFER: 'Bytte', ARRIVING: 'Nærmer seg målet', COMPLETED: 'Reisen er ferdig', UNKNOWN: 'Reisen' };
@@ -82,6 +84,19 @@ function pleierModell(kort, gangMin, p, nå) {
 /** Høyst så mange kort i karusellen (første anslag). */
 export const KARUSELL_MAKS = 5;
 /** Neste-kortet for én avgang: tittel, fakta-rad (SPOR · GÅR · GÅ OM), gangtid og «du rekker den»/«vet ikke», «Velg denne». Brukes for beste avgang og for hvert kort i karusellen. */
+/**
+ * ÉN DEFINISJON AV «ANBEFALT» (trinn 3b, v1.218.460): samme `velgAnbefalt` som Auto-kort, med kriteriet brukeren har valgt (`inn.optimaliser`). Ankomst = bare til et av dine vanlige mål
+ * (`radAnkomst`, som Auto); ukjent ankomst rangerer aldri. Foretrukket modus begrenser kandidatene (finnes ingen å rekke i den, faller vi tilbake til alle). Uten god posisjon er
+ * gåOm ukjent, og «mest margin» betyr da ingenting: første avgang. Ren.
+ */
+function anbefaltRad(sortert, { god, pref, kriterium, vanlige, nå }) {
+  const kand = r => ({ ms: r.nesteMs, gåOm: Number.isFinite(r.gangMin) ? Math.floor((r.nesteMs - r.gangMin * 60000 - nå) / 60000) : NaN, rekker: god ? r.rekker === 'rekker' : true, innstilt: !!r.innstilt,
+    ank: radAnkomst(r.call, { name: r.avgangFra }, vanlige, nå) || undefined, r });
+  const krit = !god && kriterium === 'mest-margin' ? 'første-du-rekker' : kriterium;
+  const pool = pref ? sortert.filter(r => modusAv(r) === pref) : [];
+  const a = (pool.length ? velgAnbefalt(pool.map(kand), krit) : null) || velgAnbefalt(sortert.map(kand), krit);
+  return { rad: a ? a.rad.r : null, prefRad: !!(pref && a && modusAv(a.rad.r) === pref) };
+}
 function avgangsKort(r, nå, p, anbefalt = false) {
   const rt = rekkerTekst(r.rekker, r.gangMin, r.nesteMs, nå, p);
   return { ikon: 'avgang', fakta: faktaRad({ spor: r.spor, avgangMs: r.nesteMs, gåOm: gåOmTekst(r.gåOm, r.rekker, nå) }), tittel: `${linjeTekst(r.linje)} mot ${r.mot} ${omMin(minTil(r.nesteMs, nå))}`,
@@ -96,10 +111,8 @@ function discover(inn, m) {
   const liste = d.rader ? d.rader.filter(r => Number.isFinite(r.nesteMs)).map(r => ({ ...r, gangM: r.gangM ?? gM(r.avgangFra), rekker: rekker({ avgangMs: r.nesteMs, gangMin: r.gangMin, posisjon: p, nå }) })) : null;
   const sortert = (liste || alle).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs);
   const god = !!(p && !p.grå && p.usable), pref = MODUSNAVN[d.foretrukket] ? d.foretrukket : null;
-  const førsteRekker = sortert.find(r => r.rekker === 'rekker') || (god ? null : sortert[0]) || null;
   // FORETRUKKET MODUS (brukerens eget valg, delt via t.autoSort): den første avgangen i den modusen du rekker styrer «Anbefalt». Finnes ingen, faller vi tilbake til første du rekker — og sier det.
-  const prefRad = pref ? sortert.filter(r => modusAv(r) === pref).find(r => (god ? r.rekker === 'rekker' : true)) || null : null;
-  const beste = prefRad || førsteRekker;
+  const { rad: beste, prefRad } = anbefaltRad(sortert, { god, pref, kriterium: inn.optimaliser || 'tidligst-framme', vanlige: inn.vanlige || [], nå });
   const grunn = !beste ? null : pref ? (prefRad ? `Foretrukket: ${MODUSNAVN[pref]}` : `${MODUSNAVN[pref]} rekkes ikke herfra nå – første du rekker`) : null;
   // SAMMENLIGNING: beste avgang pr. transportmiddel (den første du rekker; uten god posisjon den tidligste).
   const perModus = MODI.map(([m, navn]) => { const g = sortert.filter(r => modusAv(r) === m); const r = g.find(x => (god ? x.rekker === 'rekker' : true)) || g[0] || null; return r && { ...radTekst(r, nå), modus: m, navn, foretrukket: pref === m, anbefalt: !!beste && r.id === beste.id }; }).filter(Boolean);

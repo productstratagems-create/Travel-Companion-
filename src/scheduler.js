@@ -7,6 +7,7 @@ import { renderAuto } from './views/auto.js';
 import { renderTrack } from './views/track.js';
 import { tikk as tikkOmbord } from './ombordTilstand.js';
 import { sjekk as varsleHvorErDu } from './hvorErDuVarsel.js';
+import { oppdaterTurMerker } from './ui/turMerke.js';
 import { hvorErDu, sjekkAnkomstValgtSted } from './geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 /**
@@ -29,6 +30,7 @@ function render() {
   // Dommen om hvilken tur du er om bord på holdes ved like uavhengig av visning (høyst hvert 3. s; regner ikke dobbelt når Auto-reise er åpen).
   if (hvorErDu().gps && !(typeof document !== 'undefined' && document.hidden)) { try { tikkOmbord(Date.now()); } catch { /* aldri la dette stoppe tegningen */ } }
   try { sjekkAnkomstValgtSted(Date.now()); } catch { /* aldri la dette stoppe tegningen */ }   // v1.218.441: du står på det valgte stedet → tilbake til GPS
+  try { oppdaterTurMerker(); } catch { /* aldri la dette stoppe tegningen */ }   // v1.218.453: «du sitter på …» (merke i Rute og Reisekort)
   try { varsleHvorErDu(hvorErDu()); } catch { /* aldri la dette stoppe tegningen */ }   // steg 6: abonnentene hører bare om endringer
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
   try { _render(); } finally {

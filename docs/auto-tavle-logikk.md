@@ -146,9 +146,12 @@ overskriften, og reisen vises som rad («fra Kantarellen · 15 min å gå»).
   sektorer etter peiling og navngis etter bussfront/stopp; **regionalt**
   (samme fylke, eller under 120 km) samles per kommune (`omr:k:<kommunenr>`,
   navn = kommunen); **nasjonalt** per fylke (`omr:f:<fylkesnr>`). Nummer er
-  nøkkelen, ikke navnet (Våler finnes i to fylker). Høyst `OMR_ADMIN_MAKS = 2`
-  kommune-/fylkesområder, de med flest retninger først; lokale høyst
-  `OMR_MAKS = 3`. Uten stedsinfo for en retning (ikke hentet ennå, geokoderen
+  nøkkelen, ikke navnet (Våler finnes i to fylker). **Én plass per skala**
+  (`OMR_ADMIN_MAKS = 2`): det beste kommuneområdet og det beste fylkesområdet
+  (flest retninger, så nærmest); lokale høyst `OMR_MAKS = 3`. Retninger i en
+  gruppe som ikke fikk plass faller tilbake til de lokale sektorene — de
+  forsvinner ikke fra chippene (rettet i v1.218.444 etter at en første utgave
+  lot åtte av ti retninger stå uten område). Uten stedsinfo for en retning (ikke hentet ennå, geokoderen
   svarte ikke) havner den i de lokale sektorene som før. Kommune og fylke kommer
   fra `src/api/kommuner.js`, samme husket oppslag som «hvor langt».
 - **Rekker / rekker ikke** (`tavleDel`, `canCatch`): gangtiden er til

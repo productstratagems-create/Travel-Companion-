@@ -90,19 +90,20 @@ describe('målområder med stedsinfo: kommune og fylke utenfor nærområdet', ()
     const v = [retn('1', 'Våler', MORTENSRUD, s('Våler', 59.5, 10.8)), retn('2', 'Våler', MORTENSRUD, s('Våler', 60.68, 11.84))];
     const i = { 1: { lat: 59.5, lon: 10.8, kommune: 'Våler', kommuneNr: '3019', fylke: 'Østfold', fylkeNr: '31' }, 2: { lat: 60.68, lon: 11.84, kommune: 'Våler', kommuneNr: '3420', fylke: 'Innlandet', fylkeNr: '34' } };
     const o = målområder(v, OSLO, x => x.stopp, x => x.key, x => i[x.key]);
-    expect(o.map(x => x.id).sort()).toEqual(['omr:k:3019', 'omr:k:3420']);              // begge regionalt (< 120 km fra Oslo), to nummer, to områder med samme navn
-    expect(o.map(x => x.navn)).toEqual(['Våler', 'Våler']);
+    const a = o.find(x => x.id === 'omr:k:3019');
+    expect([...a.nøkler]).toEqual(['1']);                          // med navn som nøkkel ville begge Våler havnet i samme område
   });
   it('mangler stedsinfo for en retning, faller den tilbake til lokal oppførsel', () => {
     const o = kjørMed(D, x => (x.key === '500B' ? null : info[x.key]));
     expect(o.some(x => x.id === 'omr:f:46')).toBe(false);
   });
-  it('høyst OMR_ADMIN_MAKS kommune-/fylkesområder, de med flest retninger først', () => {
+  it('ett område per skala: det beste kommuneområdet og det beste fylkesområdet', () => {
     expect(OMR_ADMIN_MAKS).toBe(2);
     const mange = [...D, retn('600X', 'X', MORTENSRUD, s('Ski', 59.719, 10.835)), retn('601Y', 'Y', MORTENSRUD, s('Moss', 59.434, 10.658))];
     const i = { ...info, '600X': { lat: 59.719, lon: 10.835, kommune: 'Nordre Follo', kommuneNr: '3207', fylke: 'Akershus', fylkeNr: '32' }, '601Y': { lat: 59.434, lon: 10.658, kommune: 'Moss', kommuneNr: '3002', fylke: 'Østfold', fylkeNr: '31' } };
     const o = kjørMed(mange, x => i[x.key] || null).filter(x => x.skala !== 'lokal');
-    expect(o.length).toBeLessThanOrEqual(OMR_ADMIN_MAKS); expect(o.some(x => x.id === 'omr:k:3005')).toBe(true);   // Drammen har to retninger
+    expect(o.map(x => x.skala).sort()).toEqual(['fylke', 'kommune']);
+    expect(o.find(x => x.skala === 'kommune').id).toBe('omr:k:3005');   // Drammen har to retninger, de andre én
   });
 });
 
@@ -112,5 +113,27 @@ describe('koblingen i Auto-tavla (v1.218.444)', () => {
     expect(kode).toMatch(/områderFor\(andre, herMed, [^\n]*_omrNøkkel, stedsinfoFor\)/);
     expect(kode).toMatch(/_sikreStedsinfo\(ender\.map\(e => e && e\.id\), here\)/);
     expect(kode).toMatch(/ender\.map\(e => \(e && _stedsinfo\.get\(e\.id\) \? 1 : 0\)\)/);
+  });
+});
+
+describe('regresjon: ingen retning mister områdene sine (v1.218.444)', () => {
+  // Oslo S med ti lange linjer. FØR RETTELSEN tok de to nærmeste kommunene alle plassene og åtte av ti retninger sto uten område i det hele tatt.
+  const HER = { lat: 59.9111, lon: 10.7528, kommune: 'Oslo', kommuneNr: '0301', fylke: 'Oslo', fylkeNr: '03' };
+  const m = (n, lat, lon, kommune, kommuneNr, fylke, fylkeNr) => ({ n, lat, lon, kommune, kommuneNr, fylke, fylkeNr });
+  const mål = [m('Drammen', 59.744, 10.204, 'Drammen', '3005', 'Buskerud', '33'), m('Kongsberg', 59.668, 9.65, 'Kongsberg', '3006', 'Buskerud', '33'),
+    m('Lillestrøm', 59.956, 11.049, 'Lillestrøm', '3205', 'Akershus', '32'), m('Eidsvoll', 60.33, 11.26, 'Eidsvoll', '3240', 'Akershus', '32'),
+    m('Moss', 59.434, 10.658, 'Moss', '3002', 'Østfold', '31'), m('Halden', 59.123, 11.387, 'Halden', '3101', 'Østfold', '31'),
+    m('Bergen', 60.39, 5.32, 'Bergen', '4601', 'Vestland', '46'), m('Trondheim', 63.436, 10.399, 'Trondheim', '5001', 'Trøndelag', '50'),
+    m('Skøyen', 59.922, 10.678, 'Oslo', '0301', 'Oslo', '03'), m('Ski', 59.7195, 10.8355, 'Nordre Follo', '3207', 'Akershus', '32')];
+  const dirs = mål.map((x, i) => ({ key: 'L' + i, frontText: x.n, stopp: [{ name: 'Mellom', lat: (HER.lat + x.lat) / 2, lon: (HER.lon + x.lon) / 2 }, { name: x.n + ' stasjon', lat: x.lat, lon: x.lon }], info: x }));
+  it('alle ti retninger har et område, og kommune- og fylkesområdet kommer i tillegg', () => {
+    const o = målområder(dirs, HER, d => d.stopp, d => d.key, d => d.info);
+    const dekket = new Set(o.flatMap(x => [...x.nøkler]));
+    expect(dirs.filter(d => !dekket.has(d.key)).map(d => d.frontText)).toEqual([]);
+    expect(o.some(x => x.skala === 'kommune') && o.some(x => x.skala === 'fylke')).toBe(true);
+    dirs.forEach(d => expect(o.filter(x => x.nøkler.has(d.key))).toHaveLength(1));
+  });
+  it('uten stedsinfo er svaret identisk med det gamle', () => {
+    expect(målområder(dirs, HER, d => d.stopp, d => d.key).map(x => x.id)).toEqual(målområder(dirs, HER, d => d.stopp, d => d.key, null).map(x => x.id));
   });
 });

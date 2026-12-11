@@ -9,7 +9,7 @@ import { bygg } from './visningsmodell.js';
 import { visValgtStedSpm } from '../../ui/valgtStedSpm.js';
 import { settStedsinfoVarsel, autoValgtTur, valgtFraTur, lesFakta, kartFakta, oppdaterDiscover, byggValgt, velgAnkomst, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
 import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign, fyllHypotese } from './topp.js';
-import { byggBunnflate } from './bunnflate.js';
+import { åpneKort, reisekortBunn } from '../../ui/reisekort.js';
 import { fyllForløp, fyllForan } from './reiseforlop.js';
 import { fyllAlternativer } from './alternativer.js';
 
@@ -21,8 +21,7 @@ export function monterReise(opt = {}) {
   const nå = () => (opt.nå ? opt.nå() : Date.now());
   const navTil = id => (opt.navTo ? opt.navTo(id) : import('../../ui/nav.js').then(m => m.navTo(id)));
   const L = { forrige: ny(), valgt: null, rekkevidde: null, søk: '', visHjem: false, trinn: 'peek', foranValg: new Map(), hypoteseMål: {}, nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
-  rot.textContent = '';
-  const root = el(doc, 'div', { class: 'rs', id: 'rs-rot' });
+    const root = rot; root.classList.add('rs');   // barna ligger direkte i #v-reise: kartet, overleggene og to grupper som Reisekort-komponenten (ui/reisekort.js, visning 'reise') legger i bunnkortet
   const sek = {
     hode: el(doc, 'section', { class: 'rs-hode', id: 'rs-hode', 'aria-live': 'polite' }),
     neste: el(doc, 'section', { class: 'rs-neste', id: 'rs-neste', 'aria-live': 'polite', 'aria-label': 'Neste handling' }),
@@ -36,10 +35,11 @@ export function monterReise(opt = {}) {
     alternativer: el(doc, 'section', { class: 'rs-alt', id: 'rs-alt', 'aria-label': 'Alternativer' }),
   };
   // KARTET ER BAKGRUNNEN; informasjonen ligger i en ekspanderbar bunnflate over det (peek/halv/full). Hodet er en liten overleggs-brikke over kartet, ikke en overskrift.
-  const ark = byggBunnflate(doc, { onTrinn: t => { L.trinn = t; } })   // starthøyde: husket (t.reisekortH) ellers 50 %, som Reisekort;
-  ark.topp.append(sek.hypotese, sek.neste, sek.sammenlign, sek.innganger); ark.innhold.append(sek.foran, sek.forløp, sek.alternativer);
+  // BUNNKORTET ER REISEKORT-KOMPONENTEN (bestilt: samme tilnærming som Auto-kort/Reisekort). `#rs-topp` står fast under håndtaket og er med i dra-feltet; resten ruller i kortet.
+  // Kortet slås på/av av nav.show() (aktiverReisekort(…,'reise')); her bygges bare innholdet. Ett oppsett uansett høyde — ingen høydeavhengig layout (det var rotårsaken til flimmeret).
+  const topp = el(doc, 'div', { class: 'rs-topp', id: 'rs-topp' }, sek.hypotese, sek.neste, sek.innganger), innholdGrp = el(doc, 'div', { class: 'rs-innhold-grp', id: 'rs-innhold-grp' }, sek.sammenlign, sek.foran, sek.forløp, sek.alternativer);
   sek.valgtSted = el(doc, 'div', { class: 'rs-valgtsted', id: 'rs-valgtsted', hidden: '', role: 'status' });   // «Gå tilbake til posisjonen din?» — delt komponent (ui/valgtStedSpm.js), tom og skjult når det ikke er noe å spørre om
-  root.append(sek.kart, sek.hode, sek.valgtSted, ark.rot); rot.append(root);
+  root.textContent = ''; root.append(sek.kart, sek.hode, sek.valgtSted, topp, innholdGrp);
 
   const h = {
     onHandling: async (id) => {
@@ -57,7 +57,7 @@ export function monterReise(opt = {}) {
     },
     /** Retningsknapp: lagres i Auto-tavlas nøkkel (delt valg) bare ved trykk. «Hjemover» uten hjemover-stopp lagres ikke (som i Tavla): visningen forklarer i stedet. */
     onRekkevidde: (id) => { L.rekkevidde = id || null; tegn(true); },
-    onRetning: (id) => { if (id === 'hjem' && !harHjemStopp()) { L.visHjem = true; } else { L.visHjem = false; lagreRetning(id); } if (id === 'mot' || id === 'hjem') ark.sett('halv'); tegn(true); },
+    onRetning: (id) => { if (id === 'hjem' && !harHjemStopp()) { L.visHjem = true; } else { L.visHjem = false; lagreRetning(id); } if (id === 'mot' || id === 'hjem') åpneKort(); tegn(true); },
     onFølg: (nøkkel, tilNavn) => { if (!følgTur(nøkkel, undefined, tilNavn || null)) L.melding = 'Kunne ikke starte reisen.'; else L.første = true;   /* reisen ble startet av GPS-hypotesen, ikke via Finn → Valgt: godta det som faktisk er (som ved innstegning) */ tegn(true); },
     onAvvis: (nøkler) => { avvisHypotese(nøkler); L.hypoteseMål = {}; tegn(true); },
     onHypoteseMål: (nøkkel, navn) => { L.hypoteseMål = { ...L.hypoteseMål, [nøkkel]: L.hypoteseMål[nøkkel] === navn ? null : navn }; tegn(true); },
@@ -100,9 +100,9 @@ export function monterReise(opt = {}) {
   }
 
   function kartOppdater(t, m) {
-    const synlig = !!opt.tving || sek.kart.offsetParent !== null;   // kartet lages først når Reise er åpen (Leaflet trenger synlig størrelse)
+    const synlig = !!opt.tving || sek.kart.getClientRects().length > 0;   // fast posisjonert kart har ingen offsetParent: mål synlighet på rektangler   // kartet lages først når Reise er åpen (Leaflet trenger synlig størrelse)
     if (!L.kart && !L.kartLaster && synlig) {
-      L.kartLaster = true; Promise.resolve(lagKart(doc.getElementById('rs-kart-el'), { onVelg: radId => h.onVelg(radId), onForan: id => { L.foranValg.set(id, true); ark.sett('halv'); tegn(true); }, bunn: () => ark.rot.offsetHeight })).then(k => { L.kart = k; if (k && k.invalider) k.invalider(); L.kartLaster = false; }).catch(() => { L.kartLaster = false; });
+      L.kartLaster = true; Promise.resolve(lagKart(doc.getElementById('rs-kart-el'), { onVelg: radId => h.onVelg(radId), onForan: id => { L.foranValg.set(id, true); åpneKort(); tegn(true); }, bunn: () => reisekortBunn() })).then(k => { L.kart = k; if (k && k.invalider) k.invalider(); L.kartLaster = false; }).catch(() => { L.kartLaster = false; });
     }
     if (L.kart) L.kart.oppdater(kartFakta(t, m, L.valgt), m.kart);
   }
@@ -118,6 +118,7 @@ export function monterReise(opt = {}) {
     _h: hh,
   };
   if (!opt.tving) settStedsinfoVarsel(() => { if (reiseErÅpen()) tegn(true); });
+  if (!opt.tving) window._invalidateReiseMap = () => { if (L.kart && L.kart.invalider) L.kart.invalider(); };   // kortet endret flaten: kartet måles på nytt (reisekort.js)
   if (!opt.tving) { window._startReise = api.start; window._renderReise = api.tikk; window._reise = api; }
   return api;
 }

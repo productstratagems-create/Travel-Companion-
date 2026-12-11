@@ -51,7 +51,7 @@ describe('Reise: DISCOVER → SELECTED → APPROACHING', () => {
     const i2 = document.getElementById('rs-søk'); i2.value = 'Tromsø'; i2.dispatchEvent(new Event('input')); await new Promise(x => setTimeout(x, 300)); await vent(); expect(document.getElementById('rs-alt').textContent).toMatch(/Ingen direkte avgang herfra til «Tromsø».*Auto-reise/);
   });
   it('uten posisjon: ber om posisjon, rekker aldri noe, og viser ingen «Du rekker den»', async () => {
-    sett({ homeLL: null, posAt: null, posAsked: false }); const r = monter(); r.start(); await vent(); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Finn din posisjon'); expect(document.getElementById('rs-rot').textContent).not.toMatch(/Du rekker den/);
+    sett({ homeLL: null, posAt: null, posAsked: false }); const r = monter(); r.start(); await vent(); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Finn din posisjon'); expect(document.getElementById('v-reise').textContent).not.toMatch(/Du rekker den/);
   });
 });
 
@@ -62,9 +62,9 @@ describe('Reise: fakta-rad, hodebrikke og kartet bak «Vis kart»', () => {
     const brikker = [...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim()); expect(brikker.some(x => /^Du er her$/.test(x))).toBe(false); expect(brikker.some(x => /^Du er ved Bogerud/.test(x))).toBe(true);
   });
   it('dårlig posisjon: begge brikkene står', async () => { sett({ posAcc: 180 }); const r = monter(); r.start(); await vent(); const b = [...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim()); expect(b.some(x => /Posisjonen er ca\./.test(x))).toBe(true); expect(b.some(x => /^Du er ved/.test(x))).toBe(true); });
-  it('kartet er bakgrunnen: alltid synlig og laget ved start, ingen skjul-knapp; bunnflaten ligger over det og starter på halv høyde (standarden fra Reisekort)', async () => {
+  it('kartet er bakgrunnen: alltid synlig og laget ved start, ingen skjul-knapp; bunnflaten ligger over det og ligger i to grupper som Reisekort-komponenten legger i bunnkortet', async () => {
     const r = monterMedKart(); r.start(); await vent(); expect(kartKall).toHaveLength(1); expect(document.getElementById('rs-kartknapp')).toBeNull(); expect(document.getElementById('rs-kart').classList.contains('rs-kart--skjult')).toBe(false);
-    expect([...document.querySelectorAll('#rs-rot > *')].map(x => x.id)).toEqual(['rs-kart', 'rs-hode', 'rs-valgtsted', 'rs-ark']); expect(document.getElementById('rs-ark').dataset.trinn).toBe('halv');
+    expect([...document.querySelectorAll('#v-reise > *')].map(x => x.id)).toEqual(['rs-kart', 'rs-hode', 'rs-valgtsted', 'rs-topp', 'rs-innhold-grp']);   // bunnkortet er Reisekort-komponenten: slått på av nav.show(), ikke bygget her
   });
   it('kartet beholdes (ikke laget på nytt) når situasjonen skifter, og klikk på en markør sendes til onVelg', async () => {
     let opt = null; const r = (document.body.innerHTML = '<div id="v-reise"></div>', monterReise({ nå: () => NÅ, tving: true, lagKart: (el, o) => { opt = o; return { oppdater() {}, invalider() {}, sentrer() {}, eier: () => false }; } })); r.start(); await vent();
@@ -134,10 +134,9 @@ describe('Reise: gjenoppretting midt i en reise (startet utenfra, f.eks. i Under
     expect(st.avg.find(a => a.radId === 'tM')).toMatchObject({ anbefalt: true, linje: '3' }); expect(st.anbefalt).toBe(true);
   });
   it('«Mot sentrum» uten avganger den veien herfra er deaktivert og sier det; trykk lagrer ingen retning og åpner ikke flaten', async () => {
-    (await import('../../src/storage.js')).storage.set('t.reisekortH', '168');   // husket laveste høyde: flaten er lukket, og skal forbli det
-    const r = monter(); r.start(); await vent(); const mot = document.querySelector('[data-inngang=mot]'), hjem = document.querySelector('[data-inngang=hjem]');
+        const r = monter(); r.start(); await vent(); const mot = document.querySelector('[data-inngang=mot]'), hjem = document.querySelector('[data-inngang=hjem]');
     expect(mot.getAttribute('aria-disabled')).toBe('true'); expect(mot.textContent).toMatch(/ingen avganger herfra/); expect(hjem.getAttribute('aria-disabled')).toBeNull();
-    mot.click(); await vent(); expect(localStorage.getItem('t.autoTavleRetning')).toBeNull(); expect(document.getElementById('rs-ark').dataset.trinn).toBe('peek');
+    mot.click(); await vent(); expect(localStorage.getItem('t.autoTavleRetning')).toBeNull();
   });
   it('felles knapper: hovedhandlingen er .cta-btn og de øvrige .cta-btn.secondary (ingen egen pillestil)', async () => {
     const r = monter(); r.start(); await vent(); document.querySelector('#rs-alt .rs-rad').click(); await vent();
@@ -168,15 +167,15 @@ describe('Reise: ro (GPS-usikkerhet skaper ikke omberegning eller kartbevegelse)
   });
   it('en grå (utløpt) posisjon endrer ikke situasjonen og viser ikke «rekker»', async () => {
     const r = monter(); r.start(); await vent(); document.querySelector('#rs-alt .rs-rad').click(); await vent(); sett({ posAt: NÅ - 10 * 60000 }); r.tegn(true); await vent();
-    expect(r.tilstand().situasjon).toBe('SELECTED'); expect(document.getElementById('rs-rot').textContent).not.toMatch(/Du rekker/); expect(document.querySelector('.rs-pos--grå')).toBeTruthy();
+    expect(r.tilstand().situasjon).toBe('SELECTED'); expect(document.getElementById('v-reise').textContent).not.toMatch(/Du rekker/); expect(document.querySelector('.rs-pos--grå')).toBeTruthy();
   });
   it('Reise starter ingen GPS-watcher og ingen timer (tikken kommer fra scheduler)', async () => {
     const w = vi.fn(); Object.defineProperty(navigator, 'geolocation', { value: { watchPosition: w, getCurrentPosition: vi.fn(), clearWatch: vi.fn() }, configurable: true }); const si = vi.spyOn(globalThis, 'setInterval');
     const r = monter(); r.start(); await vent(); r.tikk(); expect(w).not.toHaveBeenCalled(); expect(si).not.toHaveBeenCalled(); si.mockRestore();
   });
   it('oppbygning: kart, hodebrikke og bunnflate; neste handling og innganger i flatens topp, forløp og alternativer i innholdet', async () => {
-    const r = monter(); r.start(); await vent(); expect([...document.querySelectorAll('#rs-rot > *')].map(x => x.id)).toEqual(['rs-kart', 'rs-hode', 'rs-valgtsted', 'rs-ark']);
-    expect([...document.querySelectorAll('#rs-ark-topp > *')].map(x => x.id)).toEqual(['rs-hypotese', 'rs-neste', 'rs-sammenlign', 'rs-innganger']); expect([...document.querySelectorAll('#rs-ark-innhold > *')].map(x => x.id).sort()).toEqual(['rs-alt', 'rs-foran', 'rs-forløp']);
+    const r = monter(); r.start(); await vent(); expect([...document.querySelectorAll('#v-reise > *')].map(x => x.id)).toEqual(['rs-kart', 'rs-hode', 'rs-valgtsted', 'rs-topp', 'rs-innhold-grp']);
+    expect([...document.querySelectorAll('#rs-topp > *')].map(x => x.id)).toEqual(['rs-hypotese', 'rs-neste', 'rs-innganger']); expect([...document.querySelectorAll('#rs-innhold-grp > *')].map(x => x.id)).toEqual(['rs-sammenlign', 'rs-foran', 'rs-forløp', 'rs-alt']);
   });
 
   it('TRINN 2: en avgang valgt i Auto/Rute (state.sel) følger med inn i Reise som valgt; «avvelg» står (ett forsøk per tur)', async () => {

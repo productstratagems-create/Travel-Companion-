@@ -97,21 +97,25 @@ describe('beste stopp herfra: samme kilde og rangering som Auto', () => {
   });
 });
 
-describe('innganger og bunnflate (Finn)', () => {
-  const inng = id => document.querySelector(`#rs-innganger [data-inngang=${id}]`), handle = () => document.getElementById('rs-ark-handle');
-  it('«Mot sentrum» og «Hjemover» er to store innganger i bunnflatens topp; ingen karusell, ingen overskrift', async () => {
-    await åpne(); expect([...document.querySelectorAll('#rs-innganger .rs-inngang')].map(x => x.dataset.inngang)).toEqual(['mot', 'hjem']); expect(inng('mot').textContent).toMatch(/^Mot sentrum/); expect(inng('hjem').textContent).toMatch(/^Hjemover/);
-    expect(document.querySelector('.rs-karusell')).toBeNull(); expect(document.querySelector('.rs-etikett')).toBeNull(); expect(document.querySelector('#rs-ark #rs-neste')).toBeTruthy(); expect(document.querySelector('#rs-ark-innhold #rs-alt')).toBeTruthy();
+describe('innganger og bunnkortet (Finn)', () => {
+  const inng = id => document.querySelector(`#rs-innganger [data-inngang=${id}]`), handle = () => document.getElementById('rk-handle');
+  it('«Mot sentrum» og «Hjemover» er to store innganger i kortets topp; ingen karusell, ingen overskrift', async () => {
+    const { aktiverReisekort } = await import('../../src/ui/reisekort.js'); await åpne(); aktiverReisekort(true, document, 'reise');
+    expect([...document.querySelectorAll('#rs-innganger .rs-inngang')].map(x => x.dataset.inngang)).toEqual(['mot', 'hjem']); expect(inng('mot').textContent).toMatch(/^Mot sentrum/); expect(inng('hjem').textContent).toMatch(/^Hjemover/);
+    expect(document.querySelector('.rs-karusell')).toBeNull(); expect(document.querySelector('.rs-etikett')).toBeNull(); expect(document.querySelector('#rk-topp #rs-neste')).toBeTruthy(); expect(document.querySelector('#rk-innhold #rs-alt')).toBeTruthy();
+    expect(document.querySelector('#v-reise > #rs-hode')).toBeTruthy();   // overlegget blir stående over kartet, ikke i kortet
+    aktiverReisekort(false, document, 'reise');
   });
-  it('trykk på en inngang velger retningen (delt nøkkel med Tavla), åpner flaten til halv og merker den valgt; hjemover uten hjemstopp lagrer ikke og forklarer', async () => {
-    storage.remove('t.reisekortH'); await åpne(); expect(document.getElementById('rs-ark').dataset.trinn).toBe('halv');   // standarden: starter på halv høyde som Reisekort
-    handle().click(); expect(document.getElementById('rs-ark').dataset.trinn).toBe('peek'); expect(handle().getAttribute('aria-valuetext')).toBe('kompakt');
-    inng('mot').click(); await vent(); expect(storage.get('t.autoTavleRetning')).toBe('mot'); expect(document.getElementById('rs-ark').dataset.trinn).toBe('halv'); expect(inng('mot').getAttribute('aria-pressed')).toBe('true'); expect(inng('hjem').getAttribute('aria-pressed')).toBe('false');
+  it('trykk på en inngang velger retningen (delt nøkkel med Tavla) og åpner kortet hvis det er lavt; hjemover uten hjemstopp lagrer ikke og forklarer', async () => {
+    const { aktiverReisekort, reisekortBunn, RK_MIN_PX } = await import('../../src/ui/reisekort.js'); storage.set('t.reisekortH', String(RK_MIN_PX)); await åpne(); aktiverReisekort(true, document, 'reise');
+    const lav = reisekortBunn(); inng('mot').click(); await vent(); expect(storage.get('t.autoTavleRetning')).toBe('mot'); expect(reisekortBunn()).toBeGreaterThan(lav); expect(inng('mot').getAttribute('aria-pressed')).toBe('true'); expect(inng('hjem').getAttribute('aria-pressed')).toBe('false');
     storage.remove('t.autoTavleRetning'); inng('hjem').click(); await vent(); expect(storage.get('t.autoTavleRetning')).toBeNull(); expect(document.getElementById('rs-merknad') || document.querySelector('#rs-alt')).toBeTruthy();
+    aktiverReisekort(false, document, 'reise'); storage.remove('t.reisekortH');
   });
-  it('handle åpner og lukker flaten uten å bygge innholdet på nytt (samme DOM-noder)', async () => {
-    storage.remove('t.reisekortH'); const r = await åpne(); const alt = document.getElementById('rs-alt'), rad = document.querySelector('#rs-alt .rs-rad'); handle().click(); handle().click(); handle().click(); r.tegn(false);
-    expect(document.getElementById('rs-alt')).toBe(alt); expect(document.querySelector('#rs-alt .rs-rad')).toBe(rad); expect(document.getElementById('rs-ark').dataset.trinn).toBe('peek');
+  it('kortet på/av og ny tegning bygger ikke innholdet på nytt (samme DOM-noder), og av gjenoppretter flat DOM', async () => {
+    const { aktiverReisekort } = await import('../../src/ui/reisekort.js'); const r = await åpne(); const alt = document.getElementById('rs-alt'), rad = document.querySelector('#rs-alt .rs-rad');
+    aktiverReisekort(true, document, 'reise'); r.tegn(false); aktiverReisekort(false, document, 'reise'); r.tegn(false);
+    expect(document.getElementById('rs-alt')).toBe(alt); expect(document.querySelector('#rs-alt .rs-rad')).toBe(rad); expect(document.getElementById('rk-ark')).toBeNull(); expect([...document.querySelectorAll('#v-reise > *')].map(x => x.id)).toEqual(['rs-kart', 'rs-hode', 'rs-valgtsted', 'rs-topp', 'rs-innhold-grp']);
   });
   it('innganger finnes bare i Finn: skjult når en avgang er valgt', async () => {
     const r = await åpne(); document.querySelector('#rs-alt .rs-rad').click(); await vent(); expect(r.tilstand().situasjon).toBe('SELECTED'); expect(document.getElementById('rs-innganger').hidden).toBe(true); expect(document.querySelectorAll('#rs-innganger .rs-inngang')).toHaveLength(0);

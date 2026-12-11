@@ -748,7 +748,7 @@ export function show(id) {
     const _fraKort = _forrigeSkjerm === 'auto' && !!((window._erReisekort && window._erReisekort()) || (window._erAutoKort && window._erAutoKort()));
     const _iFlyt = id === 'v-selected' || id === 'v-track';
     _kortFlyt = _iFlyt && (_fraKort || (_kortFlyt && (_forrigeSkjerm === 'selected' || _forrigeSkjerm === 'track' || _forrigeSkjerm === 'walk')));
-    try { aktiverReisekort(_kortFlyt && id === 'v-selected', document, 'valgt'); aktiverReisekort(_kortFlyt && id === 'v-track', document, 'under'); } catch { /* */ }
+    try { aktiverReisekort(_kortFlyt && id === 'v-selected', document, 'valgt'); aktiverReisekort(_kortFlyt && id === 'v-track', document, 'under'); aktiverReisekort(id === 'v-reise', document, 'reise'); } catch { /* */ }
     document.documentElement.classList.toggle('view-kortflyt', _kortFlyt);
   }
   // ALLE VEIER INN I RUTE ENDER I AUTO-RUTE (v1.218.409, bestilt): innstillinger «bruk», favoritter, utforsk, avsluttet reise, «andre avganger», oppstart osv. kaller alle show('v-board').

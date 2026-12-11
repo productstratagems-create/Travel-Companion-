@@ -7,17 +7,18 @@ const css = uten(fs.readFileSync('src/style/reise.css', 'utf8')), komp = uten(fs
 const regel = (kilde, sel) => { const alle = [...kilde.matchAll(new RegExp('(?:^|\\n)' + sel.replace(/[.[\]#]/g, '\\$&') + '\\{([^}]*)\\}', 'g'))]; return alle.length ? alle.at(-1)[1] : null; };   // siste regel med selektoren vinner
 
 describe('Reise ligger mellom statuslinja og menyen', () => {
-  it('.rs er fast: top = safe-area, bottom = menyhøyde + safe-area; ingen 100dvh-beregning, og egen stacking context (menyens 190 vinner over arkets 1100)', () => {
-    const r = regel(css, '.rs'); expect(r).toBeTruthy();
-    expect(r).toMatch(/position:fixed/); expect(r).toMatch(/top:env\(safe-area-inset-top/); expect(r).toMatch(/bottom:calc\(var\(--app-nav-h,56px\) \+ var\(--nav-safe/);
-    expect(r).toMatch(/z-index:0/); expect(r).toMatch(/isolation:isolate/); expect(r).not.toMatch(/dvh|height:/);
+  it('kortformen: kartet er fast mellom topp og menyen (som Reisekort), visningen har ingen polstring, og det finnes ingen egen fast .rs-rot lenger', () => {
+    const r = regel(css, '#v-reise.reisekort > .rs-kart'); expect(r).toBeTruthy();
+    expect(r).toMatch(/position:fixed/); expect(r).toMatch(/top:0/); expect(r).toMatch(/bottom:calc\(var\(--app-nav-h,56px\) \+ var\(--nav-safe/); expect(r).not.toMatch(/dvh/);
+    expect(regel(css, '.rs') || '').not.toMatch(/position:fixed/);
   });
   it('visningen har ingen egen polstring som flytter flaten (siste #v-reise-regel nuller den)', () => {
     const alle = [...css.matchAll(/(?:^|\n)#v-reise\{([^}]*)\}/g)].map(m => m[1]); expect(alle.at(-1)).toBe('padding:0');
   });
-  it('arkets og hodets z-index er fortsatt over Leaflets kontroller (scroll-fiksen), men bare inni .rs', () => {
-    expect(+/z-index:(\d+)/.exec(regel(css, '.rs-ark'))[1]).toBeGreaterThan(1000);
-    const menyZ = +/z-index:\s*(\d+)/.exec(regel(komp, '.app-nav') || '')?.[1]; expect(menyZ).toBeGreaterThan(0); expect(menyZ).toBeLessThan(1000);   // menyen er et søsken utenfor Reises stacking context
+  it('hodebrikken og valgt-sted-spørsmålet ligger over bunnkortet (z-index), og menyen under Leaflets 1000', () => {
+    const settings = uten(fs.readFileSync('src/style/settings.css', 'utf8')), kort = +/z-index:(\d+)/.exec(regel(settings, '.rk-ark'))[1], hode = +/z-index:(\d+)/.exec(regel(css, '#v-reise.reisekort > .rs-hode'))[1];
+    expect(hode).toBeGreaterThan(kort);
+    const menyZ = +/z-index:\s*(\d+)/.exec(regel(komp, '.app-nav') || '')?.[1]; expect(menyZ).toBeGreaterThan(0); expect(menyZ).toBeLessThan(1000);
   });
 });
 describe('Enturs linjemerke (.lm) er likt overalt', () => {

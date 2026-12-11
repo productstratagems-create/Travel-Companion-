@@ -20,6 +20,10 @@ function valgRad(doc, v, h) {
     const b = el(doc, 'button', { type: 'button', class: `rs-chip${k.aktiv ? ' rs-chip--på' : ''}`, 'aria-pressed': String(!!k.aktiv), 'data-retning': k.id }, k.tekst, k.linjer ? el(doc, 'small', { text: ' ' + k.linjer }) : null);
     b.addEventListener('click', () => h.onRetning(k.id)); return b;
   })));
+  if (v.rekkevidde) rad.push(el(doc, 'div', { class: 'rs-chips rs-hvorlangt', role: 'group', 'aria-label': 'Hvor langt' }, v.rekkevidde.knapper.map(k => {
+    const b = el(doc, 'button', { type: 'button', class: `rs-chip${(v.rekkevidde.valgt || null) === k.id ? ' rs-chip--på' : ''}`, 'aria-pressed': String((v.rekkevidde.valgt || null) === k.id), 'data-rekkevidde': k.id || 'alle' }, k.tekst, k.antall != null ? el(doc, 'small', { text: ` ${k.antall}` }) : null);
+    b.addEventListener('click', () => h.onRekkevidde(k.id)); return b;
+  })));
   if (v.sortering && v.sortering.meningsfull) { const s = el(doc, 'button', { type: 'button', class: 'rs-sorter', id: 'rs-sorter', text: v.sortering.tekst, 'aria-label': `Sortering: ${v.sortering.tekst}` }); s.addEventListener('click', () => h.onSorter()); rad.push(s); }
   return rad;
 }

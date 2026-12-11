@@ -317,3 +317,17 @@ describe('TRINN 4: «avganger du ikke rekker» foldes, slettes ikke', () => {
   it('bare uten-rekke: lista sier det (ikke «ingen avganger»), folden har dem', () => { const a = mm([rad('x', 1)]); expect(a.rader).toEqual([]); expect(a.tom).toMatch(/rekker akkurat nå/); expect(a.ikkeRekker.length).toBe(1); });
   it('uten god posisjon vet vi ikke: ingenting foldes', () => { const a = mm([rad('for-tidlig', 2), rad('ok', 9)], { grå: true, usable: false, kind: 'gammel' }); expect(a.ikkeRekker).toEqual([]); expect(a.rader.length).toBe(2); });
 });
+
+describe('TRINN 4: «hvor langt» og kommune/fylke-merke i Reise', () => {
+  it('rekkeviddeModell: bare med minst to kategorier å velge mellom; tall før filteret; valgt vises selv om tom', async () => {
+    const { rekkeviddeModell } = await import('../../src/views/reise/visningsmodell.js');
+    expect(rekkeviddeModell(null)).toBeNull(); expect(rekkeviddeModell({ valgt: null, tall: { lokalt: 5, regionalt: 0, nasjonalt: 0 } })).toBeNull();
+    const m = rekkeviddeModell({ valgt: null, tall: { lokalt: 4, regionalt: 2, nasjonalt: 0, ukjent: 1 } });
+    expect(m.knapper.map(k => [k.id, k.tekst, k.antall])).toEqual([[null, 'alle', undefined], ['lokalt', 'nært', 4], ['regionalt', 'regionalt', 2]]); expect(m.ukjent).toBe(1);
+    expect(rekkeviddeModell({ valgt: 'nasjonalt', tall: { lokalt: 4, regionalt: 0, nasjonalt: 0 } }).knapper.map(k => k.id)).toEqual([null, 'lokalt', 'nasjonalt']);
+  });
+  it('merket (stedMerke) følger raden til radens modell; uten merke ingen påstand', () => {
+    const a = modell({ discover: disc({ rader: [{ ...rad('a', 9), stedMerke: 'Drammen · regionalt' }, rad('b', 12)], stopp: [{ id: 's', navn: 'Bogerud', gangMin: 4, gangM: 300, gangKilde: 'gangrute', rader: [] }] }) }, t(0)).alternativer.rader;
+    expect(a.find(r => r.id === 'a').merke).toBe('Drammen · regionalt'); expect(a.find(r => r.id === 'b').merke).toBeNull();
+  });
+});

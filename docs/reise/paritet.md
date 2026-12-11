@@ -20,7 +20,7 @@ Hver eksporterte `*Html`-funksjon i `auto.js` står i tabellen (låst av `tests/
 | Spørsmål «gå tilbake til posisjonen din?» (`valgtStedSpm`) | mangler | delt komponent som Rute og Underveis alt bruker |
 | Velkomst og posisjonsforklaring (`posForklaringHtml`, `velkommenHtml`) | mangler | onboarding-kjeden |
 | Stopphode med gangtid (`stopHeadHtml`) | har | `gangTekst` |
-| Retningsord til stoppet, «mot nordøst» (`retningTekst`) | mangler | |
+| Retningsord til stoppet, «mot nordøst» (`retningTekst`) | mangler | stoppets retning er ikke i Reise ennå |
 | Anbefalt avgang med margin (`anbefalingKortHtml`, `marginTekst`, `velgAnbefalt`) | **egen** | Reisekort: tidligst framme, ellers første du rekker. Reise: beste avgang per transportmiddel (`tilbudPerModus`, foretrukket modus). To definisjoner av «anbefalt» **v1.218.460: Reise velger «anbefalt» med samme `velgAnbefalt` og brukerens kriterium; marginteksten mangler fortsatt.** |
 | Andre alternativer under anbefalt (`anbefalingAndreHtml`) | egen | Reise har en alternativer-seksjon (`alternativer.js`) |
 | Avgangsrad (`tavleRadHtml`) | har | |
@@ -28,9 +28,9 @@ Hver eksporterte `*Html`-funksjon i `auto.js` står i tabellen (låst av `tests/
 | Snarvei mot sentrum | har | `motSentrum` (egen oppgave) |
 | Snarvei hjemover og valg av hjemstopp | har | `hjemover`; hold-for-å-velge-stopp ikke undersøkt |
 | Målområder (sektorer etter peiling) | mangler | |
-| «Hvor langt» lokalt/regionalt/nasjonalt (`rekkeviddeRadHtml`) | mangler | |
+| «Hvor langt» lokalt/regionalt/nasjonalt (`rekkeviddeRadHtml`) | har | v1.218.465: knapper i filterfolden, tall før filteret, delt `radRekkevidde` (`src/stedsinfo.js`); andre trinn og «mine områder» mangler |
 | Kommune og landsdel som andre trinn, «mine områder» (`områdeRadHtml`) | mangler | |
-| Kommune/fylke-merke på raden (`stedMerke`) | mangler | |
+| Kommune/fylke-merke på raden (`stedMerke`) | har | v1.218.465: merket kommer fra delt `radRekkevidde` |
 | Filtervalgene bak én foldlinje (`filterFoldHtml`) | vurderes | huskes åpen/lukket (`ui/fold.js`); Reise har egne seksjoner |
 | «Ett bytte unna» | vurderes | eksperiment i Auto |
 | Reiser med bytte (`kombiRadHtml`) | mangler | |

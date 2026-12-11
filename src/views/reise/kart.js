@@ -36,7 +36,7 @@ export function rammePunkter(fokus, f) {
   }
 }
 /** Geometriens signatur: endres bare når stopp, rute, gange eller mål faktisk endres (ikke ved posisjonsfiks). */
-export function geometriSignatur(f) { return JSON.stringify([(f.stopp || []).map(s => [r4(s.lat), r4(s.lon), (s.avg || []).map(a => [a.linje, a.min, a.radId, a.rekker || null, a.gåOm ?? null, !!a.anbefalt]), !!s.foran, !!s.mål, !!s.anbefalt, !!s.nøytral, (s.tilbud || []).map(t => [t.modus, t.gangMin ?? null])]), f.gange ? [f.gange.length, f.gange[0]] : null, (f.formler || []).map(x => x.length), f.fra ? [r4(f.fra.lat), r4(f.fra.lon)] : null, f.mål ? [r4(f.mål.lat), r4(f.mål.lon)] : null]); }
+export function geometriSignatur(f) { return JSON.stringify([(f.stopp || []).map(s => [r4(s.lat), r4(s.lon), (s.avg || []).map(a => [a.linje, a.min, a.radId, a.rekker || null, a.gåOm ?? null, !!a.anbefalt]), !!s.foran, !!s.mål, !!s.anbefalt, !!s.nøytral, (s.tilbud || []).map(t => [t.modus, t.gangMin ?? null])]), f.gange ? [f.gange.length, f.gange[0]] : null, (f.formler || []).map(x => x.length), f.fra ? [r4(f.fra.lat), r4(f.fra.lon)] : null, f.mål ? [r4(f.mål.lat), r4(f.mål.lon), f.mål.lapp || null] : null]); }
 
 /** @param opt { onVelg(radId), onForan(stoppId), bunn() = høyden (px) på flaten som dekker kartets nedre del } — klikk på en stoppmarkør med avgang velger den første avgangen (ikke et temaskifte: kartet rammes ikke inn av klikket). */
 export function lagReiseKart(el, opt = {}) {
@@ -67,7 +67,7 @@ export function lagReiseKart(el, opt = {}) {
           } else L.circleMarker(ll(p), { radius: 6, weight: 2, color: '#fff', fillColor: '#0f766e', fillOpacity: 1 }).bindTooltip(p.navn || '', { className: 'map-label' }).addTo(geo);
         }
         if (f.fra && ll(f.fra)) L.circleMarker(ll(f.fra), { radius: 8, weight: 3, color: '#fff', fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip(f.fra.navn || 'Påstigning', { className: 'map-label' }).addTo(geo);
-        if (f.mål && ll(f.mål)) L.circleMarker(ll(f.mål), { radius: 8, weight: 3, color: '#fff', fillColor: '#dc2626', fillOpacity: 1 }).bindTooltip(f.mål.navn || 'Mål', { className: 'map-label' }).addTo(geo);
+        if (f.mål && ll(f.mål)) L.circleMarker(ll(f.mål), { radius: 8, weight: 3, color: '#fff', fillColor: '#dc2626', fillOpacity: 1 }).bindTooltip(f.mål.lapp ? (f.mål.navn || 'Mål') + ' · ' + f.mål.lapp : (f.mål.navn || 'Mål'), f.mål.lapp ? { className: 'map-label', permanent: true, direction: 'top' } : { className: 'map-label' }).addTo(geo);
       }
       if (kart.tema !== tema) { tema = kart.tema; eier = false; ventRamme = true; }
       // Innramming bare for et NYTT tema (første gang det finnes punkter å romme) og aldri over en bruker som har rørt kartet. En posisjonsfiks er ikke et tema.

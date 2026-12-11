@@ -69,7 +69,7 @@ import { canCatch, catchable } from '../reiseberegning.js';
 import { gårMotSentrum, hjemoverDom, iSnarvei, SNARVEIER, MOT_SENTRUM } from '../reiseoppgaver.js';
 import { andreRetninger, områderFor, iOmråde, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde, stedMerke, områdeValg, iOmrådeValg, MINE } from '../rekkevidde.js';
-import { hentStedsinfo, hentHerInfo } from '../api/kommuner.js';
+import { sikreStedsinfo, endestopp, radRekkevidde } from '../stedsinfo.js';
 import { ETT_BYTTE, ETT_BYTTE_VALG, ETT_BYTTE_TEKST, ettBytteHtml, ettBytteKart, sjekkReise, settRekkevidde, ettBytteRekkevidde } from './ettBytteVisning.js'; // ETT BYTTE (eksperiment)
 import { GANG_ALTERNATIV, medGangAlternativ, lastGangTak } from '../gangAlternativ.js'; // GÅ LENGER (eksperiment)
 import { plattformTekst } from '../bytte.js';
@@ -6235,28 +6235,8 @@ let _mineOmr = lesMineOmråder();
 let _rekkevidde = lagretRekkevidde(), _område = null;   // _område (v1.218.447): andre trinn under «hvor langt»; huskes ikke, nullstilles når skalaen eller lista endres
 /** Kategoriene raden vises for. Ren. */
 export const harRekkevidde = valg => valg === 'alle' || erOmrådeValg(valg); // «ett bytte unna» rangerer fra nær til langt i stedet (v1.218.320)
-const _stedsinfo = new Map();   // stopp-id → { kommune, fylke } (eller null: spurt, uten svar)
-let _herInfo = null, _herHenter = null;
-/** Kommune og fylke for endestoppene og der du står, hentet én gang og husket. */
-function _sikreStedsinfo(ider, here) {
-  const nye = [...new Set(ider)].filter(id => id && !_stedsinfo.has(id));
-  if (nye.length) {
-    nye.forEach(id => _stedsinfo.set(id, null));
-    hentStedsinfo(nye).then(({ kommuneAv, fylkeAv, kommuneNrAv, fylkeNrAv }) => { nye.forEach(id => _stedsinfo.set(id, { kommune: kommuneAv.get(id) || null, fylke: fylkeAv.get(id) || null, kommuneNr: kommuneNrAv.get(id) || null, fylkeNr: fylkeNrAv.get(id) || null })); _renderBody(); }).catch(() => {});
-  }
-  const nøkkel = here && Number.isFinite(here.lat) ? here.lat.toFixed(2) + ',' + here.lon.toFixed(2) : null;
-  if (nøkkel && (!_herInfo || _herInfo.n !== nøkkel) && _herHenter !== nøkkel) {
-    _herHenter = nøkkel;
-    hentHerInfo(here).then(h => { _herInfo = { n: nøkkel, ...h }; _renderBody(); }).catch(() => {}).finally(() => { if (_herHenter === nøkkel) _herHenter = null; });
-  }
-}
-/** Endestoppet til en avgang: siste kall på turen. Ren. */
-export function endestopp(call) {
-  const ec = call && call.serviceJourney && call.serviceJourney.estimatedCalls;
-  const q = ec && ec.length && ec[ec.length - 1].quay;
-  const sp = q && q.stopPlace;
-  return sp ? { id: sp.id, lat: sp.latitude, lon: sp.longitude } : null;
-}
+const _sikreStedsinfo = (ider, here) => sikreStedsinfo(ider, here, () => _renderBody());
+export { endestopp };
 /** Raden «hvor langt»: knapp per rekkevidde med tallet, dempet når den er tom. Ren. */
 /** Andre trinn under «hvor langt» (v1.218.447): kommune under «regionalt», landsdel under «nasjonalt». Tomt når det ikke er noe å velge mellom (færre enn to). Ren. */
 export function områdeRadHtml(o) {
@@ -6522,8 +6502,7 @@ function _tegnAutoTavle(body) {
   if (harRekkevidde(_atRetning) && _atRetning !== ETT_BYTTE_VALG) { // ETT BYTTE (eksperiment): ett bytte teller sine egne steder
     const alle = [...del.ikke, ...del.rekker];
     _sikreStedsinfo(alle.map(x => (endestopp(x.call) || {}).id), here);
-    const her = here && { lat: here.lat, lon: here.lon, kommune: _herInfo && _herInfo.kommune, fylke: _herInfo && _herInfo.fylke, kommuneNr: _herInfo && _herInfo.kommuneNr, fylkeNr: _herInfo && _herInfo.fylkeNr };
-    alle.forEach(x => { const e = endestopp(x.call); const i = e && _stedsinfo.get(e.id); x.rekkevidde = e && her ? rekkeviddeFor(her, { ...e, kommune: i && i.kommune, fylke: i && i.fylke, kommuneNr: i && i.kommuneNr, fylkeNr: i && i.fylkeNr }) : { r: 'ukjent', anslått: false }; x.stedMerke = stedMerke(x.rekkevidde, i, x.d && x.d.frontText); x.sted = i || null; });
+    alle.forEach(x => { Object.assign(x, radRekkevidde(x.call, here, x.d && x.d.frontText)); });
     rekkeTall = tellRekkevidde(alle.map(x => x.rekkevidde));
     if (_rekkevidde) { const med = x => x.rekkevidde.r === _rekkevidde; del.ikke = del.ikke.filter(med); del.rekker = del.rekker.filter(med); }
     // ANDRE TRINN (v1.218.447): tallene regnes før området filtrerer, så knappene ikke hopper når du velger.

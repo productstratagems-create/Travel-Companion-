@@ -1,7 +1,7 @@
 import { findStop, stopKey } from './stopId.js';
 import { CENTRE } from './api/centre.js';
 import { state } from './state.js';
-import { nyttFilter, oppdater, framskriv, anslag, FRAMSKRIV_MAKS_MS } from './kalman.js';
+import { nyttFilter, oppdater, framskriv, fartVed, anslag, FRAMSKRIV_MAKS_MS } from './kalman.js';
 import { ACC_GATE, POS_STALE_MS, gpsErrorKind, fixJump, posState, posGrå } from './position.js';
 import { pushFix, pushLang } from './trail.js';
 import * as kontekst from './kontekst.js';
@@ -926,9 +926,8 @@ export function framskrevetPos(nå) {
 export function fartNå(nå) {
   if (!_filter) return null;
   const t = Number.isFinite(nå) ? nå : Date.now();
-  if (t - _filter.at > FRAMSKRIV_MAKS_MS) return null;
-  const a = framskriv(_filter, t);
-  return a && Number.isFinite(a.fartMS) ? a.fartMS : null;
+  // Fart er gyldig like lenge som posisjonen (v1.218.452): POS_STALE_MS, ikke framskrivingsvinduet på 3 min — farten dempes ikke i filteret og sto ellers frossen.
+  return fartVed(_filter, t, POS_STALE_MS);
 }
 
 /* Kontekstforvalteren leser posisjonsdom og fart fra SAMME kilder som resten av appen. */

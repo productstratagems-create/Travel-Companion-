@@ -174,3 +174,31 @@ describe('koblingen i auto-reise', () => {
     expect(s).toMatch(/oppdaterLås\(_lås, \{[^}]*lang: state\.posTrailLang, nå \}\)/);
   });
 });
+
+describe('ukjent fart er ikke stillstand (v1.218.452)', () => {
+  const låst = () => ({ k: B76([fiks(0)]), stilleFra: null });
+  it('REPRODUKSJON: ukjent fart (ingen fersk fiks) starter ikke stoppklokka og slipper ikke låsen', () => {
+    const l1 = oppdaterLås(låst(), { fartMS: null, spor: [], nå: T0 + 10 * S }).lås;
+    expect(l1.stilleFra).toBeNull();
+    const r = oppdaterLås(l1, { fartMS: null, spor: [], nå: T0 + 10 * S + LÅS_STOPP_MS + 1 });
+    expect(r.hendelse).toBeNull(); expect(r.lås).not.toBeNull();
+  });
+  it('kjent stillstand slipper den som før; ukjent fart etterpå nullstiller klokka (ingen kjent stillstand nå)', () => {
+    const l1 = oppdaterLås(låst(), { fartMS: 0, spor: [], nå: T0 + 10 * S }).lås;
+    expect(l1.stilleFra).toBe(T0 + 10 * S);
+    expect(oppdaterLås(l1, { fartMS: 0, spor: [], nå: T0 + 10 * S + LÅS_STOPP_MS + 1 }).hendelse).toBe('sluppet:stille');
+    const l2 = oppdaterLås(l1, { fartMS: null, spor: [], nå: T0 + 20 * S }).lås;
+    expect(l2.stilleFra).toBeNull();
+  });
+  it('bruddet (du gikk av) krever kjent, lav fart — ukjent fart slipper ikke', () => {
+    const spor = Array.from({ length: 14 }, (_, i) => side(60 + i * 5, 0.008 + i * 0.0002));
+    const nå = spor[spor.length - 1].at;
+    expect(oppdaterLås(låst(), { låstK: B76(spor), fartMS: 1.2, spor, nå }).hendelse).toBe('sluppet:brudd');
+    const ukjent = oppdaterLås(låst(), { låstK: B76(spor), fartMS: null, spor, nå });
+    expect(ukjent.hendelse).not.toBe('sluppet:brudd'); expect(ukjent.lås).not.toBeNull();
+  });
+  it('en lås fra brukerens valg («reise») er uberørt av fart', () => {
+    const r = oppdaterLås({ k: B76([fiks(0)]), kilde: 'reise', stilleFra: null }, { fartMS: null, spor: [], nå: T0 + 10 * S + LÅS_STOPP_MS + 1 });
+    expect(r.lås && r.lås.kilde).toBe('reise');
+  });
+});

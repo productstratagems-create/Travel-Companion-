@@ -414,6 +414,7 @@ describe('framskriv — se framover uten å flytte filteret', () => {
     const i = geo.indexOf('export function framskrevetPos');
     expect(geo.slice(i, i + 300)).toMatch(/framskriv\(_filter, t\)/);
     const j = geo.indexOf('export function fartNå');
-    expect(geo.slice(j, j + 300)).toMatch(/framskriv\(_filter, t\)/);
+    expect(geo.slice(j, j + 300)).toMatch(/fartVed\(_filter, t, POS_STALE_MS\)/);   // fartVed kaller framskriv (v1.218.452)
+    expect(fs.readFileSync('src/kalman.js', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')).toMatch(/const a = framskriv\(f, nå\);/);
   });
 });

@@ -1,7 +1,7 @@
 // Reise: bunnkortet FØLGER STANDARDEN fra Reisekort (trinnløst, samme dra-regler, samme lagring). Mutasjon: bytt tilbake til steg/sveip og disse faller.
 import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
-import { byggBunnflate, trinnForHøyde, TRINN, TRINN_TOLERANSE_PX } from '../../src/views/reise/bunnflate.js';
+import { byggBunnflate, trinnForHøyde, TRINN, TRINN_TOLERANSE_PX, PEEK_HYSTERESE_PX } from '../../src/views/reise/bunnflate.js';
 import { RK_MIN_PX, RK_TASTESTEG, RK_DRAG_TERSKEL_PX, RK_HØYDE_KEY, klemKortHøyde } from '../../src/ui/reisekort.js';
 import { storage } from '../../src/storage.js';
 
@@ -19,6 +19,9 @@ describe('trinnløs høyde (samme regler som Reisekort)', () => {
     storage.set(RK_HØYDE_KEY, '300'); expect(h(mont())).toBe(300);
     document.body.innerHTML = ''; storage.set(RK_HØYDE_KEY, '9999'); expect(h(mont())).toBe(Math.round(VINDU * 0.9));
     document.body.innerHTML = ''; expect(mont({ trinn: 'peek' }).trinn()).toBe('peek');
+  });
+  it('hysterese: ut av peek først PEEK_HYSTERESE_PX over grensen (ellers flimrer kortet i grenseområdet)', () => {
+    const g = RK_MIN_PX + TRINN_TOLERANSE_PX; expect(trinnForHøyde(g + 5, RK_MIN_PX, 720, 'peek')).toBe('peek'); expect(trinnForHøyde(g + PEEK_HYSTERESE_PX + 1, RK_MIN_PX, 720, 'peek')).toBe('halv'); expect(trinnForHøyde(g + 5, RK_MIN_PX, 720, 'halv')).toBe('halv');
   });
   it('trinnForHøyde: nær laveste = peek, nær høyeste = full, ellers halv', () => {
     expect(TRINN).toEqual(['peek', 'halv', 'full']); expect(trinnForHøyde(RK_MIN_PX, RK_MIN_PX, 720)).toBe('peek'); expect(trinnForHøyde(RK_MIN_PX + TRINN_TOLERANSE_PX + 1, RK_MIN_PX, 720)).toBe('halv'); expect(trinnForHøyde(720, RK_MIN_PX, 720)).toBe('full');
@@ -81,5 +84,21 @@ describe('CSS-kontrakt', () => {
     const c = css(), regler = [...c.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => [m[1].trim(), m[2]]);
     expect(regler.filter(([, d]) => /touch-action:\s*none/.test(d)).map(([sel]) => sel).sort()).toEqual(['.rs-ark-handle', '.rs-ark-topp']);
     expect(c).toMatch(/\.rs-ark-innhold\{[^}]*overflow-y:auto/);
+  });
+});
+
+describe('REPRODUKSJON (skjermopptak): kortet flimret mellom kompakt og utvidet oppsett', () => {
+  // Toppen er høyere i det utvidede oppsettet enn i det kompakte. Laveste høyde måles av toppen, og navnet (peek/halv) ble utledet av høyden mot den målte laveste høyden:
+  // utvidet → høyden klemmes opp til laveste → «peek» → kompakt (toppen krymper) → laveste synker → «halv» → utvidet … i en evig løkke med ResizeObserver.
+  it('navnet og høyden er stabile selv om toppen skifter høyde med oppsettet og ResizeObserver kalles igjen og igjen', () => {
+    const roKall = []; globalThis.ResizeObserver = class { constructor(f) { roKall.push(f); } observe() {} disconnect() {} };
+    try {
+      storage.set(RK_HØYDE_KEY, '250');   // husket høyde nær det utvidede oppsettets laveste (44 + 220 = 264)
+      const b = byggBunnflate(document, { vindu: () => VINDU }); document.body.append(b.rot);
+      const målt = el => ({ get: () => (el === b.topp ? (b.rot.dataset.trinn === 'peek' ? 100 : 220) : 44) });
+      Object.defineProperty(b.topp, 'offsetHeight', målt(b.topp)); Object.defineProperty(b.rot.querySelector('.rs-ark-handle'), 'offsetHeight', målt(b.rot.querySelector('.rs-ark-handle')));
+      const rekke = []; for (let i = 0; i < 12; i++) { roKall.forEach(f => f()); rekke.push(b.rot.dataset.trinn + ':' + h(b)); }
+      expect(new Set(rekke).size).toBe(1);   // samme navn og høyde hver gang
+    } finally { delete globalThis.ResizeObserver; }
   });
 });

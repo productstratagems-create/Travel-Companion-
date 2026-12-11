@@ -133,7 +133,7 @@ import { reisekortStopp } from './reisekortKart.js';
 import { foldAttr } from '../ui/fold.js';
 import { velgAltRad } from '../altStopp.js';
 import { settKortStripeSkjult } from '../ui/chip.js';
-import { velgAnbefalt, marginTekst, merTekst } from '../anbefaling.js';
+import { velgAnbefalt, lesOptimalisering, marginTekst, merTekst } from '../anbefaling.js';
 import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
 import { lesPosisjon } from './reise/inngang.js';
 import { rekker as _rkRekker } from './reise/situasjon.js';
@@ -6540,7 +6540,7 @@ function _tegnAutoTavle(body) {
     rader.forEach(x => { x.dinReise = !!(_reisekort && jid && sammeTur(x.call && x.call.serviceJourney && x.call.serviceJourney.id, jid)); });
     settKortStripeSkjult(!!(hh && hh.fase === 'før' && rader.some(x => x.dinReise))); }
   // ANBEFALINGEN ØVERST (v1.218.423, bare kortformen): den anbefalte avgangen løftes ut av lista og over den, med forklart margin; de andre får alternativkostnad.
-  const anb = _reisekort && tilFots ? velgAnbefalt(del.rekker) : null;
+  const anb = _reisekort && tilFots ? velgAnbefalt(del.rekker, lesOptimalisering()) : null;
   if (anb) anb.alternativer.forEach(x => { x.mer = merTekst(x, anb.rad); });
   // Stoppet ditt står på radene som går derfra også (v1.218.225, fraMerke).
   rader.forEach(x => { x.herNavn = _tavle() && _tavle().name; });

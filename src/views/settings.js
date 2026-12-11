@@ -26,6 +26,7 @@ import { createMap } from '../ui/map.js';
 import { tokens } from '../ui/themeTokens.js';
 import { loadLeadPref, saveLeadPref, LEAD_AUTO } from '../api/ics.js';
 import { haver, walkMinsTo, loadWalkSpeed, saveWalkSpeed, loadWalkBuffer, saveWalkBuffer, loadWalkFrom, saveWalkFrom, clearWalkFrom, startSkjermPref, saveStartSkjerm, focusParam } from '../geo.js';
+import { lesOptimalisering, lagreOptimalisering } from '../anbefaling.js';
 import { loadTheme, setTheme, loadPalette, setPalette } from '../theme.js';
 import { lastGangTak, lagreGangTak } from '../gangAlternativ.js';
 import { geocodePlace, geocodeDest, TRANSIT_CAT } from '../api/entur.js';
@@ -221,6 +222,8 @@ function _highlightPrefs() {
   document.querySelectorAll('#pref-hånd .pref-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.val === hånd);
   });
+  const opt = lesOptimalisering();
+  document.querySelectorAll('#pref-optimaliser .pref-btn').forEach(b => b.classList.toggle('active', b.dataset.val === opt));
   const landing = startSkjermPref();
   document.querySelectorAll('#pref-landing .pref-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.val === landing);
@@ -269,6 +272,9 @@ function initPrefs() {
   // The one place that decides which screen the app opens on. It used to be
   // written as a side effect of navigating, from two different buttons, and
   // was visible nowhere.
+  document.querySelectorAll('#pref-optimaliser .pref-btn').forEach(btn => {
+    btn.addEventListener('click', () => { lagreOptimalisering(btn.dataset.val); _highlightPrefs(); });
+  });
   document.querySelectorAll('#pref-landing .pref-btn').forEach(btn => {
     btn.addEventListener('click', () => { saveStartSkjerm(btn.dataset.val); _highlightPrefs(); });
   });

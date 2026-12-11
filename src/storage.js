@@ -119,6 +119,7 @@ const ALL_KEYS = [
   't.utfluktScore',
   // Reise (eksperiment) i menylinjen: på/av, standard av. Nivå 1.
   't.reiseIMeny',
+  't.optimaliser',
   // Hvilke skjermer som står i menylinjen (liste, høyst fem; Underveis kommer av seg selv). Erstatter de fire på/av-valgene over, som leses som utgangspunkt til noe er valgt. Nivå 1.
   't.menyValg',
 ];

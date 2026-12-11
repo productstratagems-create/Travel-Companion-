@@ -8,12 +8,28 @@
  * 3. ALTERNATIVKOSTNAD: «10 min senere enn anbefalt» (framme-tid når begge kjenner den, ellers avgangstid).
  * Alt er ren; radene er `tavleUtvalg`-radene (ms, gåOm, rekker, innstilt, ank).
  */
+import { storage } from './storage.js';
+
+/**
+ * HVA ANBEFALINGEN OPTIMALISERER FOR (v1.218.459, bestilt: «la bruker bestemme»). Én definisjon av «anbefalt» for avgangsrader; Reise og Auto-kort leser den samme.
+ * tidligst-framme (standard, som før) · første-du-rekker · mest-margin (mest tid før du må gå). Ukjent verdi leses som standard.
+ */
+export const OPTIMALISER = Object.freeze(['tidligst-framme', 'første-du-rekker', 'mest-margin']);
+const OPT_KEY = 't.optimaliser';
+export function lesOptimalisering() { try { const v = storage.get(OPT_KEY); return OPTIMALISER.includes(v) ? v : 'tidligst-framme'; } catch { return 'tidligst-framme'; } }
+export function lagreOptimalisering(v) { if (v == null) storage.remove(OPT_KEY); else if (OPTIMALISER.includes(v)) storage.set(OPT_KEY, v); }
+
 const _ok = x => x && x.rekker && !x.innstilt && Number.isFinite(x.ms);
 
 /** @returns {{rad:object, grunn:'tidligst-framme'|'første-du-rekker', alternativer:object[]}|null} */
-export function velgAnbefalt(rekker) {
+export function velgAnbefalt(rekker, kriterium = 'tidligst-framme') {
   const liste = (rekker || []).filter(_ok);
   if (!liste.length) return null;
+  if (kriterium === 'mest-margin') {
+    const m = liste.filter(x => Number.isFinite(x.gåOm));
+    if (m.length) { const rad = m.reduce((a, b) => (b.gåOm > a.gåOm ? b : a)); return { rad, grunn: 'mest-margin', alternativer: liste.filter(x => x !== rad) }; }
+  }
+  if (kriterium === 'første-du-rekker') return { rad: liste[0], grunn: 'første-du-rekker', alternativer: liste.slice(1) };
   const medAnk = liste.filter(x => x.ank && Number.isFinite(x.ank.ms));
   let rad = liste[0], grunn = 'første-du-rekker';
   if (medAnk.length >= 2) {

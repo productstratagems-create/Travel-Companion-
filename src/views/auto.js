@@ -6273,16 +6273,10 @@ function _lagreRetning(v) { try { if (AT_RETNINGER.includes(v) || (v && v.starts
 let _atOmr = [], _atOmrNøkkel = '', _atOmrAv = new Map();
 const _omrNøkkel = d => (d.frontText || '') + '\0' + ((d.lines && d.lines[0] && (d.lines[0].id || d.lines[0].code)) || '');
 function _oppdaterOmråder(andre, here, nå) {
-  // MÅLOMRÅDER FOR HELE NORGE (v1.218.444): kommune og fylke for endestoppene (og der du står) kommer fra samme husket oppslag som «hvor langt» (`_stedsinfo`, `_herInfo`);
-  // området regnes på nytt når de kommer, ikke bare når retningene endres. Uten svar: som før (lokale sektorer).
-  const ender = andre.map(d => endestopp(d.call));
-  _sikreStedsinfo(ender.map(e => e && e.id), here);
-  const sig = (_tavle() && _tavle().id) + '|' + andre.map(_omrNøkkel).sort().join('|') + '|' + ender.map(e => (e && _stedsinfo.get(e.id) ? 1 : 0)).join('') + (_herInfo ? _herInfo.n : '');
+  const sig = (_tavle() && _tavle().id) + '|' + andre.map(_omrNøkkel).sort().join('|');
   if (sig === _atOmrNøkkel) return;
   _atOmrNøkkel = sig;
-  const herMed = here && { lat: here.lat, lon: here.lon, kommune: _herInfo && _herInfo.kommune, fylke: _herInfo && _herInfo.fylke, kommuneNr: _herInfo && _herInfo.kommuneNr, fylkeNr: _herInfo && _herInfo.fylkeNr };
-  const stedsinfoFor = d => { const e = endestopp(d.call), i = e && _stedsinfo.get(e.id); return i && Number.isFinite(e.lat) ? { lat: e.lat, lon: e.lon, ...i } : null; };
-  _atOmr = områderFor(andre, herMed, d => stopsAhead(d.call, _tavle() && _tavle().name, nå), _omrNøkkel, stedsinfoFor);
+  _atOmr = områderFor(andre, here, d => stopsAhead(d.call, _tavle() && _tavle().name, nå), _omrNøkkel);
   _atOmrAv = new Map();
   _atOmr.forEach(o => o.nøkler.forEach(k => _atOmrAv.set(k, o.id)));
   // PROBEN (v1.218.214): hva Entur og Kartverket sier om områdene — til loggen.

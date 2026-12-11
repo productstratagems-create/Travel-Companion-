@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { målområder, OMR_ADMIN_MAKS } from '../src/maalomrader.js';
+import { målområder } from '../src/maalomrader.js';
 // Stenbråtveien 81D. Rekonstruerte retninger som ikke går mot sentrum.
 const HER = { lat: 59.8552, lon: 10.8322 };
 const s = (name, lat, lon) => ({ name, lat, lon });
@@ -47,70 +47,5 @@ describe('koblingen (v1.218.213)', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
     expect(a).toMatch(/const knappValg = \(_atOmr\.length \? \['alle', 'mot', 'hjem', \.\.\._atOmr\.map\(o => o\.id\)\] : AT_RETNINGER\)/);   // v1.218.282: valg uten linjer står ikke
     expect(a).toMatch(/d => _atOmrAv\.get\(_omrNøkkel\(d\)\) \|\| null\);/);
-  });
-});
-
-// ── Målområder for hele Norge (v1.218.444): kommune og fylke som skala ──────────────────────────────────────────────
-describe('målområder med stedsinfo: kommune og fylke utenfor nærområdet', () => {
-  const OSLO = { lat: 59.8552, lon: 10.8322, kommune: 'Oslo', kommuneNr: '0301', fylke: 'Oslo', fylkeNr: '03' };
-  const info = {
-    '73H': { lat: 59.8355, lon: 10.7945, kommune: 'Oslo', kommuneNr: '0301', fylke: 'Oslo', fylkeNr: '03' },          // lokalt
-    '72K': { lat: 59.8106, lon: 10.8000, kommune: 'Nordre Follo', kommuneNr: '3207', fylke: 'Akershus', fylkeNr: '32' }, // 5 km: lokalt (< 15 km)
-    '400D': { lat: 59.744, lon: 10.204, kommune: 'Drammen', kommuneNr: '3005', fylke: 'Buskerud', fylkeNr: '33' },     // 47 km: regionalt
-    '401D': { lat: 59.744, lon: 10.204, kommune: 'Drammen', kommuneNr: '3005', fylke: 'Buskerud', fylkeNr: '33' },
-    '500B': { lat: 60.39, lon: 5.32, kommune: 'Bergen', kommuneNr: '4601', fylke: 'Vestland', fylkeNr: '46' },         // 305 km: nasjonalt
-  };
-  const retn = (key, front, ...stopp) => ({ key, frontText: front, stopp });
-  const D = [retn('73H', 'Holmlia', MORTENSRUD, LJAN, HOLMLIA), retn('72K', 'Kolbotn', MORTENSRUD, LJAN, KOLBOTN),
-    retn('400D', 'Drammen', MORTENSRUD, s('Drammen stasjon', 59.744, 10.204)), retn('401D', 'Drammen', MORTENSRUD, s('Drammen stasjon', 59.744, 10.204)),
-    retn('500B', 'Bergen', MORTENSRUD, s('Bergen stasjon', 60.39, 5.32))];
-  const kjørMed = (d, i = x => info[x.key] || null) => målområder(d, OSLO, x => x.stopp, x => x.key, i);
-
-  it('REPRODUKSJON: uten stedsinfo er svaret som før (Drammen og Bergen finnes ikke som områder)', () => {
-    const uten = målområder(D, OSLO, x => x.stopp, x => x.key);
-    expect(uten.some(o => o.id.startsWith('omr:k:') || o.id.startsWith('omr:f:'))).toBe(false);
-  });
-  it('regionalt grupperes etter kommune, nasjonalt etter fylke, med nummer som id', () => {
-    const o = kjørMed(D);
-    const k = o.find(x => x.id === 'omr:k:3005'), f = o.find(x => x.id === 'omr:f:46');
-    expect(k).toMatchObject({ navn: 'Drammen', tekst: 'mot Drammen', skala: 'kommune' }); expect([...k.nøkler].sort()).toEqual(['400D', '401D']);
-    expect(f).toMatchObject({ navn: 'Vestland', tekst: 'mot Vestland', skala: 'fylke' }); expect([...f.nøkler]).toEqual(['500B']);
-  });
-  it('kommune-/fylkesområder har `fjern` (endestopp), så «kombinasjoner i området» og proben virker som for lokale', () => {
-    const o = kjørMed(D);
-    expect(o.find(x => x.id === 'omr:k:3005').fjern).toMatchObject({ lat: 59.744, lon: 10.204 });
-    expect(o.find(x => x.id === 'omr:f:46').fjern).toMatchObject({ lat: 60.39, lon: 5.32 });
-  });
-  it('nærområdet er som før (lokale sektorer), og hver retning er i høyst ett område', () => {
-    const o = kjørMed(D);
-    expect(o.filter(x => x.skala === 'lokal').length).toBe(0);                       // bare to lokale retninger i samme sektor: ingen deling
-    D.forEach(d => expect(o.filter(x => x.nøkler.has(d.key)).length).toBeLessThanOrEqual(1));
-  });
-  it('samme navn i to fylker er to områder (nummer, ikke navn)', () => {
-    const v = [retn('1', 'Våler', MORTENSRUD, s('Våler', 59.5, 10.8)), retn('2', 'Våler', MORTENSRUD, s('Våler', 60.68, 11.84))];
-    const i = { 1: { lat: 59.5, lon: 10.8, kommune: 'Våler', kommuneNr: '3019', fylke: 'Østfold', fylkeNr: '31' }, 2: { lat: 60.68, lon: 11.84, kommune: 'Våler', kommuneNr: '3420', fylke: 'Innlandet', fylkeNr: '34' } };
-    const o = målområder(v, OSLO, x => x.stopp, x => x.key, x => i[x.key]);
-    expect(o.map(x => x.id).sort()).toEqual(['omr:k:3019', 'omr:k:3420']);              // begge regionalt (< 120 km fra Oslo), to nummer, to områder med samme navn
-    expect(o.map(x => x.navn)).toEqual(['Våler', 'Våler']);
-  });
-  it('mangler stedsinfo for en retning, faller den tilbake til lokal oppførsel', () => {
-    const o = kjørMed(D, x => (x.key === '500B' ? null : info[x.key]));
-    expect(o.some(x => x.id === 'omr:f:46')).toBe(false);
-  });
-  it('høyst OMR_ADMIN_MAKS kommune-/fylkesområder, de med flest retninger først', () => {
-    expect(OMR_ADMIN_MAKS).toBe(2);
-    const mange = [...D, retn('600X', 'X', MORTENSRUD, s('Ski', 59.719, 10.835)), retn('601Y', 'Y', MORTENSRUD, s('Moss', 59.434, 10.658))];
-    const i = { ...info, '600X': { lat: 59.719, lon: 10.835, kommune: 'Nordre Follo', kommuneNr: '3207', fylke: 'Akershus', fylkeNr: '32' }, '601Y': { lat: 59.434, lon: 10.658, kommune: 'Moss', kommuneNr: '3002', fylke: 'Østfold', fylkeNr: '31' } };
-    const o = kjørMed(mange, x => i[x.key] || null).filter(x => x.skala !== 'lokal');
-    expect(o.length).toBeLessThanOrEqual(OMR_ADMIN_MAKS); expect(o.some(x => x.id === 'omr:k:3005')).toBe(true);   // Drammen har to retninger
-  });
-});
-
-describe('koblingen i Auto-tavla (v1.218.444)', () => {
-  const kode = readFileSync('src/views/auto.js', 'utf8');
-  it('områdene regnes med stedsinfo og på nytt når den kommer', () => {
-    expect(kode).toMatch(/områderFor\(andre, herMed, [^\n]*_omrNøkkel, stedsinfoFor\)/);
-    expect(kode).toMatch(/_sikreStedsinfo\(ender\.map\(e => e && e\.id\), here\)/);
-    expect(kode).toMatch(/ender\.map\(e => \(e && _stedsinfo\.get\(e\.id\) \? 1 : 0\)\)/);
   });
 });

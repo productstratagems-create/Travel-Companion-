@@ -9,7 +9,6 @@
  */
 import { metresBetween } from './haversine.js';
 import { stopKey } from './stopId.js';
-import { rekkeviddeFor } from './rekkevidde.js';
 
 /** Kort navn til knappene (v1.218.245): «Holmlia stasjon» → «Holmlia». Ren. */
 export function kortStedsnavn(n) {
@@ -30,38 +29,6 @@ function peiling(a, b) {
   return (Math.atan2(y, x) / r + 360) % 360;
 }
 
-/** Høyst så mange kommune-/fylkesområder (v1.218.444), de med flest retninger først. Hypotese: tre lokale + to utenfor er det en rad rommer. */
-export const OMR_ADMIN_MAKS = 2;
-
-/**
- * MÅLOMRÅDER FOR HELE NORGE (v1.218.444). Et område har en skala: **lokal** (peilingssektor, som før), **kommune** (regionalt) og **fylke** (nasjonalt). Skalaen kommer
- * fra `rekkeviddeFor` (én definisjon, src/rekkevidde.js) ut fra endestoppet, ikke fra nye terskler. Kommune og fylke er nøklet på nummer (`omr:k:3005`, `omr:f:46`), så Våler
- * i to fylker er to områder. Uten `stedsinfoFor` (eller uten svar for en retning) er svaret nøyaktig det gamle: retningen havner i de lokale sektorene.
- *
- * @param stedsinfoFor  d → { lat, lon, kommune?, kommuneNr?, fylke?, fylkeNr? } for retningens endestopp, eller null. `her` kan bære samme felt for der du står.
- */
-export function målområder(dirs, her, stoppFor, nøkkel, stedsinfoFor = null) {
-  if (!her || !Array.isArray(dirs)) return [];
-  if (typeof stedsinfoFor !== 'function') return lokaleOmråder(dirs, her, stoppFor, nøkkel);
-  const lokale = [], grupper = new Map();
-  for (const d of dirs) {
-    const i = stedsinfoFor(d);
-    const r = i && Number.isFinite(i.lat) && Number.isFinite(i.lon) ? rekkeviddeFor(her, i).r : null;
-    if (r !== 'regionalt' && r !== 'nasjonalt') { lokale.push(d); continue; }
-    const kommune = r === 'regionalt';
-    const nr = kommune ? i.kommuneNr : i.fylkeNr, navn = kommune ? i.kommune : i.fylke;
-    if (!navn) { lokale.push(d); continue; }
-    const id = 'omr:' + (kommune ? 'k:' : 'f:') + (nr || stopKey(navn) + (kommune ? '|' + stopKey(i.fylke || '') : ''));
-    const g = grupper.get(id) || { id, navn, tekst: 'mot ' + navn, nøkler: new Set(), peiling: peiling(her, i), skala: kommune ? 'kommune' : 'fylke', m: metresBetween(her, i), fjern: { name: navn, lat: i.lat, lon: i.lon } };
-    // `fjern` er det fjerneste endestoppet i området: «kombinasjoner i området» og proben leser det (som for lokale områder).
-    const m = metresBetween(her, i); if (m > g.m) { g.m = m; g.fjern = { name: navn, lat: i.lat, lon: i.lon }; }
-    g.nøkler.add(nøkkel(d)); grupper.set(id, g);
-  }
-  const admin = [...grupper.values()].sort((a, b) => b.nøkler.size - a.nøkler.size || a.m - b.m).slice(0, OMR_ADMIN_MAKS)
-    .map(({ m, ...o }) => o);
-  return [...lokaleOmråder(lokale, her, stoppFor, nøkkel), ...admin].sort((a, b) => a.peiling - b.peiling);
-}
-
 /**
  * @param dirs   retningene som skal deles (verken «mot sentrum» eller «hjemover»)
  * @param her    { lat, lon }
@@ -69,7 +36,7 @@ export function målområder(dirs, her, stoppFor, nøkkel, stedsinfoFor = null) 
  * @param nøkkel    d → stabil nøkkel
  * @returns [{ id:'omr:<navn>', navn, tekst, nøkler:Set, peiling }] — med klokka fra nord
  */
-function lokaleOmråder(dirs, her, stoppFor, nøkkel) {
+export function målområder(dirs, her, stoppFor, nøkkel) {
   if (!her || !Array.isArray(dirs) || dirs.length < 2) return [];
   const med = [];
   for (const d of dirs) {
@@ -109,6 +76,6 @@ function lokaleOmråder(dirs, her, stoppFor, nøkkel) {
     const p = g[0].p;
     // Det fjerneste stoppet i området — der proben spør om navn (omrProbe).
     const fjern = g.map(x => x.fjern).reduce((a, b) => (!a || b.m > a.m ? b : a), null);
-    return { id: 'omr:' + navn, navn, tekst: 'mot ' + navn, nøkler: new Set(g.map(x => nøkkel(x.d))), peiling: p, fjern, skala: 'lokal' };
+    return { id: 'omr:' + navn, navn, tekst: 'mot ' + navn, nøkler: new Set(g.map(x => nøkkel(x.d))), peiling: p, fjern };
   }).sort((a, b) => a.peiling - b.peiling);
 }

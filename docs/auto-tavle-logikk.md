@@ -140,17 +140,6 @@ overskriften, og reisen vises som rad («fra Kantarellen · 15 min å gå»).
   viser linjene den gjelder (høyst fire, ellers «+N»), «mot sentrum» sier
   byen («mot Bergen sentrum»), og et valg uten linjer herfra står ikke —
   unntatt «hjemover», som er veien til å velge hjemover-stopp (v1.218.282).
-- **Målområder for hele Norge** (v1.218.444, `src/maalomrader.js`): et område
-  har en skala etter endestoppet, avgjort av `rekkeviddeFor` (samme grenser som
-  «hvor langt»): **lokalt** (under 15 km, eller samme kommune) deles som før i
-  sektorer etter peiling og navngis etter bussfront/stopp; **regionalt**
-  (samme fylke, eller under 120 km) samles per kommune (`omr:k:<kommunenr>`,
-  navn = kommunen); **nasjonalt** per fylke (`omr:f:<fylkesnr>`). Nummer er
-  nøkkelen, ikke navnet (Våler finnes i to fylker). Høyst `OMR_ADMIN_MAKS = 2`
-  kommune-/fylkesområder, de med flest retninger først; lokale høyst
-  `OMR_MAKS = 3`. Uten stedsinfo for en retning (ikke hentet ennå, geokoderen
-  svarte ikke) havner den i de lokale sektorene som før. Kommune og fylke kommer
-  fra `src/api/kommuner.js`, samme husket oppslag som «hvor langt».
 - **Rekker / rekker ikke** (`tavleDel`, `canCatch`): gangtiden er til
   radens eget stopp. De du ikke rekker samles i en lukket linje **over**
   lista, «N avganger du ikke rekker» (v1.218.301). Bestilt: de er ofte innen

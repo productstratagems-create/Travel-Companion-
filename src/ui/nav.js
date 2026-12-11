@@ -345,6 +345,8 @@ export function autoStartModus() {
 export function autoTavleIMeny() { return iMeny('v-autotavle'); }
 export function reisekortIMeny() { return iMeny('v-reisekort'); }
 export function utfluktIMeny() { return iMeny('v-pakker'); }
+/** REISE SOM ÅPNINGSSKJERM (v1.218.457): valgt i Innstillinger. Da peker Reisekort/Auto-kort til Reise (omdirigering, ikke sletting). Standard uendret. */
+export function reiseSomHoved() { return startSkjermLagret() === 'reise'; }
 export function reiseIMeny() { return iMeny('v-reise'); }
 export function settReiseIMeny(på) { settMenySkjerm('v-reise', !!på); }
 export function settUtfluktIMeny(på) { settMenySkjerm('v-pakker', !!på); }
@@ -357,6 +359,8 @@ export function settAutoTavleIMeny(på) { settMenySkjerm('v-autotavle', !!på); 
  */
 export function navSynlig(id) {
   if (id === 'v-board' || id === 'v-autorute') return iMeny(id) && onboardingBesvart();   // Rute (og Auto-rute) først når onboardingsspørsmålene er besvart   // Rute først når onboardingsspørsmålene er besvart
+  if ((id === 'v-reisekort' || id === 'v-autokort') && reiseSomHoved()) return false;   // Reise har overtatt inngangen
+  if (id === 'v-reise' && reiseSomHoved()) return true;   // åpningsskjermen står alltid i menyen
   if (MENY_SKJERMER.includes(id)) return iMeny(id);
   return _reachable(id);   // Underveis (og valgt avgang): bare mens tilstanden finnes
 }
@@ -540,6 +544,7 @@ export function navHidden(view) {
 /** Trykk i menylinja: som navTo, men Rute/Auto-rute respekteres selv mens du sitter på en reise (v1.218.427). */
 export function navTrykk(id) { _menyTrykk = true; try { navTo(id); } finally { _menyTrykk = false; } }
 export function navTo(id) {
+  if ((id === 'v-reisekort' || id === 'v-autokort') && reiseSomHoved()) id = 'v-reise';   // omdirigering (v1.218.457)
   // AUTO-TAVLE ER EN MODUS AV AUTO-REISE (v1.218.107), ikke en egen skjerm.
   if (id === 'v-autotavle' || id === 'v-auto' || id === 'v-bytte' || id === 'v-reisekort' || id === 'v-autokort') {
     const bytte = id === 'v-bytte', rk = id === 'v-reisekort', ak = id === 'v-autokort', kort = rk || ak;

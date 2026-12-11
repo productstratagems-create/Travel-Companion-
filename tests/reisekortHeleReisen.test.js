@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 vi.mock('../src/ui/favs.js', () => ({ addFav: () => {} }));
 vi.mock('../src/views/settings.js', () => ({ renderBoardProfileSwitcher: () => {} }));
-vi.mock('../src/geo.js', () => ({ saveWeekendMode: () => {} }));
+vi.mock('../src/geo.js', () => ({ saveWeekendMode: () => {}, startSkjermLagret: () => null }));
 vi.mock('../src/ui/confirm.js', () => ({ confirmTap: () => {} }));
 vi.mock('../src/views/selected.js', () => ({ stopSelRefresh: () => {} }));
 vi.mock('../src/views/track.js', () => ({ copyJourneyId: () => {} }));

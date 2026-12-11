@@ -232,6 +232,9 @@ if (landing === 'journey') {
   renderAuto();
   show('v-auto');
 
+} else if (landing === 'reise') {
+  // Reise som valgt startskjerm (v1.218.457)
+  show('v-reise');
 } else if (landing === 'utflukt') {
   // En Utflukt pågikk da appen ble lastet på nytt (typisk etter en ekstern lenke på iOS): rett tilbake til den åpne turen i stedet for Auto-reise.
   show('v-pakker'); window._pakkerGjenopprett(fortsettSnap); slettFortsett();

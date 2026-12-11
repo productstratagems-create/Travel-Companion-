@@ -22,6 +22,7 @@
  */
 import { metresBetween } from './haversine.js';
 import { scopeFor, SCOPE_GRENSER_M } from './opsjonsmodell.js';
+import { landsdelAv } from './landsdel.js';
 
 export const REKKEVIDDER = Object.freeze(['lokalt', 'regionalt', 'nasjonalt']);
 export const REKKEVIDDE_TEKST = Object.freeze({ lokalt: 'nært', regionalt: 'regionalt', nasjonalt: 'nasjonalt' });
@@ -63,4 +64,46 @@ export function tellRekkevidde(dommer) {
   const t = { lokalt: 0, regionalt: 0, nasjonalt: 0, ukjent: 0, anslått: 0 };
   for (const d of dommer || []) { t[d.r] = (t[d.r] || 0) + 1; if (d.anslått) t.anslått++; }
   return t;
+}
+
+/**
+ * MERKET PÅ RADEN (v1.218.445): hvor avgangen ender, i administrative ord — «Drammen · regionalt», «Vestland · nasjonalt». Tomt i nærområdet (støy), og tomt når kommunen ikke er kjent
+ * (anslått etter avstand): vi påstår ikke et navn vi ikke har. Navnet utelates når bussfronten alt sier det. Ren.
+ */
+export function stedMerke(dom, sted, front) {
+  if (!dom || dom.anslått || (dom.r !== 'regionalt' && dom.r !== 'nasjonalt')) return '';
+  const ord = REKKEVIDDE_TEKST[dom.r], f = norm(front), s = sted || {};
+  const i = n => !!n && !!f && f.includes(norm(n));
+  const deler = [s.kommune && !i(s.kommune) ? s.kommune : null, dom.r === 'nasjonalt' && s.fylke ? s.fylke : null].filter(Boolean);
+  return (deler.length ? deler.join(', ') + ' · ' : '') + ord;
+}
+
+/**
+ * OMRÅDEVALG UNDER «HVOR LANGT» (v1.218.447): et andre trinn, ikke nye chipper. Under «regionalt» velger du kommune, under «nasjonalt» landsdel (src/landsdel.js: femten fylker er for mange
+ * til en rad). Lokalt har ikke noe andre trinn. Nøkkelen er kommunenummer (Våler finnes i to fylker); rader uten kjent kommune (anslått) kan ikke grupperes og telles ikke. Ren.
+ * @param rader  [{ rekkevidde: { r, anslått }, sted: { kommune?, kommuneNr?, fylke?, fylkeNr? } }]
+ * @returns [{ id, navn, antall }] flest først, så navn
+ */
+/** Valget som er unionen av områdene du har husket. */
+export const MINE = 'mine';
+const områdeNøkkel = (rad, skala) => {
+  const s = rad && rad.sted;
+  if (!rad || !rad.rekkevidde || rad.rekkevidde.r !== skala || rad.rekkevidde.anslått || !s) return null;
+  if (skala === 'regionalt') return s.kommune ? { id: 'k:' + (s.kommuneNr || norm(s.kommune) + '|' + norm(s.fylke)), navn: s.kommune } : null;
+  if (skala === 'nasjonalt') { const l = landsdelAv(s); return l ? { id: 'l:' + l, navn: l } : null; }
+  return null;
+};
+export function områdeValg(rader, skala, mine = []) {
+  const m = new Map();
+  for (const rad of rader || []) { const k = områdeNøkkel(rad, skala); if (k) m.set(k.id, { ...k, antall: (m.get(k.id) ? m.get(k.id).antall : 0) + 1 }); }
+  // MINE OMRÅDER (v1.218.448): de du har husket står først og er merket; ellers uendret.
+  const ut = [...m.values()].map(o => (mine.includes(o.id) ? { ...o, mine: true } : o));
+  return ut.sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || b.antall - a.antall || a.navn.localeCompare(b.navn, 'nb'));
+}
+/** Er raden i det valgte området? Uten valg: ja. Ren. */
+export function iOmrådeValg(rad, skala, id, mine = []) {
+  if (!id) return true;
+  const k = områdeNøkkel(rad, skala);
+  if (id === MINE) return !!k && mine.includes(k.id);
+  return !!k && k.id === id;
 }

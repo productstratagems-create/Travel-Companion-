@@ -77,6 +77,7 @@ export function tavleRadHtml(x, nå, i, meldinger = () => []) {
       : '<span class="at-min">' + (min < 1 ? 'nå' : min) + (min < 1 ? '' : '<small>min</small>') + '</span>')
     + '<span class="at-midt">' + merke + (avvik.length ? '<span class="at-avvik" aria-hidden="true">!</span>' : '')
     + '<span class="at-front">' + esc(x.d.frontText || '') + '</span>'
+    + (x.stedMerke ? '<span class="at-sted">' + esc(x.stedMerke) + '</span>' : '')   // kommune/fylke og hvor langt, bare utenfor nærområdet (v1.218.445)
     + (x.dinReise ? '<span class="at-merk at-merk-din">din reise</span>' : '')   // reisen du følger står her før avgang (v1.218.420)
     + (x.mer ? '<span class="at-mer">' + esc(x.mer) + '</span>' : '')   // alternativkostnad (v1.218.423)
     + (x.innstilt ? '<span class="at-merk">innstilt</span>' : '')

@@ -1389,3 +1389,4 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .at-mer{display:block;margin-top:.1rem;white-space:nowrap}
 
 .valgt-sted-spm{margin:.2rem 0 .4rem;padding:0 var(--gutter,16px)}
+.at-sted{display:block;margin-top:.1rem;font-size:12px;color:var(--text-soft)}

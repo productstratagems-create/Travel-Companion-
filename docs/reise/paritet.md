@@ -21,7 +21,7 @@ Hver eksporterte `*Html`-funksjon i `auto.js` står i tabellen (låst av `tests/
 | Velkomst og posisjonsforklaring (`posForklaringHtml`, `velkommenHtml`) | mangler | onboarding-kjeden |
 | Stopphode med gangtid (`stopHeadHtml`) | har | `gangTekst` |
 | Retningsord til stoppet, «mot nordøst» (`retningTekst`) | mangler | |
-| Anbefalt avgang med margin (`anbefalingKortHtml`, `marginTekst`, `velgAnbefalt`) | **egen** | Reisekort: tidligst framme, ellers første du rekker. Reise: beste avgang per transportmiddel (`tilbudPerModus`, foretrukket modus). To definisjoner av «anbefalt» |
+| Anbefalt avgang med margin (`anbefalingKortHtml`, `marginTekst`, `velgAnbefalt`) | **egen** | Reisekort: tidligst framme, ellers første du rekker. Reise: beste avgang per transportmiddel (`tilbudPerModus`, foretrukket modus). To definisjoner av «anbefalt» **v1.218.460: Reise velger «anbefalt» med samme `velgAnbefalt` og brukerens kriterium; marginteksten mangler fortsatt.** |
 | Andre alternativer under anbefalt (`anbefalingAndreHtml`) | egen | Reise har en alternativer-seksjon (`alternativer.js`) |
 | Avgangsrad (`tavleRadHtml`) | har | |
 | «Avganger du ikke rekker» i fold (`tavleDel`, `ikkeTekst`) | mangler | Reise merker «rekker ikke» i raden |
@@ -68,6 +68,6 @@ Hver eksporterte `*Html`-funksjon i `auto.js` står i tabellen (låst av `tests/
 | Gå hjem (`gåHjemHtml`) | vurderes | COMPLETED har «Start en ny reise» og reisemuligheter herfra |
 
 ## Det matrisen avdekker (til trinn 3 og 4)
-1. **To definisjoner av «anbefalt»** (se «egen» over): må bli én, ellers sier Reise og Reisekort ulike ting om samme sted og tid.
+1. **To definisjoner av «anbefalt»** (se «egen» over): må bli én, ellers sier Reise og Reisekort ulike ting om samme sted og tid. — løst for valget av anbefalt avgang i v1.218.460 (felles `velgAnbefalt` + brukerens kriterium); margintekst gjenstår.
 2. Størst gap er *oppdagelsen* før reisen: hurtigvalg utover mot sentrum/hjemover, «hvor langt» og områdetrinnene, rad-merkene, «rekker ikke»-folden og valgt sted-spørsmålet.
 3. Ingenting fra denne tabellen er fjernet eller endret i appen; den er et beslutningsgrunnlag.

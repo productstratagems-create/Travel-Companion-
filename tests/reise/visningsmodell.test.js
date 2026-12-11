@@ -272,3 +272,21 @@ describe('sammenligning pr. transportmiddel og foretrukket modus', () => {
     expect(a).not.toBe(b); expect(a).not.toBe(c); expect(m([bus('b1', 9), bane('m1', 14)]).nøkkel).toBe(a);
   });
 });
+
+describe('TRINN 3b: «anbefalt» i Reise følger valgt kriterium (samme velgAnbefalt som Auto-kort)', () => {
+  const kall = (m, ankM) => ({ serviceJourney: { id: 'SJ:' + m, estimatedCalls: [
+    { quay: { stopPlace: { id: 'NSR:1', name: 'Bogerud' } }, expectedDepartureTime: new Date(t(m)).toISOString(), aimedDepartureTime: new Date(t(m)).toISOString() },
+    { quay: { stopPlace: { id: 'NSR:9', name: 'Mållet' } }, expectedArrivalTime: new Date(t(ankM)).toISOString(), aimedArrivalTime: new Date(t(ankM)).toISOString() }] } });
+  const A = rad('a', 5, { call: kall(5, 50) }), B = rad('b', 9, { call: kall(9, 30) });   // A går først, B er framme først
+  const D = disc({ stopp: [{ id: 'NSR:1', navn: 'Bogerud', gangMin: 4, gangM: 300, gangKilde: 'gangrute', rader: [A, B] }] });
+  const valg = (o = {}) => { const n = modell({ discover: D, vanlige: [{ name: 'Mållet' }], ...o }, t(0)).neste; return { id: n.knapper[0].rad }; };
+  it('tidligst-framme (standard): B er anbefalt selv om A går først', () => { expect(valg().id).toBe('b'); expect(valg({ optimaliser: 'tidligst-framme' }).id).toBe('b'); });
+  it('første-du-rekker: A', () => { expect(valg({ optimaliser: 'første-du-rekker' }).id).toBe('a'); });
+  it('mest-margin: B (gå om 5 mot 1)', () => { expect(valg({ optimaliser: 'mest-margin' }).id).toBe('b'); });
+  it('uten kjent ankomst (ingen vanlig mål) er standard som før: første du rekker', () => { expect(valg({ vanlige: [] }).id).toBe('a'); });
+  it('foretrukket modus begrenser kandidatene, kriteriet velger blant dem', () => {
+    const tog = rad('t', 12, { call: kall(12, 40), linje: { code: 'R14', bg: '#000', fg: '#fff', mode: 'rail', modus: 'rail' } });
+    const DD = disc({ foretrukket: 'rail', stopp: [{ id: 'NSR:1', navn: 'Bogerud', gangMin: 4, gangM: 300, gangKilde: 'gangrute', rader: [A, B, tog] }] });
+    expect(modell({ discover: DD, vanlige: [{ name: 'Mållet' }] }, t(0)).neste.knapper[0].rad).toBe('t');
+  });
+});

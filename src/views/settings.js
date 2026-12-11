@@ -26,7 +26,7 @@ import { createMap } from '../ui/map.js';
 import { tokens } from '../ui/themeTokens.js';
 import { loadLeadPref, saveLeadPref, LEAD_AUTO } from '../api/ics.js';
 import { haver, walkMinsTo, loadWalkSpeed, saveWalkSpeed, loadWalkBuffer, saveWalkBuffer, loadWalkFrom, saveWalkFrom, clearWalkFrom, startSkjermPref, saveStartSkjerm, focusParam } from '../geo.js';
-import { lesOptimalisering, lagreOptimalisering } from '../anbefaling.js';
+import { lesOptimalisering, lagreOptimalisering } from '../anbefalingValg.js';
 import { loadTheme, setTheme, loadPalette, setPalette } from '../theme.js';
 import { lastGangTak, lagreGangTak } from '../gangAlternativ.js';
 import { geocodePlace, geocodeDest, TRANSIT_CAT } from '../api/entur.js';

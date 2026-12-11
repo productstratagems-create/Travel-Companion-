@@ -83,3 +83,21 @@ describe('én felles avgangsvisning (v1.218.425)', () => {
     expect(merTekst(rad(NÅ + 20 * MIN), rad(NÅ + 14 * MIN))).toBe('6 min senere');
   });
 });
+
+describe('brukeren velger hva det optimaliseres for (trinn 3, v1.218.459)', () => {
+  const a = rad(NÅ + 14 * MIN, { gåOm: 1, ank: NÅ + 60 * MIN }), b = rad(NÅ + 20 * MIN, { gåOm: 7, ank: NÅ + 45 * MIN });
+  it('standard og «tidligst-framme» er som før', async () => {
+    const { velgAnbefalt: v, OPTIMALISER, lesOptimalisering } = await import('../src/anbefaling.js');
+    expect(v([a, b]).rad).toBe(b); expect(v([a, b], 'tidligst-framme').rad).toBe(b); expect(OPTIMALISER).toEqual(['tidligst-framme', 'første-du-rekker', 'mest-margin']); expect(lesOptimalisering()).toBe('tidligst-framme');
+  });
+  it('«første-du-rekker» velger første rad, uansett ankomst', () => { const r = velgAnbefalt([a, b], 'første-du-rekker'); expect(r.rad).toBe(a); expect(r.grunn).toBe('første-du-rekker'); });
+  it('«mest-margin» velger raden med mest tid før du må gå; likt → tidligste; ukjent gåOm teller ikke', () => {
+    const r = velgAnbefalt([a, b], 'mest-margin'); expect(r.rad).toBe(b); expect(r.grunn).toBe('mest-margin'); expect(r.alternativer).toEqual([a]);
+    const c = rad(NÅ + 30 * MIN, { gåOm: 7 }); expect(velgAnbefalt([b, c], 'mest-margin').rad).toBe(b);
+    const u = { ...a, gåOm: NaN }; expect(velgAnbefalt([u, b], 'mest-margin').rad).toBe(b); expect(velgAnbefalt([u], 'mest-margin').rad).toBe(u);
+  });
+  it('ukjent kriterium faller tilbake til standard; lagring er gyldig bare for kjente verdier', async () => {
+    const m = await import('../src/anbefaling.js'); expect(velgAnbefalt([a, b], 'tull').rad).toBe(b);
+    m.lagreOptimalisering('mest-margin'); expect(m.lesOptimalisering()).toBe('mest-margin'); m.lagreOptimalisering('tull'); expect(m.lesOptimalisering()).toBe('mest-margin'); m.lagreOptimalisering(null); expect(m.lesOptimalisering()).toBe('tidligst-framme');
+  });
+});

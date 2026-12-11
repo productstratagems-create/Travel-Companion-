@@ -11,7 +11,7 @@ import { tavleRadHtml } from './tavleRad.js';
 export function anbefalingKortHtml({ a, i, margin, nå, meld }) {
   if (!a || !a.rad) return '';
   const x = a.rad, ank = x.ank && Number.isFinite(x.ank.ms) ? x.ank.ms : null;
-  const grunn = a.grunn === 'tidligst-framme' && ank != null ? 'Tidligst framme (' + clk(ank) + ') av avgangene du rekker.' : 'Første avgang du rekker' + (ank != null ? ', framme ' + clk(ank) : '') + '.';
+  const grunn = a.grunn === 'mest-margin' ? 'Mest tid før du må gå av avgangene du rekker.' : a.grunn === 'tidligst-framme' && ank != null ? 'Tidligst framme (' + clk(ank) + ') av avgangene du rekker.' : 'Første avgang du rekker' + (ank != null ? ', framme ' + clk(ank) : '') + '.';
   return '<section class="anb-kort" aria-label="Anbefalt avgang">'
     + '<div class="anb-topp"><span class="anb-tittel">Anbefalt akkurat nå</span><span class="anb-merke">★ anbefalt</span></div>'
     // ÉN FELLES AVGANGSVISNING (v1.218.425): samme rad som resten av lista (tavleRadHtml), ikke et eget oppsett: gå om · linje · retning · fra stopp · framme/går/reisetid · spor.

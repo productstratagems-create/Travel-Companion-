@@ -146,11 +146,13 @@ export function oppdaterLås(lås, o) {
     // OG I GANGFART. Utenfor ruta i kjørefart, for eksempel der rette linjer
     // mellom stoppene skjærer en sving, er ikke at du gikk av.
     const rekke = sisteAvviksrekke(k, bruddSpor);
+    // UKJENT FART ER IKKE STILLSTAND (v1.218.452): «du gikk av» og «du står stille» krever en KJENT, lav fart. Er farten ukjent (ingen fersk fiks: tunnel, bakgrunn), er det ingen observasjon å slippe låsen på.
+    const kjentLav = Number.isFinite(fartMS) && !iFart(fartMS);
     if (rekke.length >= LÅS_BRUDD_FIKSER && rekke[rekke.length - 1].at - rekke[0].at >= LÅS_BRUDD_MS
-      && !iFart(fartMS)) {
+      && kjentLav) {
       return { lås: null, hendelse: 'sluppet:brudd' };
     }
-    const stilleFra = iFart(fartMS) ? null : (lås.stilleFra != null ? lås.stilleFra : nå);
+    const stilleFra = kjentLav ? (lås.stilleFra != null ? lås.stilleFra : nå) : null;   // ukjent eller rask fart: ingen kjent stillstand nå
     if (stilleFra != null && nå - stilleFra > LÅS_STOPP_MS) return { lås: null, hendelse: 'sluppet:stille' };
     return { lås: { k, kilde: lås.kilde || 'sikker', stilleFra }, hendelse: null };
   }

@@ -247,3 +247,15 @@ export function framskriv(f, nå) {
   const kopi = { ...f, anker: { ...f.anker }, ø: { ...f.ø }, n: { ...f.n } };
   return anslag(prediker(kopi, nå));
 }
+
+/**
+ * FARTEN FRYSER IKKE FOR EVIG (v1.218.452). Filteret framskriver posisjonen med voksende usikkerhet, men holder FARTEN uendret (ingen demping): uten nye fikser sto den på samme tall i tre
+ * minutter. Funnet i et ekte turopptak (T-bane under bakken: samme fiks i ca. 80 s, farten fast på 5,58 m/s). En fart er en observasjon bare så lenge fiksen bak den er fersk; etter `maksMs`
+ * er den ukjent (null), ikke «fortsatt v». `geo.js` gir `POS_STALE_MS` — samme grense som posisjonen blir «gammel» på. Uten `maksMs` er det bare framskrivingen. Ren.
+ */
+export function fartVed(f, nå, maksMs) {
+  if (!f || !Number.isFinite(nå)) return null;
+  if (Number.isFinite(maksMs) && nå - f.at > maksMs) return null;
+  const a = framskriv(f, nå);
+  return a && Number.isFinite(a.fartMS) ? a.fartMS : null;
+}

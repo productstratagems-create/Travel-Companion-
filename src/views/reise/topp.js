@@ -24,6 +24,14 @@ export function fyllHode(doc, rot, hode) {
  * øvrige situasjoner (gå til stoppet, om bord, bytte …) bruker samme ramme med tittel, fakta-rad og setning.
  */
 export function byggNesteKort(doc, neste, h) {
+  // KOMPAKT (v1.218.472, «alt for høye kort»): i DISCOVER er toppen BARE stopplinja («Bogerud · 7 min å gå · mot sør»), og bare en dempet avviks-linje når gangtid/posisjon er usikker eller stram. Avgangene er raden(e) under; trykk på en rad velger den.
+  if (neste.stopplinje) {
+    const s = neste.stopplinje, k = el(doc, 'div', { class: `rs-neste rs-neste--linje ${TONE[neste.tone] || TONE.info}` },
+      el(doc, 'div', { class: 'rs-stopplinje' }, el(doc, 'strong', { class: 'rs-stopplinje-navn', text: s.navn }), s.gang ? el(doc, 'span', { class: 'rs-stopplinje-gang', text: s.gang }) : null),
+      s.avvik ? el(doc, 'span', { class: `rs-margin rs-margin--${s.avvik.tone}`, text: s.avvik.tekst }) : null);
+    if (Number.isFinite(neste.tid)) k.dataset.tid = String(neste.tid);
+    return k;
+  }
   const rik = neste.rik;
   const grunn = rik && (neste.grunn || (neste.anbefalt ? 'Første du rekker' : null));
   const sh = rik && neste.stopphode;

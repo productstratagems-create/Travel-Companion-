@@ -32,10 +32,14 @@ export function fyllAlternativer(doc, rot, alt, vekt, h, { søkbar = false, søk
   const fokus = doc.activeElement && doc.activeElement.id === 'rs-søk';   // behold fokus og markør i søkefeltet når lista tegnes på nytt
   rot.textContent = ''; rot.dataset.vekt = vekt || 'liten';
   if (alt.pleier) rot.append(pleierBlokk(doc, alt.pleier, h));
-  rot.append(el(doc, 'h3', { class: 'rs-h3', text: alt.tittel }));
-  if (alt.oppdatert) rot.append(el(doc, 'p', { class: 'rs-oppdatert' + (alt.oppdatert.gammel ? ' rs-oppdatert--gammel' : ''), role: 'status', text: alt.oppdatert.tekst }));
-  // ETTER REISEN (trinn 5): «Mot sentrum» og «Hjemover» fra der du står nå, som rader i lista (ikke bokser): neste mulighet uten å lete.
-  if (alt.snarveier && alt.snarveier.length) for (const g of alt.snarveier) rot.append(el(doc, 'h4', { class: 'rs-h4', text: g.tittel }), el(doc, 'ul', { class: 'rs-rader rs-snarvei', 'data-snarvei': g.tittel }, g.rader.map(r => radLi(doc, r, h))));
+  const oppdatert = () => {
+    if (alt.oppdatert) rot.append(el(doc, 'p', { class: 'rs-oppdatert' + (alt.oppdatert.gammel ? ' rs-oppdatert--gammel' : ''), role: 'status', text: alt.oppdatert.tekst }));
+  };
+  const snarveier = () => {
+    // ETTER REISEN (trinn 5): «Mot sentrum» og «Hjemover» fra der du står nå, som rader i lista (ikke bokser): neste mulighet uten å lete.
+    if (alt.snarveier && alt.snarveier.length) for (const g of alt.snarveier) rot.append(el(doc, 'h4', { class: 'rs-h4', text: g.tittel }), el(doc, 'ul', { class: 'rs-rader rs-snarvei', 'data-snarvei': g.tittel }, g.rader.map(r => radLi(doc, r, h))));
+  };
+  const valg = () => {
   if (alt.valg) { const v = valgRad(doc, alt.valg, h); if (v.length) {
     // FILTERVALG BAK ÉN FOLDLINJE (trinn 4, bestilt): lukket viser linja hva som er valgt («Retning: Mot sentrum»); åpen/lukket huskes (ui/fold.js).
     const aktiv = (alt.valg.knapper || []).find(k => k.aktiv), sum = 'Retning og sortering' + (aktiv ? ': ' + aktiv.tekst : '');
@@ -44,17 +48,28 @@ export function fyllAlternativer(doc, rot, alt, vekt, h, { søkbar = false, søk
     d.addEventListener('toggle', () => settFold('reise-valg', d.open));
     rot.append(d);
   } if (alt.valg.merknad) rot.append(el(doc, 'p', { class: 'rs-merknad', id: 'rs-merknad', text: alt.valg.merknad })); }
+  };
+  const søkeFelt = () => {
   if (søkbar) {
     const inp = el(doc, 'input', { type: 'search', id: 'rs-søk', class: 'rs-søk', placeholder: 'Søk etter reisemål', value: søk || '', 'aria-label': 'Søk etter reisemål', autocomplete: 'off', enterkeyhint: 'search' });
     inp.addEventListener('input', () => h.onSøk(inp.value)); rot.append(inp);
     if (søk && søkTreff === 0) rot.append(el(doc, 'p', { class: 'rs-tom', text: `Ingen direkte avgang herfra til «${søk}». For reisesøk med bytte: åpne Auto-reise.` }));
   }
+  };
+  const rader = () => {
   rot.append(alt.rader.length ? el(doc, 'ul', { class: 'rs-rader' }, alt.rader.map(r => radLi(doc, r, h))) : el(doc, 'p', { class: 'rs-tom', text: alt.tom }));
   if (alt.ikkeRekker && alt.ikkeRekker.length) {
     const d = el(doc, 'details', { class: 'rs-ikke', id: 'rs-ikke' }, el(doc, 'summary', { text: `${alt.ikkeRekker.length} ${alt.ikkeRekker.length === 1 ? 'avgang' : 'avganger'} du ikke rekker` }), el(doc, 'ul', { class: 'rs-rader' }, alt.ikkeRekker.map(r => radLi(doc, r, h))));
     if (rot._ikkeÅpen) d.open = true;
     d.addEventListener('toggle', () => { rot._ikkeÅpen = d.open; });
     rot.append(d);
+  }
+  };
+  if (søkbar) {
+    // RADENE FØRST i Finn (v1.218.472: «omstendelig»): kompakt søk og så avgangene; «oppdatert» og filtervalg ligger under. Ingen overskrift: stopplinja i toppen gir konteksten.
+    rot.append(el(doc, 'h3', { class: 'rs-h3 rs-h3--liten', text: alt.tittel })); søkeFelt(); rader(); oppdatert(); valg();
+  } else {
+    rot.append(el(doc, 'h3', { class: 'rs-h3', text: alt.tittel })); oppdatert(); snarveier(); valg(); rader();
   }
   if (fokus) { const i = rot.querySelector('#rs-søk'); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch { /* */ } } }
 }

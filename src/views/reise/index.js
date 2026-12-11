@@ -86,6 +86,7 @@ export function monterReise(opt = {}) {
       fyllForan(doc, sek.foran, m.foran, { åpen: (id, i) => (L.foranValg.has(id) ? L.foranValg.get(id) : i === 0), onToggle: (id, åpen) => { L.foranValg.set(id, åpen); }, onAvstigning: (navn) => { if (!velgAvstigning(navn)) L.melding = 'Kunne ikke bytte avstigningsstopp.'; tegn(true); } });
       fyllForløp(doc, sek.forløp, m.forløp, m.vekt.forløp, hh);
       fyllAlternativer(doc, sek.alternativer, m.alternativer, m.vekt.alternativer, hh, { søkbar: valgFor === 'DISCOVER', søk: L.søk, søkTreff: s.treff });
+      sek.foran.style.order = '2'; sek.sammenlign.style.order = '8';   // sammenligningen helt nederst, ikke over avgangene
       m.rekkefølge.forEach((k, i) => { sek[k === 'hode' ? 'hode' : k].style.order = String(i); });
       sek.kart.dataset.vekt = m.vekt.kart;
       if (L.melding) { sek.neste.append(el(doc, 'p', { class: 'rs-melding', role: 'status', text: L.melding })); L.melding = null; }

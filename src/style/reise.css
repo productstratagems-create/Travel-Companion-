@@ -318,3 +318,16 @@
 #v-reise.rk-lav .rs-neste .rs-kort-grunn{grid-column:1;grid-row:3}
 #v-reise.rk-lav .rs-neste .rs-knapper{grid-column:2;grid-row:3}
 #v-reise.rk-lav .rs-neste .rs-margin{grid-column:1/-1;grid-row:4;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+/* KOMPAKT TOPP (v1.218.472): stopplinja, ikke et stort kort. Avgangene står som rader i kortets innhold. */
+#rs-innhold-grp{display:flex;flex-direction:column;gap:.85rem}
+.rs-neste--linje{display:block;border:0;border-radius:0;background:none;padding:0 0 .35rem;box-shadow:none}
+.rs-stopplinje{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .6rem}
+.rs-stopplinje-navn{font-size:17px;font-weight:700}
+.rs-stopplinje-gang{font-size:13px;color:var(--rs-dempet)}
+.rs-neste--linje .rs-margin{margin-top:.15rem}
+.rs-anbefalt--stjerne{padding:0 .35rem;min-width:0;font-size:12px;line-height:1.4}
+/* I kortet er avgangene hovedsaken: ingen ramme/polstring rundt lista, liten overskrift, kompakt søk */
+#v-reise.reisekort .rs-alt,#v-reise.reisekort .rs-forløp{border:0;background:none;padding:0}
+.rs-h3--liten{margin:0 0 .3rem;font-size:11px;opacity:.75}
+#v-reise.reisekort .rs-alt input.rs-søk{min-height:36px;height:36px;padding:.2rem .7rem;font-size:14px;margin:0 0 .5rem}
+#v-reise.reisekort .rs-oppdatert{margin:.4rem 0 0}

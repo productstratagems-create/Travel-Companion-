@@ -36,7 +36,7 @@ export function monterReise(opt = {}) {
     alternativer: el(doc, 'section', { class: 'rs-alt', id: 'rs-alt', 'aria-label': 'Alternativer' }),
   };
   // KARTET ER BAKGRUNNEN; informasjonen ligger i en ekspanderbar bunnflate over det (peek/halv/full). Hodet er en liten overleggs-brikke over kartet, ikke en overskrift.
-  const ark = byggBunnflate(doc, { trinn: L.trinn, onTrinn: t => { L.trinn = t; } });
+  const ark = byggBunnflate(doc, { onTrinn: t => { L.trinn = t; } })   // starthøyde: husket (t.reisekortH) ellers 50 %, som Reisekort;
   ark.topp.append(sek.hypotese, sek.neste, sek.sammenlign, sek.innganger); ark.innhold.append(sek.foran, sek.forløp, sek.alternativer);
   sek.valgtSted = el(doc, 'div', { class: 'rs-valgtsted', id: 'rs-valgtsted', hidden: '', role: 'status' });   // «Gå tilbake til posisjonen din?» — delt komponent (ui/valgtStedSpm.js), tom og skjult når det ikke er noe å spørre om
   root.append(sek.kart, sek.hode, sek.valgtSted, ark.rot); rot.append(root);

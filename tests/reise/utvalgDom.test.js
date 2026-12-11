@@ -104,12 +104,13 @@ describe('innganger og bunnflate (Finn)', () => {
     expect(document.querySelector('.rs-karusell')).toBeNull(); expect(document.querySelector('.rs-etikett')).toBeNull(); expect(document.querySelector('#rs-ark #rs-neste')).toBeTruthy(); expect(document.querySelector('#rs-ark-innhold #rs-alt')).toBeTruthy();
   });
   it('trykk på en inngang velger retningen (delt nøkkel med Tavla), åpner flaten til halv og merker den valgt; hjemover uten hjemstopp lagrer ikke og forklarer', async () => {
-    await åpne(); expect(document.getElementById('rs-ark').dataset.trinn).toBe('peek'); expect(handle().getAttribute('aria-expanded')).toBe('false');
+    storage.remove('t.reisekortH'); await åpne(); expect(document.getElementById('rs-ark').dataset.trinn).toBe('halv');   // standarden: starter på halv høyde som Reisekort
+    handle().click(); expect(document.getElementById('rs-ark').dataset.trinn).toBe('peek'); expect(handle().getAttribute('aria-valuetext')).toBe('kompakt');
     inng('mot').click(); await vent(); expect(storage.get('t.autoTavleRetning')).toBe('mot'); expect(document.getElementById('rs-ark').dataset.trinn).toBe('halv'); expect(inng('mot').getAttribute('aria-pressed')).toBe('true'); expect(inng('hjem').getAttribute('aria-pressed')).toBe('false');
     storage.remove('t.autoTavleRetning'); inng('hjem').click(); await vent(); expect(storage.get('t.autoTavleRetning')).toBeNull(); expect(document.getElementById('rs-merknad') || document.querySelector('#rs-alt')).toBeTruthy();
   });
   it('handle åpner og lukker flaten uten å bygge innholdet på nytt (samme DOM-noder)', async () => {
-    const r = await åpne(); const alt = document.getElementById('rs-alt'), rad = document.querySelector('#rs-alt .rs-rad'); handle().click(); handle().click(); handle().click(); r.tegn(false);
+    storage.remove('t.reisekortH'); const r = await åpne(); const alt = document.getElementById('rs-alt'), rad = document.querySelector('#rs-alt .rs-rad'); handle().click(); handle().click(); handle().click(); r.tegn(false);
     expect(document.getElementById('rs-alt')).toBe(alt); expect(document.querySelector('#rs-alt .rs-rad')).toBe(rad); expect(document.getElementById('rs-ark').dataset.trinn).toBe('peek');
   });
   it('innganger finnes bare i Finn: skjult når en avgang er valgt', async () => {

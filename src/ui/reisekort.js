@@ -54,6 +54,8 @@ function _vindu() {
   const h = (typeof window !== 'undefined' ? window.innerHeight : 800) - (nav && nav.offsetHeight ? nav.offsetHeight : 56);
   return Math.max(RK_MIN_PX, h);
 }
+export function lagreKortHøyde(h) { try { storage.set(RK_HØYDE_KEY, String(Math.round(h))); } catch { /* */ } }
+export function lesKortHøyde() { try { const v = Number(storage.get(RK_HØYDE_KEY)); return Number.isFinite(v) && v > 0 ? v : null; } catch { return null; } }
 function _lagre(h) { try { storage.set(RK_HØYDE_KEY, String(Math.round(h))); } catch { /* */ } }
 function _lest() { try { const v = Number(storage.get(RK_HØYDE_KEY)); return Number.isFinite(v) && v > 0 ? v : null; } catch { return null; } }
 

@@ -1,84 +1,85 @@
-// Reise: den ekspanderbare bunnflaten. Trinn, tastatur, sveip, ARIA, og at flaten ikke eier innholdet (ingen ombygging av DOM).
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+// Reise: bunnkortet FØLGER STANDARDEN fra Reisekort (trinnløst, samme dra-regler, samme lagring). Mutasjon: bytt tilbake til steg/sveip og disse faller.
+import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
-import { byggBunnflate, nesteTrinn, trinnEtterSveip, TRINN, SVEIP_PX } from '../../src/views/reise/bunnflate.js';
+import { byggBunnflate, trinnForHøyde, TRINN, TRINN_TOLERANSE_PX } from '../../src/views/reise/bunnflate.js';
+import { RK_MIN_PX, RK_TASTESTEG, RK_DRAG_TERSKEL_PX, RK_HØYDE_KEY, klemKortHøyde } from '../../src/ui/reisekort.js';
+import { storage } from '../../src/storage.js';
 
-const ptr = (type, y) => { const e = new MouseEvent(type, { bubbles: true, clientY: y }); return e; };
-beforeEach(() => { document.body.innerHTML = ''; });
-const mont = (o = {}) => { const b = byggBunnflate(document, o); document.body.append(b.rot); return b; };
+const VINDU = 800;
+const ptr = (type, y, tgt = window) => { const e = new MouseEvent(type, { bubbles: true, clientY: y }); tgt.dispatchEvent(e); return e; };
+beforeEach(() => { document.body.innerHTML = ''; storage.remove(RK_HØYDE_KEY); });
+const mont = (o = {}) => { const b = byggBunnflate(document, { vindu: () => VINDU, ...o }); document.body.append(b.rot); return b; };
+const h = b => b.høyde();
 
-describe('trinnlogikk (ren)', () => {
-  it('syklus peek → halv → full → peek; piler stopper i endene', () => {
-    expect(TRINN).toEqual(['peek', 'halv', 'full']);
-    expect(['peek', 'halv', 'full'].map(t => nesteTrinn(t, 0))).toEqual(['halv', 'full', 'peek']);
-    expect([nesteTrinn('peek', 1), nesteTrinn('halv', 1), nesteTrinn('full', 1)]).toEqual(['halv', 'full', 'full']);
-    expect([nesteTrinn('peek', -1), nesteTrinn('halv', -1), nesteTrinn('full', -1)]).toEqual(['peek', 'peek', 'halv']);
-    expect(nesteTrinn('ukjent', 0)).toBe('halv');
+describe('trinnløs høyde (samme regler som Reisekort)', () => {
+  it('start = 50 % av flaten når intet er husket (som Reisekort), og navnet er utledet fra høyden', () => {
+    const b = mont(); expect(h(b)).toBe(klemKortHøyde(undefined, VINDU)); expect(h(b)).toBe(400); expect(b.trinn()).toBe('halv'); expect(b.rot.dataset.trinn).toBe('halv');
   });
-  it('sveip: oppover åpner, nedover lukker, under terskelen er ikke et sveip (grensen er SVEIP_PX)', () => {
-    expect(trinnEtterSveip('peek', -SVEIP_PX)).toBe('halv'); expect(trinnEtterSveip('halv', SVEIP_PX)).toBe('peek');
-    expect(trinnEtterSveip('peek', -(SVEIP_PX - 1))).toBeNull(); expect(trinnEtterSveip('peek', SVEIP_PX - 1)).toBeNull(); expect(trinnEtterSveip('peek', NaN)).toBeNull();
-    expect(trinnEtterSveip('full', -200)).toBe('full');
+  it('husket høyde (t.reisekortH, SAMME nøkkel som Reisekort) brukes og klemmes; en eksplisitt trinn-start vinner', () => {
+    storage.set(RK_HØYDE_KEY, '300'); expect(h(mont())).toBe(300);
+    document.body.innerHTML = ''; storage.set(RK_HØYDE_KEY, '9999'); expect(h(mont())).toBe(Math.round(VINDU * 0.9));
+    document.body.innerHTML = ''; expect(mont({ trinn: 'peek' }).trinn()).toBe('peek');
+  });
+  it('trinnForHøyde: nær laveste = peek, nær høyeste = full, ellers halv', () => {
+    expect(TRINN).toEqual(['peek', 'halv', 'full']); expect(trinnForHøyde(RK_MIN_PX, RK_MIN_PX, 720)).toBe('peek'); expect(trinnForHøyde(RK_MIN_PX + TRINN_TOLERANSE_PX + 1, RK_MIN_PX, 720)).toBe('halv'); expect(trinnForHøyde(720, RK_MIN_PX, 720)).toBe('full');
   });
 });
 
-describe('DOM, ARIA og betjening', () => {
-  it('starter kompakt: handle er en knapp med aria-expanded=false, innholdet er skjult', () => {
-    const b = mont(); const h = b.rot.querySelector('.rs-ark-handle');
-    expect(h.tagName).toBe('BUTTON'); expect(h.getAttribute('aria-expanded')).toBe('false'); expect(b.rot.dataset.trinn).toBe('peek'); expect(b.innhold.hidden).toBe(true); expect(h.getAttribute('aria-controls')).toBe('rs-ark-innhold'); expect(h.getAttribute('aria-label')).toMatch(/kompakt.*utvide/);
+describe('dra-feltet (håndtak + topp), terskel og lagring', () => {
+  it('å dra oppover gjør kortet høyere trinnløst, og høyden lagres først når fingeren slippes', () => {
+    const b = mont(); const før = h(b);
+    ptr('pointerdown', 500, b.rot.querySelector('.rs-ark-handle')); ptr('pointermove', 450); expect(h(b)).toBe(før + 50); ptr('pointermove', 437); expect(h(b)).toBe(før + 63);   // ingen avrunding til trinn
+    expect(storage.get(RK_HØYDE_KEY)).toBeNull(); ptr('pointerup', 437); expect(storage.get(RK_HØYDE_KEY)).toBe(String(før + 63));
   });
-  it('klikk/Enter på handle åpner ett trinn om gangen og varsler kalleren; full lukker igjen', () => {
-    const on = vi.fn(), b = mont({ onTrinn: on }), h = b.rot.querySelector('.rs-ark-handle');
-    h.click(); expect(b.trinn()).toBe('halv'); expect(h.getAttribute('aria-expanded')).toBe('true'); expect(b.innhold.hidden).toBe(false);
-    h.click(); expect(b.trinn()).toBe('full'); expect(h.getAttribute('aria-label')).toMatch(/lukke/);
-    h.click(); expect(b.trinn()).toBe('peek'); expect(on.mock.calls.map(c => c[0])).toEqual(['halv', 'full', 'peek']);
+  it('under terskelen er det et trykk, ikke et drag; fra toppen virker draget i ALLE høyder', () => {
+    const b = mont(); const før = h(b);
+    ptr('pointerdown', 500, b.topp); ptr('pointermove', 500 - (RK_DRAG_TERSKEL_PX - 1)); expect(h(b)).toBe(før); ptr('pointerup', 500);
+    ptr('pointerdown', 500, b.topp); ptr('pointermove', 460); expect(h(b)).toBe(før + 40); ptr('pointerup', 460);
   });
-  it('piltaster hopper trinn og Escape lukker; tastene gjør ingenting uten effekt', () => {
-    const on = vi.fn(), b = mont({ onTrinn: on }), h = b.rot.querySelector('.rs-ark-handle'), tast = k => h.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
-    tast('ArrowUp'); tast('ArrowUp'); expect(b.trinn()).toBe('full'); tast('ArrowUp'); expect(on).toHaveBeenCalledTimes(2);
-    tast('ArrowDown'); expect(b.trinn()).toBe('halv'); tast('Escape'); expect(b.trinn()).toBe('peek'); tast('Escape'); expect(on).toHaveBeenCalledTimes(4);
+  it('klemmes mellom laveste og 90 % av flaten', () => {
+    const b = mont(); ptr('pointerdown', 700, b.topp); ptr('pointermove', -500); expect(h(b)).toBe(Math.round(VINDU * 0.9)); ptr('pointermove', 5000); expect(h(b)).toBe(RK_MIN_PX); ptr('pointerup', 5000);
   });
-  it('sveip oppover på handle og på toppen åpner; nedover lukker; kort bevegelse gjør ingenting; sveipet utløser ikke også et klikk', () => {
-    const b = mont(), h = b.rot.querySelector('.rs-ark-handle');
-    h.dispatchEvent(ptr('pointerdown', 300)); h.dispatchEvent(ptr('pointerup', 300 - SVEIP_PX)); expect(b.trinn()).toBe('halv'); h.click(); expect(b.trinn()).toBe('halv');   // klikket etter sveipet svelges
-    b.topp.dispatchEvent(ptr('pointerdown', 100)); b.topp.dispatchEvent(ptr('pointerup', 100 + SVEIP_PX)); expect(b.trinn()).toBe('halv');   // i halv trinn scroller flaten selv: topp-sveip lukker ikke (handle gjør)
-    h.dispatchEvent(ptr('pointerdown', 100)); h.dispatchEvent(ptr('pointerup', 100 + SVEIP_PX)); expect(b.trinn()).toBe('peek');
-    h.dispatchEvent(ptr('pointerdown', 100)); h.dispatchEvent(ptr('pointerup', 100 - (SVEIP_PX - 1))); expect(b.trinn()).toBe('peek');
-    h.dispatchEvent(ptr('pointercancel', 0)); h.dispatchEvent(ptr('pointerup', 0)); expect(b.trinn()).toBe('peek');
+  it('klikket rett etter et drag svelges (knappene i toppen utløses ikke av et drag)', () => {
+    const b = mont(); let klikk = 0; const k = document.createElement('button'); k.addEventListener('click', () => klikk++); b.topp.append(k);
+    ptr('pointerdown', 500, k); ptr('pointermove', 450); ptr('pointerup', 450); k.dispatchEvent(new MouseEvent('click', { bubbles: true })); expect(klikk).toBe(0);
+    ptr('pointerdown', 500, k); ptr('pointerup', 500); return new Promise(r => setTimeout(r, 5)).then(() => { k.dispatchEvent(new MouseEvent('click', { bubbles: true })); expect(klikk).toBe(1); });
   });
-  it('å sette trinn utenfra (sett) varsler ikke når varsle=false, ugyldig trinn ignoreres, og innholdet i topp/innhold berøres ikke (samme DOM-noder)', () => {
-    const on = vi.fn(), b = mont({ onTrinn: on }); const p = document.createElement('p'); b.innhold.append(p);
-    b.sett('halv', { varsle: false }); expect(on).not.toHaveBeenCalled(); b.sett('ugyldig'); expect(b.trinn()).toBe('halv'); b.sett('full'); b.sett('peek');
-    expect(b.innhold.firstChild).toBe(p); expect(on.mock.calls.map(c => c[0])).toEqual(['full', 'peek']);
-  });
-  it('ugyldig starttrinn faller tilbake til peek', () => { expect(mont({ trinn: 'x' }).trinn()).toBe('peek'); expect(mont({ trinn: 'full' }).trinn()).toBe('full'); });
 });
 
-describe('scroll-vennlig: flaten scroller med fingeren i halv/full', () => {
-  it('sveip på toppen virker bare i kompakt trinn; i halv/full gjør det ingenting og tar ikke pekeren (setPointerCapture)', () => {
-    const b = mont(); const cap = vi.fn(); b.topp.setPointerCapture = cap;
-    const med = (ev, y, id = 1) => { const e = ptr(ev, y); e.pointerId = id; return e; };
-    b.topp.dispatchEvent(med('pointerdown', 300)); b.topp.dispatchEvent(med('pointerup', 300 - SVEIP_PX)); expect(b.trinn()).toBe('halv'); expect(cap).not.toHaveBeenCalled();   // kompakt: sveip opp åpner — UTEN pekerfangst (fangst på toppen retter click bort fra knappene i den)
-    cap.mockClear(); b.topp.dispatchEvent(med('pointerdown', 300)); b.topp.dispatchEvent(med('pointerup', 300 + 3 * SVEIP_PX)); expect(b.trinn()).toBe('halv'); expect(cap).not.toHaveBeenCalled();   // halv: ingen sveip, ingen pekerfangst
-    b.sett('full'); b.topp.dispatchEvent(med('pointerdown', 300)); b.topp.dispatchEvent(med('pointerup', 300 + 3 * SVEIP_PX)); expect(b.trinn()).toBe('full'); expect(cap).not.toHaveBeenCalled();
+describe('tastatur og ARIA som slider', () => {
+  it('piltaster ±RK_TASTESTEG, Home = høyest, End = lavest; lagrer', () => {
+    const b = mont(), hd = b.rot.querySelector('.rs-ark-handle'), taste = key => hd.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); const før = h(b);
+    taste('ArrowUp'); expect(h(b)).toBe(før + RK_TASTESTEG); taste('ArrowDown'); taste('ArrowDown'); expect(h(b)).toBe(før - RK_TASTESTEG); taste('Home'); expect(h(b)).toBe(Math.round(VINDU * 0.9)); taste('End'); expect(h(b)).toBe(RK_MIN_PX); expect(storage.get(RK_HØYDE_KEY)).toBe(String(RK_MIN_PX));
   });
-  it('pekerfangst bare på handle: toppen fanger aldri pekeren, så knappene i den (Velg denne, Følg reisen …) får sin click', () => {
-    const b = mont(), h = b.rot.querySelector('.rs-ark-handle'), capT = vi.fn(), capH = vi.fn(); b.topp.setPointerCapture = capT; h.setPointerCapture = capH;
-    const ned = (el) => { const e = ptr('pointerdown', 100); e.pointerId = 7; el.dispatchEvent(e); }; ned(b.topp); expect(capT).not.toHaveBeenCalled(); ned(h); expect(capH).toHaveBeenCalledWith(7);
-    expect(fs.readFileSync('src/views/reise/bunnflate.js', 'utf8')).toMatch(/el === handle && e\.pointerId != null && el\.setPointerCapture/);
+  it('håndtaket er en vertikal slider med verdi, grenser og lesbar tekst', () => {
+    const b = mont(), hd = b.rot.querySelector('.rs-ark-handle');
+    expect(hd.getAttribute('role')).toBe('slider'); expect(hd.getAttribute('aria-orientation')).toBe('vertical'); expect(hd.getAttribute('aria-valuenow')).toBe('400'); expect(hd.getAttribute('aria-valuemin')).toBe(String(RK_MIN_PX)); expect(hd.getAttribute('aria-valuemax')).toBe('720'); expect(hd.getAttribute('aria-valuetext')).toBe('halvt åpen');
   });
-  it('sveip på handle virker i alle trinn (lukker fra full)', () => {
-    const b = mont({ trinn: 'full' }), h = b.rot.querySelector('.rs-ark-handle'); h.dispatchEvent(ptr('pointerdown', 100)); h.dispatchEvent(ptr('pointerup', 100 + SVEIP_PX)); expect(b.trinn()).toBe('halv');
+  it('innholdet skjules bare på laveste høyde', () => { const b = mont(); expect(b.innhold.hidden).toBe(false); b.sett('peek'); expect(b.innhold.hidden).toBe(true); });
+});
+
+describe('sett(trinn) utenfra (kallere som vil «åpne»)', () => {
+  it('peek → laveste; halv åpner til startandel bare når kortet er lavt (ellers uendret); full → høyest; ugyldig ignoreres; varsler om trinnskifte', () => {
+    const sett = []; const b = mont({ onTrinn: t => sett.push(t) });
+    b.sett('peek'); expect(h(b)).toBe(RK_MIN_PX); b.sett('halv'); expect(h(b)).toBe(400); b.sett('full'); expect(h(b)).toBe(720); b.sett('halv'); expect(h(b)).toBe(720); b.sett('x'); expect(h(b)).toBe(720);
+    expect(sett).toEqual(['peek', 'halv', 'full']);
+    b.sett('peek', { varsle: false }); expect(sett).toEqual(['peek', 'halv', 'full']);
   });
-  it('CSS-kontrakt: flaten ligger over Leaflets kontroller (z-index 1000), så de ikke stjeler berøring der de overlapper flaten; hodebrikken over flaten', () => {
-    const css = fs.readFileSync('src/style/reise.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), z = sel => +new RegExp('(?:^|\\n)' + sel.replace(/[.[\]]/g, '\\$&') + '\\{[^}]*z-index:(\\d+)').exec(css)[1];
-    expect(z('.rs-ark')).toBeGreaterThan(1000); expect(z('.rs-hode')).toBeGreaterThan(z('.rs-ark'));
+  it('flaten eier ikke innholdet: å dra og sette trinn bygger ingen noder på nytt', () => {
+    const b = mont(); const n = document.createElement('p'); b.innhold.append(n); b.sett('peek'); b.sett('full'); ptr('pointerdown', 500, b.topp); ptr('pointermove', 450); ptr('pointerup', 450); expect(b.innhold.firstChild).toBe(n); return new Promise(r => setTimeout(r, 5));   // svelgeren etter drag fjernes
   });
-  it('CSS-kontrakt: touch-action:none bare på handle og på toppen i kompakt trinn; toppen er pan-y i halv/full; ark og innhold har aldri touch-action:none', () => {
-    const css = fs.readFileSync('src/style/reise.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), regler = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => [m[1].trim(), m[2]]);
-    const medNone = regler.filter(([, d]) => /touch-action:\s*none/.test(d)).map(([sel]) => sel).sort();
-    expect(medNone).toEqual(['.rs-ark-handle', '.rs-ark[data-trinn=peek] .rs-ark-topp']);
-    expect(css).toMatch(/\.rs-ark\[data-trinn=halv\] \.rs-ark-topp,\.rs-ark\[data-trinn=full\] \.rs-ark-topp\{touch-action:pan-y\}/);
-    expect(css).toMatch(/\.rs-ark \.rs-neste,\.rs-ark \.rs-forløp,\.rs-ark \.rs-alt,\.rs-ark \.rs-sammenlign\{animation:none\}/);
+  it('trykk på håndtaket veksler mellom laveste og startandelen', () => { const b = mont(), hd = b.rot.querySelector('.rs-ark-handle'); hd.click(); expect(h(b)).toBe(RK_MIN_PX); hd.click(); expect(h(b)).toBe(400); });
+});
+
+describe('CSS-kontrakt', () => {
+  const css = () => fs.readFileSync('src/style/reise.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  it('høyden kommer fra --rs-h (ingen faste høyder pr. trinn), og flaten ligger over Leaflets kontroller; hodebrikken over flaten', () => {
+    const c = css(); expect(c).not.toMatch(/\.rs-ark\[data-trinn=(halv|full)\]\{height/); expect(c).toMatch(/\.rs-ark\{[^}]*height:var\(--rs-h/);
+    const z = sel => +new RegExp('(?:^|\\n)' + sel.replace(/[.[\]]/g, '\\$&') + '\\{[^}]*z-index:(\\d+)').exec(c)[1]; expect(z('.rs-ark')).toBeGreaterThan(1000); expect(z('.rs-hode')).toBeGreaterThan(z('.rs-ark'));
+  });
+  it('touch-action:none på håndtaket og toppen (dra-feltet), aldri på kortet eller innholdet, som scroller selv', () => {
+    const c = css(), regler = [...c.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => [m[1].trim(), m[2]]);
+    expect(regler.filter(([, d]) => /touch-action:\s*none/.test(d)).map(([sel]) => sel).sort()).toEqual(['.rs-ark-handle', '.rs-ark-topp']);
+    expect(c).toMatch(/\.rs-ark-innhold\{[^}]*overflow-y:auto/);
   });
 });

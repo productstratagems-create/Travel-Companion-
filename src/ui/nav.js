@@ -11,7 +11,7 @@ import { fastSvar } from '../fasteStopp.js';
 import { esc } from './fmt.js';
 import { dinRuteValg } from '../dinRute.js';
 import { renderBoardProfileSwitcher, setActiveRoute, syncRouteFields } from '../views/settings.js';
-import { loadAutoMode, saveAutoMode, startSkjermLagret } from '../geo.js';
+import { loadAutoMode, saveAutoMode, startSkjermLagret, hvorErDu } from '../geo.js';
 import { loadReturn, returnDir, returnWindow, shouldSwitch, skipToday, loadSkip } from '../api/returnTrip.js';
 import { routeShareUrl, canShare } from './shareRoute.js';
 import { confirmTap } from './confirm.js';
@@ -19,7 +19,6 @@ import { stopSelRefresh } from '../views/selected.js';
 import { plasserMeny, MENY_GAP } from './menyPlass.js';
 import { bindAutoTopp } from './autoTopp.js';
 import { aktiverReisekort } from './reisekort.js';
-import { hentBrukertilstand as hentBrukertilstand } from '../brukertilstand.js';
 import { toggleSpectatePanel, closeSpectatePanel } from '../views/spectate.js';
 
 /** Every ⋮ on the page, on whichever screen is showing. */
@@ -701,9 +700,11 @@ let _eksplisittRute = false;
 let _menyTrykk = false;   // navTo kalles fra et trykk i menylinja (ikke programmatisk)
 /** Reisen i kortformen (v1.218.412): sann så lenge du kom fra Reisekort/Auto-kort og ikke har forlatt avgang → underveis. */
 let _kortFlyt = false;
+/** Sitter brukeren på en valgt reise? Fra `hvorErDu().reise`. En feil her skal ALDRI stoppe en navigasjon (tester som mocker deler av geo.js tåles: da er svaret «nei»); at produksjonsstien virker, dekkes av tests/reiseFakta.test.js. */
+function sitterPåValgtReise() { try { return !!hvorErDu().reise.fakta.omBordPåValgtReise; } catch { return false; } }
 export function show(id) {
-  // SITTER DU PÅ EN VALGT REISE, ER RUTE IKKE STEDET (v1.218.427, bestilt: «sende henne til Underveis»): programmatiske veier inn i Rute går til Underveis. Fakta fra brukertilstand.
-  if (id === 'v-board' && !_ruteValgt && !_eksplisittRute && hentBrukertilstand().fakta.omBordPåValgtReise) id = 'v-track';
+  // SITTER DU PÅ EN VALGT REISE, ER RUTE IKKE STEDET (v1.218.427, bestilt: «sende henne til Underveis»): programmatiske veier inn i Rute går til Underveis. Fakta fra hvorErDu().reise.
+  if (id === 'v-board' && !_ruteValgt && !_eksplisittRute && sitterPåValgtReise()) id = 'v-track';
   // Bare Auto-tavle i menyen: auto-skjermen åpner som Auto-tavle (v1.218.125).
   // Bare tavle/kort-formene i menyen: auto-skjermen åpner i den (v1.218.405), men bare i ren standard-tilstand (ikke tavle, ikke kort), så et eksplisitt valg (navTo) aldri overstyres.
   if (id === 'v-auto' && window._settAutoTavle && !(window._erAutoTavle && window._erAutoTavle()) && !(window._erAutoKort && window._erAutoKort())) {

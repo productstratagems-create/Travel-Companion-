@@ -297,6 +297,7 @@ import { stoppFakta } from './stoppFakta.js';
 import { roPunkt } from './roPunkt.js';
 import * as ombordTilstand from './ombordTilstand.js';
 import { turAv } from './ombordTilstand.js';
+import { reiseFakta } from './reisefase.js';
 export { haver, metresBetween, EARTH_R_M } from './haversine.js';
 
 /**
@@ -526,6 +527,8 @@ export function hvorErDu(nå) {
       const m = kontekst.hent(t).movement || {};
       return { tilstand: m.state || 'unknown', modus: m.mode || 'unknown', modusKilde: m.modeKilde || null, sikkerhet: Number.isFinite(m.modeConfidence) ? m.modeConfidence : 0, grunn: m.modeReason || m.reason || null };
     } },
+    // Reisefakta (v1.218.455): fakta om valgt reise, reisefase og om bord, med fase avledet (src/reisefase.js). Erstatter adapteren `brukertilstand.js` — ett snapshot, ikke to.
+    reise: { enumerable: true, get: () => reiseFakta({ nå: t, posisjon: { ll: h.ll, grå: h.grå }, jny: state.jny, ombord: ombordTilstand.hent() }) },
     fartMS: { enumerable: true, get: () => fartf().fartMS },
     iFart: { enumerable: true, get: () => fartf().iFart },
     gangGjelder: { enumerable: true, get: () => fartf().gangGjelder },

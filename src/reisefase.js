@@ -39,3 +39,28 @@ export function reiseFase(legs, nå) {
   const sist = cs.i === legs.length - 1, m = minutterIgjen(ms(legs[cs.i].arrTime), nå);
   return { fase: sist && m != null && m <= NAER_FRAMME_MINS ? 'framme' : 'ombord', i: cs.i, minIgjen };
 }
+
+/**
+ * REISEFAKTA (v1.218.455, flyttet hit fra den tidligere adapteren `brukertilstand.js`): FAKTA FØRST, fase avledet. Hvert faktum er sant eller usant, uavhengig av de andre:
+ *   harPosisjon · posisjonGrå · harValgtReise · reisefase ('vent'|'ombord'|'bytte'|'framme'|'ferdig'|null) · venterPåValgtReise · omBordPåValgtReise · ombordDom (den delte «om bord»-dommen)
+ * Fase er AVLEDET, ikke en egen sannhet: 'på-reise' | 'venter-på-reise' | 'fri'. Appen leser dette ÉN vei: `hvorErDu().reise` (geo.js). Ren.
+ * @param {{nå:number, posisjon?:{ll?:object|null, grå?:boolean}|null, jny?:object|null, ombord?:{dom?:{kind?:string}}|null}} o
+ * @returns {{fakta:object, fase:'på-reise'|'venter-på-reise'|'fri'}}
+ */
+export function reiseFakta({ nå, posisjon, jny, ombord }) {
+  const p = posisjon || { ll: null, grå: true };
+  const legs = jny && Array.isArray(jny.legs) ? jny.legs : null;
+  const reisefase = (legs ? reiseFase(legs, nå) : { fase: null }).fase || null;
+  const fakta = {
+    harPosisjon: !!p.ll,
+    posisjonGrå: !!p.grå,
+    harValgtReise: !!(jny && jny.dest) && !!legs,
+    reisefase,
+    venterPåValgtReise: reisefase === 'vent',
+    // «Sitter du på»: en valgt reise som har gått og ikke er ferdig. Bytte og framme regnes med: du er fortsatt i reisen.
+    omBordPåValgtReise: reisefase === 'ombord' || reisefase === 'bytte' || reisefase === 'framme',
+    ombordDom: (ombord && ombord.dom && ombord.dom.kind) || null,
+  };
+  const fase = fakta.omBordPåValgtReise ? 'på-reise' : fakta.venterPåValgtReise ? 'venter-på-reise' : 'fri';
+  return { fakta, fase };
+}

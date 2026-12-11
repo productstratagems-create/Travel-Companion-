@@ -520,7 +520,7 @@ export function hvorErDu(nå) {
     ombord: { enumerable: true, get: () => { const s = ombordTilstand.hent(); const p = s && s.påLinja; return p ? { dom: s.dom && s.dom.kind, ved: p.ved || null, neste: p.neste || null, tur: turAv(s) } : null; } },
     // Startpunktet for en rute (v1.218.435, erstatter startPunkt()): valgt sted > fersk kontekstposisjon > GPS. Kontekst overstyrer aldri et manuelt valg.
     start: { enumerable: true, get: () => valgt || kontekst.posisjon() || gps || null },
-    // Bevegelse og modus som DATA (v1.218.454, del B): fra den felles konteksten (bevegelse.js → ferdsel.js → ferdselVurdering.js). Alt kan være 'unknown' (aldri «står stille» eller «går» ved lite grunnlag).
+    // Bevegelse og modus som DATA (v1.218.454, del B): fra den felles konteksten (src/kontekst.js: bevegelse, ferdsel og vurdering av ferdselsmåte). Alt kan være 'unknown' (aldri «står stille» eller «går» ved lite grunnlag).
     // INGEN SKJERM LESER DET ENNÅ: tersklene er hypoteser fra simulering og er ikke kalibrert på ekte spor (docs/brukertilstand.md §30). En kopi, så leseren ikke kan endre konteksten.
     bevegelse: { enumerable: true, get: () => {
       const m = kontekst.hent(t).movement || {};

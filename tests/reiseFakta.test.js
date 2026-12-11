@@ -1,4 +1,4 @@
-// Brukertilstand (v1.218.427): fakta først (posisjon, valgt reise, reisefase, om bord, delt om bord-dom), fase avledet. Rute sender den som sitter på en valgt reise til Underveis.
+// Reisefakta (v1.218.427, flyttet inn i reisefase.js og `hvorErDu().reise` i v1.218.455): fakta først (posisjon, valgt reise, reisefase, om bord, delt om bord-dom), fase avledet. Rute sender den som sitter på en valgt reise til Underveis.
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -10,7 +10,8 @@ vi.mock('../src/views/selected.js', () => ({ stopSelRefresh: () => {} }));
 vi.mock('../src/views/track.js', () => ({ copyJourneyId: () => {} }));
 vi.mock('../src/views/spectate.js', () => ({ toggleSpectatePanel: () => {}, closeSpectatePanel: () => {} }));
 
-const { bygg } = await import('../src/brukertilstand.js');
+const { reiseFakta } = await import('../src/reisefase.js');
+const { hvorErDu } = await import('../src/geo.js');
 const { state } = await import('../src/state.js');
 const { storage } = await import('../src/storage.js');
 
@@ -19,33 +20,66 @@ const leg = (dep, arr) => ({ depTime: { time: new Date(dep).toISOString() }, arr
 const jny = (dep, arr) => ({ dest: 'Jernbanetorget', legs: [leg(dep, arr)] });
 const pos = (o = {}) => ({ ll: { lat: 59.85, lon: 10.82 }, kilde: 'gps', kvalitet: 'ok', grå: false, nøyaktighetM: 15, alderMs: 3000, ...o });
 
-describe('bygg: fakta først, fase avledet', () => {
+describe('reiseFakta: fakta først, fase avledet', () => {
   it('uten reise og uten posisjon: ingenting er sant, fase «fri»', () => {
-    const t = bygg({ nå: NÅ, posisjon: pos({ ll: null, kvalitet: 'leter', grå: true }), jny: null, ombord: null });
+    const t = reiseFakta({ nå: NÅ, posisjon: pos({ ll: null, kvalitet: 'leter', grå: true }), jny: null, ombord: null });
     expect(t.fakta).toMatchObject({ harPosisjon: false, harValgtReise: false, omBordPåValgtReise: false, venterPåValgtReise: false, reisefase: null });
     expect(t.fase).toBe('fri');
   });
   it('valgt reise som ikke har gått: venter, ikke om bord', () => {
-    const t = bygg({ nå: NÅ, posisjon: pos(), jny: jny(NÅ + 10 * MIN, NÅ + 40 * MIN), ombord: null });
+    const t = reiseFakta({ nå: NÅ, posisjon: pos(), jny: jny(NÅ + 10 * MIN, NÅ + 40 * MIN), ombord: null });
     expect(t.fakta).toMatchObject({ harValgtReise: true, reisefase: 'vent', venterPåValgtReise: true, omBordPåValgtReise: false });
     expect(t.fase).toBe('venter-på-reise');
   });
   it('reise i gang: om bord på valgt reise', () => {
-    const t = bygg({ nå: NÅ, posisjon: pos(), jny: jny(NÅ - 5 * MIN, NÅ + 20 * MIN), ombord: null });
+    const t = reiseFakta({ nå: NÅ, posisjon: pos(), jny: jny(NÅ - 5 * MIN, NÅ + 20 * MIN), ombord: null });
     expect(t.fakta).toMatchObject({ reisefase: 'ombord', omBordPåValgtReise: true });
     expect(t.fase).toBe('på-reise');
   });
+  it('bytte og framme regnes fortsatt som om bord på reisen: du er i reisen', () => {
+    const to = { dest: 'Jernbanetorget', legs: [leg(NÅ - 30 * MIN, NÅ - 3 * MIN), leg(NÅ + 2 * MIN, NÅ + 20 * MIN)] };           // mellom to etapper
+    const byt = reiseFakta({ nå: NÅ, posisjon: pos(), jny: to, ombord: null });
+    expect(byt.fakta).toMatchObject({ reisefase: 'bytte', omBordPåValgtReise: true }); expect(byt.fase).toBe('på-reise');
+    const fra = reiseFakta({ nå: NÅ, posisjon: pos(), jny: jny(NÅ - 20 * MIN, NÅ + 3 * MIN), ombord: null });                   // siste etappe, 3 min igjen (≤ NAER_FRAMME_MINS)
+    expect(fra.fakta).toMatchObject({ reisefase: 'framme', omBordPåValgtReise: true });
+  });
   it('reise fullført regnes ikke som om bord', () => {
-    const t = bygg({ nå: NÅ, posisjon: pos(), jny: jny(NÅ - 60 * MIN, NÅ - 10 * MIN), ombord: null });
+    const t = reiseFakta({ nå: NÅ, posisjon: pos(), jny: jny(NÅ - 60 * MIN, NÅ - 10 * MIN), ombord: null });
     expect(t.fakta.omBordPåValgtReise).toBe(false);
   });
   it('den delte om bord-dommen er et eget faktum, uavhengig av valgt reise', () => {
-    const t = bygg({ nå: NÅ, posisjon: pos(), jny: null, ombord: { dom: { kind: 'ombord-tvil' } } });
+    const t = reiseFakta({ nå: NÅ, posisjon: pos(), jny: null, ombord: { dom: { kind: 'ombord-tvil' } } });
     expect(t.fakta.ombordDom).toBe('ombord-tvil'); expect(t.fakta.omBordPåValgtReise).toBe(false);
   });
-  it('posisjonen bærer kilde og kvalitet; grå posisjon er et faktum', () => {
-    const t = bygg({ nå: NÅ, posisjon: pos({ kilde: 'valgt', kvalitet: 'gammel', grå: true }), jny: null, ombord: null });
-    expect(t.posisjon.kilde).toBe('valgt'); expect(t.fakta.posisjonGrå).toBe(true);
+  it('grå posisjon er et faktum', () => {
+    const t = reiseFakta({ nå: NÅ, posisjon: pos({ grå: true }), jny: null, ombord: null });
+    expect(t.fakta.posisjonGrå).toBe(true); expect(t.fakta.harPosisjon).toBe(true);
+  });
+});
+
+describe('hvorErDu().reise: den ENE veien appen leser det (v1.218.455)', () => {
+  // REPRODUKSJON av en stille feil i den gamle adapteren (`hentBrukertilstand`): `hvorErDu` var ikke importert, `ReferenceError` ble svelget i en try/catch, og posisjonsfaktaene var alltid tomme.
+  beforeEach(() => { state.homeLL = null; state.walkFromLL = null; state.posAt = null; state.jny = null; });
+  it('posisjonsfaktaene er ekte: har posisjon, ikke grå', () => {
+    state.homeLL = { lat: 59.85, lon: 10.82 }; state.posAt = NÅ - 2000; state.posAcc = 10;
+    const r = hvorErDu(NÅ).reise;
+    expect(r.fakta.harPosisjon).toBe(true); expect(r.fakta.posisjonGrå).toBe(false);
+  });
+  it('uten posisjon: harPosisjon er usann (grå betyr en GAMMEL posisjon, ikke ingen) og fasen er «fri»', () => {
+    const r = hvorErDu(NÅ).reise; expect(r.fakta.harPosisjon).toBe(false); expect(r.fase).toBe('fri');
+  });
+  it('gammel posisjon: har posisjon, men grå', () => {
+    state.homeLL = { lat: 59.85, lon: 10.82 }; state.posAt = NÅ - 200_000; state.posAcc = 10;
+    expect(hvorErDu(NÅ).reise.fakta).toMatchObject({ harPosisjon: true, posisjonGrå: true });
+  });
+  it('valgt reise i gang: om bord på valgt reise, fase «på-reise»', () => {
+    state.jny = jny(NÅ - 5 * MIN, NÅ + 20 * MIN);
+    expect(hvorErDu(NÅ).reise).toMatchObject({ fase: 'på-reise', fakta: { omBordPåValgtReise: true, reisefase: 'ombord' } });
+  });
+  it('den delte om bord-dommen kommer med som faktum', async () => {
+    const { registrerBeregner, beregn, _tilbakestill } = await import('../src/ombordTilstand.js');
+    _tilbakestill(); registrerBeregner(() => ({ nå: NÅ, dom: { kind: 'ombord-tvil', kandidater: [] }, lås: null, påLinja: null })); beregn(NÅ);
+    expect(hvorErDu(NÅ).reise.fakta.ombordDom).toBe('ombord-tvil'); _tilbakestill();
   });
 });
 
@@ -80,6 +114,7 @@ describe('Rute sender den som sitter på en valgt reise til Underveis', () => {
   });
   it('kildeform: regelen sitter i show() og bruker fakta, ikke egne tester', () => {
     const n = readFileSync('src/ui/nav.js', 'utf8');
-    expect(n).toMatch(/if \(id === 'v-board' && !_ruteValgt && !_eksplisittRute && hentBrukertilstand\(\)\.fakta\.omBordPåValgtReise\)/);
+    expect(n).toMatch(/if \(id === 'v-board' && !_ruteValgt && !_eksplisittRute && sitterPåValgtReise\(\)\)/);
+    expect(n).toMatch(/hvorErDu\(\)\.reise\.fakta\.omBordPåValgtReise/);
   });
 });

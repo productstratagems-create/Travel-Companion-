@@ -39,8 +39,8 @@ Reiseintensjon og -fremdrift (separat spor):
 | `reise/situasjon.js` | 7 presentasjonssituasjoner med lovlige overganger | `DWELL_MS` 8 s | bare Reise | i bruk, isolert |
 | `api/whereAmI.js` | «hvem dømte» (posisjon slår klokke) for neste stopp underveis | — | bare track.js | i bruk, isolert |
 | `hensikt.js` | mål/hensikt for tavla | — | bare auto.js | i bruk, isolert |
-| `brukertilstand.js` | tynn adapter (fase fra fakta) | — | **bare nav.js** (retur til Underveis) | i bruk, smal |
-| `board.js` (`_platformState`, `livePosition`) | «står toget ved perrongen» | — | bare Rute | lokal kopi |
+| `brukertilstand.js` | tynn adapter (fase fra fakta) | — | **bare nav.js** | **foldet inn i `hvorErDu().reise` + `reisefase.reiseFakta` (v1.218.455); filen er slettet** |
+| `board.js` (`_platformState`, `livePosition`) | «står TOGET ved perrongen» (operatørens ankomst, ellers kjøretøyets posisjon) | — | bare Rute | **ikke en kopi av brukertilstanden** — handler om kjøretøyet, ikke brukeren (feilklassifisert i den første kartleggingen; rettet v1.218.455) |
 
 ## 4. Samme spørsmål, flere svar
 
@@ -151,3 +151,11 @@ Funn 8 i §5 var at tidene er spredt uten felles oversikt. Dette er oversikten; 
 | `BILDE_MIN_MS` / `NY_TUR_MS` | 5 s / 10 min | api/turopptak.js | turopptakets bildetakt og turskille |
 
 Hvorfor ingen felles kode-tabell ennå: konstantene eies av ulike lag med ulike grunner. Å samle dem i én fil uten å kjenne de riktige verdiene ville bare flyttet hypotesene. Kalibrering på ekte spor kommer først.
+
+## 12. Del E og F: hva som faktisk gjensto (v1.218.455)
+Etter A–D var det meste av E og F alt løst, eller viste seg å ikke være en duplikat:
+- **E (Auto-tavla og reiseSyn):** avgjort i D («merke», `ui/turMerke.js`); ingen kode igjen å rydde.
+- **`fartKtx` og `stopWay`-fallbacken:** borte i del A.
+- **Rutes `_platformState`:** flyttes ikke — den svarer et annet spørsmål (toget, ikke brukeren).
+- **`kontekst.js` / `userContext.js`:** er nå motoren bak `hvorErDu().bevegelse` (del B) og leses av stopWay/`iKjøretøy`; ikke lenger en parallell «helhetsmodell». Bevart. Ubrukte eksporter i modellene er nesten bare navngitte konstanter eksportert for tester og dokumentasjon, ikke død logikk; `børSpørre` (spørsmålet om ferdselsmåte) er ferdig forberedt uten grensesnitt og kastes ikke.
+- **`brukertilstand.js` (F):** foldet inn. `reiseFakta` ligger i `reisefase.js`, og alle leser `hvorErDu().reise`. Funnet underveis: adapteren hadde en stille feil siden v1.218.428 (`hvorErDu` ikke importert, `ReferenceError` svelget i en `try/catch`), så posisjonsfaktaene var alltid tomme og om bord-dommen alltid null i produksjon. Det rammet ingenting synlig fordi nav.js bare brukte faktaene fra selve reisen. Nå er produksjonsstien testet.

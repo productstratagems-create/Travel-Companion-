@@ -106,7 +106,7 @@ describe('håndheving: fart og testposisjon leses via hvorErDu', () => {
 import { readFileSync as _les } from 'node:fs';
 describe('steg 7: ingen bruker de gamle navnene', () => {
   it('ingen kode i src kaller userLL() eller startPunkt()', () => {
-    for (const f of ['src/views/auto.js', 'src/views/track.js', 'src/views/selected.js', 'src/views/board.js', 'src/brukertilstand.js']) expect(_les(f, 'utf8'), f).not.toMatch(/(?<![\w.])(userLL|startPunkt)\(\)/);
+    for (const f of ['src/views/auto.js', 'src/views/track.js', 'src/views/selected.js', 'src/views/board.js']) expect(_les(f, 'utf8'), f).not.toMatch(/(?<![\w.])(userLL|startPunkt)\(\)/);
   });
   it('geo.js definerer dem ikke lenger', () => { expect(_les('src/geo.js', 'utf8')).not.toMatch(/export function (userLL|startPunkt)\b/); });
   it('hvorErDu().start: valgt sted > kontekst > GPS', () => {

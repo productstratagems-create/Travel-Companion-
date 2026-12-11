@@ -44,7 +44,7 @@ Rekkefølge og vekt pr. situasjon (`REKKEFØLGE`/`VEKT` i `visningsmodell.js`; �
 ## Hva visningen sier at den ikke vet
 
 - Grå/utløpt/avslått/manglende posisjon: aldri «rekker / rekker ikke» («Vi vet ikke hvor du er – sjekk gangtiden selv»), grå prikk på kartet.
-- Om bord uten signal: «Om bord etter rutetid», aldri «Du er om bord». `ombord-tvil` gir «trolig». (Ombord-signalet er foreløpig ikke koblet, se `arkitektur.md`: det står alltid «etter rutetid».)
+- Om bord uten signal: «Om bord etter rutetid», aldri «Du er om bord». `ombord-tvil` gir «trolig». (Rettet v1.218.456: ombord-signalet ER koblet siden v1.218.361–362; «etter rutetid» står når signalet mangler.)
 - Ferdig reise er «beregnet» til avstigning er bekreftet.
 - Gange antas aldri av bevegelse (se `tilstandsmodell.md`).
 

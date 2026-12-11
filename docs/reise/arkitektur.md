@@ -48,15 +48,15 @@ Ikke endret: `geo.js`, `api/*`, GPS-arkitekturen, `auto.js`, `board.js`, `select
 | Funksjon | Hvorfor ikke | Nå |
 |---|---|---|
 | **Reisesøk med bytte til et vilkårlig mål** («Mulighet til å søke etter reisemål») | `fetchTrip`/konvertering til `c._legs` ligger i Rute/Auto og er tett koblet til deres tilstand; å gjenbruke det hadde krevd å skrive om eller kopiere store deler | Søkefeltet filtrerer **direkte avganger** fra stoppene du er ved (ingen nye kall). Uten treff står en melding som viser til Auto-reise |
-| **`ombord()`-signalet** (bekreftet ombordstatus) | kandidatbyggingen bor privat i `auto.js` (`ombordKandidater`, låsen); å importere den dro inn hele `auto.js`-tilstanden | `ombord` er alltid `null`: om bord står som «etter rutetid», aldri «du er om bord». Modellen støtter allerede `ombord/ombord-tvil` (testet) |
-| **Bevegelse/`userContext`** | ingen spor-kilde, se `tilstandsmodell.md` | ikke koblet; gange antas aldri |
+| **`ombord()`-signalet** (bekreftet ombordstatus) — **KOBLET siden v1.218.361–362** (delt `ombordTilstand`, hypotesekort, GPS-bekreftelse, «stopp foran» fra GPS); raden under beskriver situasjonen da dokumentet ble skrevet | kandidatbyggingen bor privat i `auto.js` (`ombordKandidater`, låsen); å importere den dro inn hele `auto.js`-tilstanden | `ombord` er alltid `null`: om bord står som «etter rutetid», aldri «du er om bord». Modellen støtter allerede `ombord/ombord-tvil` (testet) |
+| **Bevegelse/`userContext`** | ingen spor-kilde, se `tilstandsmodell.md` | **nå tilgjengelig som data** (`hvorErDu().bevegelse`, v1.218.454), men ikke brukt av Reise før tersklene er kalibrert; gange antas aldri |
 | **Alternative avganger underveis/ved bytte** | krever nye `fetchBoard`-kall for byttestedet (Underveis har dem i sin egen tilstand) | seksjonen står, med ærlig tekst («Vi har ikke hentet alternative avganger for byttestedet») |
 | **Reisen fra Rute/Auto-reise som alt-valgt** | Rute og Auto-tavle velger avganger gjennom `tap()`/`state.sel` som navigerer bort | Reise har sitt eget valg (`valgt`, kun i Reise); en reise startet i Auto/Rute vises i Reise som aktiv reise (gjenoppretting) |
 | `groupDirections` bor i `auto.js` | flytting til egen modul ville endret `auto.js` | importert direkte (ren funksjon, `auto.js` er allerede lastet av appen); flytting til en egen modul anbefales som egen opprydding |
 
 ## Risiko som gjenstår
 
-- Fasen ombord/bytte kommer fra **rutetid** (og sanntidsforsinkelse i legs der den finnes), ikke fra posisjon, før `ombord()` kobles.
+- Fasen ombord/bytte kommer fra **rutetid** (og sanntidsforsinkelse i legs der den finnes); `ombord()` bekrefter eller svekker den (ikke den eneste kilden).
 - Seks menypunkt er trangt på 375 px (egen CSS-regel); verifisert i skjermbilder på 390 px, ikke på ekte telefon.
 
 ## Steg 1: utvalget fra Auto-tavle og Auto-reise
@@ -383,3 +383,14 @@ Se `docs/brukertilstand.md` (kartlegging, skisse, status). `src/brukertilstand.j
 
 ### Valgt sted: levetid (v1.218.430)
 `src/valgtSted.js` (ren): `vurderValgtSted` måler GPS-flytting siden valget mot `max(300 m, 3×nøyaktighet)`, 30 s varighet, stående spørsmål med hysterese. `hvorErDu().valgtAvvik` leverer `{spør, flyttetM, terskelM}`; `beholdValgtSted()` setter ankeret på nytt. Se `docs/brukertilstand.md` §11.
+
+## Veien videre: Reise som kanonisk skjerm (planlagt, retning bestemt 2026-12)
+Produkteier: én skjerm, én aktiv reisekontekst, én beslutningsmotor; Reisekort og Auto-kort samles i Reise, ikke ved å legge funksjonene fra begge på samme skjerm. Rekkefølge, alle som egne PR-er og uten at noe eksisterende fjernes før Reise er validert:
+0. **Paritetsmatrise** (`docs/reise/paritet.md`, låst av test) — gjort i v1.218.456.
+1. Én inngang: `reise` som startskjerm og omdirigering fra Reisekort/Auto-kort (valg i Innstillinger, standard uendret).
+2. Felles aktiv reisekontekst (Auto/Rute `state.sel`/`state.jny` mot Reise sitt eget `valgt`).
+3. Ren tilbudsmodell trukket ut av `auto.js` (`_tegnAutoTavle` har modul-tilstand og kan ikke kalles fra Reise); én definisjon av «anbefalt».
+4. DISCOVER i Reise til Auto-kort-nivå (anbefalt med margin, alternativer alltid synlige, målområder og hvor langt, rad-merker, «rekker ikke»-fold, valgt sted).
+5. Under og etter: Underveis-forløpet integreres i Reises forløp, COMPLETED med neste reisemulighet.
+6. Ni akseptansescenarioer som tester.
+7. Standardvalg bytter først etter validering på ekte turer.

@@ -122,3 +122,32 @@ Del C og D (felt `tur.bekreftelse` og merket) er gjort i v1.218.453, se `docs/br
 - **Ekte GPS er ikke validert.** Alle terskler i `bevegelse`/`ferdsel`/`ombord` er hypoteser fra simulering og enkeltstående opptak. Sandkassen når ikke Entur.
 - Importgrafen og lesetallene er lest fra koden i dag; kjøretidsatferd er ikke målt.
 - «Skyggestabel» er en slutning fra importer: kjøretid kan bruke den indirekte via `geo.js`/`kontekst.posisjon()`; jeg har bare funnet de to funksjonene i auto.js og posisjonen i geo.js.
+
+## 11. Alle tidskonstantene på ett sted (lest fra koden, v1.218.454)
+Funn 8 i §5 var at tidene er spredt uten felles oversikt. Dette er oversikten; den endrer ingenting. Alle verdier med **H** er hypoteser (ikke målt mot ekte turer).
+
+| Konstant | Verdi | Fil | Hva den styrer |
+|---|---|---|---|
+| `ACC_GATE` | 40 m | position.js | fiks dårligere enn dette forkastes (bortsett fra den første) |
+| `POS_STALE_MS` | 60 s | position.js | når posisjonen er «gammel» (grå); også farten sin levetid (`fartVed`, v1.218.452) |
+| `KONTEKST_UTLØP_MS` | 60 s **H** | userContext.js | kontekstens utløp (= `POS_STALE_MS`) |
+| `FRAMSKRIV_MAKS_MS` | 3 min | kalman.js | hvor lenge prikken framskrives («anslått ±N m»); gjelder ikke lenger farten |
+| `BEREGN_MS` | 1 s | kontekst.js | kontekst beregnes høyst én gang per sekund |
+| `TIKK_MS` | 3 s | ombordTilstand.js | om bord-dommen holdes ved like høyst hvert 3. s |
+| `SPOR_VINDU_MS` | 150 s | trail.js | sporet «de siste minuttene» som matching leser |
+| `OMBORD_MIN_SPENN_MS` | 20 s | api/ombord.js | korteste spor matching godtar |
+| `OMBORD_FERSK_MS` | 20 s **H** | api/ombord.js | siste fiks må være så fersk for at «går» er en påstand |
+| `OMBORD_TIDSSLINGRE_MS` | 3 min | api/ombord.js | rutetid-slingring når turen sammenlignes med sporet |
+| `LÅS_BRUDD_MS` | 60 s | api/ombordLaas.js | avvik fra turen i så lang tid (kjent, lav fart) slipper låsen |
+| `LÅS_STOPP_MS` | 3 min | api/ombordLaas.js | kjent stillstand så lenge slipper låsen |
+| `HOLD_MS` | 10 s **H** | bevegelse.js | bekreftet bevegelsestilstand holdes høyst så lenge i dødsonen |
+| `EPISODE_HOLD_MS` | 15 s **H** | ferdselVurdering.js | en annen tydelig modus må holde så lenge før ny episode |
+| `KORREKSJON_TTL_MS` | 20 min | ferdselVurdering.js | brukerens ferdselssvar gjelder så lenge (eller til ny tydelig tilstand) |
+| `FLYTT_MS` (ro-punktet) | 8 s | roPunkt.js | en tydelig flytting må vare så lenge før `ll` flytter seg |
+| `FLYTT_VARIGHET_MS` | 30 s | valgtSted.js | flytting over terskelen før spørsmålet om valgt sted |
+| `ANKOMST_VARIGHET_MS` | 30 s | valgtSted.js | ved det valgte stedet så lenge før fall tilbake til GPS |
+| `DWELL_MS` | 8 s | reise/situasjon.js | datadrevet skifte av presentasjonssituasjon må holde |
+| `LISTE_RO_MS` / `LISTE_MIN_MELLOM_MS` | 90 s / 5 min | views/auto.js | overskriften bytter stopp bare etter dette |
+| `BILDE_MIN_MS` / `NY_TUR_MS` | 5 s / 10 min | api/turopptak.js | turopptakets bildetakt og turskille |
+
+Hvorfor ingen felles kode-tabell ennå: konstantene eies av ulike lag med ulike grunner. Å samle dem i én fil uten å kjenne de riktige verdiene ville bare flyttet hypotesene. Kalibrering på ekte spor kommer først.

@@ -6,7 +6,7 @@
 import { el } from '../pakkerDom.js';
 import { avgjør, ny } from './situasjon.js';
 import { bygg } from './visningsmodell.js';
-import { lesFakta, kartFakta, oppdaterDiscover, byggValgt, velgAnkomst, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
+import { autoValgtTur, valgtFraTur, lesFakta, kartFakta, oppdaterDiscover, byggValgt, velgAnkomst, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
 import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign, fyllHypotese } from './topp.js';
 import { byggBunnflate } from './bunnflate.js';
 import { fyllForløp, fyllForan } from './reiseforlop.js';
@@ -107,7 +107,8 @@ export function monterReise(opt = {}) {
 
   const api = {
     /** Innstegning (nav._enter): godta det som faktisk er (f.eks. en reise startet i Underveis), og hent avganger. */
-    start() { L.første = true; L.nøkkel = null; oppdaterDiscover(nå(), { tving: true }).then(() => tegn(true), () => tegn(true)); tegn(true); if (L.kart && L.kart.invalider) L.kart.invalider(); },
+    start() { L.første = true; L.nøkkel = null; const adopter = () => { const sj = autoValgtTur(); if (!L.valgt && sj && L.adoptert !== sj) { L.adoptert = sj; const v = valgtFraTur(sj, _discoverTilstand().stopp, nå()); if (v) L.valgt = v; } tegn(true); };  /* valg i Auto/Rute følger med inn (trinn 2); ett forsøk per tur, så et «avvelg» står */
+      oppdaterDiscover(nå(), { tving: true }).then(adopter, adopter); tegn(true); if (L.kart && L.kart.invalider) L.kart.invalider(); },
     tikk() { if (reiseErÅpen() || opt.tving) tegn(false); },
     tegn, tilstand: () => ({ situasjon: L.forrige.situasjon, modell: L.modell, valgt: L.valgt, søk: L.søk }),
     _h: hh,

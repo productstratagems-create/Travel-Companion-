@@ -183,6 +183,18 @@ export function byggValgt(rad, stopp, nå) {
     stopp: videre.map(c => ({ navn: navn(c), ms: tid(c, true) })), ofte: ofteNavn(videre.map(c => ({ name: navn(c) }))), alternativer: stopp.rader.filter(r => r.id !== rad.id), nå };
 }
 
+// ── felles aktiv avgang (trinn 2, v1.218.458) ────────────────────────────────
+/** Turen en avgang tilhører (`serviceJourney.id`) — det ene navnet Auto/Rute (`state.sel`) og Reise (`valgt.call`) deler. null uten. Ren. */
+export function turId(call) { return (call && call.serviceJourney && call.serviceJourney.id) || null; }
+/** Avgangen brukeren alt har valgt i Auto/Rute (`state.sel`), som tur-id. Reise leser den; Reise skriver den ikke (state.sel røres ikke før start). */
+export function autoValgtTur() { return turId(state.sel); }
+/** Finn raden for en tur blant stoppene Reise viser og bygg `valgt` av den (samme byggValgt som et trykk). null hvis turen ikke er blant dem — da vises ingenting påstått. Ren. */
+export function valgtFraTur(sjId, stopp, nå) {
+  if (!sjId) return null;
+  for (const s of stopp || []) { const rad = (s.rader || []).find(r => turId(r.call) === sjId); if (rad) return byggValgt(rad, s, nå); }
+  return null;
+}
+
 // ── skrivefunksjoner: de eneste stedene Reise endrer delt tilstand ────────────
 /** «Start reisen»: via eksisterende doBoard, men vi blir i Reise (skjerm) og Rutes rute røres ikke (dir gis direkte). */
 export function startValgt(valgt) {

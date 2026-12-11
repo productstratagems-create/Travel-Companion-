@@ -191,3 +191,6 @@ Retning (produkteier): én situasjonsbevisst Reise (`src/views/reise/`), ikke Re
 
 ## 36. Status (v1.218.457): Reise som kanonisk skjerm — trinn 1 (én inngang)
 «Reise» er et fjerde valg under «når du åpner appen, vis» (`t.startSkjerm = 'reise'`). Når det er valgt: appen åpner i Reise (`landingChoice` → `'reise'`, bak pågående reise/delt lenke/Utflukt som før), Reise står i menyen, og `navTo('v-reisekort'|'v-autokort')` åpner Reise mens de to menypunktene skjules (`reiseSomHoved()` i `ui/nav.js`; omdirigering, ingenting slettet). **Standard er uendret** (`startSkjermPref()` → Reisekort). Tester: `tests/reise/enInngang.test.js` (mutert: uten omdirigeringen faller testen). Ikke prøvd på ekte telefon eller med ekte Entur-data.
+
+## 37. Status (v1.218.458): Reise som kanonisk skjerm — trinn 2 (felles aktiv avgang)
+Navnet de to sidene deler er turen (`serviceJourney.id`, `turId` i `views/reise/inngang.js`). En avgang valgt i Auto/Rute (`state.sel`) følger med inn i Reise ved innstegning: `valgtFraTur` bygger `valgt` av samme rad og `byggValgt` som et trykk; er turen ikke blant stoppene Reise viser, påstås ingenting. Ett forsøk per tur, så «avvelg» står. Reise skriver fortsatt ikke `state.sel`. **Ikke gjort:** motsatt vei (valg i Reise synlig i Auto-radene) venter på felles tilbudsmodell (trinn 3). Ikke prøvd på ekte data.

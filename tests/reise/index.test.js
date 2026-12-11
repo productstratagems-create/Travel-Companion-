@@ -178,4 +178,13 @@ describe('Reise: ro (GPS-usikkerhet skaper ikke omberegning eller kartbevegelse)
     expect([...document.querySelectorAll('#rs-ark-topp > *')].map(x => x.id)).toEqual(['rs-hypotese', 'rs-neste', 'rs-sammenlign', 'rs-innganger']); expect([...document.querySelectorAll('#rs-ark-innhold > *')].map(x => x.id).sort()).toEqual(['rs-alt', 'rs-foran', 'rs-forløp']);
   });
 
+  it('TRINN 2: en avgang valgt i Auto/Rute (state.sel) følger med inn i Reise som valgt; «avvelg» står (ett forsøk per tur)', async () => {
+    const r = monter(); r.start(); await vent();
+    const rad = _discoverTilstand().stopp[0].rader[0]; state.sel = rad.call;   // slik Auto/Rute holder valget
+    expect(r.tilstand().valgt).toBeNull();
+    r.start(); await vent(); const t = r.tilstand();
+    expect(t.situasjon).toBe('SELECTED'); expect(t.valgt && t.valgt.rad.id).toBe(rad.id); expect(state.jny).toBeNull();
+    document.querySelector('[data-handling=avvelg]').click(); await vent(); expect(r.tilstand().valgt).toBeNull();
+    r.start(); await vent(); expect(r.tilstand().valgt).toBeNull();
+  });
 });

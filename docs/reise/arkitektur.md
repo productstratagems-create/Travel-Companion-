@@ -388,7 +388,7 @@ Se `docs/brukertilstand.md` (kartlegging, skisse, status). `src/brukertilstand.j
 Produkteier: én skjerm, én aktiv reisekontekst, én beslutningsmotor; Reisekort og Auto-kort samles i Reise, ikke ved å legge funksjonene fra begge på samme skjerm. Rekkefølge, alle som egne PR-er og uten at noe eksisterende fjernes før Reise er validert:
 0. **Paritetsmatrise** (`docs/reise/paritet.md`, låst av test) — gjort i v1.218.456.
 1. Én inngang: `reise` som startskjerm og omdirigering fra Reisekort/Auto-kort (valg i Innstillinger, standard uendret). — gjort i v1.218.457.
-2. Felles aktiv reisekontekst (Auto/Rute `state.sel`/`state.jny` mot Reise sitt eget `valgt`).
+2. Felles aktiv reisekontekst (Auto/Rute `state.sel`/`state.jny` mot Reise sitt eget `valgt`). — innført i v1.218.458 (Auto→Reise; motsatt vei hører til trinn 3).
 3. Ren tilbudsmodell trukket ut av `auto.js` (`_tegnAutoTavle` har modul-tilstand og kan ikke kalles fra Reise); én definisjon av «anbefalt».
 4. DISCOVER i Reise til Auto-kort-nivå (anbefalt med margin, alternativer alltid synlige, målområder og hvor langt, rad-merker, «rekker ikke»-fold, valgt sted).
 5. Under og etter: Underveis-forløpet integreres i Reises forløp, COMPLETED med neste reisemulighet.

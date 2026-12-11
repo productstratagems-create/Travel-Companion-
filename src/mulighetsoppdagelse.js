@@ -24,8 +24,8 @@ export function andreRetninger(retninger, erSnarvei = () => false) {
 }
 
 /** De geografiske målområdene for et sett retninger (src/maalomrader.js). */
-export function områderFor(retninger, her, stoppFor, nøkkel) {
-  return målområder(retninger, her, stoppFor, nøkkel);
+export function områderFor(retninger, her, stoppFor, nøkkel, stedsinfoFor = null) {
+  return målområder(retninger, her, stoppFor, nøkkel, stedsinfoFor);
 }
 
 /** Retningene i ett målområde. */

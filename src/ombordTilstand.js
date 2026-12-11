@@ -54,6 +54,23 @@ export function tikk(nå = Date.now()) {
   if (sist && Math.abs(nå - sistNå) < TIKK_MS) return sist;
   try { return beregn(nå); } catch { return sist; }
 }
+/**
+ * TUREN OG HVOR SIKKER VI ER (v1.218.453, del C). Ren, over et snapshot. `bekreftelse`: `bekreftet` når turen er låst fra GPS med sikre bevis (`sikker`), valgt av brukeren (`valgt`) eller kommer fra en
+ * reise brukeren startet (`reise`); `sannsynlig` når låsen bare er gjettet (`gjettet`) eller dommen er «ombord» med én kandidat uten at låsen er tatt ennå; `ukjent` for en lås-kilde vi ikke kjenner (ukjent er ikke ja).
+ * Ingen tur identifiseres ved tvil (`ombord-tvil`) eller «vet ikke». Låsen går foran dommen. Null når ingen tur er identifisert.
+ * @returns {{nøkkel:string, linje:string, front:string, bekreftelse:'bekreftet'|'sannsynlig'|'ukjent'}|null}
+ */
+export function turAv(s) {
+  if (!s) return null;
+  const ut = (k, bekreftelse) => ({ nøkkel: k.nøkkel, linje: k.linje || '', front: k.front || '', bekreftelse });
+  if (s.lås && s.lås.k && s.lås.k.nøkkel) {
+    const kilde = s.lås.kilde;
+    return ut(s.lås.k, kilde === 'gjettet' ? 'sannsynlig' : (kilde === 'sikker' || kilde === 'valgt' || kilde === 'reise') ? 'bekreftet' : 'ukjent');
+  }
+  const d = s.dom;
+  if (d && d.kind === 'ombord' && Array.isArray(d.kandidater) && d.kandidater.length === 1 && d.kandidater[0].nøkkel) return ut(d.kandidater[0], 'sannsynlig');
+  return null;
+}
 /** Siste kjente svar (kan være null før første beregning). */
 export const hent = () => sist;
 export function abonner(fn) { abonnenter.add(fn); return () => abonnenter.delete(fn); }

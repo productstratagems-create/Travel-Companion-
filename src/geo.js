@@ -296,6 +296,7 @@ import { vurderValgtSted, vurderAnkomst } from './valgtSted.js';
 import { stoppFakta } from './stoppFakta.js';
 import { roPunkt } from './roPunkt.js';
 import * as ombordTilstand from './ombordTilstand.js';
+import { turAv } from './ombordTilstand.js';
 export { haver, metresBetween, EARTH_R_M } from './haversine.js';
 
 /**
@@ -516,7 +517,7 @@ export function hvorErDu(nå) {
     // Nærmeste stopp sett fra `ll`: avstand og retning (v1.218.432, src/stoppFakta.js). null uten posisjon eller stopp.
     stopp: { enumerable: true, get: () => stoppFakta(h.ll, state.nearestStation) },
     // Ved / neste stopp når du er om bord: det delte svaret (src/ombordTilstand.js), ikke en ny vurdering. null når appen ikke vet.
-    ombord: { enumerable: true, get: () => { const s = ombordTilstand.hent(); const p = s && s.påLinja; return p ? { dom: s.dom && s.dom.kind, ved: p.ved || null, neste: p.neste || null } : null; } },
+    ombord: { enumerable: true, get: () => { const s = ombordTilstand.hent(); const p = s && s.påLinja; return p ? { dom: s.dom && s.dom.kind, ved: p.ved || null, neste: p.neste || null, tur: turAv(s) } : null; } },
     // Startpunktet for en rute (v1.218.435, erstatter startPunkt()): valgt sted > fersk kontekstposisjon > GPS. Kontekst overstyrer aldri et manuelt valg.
     start: { enumerable: true, get: () => valgt || kontekst.posisjon() || gps || null },
     fartMS: { enumerable: true, get: () => fartf().fartMS },

@@ -1390,3 +1390,10 @@ html.view-kortflyt #onboard-chip{display:none!important}
 
 .valgt-sted-spm{margin:.2rem 0 .4rem;padding:0 var(--gutter,16px)}
 .at-sted{display:block;margin-top:.1rem;font-size:12px;color:var(--text-soft)}
+
+/* «Du sitter på …» (v1.218.453): ett dempet merke, ikke en boks; Reisekort-varianten følger kortformen. */
+.tur-merke-rad{margin:.2rem 0 .4rem;padding:0 var(--gutter,16px)}
+#v-auto:not(.reisekort) #rk-tur{display:none!important}
+.tur-merke{display:inline-flex;align-items:center;gap:.5rem;font-size:13px;color:var(--text-soft);border:1px solid var(--line,currentColor);border-radius:999px;padding:.15rem .3rem .15rem .7rem}
+.tur-merke.tur-bekreftet{color:var(--text)}
+.tur-nei{font:inherit;color:inherit;background:none;border:0;padding:.1rem .45rem;cursor:pointer}

@@ -105,7 +105,14 @@ Seks lag, hvert med **kilde** (`observert` / `utledet` / `valgt av bruker`), **s
 
 Etter hver del: test først (reproduser avviket), mutasjon, full suite og bygg, skjermtest med emulert GPS (stå ved stopp → gå → sitt på), ærlig forbehold om det som ikke kan prøves herfra.
 
-## 9. Avklaringer jeg trenger før del B–E
+## 9. Avgjort av produkteier (2026-12-11)
+1. **Rute når du sitter på en tur: bare merke** (ingen skjulte rader, ingen navigasjon).
+2. **Auto-tavla: også bare merke.** Det justerer v1.218.172 («tavla skal ikke se reisen») til: den ser turen, men utvalg og rader er uendret.
+3. **Fase er et sett av fakta**, ikke en liste av gjensidig utelukkende tilstander.
+4. **Moduser: gå, kjøre, ukjent holder** (ikke sykkel og bil).
+Del C og D (felt `tur.bekreftelse` og merket) er gjort i v1.218.453, se `docs/brukertilstand.md` §32.
+
+## 9b. Avklaringer som var åpne før del B–E (historikk)
 1. **Rute når du sitter på en tur:** skjul avgangsrader, vis «du sitter på 3 mot Jernbanetorget», send til Underveis, eller bare merke? (Del D)
 2. **Auto-tavle:** skal den fortsatt være blind for reisen? (Del E)
 3. **Fase-begrep:** ett sett av fakta (anbefalt) eller en liste av gjensidig utelukkende tilstander? (Åpent spørsmål i `docs/brukertilstand.md` §7.)

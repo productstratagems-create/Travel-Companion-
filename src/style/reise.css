@@ -331,3 +331,15 @@
 .rs-h3--liten{margin:0 0 .3rem;font-size:11px;opacity:.75}
 #v-reise.reisekort .rs-alt input.rs-søk{min-height:36px;height:36px;padding:.2rem .7rem;font-size:14px;margin:0 0 .5rem}
 #v-reise.reisekort .rs-oppdatert{margin:.4rem 0 0}
+/* KOMPAKTE SITUASJONSKORT (valgt avgang, på vei, om bord, bytte, nærmer seg, ferdig): knappene på én rad, forklaringen liten (maks to linjer), lite luft rundt hero-raden. */
+#v-reise .rs-neste:not(.rs-neste--linje) .rs-knapper{flex-wrap:nowrap;gap:.4rem;margin-top:.4rem}
+#v-reise .rs-neste:not(.rs-neste--linje) .rs-knapp{min-height:38px;font-size:.95rem;padding:.2rem .6rem;min-width:0;white-space:nowrap;width:auto}
+#v-reise .rs-neste:not(.rs-neste--linje) .rs-knapp--hoved{flex:2 1 0}
+#v-reise .rs-neste:not(.rs-neste--linje) .rs-knapp:not(.rs-knapp--hoved){flex:1 1 0}
+/* «Avslutt reisen» er liten og står til høyre: aldri en stor knapp midt i hovedoppgaven */
+#v-reise .rs-neste:not(.rs-neste--linje) .rs-knapp[data-handling=avslutt]{flex:0 0 auto;margin-left:auto;min-height:32px;padding:.1rem .8rem;font-size:.85rem}
+#v-reise .rs-neste:not(.rs-neste--linje) .rs-neste-under{font-size:12.5px;line-height:1.35;margin:.25rem 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#v-reise .rs-neste:not(.rs-neste--linje) .at-hero{margin:0;padding-top:.1rem;padding-bottom:.1rem}
+#v-reise .rs-neste:not(.rs-neste--linje) .rs-neste-tittel{font-size:17px;margin:0 0 .1rem}
+#v-reise .rs-neste:not(.rs-neste--linje) .rs-kort-boks{padding:.55rem .7rem}
+#v-reise .rs-hode .rs-brikke{min-height:1.4rem;padding:.05rem .5rem}

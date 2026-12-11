@@ -331,3 +331,11 @@ describe('TRINN 4: «hvor langt» og kommune/fylke-merke i Reise', () => {
     expect(a.find(r => r.id === 'a').merke).toBe('Drammen · regionalt'); expect(a.find(r => r.id === 'b').merke).toBeNull();
   });
 });
+
+describe('TRINN 5: etter reisen — «Mot sentrum» og «Hjemover» fra der du står', () => {
+  it('COMPLETED viser snarveiene som rader (bare grupper med innhold); DISCOVER har dem som forløp, ikke som snarveier', () => {
+    const m = modell(med(t(45), { discover: disc({ mot: [rad('mot1', 50)], hjem: [] }) }), t(45));
+    expect(m.situasjon).toBe(S.COMPLETED); expect(m.alternativer.snarveier.map(g => [g.tittel, g.rader.map(r => r.id)])).toEqual([['Mot sentrum', ['mot1']]]);
+    expect(modell({ discover: disc({ mot: [rad('mot1', 50)] }) }, t(0)).alternativer.snarveier).toBeUndefined();
+  });
+});

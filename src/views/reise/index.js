@@ -6,7 +6,7 @@
 import { el } from '../pakkerDom.js';
 import { avgjør, ny } from './situasjon.js';
 import { bygg } from './visningsmodell.js';
-import { autoValgtTur, valgtFraTur, lesFakta, kartFakta, oppdaterDiscover, byggValgt, velgAnkomst, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
+import { settStedsinfoVarsel, autoValgtTur, valgtFraTur, lesFakta, kartFakta, oppdaterDiscover, byggValgt, velgAnkomst, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
 import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign, fyllHypotese } from './topp.js';
 import { byggBunnflate } from './bunnflate.js';
 import { fyllForløp, fyllForan } from './reiseforlop.js';
@@ -19,7 +19,7 @@ export function monterReise(opt = {}) {
   const lagKart = opt.lagKart || (async (el, o) => (await import('./kart.js')).lagReiseKart(el, o));
   const nå = () => (opt.nå ? opt.nå() : Date.now());
   const navTil = id => (opt.navTo ? opt.navTo(id) : import('../../ui/nav.js').then(m => m.navTo(id)));
-  const L = { forrige: ny(), valgt: null, søk: '', visHjem: false, trinn: 'peek', foranValg: new Map(), hypoteseMål: {}, nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
+  const L = { forrige: ny(), valgt: null, rekkevidde: null, søk: '', visHjem: false, trinn: 'peek', foranValg: new Map(), hypoteseMål: {}, nøkkel: null, første: true, kart: null, kartLaster: false, modell: null, melding: null };
   rot.textContent = '';
   const root = el(doc, 'div', { class: 'rs', id: 'rs-rot' });
   const sek = {
@@ -54,6 +54,7 @@ export function monterReise(opt = {}) {
       for (const s of d.stopp) { const rad = s.rader.find(r => r.id === radId); if (rad) { const v = byggValgt(rad, { ...s, rader: s.rader }, t); if (v) { L.valgt = v; tegn(true); } else { L.melding = 'Vi kan ikke vise hele ruten for denne avgangen.'; } return; } }
     },
     /** Retningsknapp: lagres i Auto-tavlas nøkkel (delt valg) bare ved trykk. «Hjemover» uten hjemover-stopp lagres ikke (som i Tavla): visningen forklarer i stedet. */
+    onRekkevidde: (id) => { L.rekkevidde = id || null; tegn(true); },
     onRetning: (id) => { if (id === 'hjem' && !harHjemStopp()) { L.visHjem = true; } else { L.visHjem = false; lagreRetning(id); } if (id === 'mot' || id === 'hjem') ark.sett('halv'); tegn(true); },
     onFølg: (nøkkel, tilNavn) => { if (!følgTur(nøkkel, undefined, tilNavn || null)) L.melding = 'Kunne ikke starte reisen.'; else L.første = true;   /* reisen ble startet av GPS-hypotesen, ikke via Finn → Valgt: godta det som faktisk er (som ved innstegning) */ tegn(true); },
     onAvvis: (nøkler) => { avvisHypotese(nøkler); L.hypoteseMål = {}; tegn(true); },
@@ -113,6 +114,7 @@ export function monterReise(opt = {}) {
     tegn, tilstand: () => ({ situasjon: L.forrige.situasjon, modell: L.modell, valgt: L.valgt, søk: L.søk }),
     _h: hh,
   };
+  if (!opt.tving) settStedsinfoVarsel(() => { if (reiseErÅpen()) tegn(true); });
   if (!opt.tving) { window._startReise = api.start; window._renderReise = api.tikk; window._reise = api; }
   return api;
 }

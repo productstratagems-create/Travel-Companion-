@@ -172,7 +172,7 @@ describe('merket på raden tegnes (v1.218.445)', () => {
     expect(tavleRadHtml(rad({ stedMerke: 'Drammen · regionalt' }), Date.now(), 0)).toMatch(/<span class="at-front">Kongsberg<\/span><span class="at-sted">Drammen · regionalt<\/span>/);
     expect(tavleRadHtml(rad({}), Date.now(), 0)).not.toContain('at-sted');
   });
-  it('Auto-tavla setter merket fra stedsinfo og rekkevidde', () => { expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/x\.stedMerke = stedMerke\(x\.rekkevidde, i, x\.d && x\.d\.frontText\)/); });
+  it('Auto-tavla setter merket fra den delte radRekkevidde (én definisjon med Reise)', () => { expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/Object\.assign\(x, radRekkevidde\(x\.call, here, x\.d && x\.d\.frontText\)\)/); expect(readFileSync('src/views/reise/inngang.js', 'utf8')).toMatch(/radRekkevidde\(/); });
 });
 
 import { områdeValg, iOmrådeValg } from '../src/rekkevidde.js';

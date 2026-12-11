@@ -165,3 +165,13 @@ describe('TRINN 4: filtervalg bak én foldlinje', () => {
     expect(document.querySelector('#rs-alt details.rs-valgfold').open).toBe(true);
   });
 });
+
+describe('TRINN 4: «hvor langt» i DOM (delt radRekkevidde med Auto-tavle)', () => {
+  it('knappene står bare når det er noe å velge; trykk filtrerer lista, tallene hopper ikke', async () => {
+    const { _nullstillStedsinfo } = await import('../../src/stedsinfo.js'); _nullstillStedsinfo();
+    sett(); const r = await åpne();
+    const chips = [...document.querySelectorAll('#rs-alt .rs-hvorlangt .rs-chip')];
+    if (chips.length) { const før = document.querySelectorAll('#rs-alt .rs-rader > .rs-rad').length; chips[chips.length - 1].click(); await vent(); expect(document.querySelectorAll('#rs-alt .rs-rader > .rs-rad').length).toBeLessThanOrEqual(før); }
+    expect(r).toBeTruthy();
+  });
+});

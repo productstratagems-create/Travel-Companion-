@@ -52,7 +52,7 @@ export function radTilTavle(r) {
   return { d: { lines: [{ code: l.code, colour: l.bg, tekst: l.fg, id: l.id, mode: l.mode }], frontText: r.mot || '' }, ms: r.ms, innstilt: false,
     call: { quay: { publicCode: r.spor || null }, _fra: r.fra ? { name: r.fra } : null },
     rekker: r.rekker !== 'rekker-ikke', gåOm: Number.isFinite(r.gåOmMin) ? r.gåOmMin : null, gang: Number.isFinite(r.gangMin) ? r.gangMin : null, herNavn: null,
-    ank: ankKjent ? { navn: r.til, ms: r.frammeMs } : null, best: !!r.anbefalt };
+    ank: ankKjent ? { navn: r.til, ms: r.frammeMs } : null, best: !!r.anbefalt, stedMerke: r.merke || null };
 }
 // «Nå» regnes tilbake fra radens egen tid og minutter (stabilt: ingen flyktig klokke i modellen, som ville bygget DOM på nytt hvert sekund). Uten begge: klokka.
 const tavleNå = r => (Number.isFinite(r.ms) && Number.isFinite(r.min) ? r.ms - r.min * 60000 : Date.now());

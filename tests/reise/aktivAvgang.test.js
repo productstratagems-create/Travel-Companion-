@@ -17,3 +17,9 @@ describe('felles aktiv avgang', () => {
     expect(valgtFraTur('X:9', stopp, NÅ)).toBe(null); expect(valgtFraTur(null, stopp, NÅ)).toBe(null);
   });
 });
+
+import { filtrerRekkevidde } from '../../src/views/reise/inngang.js';
+describe('«hvor langt»-filteret', () => {
+  const R = [{ id: 1, rekkevidde: { r: 'lokalt' } }, { id: 2, rekkevidde: { r: 'regionalt' } }, { id: 3, rekkevidde: { r: 'ukjent' } }, { id: 4 }];
+  it('ingen valg: alle (også ukjente); et valg: bare den kategorien', () => { expect(filtrerRekkevidde(R, null)).toHaveLength(4); expect(filtrerRekkevidde(R, 'regionalt').map(r => r.id)).toEqual([2]); expect(filtrerRekkevidde(R, 'nasjonalt')).toEqual([]); });
+});

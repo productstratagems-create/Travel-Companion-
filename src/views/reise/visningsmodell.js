@@ -70,12 +70,20 @@ const gåOmTekst = (min, rek, nå) => (rek !== 'rekker' || !Number.isFinite(min)
 export const reisetidTekst = (fraMs, tilMs) => { const m = Number.isFinite(fraMs) && Number.isFinite(tilMs) ? Math.round((tilMs - fraMs) / 60000) : null; return m != null && m > 0 ? m + ' min' : null; };
 const radTekst = (r, nå) => ({ id: r.id, linje: r.linje, ms: r.nesteMs, gåOmMin: r.rekker === 'rekker' && Number.isFinite(r.gåOm) ? r.gåOm : null, til: (r.framme && r.framme.navn) || null, frammeMs: r.framme && Number.isFinite(r.framme.ms) ? r.framme.ms : null, mot: r.mot, tid: kl(r.nesteMs), om: omMin(minTil(r.nesteMs, nå)), min: minTil(r.nesteMs, nå), neste: (r.flereMs || []).filter(x => x > r.nesteMs).slice(0, 2).map(kl), gangMin: r.gangMin ?? null, fra: r.avgangFra || null, rekker: r.rekker || 'vet-ikke',
   spor: r.spor || null, gåOm: gåOmTekst(r.gåOm, r.rekker, nå), framme: r.framme && Number.isFinite(r.framme.ms) ? `framme ${kl(r.framme.ms)}` : null,
-  reisetid: reisetidTekst(r.nesteMs, r.framme && r.framme.ms), gangM: Number.isFinite(r.gangM) ? Math.round(r.gangM) : null, direkte: true, anbefalt: !!r.anbefalt, modus: modusAv(r) });
+  reisetid: reisetidTekst(r.nesteMs, r.framme && r.framme.ms), gangM: Number.isFinite(r.gangM) ? Math.round(r.gangM) : null, direkte: true, anbefalt: !!r.anbefalt, modus: modusAv(r), merke: r.stedMerke || null });
 
 /** Retningsknapper, kartfilter-merknad og sortering for DOM (null uten utvalg fra adapteren). */
 function valgModell(u) {
   if (!u) return null;
   return { vis: !!u.vis, aktiv: u.aktiv, knapper: (u.knapper || []).map(k => ({ ...k, aktiv: k.id === u.aktiv })), merknad: u.merknad || null, hjemMangler: !!u.hjemMangler, sortering: u.sortering ? { tekst: u.sortering.tekst, desc: !!u.sortering.desc, meningsfull: !!u.sortering.meningsfull } : null };
+}
+/** «Hvor langt» (trinn 4): knapper bare når det er noe å velge mellom — minst to av nært/regionalt/nasjonalt har avganger. Tallene er før filteret. Ren. */
+const REKKEVIDDE_ORD = { lokalt: 'nært', regionalt: 'regionalt', nasjonalt: 'nasjonalt' };
+export function rekkeviddeModell(r) {
+  if (!r || !r.tall) return null;
+  const k = ['lokalt', 'regionalt', 'nasjonalt'].filter(x => r.tall[x] > 0 || r.valgt === x);
+  if (k.length < 2) return null;
+  return { valgt: r.valgt || null, knapper: [{ id: null, tekst: 'alle' }, ...k.map(x => ({ id: x, tekst: REKKEVIDDE_ORD[x], antall: r.tall[x] }))], ukjent: r.tall.ukjent || 0 };
 }
 /** «Dit du pleier nå»-kortene. Tittelen følger Auto-reise: «dit du pleier nå» når noe er en vane eller på vei dit, ellers «steder du har valgt før». Tomt uten vaner (ingen tom boks). */
 function pleierModell(kort, gangMin, p, nå) {
@@ -142,7 +150,7 @@ function discover(inn, m) {
   const basis = liste || sortert, ikkeRader = god ? basis.filter(r => r.rekker === 'rekker-ikke') : [], rekkerRader = god ? basis.filter(r => r.rekker !== 'rekker-ikke') : basis;
   const forløp = { type: 'oppgaver', rader: [{ nøkkel: 'mot', tittel: 'Mot sentrum', rader: oppg('mot') }, { nøkkel: 'hjem', tittel: 'Hjemover', rader: oppg('hjem') }].filter(g => g.rader.length), tom: 'Ingen snarveier å vise herfra.' };
   return { neste, forløp, alternativer: { oppdatert: oppdatertTekst(d.hentet, nå, d.påNett !== false), tittel: d.overskrift ? d.overskrift.replace(/^./, c => c.toUpperCase()) : 'Avganger nær deg', rader: rekkerRader.slice(0, 8).map(r => radTekst({ ...r, anbefalt: !!beste && r.id === beste.id }, nå)), ikkeRekker: ikkeRader.slice(0, 8).map(r => radTekst(r, nå)), tom: d.status === 'laster' ? 'Henter …' : !rekkerRader.length && ikkeRader.length ? 'Ingen avganger du rekker akkurat nå.' : alleSkjult ? 'Alle avganger er skjult av kartets filter.' : d.utvalg && d.utvalg.hjemMangler ? 'Du har ikke sagt hvor hjemover er. Legg til hjemover-stopp i Innstillinger.' : 'Ingen avganger å vise.',
-      valg: valgModell(d.utvalg), pleier: pleierModell(d.pleier, d.stopp && d.stopp[0] && d.stopp[0].gangMin, p, nå) }, kart: { fokus: 'oversikt', tema: 'discover' },
+      valg: valgModell(d.utvalg) ? { ...valgModell(d.utvalg), rekkevidde: rekkeviddeModell(d.rekkevidde) } : (rekkeviddeModell(d.rekkevidde) ? { vis: false, aktiv: 'alle', knapper: [], merknad: null, hjemMangler: false, sortering: null, rekkevidde: rekkeviddeModell(d.rekkevidde) } : null), pleier: pleierModell(d.pleier, d.stopp && d.stopp[0] && d.stopp[0].gangMin, p, nå) }, kart: { fokus: 'oversikt', tema: 'discover' },
     sammenlign: perModus.length >= 2 ? { rader: perModus, foretrukket: pref } : null };
 }
 

@@ -31,6 +31,9 @@ import { stopShortcuts, groupDirections, rankStops, pickStop, stopBand, knutepun
 import { storage } from '../../storage.js';
 import { loadFreq, depUses } from '../../api/usage.js';
 import { lesOptimalisering } from '../../anbefalingValg.js';
+import { sikreStedsinfo, radRekkevidde } from '../../stedsinfo.js';
+import { tellRekkevidde } from '../../rekkevidde.js';
+import { endestopp } from '../../stedsinfo.js';
 import { fastFørst } from '../../fasteStopp.js';
 import { lesSagt } from '../../profil.js';
 import { loadSmartHist } from '../../api/smart.js';
@@ -132,6 +135,11 @@ export async function oppdaterDiscover(nå, { tving = false } = {}) {
 }
 
 /** Fakta for DISCOVER: radene med gangtid til hvert stopp, og snarveiene mot sentrum/hjemover fra eksisterende rene funksjoner. */
+/** «Hvor langt»-valget filtrerer raden på dens rekkevidde; ingen valg = alle (også de uten kjent rekkevidde). Ren. */
+export function filtrerRekkevidde(rader, valgt) { return valgt ? rader.filter(r => r.rekkevidde && r.rekkevidde.r === valgt) : rader; }
+let _stedsVarsel = null;
+/** Reise tegner på nytt når kommune/fylke for et endestopp kom (async, hentes én gang pr. stopp). */
+export function settStedsinfoVarsel(fn) { _stedsVarsel = fn; }
 export function discoverFakta(nå, valg = {}) {
   const stopp = D.stopp.map(s => {
     const g = stabilGang('stopp:' + s.id, walkMinsTo({ lat: s.lat, lon: s.lon }), hvorErDu().ll), rader = s.rader.filter(r => Number.isFinite(r.nesteMs) && r.nesteMs >= nå - 30000);
@@ -143,7 +151,7 @@ export function discoverFakta(nå, valg = {}) {
   try { mot = ids(motSentrum); hjem = ids(hjemover); } catch { /* snarveiene er et tillegg; feiler de, vises bare avgangene */ }
   // UTVALG (retningsknapper, kartfilter, sortering) og «dit du pleier nå»: samme regler som Auto-tavle/Auto-reise, valgene delt via lagring
   const hjemListe = valg.hjemListe || hjemStopp(), kf = valg.kartfilter || lesKartfilter(), retning = valg.retning || lesRetning(), desc = valg.desc !== undefined ? valg.desc : lesSortering();
-  let utvalg = null, rader = null, pleier = [];
+  let utvalg = null, rader = null, pleier = [], rekkevidde = null;
   try {
     utvalg = byggUtvalg({ stopp, retning: valg.visHjem ? 'hjem' : retning, desc, skjulteModi: kf.modi, skjulteLinjer: kf.linjer, hjemListe, nå });
     const av = new Map(); stopp.forEach(s => s.rader.forEach(r => av.set(r.raw, { r, s }))); const vanlige = loadFreq('arr');
@@ -154,8 +162,14 @@ export function discoverFakta(nå, valg = {}) {
     });
     if (s0) pleier = byggPleier({ stopp: s0, synlige: utvalg.ktxFor(s0).synlige, freq: vanlige, hist: loadSmartHist(), trail: state.posTrailLang && state.posTrailLang.length ? state.posTrailLang : state.posTrail, nå })
       .map(k => ({ ...k, radId: (av.get(k.raw) || {}).r ? av.get(k.raw).r.id : null }));
+    // HVOR LANGT + MERKE PÅ RADEN (trinn 4): samme radRekkevidde som Auto-tavle. Tallene regnes FØR rekkevidde-valget filtrerer, så knappene ikke hopper (som i Auto).
+    const her = s0 ? { lat: s0.lat, lon: s0.lon } : null;
+    sikreStedsinfo(rader.map(r => (endestopp(r.call) || {}).id), her, () => { if (_stedsVarsel) _stedsVarsel(); });
+    rader = rader.map(r => ({ ...r, ...radRekkevidde(r.call, her, r.mot) }));
+    rekkevidde = { valgt: valg.rekkevidde || null, tall: tellRekkevidde(rader.map(r => r.rekkevidde)) };
+    rader = filtrerRekkevidde(rader, valg.rekkevidde);
   } catch { utvalg = null; rader = null; pleier = []; /* utvalget er et tillegg: feiler det, vises avgangene som før */ }
-  return { status: D.status, hentet: D.hentet || null, påNett: typeof navigator === 'undefined' || navigator.onLine !== false, foretrukket: loadForetrukketModus(), stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0), her: s0 ? { navn: s0.navn, gangMin: s0.gangMin } : null, ingenHoldeplass: !!D.ingenStopp };
+  return { status: D.status, rekkevidde, hentet: D.hentet || null, påNett: typeof navigator === 'undefined' || navigator.onLine !== false, foretrukket: loadForetrukketModus(), stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0), her: s0 ? { navn: s0.navn, gangMin: s0.gangMin } : null, ingenHoldeplass: !!D.ingenStopp };
 }
 
 // ── valgt avgang (Reise eier valget; state.sel røres ikke før start) ─────────
@@ -213,7 +227,7 @@ export function lesFakta(nå, lokal = {}) {
   if (jny && fase && fase.fase) { const l = jny.legs[fase.fase === 'bytte' ? (fase.next ?? fase.i) : fase.i]; const p = l && Array.isArray(l.stops) && l.stops.length ? _journeyProgress(stopTilMål(l), nå, null) : null; if (p) fremdrift = { next: p.next, left: p.left, at: p.at }; }
   let valgt = lokal.valgt || null;
   if (valgt && valgt.fraLL) { const g = stabilGang('valgt:' + valgt.stoppId, walkMinsTo(valgt.fraLL), hvorErDu().ll); valgt = { ...valgt, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null }; }
-  const inn = { buf: loadWalkBuffer(), optimaliser: lesOptimalisering(), vanlige: loadFreq('arr'), nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), hypoteseMål: lokal.hypoteseMål || {}, avstigningBekreftet: false, søk: lokal.søk || '' };
+  const inn = { buf: loadWalkBuffer(), optimaliser: lesOptimalisering(), vanlige: loadFreq('arr'), nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem, rekkevidde: lokal.rekkevidde || null }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), hypoteseMål: lokal.hypoteseMål || {}, avstigningBekreftet: false, søk: lokal.søk || '' };
   const situasjon = { nå, valgt: !!valgt, aktiv: !!jny, fase: fase ? fase.fase : null, ombord: inn.ombord, bevegelse: 'unknown', posisjon, sanntid: inn.sanntid, avstigningBekreftet: false, hypotese: null };   // `hypotese` her er den gamle «hypotese om mål» (ubrukt); ombord-hypotesen er `inn.ombordHypotese`
   return { inn, situasjon };
 }

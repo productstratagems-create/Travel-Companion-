@@ -25,6 +25,7 @@ import { nivåTak, symbolNivå, ledigFlate } from '../ui/kartNivå.js';
 import { linjemerke, modusOrd } from '../ui/linjemerke.js';
 import { lappMedLogo } from '../ui/tilbyderlogo.js';
 import { esc, clk, clkDay } from '../ui/fmt.js';
+import { oppdatertTekst, OPPDATERT_GAMMEL_MIN } from '../oppdatert.js';
 import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { stoppLinjerLapp } from '../ui/stoppLapp.js';
 import { stopKey } from '../stopId.js';
@@ -5523,13 +5524,10 @@ export function nattFerdigeHtml(dirs, natt) {
  * AGENTS.md: «Si hva du ikke vet». Ferskt: en stille linje. Gammelt eller
  * frakoblet: et varsel, fordi tidene under da kan være feil. */
 let _hentetMs = null;
-export const OPPDATERT_GAMMEL_MIN = 3;
+export { OPPDATERT_GAMMEL_MIN };
 export function oppdatertHtml(hentetMs, nå, påNett = true) {
-  if (!Number.isFinite(hentetMs)) return '';
-  const alder = Math.floor((nå - hentetMs) / 60000);
-  if (!påNett) return '<div class="auto-oppdatert is-gammel">frakoblet · tidene er fra ' + clk(hentetMs) + '</div>';
-  if (alder >= OPPDATERT_GAMMEL_MIN) return '<div class="auto-oppdatert is-gammel">oppdatert for ' + alder + ' min siden · trykk ↻</div>';
-  return '<div class="auto-oppdatert">oppdatert ' + clk(hentetMs) + '</div>';
+  const o = oppdatertTekst(hentetMs, nå, påNett);
+  return o ? '<div class="auto-oppdatert' + (o.gammel ? ' is-gammel' : '') + '">' + o.tekst + '</div>' : '';
 }
 
 /* Navnene på kortene «dit du ofte skal», sist tegnet — så «ofte brukt» ikke

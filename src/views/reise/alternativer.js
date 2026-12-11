@@ -28,6 +28,7 @@ export function fyllAlternativer(doc, rot, alt, vekt, h, { søkbar = false, søk
   rot.textContent = ''; rot.dataset.vekt = vekt || 'liten';
   if (alt.pleier) rot.append(pleierBlokk(doc, alt.pleier, h));
   rot.append(el(doc, 'h3', { class: 'rs-h3', text: alt.tittel }));
+  if (alt.oppdatert) rot.append(el(doc, 'p', { class: 'rs-oppdatert' + (alt.oppdatert.gammel ? ' rs-oppdatert--gammel' : ''), role: 'status', text: alt.oppdatert.tekst }));
   if (alt.valg) { const v = valgRad(doc, alt.valg, h); if (v.length) rot.append(el(doc, 'div', { class: 'rs-valg' }, v)); if (alt.valg.merknad) rot.append(el(doc, 'p', { class: 'rs-merknad', id: 'rs-merknad', text: alt.valg.merknad })); }
   if (søkbar) {
     const inp = el(doc, 'input', { type: 'search', id: 'rs-søk', class: 'rs-søk', placeholder: 'Søk etter reisemål', value: søk || '', 'aria-label': 'Søk etter reisemål', autocomplete: 'off', enterkeyhint: 'search' });

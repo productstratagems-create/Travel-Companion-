@@ -155,7 +155,7 @@ export function discoverFakta(nå, valg = {}) {
     if (s0) pleier = byggPleier({ stopp: s0, synlige: utvalg.ktxFor(s0).synlige, freq: vanlige, hist: loadSmartHist(), trail: state.posTrailLang && state.posTrailLang.length ? state.posTrailLang : state.posTrail, nå })
       .map(k => ({ ...k, radId: (av.get(k.raw) || {}).r ? av.get(k.raw).r.id : null }));
   } catch { utvalg = null; rader = null; pleier = []; /* utvalget er et tillegg: feiler det, vises avgangene som før */ }
-  return { status: D.status, foretrukket: loadForetrukketModus(), stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0), her: s0 ? { navn: s0.navn, gangMin: s0.gangMin } : null, ingenHoldeplass: !!D.ingenStopp };
+  return { status: D.status, hentet: D.hentet || null, påNett: typeof navigator === 'undefined' || navigator.onLine !== false, foretrukket: loadForetrukketModus(), stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0), her: s0 ? { navn: s0.navn, gangMin: s0.gangMin } : null, ingenHoldeplass: !!D.ingenStopp };
 }
 
 // ── valgt avgang (Reise eier valget; state.sel røres ikke før start) ─────────
@@ -213,7 +213,7 @@ export function lesFakta(nå, lokal = {}) {
   if (jny && fase && fase.fase) { const l = jny.legs[fase.fase === 'bytte' ? (fase.next ?? fase.i) : fase.i]; const p = l && Array.isArray(l.stops) && l.stops.length ? _journeyProgress(stopTilMål(l), nå, null) : null; if (p) fremdrift = { next: p.next, left: p.left, at: p.at }; }
   let valgt = lokal.valgt || null;
   if (valgt && valgt.fraLL) { const g = stabilGang('valgt:' + valgt.stoppId, walkMinsTo(valgt.fraLL), hvorErDu().ll); valgt = { ...valgt, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null }; }
-  const inn = { optimaliser: lesOptimalisering(), vanlige: loadFreq('arr'), nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), hypoteseMål: lokal.hypoteseMål || {}, avstigningBekreftet: false, søk: lokal.søk || '' };
+  const inn = { buf: loadWalkBuffer(), optimaliser: lesOptimalisering(), vanlige: loadFreq('arr'), nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), hypoteseMål: lokal.hypoteseMål || {}, avstigningBekreftet: false, søk: lokal.søk || '' };
   const situasjon = { nå, valgt: !!valgt, aktiv: !!jny, fase: fase ? fase.fase : null, ombord: inn.ombord, bevegelse: 'unknown', posisjon, sanntid: inn.sanntid, avstigningBekreftet: false, hypotese: null };   // `hypotese` her er den gamle «hypotese om mål» (ubrukt); ombord-hypotesen er `inn.ombordHypotese`
   return { inn, situasjon };
 }

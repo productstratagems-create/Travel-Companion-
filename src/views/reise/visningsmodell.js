@@ -219,7 +219,7 @@ function completed(inn, m) {
   const j = inn.jny, nå = inn.nå, l = j && j.legs && j.legs[j.legs.length - 1], d = discover({ ...inn, jny: null }, m);
   const ank = l && l.arrTime ? klTid(l.arrTime) : null;
   return { neste: { ikon: 'ferdig', tittel: 'Du er framme!', sted: (l && l.toStation) || null, klokke: ank, under: [(l && l.toStation) || null, ank ? 'kl. ' + ank : null].filter(Boolean).join(' · ') + (l || ank ? '. ' : '') + (m.bekreftelse === 'bekreftet' ? 'Avstigning bekreftet.' : 'Ankomsten er beregnet etter rutetid, ikke bekreftet.'), tone: 'ok', tid: null,
-    utforsk: [{ id: 'utforsk-pakker', tekst: 'Utflukt', under: 'Opplevelser i nærheten' }, { id: 'utforsk-rute', tekst: 'Rute', under: 'Få veibeskrivelse' }], knapper: [{ id: 'ny', tekst: 'Finn neste reise' }] }, forløp: { type: 'etapper', rader: ((j && j.legs) || []).map((x, k) => etappeRad(x, k, (j.legs || []).length, nå)), ankomst: ank }, alternativer: { ...d.alternativer, tittel: 'Reisemuligheter herfra' }, kart: { fokus: 'oversikt', tema: 'ferdig' } };
+    utforsk: [{ id: 'utforsk-pakker', tekst: 'Utflukt', under: 'Opplevelser i nærheten' }, { id: 'utforsk-rute', tekst: 'Rute', under: 'Få veibeskrivelse' }], knapper: [{ id: 'ny', tekst: 'Finn neste reise' }] }, forløp: { type: 'etapper', rader: ((j && j.legs) || []).map((x, k) => etappeRad(x, k, (j.legs || []).length, nå)), ankomst: ank }, alternativer: { ...d.alternativer, snarveier: (d.forløp && d.forløp.rader || []).map(g => ({ tittel: g.tittel, rader: g.rader })), tittel: 'Reisemuligheter herfra' }, kart: { fokus: 'oversikt', tema: 'ferdig' } };
 }
 
 function ukjent(inn, m) {

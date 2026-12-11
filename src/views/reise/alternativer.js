@@ -34,6 +34,8 @@ export function fyllAlternativer(doc, rot, alt, vekt, h, { søkbar = false, søk
   if (alt.pleier) rot.append(pleierBlokk(doc, alt.pleier, h));
   rot.append(el(doc, 'h3', { class: 'rs-h3', text: alt.tittel }));
   if (alt.oppdatert) rot.append(el(doc, 'p', { class: 'rs-oppdatert' + (alt.oppdatert.gammel ? ' rs-oppdatert--gammel' : ''), role: 'status', text: alt.oppdatert.tekst }));
+  // ETTER REISEN (trinn 5): «Mot sentrum» og «Hjemover» fra der du står nå, som rader i lista (ikke bokser): neste mulighet uten å lete.
+  if (alt.snarveier && alt.snarveier.length) for (const g of alt.snarveier) rot.append(el(doc, 'h4', { class: 'rs-h4', text: g.tittel }), el(doc, 'ul', { class: 'rs-rader rs-snarvei', 'data-snarvei': g.tittel }, g.rader.map(r => radLi(doc, r, h))));
   if (alt.valg) { const v = valgRad(doc, alt.valg, h); if (v.length) {
     // FILTERVALG BAK ÉN FOLDLINJE (trinn 4, bestilt): lukket viser linja hva som er valgt («Retning: Mot sentrum»); åpen/lukket huskes (ui/fold.js).
     const aktiv = (alt.valg.knapper || []).find(k => k.aktiv), sum = 'Retning og sortering' + (aktiv ? ': ' + aktiv.tekst : '');

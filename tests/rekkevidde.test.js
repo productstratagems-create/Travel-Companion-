@@ -107,3 +107,40 @@ describe('auto.js: raden står under kategoriene, og filteret går på endestopp
     expect(src).toMatch(/const med = x => x\.rekkevidde\.r === _rekkevidde; del\.ikke = del\.ikke\.filter\(med\); del\.rekker = del\.rekker\.filter\(med\);/);
   });
 });
+
+describe('kommuner med samme navn i ulike fylker (v1.218.443)', () => {
+  // Våler finnes i Østfold (3019) og Innlandet (3420): samme navn, ikke samme kommune.
+  const VALER_ØSTFOLD = { lat: 59.5, lon: 10.8, kommune: 'Våler', fylke: 'Østfold', kommuneNr: '3019', fylkeNr: '31' };
+  const VALER_INNLANDET = { lat: 60.68, lon: 11.84, kommune: 'Våler', fylke: 'Innlandet', kommuneNr: '3420', fylkeNr: '34' };
+  it('REPRODUKSJON: samme navn i to fylker er ikke «lokalt»', () => {
+    expect(rekkeviddeFor(VALER_ØSTFOLD, VALER_INNLANDET).r).not.toBe('lokalt');
+    expect(rekkeviddeFor(VALER_ØSTFOLD, VALER_INNLANDET).r).toBe('nasjonalt');   // 143 km og et annet fylke
+  });
+  it('nummer avgjør når de finnes: samme kommunenummer er lokalt, ulikt er ikke', () => {
+    const a = { lat: 59.9, lon: 10.7, kommune: 'Oslo', fylke: 'Oslo', kommuneNr: '0301', fylkeNr: '03' };
+    expect(rekkeviddeFor(a, { ...a, lat: 59.95 }).r).toBe('lokalt');
+    expect(rekkeviddeFor({ ...a, kommuneNr: '0301' }, { lat: 60.3, lon: 10.7, kommune: 'Oslo', fylke: 'Oslo', kommuneNr: '9999', fylkeNr: '03' }).r).toBe('regionalt');
+  });
+  it('uten nummer: samme navn og samme fylke er lokalt som før', () => {
+    expect(rekkeviddeFor({ lat: 59.9, lon: 10.7, kommune: 'Oslo', fylke: 'Oslo' }, { lat: 59.95, lon: 10.8, kommune: 'Oslo', fylke: 'Oslo' }).r).toBe('lokalt');
+  });
+});
+
+import { nummerAv, hentStedsinfo, hentHerInfo } from '../src/api/kommuner.js';
+import { vi } from 'vitest';
+describe('kommunenummer fra geokoderen (v1.218.443)', () => {
+  it('nummerAv leser sifrene bakerst i gid, ellers null', () => {
+    expect(nummerAv('whosonfirst:locality:KVE:TopographicPlace:0301')).toBe('0301');
+    expect(nummerAv('whosonfirst:county:KVE:TopographicPlace:50')).toBe('50');
+    expect(nummerAv(null)).toBeNull(); expect(nummerAv('uten-tall')).toBeNull();
+  });
+  it('hentStedsinfo og hentHerInfo gir nummer fra opptakets egne felter', async () => {
+    const f = lastOpptak('tretten_dag').opptak.geokoder.svar.features[0];
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ features: [f] }) })));
+    const s = await hentStedsinfo([f.properties.id]);
+    expect(s.kommuneNrAv.get(f.properties.id)).toBe('3440'); expect(s.fylkeNrAv.get(f.properties.id)).toBe('34'); expect(s.kommuneAv.get(f.properties.id)).toBe('Øyer');
+    const h = await hentHerInfo({ lat: 61.3, lon: 10.3 });
+    expect(h).toMatchObject({ kommune: 'Øyer', fylke: 'Innlandet', kommuneNr: '3440', fylkeNr: '34' });
+    vi.unstubAllGlobals();
+  });
+});

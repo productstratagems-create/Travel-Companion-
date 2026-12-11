@@ -72,7 +72,7 @@ import { hentStedsinfo, hentHerInfo } from '../api/kommuner.js';
 import { ETT_BYTTE, ETT_BYTTE_VALG, ETT_BYTTE_TEKST, ettBytteHtml, ettBytteKart, sjekkReise, settRekkevidde, ettBytteRekkevidde } from './ettBytteVisning.js'; // ETT BYTTE (eksperiment)
 import { GANG_ALTERNATIV, medGangAlternativ, lastGangTak } from '../gangAlternativ.js'; // GÅ LENGER (eksperiment)
 import { plattformTekst } from '../bytte.js';
-import { OMBORD_MIN_FART_MS, ombord, reiseMeta, iFart, gangGjelder, I_FART_NOTIS, stoppPåLinja, stoppFram, vedOgNeste, stoppEtterId, rangerKandidater } from '../api/ombord.js';
+import { ombord, reiseMeta, I_FART_NOTIS, stoppPåLinja, stoppFram, vedOgNeste, stoppEtterId, rangerKandidater } from '../api/ombord.js';
 import { oppdaterLås } from '../api/ombordLaas.js';
 import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.js';
 import { sporVindu } from '../trail.js';
@@ -1019,9 +1019,9 @@ export function stopBand(s, uses, trail) {
  * two fixes a moment apart, a stop the geocoder gave without coordinates. That
  * is the commonest state of all, and in it the ranking is exactly what it was.
  */
-export function stopWay(s, trail) {
+export function stopWay(s, trail, nå = Date.now()) {
   // Felles brukerkontekst først (ukjent/utløpt → null → dagens logikk uendret).
-  const k = (s && s.lat != null) ? brukerKontekst.retningTil({ id: s.id, lat: s.lat, lon: s.lon }) : null;
+  const k = (s && s.lat != null) ? brukerKontekst.retningTil({ id: s.id, lat: s.lat, lon: s.lon }, nå) : null;
   if (k) return k;
   return (trail && trail.length && s && s.lat != null)
     ? approach(trail, { lat: s.lat, lon: s.lon }).kind : 'vet-ikke';
@@ -1032,6 +1032,16 @@ export function stopWay(s, trail) {
  * 60–119 …) så rekkefølgen er transitiv; prisen er at 59 og 61 m havner i
  * hvert sitt skritt. 60 m er under ett minutts gange. */
 export const LIK_AVSTAND_M = 60;  // Brukes ikke fra v1.218.11 — erstattet av VIKTIG_GANG_M (api/stops.js). Står igjen, foldet.
+
+/**
+ * ÉN «MOT STOPPET» (v1.218.450, del A): ordet fra `stopWay` (kontekst først, så approach) og, bare når det er «mot», ETA fra approach. Rangeringen, setningen «du går mot den»
+ * og «bak deg»-sorteringen leser alle dette; ingen kaller `approach` rått lenger. Ren.
+ */
+export function stoppRetning(s, trail, nå = Date.now()) {
+  const kind = stopWay(s, trail, nå);
+  const a = kind === 'mot' && trail && trail.length && s && s.lat != null ? approach(trail, { lat: s.lat, lon: s.lon }) : null;
+  return { kind, etaS: a && a.kind === 'mot' ? a.etaS : null };
+}
 
 export function rankStops(list, uses, trail, viktigAv) {
   // WHICH WAY YOU ARE WALKING, which this function had no notion of at all: a
@@ -1564,11 +1574,7 @@ export function ombordKortHtml(dom, nå) {
  * Dommen «sitter du på noe?», ett sted. Tilbudet og «du er ved» leser
  * begge denne, så de ikke kan svare hver sin linje.
  */
-/** Fart til «i fart»-vurderingene: Kalman-farten, men sitter brukeren på noe ifølge konteksten, regnes det som i fart. */
-function fartKtx(nå) {
-  const f = hvorErDu(nå).fartMS;
-  return brukerKontekst.iKjøretøy(nå) ? Math.max(Number.isFinite(f) ? f : 0, OMBORD_MIN_FART_MS) : f;
-}
+/* «I fart» eies av hvorErDu() (v1.218.450): fartKtx er borte; Auto, Rute og Detaljer leser samme `iFart` og `gangGjelder`. */
 function _ombordDom(nå) {
   const spor = sporVindu(state.posTrail, state.posTrailLang, nå);   // de siste minuttene (ikke bare 12 fikser): ombord() krever ≥ 20 s spenn
   const dom = ombord({ spor, fartMS: hvorErDu(nå).fartMS, kandidater: ombordKandidater(kandidatKall(_rå, _kandidatBasseng, nå), spor, _avvistOmbord) });
@@ -2537,7 +2543,7 @@ function _renderProfilQ(nå) {
   if (!el) return;
   // Ett spørsmål, og bare når du står stille: i fart og om bord er det
   // andre spørsmål som gjelder.
-  if (_følgerReise() && _lås || iFart(fartKtx(nå)) || _følgerReise() && (_ombordDom(nå).kind || '').startsWith('ombord')) { el.style.display = 'none'; return; }
+  if (_følgerReise() && _lås || hvorErDu(nå).iFart || _følgerReise() && (_ombordDom(nå).kind || '').startsWith('ombord')) { el.style.display = 'none'; return; }
   // DINE FASTE STOPP (v1.218.251): tilbys én gang, etter første tavle, før
   // andre spørsmål. Samme plass som intervjuet — ett sted for spørsmål.
   const valgt = _spørsmålNå(nå);
@@ -2649,7 +2655,7 @@ function _spørsmålNå(nå) {
   const h = _nesteHypotese(nå), nk = h ? h.toName + '|' + h.bucket + '|' + h.helg : null;
   if (nk && nk !== _nesteAvvist && nk !== _nesteBesvart && !erReiseStartet(state.jny, state.route, nå)) klare.add('neste');
   if (intervjuKlart(nå)) { const { p, m } = _profilNå(); if (nesteSpørsmål(p, m, nå, _profilSenere) || målSpørsmål(loadSmartHist(), nå).some(x => !_profilSenere.has(x.nøkkel))) klare.add('profil'); }
-  const iBevegelse = iFart(fartKtx(nå)) || (_følgerReise() && (!!_lås || (_ombordDom(nå).kind || '').startsWith('ombord')));
+  const iBevegelse = hvorErDu(nå).iFart || (_følgerReise() && (!!_lås || (_ombordDom(nå).kind || '').startsWith('ombord')));
   const kilde = velgSpørsmål(klare, { iFart: iBevegelse, harReiser: loadSmartHist().length > 0, besvartIDag: besvartIDag(nå), pågår: _spørsmålPågår });
   if (kilde) _spørsmålPågår = kilde;
   _spørsmålMemo = { t: nå, kilde };
@@ -2937,7 +2943,7 @@ function _renderWhere() {
   const list = _stops();
   _hentStoppInfo(list);
   const nåW = Date.now();
-  const syn = reiseSyn(_autoTavle, { påLinja: _autoTavle ? null : _påLinjaMedLås(nåW), lås: _lås, gpsFart: iFart(fartKtx(nåW)) });
+  const syn = reiseSyn(_autoTavle, { påLinja: _autoTavle ? null : _påLinjaMedLås(nåW), lås: _lås, gpsFart: hvorErDu(nåW).iFart });
   const påLinja = syn.påLinja;
   // Lista sitt valg holdes (v1.218.243): ellers velger rangeringen straks
   // tilbake, og overskriften vipper. Slippes når du er langt fra det.
@@ -3015,7 +3021,7 @@ function _renderWhere() {
   // Låst på en tur er du i fart også når bussen står ved holdeplassen.
   const fart = syn.fart;
   const _way = (_stop && _stop.lat != null)
-    ? approach(state.posTrail, { lat: _stop.lat, lon: _stop.lon })
+    ? stoppRetning(_stop, state.posTrail)
     : { kind: 'vet-ikke', etaS: null };
   // posAgeMins already returns null while the fix is fresh (POS_STALE_MS), so
   // the threshold is not repeated here. One definition of "stale".
@@ -4317,7 +4323,7 @@ function _renderMap() {
     // fra når den er kjent — ikke midt i stoppet. Samme regel som tavla.
     const _akt = aktivFraAvgang(_minAvgang(), _stop.id);
     const _pl = _akt ? _plattformMedKode(_plattformer(_stop.id), _akt.kode) : null;
-    ensureApproach(!_lås && gangGjelder(fartKtx(), !!hvorErDu().valgt) ? userPos : null, _pl ? { lat: _pl.lat, lon: _pl.lon } : _stop);
+    ensureApproach(!_lås && hvorErDu().gangGjelder ? userPos : null, _pl ? { lat: _pl.lat, lon: _pl.lon } : _stop);
   }
   const walkPts = approachPoints();
   // DIN PLATTFORM (v1.218.60): åpen retning vinner, så kortet — samme
@@ -4982,7 +4988,7 @@ export function gåOm(ms, gang, nå) {
  */
 export function gangRetning(stopp, spor) {
   if (!stopp || !Number.isFinite(stopp.lat)) return 'vet-ikke';
-  return approach(spor, { lat: stopp.lat, lon: stopp.lon }).kind === 'fra' ? 'bak' : 'ok';
+  return stopWay(stopp, spor) === 'fra' ? 'bak' : 'ok';
 }
 export const TAVLE_RO_MIN = 2;
 /**
@@ -6997,7 +7003,7 @@ function _renderBody() {
   let iFold = false;
   // SI DET: i fart strykes ingen rad på gangtid, og ustrøkne rader uten
   // forklaring leses som at alt kan nås.
-  const fartNotis = gangGjelder(fartKtx(now), !!hvorErDu().valgt) ? ''
+  const fartNotis = hvorErDu(now).gangGjelder ? ''
     : '<div class="i-fart-notis">' + esc(I_FART_NOTIS) + '</div>';
   body.innerHTML = fartNotis + oppdatertHtml(_hentetMs, now, typeof navigator !== 'undefined' ? navigator.onLine !== false : true)
     // NÆR HJEM (v1.218.158): «gå hjem» øverst; avgangene er da ikke hjemover.
@@ -7616,7 +7622,7 @@ export function destinations(live, freq, walkMins, now, fromName, trail, modell,
   return [...out.values()]
     .map(x => ({ ...x, options: x.options.slice().sort((a, b) => før ? b.at - a.at : a.at - b.at) }))
     .map(x => ({ ...x, retning: (trail && trail.length && Number.isFinite(x.lat))
-      ? approach(trail, { lat: x.lat, lon: x.lon }).kind : 'vet-ikke' }))
+      ? stopWay(x, trail) : 'vet-ikke' }))
     // HVOR DU MEST SANNSYNLIG SKAL NÅ (src/maalModell.js): ditt mønster for
     // tid og dagtype blandet med det vanlige mønsteret. Bevegelsen går foran.
     .map((x, _, alle) => {

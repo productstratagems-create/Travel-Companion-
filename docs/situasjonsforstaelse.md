@@ -1,6 +1,6 @@
 # Situasjonsforståelse: kartlegging og målarkitektur (steg 1 av 3)
 
-Gjelder v1.218.448. Bestilt: en helhetlig gjennomgang av hvordan appen forstår brukerens situasjon (posisjon, bevegelse, transportmodus, om bord, linje/avgang, reiseintensjon) og bruker den i brukeropplevelsen. Dette dokumentet er **kartleggingen og målarkitekturen**. Ingen kode er endret. Modell og matching (steg 2) og presentasjonslaget (steg 3) venter på godkjenning, fordi flere av valgene under er produktbeslutninger.
+Gjelder v1.218.448; **del A (én «i fart», én «mot stoppet») er gjort i v1.218.450**, se `docs/brukertilstand.md` §29. Bestilt: en helhetlig gjennomgang av hvordan appen forstår brukerens situasjon (posisjon, bevegelse, transportmodus, om bord, linje/avgang, reiseintensjon) og bruker den i brukeropplevelsen. Dette dokumentet er **kartleggingen og målarkitekturen**. Ingen kode er endret. Modell og matching (steg 2) og presentasjonslaget (steg 3) venter på godkjenning, fordi flere av valgene under er produktbeslutninger.
 
 Merking: **[Lest]** står i koden, **[Målt]** er målt, **[Hypotese]** er et tall eller en antakelse som ikke er validert mot ekte GPS. Ingenting her er prøvd på telefon eller med ekte turer.
 

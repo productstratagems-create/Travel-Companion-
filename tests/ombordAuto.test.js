@@ -186,7 +186,7 @@ describe('«du er ved» i fart', () => {
   it('og skjermen sender den med, og bytter overskrift', () => {
     const src = require('node:fs').readFileSync('src/views/auto.js', 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-    expect(src).toMatch(/gpsFart: iFart\(fartKtx\(nåW\)\)[\s\S]*const fart = syn\.fart;/);
+    expect(src).toMatch(/gpsFart: hvorErDu\(nåW\)\.iFart[\s\S]*const fart = syn\.fart;/);
     expect(src).toMatch(/iFart: fart,/);
     // v1.218.197: «du er ved» bare når du står der.
     expect(src).toMatch(/if \(fart \|\| \(Number\.isFinite\(avstandM\) && avstandM > AT_STOP_M\)\) return 'nærmeste stopp';\s*return 'du er ved';/);
@@ -224,7 +224,7 @@ describe('gangtid i fart', () => {
   it('tavla slår av gangtid i fart', () => {
     const g = strip('src/geo.js');
     const i = g.indexOf('export function isWalkActive');
-    expect(g.slice(i, g.indexOf('\n}\n', i))).toMatch(/gangGjelder\(fartNå\(\), state\.walkFromLL !== null\)/);
+    expect(g.slice(i, g.indexOf('\n}\n', i))).toMatch(/hvorErDu\(\)\.gangGjelder/);
   });
 
   /* Auto-reise: alle stedene gangtid avgjør rekkevidde går gjennom gangTil.
@@ -267,7 +267,7 @@ describe('ganglinja fra deg til stoppet', () => {
     expect(strip('src/views/auto.js'))
       // v1.218.48: og ikke om bord (låst), også når toget står stille.
       // v1.218.73: målet er plattformen når den er kjent, ellers stoppet.
-      .toMatch(/ensureApproach\(!_lås && gangGjelder\(fartKtx\(\), !!hvorErDu\(\)\.valgt\) \? userPos : null, _pl \? \{ lat: _pl\.lat, lon: _pl\.lon \} : _stop\)/);
+      .toMatch(/ensureApproach\(!_lås && hvorErDu\(\)\.gangGjelder \? userPos : null, _pl \? \{ lat: _pl\.lat, lon: _pl\.lon \} : _stop\)/);
   });
 
   it('og avgangsdetaljene tegner den ikke i fart', () => {

@@ -291,7 +291,7 @@ export const STOP_CLUSTER_M = 80;
 // modulens eget skop, og geo.js kaller haver() selv ni steder — uten denne
 // linja bygger det, men kaster «haver is not defined» ved kjøring.
 import { haver } from './haversine.js';
-import { gangGjelder, iFart as _iFart } from './api/ombord.js';
+import { gangGjelder, iFart as _iFart, OMBORD_MIN_FART_MS } from './api/ombord.js';
 import { vurderValgtSted, vurderAnkomst } from './valgtSted.js';
 import { stoppFakta } from './stoppFakta.js';
 import { roPunkt } from './roPunkt.js';
@@ -399,7 +399,7 @@ export function isWalkActive(dir) {
   if (dir.key === 'in') return false;
   // I fart gjelder ikke gangtid fra GPS-en din — med mindre «gå fra» er en
   // fast plass. Samme regel som auto-reise (`gangTil`), fra samme funksjon.
-  if (!gangGjelder(fartNå(), state.walkFromLL !== null)) return false;
+  if (!hvorErDu().gangGjelder) return false;
   if (state.walkFromLL !== null) return true;
   // GRÅ PRIKK (v1.218.180): fra en posisjon kartet viser som gammel, dømmes
   // ingen avgang «rekker ikke». Samme regel som prikken, fra samme navn.
@@ -416,7 +416,7 @@ export function isWalkActive(dir) {
  * avstanden uansett.
  */
 export function gangTil(stop) {
-  return gangGjelder(fartNå(), state.walkFromLL !== null) ? walkMinsTo(stop) : null;
+  return hvorErDu().gangGjelder ? walkMinsTo(stop) : null;
 }
 
 /**
@@ -501,7 +501,7 @@ export function hvorErDu(nå) {
   const gps = state.homeLL || null, valgt = state.walkFromLL || null;
   let ps = null, fart = null;
   const kvalitet = () => (ps = ps || posState(posNå(t)));
-  const fartf = () => (fart = fart || fartFakta(fartNå(t), !!valgt));
+  const fartf = () => (fart = fart || fartFakta(fartNå(t), !!valgt, kontekst.iKjøretøy(t)));
   const test = hentTestPos();   // testposisjonen (Innstillinger → testing og måling), eller null
   const h = { ll: valgt || roLL(gps, t), gps, valgt, test, kilde: valgt ? 'valgt' : (gps && test) ? 'test' : gps ? 'gps' : null };
   // Avstand og retning fra `ll` til et vilkårlig stopp (v1.218.437): samme regning som `stopp`, for skjermene som viser et ANNET stopp enn det nærmeste.
@@ -534,8 +534,15 @@ export function hvorErDu(nå) {
  * (gangtid til stoppet gjelder bare når du ikke er i fart, eller har valgt et fast sted). Ren; `hvorErDu` bruker den. Ikke med: «stille/går» (de isolerte
  * bevegelses- og ferdselsmodulene er ikke validert mot ekte GPS og leses ikke her).
  */
-export function fartFakta(fartMS, harValgtSted) {
-  return { fartMS: Number.isFinite(fartMS) ? fartMS : null, iFart: _iFart(fartMS), gangGjelder: gangGjelder(fartMS, harValgtSted) };
+/**
+ * ÉN «I FART» (v1.218.450, del A). `iKjøretøy` = konteksten sier du sitter på noe (om bord, eller sensoren sier kjøretøy; src/kontekst.js). Da regnes du som i fart selv om Kalman-farten er lav
+ * (buss i kø, stopp, tunnel) — samme regel som Auto limte på i `fartKtx`, nå ett sted så Rute, Detaljer og geo.js svarer det samme som Auto. `fartMS` er fortsatt den OBSERVERTE farten
+ * (til matching mot turer: å mate en utledet fart tilbake i `ombord()` ville gitt en sløyfe); `iFart` og `gangGjelder` er dommen.
+ */
+export function fartFakta(fartMS, harValgtSted, iKjøretøy = false) {
+  const obs = Number.isFinite(fartMS) ? fartMS : null;
+  const eff = iKjøretøy ? Math.max(obs ?? 0, OMBORD_MIN_FART_MS) : fartMS;
+  return { fartMS: obs, iKjøretøy: !!iKjøretøy, iFart: _iFart(eff), gangGjelder: gangGjelder(eff, harValgtSted) };
 }
 /** Utdatert navn: bruk `hvorErDu().ll`. */
 /** Velg et sted å gå fra (erstatter direkte skriving til state.walkFromLL). `label` huskes. */

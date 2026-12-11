@@ -26,10 +26,12 @@ beforeEach(() => { kall.show = []; NÅ = T0; state.jny = null; state.sel = null;
 describe('Reise: DISCOVER → SELECTED → APPROACHING', () => {
   it('åpner i DISCOVER med beste avgang du rekker som neste handling; avgangene står som alternativer', async () => {
     const r = monter(); r.start(); await vent(); const t = r.tilstand();
-    expect(t.situasjon).toBe('DISCOVER'); expect(document.querySelector('#rs-neste .at-hero .at-front').textContent).toBe('Jernbanetorget'); expect(document.querySelector('#rs-neste .at-hero .at-min').textContent).toMatch(/8/); expect(document.querySelector('#rs-neste .rs-kort-boks .at-hero .lm')).toBeTruthy();   // v1.218.371: toppkortet er Auto-tavlas rad (hero)
-       // samme kortstil som kortene under expect(document.querySelector('#rs-hode .rs-etikett')).toBeNull(); expect(document.querySelector('#rs-hode .rs-brikker').getAttribute('aria-label')).toBe('Finn en reise');   // ingen overskrift: bare en liten brikke over kartet
+    expect(t.situasjon).toBe('DISCOVER');
+    // KOMPAKT (v1.218.472): toppen er bare stopplinja; avgangene er radene under, anbefalt først med ★; ingen hero, ingen «Velg denne»
+    expect(document.querySelector('#rs-neste .rs-stopplinje-navn').textContent).toBe('Bogerud'); expect(document.querySelector('#rs-neste .at-hero')).toBeNull(); expect(document.querySelector('#rs-neste .rs-knapp--hoved')).toBeNull();
     expect(document.querySelectorAll('#rs-alt .rs-rad').length).toBe(2);   // groupDirections: én rad pr. linje og retning (300 mot Jernbanetorget har to tider)
-    expect(document.querySelector('#rs-alt .rs-rad .at-rad')).toBeTruthy(); expect(document.querySelector('#rs-neste .rs-knapp--hoved').textContent).toBe('Velg denne');
+    const første = document.querySelector('#rs-alt .rs-rad'); expect(første.classList.contains('rs-rad--anbefalt')).toBe(true); expect(første.querySelector('.rs-anbefalt--stjerne')).toBeTruthy(); expect(første.querySelector('.at-front').textContent).toBe('Jernbanetorget'); expect(første.querySelector('.at-min').textContent).toMatch(/8/); expect(første.querySelector('.lm')).toBeTruthy();
+    expect(document.querySelector('#rs-hode .rs-etikett')).toBeNull(); expect(document.querySelector('#rs-hode .rs-brikker').getAttribute('aria-label')).toBe('Finn en reise');   // ingen overskrift: bare en liten brikke over kartet
   });
   it('velger en rad → SELECTED (ikke aktiv: state.jny er null og state.sel urørt); «Start reisen» → APPROACHING via doBoard, og vi blir i Reise', async () => {
     const r = monter(); r.start(); await vent();
@@ -57,8 +59,8 @@ describe('Reise: DISCOVER → SELECTED → APPROACHING', () => {
 
 describe('Reise: fakta-rad, hodebrikke og kartet bak «Vis kart»', () => {
   const kartKall = []; const monterMedKart = () => { kartKall.length = 0; document.body.innerHTML = '<div id="v-reise"></div>'; return monterReise({ nå: () => NÅ, tving: true, lagKart: el => { kartKall.push(el); return { oppdater() {}, invalider() {}, sentrer() {} }; } }); };
-  it('DISCOVER: neste handling har SPOR · GÅR · GÅ OM som egne felt, og bare én hodebrikke (stoppet) med god posisjon', async () => {
-    const r = monter(); r.start(); await vent(); const hero = document.querySelector('#rs-neste .at-hero'); expect(hero.textContent).toMatch(/\d\d:\d\d/); expect(hero.querySelector('.at-spor').textContent).toBe('sporB'); expect(hero.querySelector('.at-min').textContent).toMatch(/\d/);
+  it('DISCOVER: den anbefalte raden har SPOR · GÅR · GÅ OM som egne felt, og bare én hodebrikke (stoppet) med god posisjon', async () => {
+    const r = monter(); r.start(); await vent(); const hero = document.querySelector('#rs-alt .rs-rad--anbefalt .at-rad'); expect(hero.textContent).toMatch(/\d\d:\d\d/); expect(hero.querySelector('.at-spor').textContent).toBe('sporB'); expect(hero.querySelector('.at-min').textContent).toMatch(/\d/);
     const brikker = [...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim()); expect(brikker.some(x => /^Du er her$/.test(x))).toBe(false); expect(brikker.some(x => /^Du er ved Bogerud/.test(x))).toBe(true);
   });
   it('dårlig posisjon: begge brikkene står', async () => { sett({ posAcc: 180 }); const r = monter(); r.start(); await vent(); const b = [...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim()); expect(b.some(x => /Posisjonen er ca\./.test(x))).toBe(true); expect(b.some(x => /^Du er ved/.test(x))).toBe(true); });
@@ -143,8 +145,8 @@ describe('Reise: gjenoppretting midt i en reise (startet utenfra, f.eks. i Under
     const k = [...document.querySelectorAll('#rs-neste .rs-knapp')]; expect(k.length).toBeGreaterThanOrEqual(2); expect(k[0].classList.contains('cta-btn')).toBe(true); expect(k[0].classList.contains('secondary')).toBe(false); expect(k.slice(1).every(x => x.classList.contains('cta-btn') && x.classList.contains('secondary'))).toBe(true);
     const css = require('node:fs').readFileSync('src/style/reise.css', 'utf8'); expect(css).not.toMatch(/#4285f4/); expect(css).toMatch(/var\(--map-you\)/); expect(css).not.toMatch(/\.rs-knapp\{[^}]*border-radius/);
   });
-  it('Finn: nøyaktig én rad og ett toppkort er merket «Anbefalt», og raden viser reisetid-/direkte-teksten', async () => {
-    const r = monter(); r.start(); await vent(); expect(document.querySelectorAll('#rs-alt .rs-rad .rs-anbefalt')).toHaveLength(1); expect(document.querySelectorAll('#rs-neste .rs-anbefalt').length).toBeGreaterThanOrEqual(1); expect(document.querySelector('#rs-alt .rs-rad--anbefalt .at-best')).toBeTruthy();
+  it('Finn: nøyaktig én rad er merket «Anbefalt» (★), og raden viser reisetid-/direkte-teksten', async () => {
+    const r = monter(); r.start(); await vent(); expect(document.querySelectorAll('#rs-alt .rs-rad .rs-anbefalt')).toHaveLength(1); expect(document.querySelector('#rs-alt .rs-rad--anbefalt .at-best')).toBeTruthy();
   });
   it('UNKNOWN: reise uten tider viser «vet ikke», aldri en gjettet fase', async () => { const r = med(10, { legs: [{ ...legsDemo()[0], depTime: null }] }); await vent(); expect(r.tilstand().situasjon).toBe('UNKNOWN'); });
 });
@@ -223,6 +225,6 @@ describe('valgt-sted-spørsmålet og retningsord i Reise', () => {
   it('RETNINGSORD: stopphodet sier «N min å gå · mot <retning>» når stoppet er langt nok unna', async () => {
     const { hvorErDu } = await import('../../src/geo.js'); state.homeLL = null; void hvorErDu().ll;   // ro-punktet (`_roLL`) nullstilles når GPS-en forsvinner; ellers følger det forrige tests posisjon
     sett({ homeLL: { lat: 59.9045, lon: 10.8 } }); const r = monter(); r.start(); await vent();
-    const g = document.querySelector('#rs-neste .rs-stopphode-gang'); expect(g ? g.textContent : '').toMatch(/min å gå · mot (nord|sør|øst|vest)/);
+    const g = document.querySelector('#rs-neste .rs-stopplinje-gang'); expect(g ? g.textContent : '').toMatch(/min å gå · mot (nord|sør|øst|vest)/);
   });
 });

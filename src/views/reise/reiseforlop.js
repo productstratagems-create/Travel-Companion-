@@ -72,7 +72,7 @@ export function heroRad(doc, r) { const x = tavleRadEl(doc, { ...r, anbefalt: tr
 export function radLi(doc, r, h) {
   const li = el(doc, 'li', { class: `rs-rad at-li${r.anbefalt ? ' rs-rad--anbefalt' : ''}` });
   const rad = tavleRadEl(doc, r);
-  if (r.anbefalt) { const midt = rad.querySelector('.at-midt'); if (midt) midt.append(el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' })); }
+  if (r.anbefalt) { const midt = rad.querySelector('.at-midt'); if (midt) midt.append(el(doc, 'span', { class: 'rs-anbefalt rs-anbefalt--stjerne', text: '★', title: 'Anbefalt', 'aria-label': 'Anbefalt' })); }
   li.append(rad);
   if (h && h.onVelg) li.addEventListener('click', () => h.onVelg(r.id));   // også klikk på selve li (testbar), knappen inni boble hit
   return li;

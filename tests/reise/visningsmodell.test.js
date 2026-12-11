@@ -100,7 +100,7 @@ describe('utvalg i DISCOVER (fra Tavla og Auto-reise)', () => {
   const kort = (o = {}) => ({ radId: 'a', navn: 'Helsfyr', framme: t(22), reisetid: '14 min', grunn: 'du pleier hit torsdager rundt nå', vane: true, retning: 'vet-ikke', linje: linje, mot: 'Majorstuen', nesteMs: t(8), spor: '1', gåOm: 4, flere: 2, ...o });
   const d = (o = {}) => ({ status: 'ok', stopp, mot: [], hjem: [], rader: [r('b', 15), r('a', 8)], utvalg: utv(), pleier: [kort()], overskrift: 'andre reisealternativer', ...o });
   it('radene står i adapterens rekkefølge (type først), men «beste» regnes på tid blant dem du rekker', () => {
-    const m = modell({ discover: d() }, t(0)); expect(m.alternativer.rader.map(x => x.id)).toEqual(['b', 'a']); expect(m.neste.knapper[0].rad).toBe('a');
+    const m = modell({ discover: d() }, t(0)); expect(m.alternativer.rader.map(x => x.id)).toEqual(['a', 'b']); expect(m.neste.knapper[0].rad).toBe('a');   // anbefalt (a) står alltid først i lista; resten i adapterens rekkefølge
   });
   it('rad: spor, «gå om n min» / «gå nå» (bare når du rekker den) og «framme hh:mm»', () => {
     const m = modell({ discover: d({ rader: [r('a', 8), r('c', 5, { gåOm: 0 })] }) }, t(0)); const a = m.alternativer.rader.find(x => x.id === 'a'), c = m.alternativer.rader.find(x => x.id === 'c');
@@ -337,5 +337,21 @@ describe('TRINN 5: etter reisen — «Mot sentrum» og «Hjemover» fra der du s
     const m = modell(med(t(45), { discover: disc({ mot: [rad('mot1', 50)], hjem: [] }) }), t(45));
     expect(m.situasjon).toBe(S.COMPLETED); expect(m.alternativer.snarveier.map(g => [g.tittel, g.rader.map(r => r.id)])).toEqual([['Mot sentrum', ['mot1']]]);
     expect(modell({ discover: disc({ mot: [rad('mot1', 50)] }) }, t(0)).alternativer.snarveier).toBeUndefined();
+  });
+});
+
+describe('KOMPAKT DISCOVER (v1.218.472): stopplinje øverst, avgangene som rader', () => {
+  const mm = (rader, o = {}) => modell({ discover: disc({ stopp: [{ id: 's', navn: 'Bogerud', gangMin: 4, gangM: 300, gangKilde: o.kilde || 'gangrute', rader }] }), ...o }, t(0));
+  it('neste har stopplinje (navn + «N min å gå»), og ingen avviks-linje når alt er greit', () => {
+    const m = mm([rad('a', 9)]); expect(m.neste.stopplinje).toMatchObject({ navn: 'Bogerud', gang: '4 min å gå', avvik: null });
+  });
+  it('avviks-linje bare når marginen er usikker eller stram (anslått gangtid)', () => {
+    const m = mm([rad('a', 9)], { kilde: 'beregnet' }); expect(m.neste.stopplinje.avvik).toMatchObject({ tone: 'usikker' });
+  });
+  it('anbefalt avgang er første rad, selv om en tidligere avgang ikke rekkes; øvrige rader i tidsrekkefølge', () => {
+    const m = mm([rad('for-tidlig', 2), rad('a', 9), rad('b', 12)]); expect(m.alternativer.rader.map(r => r.id)).toEqual(['a', 'b']); expect(m.alternativer.rader[0].anbefalt).toBe(true);
+  });
+  it('«fra <stopp>» står ikke på radene når alle går fra stoppet stopplinja nevner (bare fra et ANNET stopp)', () => {
+    const m = mm([rad('a', 9)]); expect(m.alternativer.rader[0].fra).toBeNull();
   });
 });

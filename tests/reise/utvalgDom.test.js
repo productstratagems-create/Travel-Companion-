@@ -44,7 +44,8 @@ describe('retningsknapper i DISCOVER', () => {
 
 describe('sortering og kartfilter', () => {
   it('«T-bane først ⇅» snur gruppene og lagres i Autos nøkkel', async () => {
-    await åpne(); const knapp = document.getElementById('rs-sorter'); expect(knapp.textContent).toMatch(/^T-bane først ⇅$/); const først = koder()[0]; expect(først).toBe('3'); knapp.click(); await vent(); expect(storage.get('t.autoSort')).toBe('type-desc'); expect(koder()[0]).toBe('77');
+    await åpne(); const knapp = document.getElementById('rs-sorter'); expect(knapp.textContent).toMatch(/^T-bane først ⇅$/); const før = koder(); expect(før[0]).toBe('3'); knapp.click(); await vent(); expect(storage.get('t.autoSort')).toBe('type-desc'); expect(koder()[0]).toBe('3');   // anbefalt rad står alltid først
+    expect([...før].sort()).toEqual([...koder()].sort());   // ingenting forsvant; rekkefølgen på de øvrige radene er dekket i visningsmodell.test.js («adapterens rekkefølge»)
   });
   it('kartets filter skjuler bussen og sier det; alt skjult sier det også', async () => {
     storage.set('t.autoKartSkjult', JSON.stringify(['bus'])); await åpne(); expect(koder()).toEqual(['3']); expect(document.getElementById('rs-merknad').textContent).toBe('skjult i kartets filter: Buss');
@@ -81,7 +82,7 @@ describe('beste stopp herfra: samme kilde og rangering som Auto', () => {
     expect([...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim())).toContain('Du er ved Mortensrud'); expect(hentStoppAvganger.mock.calls.map(c => c[0])).not.toContain('NSR:StopPlace:FAR');   // for langt unna til å være knutepunkt
     expect(fetchStoppLinjer).toHaveBeenCalledTimes(1); expect(fetchStoppLinjer.mock.calls[0][0]).toEqual(expect.arrayContaining(['NSR:StopPlace:MO', 'NSR:StopPlace:FAR']));   // viktighet for de nærmeste stoppene hentes (som Auto), ett kall
   });
-  it('reserve: uten stopp fra geo.js brukes geokoderen (som før)', async () => { await åpne(); expect(fetchNearbyStops).toHaveBeenCalled(); expect(document.querySelector('#rs-neste .at-hero .at-front').textContent).toMatch(/\S/); expect(document.querySelector('#rs-neste .at-hero .lm')).toBeTruthy(); });
+  it('reserve: uten stopp fra geo.js brukes geokoderen (som før)', async () => { await åpne(); expect(fetchNearbyStops).toHaveBeenCalled(); expect(document.querySelector('#rs-alt .rs-rad--anbefalt .at-front').textContent).toMatch(/\S/); expect(document.querySelector('#rs-alt .rs-rad--anbefalt .lm')).toBeTruthy(); });
   it('knutepunktet: nabostopp innen gangavstand med annet transportmiddel hentes sammen med hovedstoppet', async () => {
     state.nearestStations = [mo({ modes: ['metro'] }), { id: 'NSR:StopPlace:NABO', name: 'Mortensrud bussterminal', lat: 59.8495, lon: 10.8299, distM: 90, modes: ['bus'] }]; await åpne(); expect(hentStoppAvganger.mock.calls.map(c => c[0]).sort()).toEqual(['NSR:StopPlace:MO', 'NSR:StopPlace:NABO']);
   });
@@ -133,13 +134,13 @@ describe('sammenlign transportmiddel og foretrukket modus (DOM)', () => {
   it('«Foretrekk» lagres i t.autoSort (retningen bevart), merkes aria-pressed, flytter Anbefalt og forklarer i toppkortet; samme knapp igjen fjerner valget', async () => {
     await åpne(); storage.set('t.autoSort', 'type-desc'); const bytt = m => { knapp(m).click(); return vent(); };
     const første = [...document.querySelectorAll('#rs-sammenlign .rs-sml-rad')].find(x => x.dataset.modus !== 'metro').dataset.modus;
-    await bytt(første); expect(storage.get('t.autoSort')).toBe('type-desc|pref=' + første); expect(knapp(første).getAttribute('aria-pressed')).toBe('true'); expect(knapp(første).textContent).toBe('Foretrukket ✓'); expect(document.querySelector('#rs-neste .rs-kort-grunn').textContent).toMatch(/Foretrukket: /);
+    await bytt(første); expect(storage.get('t.autoSort')).toBe('type-desc|pref=' + første); expect(knapp(første).getAttribute('aria-pressed')).toBe('true'); expect(knapp(første).textContent).toBe('Foretrukket ✓'); expect(document.querySelector('#rs-alt .rs-rad--anbefalt')).toBeTruthy();   // anbefalt rad finnes (★); «Foretrukket ✓» står på sammenligningen
     expect(rad(første).classList.contains('rs-sml-rad--anbefalt')).toBe(true);
     await bytt(første); expect(storage.get('t.autoSort')).toBe('type-desc'); expect(knapp(første).getAttribute('aria-pressed')).toBe('false');
   });
-  it('toppkortet er i Auto-tavlas språk: stopphode + SAMME rad (hero), Anbefalt/grunn under; pleier-kortene bruker fortsatt kortInnhold', async () => {
-    await åpne(); const topp = document.querySelector('#rs-neste .rs-kort-boks');
-    for (const k of ['.rs-stopphode .set-label', '.rs-stopphode .auto-stop-label', '.at-hero .at-min', '.at-hero .at-front', '.at-hero .at-spor', '.at-hero .lm', '.rs-kort-grunn .rs-anbefalt']) expect(topp.querySelector(k), 'topp ' + k).toBeTruthy();
+  it('toppen er stopplinja; anbefalt avgang er første rad (★) i Auto-tavlas rad-språk; pleier-kortene bruker fortsatt kortInnhold', async () => {
+    await åpne(); const topp = document.querySelector('#rs-neste'); expect(topp.querySelector('.rs-stopplinje .rs-stopplinje-navn')).toBeTruthy(); expect(topp.querySelector('.at-hero')).toBeNull(); expect(topp.querySelector('.rs-knapp--hoved')).toBeNull();
+    const rad = document.querySelector('#rs-alt .rs-rad--anbefalt'); for (const k of ['.at-min', '.at-front', '.at-spor', '.lm', '.rs-anbefalt--stjerne']) expect(rad.querySelector(k), 'rad ' + k).toBeTruthy();
     expect(document.querySelector('#rs-neste .rs-kort-knapp')).toBeNull(); const css = require('node:fs').readFileSync('src/style/reise.css', 'utf8'); expect(css).toMatch(/^\.rs-kort-knapp,\.rs-kort-boks\{/m);
     const src = require('node:fs').readFileSync('src/views/reise/alternativer.js', 'utf8') + require('node:fs').readFileSync('src/views/reise/topp.js', 'utf8'); expect(src.match(/kortInnhold\(doc,/g)).toHaveLength(1);   // pleier-kortene (toppkortet bruker nå tavleraden)
   });

@@ -203,3 +203,6 @@ Reise velger nå «anbefalt» med `velgAnbefalt` fra `src/anbefaling.js` (ren) o
 
 ## 40. Status (v1.218.461): Reise som kanonisk skjerm — margintekst og «oppdatert»-tid (trinn 3c/4)
 Reises anbefalte kort har nå samme margintekst som Auto-kort (`marginTekst`: «Går du om N min, rekker du med ca. M min margin»; anslått gangtid og gammel posisjon sies som usikre). Alternativlista har «oppdatert HH:MM» / «oppdatert for N min siden · trykk ↻» / «frakoblet · tidene er fra …» (`src/oppdatert.js`, én definisjon som Auto-kortet også bruker; ukjent hentetid påstår ingenting). Bestilt av produkteier (punkt 8). Ikke sett på ekte data; stilen (`.rs-margin`, `.rs-oppdatert`) er ikke sett på skjerm.
+
+## 41. Status (v1.218.462): Reise — «avganger du ikke rekker» foldes (trinn 4)
+Med god posisjon (rekker-definisjonen i `situasjon.js`) står avganger du ikke rekker i en sammenfoldet «N avganger du ikke rekker» under lista (`alternativer.ikkeRekker`, `#rs-ikke`), ikke blandet med de du rekker. Ingenting slettes. Uten god posisjon vet vi ikke, så ingenting foldes. Er alt «rekker ikke», sier lista det i stedet for «ingen avganger». Ikke sett på skjerm eller ekte data. **Gjenstår i trinn 4:** «gå hit»-rad (krever reisemål i Reise), filtervalg bak foldlinje, kartmerker/-navigasjon, målområder/«hvor langt», stedMerke/retningsord, valgt-sted-spørsmål.

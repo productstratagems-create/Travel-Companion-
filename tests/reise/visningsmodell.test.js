@@ -308,3 +308,12 @@ describe('TRINN 3c: margintekst på Reises anbefalte kort (samme marginTekst som
     expect(m({}, 'beregnet')).toMatchObject({ tone: 'usikker' });
   });
 });
+
+describe('TRINN 4: «avganger du ikke rekker» foldes, slettes ikke', () => {
+  const mm = (rader, pos) => modell({ ...(pos ? { posisjon: pos } : {}), discover: disc({ stopp: [{ id: 's', navn: 'Bogerud', gangMin: 4, gangM: 300, gangKilde: 'gangrute', rader }] }) }, t(0)).alternativer;
+  it('med god posisjon: avgangen om 2 min (4 min gange) står i folden, de du rekker i lista', () => {
+    const a = mm([rad('for-tidlig', 2), rad('ok', 9)]); expect(a.rader.map(r => r.id)).toEqual(['ok']); expect(a.ikkeRekker.map(r => r.id)).toEqual(['for-tidlig']);
+  });
+  it('bare uten-rekke: lista sier det (ikke «ingen avganger»), folden har dem', () => { const a = mm([rad('x', 1)]); expect(a.rader).toEqual([]); expect(a.tom).toMatch(/rekker akkurat nå/); expect(a.ikkeRekker.length).toBe(1); });
+  it('uten god posisjon vet vi ikke: ingenting foldes', () => { const a = mm([rad('for-tidlig', 2), rad('ok', 9)], { grå: true, usable: false, kind: 'gammel' }); expect(a.ikkeRekker).toEqual([]); expect(a.rader.length).toBe(2); });
+});

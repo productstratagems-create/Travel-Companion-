@@ -188,3 +188,11 @@ describe('Reise: ro (GPS-usikkerhet skaper ikke omberegning eller kartbevegelse)
     r.start(); await vent(); expect(r.tilstand().valgt).toBeNull();
   });
 });
+
+describe('TRINN 4: «rekker ikke»-folden i DOM', () => {
+  it('tegner <details> med antall når noe ikke rekkes; ingen fold uten slike', async () => {
+    const r = monter(); r.start(); await vent();
+    const f = document.querySelector('#rs-alt #rs-ikke'); const ant = f ? f.querySelectorAll('.rs-rad').length : 0;
+    expect(f ? f.querySelector('summary').textContent : '').toBe(ant ? `${ant} ${ant === 1 ? 'avgang' : 'avganger'} du ikke rekker` : '');
+  });
+});

@@ -24,7 +24,7 @@ Hver eksporterte `*Html`-funksjon i `auto.js` står i tabellen (låst av `tests/
 | Anbefalt avgang med margin (`anbefalingKortHtml`, `marginTekst`, `velgAnbefalt`) | **egen** | Reisekort: tidligst framme, ellers første du rekker. Reise: beste avgang per transportmiddel (`tilbudPerModus`, foretrukket modus). To definisjoner av «anbefalt» **v1.218.460: Reise velger «anbefalt» med samme `velgAnbefalt` og brukerens kriterium; marginteksten mangler fortsatt.** |
 | Andre alternativer under anbefalt (`anbefalingAndreHtml`) | egen | Reise har en alternativer-seksjon (`alternativer.js`) |
 | Avgangsrad (`tavleRadHtml`) | har | |
-| «Avganger du ikke rekker» i fold (`tavleDel`, `ikkeTekst`) | mangler | Reise merker «rekker ikke» i raden |
+| «Avganger du ikke rekker» i fold (`tavleDel`, `ikkeTekst`) | har | Reise foldes avgangene du ikke rekker under lista (v1.218.462), og merker «rekker ikke» i raden |
 | Snarvei mot sentrum | har | `motSentrum` (egen oppgave) |
 | Snarvei hjemover og valg av hjemstopp | har | `hjemover`; hold-for-å-velge-stopp ikke undersøkt |
 | Målområder (sektorer etter peiling) | mangler | |

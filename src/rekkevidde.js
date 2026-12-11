@@ -32,17 +32,26 @@ const norm = s => (s || '').trim().toLowerCase();
 export const regionAv = fylke => norm(fylke) || null;
 
 /**
- * @param her   { lat, lon, kommune?, fylke? } — der du står
- * @param sted  { lat, lon, kommune?, fylke? }
+ * SAMME KOMMUNE (v1.218.443): kommunenummer når begge har det (fra `locality_gid`), ellers navn OG fylke. Navn alene er ikke nok: Våler (Østfold, 3019) og
+ * Våler (Innlandet, 3420), Herøy, Sande og Os finnes i flere fylker, og en kommune hører til nøyaktig ett fylke. Ren.
+ */
+export function sammeKommune(a, b) {
+  if (a.kommuneNr && b.kommuneNr) return a.kommuneNr === b.kommuneNr;
+  return norm(a.kommune) === norm(b.kommune) && norm(a.fylke) === norm(b.fylke);
+}
+
+/**
+ * @param her   { lat, lon, kommune?, fylke?, kommuneNr?, fylkeNr? } — der du står
+ * @param sted  { lat, lon, kommune?, fylke?, kommuneNr?, fylkeNr? }
  * @returns {{ r: 'lokalt'|'regionalt'|'nasjonalt'|'ukjent', anslått: boolean }}
  */
 export function rekkeviddeFor(her, sted) {
   if (!her || !sted) return { r: 'ukjent', anslått: false };
   if (her.kommune && sted.kommune && her.fylke && sted.fylke) {
-    if (norm(her.kommune) === norm(sted.kommune)) return { r: 'lokalt', anslått: false };
+    if (sammeKommune(her, sted)) return { r: 'lokalt', anslått: false };
     const m = Number.isFinite(her.lat) && Number.isFinite(sted.lat) ? metresBetween(her, sted) : Infinity;
     if (m < SCOPE_GRENSER_M.local) return { r: 'lokalt', anslått: false };
-    if (regionAv(her.fylke) === regionAv(sted.fylke) || m < SCOPE_GRENSER_M.regional) return { r: 'regionalt', anslått: false };
+    if ((her.fylkeNr && sted.fylkeNr ? her.fylkeNr === sted.fylkeNr : regionAv(her.fylke) === regionAv(sted.fylke)) || m < SCOPE_GRENSER_M.regional) return { r: 'regionalt', anslått: false };
     return { r: 'nasjonalt', anslått: false };
   }
   const s = SCOPE_TIL[scopeFor(her, sted)];

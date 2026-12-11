@@ -6234,7 +6234,7 @@ function _sikreStedsinfo(ider, here) {
   const nye = [...new Set(ider)].filter(id => id && !_stedsinfo.has(id));
   if (nye.length) {
     nye.forEach(id => _stedsinfo.set(id, null));
-    hentStedsinfo(nye).then(({ kommuneAv, fylkeAv }) => { nye.forEach(id => _stedsinfo.set(id, { kommune: kommuneAv.get(id) || null, fylke: fylkeAv.get(id) || null })); _renderBody(); }).catch(() => {});
+    hentStedsinfo(nye).then(({ kommuneAv, fylkeAv, kommuneNrAv, fylkeNrAv }) => { nye.forEach(id => _stedsinfo.set(id, { kommune: kommuneAv.get(id) || null, fylke: fylkeAv.get(id) || null, kommuneNr: kommuneNrAv.get(id) || null, fylkeNr: fylkeNrAv.get(id) || null })); _renderBody(); }).catch(() => {});
   }
   const nøkkel = here && Number.isFinite(here.lat) ? here.lat.toFixed(2) + ',' + here.lon.toFixed(2) : null;
   if (nøkkel && (!_herInfo || _herInfo.n !== nøkkel) && _herHenter !== nøkkel) {
@@ -6500,8 +6500,8 @@ function _tegnAutoTavle(body) {
   if (harRekkevidde(_atRetning) && _atRetning !== ETT_BYTTE_VALG) { // ETT BYTTE (eksperiment): ett bytte teller sine egne steder
     const alle = [...del.ikke, ...del.rekker];
     _sikreStedsinfo(alle.map(x => (endestopp(x.call) || {}).id), here);
-    const her = here && { lat: here.lat, lon: here.lon, kommune: _herInfo && _herInfo.kommune, fylke: _herInfo && _herInfo.fylke };
-    alle.forEach(x => { const e = endestopp(x.call); const i = e && _stedsinfo.get(e.id); x.rekkevidde = e && her ? rekkeviddeFor(her, { ...e, kommune: i && i.kommune, fylke: i && i.fylke }) : { r: 'ukjent', anslått: false }; });
+    const her = here && { lat: here.lat, lon: here.lon, kommune: _herInfo && _herInfo.kommune, fylke: _herInfo && _herInfo.fylke, kommuneNr: _herInfo && _herInfo.kommuneNr, fylkeNr: _herInfo && _herInfo.fylkeNr };
+    alle.forEach(x => { const e = endestopp(x.call); const i = e && _stedsinfo.get(e.id); x.rekkevidde = e && her ? rekkeviddeFor(her, { ...e, kommune: i && i.kommune, fylke: i && i.fylke, kommuneNr: i && i.kommuneNr, fylkeNr: i && i.fylkeNr }) : { r: 'ukjent', anslått: false }; });
     rekkeTall = tellRekkevidde(alle.map(x => x.rekkevidde));
     if (_rekkevidde) { const med = x => x.rekkevidde.r === _rekkevidde; del.ikke = del.ikke.filter(med); del.rekker = del.rekker.filter(med); }
   }

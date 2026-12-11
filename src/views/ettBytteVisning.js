@@ -48,9 +48,9 @@ export const EKSEMPLER_KOMMUNER = 3;
 export const KOMMUNER_MIN = 2;
 /** Stopp-id → kommune og fylke, og der du står. Feiler stille: da står stoppene som før. */
 export async function hentKommunerFraEntur(ider, pos) {
-  const { kommuneAv, fylkeAv } = await hentStedsinfo(ider);
+  const { kommuneAv, fylkeAv, kommuneNrAv, fylkeNrAv } = await hentStedsinfo(ider);
   const her = await hentHerInfo(pos);
-  return { kommuneAv, fylkeAv, hjemme: her.kommune, hjemFylke: her.fylke };
+  return { kommuneAv, fylkeAv, kommuneNrAv, fylkeNrAv, hjemme: her.kommune, hjemFylke: her.fylke, hjemmeNr: her.kommuneNr, hjemFylkeNr: her.fylkeNr };
 }
 /** Valgt retningskort ('NØ' …) eller null: kartet viser da den retningen. */
 let _valgt = null;
@@ -92,12 +92,12 @@ function _dommer(t) {
   const k = t.kommuner || null;
   const nøkkel = k ? 'k' : '-';
   if (t._dom && t._dom.n === nøkkel) return t._dom.m;
-  const her = { lat: t.pos.lat, lon: t.pos.lon, kommune: k && k.hjemme, fylke: k && k.hjemFylke };
+  const her = { lat: t.pos.lat, lon: t.pos.lon, kommune: k && k.hjemme, fylke: k && k.hjemFylke, kommuneNr: k && k.hjemmeNr, fylkeNr: k && k.hjemFylkeNr };
   const m = new Map();
   for (const o of (t.res && t.res.opsjoner) || []) {
     const d = o.destinations && o.destinations[0];
     if (!d) continue;
-    m.set(d.id, rekkeviddeFor(her, { lat: d.lat, lon: d.lon, kommune: k && k.kommuneAv && k.kommuneAv.get(d.id), fylke: k && k.fylkeAv && k.fylkeAv.get(d.id) }));
+    m.set(d.id, rekkeviddeFor(her, { lat: d.lat, lon: d.lon, kommune: k && k.kommuneAv && k.kommuneAv.get(d.id), fylke: k && k.fylkeAv && k.fylkeAv.get(d.id), kommuneNr: k && k.kommuneNrAv && k.kommuneNrAv.get(d.id), fylkeNr: k && k.fylkeNrAv && k.fylkeNrAv.get(d.id) }));
   }
   t._dom = { n: nøkkel, m };
   return m;

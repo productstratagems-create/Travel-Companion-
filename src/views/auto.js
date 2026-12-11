@@ -67,7 +67,7 @@ import { erInnstilt } from '../innstilt.js';
 import { canCatch, catchable } from '../reiseberegning.js';
 import { gårMotSentrum, hjemoverDom, iSnarvei, SNARVEIER, MOT_SENTRUM } from '../reiseoppgaver.js';
 import { andreRetninger, områderFor, iOmråde, erOmrådeValg } from '../mulighetsoppdagelse.js';
-import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde } from '../rekkevidde.js';
+import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde, stedMerke } from '../rekkevidde.js';
 import { hentStedsinfo, hentHerInfo } from '../api/kommuner.js';
 import { ETT_BYTTE, ETT_BYTTE_VALG, ETT_BYTTE_TEKST, ettBytteHtml, ettBytteKart, sjekkReise, settRekkevidde, ettBytteRekkevidde } from './ettBytteVisning.js'; // ETT BYTTE (eksperiment)
 import { GANG_ALTERNATIV, medGangAlternativ, lastGangTak } from '../gangAlternativ.js'; // GÅ LENGER (eksperiment)
@@ -6501,7 +6501,7 @@ function _tegnAutoTavle(body) {
     const alle = [...del.ikke, ...del.rekker];
     _sikreStedsinfo(alle.map(x => (endestopp(x.call) || {}).id), here);
     const her = here && { lat: here.lat, lon: here.lon, kommune: _herInfo && _herInfo.kommune, fylke: _herInfo && _herInfo.fylke, kommuneNr: _herInfo && _herInfo.kommuneNr, fylkeNr: _herInfo && _herInfo.fylkeNr };
-    alle.forEach(x => { const e = endestopp(x.call); const i = e && _stedsinfo.get(e.id); x.rekkevidde = e && her ? rekkeviddeFor(her, { ...e, kommune: i && i.kommune, fylke: i && i.fylke, kommuneNr: i && i.kommuneNr, fylkeNr: i && i.fylkeNr }) : { r: 'ukjent', anslått: false }; });
+    alle.forEach(x => { const e = endestopp(x.call); const i = e && _stedsinfo.get(e.id); x.rekkevidde = e && her ? rekkeviddeFor(her, { ...e, kommune: i && i.kommune, fylke: i && i.fylke, kommuneNr: i && i.kommuneNr, fylkeNr: i && i.fylkeNr }) : { r: 'ukjent', anslått: false }; x.stedMerke = stedMerke(x.rekkevidde, i, x.d && x.d.frontText); });
     rekkeTall = tellRekkevidde(alle.map(x => x.rekkevidde));
     if (_rekkevidde) { const med = x => x.rekkevidde.r === _rekkevidde; del.ikke = del.ikke.filter(med); del.rekker = del.rekker.filter(med); }
   }

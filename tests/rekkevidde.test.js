@@ -144,3 +144,33 @@ describe('kommunenummer fra geokoderen (v1.218.443)', () => {
     vi.unstubAllGlobals();
   });
 });
+
+import { stedMerke } from '../src/rekkevidde.js';
+describe('stedMerke: kommune/fylke som merke på raden (v1.218.445)', () => {
+  const dom = r => ({ r, anslått: false });
+  it('lokalt og ukjent gir ingenting (støy i nærområdet)', () => {
+    expect(stedMerke(dom('lokalt'), { kommune: 'Oslo' }, 'Holmlia')).toBe(''); expect(stedMerke(dom('ukjent'), {}, 'X')).toBe(''); expect(stedMerke(null, {}, 'X')).toBe('');
+  });
+  it('anslått (kommunen er ikke kjent) gir ingenting — vi påstår ikke et navn vi ikke har', () => {
+    expect(stedMerke({ r: 'regionalt', anslått: true }, { kommune: 'Drammen' }, 'Skien')).toBe('');
+  });
+  it('regionalt: kommunen + ordet; navnet utelates når fronten alt sier det', () => {
+    expect(stedMerke(dom('regionalt'), { kommune: 'Drammen', fylke: 'Buskerud' }, 'Kongsberg')).toBe('Drammen · regionalt');
+    expect(stedMerke(dom('regionalt'), { kommune: 'Drammen', fylke: 'Buskerud' }, 'Drammen stasjon')).toBe('regionalt');
+  });
+  it('nasjonalt: kommune og fylke; bare fylket når fronten sier kommunen', () => {
+    expect(stedMerke(dom('nasjonalt'), { kommune: 'Bergen', fylke: 'Vestland' }, 'Voss')).toBe('Bergen, Vestland · nasjonalt');
+    expect(stedMerke(dom('nasjonalt'), { kommune: 'Bergen', fylke: 'Vestland' }, 'Bergen')).toBe('Vestland · nasjonalt');
+  });
+  it('mangler kommune: bare ordet', () => { expect(stedMerke(dom('regionalt'), {}, 'X')).toBe('regionalt'); });
+});
+
+import { tavleRadHtml } from '../src/ui/tavleRad.js';
+describe('merket på raden tegnes (v1.218.445)', () => {
+  const rad = extra => ({ d: { frontText: 'Kongsberg', lines: [{ id: 'RUT:Line:1', code: '1' }] }, ms: Date.now() + 600000, rekker: true, call: {}, ...extra });
+  it('«Drammen · regionalt» står under fronten, og ingenting uten merke', () => {
+    expect(tavleRadHtml(rad({ stedMerke: 'Drammen · regionalt' }), Date.now(), 0)).toMatch(/<span class="at-front">Kongsberg<\/span><span class="at-sted">Drammen · regionalt<\/span>/);
+    expect(tavleRadHtml(rad({}), Date.now(), 0)).not.toContain('at-sted');
+  });
+  it('Auto-tavla setter merket fra stedsinfo og rekkevidde', () => { expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/x\.stedMerke = stedMerke\(x\.rekkevidde, i, x\.d && x\.d\.frontText\)/); });
+});

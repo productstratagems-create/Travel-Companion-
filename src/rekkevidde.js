@@ -64,3 +64,15 @@ export function tellRekkevidde(dommer) {
   for (const d of dommer || []) { t[d.r] = (t[d.r] || 0) + 1; if (d.anslått) t.anslått++; }
   return t;
 }
+
+/**
+ * MERKET PÅ RADEN (v1.218.445): hvor avgangen ender, i administrative ord — «Drammen · regionalt», «Vestland · nasjonalt». Tomt i nærområdet (støy), og tomt når kommunen ikke er kjent
+ * (anslått etter avstand): vi påstår ikke et navn vi ikke har. Navnet utelates når bussfronten alt sier det. Ren.
+ */
+export function stedMerke(dom, sted, front) {
+  if (!dom || dom.anslått || (dom.r !== 'regionalt' && dom.r !== 'nasjonalt')) return '';
+  const ord = REKKEVIDDE_TEKST[dom.r], f = norm(front), s = sted || {};
+  const i = n => !!n && !!f && f.includes(norm(n));
+  const deler = [s.kommune && !i(s.kommune) ? s.kommune : null, dom.r === 'nasjonalt' && s.fylke ? s.fylke : null].filter(Boolean);
+  return (deler.length ? deler.join(', ') + ' · ' : '') + ord;
+}

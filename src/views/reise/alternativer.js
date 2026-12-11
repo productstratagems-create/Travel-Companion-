@@ -36,5 +36,11 @@ export function fyllAlternativer(doc, rot, alt, vekt, h, { søkbar = false, søk
     if (søk && søkTreff === 0) rot.append(el(doc, 'p', { class: 'rs-tom', text: `Ingen direkte avgang herfra til «${søk}». For reisesøk med bytte: åpne Auto-reise.` }));
   }
   rot.append(alt.rader.length ? el(doc, 'ul', { class: 'rs-rader' }, alt.rader.map(r => radLi(doc, r, h))) : el(doc, 'p', { class: 'rs-tom', text: alt.tom }));
+  if (alt.ikkeRekker && alt.ikkeRekker.length) {
+    const d = el(doc, 'details', { class: 'rs-ikke', id: 'rs-ikke' }, el(doc, 'summary', { text: `${alt.ikkeRekker.length} ${alt.ikkeRekker.length === 1 ? 'avgang' : 'avganger'} du ikke rekker` }), el(doc, 'ul', { class: 'rs-rader' }, alt.ikkeRekker.map(r => radLi(doc, r, h))));
+    if (rot._ikkeÅpen) d.open = true;
+    d.addEventListener('toggle', () => { rot._ikkeÅpen = d.open; });
+    rot.append(d);
+  }
   if (fokus) { const i = rot.querySelector('#rs-søk'); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch { /* */ } } }
 }

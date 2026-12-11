@@ -67,7 +67,7 @@ import { erInnstilt } from '../innstilt.js';
 import { canCatch, catchable } from '../reiseberegning.js';
 import { gårMotSentrum, hjemoverDom, iSnarvei, SNARVEIER, MOT_SENTRUM } from '../reiseoppgaver.js';
 import { andreRetninger, områderFor, iOmråde, erOmrådeValg } from '../mulighetsoppdagelse.js';
-import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde, stedMerke, områdeValg, iOmrådeValg } from '../rekkevidde.js';
+import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde, stedMerke, områdeValg, iOmrådeValg, MINE } from '../rekkevidde.js';
 import { hentStedsinfo, hentHerInfo } from '../api/kommuner.js';
 import { ETT_BYTTE, ETT_BYTTE_VALG, ETT_BYTTE_TEKST, ettBytteHtml, ettBytteKart, sjekkReise, settRekkevidde, ettBytteRekkevidde } from './ettBytteVisning.js'; // ETT BYTTE (eksperiment)
 import { GANG_ALTERNATIV, medGangAlternativ, lastGangTak } from '../gangAlternativ.js'; // GÅ LENGER (eksperiment)
@@ -6224,6 +6224,9 @@ function _hjemSøkOppdater(nå) {
    målområdene, ett bytte), ikke for reiseoppgavene mot sentrum og hjemover. */
 export const REKKEVIDDE_KEY = 't.rekkevidde';
 export function lagretRekkevidde() { try { const v = storage.get(REKKEVIDDE_KEY); return REKKEVIDDER.includes(v) ? v : null; } catch { return null; } }
+export const MINE_OMR_KEY = 't.mineOmråder';
+export function lesMineOmråder() { try { const v = JSON.parse(storage.get(MINE_OMR_KEY) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 50) : []; } catch { return []; } }
+let _mineOmr = lesMineOmråder();
 let _rekkevidde = lagretRekkevidde(), _område = null;   // _område (v1.218.447): andre trinn under «hvor langt»; huskes ikke, nullstilles når skalaen eller lista endres
 /** Kategoriene raden vises for. Ren. */
 export const harRekkevidde = valg => valg === 'alle' || erOmrådeValg(valg); // «ett bytte unna» rangerer fra nær til langt i stedet (v1.218.320)
@@ -6253,8 +6256,15 @@ export function endestopp(call) {
 /** Andre trinn under «hvor langt» (v1.218.447): kommune under «regionalt», landsdel under «nasjonalt». Tomt når det ikke er noe å velge mellom (færre enn to). Ren. */
 export function områdeRadHtml(o) {
   if (!o || !Array.isArray(o.liste) || o.liste.length < 2) return '';
-  const knapp = x => '<button type="button" class="auto-fra-knapp' + (o.valgt === x.id ? ' valgt' : '') + '" data-omr="' + esc(x.id) + '" aria-pressed="' + (o.valgt === x.id) + '">' + esc(x.navn) + '<small class="omr-linjer">' + x.antall + '</small></button>';
-  return '<div class="auto-fra at-retning at-rekkevidde at-omr" role="group" aria-label="' + (o.skala === 'nasjonalt' ? 'landsdel' : 'kommune') + '"><span class="at-rekkevidde-tittel">' + (o.skala === 'nasjonalt' ? 'landsdel' : 'kommune') + '</span>' + o.liste.map(knapp).join('') + '</div>';
+  const tittel = o.skala === 'nasjonalt' ? 'landsdel' : 'kommune';
+  const trykt = id => o.valgt === id;
+  const knapp = x => '<button type="button" class="auto-fra-knapp' + (trykt(x.id) ? ' valgt' : '') + '" data-omr="' + esc(x.id) + '" aria-pressed="' + trykt(x.id) + '">' + (x.mine ? '★ ' : '') + esc(x.navn) + '<small class="omr-linjer">' + x.antall + '</small></button>';
+  // MINE OMRÅDER (v1.218.448): én knapp for de du har husket (bare når minst ett finnes her), og «husk» på det valgte området.
+  const mine = o.liste.filter(x => x.mine);
+  const mineKnapp = mine.length ? '<button type="button" class="auto-fra-knapp' + (trykt(MINE) ? ' valgt' : '') + '" data-omr="' + MINE + '" aria-pressed="' + trykt(MINE) + '">mine<small class="omr-linjer">' + mine.reduce((a, x) => a + x.antall, 0) + '</small></button>' : '';
+  const valgt = o.liste.find(x => x.id === o.valgt);
+  const husk = valgt ? '<button type="button" class="auto-fra-knapp at-husk" data-omr-husk="' + esc(valgt.id) + '" aria-pressed="' + !!valgt.mine + '">' + (valgt.mine ? '★ husket' : '☆ husk') + '</button>' : '';
+  return '<div class="auto-fra at-retning at-rekkevidde at-omr" role="group" aria-label="' + tittel + '"><span class="at-rekkevidde-tittel">' + tittel + '</span>' + mineKnapp + o.liste.map(knapp).join('') + husk + '</div>';
 }
 export function rekkeviddeRadHtml(valgt, t) {
   if (!t) return '';
@@ -6513,10 +6523,10 @@ function _tegnAutoTavle(body) {
     if (_rekkevidde) { const med = x => x.rekkevidde.r === _rekkevidde; del.ikke = del.ikke.filter(med); del.rekker = del.rekker.filter(med); }
     // ANDRE TRINN (v1.218.447): tallene regnes før området filtrerer, så knappene ikke hopper når du velger.
     const skala = _rekkevidde === 'regionalt' || _rekkevidde === 'nasjonalt' ? _rekkevidde : null;
-    const omrListe = skala ? områdeValg([...del.ikke, ...del.rekker], skala) : [];
-    if (!omrListe.some(o => o.id === _område)) _område = null;
+    const omrListe = skala ? områdeValg([...del.ikke, ...del.rekker], skala, _mineOmr) : [];
+    if (!(omrListe.some(o => o.id === _område) || (_område === MINE && omrListe.some(o => o.mine)))) _område = null;
     rekkeTall.områder = skala ? { skala, valgt: _område, liste: omrListe } : null;
-    if (skala && _område) { const iO = x => iOmrådeValg(x, skala, _område); del.ikke = del.ikke.filter(iO); del.rekker = del.rekker.filter(iO); }
+    if (skala && _område) { const iO = x => iOmrådeValg(x, skala, _område, _mineOmr); del.ikke = del.ikke.filter(iO); del.rekker = del.rekker.filter(iO); }
   }
   const rader = [...del.ikke, ...del.rekker];
   // REISEN DU FØLGER STÅR ÉN GANG (v1.218.420): i kortformen merkes raden til turen «din reise» (før avgang); stripa i kortet skjules da, og står igjen bare underveis.
@@ -6593,6 +6603,12 @@ function _tegnAutoTavle(body) {
   body.querySelectorAll('[data-omr]').forEach(b => b.addEventListener('click', () => {
     _område = _område === b.dataset.omr ? null : b.dataset.omr;
     _atRull = { vist: -1, tomme: 0 }; _renderBody();
+  }));
+  body.querySelectorAll('[data-omr-husk]').forEach(b => b.addEventListener('click', () => {   // husk / glem området (v1.218.448)
+    const id = b.dataset.omrHusk;
+    _mineOmr = _mineOmr.includes(id) ? _mineOmr.filter(x => x !== id) : [..._mineOmr, id];
+    try { storage.set(MINE_OMR_KEY, JSON.stringify(_mineOmr)); } catch (_) {}
+    _renderBody();
   }));
   body.querySelectorAll('.at-retning [data-retning]').forEach(b => b.addEventListener('click', () => {
     if (_hjemHold.brukt) { _hjemHold.brukt = false; return; }   // langt trykk er ikke et valg

@@ -220,8 +220,48 @@ describe('andre trinn tegnes og kobles (v1.218.447)', () => {
   it('hvor langt-raden bærer andre trinn, og Auto-tavla filtrerer og nullstiller', () => {
     expect(rekkeviddeRadHtml('regionalt', { lokalt: 0, regionalt: 3, nasjonalt: 0, områder: { skala: 'regionalt', valgt: null, liste } })).toContain('data-omr="k:3002"');
     const kode = readFileSync('src/views/auto.js', 'utf8');
-    expect(kode).toMatch(/if \(skala && _område\) \{ const iO = x => iOmrådeValg\(x, skala, _område\)/);
+    expect(kode).toMatch(/if \(skala && _område\) \{ const iO = x => iOmrådeValg\(x, skala, _område, _mineOmr\)/);
     expect(kode).toMatch(/_område = null;   \/\/ nytt skalavalg/);
-    expect(kode).toMatch(/if \(!omrListe\.some\(o => o\.id === _område\)\) _område = null;/);
+    expect(kode).toMatch(/if \(!\(omrListe\.some\(o => o\.id === _område\) \|\| \(_område === MINE && omrListe\.some\(o => o\.mine\)\)\)\) _område = null;/);
+  });
+});
+
+import { MINE } from '../src/rekkevidde.js';
+describe('mine områder (v1.218.448)', () => {
+  const rad = (r, sted) => ({ rekkevidde: { r, anslått: false }, sted });
+  const R = [rad('regionalt', { kommune: 'Drammen', kommuneNr: '3005' }), rad('regionalt', { kommune: 'Drammen', kommuneNr: '3005' }), rad('regionalt', { kommune: 'Moss', kommuneNr: '3002' }), rad('regionalt', { kommune: 'Ski', kommuneNr: '3207' })];
+  it('husket område står først og er merket; uten husket er rekkefølgen som før', () => {
+    expect(områdeValg(R, 'regionalt', ['k:3002']).map(o => o.id)).toEqual(['k:3002', 'k:3005', 'k:3207']);
+    expect(områdeValg(R, 'regionalt', ['k:3002'])[0]).toMatchObject({ mine: true });
+    expect(områdeValg(R, 'regionalt').map(o => o.id)).toEqual(['k:3005', 'k:3002', 'k:3207']);
+    expect(områdeValg(R, 'regionalt').some(o => 'mine' in o)).toBe(false);
+  });
+  it('«mine» slipper bare husket områder gjennom', () => {
+    expect(R.filter(r => iOmrådeValg(r, 'regionalt', MINE, ['k:3005', 'k:3002']))).toHaveLength(3);
+    expect(R.filter(r => iOmrådeValg(r, 'regionalt', MINE, []))).toHaveLength(0);
+  });
+});
+
+import { lesMineOmråder, MINE_OMR_KEY } from '../src/views/auto.js';
+describe('mine områder i tavla (v1.218.448)', () => {
+  const liste = [{ id: 'k:3002', navn: 'Moss', antall: 1, mine: true }, { id: 'k:3005', navn: 'Drammen', antall: 2 }];
+  it('★ på husket, «mine»-knapp med sum, og «husk» på det valgte området', () => {
+    const h = områdeRadHtml({ skala: 'regionalt', valgt: 'k:3005', liste });
+    expect(h).toContain('★ Moss'); expect(h).toMatch(/data-omr="mine"[^>]*>mine<small class="omr-linjer">1<\/small>/); expect(h).toMatch(/data-omr-husk="k:3005"[^>]*>☆ husk</);
+    expect(områdeRadHtml({ skala: 'regionalt', valgt: 'k:3002', liste })).toMatch(/data-omr-husk="k:3002"[^>]*>★ husket</);
+  });
+  it('uten husket område: ingen «mine»-knapp; uten valgt område: ingen «husk»', () => {
+    const h = områdeRadHtml({ skala: 'regionalt', valgt: null, liste: liste.map(x => ({ ...x, mine: false })) });
+    expect(h).not.toContain('data-omr="mine"'); expect(h).not.toContain('data-omr-husk');
+  });
+  it('lagringen tåler søppel og begrenser seg', () => {
+    expect(MINE_OMR_KEY).toBe('t.mineOmråder');
+    localStorage.setItem('default::' + MINE_OMR_KEY, 'ikke json'); expect(lesMineOmråder()).toEqual([]);
+  });
+  it('Auto-tavla bruker husket i valg, filter og husk-knapp', () => {
+    const kode = readFileSync('src/views/auto.js', 'utf8');
+    expect(kode).toMatch(/områdeValg\(\[\.\.\.del\.ikke, \.\.\.del\.rekker\], skala, _mineOmr\)/);
+    expect(kode).toMatch(/iOmrådeValg\(x, skala, _område, _mineOmr\)/);
+    expect(kode).toMatch(/_mineOmr = _mineOmr\.includes\(id\) \? _mineOmr\.filter\(x => x !== id\) : \[\.\.\._mineOmr, id\]/);
   });
 });

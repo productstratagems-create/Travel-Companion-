@@ -84,6 +84,8 @@ export function stedMerke(dom, sted, front) {
  * @param rader  [{ rekkevidde: { r, anslått }, sted: { kommune?, kommuneNr?, fylke?, fylkeNr? } }]
  * @returns [{ id, navn, antall }] flest først, så navn
  */
+/** Valget som er unionen av områdene du har husket. */
+export const MINE = 'mine';
 const områdeNøkkel = (rad, skala) => {
   const s = rad && rad.sted;
   if (!rad || !rad.rekkevidde || rad.rekkevidde.r !== skala || rad.rekkevidde.anslått || !s) return null;
@@ -91,14 +93,17 @@ const områdeNøkkel = (rad, skala) => {
   if (skala === 'nasjonalt') { const l = landsdelAv(s); return l ? { id: 'l:' + l, navn: l } : null; }
   return null;
 };
-export function områdeValg(rader, skala) {
+export function områdeValg(rader, skala, mine = []) {
   const m = new Map();
   for (const rad of rader || []) { const k = områdeNøkkel(rad, skala); if (k) m.set(k.id, { ...k, antall: (m.get(k.id) ? m.get(k.id).antall : 0) + 1 }); }
-  return [...m.values()].sort((a, b) => b.antall - a.antall || a.navn.localeCompare(b.navn, 'nb'));
+  // MINE OMRÅDER (v1.218.448): de du har husket står først og er merket; ellers uendret.
+  const ut = [...m.values()].map(o => (mine.includes(o.id) ? { ...o, mine: true } : o));
+  return ut.sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0) || b.antall - a.antall || a.navn.localeCompare(b.navn, 'nb'));
 }
 /** Er raden i det valgte området? Uten valg: ja. Ren. */
-export function iOmrådeValg(rad, skala, id) {
+export function iOmrådeValg(rad, skala, id, mine = []) {
   if (!id) return true;
   const k = områdeNøkkel(rad, skala);
+  if (id === MINE) return !!k && mine.includes(k.id);
   return !!k && k.id === id;
 }

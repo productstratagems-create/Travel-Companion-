@@ -144,3 +144,6 @@ Når du valgte et sted mens du var et annet sted, og GPS nå står innenfor 100 
 
 ## 25. Status (v1.218.445): kommune/fylke som merke på raden (del 1 av «ta 1, 2, 4, 5»)
 Avgangsraden i Auto-tavla får et dempet merke under fronten når endestoppet er utenfor nærområdet: «Drammen · regionalt», «Vestland · nasjonalt» (`stedMerke`, `src/rekkevidde.js`; `at-sted` i `tavleRad.js`). Ren informasjon, ikke et valg. Tomt lokalt, tomt når kommunen ikke er kjent (anslått), og navnet utelates når bussfronten alt sier det. Bygger på samme stedsinfo som «hvor langt» (hentes når «hvor langt» er aktiv, altså for «alle» og målområder). Ikke sett på skjerm (sandkassen når ikke Entur); dekket av tester på teksten og på radens HTML.
+
+## 26. Status (v1.218.446): landsdel som liten fast tabell (del 2)
+`src/landsdel.js` (`FYLKER`, `LANDSDELER`, `landsdelAv`): fylkesnummer → fylke og landsdel (Østlandet, Sørlandet, Vestlandet, Trøndelag, Nord-Norge), uten nettverk. **Inndelingen er en avgjørelse, ikke et faktum:** SSB-inndelingen med Telemark på Østlandet (Sørlandet = Agder) og Rogaland på Vestlandet. Nummer foran navn; delte gamle fylker (Viken, Troms og Finnmark, Vestfold og Telemark) gir null — vi gjetter ikke. Brukes av valget under «nasjonalt» (del 3). Ikke endret noe på skjermen alene.

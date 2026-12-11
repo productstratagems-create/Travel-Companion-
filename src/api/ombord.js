@@ -82,6 +82,11 @@ export const OMBORD_MAKS_AVVIK_M = 150;
  * følger deg fortsatt ikke.
  */
 export const OMBORD_TIDSSLINGRE_MS = 180_000;
+/**
+ * HVOR FERSK SISTE FIKS MÅ VÆRE FOR AT «GÅR» SKAL VÆRE EN PÅSTAND (v1.218.451). HYPOTESE, ikke målt: samme 20 s som det korteste sporet `ombord()` godtar (`OMBORD_MIN_SPENN_MS`) — en fiks eldre enn det er
+ * ikke lenger en observasjon av hvor du er nå (tunnel, bakgrunn), og Kalman-farten som hører til er framskrevet, ikke målt.
+ */
+export const OMBORD_FERSK_MS = 20_000;
 const SLINGRE_STEG_MS = 10_000;
 
 /** Meter fra fiksen til turen, med slingringsmonn i rutetid når turen kan si hvor den er (`posAt`). */
@@ -145,7 +150,7 @@ function _følger(k, fikser) {
 }
 
 /**
- * @param {{spor:Array<{lat,lon,at,acc}>, fartMS:number|null,
+ * @param {{spor:Array<{lat,lon,at,acc}>, fartMS:number|null, nå?:number (ms; uten den vurderes bare nøyaktigheten),
  *          kandidater:Array<{nøkkel,linje,front,call,forventet:Array<{at,lat,lon}>}>}} o
  * @returns {{kind:string, grunn:string|null, kandidater:Array}}
  */
@@ -156,7 +161,14 @@ export function ombord(o) {
   // «Ingen fart» og «går» er to setninger (AGENTS.md regel 4). Den første
   // betyr at filteret ikke har noe å si; den andre at det har svart.
   if (!Number.isFinite(c.fartMS)) return vetIkke('ingen-fart');
-  if (!iFart(c.fartMS)) return vetIkke('går');
+  if (!iFart(c.fartMS)) {
+    // «GÅR» ER EN PÅSTAND OM EN GOD POSISJON (v1.218.451). Funnet i et ekte turopptak: under bakken ga ±400–570 m-fikser og en fart på ca. 1,1 m/s «går» i 150 s mens brukeren satt på T-banen.
+    // Er siste fiks for upresis (> OMBORD_MAKS_AVVIK_M) eller for gammel (> OMBORD_FERSK_MS, når kalleren sier hva klokka er), har filteret ikke svart på noe vi kan stole på: det er ukjent, ikke «går».
+    const sist = (Array.isArray(c.spor) ? c.spor : []).reduce((m, f) => (f && Number.isFinite(f.at) && (!m || f.at > m.at) ? f : m), null);
+    const upresis = !!sist && Number.isFinite(sist.acc) && sist.acc > OMBORD_MAKS_AVVIK_M;
+    const gammel = !!sist && Number.isFinite(c.nå) && c.nå - sist.at > OMBORD_FERSK_MS;
+    return vetIkke(upresis || gammel ? 'usikker-posisjon' : 'går');
+  }
 
   const fikser = (Array.isArray(c.spor) ? c.spor : []).filter(_brukbar);
   if (fikser.length < OMBORD_MIN_FIKSER

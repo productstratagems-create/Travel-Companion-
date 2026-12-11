@@ -1577,7 +1577,7 @@ export function ombordKortHtml(dom, nå) {
 /* «I fart» eies av hvorErDu() (v1.218.450): fartKtx er borte; Auto, Rute og Detaljer leser samme `iFart` og `gangGjelder`. */
 function _ombordDom(nå) {
   const spor = sporVindu(state.posTrail, state.posTrailLang, nå);   // de siste minuttene (ikke bare 12 fikser): ombord() krever ≥ 20 s spenn
-  const dom = ombord({ spor, fartMS: hvorErDu(nå).fartMS, kandidater: ombordKandidater(kandidatKall(_rå, _kandidatBasseng, nå), spor, _avvistOmbord) });
+  const dom = ombord({ spor, fartMS: hvorErDu(nå).fartMS, nå, kandidater: ombordKandidater(kandidatKall(_rå, _kandidatBasseng, nå), spor, _avvistOmbord) });
   brukerKontekst.meld({ ombord: { kind: dom.kind } });   // samme dom til den felles konteksten
   return dom;
 }

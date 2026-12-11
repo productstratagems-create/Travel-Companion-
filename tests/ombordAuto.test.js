@@ -110,7 +110,7 @@ describe('skjermen', () => {
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 
   it('spør dommen med farten fra filteret og de rå kallene', () => {
-    expect(src()).toMatch(/ombord\(\{ spor, fartMS: hvorErDu\(nå\)\.fartMS, kandidater: ombordKandidater\(kandidatKall\(_rå, _kandidatBasseng, nå\), spor, _avvistOmbord\) \}\)/);
+    expect(src()).toMatch(/ombord\(\{ spor, fartMS: hvorErDu\(nå\)\.fartMS, nå, kandidater: ombordKandidater\(kandidatKall\(_rå, _kandidatBasseng, nå\), spor, _avvistOmbord\) \}\)/);
   });
 
   it('før «du er ved»', () => {
@@ -180,7 +180,7 @@ describe('«du er ved» i fart', () => {
     expect(iFart(OMBORD_MIN_FART_MS - 0.1)).toBe(false);
     expect(iFart(null)).toBe(false);
     const src = require('node:fs').readFileSync('src/api/ombord.js', 'utf8');
-    expect(src).toMatch(/if \(!iFart\(c\.fartMS\)\) return vetIkke\('går'\)/);
+    expect(src).toMatch(/if \(!iFart\(c\.fartMS\)\) \{/); expect(src).toMatch(/vetIkke\(upresis \|\| gammel \? 'usikker-posisjon' : 'går'\)/);
   });
 
   it('og skjermen sender den med, og bytter overskrift', () => {

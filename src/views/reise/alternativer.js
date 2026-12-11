@@ -4,6 +4,7 @@
  */
 import { el } from '../pakkerDom.js';
 import { radLi, kortInnhold } from './reiseforlop.js';
+import { foldÅpen, settFold } from '../../ui/fold.js';
 
 function pleierBlokk(doc, p, h) {
   return el(doc, 'div', { class: 'rs-pleier' }, el(doc, 'h3', { class: 'rs-h3', text: p.tittel }), el(doc, 'ul', { class: 'rs-kort', 'aria-label': p.tittel }, p.kort.map(k => {
@@ -29,7 +30,14 @@ export function fyllAlternativer(doc, rot, alt, vekt, h, { søkbar = false, søk
   if (alt.pleier) rot.append(pleierBlokk(doc, alt.pleier, h));
   rot.append(el(doc, 'h3', { class: 'rs-h3', text: alt.tittel }));
   if (alt.oppdatert) rot.append(el(doc, 'p', { class: 'rs-oppdatert' + (alt.oppdatert.gammel ? ' rs-oppdatert--gammel' : ''), role: 'status', text: alt.oppdatert.tekst }));
-  if (alt.valg) { const v = valgRad(doc, alt.valg, h); if (v.length) rot.append(el(doc, 'div', { class: 'rs-valg' }, v)); if (alt.valg.merknad) rot.append(el(doc, 'p', { class: 'rs-merknad', id: 'rs-merknad', text: alt.valg.merknad })); }
+  if (alt.valg) { const v = valgRad(doc, alt.valg, h); if (v.length) {
+    // FILTERVALG BAK ÉN FOLDLINJE (trinn 4, bestilt): lukket viser linja hva som er valgt («Retning: Mot sentrum»); åpen/lukket huskes (ui/fold.js).
+    const aktiv = (alt.valg.knapper || []).find(k => k.aktiv), sum = 'Retning og sortering' + (aktiv ? ': ' + aktiv.tekst : '');
+    const d = el(doc, 'details', { class: 'rs-valgfold', 'data-fold': 'reise-valg' }, el(doc, 'summary', { text: sum }), el(doc, 'div', { class: 'rs-valg' }, v));
+    if (foldÅpen('reise-valg')) d.open = true;
+    d.addEventListener('toggle', () => settFold('reise-valg', d.open));
+    rot.append(d);
+  } if (alt.valg.merknad) rot.append(el(doc, 'p', { class: 'rs-merknad', id: 'rs-merknad', text: alt.valg.merknad })); }
   if (søkbar) {
     const inp = el(doc, 'input', { type: 'search', id: 'rs-søk', class: 'rs-søk', placeholder: 'Søk etter reisemål', value: søk || '', 'aria-label': 'Søk etter reisemål', autocomplete: 'off', enterkeyhint: 'search' });
     inp.addEventListener('input', () => h.onSøk(inp.value)); rot.append(inp);

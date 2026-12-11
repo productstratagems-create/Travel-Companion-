@@ -155,3 +155,13 @@ describe('leveranse 3: samme brikker og rader som Auto-tavle', () => {
     expect(document.querySelector('#rs-innganger [data-inngang=hjem]').classList.contains('auto-fra-knapp')).toBe(true);
   });
 });
+
+describe('TRINN 4: filtervalg bak én foldlinje', () => {
+  it('retning og sortering ligger i en lukket fold med valget i linja; åpning huskes og følger neste tegning', async () => {
+    sett(); const r = await åpne();
+    const f = document.querySelector('#rs-alt details.rs-valgfold'); expect(f).toBeTruthy(); expect(f.open).toBe(false); expect(f.querySelector('summary').textContent).toMatch(/^Retning og sortering/);
+    expect(f.querySelector('.rs-chip')).toBeTruthy();   // valgene finnes, de er bare foldet
+    f.open = true; f.dispatchEvent(new Event('toggle')); r.tegn(true); await vent();
+    expect(document.querySelector('#rs-alt details.rs-valgfold').open).toBe(true);
+  });
+});

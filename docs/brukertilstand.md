@@ -206,3 +206,6 @@ Reises anbefalte kort har nå samme margintekst som Auto-kort (`marginTekst`: «
 
 ## 41. Status (v1.218.462): Reise — «avganger du ikke rekker» foldes (trinn 4)
 Med god posisjon (rekker-definisjonen i `situasjon.js`) står avganger du ikke rekker i en sammenfoldet «N avganger du ikke rekker» under lista (`alternativer.ikkeRekker`, `#rs-ikke`), ikke blandet med de du rekker. Ingenting slettes. Uten god posisjon vet vi ikke, så ingenting foldes. Er alt «rekker ikke», sier lista det i stedet for «ingen avganger». Ikke sett på skjerm eller ekte data. **Gjenstår i trinn 4:** «gå hit»-rad (krever reisemål i Reise), filtervalg bak foldlinje, kartmerker/-navigasjon, målområder/«hvor langt», stedMerke/retningsord, valgt-sted-spørsmål.
+
+## 42. Status (v1.218.463): Reise — filtervalg bak én foldlinje (trinn 4)
+Retningsknappene og sorteringen i Reise ligger i en lukket fold «Retning og sortering: <valgt>» (`details.rs-valgfold`, navn `reise-valg` i `ui/fold.js`, åpen/lukket huskes). Det valgte står i linja, så ingenting skjules uten at du ser hva som gjelder; kartfilter-merknaden står utenfor folden. Ikke sett på skjerm. **Gjenstår i trinn 4:** stedMerke/retningsord på radene (kommune/fylke krever stedsinfo for endestopp i Reise), målområder/«hvor langt», valgt-sted-spørsmål, «gå hit», kartmerker/-navigasjon.

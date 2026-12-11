@@ -13,6 +13,8 @@
  */
 import { rekker, SITUASJON as S } from './situasjon.js';
 import { velgAnbefalt } from '../../anbefaling.js';
+import { oppdatertTekst } from '../../oppdatert.js';
+import { marginTekst } from '../../anbefaling.js';
 import { radAnkomst } from '../../ui/stoppVelger.js';
 import { stoppIgjenTekst, nesteStoppTekst } from '../../ui/stoppOrd.js';
 
@@ -106,7 +108,7 @@ function avgangsKort(r, nå, p, anbefalt = false) {
 function discover(inn, m) {
   const d = inn.discover || { status: 'ingen-posisjon', stopp: [] }, nå = inn.nå, p = inn.posisjon;
   const gM = navn => { const s = (d.stopp || []).find(x => x.navn === navn); return s && Number.isFinite(s.gangM) ? s.gangM : null; };
-  const alle = (d.stopp || []).flatMap(s => (s.rader || []).map(r => ({ ...r, avgangFra: s.navn, gangMin: s.gangMin ?? null, gangM: s.gangM ?? null, rekker: rekker({ avgangMs: r.nesteMs, gangMin: s.gangMin, posisjon: p, nå }) })));
+  const alle = (d.stopp || []).flatMap(s => (s.rader || []).map(r => ({ ...r, avgangFra: s.navn, gangMin: s.gangMin ?? null, gangKilde: s.gangKilde ?? null, gangM: s.gangM ?? null, rekker: rekker({ avgangMs: r.nesteMs, gangMin: s.gangMin, posisjon: p, nå }) })));
   // Med utvalg (adapteren) er radene allerede filtrert og sortert (retning, kartfilter, type først); «beste» regnes likevel på tid blant dem du rekker.
   const liste = d.rader ? d.rader.filter(r => Number.isFinite(r.nesteMs)).map(r => ({ ...r, gangM: r.gangM ?? gM(r.avgangFra), rekker: rekker({ avgangMs: r.nesteMs, gangMin: r.gangMin, posisjon: p, nå }) })) : null;
   const sortert = (liste || alle).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs);
@@ -125,7 +127,9 @@ function discover(inn, m) {
   else if (!sortert.length && d.ingenHoldeplass) neste = { ikon: 'søk', tittel: 'Ingen holdeplass i nærheten', under: 'Søk etter et reisemål, eller gå nærmere en holdeplass.', tone: 'info', knapper: [] };
   else if (!sortert.length) neste = { ikon: 'søk', tittel: 'Ingen avganger like ved', under: 'Søk etter et reisemål for å se reisemuligheter.', tone: 'info', knapper: [] };
   else if (beste) {
-    neste = { ...avgangsKort(beste, nå, p, true), grunn, modus: modusAv(beste),
+    const gåOmBeste = Number.isFinite(beste.gangMin) ? Math.floor((beste.nesteMs - beste.gangMin * 60000 - nå) / 60000) : NaN;
+    const margin = marginTekst({ gåOm: gåOmBeste, buf: inn.buf || 0, målt: beste.gangKilde === 'gangrute', posGrå: !!(p && p.grå) });
+    neste = { ...avgangsKort(beste, nå, p, true), grunn, margin, modus: modusAv(beste),
       // STOPPHODET (som Auto-tavle): «beste stopp herfra» + stoppnavnet stort + gangtid — det stoppet den anbefalte avgangen går fra.
       stopphode: beste.avgangFra ? { etikett: Number.isFinite(beste.gangMin) && beste.gangMin <= 0 ? 'du er ved' : 'beste stopp herfra', navn: beste.avgangFra, gang: Number.isFinite(beste.gangMin) ? (beste.gangMin <= 0 ? null : beste.gangMin + ' min å gå') : null } : null };
     // KARUSELL: beste avgang først, så de neste du rekker (uten god posisjon: de tidligste), én pr. linje og retning, høyst KARUSELL_MAKS. Kandidat 1 er alltid `neste`.
@@ -135,7 +139,7 @@ function discover(inn, m) {
   else neste = { ikon: 'avgang', tittel: 'Velg en avgang', under: 'Ingen avgang rekkes akkurat nå. Se alle under.', tone: 'info', knapper: [] };
   const oppg = k => (d[k] || []).slice(0, 3).map(r => radTekst({ ...r, gangMin: r.gangMin ?? null }, nå));
   const forløp = { type: 'oppgaver', rader: [{ nøkkel: 'mot', tittel: 'Mot sentrum', rader: oppg('mot') }, { nøkkel: 'hjem', tittel: 'Hjemover', rader: oppg('hjem') }].filter(g => g.rader.length), tom: 'Ingen snarveier å vise herfra.' };
-  return { neste, forløp, alternativer: { tittel: d.overskrift ? d.overskrift.replace(/^./, c => c.toUpperCase()) : 'Avganger nær deg', rader: (liste || sortert).slice(0, 8).map(r => radTekst({ ...r, anbefalt: !!beste && r.id === beste.id }, nå)), tom: d.status === 'laster' ? 'Henter …' : alleSkjult ? 'Alle avganger er skjult av kartets filter.' : d.utvalg && d.utvalg.hjemMangler ? 'Du har ikke sagt hvor hjemover er. Legg til hjemover-stopp i Innstillinger.' : 'Ingen avganger å vise.',
+  return { neste, forløp, alternativer: { oppdatert: oppdatertTekst(d.hentet, nå, d.påNett !== false), tittel: d.overskrift ? d.overskrift.replace(/^./, c => c.toUpperCase()) : 'Avganger nær deg', rader: (liste || sortert).slice(0, 8).map(r => radTekst({ ...r, anbefalt: !!beste && r.id === beste.id }, nå)), tom: d.status === 'laster' ? 'Henter …' : alleSkjult ? 'Alle avganger er skjult av kartets filter.' : d.utvalg && d.utvalg.hjemMangler ? 'Du har ikke sagt hvor hjemover er. Legg til hjemover-stopp i Innstillinger.' : 'Ingen avganger å vise.',
       valg: valgModell(d.utvalg), pleier: pleierModell(d.pleier, d.stopp && d.stopp[0] && d.stopp[0].gangMin, p, nå) }, kart: { fokus: 'oversikt', tema: 'discover' },
     sammenlign: perModus.length >= 2 ? { rader: perModus, foretrukket: pref } : null };
 }

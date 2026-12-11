@@ -31,7 +31,8 @@ export function byggNesteKort(doc, neste, h) {
     // TOPPKORTET I TAVLAS SPRÅK: stopphode (etikett + stort stoppnavn + gangtid), så SAMME rad som i Auto-tavle (stort «GÅ OM N MIN», til/fra, FRAMME, SPOR) som «hero», og under den Reises egen tydelighet: Anbefalt-pille + grunn. «Velg denne» under (knapper).
     ? [sh ? el(doc, 'div', { class: 'rs-stopphode' }, el(doc, 'div', { class: 'set-label', text: sh.etikett }), el(doc, 'div', { class: 'auto-stop-name' }, el(doc, 'span', { class: 'auto-stop-label', text: sh.navn }), sh.gang ? el(doc, 'span', { class: 'rs-stopphode-gang', text: sh.gang }) : null)) : null,
       heroRad(doc, { ...rik, mot: rik.navn, anbefalt: !!neste.anbefalt, id: null, fra: sh ? null : rik.fra, gangMin: sh ? null : rik.gangMin }),   // gangtiden står én gang: i stopphodet (som i Auto-tavle)
-      neste.anbefalt || grunn ? el(doc, 'span', { class: 'rs-kort-grunn' }, neste.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null, neste.anbefalt && grunn ? ' ' : null, grunn ? doc.createTextNode(grunn) : null) : null].filter(Boolean)
+      neste.anbefalt || grunn ? el(doc, 'span', { class: 'rs-kort-grunn' }, neste.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt', text: 'Anbefalt' }) : null, neste.anbefalt && grunn ? ' ' : null, grunn ? doc.createTextNode(grunn) : null) : null,
+      neste.margin ? el(doc, 'span', { class: `rs-margin rs-margin--${neste.margin.tone}`, text: neste.margin.tekst }) : null].filter(Boolean)
     : [el(doc, 'strong', { class: 'rs-kort-navn rs-neste-tittel', text: neste.tittel }),
       neste.fakta && neste.fakta.length ? el(doc, 'dl', { class: 'rs-fakta' }, neste.fakta.map(f => el(doc, 'div', { class: `rs-faktum rs-faktum--${f.etikett}` }, el(doc, 'dt', { text: f.etikett }), el(doc, 'dd', { text: f.verdi })))) : null];
   const kort = el(doc, 'div', { class: `rs-neste ${TONE[neste.tone] || TONE.info}` },

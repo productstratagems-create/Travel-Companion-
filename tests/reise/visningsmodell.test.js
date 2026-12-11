@@ -290,3 +290,21 @@ describe('TRINN 3b: «anbefalt» i Reise følger valgt kriterium (samme velgAnbe
     expect(modell({ discover: DD, vanlige: [{ name: 'Mållet' }] }, t(0)).neste.knapper[0].rad).toBe('t');
   });
 });
+
+describe('TRINN 4: «oppdatert»-tid i Reise (si hva du ikke vet)', () => {
+  const alt = (hentet, påNett = true) => modell({ discover: disc({ hentet, påNett }) }, t(0)).alternativer.oppdatert;
+  it('ferske tider, gamle tider, frakoblet og ukjent sies ulikt; ukjent hentetid påstår ingenting', () => {
+    expect(alt(t(-1))).toMatchObject({ gammel: false }); expect(alt(t(-1)).tekst).toMatch(/^oppdatert \d/);
+    expect(alt(t(-5))).toMatchObject({ gammel: true, tekst: 'oppdatert for 5 min siden · trykk ↻' });
+    expect(alt(t(-1), false)).toMatchObject({ gammel: true }); expect(alt(t(-1), false).tekst).toMatch(/^frakoblet/);
+    expect(alt(null)).toBeNull();
+  });
+});
+
+describe('TRINN 3c: margintekst på Reises anbefalte kort (samme marginTekst som Auto-kort)', () => {
+  const m = (o = {}, gangKilde = 'gangrute') => modell({ buf: 2, discover: disc({ stopp: [{ id: 's', navn: 'Bogerud', gangMin: 4, gangM: 300, gangKilde, rader: [rad('a', 9)] }] }), ...o }, t(0)).neste.margin;
+  it('rekker med margin: «Går du om N min …»; anslått gangtid og gammel posisjon sies som usikre', () => {
+    expect(m()).toMatchObject({ tone: 'ok' }); expect(m().tekst).toMatch(/^Går du om 5 min, rekker du med ca\. 2 min margin/);
+    expect(m({}, 'beregnet')).toMatchObject({ tone: 'usikker' });
+  });
+});

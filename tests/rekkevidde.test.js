@@ -174,3 +174,54 @@ describe('merket på raden tegnes (v1.218.445)', () => {
   });
   it('Auto-tavla setter merket fra stedsinfo og rekkevidde', () => { expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/x\.stedMerke = stedMerke\(x\.rekkevidde, i, x\.d && x\.d\.frontText\)/); });
 });
+
+import { områdeValg, iOmrådeValg } from '../src/rekkevidde.js';
+describe('områdevalg under «hvor langt» (v1.218.447)', () => {
+  const rad = (r, sted, anslått = false) => ({ rekkevidde: { r, anslått }, sted });
+  const R = [
+    rad('regionalt', { kommune: 'Drammen', kommuneNr: '3005', fylke: 'Buskerud', fylkeNr: '33' }), rad('regionalt', { kommune: 'Drammen', kommuneNr: '3005', fylke: 'Buskerud', fylkeNr: '33' }),
+    rad('regionalt', { kommune: 'Moss', kommuneNr: '3002', fylke: 'Østfold', fylkeNr: '31' }), rad('regionalt', { kommune: 'Lillestrøm', kommuneNr: '3205', fylke: 'Akershus', fylkeNr: '32' }),
+    rad('nasjonalt', { kommune: 'Bergen', kommuneNr: '4601', fylke: 'Vestland', fylkeNr: '46' }), rad('nasjonalt', { kommune: 'Stavanger', kommuneNr: '1103', fylke: 'Rogaland', fylkeNr: '11' }),
+    rad('nasjonalt', { kommune: 'Trondheim', kommuneNr: '5001', fylke: 'Trøndelag', fylkeNr: '50' }), rad('lokalt', { kommune: 'Oslo', kommuneNr: '0301', fylke: 'Oslo', fylkeNr: '03' }),
+  ];
+  it('regionalt: kommuner med antall, flest først', () => {
+    expect(områdeValg(R, 'regionalt')).toEqual([{ id: 'k:3005', navn: 'Drammen', antall: 2 }, { id: 'k:3205', navn: 'Lillestrøm', antall: 1 }, { id: 'k:3002', navn: 'Moss', antall: 1 }]);
+  });
+  it('nasjonalt: landsdeler, ikke fylker; Bergen og Stavanger er samme landsdel', () => {
+    expect(områdeValg(R, 'nasjonalt')).toEqual([{ id: 'l:Vestlandet', navn: 'Vestlandet', antall: 2 }, { id: 'l:Trøndelag', navn: 'Trøndelag', antall: 1 }]);
+  });
+  it('lokalt og ukjent skala gir ingen valg; anslåtte rader (uten kjent kommune) telles ikke', () => {
+    expect(områdeValg(R, 'lokalt')).toEqual([]); expect(områdeValg(R, 'ukjent')).toEqual([]); expect(områdeValg(null, 'regionalt')).toEqual([]);
+    expect(områdeValg([rad('regionalt', { kommune: 'Drammen', kommuneNr: '3005' }, true)], 'regionalt')).toEqual([]);
+  });
+  it('Våler i to fylker er to valg (nummer, ikke navn)', () => {
+    const v = [rad('regionalt', { kommune: 'Våler', kommuneNr: '3019', fylke: 'Østfold', fylkeNr: '31' }), rad('regionalt', { kommune: 'Våler', kommuneNr: '3420', fylke: 'Innlandet', fylkeNr: '34' })];
+    expect(områdeValg(v, 'regionalt').map(x => x.id).sort()).toEqual(['k:3019', 'k:3420']);
+  });
+  it('iOmrådeValg: radene i valget, ingen filtrering uten valg', () => {
+    expect(R.filter(r => iOmrådeValg(r, 'regionalt', 'k:3005'))).toHaveLength(2);
+    expect(R.filter(r => iOmrådeValg(r, 'nasjonalt', 'l:Vestlandet'))).toHaveLength(2);
+    expect(R.filter(r => iOmrådeValg(r, 'regionalt', null))).toHaveLength(R.length);
+  });
+});
+
+import { områdeRadHtml } from '../src/views/auto.js';
+describe('andre trinn tegnes og kobles (v1.218.447)', () => {
+  const liste = [{ id: 'k:3005', navn: 'Drammen', antall: 2 }, { id: 'k:3002', navn: 'Moss', antall: 1 }];
+  it('knapper med navn og antall, valgt markert; tittel følger skalaen', () => {
+    const h = områdeRadHtml({ skala: 'regionalt', valgt: 'k:3005', liste });
+    expect(h).toContain('data-omr="k:3005"'); expect(h).toMatch(/aria-pressed="true">Drammen<small class="omr-linjer">2<\/small>/); expect(h).toMatch(/aria-pressed="false">Moss/);
+    expect(h).toContain('<span class="at-rekkevidde-tittel">kommune</span>');
+    expect(områdeRadHtml({ skala: 'nasjonalt', valgt: null, liste: [{ id: 'l:Vestlandet', navn: 'Vestlandet', antall: 1 }, { id: 'l:Trøndelag', navn: 'Trøndelag', antall: 1 }] })).toContain('>landsdel<');
+  });
+  it('ingenting å velge mellom (under to): tomt', () => {
+    expect(områdeRadHtml({ skala: 'regionalt', valgt: null, liste: [liste[0]] })).toBe(''); expect(områdeRadHtml(null)).toBe(''); expect(områdeRadHtml({ liste: [] })).toBe('');
+  });
+  it('hvor langt-raden bærer andre trinn, og Auto-tavla filtrerer og nullstiller', () => {
+    expect(rekkeviddeRadHtml('regionalt', { lokalt: 0, regionalt: 3, nasjonalt: 0, områder: { skala: 'regionalt', valgt: null, liste } })).toContain('data-omr="k:3002"');
+    const kode = readFileSync('src/views/auto.js', 'utf8');
+    expect(kode).toMatch(/if \(skala && _område\) \{ const iO = x => iOmrådeValg\(x, skala, _område\)/);
+    expect(kode).toMatch(/_område = null;   \/\/ nytt skalavalg/);
+    expect(kode).toMatch(/if \(!omrListe\.some\(o => o\.id === _område\)\) _område = null;/);
+  });
+});

@@ -24,7 +24,7 @@ describe('stopphodet om bord', () => {
 
 describe('kartet om bord', () => {
   it('ber ikke om ganglinja når en tur er låst, også når toget står', () => {
-    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/ensureApproach\(!_lås && gangGjelder\(/);
+    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/ensureApproach\(!_lås && hvorErDu\(\)\.gangGjelder/);
   });
 });
 

@@ -64,7 +64,7 @@ describe('fart i hvorErDu', () => {
     expect(h).toHaveProperty('fartMS'); expect(h).toHaveProperty('iFart'); expect(h).toHaveProperty('gangGjelder');
   });
   it('fartFakta er ren: terskelen er den samme som i api/ombord.js (≈ 10 km/t)', () => {
-    expect(fartFakta(null, false)).toEqual({ fartMS: null, iFart: false, gangGjelder: true });
+    expect(fartFakta(null, false)).toEqual({ fartMS: null, iKjøretøy: false, iFart: false, gangGjelder: true });
     expect(fartFakta(1.2, false)).toMatchObject({ iFart: false, gangGjelder: true });         // gange
     expect(fartFakta(8, false)).toMatchObject({ iFart: true, gangGjelder: false });           // buss/tog: gangtid gjelder ikke
     expect(fartFakta(8, true)).toMatchObject({ iFart: true, gangGjelder: true });             // valgt sted: gangtid gjelder uansett

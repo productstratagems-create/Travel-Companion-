@@ -1,5 +1,6 @@
 import { visValgtStedSpm } from '../ui/valgtStedSpm.js';
 import { ruteListeHtml } from '../ui/tavleRad.js';
+import { endretFraRekk, endretMerkeHtml } from '../ui/endretSted.js';
 import { foldÅpen, settFold } from '../ui/fold.js';
 import { snapPos } from '../ui/kartHysterese.js';
 import { aktiverReisekort, reisekortBunn } from '../ui/reisekort.js';
@@ -3548,7 +3549,10 @@ export function renderBoard() {
         + (_pagesAt ? ' · hentet ' + clk(_pagesAt) : '') + '</div>', missed: false, innstilt: false });
     }
     const depId = _depKey(c, origIdx);
-    const depTs = new Date(c.expectedDepartureTime).getTime();
+    // AVGANGSSTED ENDRET (v1.218.491): rekker du den ikke her, men lenger ned på turen, gjelder tidene på raden det nye stedet (ui/endretSted.js, som alle skjermer).
+    const { mtl, rcls } = rekkeFor(c, walkActive);
+    const rekk = c._rekkLengerNed;
+    const depTs = rekk ? rekk.ms : new Date(c.expectedDepartureTime).getTime();
     const diffSec = Math.floor((depTs - now) / 1000);
     const mins = Math.floor(Math.max(0, diffSec) / 60);
     const secs = Math.max(0, diffSec) % 60;
@@ -3559,8 +3563,8 @@ export function renderBoard() {
     // the scheduled time, when the train is plausibly still at the platform.
     // Only past that does the row start saying it has gone, which is the one
     // state the lookback window actually adds.
-    const departed = agoMins !== null && agoMins >= 1;
-    const isNow = agoMins !== null && agoMins < 1;
+    const departed = !rekk && agoMins !== null && agoMins >= 1;
+    const isNow = !rekk && agoMins !== null && agoMins < 1;
     const urgent = diffSec > 0 && mins <= 2;
     const ln = c.serviceJourney && c.serviceJourney.line;
     const lc = (ln && ln.publicCode) || '?';
@@ -3569,15 +3573,13 @@ export function renderBoard() {
     const dest = rowDest.text;
     const walkMins = rowDest.walkMins;
     const rq = _rowQuay(c, _stopQuays, _stedKaier());
-    const quay = rq.quay;
+    const quay = rekk ? '' : rq.quay;   // sporet på det nye stedet er ukjent
     const delayMins = c.realtime ? Math.round((depTs - new Date(c.aimedDepartureTime).getTime()) / 60000) : 0;
     const delayed = delayMins > 1;
     const sjc = c.serviceJourney && c.serviceJourney.estimatedCalls;
     const arr = findArr(sjc, dir.to, { etter: dir.from });
     const arrT = (arr && (arr.expectedArrivalTime || arr.aimedArrivalTime)) || c._finalArrival || null;
-    const { mtl, rcls } = rekkeFor(c, walkActive);
-    // REKK DEN LENGER NED (v1.218.176): avgjort i rekkeFor, så stripa og raden er enige.
-    const rekk = c._rekkLengerNed;
+    // REKK DEN LENGER NED (v1.218.176): avgjort i rekkeFor (øverst i løkka), så stripa og raden er enige.
     const isRail = _depMode(c) === 'rail';
     // `erInnstilt`: kallet ELLER hele turen. `c.cancellation` alene overså
     // en tur som var innstilt i sin helhet.
@@ -3801,7 +3803,7 @@ export function renderBoard() {
       + (gåTilTekst(c) ? '<div class="dep-gaa">' + esc(gåTilTekst(c)) + '</div>' : '')
       // FRA ET NABOSTOPP (v1.218.183): samme plass som gangen over.
       + (naboTekst(c) ? '<div class="dep-gaa dep-nabo">' + esc(naboTekst(c)) + '</div>' : '')
-      + (rekk ? '<div class="dep-reach dep-rekk">' + esc(rekkLinje(rekk, clk)) + '</div>' : '')
+      + (rekk ? '<div class="dep-reach dep-rekk">' + (e => e ? endretMerkeHtml(e, rekk, _jid + '|' + e.navn, clk) : '')(endretFraRekk(rekk, now)) + '</div>' : '')
       + (rekkeTekst(rcls)
         ? '<div class="dep-reach missed">' + esc(rekkeTekst(rcls)) + '</div>'
         : '')

@@ -77,7 +77,7 @@ describe('rekk den lenger ned i Auto-tavle (v1.218.185)', () => {
     const auto = readFileSync('src/views/auto.js', 'utf8'), rad = readFileSync('src/ui/tavleRad.js', 'utf8');
     expect(auto).toMatch(/Object\.assign\(x, \{ rekk: rk, rekker: true, gang: rk\.gangMin, gåOm: gåOm\(rk\.ms, rk\.gangMin, nå\) \}\);/);
     expect(auto).toMatch(/const c = x\.rekk \? rekkKall\(x\.call, x\.rekk\) : x\.call;/);
-    expect(rad).toMatch(/esc\(rekkLinje\(x0\.rekk, clk, /);   // v1.218.491: forklaringen foldet under ⚠, samme tekst (rekkLinje)
+    expect(rad).toMatch(/endretMerkeHtml\(e, x0\.rekk/); expect(readFileSync("src/ui/endretSted.js", "utf8")).toMatch(/esc\(rekkLinje\(rekk, klokke, e\.fra\)/);   // v1.218.491: forklaringen (rekkLinje) foldet under ⚠, delt av alle skjermer
   });
 });
 
@@ -111,7 +111,7 @@ describe('rekk den lenger ned i Auto-reise (v1.218.190)', () => {
     expect(retningRekk(d(1, 30), MRUD, gang, null, T)).toBe(null);
   });
   it('raden sier det med samme tekst', () => {
-    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/'<span class="auto-rekk">' \+ esc\(rekkLinje\(rk, clk, _tavle\(\) && _tavle\(\)\.name\)\)/);
+    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/'<span class="auto-rekk">' \+ endretMerkeHtml\(e, rk, /);
   });
 });
 

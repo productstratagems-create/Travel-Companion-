@@ -33,6 +33,7 @@ import { stopsAhead, arriveText, kjentMål, radAnkomst } from '../ui/stoppVelger
 import { lesFokus, lagreFokus } from '../ui/kartValg.js';
 import { ZOOM as ZOOM_TRINN } from '../ui/kartRamme.js';
 import { rekkLengerNed, rekkTekst, rekkLinje } from '../rekkLengerNed.js';
+import { endretFraRekk, endretMerkeHtml } from '../ui/endretSted.js';
 import { sikreGang, gangRuteTil } from '../api/gangTilStopp.js';
 import { gangTre, stierFraPrikken } from '../veivalg.js';
 let _gangTreLogg = '';
@@ -6893,7 +6894,9 @@ function _renderBody() {
         // DIN AVGANG (v1.218.86): raden for tavlas valg merkes; den flyttes ikke.
         + (din ? '<span class="auto-din-merke">din avgang</span>' : '')
         // REKK DEN LENGER NED (v1.218.190): samme tekst som Rute og Auto-tavle.
-        + ((rk => rk ? '<span class="auto-rekk">' + esc(rekkLinje(rk, clk, _tavle() && _tavle().name)) + '</span>' : '')(
+        // AVGANGSSTED ENDRET (v1.218.491): ⚠ + det nye stedet + foldet forklaring (ui/endretSted.js, som alle skjermer). Raden her er en TROMMEL av retningens tider fra DITT stopp;
+        // «rekk den lenger ned» gjelder første avgang du ikke rekker her, så tidene i trommelen står som før.
+        + ((rk => { const e = rk ? endretFraRekk(rk, now, _tavle() && _tavle().name) : null; return e ? '<span class="auto-rekk">' + endretMerkeHtml(e, rk, 'ar|' + trommelNøkkel(d) + '|' + e.navn, clk) + '</span>' : ''; })(
           _stop ? _retningRekkMålt(d, walkMins, now) : null))
         // Its own element, not part of the name: a long destination and the
         // platform on one line wrapped the row to two on a 414px screen —

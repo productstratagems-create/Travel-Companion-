@@ -1,6 +1,8 @@
 // Avgangssted endret (rekk-lenger-ned): ⚠ foran stedet, tidene for det nye stedet, forklaringen foldet under trekanten (v1.218.491).
 import { describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { tavleRadHtml, endretSted, fraMerke } from '../src/ui/tavleRad.js';
+import { endretFraRekk, endretMerkeHtml } from '../src/ui/endretSted.js';
 
 const nå = Date.parse('2026-12-12T17:41:00+01:00'), MIN = 60000;
 const rekk = { stopp: { navn: 'P. A. Holms vei' }, ms: nå + 17 * MIN, gangMin: 15, målt: false, fra: 'Mortensrud' };
@@ -41,5 +43,25 @@ describe('trykk på ⚠ åpner forklaringen (uten å åpne raden) og huskes ved 
     rot.innerHTML = tavleRadHtml(rad({ rekk }), nå, 0, () => []);   // omtegning hvert sekund
     expect(rot.querySelector('.at-endret-tekst').hasAttribute('hidden')).toBe(false); expect(rot.querySelector('[data-endret]').getAttribute('aria-expanded')).toBe('true');
     rot.querySelector('[data-endret]').click(); expect(rot.querySelector('.at-endret-tekst').hidden).toBe(true);
+  });
+});
+
+describe('ALLE skjermer viser det på samme vis (én definisjon i ui/endretSted.js)', () => {
+  const les = f => readFileSync(f, 'utf8');
+  it('Reisekort/Auto-tavle/Reise (tavleRad), Rute (board), avgangsdetaljer (selected) og Auto-reise (auto) bygger ⚠ via endretMerkeHtml', () => {
+    for (const f of ['src/ui/tavleRad.js', 'src/views/board.js', 'src/views/selected.js', 'src/views/auto.js']) { expect(les(f), f).toMatch(/endretMerkeHtml\(/); expect(les(f), f).toMatch(/endret(FraRekk|Merke)/); }
+  });
+  it('ingen skjerm tegner lenger «rekker den ikke fra …» som løs tekst utenom den foldede forklaringen', () => {
+    for (const f of ['src/views/board.js', 'src/views/selected.js']) expect(les(f), f).not.toMatch(/esc\(rekkLinje\(/);
+  });
+  it('Rute: tidene på raden er for det nye stedet (avgang = rekk.ms, spor ukjent, ikke «gått»)', () => {
+    const b = les('src/views/board.js'); expect(b).toMatch(/const depTs = rekk \? rekk\.ms :/); expect(b).toMatch(/const quay = rekk \? '' :/); expect(b).toMatch(/const departed = !rekk &&/);
+  });
+  it('avgangsdetaljer: avgang og spor for det nye stedet, både i render og i sekundtikket', () => {
+    const x = les('src/views/selected.js'); expect(x).toMatch(/const depTs = rekk \? rekk\.ms : depTs0;/); expect(x).toMatch(/const depTs    = rekk \? rekk\.ms :/); expect(x).toMatch(/const quay = rekk \? '\?'/);
+  });
+  it('markupen: ⚠ før sirkelen, forklaringen foldet etter', () => {
+    const e = endretFraRekk(rekk, nå, 'Mortensrud'); const h = endretMerkeHtml(e, rekk, 'k', kl);
+    expect(h.indexOf('⚠')).toBeLessThan(h.indexOf('fra-ikon')); expect(h).toMatch(/<span class="at-endret-tekst" hidden>/);
   });
 });

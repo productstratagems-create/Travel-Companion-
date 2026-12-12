@@ -33,6 +33,7 @@ import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
 import { show } from '../ui/nav.js';
 import { startBoard, boardRows, RUTE_KART_FORMER, ruteFokusData, rekkeFor } from './board.js';
 import { rekkTekst, rekkLinje } from '../rekkLengerNed.js';
+import { endretFraRekk, endretMerkeHtml } from '../ui/endretSted.js';
 import { nesteSving, svingTekst, kursNå, SVING_PÅ } from '../gangSteg.js';
 import { stopsAhead, stoppValgHtml } from '../ui/stoppVelger.js';
 import { loadFreq } from '../api/usage.js';
@@ -965,19 +966,19 @@ export function renderSelected() {
   // line badge, so `frontText` put "3  Aker brygge" at the top of the detail
   // view too — the reported claim, one tap deeper.
   const dest = _rowDest(c).text;
-  const quay = (c.quay && c.quay.publicCode) || '?';
-  const depTs = new Date(c.expectedDepartureTime).getTime();
+  // AVGANGSSTED ENDRET (v1.218.491): rekker du den ikke her, men lenger ned på turen, gjelder tidene det nye stedet (ui/endretSted.js, som alle skjermer).
+  const wk = _selGang(dir);
+  const { mtl, rcls } = _selRekke(c, dir, wk);   // ÉN DEFINISJON AV «REKKER» (v1.218.176): rekkeFor, som raden og stripa
+  const rekk = c._rekkLengerNed;
+  const quay = rekk ? '?' : (c.quay && c.quay.publicCode) || '?';   // sporet på det nye stedet er ukjent
+  const depTs0 = new Date(c.expectedDepartureTime).getTime();
+  const depTs = rekk ? rekk.ms : depTs0;
   const departed = depTs < now;
   const sjc = c.serviceJourney && c.serviceJourney.estimatedCalls;
   const arr = findArr(sjc, dir.to, { etter: dir.from });
   const arrT = (arr && (arr.expectedArrivalTime || arr.aimedArrivalTime)) || c._finalArrival || null;
   const tmin = arrT ? reisetidMin(depTs, arrT) : null;   // én definisjon (ui/reisetid.js)
-  const delayed = c.realtime && depTs - new Date(c.aimedDepartureTime).getTime() > 60000;
-  const wk = _selGang(dir);
-  // ÉN DEFINISJON AV «REKKER» (v1.218.176): rekkeFor, som raden og stripa.
-  // Den vet om avgangen nås lenger ned på turen; mToLeave her visste det ikke.
-  const { mtl, rcls } = _selRekke(c, dir, wk);
-  const rekk = c._rekkLengerNed;
+  const delayed = c.realtime && depTs0 - new Date(c.aimedDepartureTime).getTime() > 60000;
   const leaveByTs = rekk ? rekk.ms - rekk.gangMin * 60000 : påstigningTs(c) - wk.mins * 60000;
   const ltCls = _ltCls(rcls);
 
@@ -1110,7 +1111,7 @@ export function renderSelected() {
           + '<div class="leaveby-label">' + heroLbl + '</div>'
           + '<div class="leaveby-time ' + ltCls + '">' + heroNum
           + '<span class="lt-unit">' + heroUnit + '</span></div>'
-          + (rekk ? '<div class="leaveby-sub sel-rekk">' + esc(rekkLinje(rekk, clk)) + '</div>' : '')
+          + (rekk ? '<div class="leaveby-sub sel-rekk">' + (e => e ? endretMerkeHtml(e, rekk, (c.serviceJourney && c.serviceJourney.id || '') + '|' + e.navn, clk) : '')(endretFraRekk(rekk, now)) + '</div>' : '')
           + '<div class="leaveby-sub soft">' + _subLine(rcls, mtl, leaveByTs, depTs, now) + '</div>'
           + _retningHtml(dir, rekk) + gåVidere
           + '</div>'
@@ -1439,10 +1440,10 @@ function _refreshSelDisplay() {
 
   // ── Update leaveby countdown with corrected departure time ──
   if (!meta.cancelled) {
-    const depTs    = new Date(c.expectedDepartureTime).getTime();
     const wk       = _selGang(dir);
     const { mtl, rcls } = _selRekke(c, dir, wk);
     const rekk     = c._rekkLengerNed;
+    const depTs    = rekk ? rekk.ms : new Date(c.expectedDepartureTime).getTime();   // det nye stedet når avgangsstedet er endret (v1.218.491)
     const leaveByTs = rekk ? rekk.ms - rekk.gangMin * 60000 : påstigningTs(c) - wk.mins * 60000;
     const ltCls    = _ltCls(rcls);
     const now      = Date.now();

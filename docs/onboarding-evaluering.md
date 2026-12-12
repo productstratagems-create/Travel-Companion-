@@ -72,3 +72,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 7 | 1.218.489 | Reise: bytte-reiser kan være «anbefalt»; søkefeltet søker med bytte (ingen «åpne Auto-reise»-blindvei). | `v-reise` verdi ✔. |
 | 8 | 1.218.490 | Auto-rute: «avganger du ikke rekker» foldes bort som i Reisekort. | `v-autorute` forstår ◐→✔. |
 | 9 | 1.218.491 | Avgangssted endret: ⚠ foran det nye stedet, tider for det nye stedet, forklaring foldet under trekanten. | `v-reisekort` forstår ◐→✔. |
+| 10 | 1.218.492 | «Avgangssted endret» likt på alle skjermer (Rute, avgangsdetaljer, Auto-reise, Reisekort, Reise). | konsistens: lært ett sted, forstått alle. |

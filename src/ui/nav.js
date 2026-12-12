@@ -232,7 +232,7 @@ export const NAV_ITEMS = [
   { view: 'v-pakker', icon: '🥾', label: 'utflukt' },
   // REISE (eksperiment, valgfri): én samlet, situasjonsbevisst reisevisning. Skjult som standard; skrus på i innstillinger (`reiseIMeny`).
   { view: 'v-reise', icon: '🧳', label: 'reise' },
-  // HJEM (v1.218.474): Spotify-organisert startflate, valgfri.
+  // HJEM (v1.218.474): oversiktsflate (chips, mest brukt, dine reiser, nylige), valgfri.
   { view: 'v-hjem', icon: '🏠', label: 'hjem' },
   // VELG RUTE (v1.218.476): fra/til-skjemaet (`#v-settings`) som valg i menylinja.
   { view: 'v-settings', icon: '📍', label: 'velg rute' },
@@ -273,13 +273,13 @@ const MENY_KEY = 't.menyValg';
  * STANDARD MENY (v1.218.405, bestilt med skjermbilde: «Dette skal være default menyen»): Auto-rute og Reisekort, i den rekkefølgen. Auto-rute kommer først når onboardingen er besvart (som Rute),
  * så en ny bruker ser bare Reisekort til da. Før (v1.218.373): Auto-tavle, Rute, Utflukt.
  */
-export const MENY_STANDARD = Object.freeze(['v-autorute', 'v-reisekort']);
+export const MENY_STANDARD = Object.freeze(['v-hjem', 'v-settings', 'v-autorute', 'v-reisekort']);   // v1.218.479 (bestilt med skjermbilde): Hjem · Velg rute · Auto-rute · Reisekort
 /** Den gamle standarden og rekkefølgen, bare for dem som har lagret de gamle på/av-valgene (ingen mister menyen sin). */
 const MENY_ARV = Object.freeze(['v-autotavle', 'v-board', 'v-pakker', 'v-auto', 'v-reise']);
 function _arvetMeny() {
   // Uten noen lagrede på/av-valg (ny profil, eller aldri rørt): den nye standarden.
   let harGamle = false; try { harGamle = [AUTOREISE_MENY_KEY, AUTOTAVLE_MENY_KEY, UTFLUKT_MENY_KEY, REISE_MENY_KEY].some(k => storage.get(k) != null && storage.get(k) !== ''); } catch { /* */ }
-  if (!harGamle) return [...MENY_STANDARD].slice(0, ARV_MAKS);
+  if (!harGamle) return [...MENY_STANDARD].slice(0, MENY_MAKS);
   const på = { 'v-board': true, 'v-auto': lesValg(AUTOREISE_MENY_KEY, AUTOREISE_STANDARD), 'v-autotavle': lesValg(AUTOTAVLE_MENY_KEY, AUTOTAVLE_STANDARD), 'v-pakker': lesValg(UTFLUKT_MENY_KEY, UTFLUKT_STANDARD), 'v-reise': lesValg(REISE_MENY_KEY, REISE_STANDARD) };
   return MENY_ARV.filter(v => på[v]).slice(0, ARV_MAKS);
 }
@@ -414,7 +414,7 @@ export function tegnSkjermerIInnstillinger(el) {
   const gr = document.createElement('fieldset');
   gr.className = 'pref-meny';
   const ID = { 'v-board': 'pref-board-meny', 'v-auto': 'pref-autoreise-meny', 'v-autotavle': 'pref-autotavle-meny', 'v-pakker': 'pref-utflukt-meny', 'v-reise': 'pref-reise-meny', 'v-hjem': 'pref-hjem-meny', 'v-settings': 'pref-velgrute-meny', 'v-saved': 'pref-saved-meny', 'v-leisure': 'pref-leisure-meny', 'v-bytte': 'pref-bytte-meny', 'v-reisekort': 'pref-reisekort-meny', 'v-autokort': 'pref-autokort-meny', 'v-autorute': 'pref-autorute-meny' };
-  const NAVN = { 'v-board': 'Rute', 'v-auto': 'Auto-reise', 'v-autotavle': 'Auto-tavle', 'v-pakker': 'Utflukt', 'v-reise': 'Reise – ny samlet reisevisning', 'v-hjem': 'Hjem – Spotify-organisert startflate', 'v-settings': 'Velg rute', 'v-saved': 'Lagret', 'v-leisure': 'Utforsk', 'v-bytte': 'Ett bytte unna', 'v-reisekort': 'Reisekort', 'v-autokort': 'Auto-kort', 'v-autorute': 'Auto-rute' };
+  const NAVN = { 'v-board': 'Rute', 'v-auto': 'Auto-reise', 'v-autotavle': 'Auto-tavle', 'v-pakker': 'Utflukt', 'v-reise': 'Reise – ny samlet reisevisning', 'v-hjem': 'Hjem', 'v-settings': 'Velg rute', 'v-saved': 'Lagret', 'v-leisure': 'Utforsk', 'v-bytte': 'Ett bytte unna', 'v-reisekort': 'Reisekort', 'v-autokort': 'Auto-kort', 'v-autorute': 'Auto-rute' };
   const ikon = v => (NAV_ITEMS.find(i => i.view === v) || {}).icon || '';
   const tegn = () => {
     const valgt = menyValg(), full = valgt.length >= MENY_MAKS;

@@ -10,9 +10,9 @@ describe('menyValg', () => {
   it('uten lagret valg, men med gamle på/av-valg: den gamle standarden (Auto-tavle, Rute, Utflukt) — ingen mister menyen sin', () => {
     expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-pakker']);   // v1.218.373
   });
-  it('NY STANDARD (v1.218.405): en profil uten lagret valg og uten gamle på/av-valg får Auto-rute og Reisekort, i den rekkefølgen', () => {
+  it('NY STANDARD (v1.218.479, bestilt med skjermbilde): en profil uten lagret valg og uten gamle på/av-valg får Hjem, Velg rute, Auto-rute og Reisekort, i den rekkefølgen', () => {
     for (const k of ['t.menyValg', 't.autoReiseIMeny', 't.autoTavleIMeny', 't.utfluktIMeny', 't.reiseIMeny']) storage.remove(k);
-    expect(nav.menyValg()).toEqual(['v-autorute', 'v-reisekort']); expect([...nav.MENY_STANDARD]).toEqual(['v-autorute', 'v-reisekort']);
+    expect(nav.menyValg()).toEqual(['v-hjem', 'v-settings', 'v-autorute', 'v-reisekort']); expect([...nav.MENY_STANDARD]).toEqual(['v-hjem', 'v-settings', 'v-autorute', 'v-reisekort']);
     storage.set('t.menyValg', JSON.stringify(['v-board'])); expect(nav.menyValg()).toEqual(['v-board']);   // lagret valg vinner
   });
   it('de gamle på/av-valgene leses som utgangspunkt til noe er valgt', () => {

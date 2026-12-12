@@ -1,5 +1,5 @@
-/* HJEM (v1.218.474, formspråk v1.218.478): Spotifys PROVEDE struktur (chips · fliser · karuseller) i REISEFØLGES eget uttrykk — samme som onboardingen og tavleradene:
- * Bebas Neue-overskrifter, appens aksent (ikke Spotify-grønt), aksentstripe i kortkanten (som tavleraden), mono-etiketter med bokstavavstand, avrundet firkant (ikke piller), stiplet ramme bare for «eksempel». Alt via designtokens. */
+/* HJEM (v1.218.474, formspråk v1.218.478): Velprøvd struktur (chips · fliser · karuseller) i REISEFØLGES eget uttrykk — samme som onboardingen og tavleradene:
+ * Bebas Neue-overskrifter, appens aksent (ikke en fremmed grønnfarge), aksentstripe i kortkanten (som tavleraden), mono-etiketter med bokstavavstand, avrundet firkant (ikke piller), stiplet ramme bare for «eksempel». Alt via designtokens. */
 #v-hjem{padding:0 0 calc(var(--app-nav-h,56px) + var(--nav-safe,0px) + 4.5rem)}
 .hj{max-width:34rem;margin:0 auto;padding:.9rem 1rem 1rem;color:var(--text);font-size:14px}
 .hj *{box-sizing:border-box}

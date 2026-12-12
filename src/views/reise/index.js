@@ -38,7 +38,7 @@ export function monterReise(opt = {}) {
   // KARTET ER BAKGRUNNEN; informasjonen ligger i en ekspanderbar bunnflate over det (peek/halv/full). Hodet er en liten overleggs-brikke over kartet, ikke en overskrift.
   // BUNNKORTET ER REISEKORT-KOMPONENTEN (bestilt: samme tilnærming som Auto-kort/Reisekort). `#rs-topp` står fast under håndtaket og er med i dra-feltet; resten ruller i kortet.
   // Kortet slås på/av av nav.show() (aktiverReisekort(…,'reise')); her bygges bare innholdet. Ett oppsett uansett høyde — ingen høydeavhengig layout (det var rotårsaken til flimmeret).
-  const topp = el(doc, 'div', { class: 'rs-topp', id: 'rs-topp' }, sek.hypotese, sek.neste, sek.innganger), innholdGrp = el(doc, 'div', { class: 'rs-innhold-grp', id: 'rs-innhold-grp' }, sek.sammenlign, sek.foran, sek.forløp, sek.alternativer);
+  const topp = el(doc, 'div', { class: 'rs-topp', id: 'rs-topp' }, sek.hypotese, sek.innganger, sek.neste), innholdGrp = el(doc, 'div', { class: 'rs-innhold-grp', id: 'rs-innhold-grp' }, sek.sammenlign, sek.foran, sek.forløp, sek.alternativer);
   sek.valgtSted = el(doc, 'div', { class: 'rs-valgtsted', id: 'rs-valgtsted', hidden: '', role: 'status' });   // «Gå tilbake til posisjonen din?» — delt komponent (ui/valgtStedSpm.js), tom og skjult når det ikke er noe å spørre om
   root.textContent = ''; root.append(sek.kart, sek.hode, sek.valgtSted, topp, innholdGrp);
 

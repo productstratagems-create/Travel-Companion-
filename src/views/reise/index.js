@@ -7,11 +7,12 @@ import { el } from '../pakkerDom.js';
 import { avgjør, ny } from './situasjon.js';
 import { bygg } from './visningsmodell.js';
 import { visValgtStedSpm } from '../../ui/valgtStedSpm.js';
-import { settStedsinfoVarsel, autoValgtTur, valgtFraTur, lesFakta, kartFakta, oppdaterDiscover, byggValgt, velgAnkomst, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
+import { settStedsinfoVarsel, oppdaterBytter, _byttetilstand, autoValgtTur, valgtFraTur, lesFakta, kartFakta, oppdaterDiscover, byggValgt, velgAnkomst, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
 import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign, fyllHypotese } from './topp.js';
 import { åpneKort, reisekortBunn } from '../../ui/reisekort.js';
 import { fyllForløp, fyllForan } from './reiseforlop.js';
 import { fyllAlternativer } from './alternativer.js';
+import { kombiKall } from '../../reiseTil.js';
 
 
 export function monterReise(opt = {}) {
@@ -51,6 +52,11 @@ export function monterReise(opt = {}) {
       else if (id === 'oppdater') await oppdaterDiscover(t, { tving: true });
       tegn(true);
     },
+    /** Reise med bytte: hele reisen åpnes i avgangsdetaljene (som Auto: `kombiKall` → `window.tap`). */
+    onBytte: (id) => {
+      const r = (_byttetilstand().rader || []).find(x => x.id === id) || null;   // akkurat de radene som vises
+      const k = r && kombiKall({ tp: r.tp }); if (k && typeof window !== 'undefined' && window.tap) window.tap(k);
+    },
     onVelg: (radId) => {
       const t = nå(), d = _discoverTilstand();
       for (const s of d.stopp) { const rad = s.rader.find(r => r.id === radId); if (rad) { const v = byggValgt(rad, { ...s, rader: s.rader }, t); if (v) { L.valgt = v; tegn(true); } else { L.melding = 'Vi kan ikke vise hele ruten for denne avgangen.'; } return; } }
@@ -68,7 +74,7 @@ export function monterReise(opt = {}) {
 
   /** Siste modell for «Velg denne»-knappen i neste handling: den velger den beste raden i DISCOVER. */
   const handl = (id, k) => { if (id === 'velg' && k && k.rad) h.onVelg(k.rad); else h.onHandling(id, k); };
-  const hh = { onHandling: handl, onVelg: h.onVelg, onSøk: h.onSøk, onRetning: h.onRetning, onSorter: h.onSorter, onForetrekk: h.onForetrekk, onFølg: h.onFølg, onAvvis: h.onAvvis, onHypoteseMål: h.onHypoteseMål, onAnkomst: (navn) => { if (L.valgt) { L.valgt = velgAnkomst(L.valgt, navn); tegn(true); } } };
+  const hh = { onBytte: h.onBytte, onHandling: handl, onVelg: h.onVelg, onSøk: h.onSøk, onRetning: h.onRetning, onSorter: h.onSorter, onForetrekk: h.onForetrekk, onFølg: h.onFølg, onAvvis: h.onAvvis, onHypoteseMål: h.onHypoteseMål, onAnkomst: (navn) => { if (L.valgt) { L.valgt = velgAnkomst(L.valgt, navn); tegn(true); } } };
 
   function tegn(tving = false) {
     const t = nå(), { inn, situasjon } = lesFakta(t, L), s = filtrerSøk(inn.discover, L.søk);
@@ -97,7 +103,7 @@ export function monterReise(opt = {}) {
     kartOppdater(t, m);
     // Avganger hentes bare når de trengs (høyst hvert minutt / ved 150 m flytting), aldri per posisjonsfiks.
     // Ikke hent nærmeste stopp på nytt mens GPS-sporet sier at du sitter på en tur (hypotese): du er ikke på jakt etter avganger der, og hver ~150 m ga to Entur-kall.
-    if ((valgFor === 'DISCOVER' || valgFor === 'SELECTED' || valgFor === 'COMPLETED') && !m.hypotese) oppdaterDiscover(t).then(() => {}, () => {});
+    if ((valgFor === 'DISCOVER' || valgFor === 'SELECTED' || valgFor === 'COMPLETED') && !m.hypotese) oppdaterDiscover(t).then(() => oppdaterBytter(t)).then(() => {}, () => {});
   }
 
   function kartOppdater(t, m) {

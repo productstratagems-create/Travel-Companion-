@@ -152,7 +152,7 @@ function discover(inn, m) {
   // «REKKER IKKE»-FOLDEN (trinn 4): med god posisjon foldes avganger du ikke rekker bort fra lista og står under, aldri slettet. Uten god posisjon vet vi ikke: ingenting foldes.
   const basis = liste || sortert, ikkeRader = god ? basis.filter(r => r.rekker === 'rekker-ikke') : [], rekkerRader = god ? basis.filter(r => r.rekker !== 'rekker-ikke') : basis;
   const forløp = { type: 'oppgaver', rader: [{ nøkkel: 'mot', tittel: 'Mot sentrum', rader: oppg('mot') }, { nøkkel: 'hjem', tittel: 'Hjemover', rader: oppg('hjem') }].filter(g => g.rader.length), tom: 'Ingen snarveier å vise herfra.' };
-  return { neste, forløp, alternativer: { oppdatert: oppdatertTekst(d.hentet, nå, d.påNett !== false), tittel: d.overskrift ? d.overskrift.replace(/^./, c => c.toUpperCase()) : 'Avganger nær deg', rader: (beste && rekkerRader.includes(beste) ? [beste, ...rekkerRader.filter(r => r !== beste)] : rekkerRader).slice(0, 8).map(r => { const x = radTekst({ ...r, anbefalt: !!beste && r.id === beste.id }, nå); if (beste && r.avgangFra === beste.avgangFra) x.fra = null; return x; }), ikkeRekker: ikkeRader.slice(0, 8).map(r => radTekst(r, nå)), tom: d.status === 'laster' ? 'Henter …' : !rekkerRader.length && ikkeRader.length ? 'Ingen avganger du rekker akkurat nå.' : alleSkjult ? 'Alle avganger er skjult av kartets filter.' : d.utvalg && d.utvalg.hjemMangler ? 'Du har ikke sagt hvor hjemover er. Legg til hjemover-stopp i Innstillinger.' : 'Ingen avganger å vise.',
+  return { neste, forløp, alternativer: { bytter: byttTekster(d.bytter, nå), byttStatus: d.byttStatus || null, oppdatert: oppdatertTekst(d.hentet, nå, d.påNett !== false), tittel: d.overskrift ? d.overskrift.replace(/^./, c => c.toUpperCase()) : 'Avganger nær deg', rader: (beste && rekkerRader.includes(beste) ? [beste, ...rekkerRader.filter(r => r !== beste)] : rekkerRader).slice(0, 8).map(r => { const x = radTekst({ ...r, anbefalt: !!beste && r.id === beste.id }, nå); if (beste && r.avgangFra === beste.avgangFra) x.fra = null; return x; }), ikkeRekker: ikkeRader.slice(0, 8).map(r => radTekst(r, nå)), tom: d.status === 'laster' ? 'Henter …' : !rekkerRader.length && ikkeRader.length ? 'Ingen avganger du rekker akkurat nå.' : alleSkjult ? 'Alle avganger er skjult av kartets filter.' : d.utvalg && d.utvalg.hjemMangler ? 'Du har ikke sagt hvor hjemover er. Legg til hjemover-stopp i Innstillinger.' : 'Ingen avganger å vise.',
       valg: valgModell(d.utvalg) ? { ...valgModell(d.utvalg), rekkevidde: rekkeviddeModell(d.rekkevidde) } : (rekkeviddeModell(d.rekkevidde) ? { vis: false, aktiv: 'alle', knapper: [], merknad: null, hjemMangler: false, sortering: null, rekkevidde: rekkeviddeModell(d.rekkevidde) } : null), pleier: pleierModell(d.pleier, d.stopp && d.stopp[0] && d.stopp[0].gangMin, p, nå) }, kart: { fokus: 'oversikt', tema: 'discover' },
     sammenlign: perModus.length >= 2 ? { rader: perModus, foretrukket: pref } : null };
 }
@@ -245,6 +245,11 @@ function foranModell(f, nå) {
 }
 
 /** @returns {{situasjon, hode, neste, forløp, alternativer, kart, rekkefølge, vekt, nøkkel}} — `nøkkel` endres bare når noe BRUKEREN SER endres (minuttavrundet), så DOM og kart ikke bygges på nytt per posisjonsfiks. */
+/** Reiser med bytte som tekstrader («1 bytte · Bogerud», gå om, framme, fakta). Ren. */
+export function byttTekster(bytter, nå) {
+  return (bytter || []).map(b => ({ id: b.id, linjer: b.linjer, tekst: (b.bytter === 1 ? '1 bytte' : b.bytter + ' bytter') + (b.via ? ' · ' + b.via : ''), gåOm: Number.isFinite(b.gåOm) ? (b.gåOm <= 0 ? 'gå nå' : 'gå om ' + b.gåOm + ' min') : null,
+    framme: Number.isFinite(b.ankMs) ? kl(b.ankMs) : null, fra: b.fra || null, gangMin: b.gangMin ?? null, fakta: b.fakta || [] }));
+}
 export function bygg(inn, m) {
   const sit = (m && m.situasjon) || S.DISCOVER, del = BYGG[sit](inn || {}, m || {}), pt = posisjonTekst(inn && inn.posisjon);
   // Datagrunnlaget («sanntid»/«etter rutetid») merkes bare for en aktiv reise; avgangslisten har sine egne tider.

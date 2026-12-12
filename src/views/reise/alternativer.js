@@ -56,6 +56,19 @@ export function fyllAlternativer(doc, rot, alt, vekt, h, { søkbar = false, søk
     if (søk && søkTreff === 0) rot.append(el(doc, 'p', { class: 'rs-tom', text: `Ingen direkte avgang herfra til «${søk}». For reisesøk med bytte: åpne Auto-reise.` }));
   }
   };
+  // REISER MED BYTTE (v1.218.488): egne rader under avgangene — «73 › T3 · 1 bytte · Bogerud · gå om 5 min · framme 16:58 · 4 min senere». Trykk åpner hele reisen.
+  const bytte = () => {
+    if (alt.byttStatus === 'henter' && !(alt.bytter || []).length) rot.append(el(doc, 'p', { class: 'rs-merknad rs-bytte-merknad', text: 'Ser etter reiser med bytte …' }));
+    else if (alt.byttStatus === 'feil' && !(alt.bytter || []).length) rot.append(el(doc, 'p', { class: 'rs-merknad rs-bytte-merknad', text: 'Fant ikke reiser med bytte nå.' }));
+    if (!(alt.bytter || []).length) return;
+    rot.append(el(doc, 'h4', { class: 'rs-h4', text: 'Reiser med bytte' }), el(doc, 'ul', { class: 'rs-rader rs-bytte' }, alt.bytter.map(b => {
+      const merker = el(doc, 'span', { class: 'rs-bytte-merker' }, b.linjer.map(l => el(doc, 'span', { class: 'rs-bytte-merke', style: l.farge ? `background:${l.farge};color:${l.tekst ? (String(l.tekst).startsWith('#') ? l.tekst : '#' + l.tekst) : '#fff'}` : null, 'data-modus': l.modus || null, text: l.kode })));
+      const knapp = el(doc, 'button', { type: 'button', class: 'rs-bytte-knapp', 'data-bytte': b.id, 'aria-label': `Reise med bytte: ${b.linjer.map(l => l.kode).join(' til ')}, ${b.tekst}${b.gåOm ? ', ' + b.gåOm : ''}${b.framme ? ', framme ' + b.framme : ''}` },
+        merker, el(doc, 'span', { class: 'rs-bytte-tekst', text: [b.tekst, b.gåOm, b.framme ? 'framme ' + b.framme : null, ...b.fakta].filter(Boolean).join(' · ') }));
+      knapp.addEventListener('click', () => h.onBytte && h.onBytte(b.id));
+      return el(doc, 'li', { class: 'rs-rad rs-rad--bytte' }, knapp);
+    })));
+  };
   const rader = () => {
   rot.append(alt.rader.length ? el(doc, 'ul', { class: 'rs-rader' }, alt.rader.map(r => radLi(doc, r, h))) : el(doc, 'p', { class: 'rs-tom', text: alt.tom }));
   if (alt.ikkeRekker && alt.ikkeRekker.length) {
@@ -67,9 +80,9 @@ export function fyllAlternativer(doc, rot, alt, vekt, h, { søkbar = false, søk
   };
   if (søkbar) {
     // RADENE FØRST i Finn (v1.218.472: «omstendelig»): kompakt søk og så avgangene; «oppdatert» og filtervalg ligger under. Ingen overskrift: stopplinja i toppen gir konteksten.
-    rot.append(el(doc, 'h3', { class: 'rs-h3 rs-h3--liten', text: alt.tittel })); søkeFelt(); rader(); oppdatert(); valg();
+    rot.append(el(doc, 'h3', { class: 'rs-h3 rs-h3--liten', text: alt.tittel })); søkeFelt(); rader(); bytte(); oppdatert(); valg();
   } else {
-    rot.append(el(doc, 'h3', { class: 'rs-h3', text: alt.tittel })); oppdatert(); snarveier(); valg(); rader();
+    rot.append(el(doc, 'h3', { class: 'rs-h3', text: alt.tittel })); oppdatert(); snarveier(); valg(); rader(); bytte();
   }
   if (fokus) { const i = rot.querySelector('#rs-søk'); if (i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch { /* */ } } }
 }

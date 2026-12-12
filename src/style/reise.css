@@ -344,3 +344,11 @@
 #v-reise .rs-neste:not(.rs-neste--linje) .rs-neste-tittel{font-size:17px;margin:0 0 .1rem}
 #v-reise .rs-neste:not(.rs-neste--linje) .rs-kort-boks{padding:.55rem .7rem}
 #v-reise .rs-hode .rs-brikke{min-height:1.4rem;padding:.05rem .5rem}
+/* REISER MED BYTTE (v1.218.488) */
+.rs-bytte{list-style:none;margin:.2rem 0 .5rem;padding:0}
+.rs-rad--bytte{border-radius:8px;margin:.25rem 0}
+.rs-bytte-knapp{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left;background:var(--surface);border:1px solid rgba(var(--border-rgb),.35);border-radius:8px;padding:.4rem .55rem;color:var(--text);font:inherit;font-size:12.5px;cursor:pointer;min-height:44px}
+.rs-bytte-merker{display:inline-flex;gap:.2rem;align-items:center;flex:none}
+.rs-bytte-merke{padding:.05rem .4rem;border-radius:6px;font-weight:700;font-size:12px;background:var(--surface-2,#334155);color:#fff}
+.rs-bytte-merke+.rs-bytte-merke::before{content:'›';margin-right:.2rem;opacity:.7}
+.rs-bytte-tekst{color:var(--text-soft);line-height:1.35}

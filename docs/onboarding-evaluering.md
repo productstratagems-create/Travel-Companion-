@@ -56,6 +56,7 @@ Alvor 1–3 (3 verst) × hvor ofte (1–3) / kostnad (1–3). Status: åpen · r
 | F5 | Auto-kort, Auto-tavle, Utflukt, Fritid, Bytte ligger bak menyvalg/Innstillinger; ingen situasjon peker dit | 2×2/2 | kontekstuell lenke der relevant (f.eks. Utforsk fra Hjem i helg; Utflukt fra Fritid — finnes én vei alt) | åpen |
 | F6 | «Lær av meg»-funksjoner (profilspørsmål, faste stopp, linjesvar, vaner) forklarer ikke hva brukeren får igjen | 2×2/2 | én setning «hva får du» i hvert spørsmåls egen kontekst; ikke nye skjermer | åpen |
 | F8 | Reise (testerskjermen) foreslår ikke reiser med bytte; Reisekort «hjemover»/«alle» gjorde det ikke heller (Reisekort v1.218.487, Reise v1.218.488) | 2×2/3 | bytte-rader i Reisekort og Reise | **rettet v1.218.488** |
+| F9 | «Strekninger på Hjem» (og «Mest brukt») listet strekninger bruker aldri har reist (startet, ikke bekreftet) | 2×3/1 | `routeShortcuts` og Nylige teller bare bekreftet reise | **rettet v1.218.494** |
 | F7 | Styring av «Mest brukt» (skjul/slett) finnes bare i Innstillinger og kan ikke oppdages fra Hjem | 1×2/2 | liten «Tilpass»-lenke i Mest brukt-overskriften → Innstillinger-seksjonen | åpen |
 
 Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en beslutning fra deg om navn/inngang).
@@ -74,3 +75,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 9 | 1.218.491 | Avgangssted endret: ⚠ foran det nye stedet, tider for det nye stedet, forklaring foldet under trekanten. | `v-reisekort` forstår ◐→✔. |
 | 10 | 1.218.492 | «Avgangssted endret» likt på alle skjermer (Rute, avgangsdetaljer, Auto-reise, Reisekort, Reise). | konsistens: lært ett sted, forstått alle. |
 | 11 | 1.218.493 | Retningsvalget før anbefalt-kortet i Reisekort og Reise. | `v-reisekort`/`v-reise` forstår ◐→✔. |
+| 12 | 1.218.494 | Hjem og skjul-lista: bare reiste strekninger (F9). | `v-hjem` forstår ◐→✔, verdi ✔. |

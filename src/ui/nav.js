@@ -234,6 +234,8 @@ export const NAV_ITEMS = [
   { view: 'v-reise', icon: '🧳', label: 'reise' },
   // HJEM (v1.218.474): Spotify-organisert startflate, valgfri.
   { view: 'v-hjem', icon: '🏠', label: 'hjem' },
+  // VELG RUTE (v1.218.476): fra/til-skjemaet (`#v-settings`) som valg i menylinja.
+  { view: 'v-settings', icon: '📍', label: 'velg rute' },
   // ALLE SKJERMER ER MULIGE VALG (v1.218.370): lagret, utforsk og ett bytte unna står også i menylinjen når du velger dem.
   { view: 'v-saved', icon: '★', label: 'lagret' },
   { view: 'v-leisure', icon: '🌟', label: 'utforsk' },
@@ -263,8 +265,9 @@ const lesValg = (key, std) => { const v = storage.get(key); return v === 'på' ?
  * Før: fire på/av-valg (Auto-reise, Auto-tavle, Utflukt, Reise) og Rute som alltid sto. Nå velges hvilke som helst av skjermene under, høyst `MENY_MAKS`; Underveis er utenfor tallet
  * og styres av om en reise er i gang (`_reachable`). Uten et lagret valg leses de gamle på/av-valgene som utgangspunkt (Rute + de som sto på), så ingen mister menyen sin.
  */
-export const MENY_MAKS = 3;   // v1.218.383: tre valgfrie (var fem); plassen brukes av de to faste knappene (Innstillinger og oppdater)
-export const MENY_SKJERMER = Object.freeze(['v-board', 'v-auto', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort', 'v-autokort', 'v-autorute', 'v-hjem']);
+export const MENY_MAKS = 5;   // v1.218.476: fem valgfrie (bestilt; var tre siden v1.218.383). Smalere avstand og etiketter ved mange punkt (`app-nav--tett`/`--trang`)
+const ARV_MAKS = 3;   // den gamle på/av-standarden (v1.218.383) endres ikke: den som aldri har valgt selv får fortsatt høyst tre
+export const MENY_SKJERMER = Object.freeze(['v-board', 'v-auto', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort', 'v-autokort', 'v-autorute', 'v-hjem', 'v-settings']);
 const MENY_KEY = 't.menyValg';
 /**
  * STANDARD MENY (v1.218.405, bestilt med skjermbilde: «Dette skal være default menyen»): Auto-rute og Reisekort, i den rekkefølgen. Auto-rute kommer først når onboardingen er besvart (som Rute),
@@ -276,9 +279,9 @@ const MENY_ARV = Object.freeze(['v-autotavle', 'v-board', 'v-pakker', 'v-auto', 
 function _arvetMeny() {
   // Uten noen lagrede på/av-valg (ny profil, eller aldri rørt): den nye standarden.
   let harGamle = false; try { harGamle = [AUTOREISE_MENY_KEY, AUTOTAVLE_MENY_KEY, UTFLUKT_MENY_KEY, REISE_MENY_KEY].some(k => storage.get(k) != null && storage.get(k) !== ''); } catch { /* */ }
-  if (!harGamle) return [...MENY_STANDARD].slice(0, MENY_MAKS);
+  if (!harGamle) return [...MENY_STANDARD].slice(0, ARV_MAKS);
   const på = { 'v-board': true, 'v-auto': lesValg(AUTOREISE_MENY_KEY, AUTOREISE_STANDARD), 'v-autotavle': lesValg(AUTOTAVLE_MENY_KEY, AUTOTAVLE_STANDARD), 'v-pakker': lesValg(UTFLUKT_MENY_KEY, UTFLUKT_STANDARD), 'v-reise': lesValg(REISE_MENY_KEY, REISE_STANDARD) };
-  return MENY_ARV.filter(v => på[v]).slice(0, MENY_MAKS);
+  return MENY_ARV.filter(v => på[v]).slice(0, ARV_MAKS);
 }
 /**
  * ONBOARDINGEN ER BESVART (v1.218.373, strammet inn v1.218.382): Rute i menyen, hurtigvalgene og Auto-tavle selv vises først når brukeren har svart på «Hvor reiser du fra?» (hjem og jobb) eller trykket «Hopp over for nå»/«Ferdig».
@@ -410,8 +413,8 @@ export function tegnSkjermerIInnstillinger(el) {
   // MENYLINJEN (v1.218.370): velg hvilke skjermer som står i menyen — alle er mulige, høyst MENY_MAKS. Underveis kommer av seg selv når en reise er i gang.
   const gr = document.createElement('fieldset');
   gr.className = 'pref-meny';
-  const ID = { 'v-board': 'pref-board-meny', 'v-auto': 'pref-autoreise-meny', 'v-autotavle': 'pref-autotavle-meny', 'v-pakker': 'pref-utflukt-meny', 'v-reise': 'pref-reise-meny', 'v-hjem': 'pref-hjem-meny', 'v-saved': 'pref-saved-meny', 'v-leisure': 'pref-leisure-meny', 'v-bytte': 'pref-bytte-meny', 'v-reisekort': 'pref-reisekort-meny', 'v-autokort': 'pref-autokort-meny', 'v-autorute': 'pref-autorute-meny' };
-  const NAVN = { 'v-board': 'Rute', 'v-auto': 'Auto-reise', 'v-autotavle': 'Auto-tavle', 'v-pakker': 'Utflukt', 'v-reise': 'Reise – ny samlet reisevisning', 'v-hjem': 'Hjem – Spotify-organisert startflate', 'v-saved': 'Lagret', 'v-leisure': 'Utforsk', 'v-bytte': 'Ett bytte unna', 'v-reisekort': 'Reisekort', 'v-autokort': 'Auto-kort', 'v-autorute': 'Auto-rute' };
+  const ID = { 'v-board': 'pref-board-meny', 'v-auto': 'pref-autoreise-meny', 'v-autotavle': 'pref-autotavle-meny', 'v-pakker': 'pref-utflukt-meny', 'v-reise': 'pref-reise-meny', 'v-hjem': 'pref-hjem-meny', 'v-settings': 'pref-velgrute-meny', 'v-saved': 'pref-saved-meny', 'v-leisure': 'pref-leisure-meny', 'v-bytte': 'pref-bytte-meny', 'v-reisekort': 'pref-reisekort-meny', 'v-autokort': 'pref-autokort-meny', 'v-autorute': 'pref-autorute-meny' };
+  const NAVN = { 'v-board': 'Rute', 'v-auto': 'Auto-reise', 'v-autotavle': 'Auto-tavle', 'v-pakker': 'Utflukt', 'v-reise': 'Reise – ny samlet reisevisning', 'v-hjem': 'Hjem – Spotify-organisert startflate', 'v-settings': 'Velg rute', 'v-saved': 'Lagret', 'v-leisure': 'Utforsk', 'v-bytte': 'Ett bytte unna', 'v-reisekort': 'Reisekort', 'v-autokort': 'Auto-kort', 'v-autorute': 'Auto-rute' };
   const ikon = v => (NAV_ITEMS.find(i => i.view === v) || {}).icon || '';
   const tegn = () => {
     const valgt = menyValg(), full = valgt.length >= MENY_MAKS;
@@ -642,7 +645,7 @@ function _renderNav() {
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   // Seks synlige punkt (alt slått på, reise i gang) får ikke plass med full avstand på 375 px: smalere avstand bare da. Fem eller færre er uendret.
-  el.classList.toggle('app-nav--tett', [...el.querySelectorAll('.app-nav-btn')].filter(b => !b.hidden).length > 5);
+  { const synlige = [...el.querySelectorAll('.app-nav-btn')].filter(b => !b.hidden).length; el.classList.toggle('app-nav--tett', synlige > 5); el.classList.toggle('app-nav--trang', synlige > 6); }   // 7–8 punkt (fem valgfrie + Underveis + faste knapper): enda tettere (v1.218.476)
   // The board is a fixed screen and the journey chip is already pinned to the
   // bottom; both need to know the bar is there so nothing hides under it.
   document.body.classList.toggle('app-nav-visible', !el.hidden);

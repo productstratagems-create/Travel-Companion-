@@ -101,7 +101,7 @@ describe('the fixed navigation menu', () => {
     // utforsk og utflukt (opplevelsespakker) ligger under innstillinger (NAV_UNDER_INNSTILLINGER); utflukt er godkjent som inngang i B0 (30.11.).
     // v1.218.118: underveis til høyre for auto-reise, bare med en reise.
     // v1.218.123: + auto-tavle helt til høyre, bare når valgt.
-    expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker', 'v-reise', 'v-hjem', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort', 'v-autokort', 'v-autorute']);   // v1.218.370: alle skjermer er mulige valg (lagret, utforsk, ett bytte unna er lagt til)
+    expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker', 'v-reise', 'v-hjem', 'v-settings', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort', 'v-autokort', 'v-autorute']);   // v1.218.370: alle skjermer er mulige valg (lagret, utforsk, ett bytte unna er lagt til)
     // v1.218.107: testsiden Auto-tavle står her også.
     expect(NAV_UNDER_INNSTILLINGER.map(i => i.view)).toEqual(['v-saved', 'v-leisure', 'v-pakker', 'v-autotavle', 'v-bytte', 'v-reisekort', 'v-autokort', 'v-autorute', 'v-reise', 'v-hjem']);   // + Reise (eksperiment): alltid nåbar her   // ett bytte unna flyttet hit da Utflukt tok plassen i menylinjen
     NAV_ITEMS.forEach(i => expect(i.label).toBeTruthy());
@@ -120,9 +120,10 @@ describe('the fixed navigation menu', () => {
   // lighting up the first one and claiming you are on the board.
   it('marks nothing on a screen that is not in it', () => {
     // v1.218.118: «track» er et menypunkt nå, og lyser.
-    ['settings', 'prefs', 'selected', 'walk'].forEach(v => {
+    ['prefs', 'selected', 'walk'].forEach(v => {
       expect(navActive(v)).toBe(null);
     });
+    expect(navActive('settings')).toBe('v-settings');   // «Velg rute» er et menypunkt (v1.218.476) og lyser når den er åpen
     expect(navActive('track')).toBe('v-track');
   });
   it('«underveis» står bare når en reise er underveis', async () => {
@@ -388,7 +389,7 @@ describe('menylinjen i innstillinger (v1.218.125)', () => {
     n.settAutoReiseIMeny(true); n.settAutoTavleIMeny(false);
   });
   it('rekkefølgen er fast', () => {
-    expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker', 'v-reise', 'v-hjem', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort', 'v-autokort', 'v-autorute']);
+    expect(NAV_ITEMS.map(i => i.view)).toEqual(['v-board', 'v-auto', 'v-track', 'v-autotavle', 'v-pakker', 'v-reise', 'v-hjem', 'v-settings', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort', 'v-autokort', 'v-autorute']);
   });
   it('bare Auto-tavle: auto-skjermen åpner som Auto-tavle', () => {
     const src = fs.readFileSync('src/ui/nav.js', 'utf8');

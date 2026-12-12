@@ -153,8 +153,10 @@ export function routeShortcuts(favs, hist, count, n) {
       });
     });
 
+  // BARE REISTE STREKNINGER (v1.218.494): en vane teller når reisen er BEKREFTET (`count` ≥ 1; en oppføring uten `count`-felt er eldre og teller). En startet reise uten bekreftelse er ikke «reist» (docs v1.218.105) og skal ikke stå som «mest brukt».
+  // Stjernemerkede (lagrede) over står uten reiser — de er valgt, ikke utledet.
   (hist || [])
-    .filter(e => e && e.fromName && e.toName)
+    .filter(e => e && e.fromName && e.toName && (e.count ?? 1) >= 1)
     .forEach(e => {
       const key = _pairKey(e.fromName, e.toName);
       // A starred route says more than the same route in the history.

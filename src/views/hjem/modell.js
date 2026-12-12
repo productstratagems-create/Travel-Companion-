@@ -58,7 +58,7 @@ export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [
 
   // Linje 4: nylig brukt = sist brukt først (én rad pr. strekning), samme modus-regel.
   const sett = new Set(), nyl = [];
-  [...(hist || [])].filter(e => e && e.fromName && e.toName).sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0)).forEach(e => {
+  [...(hist || [])].filter(e => e && e.fromName && e.toName && (e.count ?? 1) >= 1).sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0)).forEach(e => {
     const k = par(e.fromName, e.toName); if (sett.has(k)) return; sett.add(k);
     nyl.push({ nøkkel: k, fra: e.fromName, til: e.toName, sistMs: e.lastUsed || 0, modi: modiAv(e), dir: null, hist: e });
   });

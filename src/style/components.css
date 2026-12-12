@@ -497,3 +497,8 @@ body.app-nav-visible [data-more]:not(.app-nav-fast),body.app-nav-visible .board-
 @keyframes navSpinn{to{transform:rotate(360deg)}}
 .app-nav-fast.is-busy .app-nav-ic{display:inline-block;animation:navSpinn .7s linear}
 @media (prefers-reduced-motion:reduce){.app-nav-fast.is-busy .app-nav-ic{animation:none}}
+/* MANGE MENYPUNKT (v1.218.476): høyst fem valgfrie + Underveis + de to faste = åtte knapper. Ved syv eller flere deler knappene bredden likt, med mindre avstand, mindre etikett og smalere faste knapper — ingenting klippes på 360–390 px. */
+.app-nav.app-nav--trang{ gap: .1rem; padding-left: .2rem; padding-right: .2rem; justify-content: space-between }
+.app-nav--trang .app-nav-btn{ flex: 1 1 0; min-width: 0; padding: .3rem 0 }
+.app-nav--trang .app-nav-lb{ font-size: 7.5px; letter-spacing: -.04em }
+.app-nav--trang .app-nav-fast{ flex: 0 0 44px; max-width: 44px }

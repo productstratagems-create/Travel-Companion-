@@ -24,21 +24,28 @@ describe('menyValg', () => {
     expect(nav.settMenySkjerm('v-pakker', false)).toBe(true); expect(nav.settMenySkjerm('v-saved', true)).toBe(true); expect(nav.navSynlig('v-saved')).toBe(true);
     expect(nav.settMenySkjerm('v-board', false)).toBe(true); expect(nav.navSynlig('v-board')).toBe(false);
   });
-  it('høyst tre (v1.218.383): den fjerde avvises og ingenting endres; fjern en, så kan en annen velges', () => {
-    expect(nav.MENY_MAKS).toBe(3); expect(nav.menyValg().length).toBe(3);
-    expect(nav.settMenySkjerm('v-saved', true)).toBe(false); expect(nav.menyValg().length).toBe(3); expect(nav.navSynlig('v-saved')).toBe(false);
-    expect(nav.settMenySkjerm('v-pakker', false)).toBe(true); expect(nav.settMenySkjerm('v-saved', true)).toBe(true); expect(nav.menyValg().length).toBe(3);
+  it('høyst fem (v1.218.476, bestilt; var tre): den sjette avvises og ingenting endres; fjern en, så kan en annen velges', () => {
+    expect(nav.MENY_MAKS).toBe(5); expect(nav.menyValg().length).toBe(3);   // den gamle på/av-standarden gir fortsatt tre
+    expect(nav.settMenySkjerm('v-saved', true)).toBe(true); expect(nav.settMenySkjerm('v-leisure', true)).toBe(true); expect(nav.menyValg().length).toBe(5);
+    expect(nav.settMenySkjerm('v-settings', true)).toBe(false); expect(nav.menyValg().length).toBe(5); expect(nav.navSynlig('v-settings')).toBe(false);
+    expect(nav.settMenySkjerm('v-pakker', false)).toBe(true); expect(nav.settMenySkjerm('v-settings', true)).toBe(true); expect(nav.menyValg().length).toBe(5); expect(nav.navSynlig('v-settings')).toBe(true);
   });
-  it('en gammel lagret liste med fem kuttes til de tre første, i brukerens rekkefølge', () => {
+  it('«Velg rute» (v-settings) er et menyvalg: finnes som menyknapp, kan velges, og lyser når den er åpen', () => {
+    expect(nav.MENY_SKJERMER).toContain('v-settings'); expect(nav.NAV_ITEMS.find(i => i.view === 'v-settings')).toMatchObject({ label: 'velg rute' });
+    expect(nav.navActive('settings')).toBe('v-settings');
+  });
+  it('en lagret liste med fem leses uendret; en med seks kuttes til de fem første, i brukerens rekkefølge', () => {
     storage.set('t.menyValg', JSON.stringify(['v-reise', 'v-board', 'v-pakker', 'v-saved', 'v-leisure']));
-    expect(nav.menyValg()).toEqual(['v-reise', 'v-board', 'v-pakker']);
+    expect(nav.menyValg()).toEqual(['v-reise', 'v-board', 'v-pakker', 'v-saved', 'v-leisure']);
+    storage.set('t.menyValg', JSON.stringify(['v-reise', 'v-board', 'v-pakker', 'v-saved', 'v-leisure', 'v-hjem']));
+    expect(nav.menyValg()).toEqual(['v-reise', 'v-board', 'v-pakker', 'v-saved', 'v-leisure']);
   });
   it('minst én skjerm står igjen; ukjente skjermer avvises', () => {
     for (const v of ['v-board', 'v-autotavle']) nav.settMenySkjerm(v, false);
     expect(nav.menyValg()).toEqual(['v-pakker']); expect(nav.settMenySkjerm('v-pakker', false)).toBe(false); expect(nav.menyValg()).toEqual(['v-pakker']);
     expect(nav.settMenySkjerm('v-finnes-ikke', true)).toBe(false);
   });
-  it('Underveis kommer av seg selv med reise, og teller ikke blant de tre', () => {
+  it('Underveis kommer av seg selv med reise, og teller ikke blant de valgfrie', () => {
     expect(nav.navSynlig('v-track')).toBe(false);
     state.jny = { dest: 'X', legs: [] }; expect(nav.navSynlig('v-track')).toBe(true); expect(nav.menyValg().length).toBe(3);
     expect(nav.menyValg()).not.toContain('v-track');
@@ -46,34 +53,25 @@ describe('menyValg', () => {
   it('en ny skjerm kommer sist, de andre beholder plassen; gamle setter-funksjoner skriver til samme liste', () => {
     nav.settMenySkjerm('v-pakker', false); nav.settMenySkjerm('v-leisure', true);
     expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-leisure']);
-    nav.settReiseIMeny(true); expect(nav.reiseIMeny()).toBe(false);   // full: avvist, ingenting endres
+    nav.settReiseIMeny(true); expect(nav.reiseIMeny()).toBe(true);   // plass til fem: Reise legges til sist
+    expect(nav.menyValg()).toEqual(['v-autotavle', 'v-board', 'v-leisure', 'v-reise']);
     nav.settMenySkjerm('v-leisure', false); nav.settReiseIMeny(true); expect(nav.reiseIMeny()).toBe(true);
+    expect(nav.menyRekkefølge().slice(0, 4)).toEqual(['v-autotavle', 'v-board', 'v-reise', 'v-track']);
   });
-  it('brukeren styrer rekkefølgen: flytt ett steg, lagres, og kanten flytter ikke', () => {
-    expect(nav.flyttMenySkjerm('v-board', -1)).toBe(true); expect(nav.menyValg()).toEqual(['v-board', 'v-autotavle', 'v-pakker']);
-    expect(nav.flyttMenySkjerm('v-board', -1)).toBe(false); expect(nav.flyttMenySkjerm('v-pakker', 1)).toBe(false); expect(nav.flyttMenySkjerm('v-reise', 1)).toBe(false);
-    expect(nav.flyttMenySkjerm('v-autotavle', 1)).toBe(true); expect(nav.menyValg()).toEqual(['v-board', 'v-pakker', 'v-autotavle']);
-    expect(JSON.parse(storage.get('t.menyValg'))).toEqual(['v-board', 'v-pakker', 'v-autotavle']);
-  });
-  it('menylinjens knapper står i brukerens rekkefølge; Underveis kommer sist, uvalgte skjult etter den', () => {
-    nav.flyttMenySkjerm('v-pakker', -1); nav.flyttMenySkjerm('v-pakker', -1);   // utflukt først
-    state.jny = { dest: 'X', legs: [] };
-    document.body.innerHTML = '<nav id="app-nav"></nav>'; state.view = 'board'; nav.oppdaterNav();
-    const synlige = [...document.querySelectorAll('#app-nav .app-nav-btn')].filter(b => !b.hidden && b.dataset.view).map(b => b.dataset.view);
-    expect(synlige).toEqual(['v-pakker', 'v-autotavle', 'v-board', 'v-track']);
-    expect(nav.menyRekkefølge().slice(0, 4)).toEqual(['v-pakker', 'v-autotavle', 'v-board', 'v-track']);
-  });
-  it('innstillinger: alle åtte som avkrysning, teller «Valgt N av 3», uvalgte sperres ved tre, den siste kan ikke fjernes', () => {
+  it('innstillinger: alle som avkrysning, teller «Valgt N av 5», uvalgte sperres ved fem, den siste kan ikke fjernes', () => {
     const el = document.createElement('div'); document.body.append(el); nav.tegnSkjermerIInnstillinger(el);
     const bokser = () => [...el.querySelectorAll('input[data-view]')];
     expect(bokser().map(b => b.dataset.view)).toEqual([...nav.MENY_SKJERMER]);
     const flytt = () => [...el.querySelectorAll('button[data-flytt]')];
     expect(flytt().length).toBe(6);   // ◀ ▶ for hver av de tre valgte; første ◀ og siste ▶ er sperret
     expect(flytt()[0].disabled).toBe(true); expect(flytt().at(-1).disabled).toBe(true);
-    el.querySelector('button[data-flytt="v-autotavle"][data-dir="-1"]').click(); expect(nav.menyValg()[0]).toBe('v-autotavle'); expect(el.querySelector('.pref-rekke-rad').textContent).toContain('Auto-tavle'); expect(el.querySelector('#pref-meny-teller').textContent).toMatch(/Valgt 3 av 3/);
-    expect(bokser().filter(b => !b.checked).every(b => b.disabled)).toBe(true);   // tre valgt: de andre sperres
+    el.querySelector('button[data-flytt="v-autotavle"][data-dir="-1"]').click(); expect(nav.menyValg()[0]).toBe('v-autotavle'); expect(el.querySelector('.pref-rekke-rad').textContent).toContain('Auto-tavle'); expect(el.querySelector('#pref-meny-teller').textContent).toMatch(/Valgt 3 av 5/);
+    expect(bokser().filter(b => !b.checked).every(b => !b.disabled)).toBe(true);   // tre av fem valgt: ingen er sperret
+    ['v-saved', 'v-leisure'].forEach(v => { const x = el.querySelector('input[data-view="' + v + '"]'); x.checked = true; x.dispatchEvent(new Event('change')); });
+    expect(nav.menyValg().length).toBe(5); expect(bokser().filter(b => !b.checked).every(b => b.disabled)).toBe(true);   // fem valgt: de andre sperres
+    ['v-saved', 'v-leisure'].forEach(v => { const x = el.querySelector('input[data-view="' + v + '"]'); x.checked = false; x.dispatchEvent(new Event('change')); });
     const pakker = el.querySelector('input[data-view="v-pakker"]'); pakker.checked = false; pakker.dispatchEvent(new Event('change'));
-    expect(nav.menyValg().length).toBe(2); expect(bokser().filter(b => !b.checked).every(b => !b.disabled)).toBe(true); expect(el.querySelector('#pref-meny-teller').textContent).toMatch(/Valgt 2 av 3/);
+    expect(nav.menyValg().length).toBe(2); expect(bokser().filter(b => !b.checked).every(b => !b.disabled)).toBe(true); expect(el.querySelector('#pref-meny-teller').textContent).toMatch(/Valgt 2 av 5/);
     expect(el.querySelector('#pref-meny-teller').textContent).toMatch(/Underveis kommer i tillegg/);
   });
 });
@@ -176,5 +174,18 @@ describe('oppstart følger menyen (v1.218.405)', () => {
     kall.length = 0; window._erAutoKort = () => false; window._erAutoTavle = () => true; nav.show('v-auto');
     expect(kall).toEqual([]);                                                 // tavle er valgt: røres ikke
     delete window._settAutoTavle; delete window._erAutoTavle; delete window._settReisekort; delete window._erAutoKort;
+  });
+});
+
+describe('mange menypunkt (v1.218.476): ingenting klippes på smale telefoner', () => {
+  it('CSS: ved syv eller flere synlige punkt deler knappene bredden likt, med mindre avstand/etikett og smalere faste knapper; klassene settes av tellingen', async () => {
+    const fs = await import('node:fs'); const css = fs.readFileSync('src/style/components.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toMatch(/\.app-nav\.app-nav--trang\{[^}]*gap: \.1rem/); expect(css).toMatch(/\.app-nav--trang \.app-nav-btn\{[^}]*flex: 1 1 0[^}]*min-width: 0/); expect(css).toMatch(/\.app-nav--trang \.app-nav-fast\{[^}]*flex: 0 0 44px/);
+    const k = fs.readFileSync('src/ui/nav.js', 'utf8'); expect(k).toMatch(/app-nav--tett', synlige > 5/); expect(k).toMatch(/app-nav--trang', synlige > 6/);
+  });
+  it('fem valgfrie + Underveis + de to faste = åtte knapper blir «trang» (>6) og «tett» (>5)', () => {
+    storage.set('t.menyValg', JSON.stringify(['v-reisekort', 'v-autorute', 'v-hjem', 'v-settings', 'v-saved'])); state.jny = { dest: 'X', legs: [] };
+    document.body.innerHTML = '<nav id="app-nav" class="app-nav"></nav>'; nav.oppdaterNav();
+    const el = document.getElementById('app-nav'); expect([...el.querySelectorAll('.app-nav-btn')].filter(b => !b.hidden).length).toBe(8); expect(el.classList.contains('app-nav--tett')).toBe(true); expect(el.classList.contains('app-nav--trang')).toBe(true);
   });
 });

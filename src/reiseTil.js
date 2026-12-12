@@ -70,6 +70,10 @@ export const KOMBI_MIN_GEVINST_MIN = 3;
  *   beste direkte, ikke mot radene på skjermen. Lista er målestokken når den
  *   har en ankomst; ellers søkesvaret, som før.
  */
+/** Så mye SENERE framme enn beste direkte en bytte-reise kan være og likevel vises som alternativ (v1.218.487, bestilt: «slakere kriterium»). Merkes «N min senere» — aldri «raskere». */
+export const KOMBI_SLAKK_MIN = 10;
+/** Høyst så mange bytte-rader i lista: forslag, ikke en ny tavle. */
+export const KOMBI_MAKS = 3;
 export function kombiRader(rader, o = {}) {
   const kol = (rader || []).filter(r => r.type === 'kollektiv');
   const direkte = kol.filter(r => r.bytter === 0);
@@ -77,13 +81,17 @@ export function kombiRader(rader, o = {}) {
   const iLista = Number.isFinite(o.besteAnk) ? o.besteAnk : null;
   const best = iLista != null ? (iSvar != null ? Math.min(iSvar, iLista) : iLista) : iSvar;
   const krav = iLista != null ? KOMBI_MIN_GEVINST_MIN * 60000 : 0;
-  return kol.filter(r => r.bytter >= 1 && (best == null || r.ank <= best - Math.max(krav, 1))).map(r => {
+  const slakk = Number.isFinite(o.slakkMin) && o.slakkMin > 0 ? o.slakkMin * 60000 : 0;   // uten slakk: som før (kun de som slår lista)
+  const ut = kol.filter(r => r.bytter >= 1 && (best == null || r.ank <= best - Math.max(krav, 1) || (slakk > 0 && r.ank <= best + slakk))).map(r => {
     const raskere = best == null ? null : Math.round((best - r.ank) / 60000);
     const fakta = r.fakta.filter(f => f !== 'minst gange');
-    if (raskere != null && raskere >= 1) fakta.push(raskere + ' min raskere');
+    if (raskere != null && raskere >= (slakk > 0 ? KOMBI_MIN_GEVINST_MIN : 1)) fakta.push(raskere + ' min raskere');
+    else if (raskere != null && slakk > 0 && raskere > -KOMBI_MIN_GEVINST_MIN) fakta.push('omtrent like tidlig framme');   // innen 3 min: ingen dom (v1.218.285: «2 min raskere» var støy)
+    else if (raskere != null && slakk > 0) fakta.push(-raskere + ' min senere');
     if (best == null) fakta.push('eneste vei dit');
     return { ...r, fakta };
   });
+  return slakk > 0 ? ut.slice(0, KOMBI_MAKS) : ut;
 }
 
 /**

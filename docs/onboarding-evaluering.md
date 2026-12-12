@@ -55,6 +55,7 @@ Alvor 1–3 (3 verst) × hvor ofte (1–3) / kostnad (1–3). Status: åpen · r
 | F4 | «Velg rute» / «Auto-rute» / «Reisekort» er tre innganger til lignende ting; navnene forklarer ikke når man bruker hva | 2×3/3 | må løses som informasjonsarkitektur (færre/tydeligere navn eller undertekst i menyen) — krever beslutning | åpen |
 | F5 | Auto-kort, Auto-tavle, Utflukt, Fritid, Bytte ligger bak menyvalg/Innstillinger; ingen situasjon peker dit | 2×2/2 | kontekstuell lenke der relevant (f.eks. Utforsk fra Hjem i helg; Utflukt fra Fritid — finnes én vei alt) | åpen |
 | F6 | «Lær av meg»-funksjoner (profilspørsmål, faste stopp, linjesvar, vaner) forklarer ikke hva brukeren får igjen | 2×2/2 | én setning «hva får du» i hvert spørsmåls egen kontekst; ikke nye skjermer | åpen |
+| F8 | Reise (testerskjermen) foreslår ikke reiser med bytte; Reisekort «hjemover»/«alle» gjorde det ikke heller (rettet for Reisekort v1.218.487) | 2×2/3 | steg 2: bytte-rader i Reise | åpen (Reisekort rettet) |
 | F7 | Styring av «Mest brukt» (skjul/slett) finnes bare i Innstillinger og kan ikke oppdages fra Hjem | 1×2/2 | liten «Tilpass»-lenke i Mest brukt-overskriften → Innstillinger-seksjonen | åpen |
 
 Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en beslutning fra deg om navn/inngang).
@@ -66,3 +67,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 2 | 1.218.484 | Loopen gjort permanent: regel i AGENTS.md, port (test), skill `/onboarding-sjekk`, PR-mal. | — (ingen ny brukerflate) |
 | 3 | 1.218.485 | Hjem: reiseplan-kort viser bytte og alle transportmidler fra kjeden (rapportert med skjermbilde). | `v-hjem` forstår ◐→✔. |
 | 4 | 1.218.486 | Kartsymbolet i Reise/Reisekort viser stoppnavn fra samme trinn som gåtid; revisjon av alle kart i kartregler.md. | `v-reisekort`/`v-reise` forstår ◐→✔. |
+| 5 | 1.218.487 | Bytte-forslag for hjemover og «alle» i Reisekort/Auto-kort; slakere kriterium (F8). | `v-reisekort` verdi ◐→✔. |

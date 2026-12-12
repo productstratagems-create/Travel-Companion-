@@ -70,7 +70,7 @@ describe('kombinasjoner som kan brukes (v1.218.215)', () => {
 describe('kombinasjonene i Auto-tavle (v1.218.215)', () => {
   const a = readFileSync('src/views/auto.js', 'utf8');
   it('ett søk per valgt område, ikke «alle»/«hjemover», innenfor budsjettet', () => {
-    expect(a).toMatch(/if \(!_stop \|\| valg === 'alle' \|\| valg === 'hjem'\) return null;/);
+    expect(a).toMatch(/if \(!_stop\) return null;\n  const k = _tavle\(\)\.id/);   // v1.218.487: også «alle» og hjemover (bestilt) — målet kommer fra _kombiMål
     expect(a).toMatch(/if \(!budsjettTillater\(_søkLogg, nå, 1\)\) return v \|\| null;/);
   });
   it('radene fra kombiRader, flettet inn i lista; leter/feil sies', () => {

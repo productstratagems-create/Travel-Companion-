@@ -1,0 +1,55 @@
+// Panelet «sjekk om reisen går frem i tid» i Lagret: fire utfall, handlinger, og knappen i planen.
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+vi.mock('leaflet', () => ({ default: {} })); vi.mock('leaflet-rotate', () => ({})); vi.mock('../src/ui/mapCompass.js', () => ({ addCompass: () => {} })); vi.mock('../src/ui/log.js', () => ({ logMsg: () => {}, setDot: () => {} }));
+import { monterSjekkPanel } from '../src/views/reiseSjekkPanel.js';
+import { loadPlan, clearPlan } from '../src/api/plan.js';
+
+const D = (hm, dag = '2026-12-14') => Date.parse(`${dag}T${hm}:00+01:00`), iso = ms => new Date(ms).toISOString();
+const sted = (navn, id) => ({ id, name: navn, lat: 59.9, lon: 10.8 });
+const legs = [
+  { id: 'a', reise: 'r1', line: '3', lineId: 'L3', mode: 'metro', from: sted('Mortensrud', 'S1'), to: sted('Hellerud', 'S2'), depIso: iso(D('06:48', '2026-12-12')), arrIso: iso(D('07:01', '2026-12-12')) },
+  { id: 'b', reise: 'r1', line: '2', lineId: 'L2', mode: 'metro', from: sted('Hellerud', 'S2'), to: sted('Tveita T', 'S3'), depIso: iso(D('07:03', '2026-12-12')), arrIso: iso(D('07:05', '2026-12-12')) },
+  { id: 'c', reise: 'r1', line: '69', lineId: 'L69', mode: 'bus', from: sted('Tveita T', 'S3'), to: sted('Dr. Dedichens vei', 'S4'), depIso: iso(D('07:09', '2026-12-12')), arrIso: iso(D('07:13', '2026-12-12')) },
+];
+const ben = (mode, kode, fra, til, s, e) => ({ mode, expectedStartTime: iso(D(s)), expectedEndTime: iso(D(e)), fromPlace: { name: fra, latitude: 59.9, longitude: 10.8 }, toPlace: { name: til }, serviceJourney: { id: 'SJ' + kode + s, line: { publicCode: kode, id: 'L' + kode } } });
+const bra = { legs: [ben('metro', '3', 'Mortensrud', 'Hellerud', '06:48', '07:01'), ben('metro', '2', 'Hellerud', 'Tveita T', '07:03', '07:05'), ben('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:09', '07:13')] };
+const knapp = { legs: [bra.legs[0], ben('metro', '2', 'Hellerud', 'Tveita T', '07:02', '07:04'), bra.legs[2]] };
+const NÅ = Date.parse('2026-12-12T21:00:00+01:00');
+const tick = () => new Promise(r => setTimeout(r, 0));
+const mont = async (hent, o = {}) => { const rot = document.createElement('div'); document.body.append(rot); monterSjekkPanel(document, rot, legs, { nå: () => NÅ, hent, ...o }); rot.querySelector('.sjekk-søk').click(); await tick(); await tick(); return rot; };
+beforeEach(() => { document.body.innerHTML = ''; localStorage.clear(); clearPlan(); });
+
+describe('panelet', () => {
+  it('ingress med reglene; fire valg + eget; søk sender søkets krav og tidspunkt til hent', async () => {
+    const hent = vi.fn().mockResolvedValue([bra]); const rot = await mont(hent);
+    expect(rot.querySelector('.sjekk-ingress').textContent).toMatch(/Bytte minst 2 min, høyst 15 min venting, reisetid høyst 40 min/); expect(rot.querySelectorAll('.sjekk-chip').length).toBe(4);
+    const [krav, tid] = hent.mock.calls[0]; expect(krav.linjeIder).toEqual(['L3', 'L2', 'L69']); expect(tid).toBeGreaterThan(NÅ);
+  });
+  it('«går»: melding med marginene, etapper med bytte-min, og handlingene (åpne, lagre, del, kopier)', async () => {
+    const rot = await mont(async () => [bra]);
+    expect(rot.querySelector('.sjekk-ja').textContent).toMatch(/Reisen går — 2 bytter, marginer 2 og 4 min/); expect(rot.querySelectorAll('.sjekk-etapper li').length).toBe(3); expect(rot.querySelector('.sjekk-etapper').textContent).toMatch(/bytte 2 min/);
+    expect([...rot.querySelectorAll('.sjekk-knapp')].map(b => b.textContent)).toEqual(['Åpne', 'Lagre som planlagt reise', 'Del reiseflyt', 'Kopier']);
+  });
+  it('«lagre» legger reisen i planen (to reiser nå), og andre trykk sier «allerede»', async () => {
+    const lagret = vi.fn(); const rot = await mont(async () => [bra], { lagret }); const b = [...rot.querySelectorAll('.sjekk-knapp')].find(x => /Lagre/.test(x.textContent));
+    b.click(); expect(loadPlan().length).toBe(3); expect(lagret).toHaveBeenCalled(); expect(b.textContent).toMatch(/Lagret/);
+  });
+  it('«del» gir reiseflyt-dokumentet (etapper, marginer, regler, forbehold)', async () => {
+    const del = vi.fn(); const rot = await mont(async () => [bra], { del }); [...rot.querySelectorAll('.sjekk-knapp')].find(x => /Del/.test(x.textContent)).click(); await tick();
+    expect(del.mock.calls[0][0]).toMatch(/Reiseflyt: Mortensrud → Dr\. Dedichens vei[\s\S]*Bytte 1 på Hellerud: 2 min[\s\S]*Bytte 2 på Tveita T: 4 min[\s\S]*Regler for vurderingen[\s\S]*Sanntid kan endre/);
+  });
+  it('for knapt bytte: «ikke rimelig» med årsak og nærmeste forslag; ingen lagre-knapp', async () => {
+    const rot = await mont(async () => [knapp]); expect(rot.querySelector('.sjekk-nei').textContent).toMatch(/ikke med rimelige overganger/); expect(rot.querySelector('.sjekk-feil').textContent).toMatch(/Hellerud.*1 min/); expect(rot.querySelector('.sjekk-knapp')).toBe(null);
+  });
+  it('ingen tur og feil sier hver sin ting (ukjent er ikke «nei»)', async () => {
+    expect((await mont(async () => [])).querySelector('.sjekk-melding').textContent).toMatch(/Ingen reise funnet/);
+    document.body.innerHTML = ''; expect((await mont(async () => 'feil')).querySelector('.sjekk-ukjent').textContent).toMatch(/Kunne ikke sjekke/);
+  });
+});
+
+describe('knappen i Lagret', () => {
+  it('står på reiser med bytte (ikke enkeltetapper) og monterer panelet', () => {
+    const p = readFileSync('src/views/plan.js', 'utf8'); expect(p).toMatch(/if \(legs\.length > 1\) actionsHtml \+= '<button class="plan-add-btn plan-sjekk-btn"/); expect(p).toMatch(/monterSjekkPanel\(document, rot, grp\.legs/);
+  });
+});

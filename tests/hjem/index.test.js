@@ -83,3 +83,19 @@ describe('formspråk: Reisefølges eget uttrykk (ikke en fremmed grønnfarge)', 
   });
   it('merket «Reisefølge» står øverst (samme etikett som onboardingen)', () => { sett([hist('Ryen', 'Jernbanetorget', 9, 1000)]); monterHjem({ tving: true }).start(); expect(document.querySelector('#hj-rot > .hj-merke').textContent).toBe('Reisefølge'); });
 });
+
+describe('robusthet (rapportert: Hjem sto tom etter oppdatering)', () => {
+  it('REPRODUKSJON: appen åpnet på Hjem (startskjerm) tegnet aldri innholdet — main.js kaller show() uten å starte Hjem', () => {
+    const m = fs.readFileSync('src/main.js', 'utf8'); expect(m).toMatch(/landing === 'hjem'\) \{\s*show\('v-hjem'\);\s*if \(window\._startHjem\) window\._startHjem\(\);/);
+  });
+  it('skadde oppføringer i lagrede lister (null, ugyldig dato) velter ikke skjermen; gyldige vises', () => {
+    storage.set('t.smartHist', JSON.stringify([null, { fromName: 'A' }, hist('Ryen', 'Jernbanetorget', 9, 1000)]));
+    storage.set('t.favs', JSON.stringify([null, { id: 'f', type: 'timed' }]));
+    storage.set('t.plan', JSON.stringify([null, { id: 'x', depIso: 'tull', from: { name: 'A' }, to: { name: 'B' } }, etapp('r1', 60, 'metro', 'Bogerud', 'Helsfyr', '3')]));
+    expect(() => monterHjem({ tving: true }).start()).not.toThrow(); expect(document.querySelectorAll('.hj-mest .hj-flis').length).toBe(1); expect(document.querySelectorAll('.hj-reiser .hj-kort').length).toBe(1);
+  });
+  it('en uventet feil gir en synlig melding med «Prøv igjen», aldri en tom skjerm', () => {
+    const h = monterHjem({ tving: true, nå: () => { throw new Error('bom'); } }); vi.spyOn(console, 'error').mockImplementation(() => {}); h.start();
+    expect(document.querySelector('#hj-rot .hj-tom[role=alert]').textContent).toMatch(/kunne ikke tegnes/); expect(document.querySelector('#hj-pånytt')).toBeTruthy();
+  });
+});

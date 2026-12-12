@@ -43,6 +43,14 @@ export function monterHjem(opt = {}) {
   };
 
   function tegn() {
+    try { tegnUtenFeil(); } catch (e) {
+      // En feil skal aldri gi en tom skjerm uten forklaring («si hva du ikke vet»): vis det, med en vei videre.
+      rot.innerHTML = '<div class="hj" id="hj-rot"><div class="hj-merke">Reisefølge</div><p class="hj-tom" role="alert">Hjem kunne ikke tegnes akkurat nå. <button type="button" class="hj-visalt" id="hj-pånytt">Prøv igjen</button></p></div>';
+      const b = rot.querySelector('#hj-pånytt'); if (b) b.addEventListener('click', () => tegn());
+      try { console.error('Hjem:', e && e.message); } catch { /* */ }
+    }
+  }
+  function tegnUtenFeil() {
     const m = L.m = hjemModell({ favs: loadFavs(), hist: loadSmartHist(), tripCount, plan: loadPlan(), modus: L.modus, nå: opt.nå ? opt.nå() : Date.now() });
     const tomt = !m.mestBrukt.length && !m.reiser.length && !m.nylige.length;
     rot.innerHTML = '<div class="hj" id="hj-rot">'

@@ -1,5 +1,9 @@
 import { reisetidMin, reisetidTekst } from './reisetid.js';
 import { rekkTekst, rekkLinje } from '../rekkLengerNed.js';
+import { endretFraRekk, endretMerkeHtml, fraMerke } from './endretSted.js';
+export { endretMerkeHtml, fraMerke };
+/** Wrapper (v1.218.491): raden → endret avgangssted, eller null. */
+export function endretSted(x, nå) { return endretFraRekk(x && x.rekk, nå, x && ((x.call && x.call._fra && x.call._fra.name) || x.herNavn)); }
 /**
  * TAVLERADEN for Auto-tavle (v1.218.107). Bestilt: «Lag en testside som
  * kombinerer alt som er typisk "proven" i både tavla og Auto-reise.»
@@ -45,13 +49,16 @@ export function tavleUtvalg(dirs, nå, kanRekke = () => true, perRetning = TAVLE
 export function gåStort(x) {
   return !!(x && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) && x.gåOm < NEDTELLING_MAKS_MIN);
 }
-export function tavleRadHtml(x, nå, i, meldinger = () => []) {
+export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
+  // Endret avgangssted: resten av raden tegnes for det nye stedet (avgang, gå om, reisetid; sporet kjenner vi ikke der).
+  const e = endretFraRekk(x0 && x0.rekk, nå, x0 && ((x0.call && x0.call._fra && x0.call._fra.name) || x0.herNavn));
+  const x = e ? { ...x0, ms: e.går, gåOm: e.gåOm, rekker: true } : x0;
   const l = (x.d.lines && x.d.lines[0]) || {};
   const avvik = (l.id && meldinger(l.id)) || [];
   const tittel = avvik.length ? avvik.map(m => (m && m.summary && m.summary[0] && m.summary[0].value) || 'melding').join(' · ') : '';
   const rutetid = x.call && x.call.realtime === false;
   const min = Math.floor((x.ms - nå) / 60_000);
-  const spor = x.call && x.call.quay && x.call.quay.publicCode;
+  const spor = !e && x.call && x.call.quay && x.call.quay.publicCode;
   const merke = linjemerke({ kode: l.code, farge: l.colour, tekst: l.tekst, linjeId: l.id, modus: l.mode });
   // ANKOMSTEN TIL HØYRE (v1.218.286). Bestilt: «valg av hvilken avgang denne
   // faktisk velger er … også avhengig av når ankomsten er. Det tallet kan være
@@ -91,9 +98,8 @@ export function tavleRadHtml(x, nå, i, meldinger = () => []) {
     // merke med stoppikon, i full tekstfarge — også når det er stoppet ditt.
     // Gangtiden står én gang — i overskriften for stoppet ditt (v1.218.244);
     // på raden bare når den går fra et annet stopp.
-    + (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = !x.rekk && (fra || x.herNavn); return n ? fraMerke(n, fra && fra !== x.herNavn ? x.gang : null) : ''; })()
-    // REKK DEN LENGER NED (v1.218.185): samme tekst som Rute.
-    + (x.rekk ? '<span class="at-rekk">' + esc(rekkLinje(x.rekk, clk, (x.call && x.call._fra && x.call._fra.name) || x.herNavn)) + '</span>' : '')
+    + (e ? endretMerkeHtml(e, x0.rekk, ((x0.call && x0.call.serviceJourney && x0.call.serviceJourney.id) || x0.d.frontText || '') + '|' + e.navn, clk)
+    : (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = fra || x.herNavn; return n ? fraMerke(n, fra && fra !== x.herNavn ? x.gang : null) : ''; })())
     // NÅR DU MÅ GÅ (v1.218.171), til fots.
     + (!gåStort(x) && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) ? '<span class="at-gaa-om">' + (x.gåOm <= 0 ? 'gå nå' : 'gå om ' + x.gåOm + ' min') + '</span>' : '')
     // «bak deg» står ikke lenger (v1.218.219): rapportert «hjelper ikke bruker».
@@ -167,8 +173,3 @@ export function ruteListeHtml(rader, { åpen = false } = {}) {
   return (hoved.length ? '' : '<div class="dest-prev-empty">ingen avganger du kan ta nå</div>') + fold + hoved.map(x => x.html).join('');
 }
 
-/** Fra-stoppet som merke: «⬤ Mortensrud · 12 min å gå». Én definisjon for tavlerad og kombinasjonsrad. Ren. */
-export function fraMerke(navn, gangMin) {
-  return '<span class="at-fra at-fra-stopp"><span class="fra-ikon" aria-hidden="true"></span>fra <b>' + esc(navn) + '</b>'
-    + (Number.isFinite(gangMin) ? ' · ' + gangMin + ' min å gå' : '') + '</span>';
-}

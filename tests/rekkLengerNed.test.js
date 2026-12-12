@@ -44,7 +44,7 @@ describe('koblingen', () => {
     expect(src).toMatch(/export function rekkeFor\(c, walkActive\) \{[\s\S]{0,1200}radRekkLengerNed\(c, dir, nå\)[\s\S]{0,200}return \{ mtl: m, rcls: reachCls\(m\) \};/);
   });
   it('raden sier det, og avgangsdetaljene går dit', () => {
-    expect(src).toMatch(/esc\(rekkLinje\(rekk, clk\)\)/);
+    expect(src).toMatch(/endretMerkeHtml\(e, rekk, _jid \+ '\|' \+ e\.navn, clk\)/);   // v1.218.491: ⚠ + fra-merke + foldet rekkLinje (ui/endretSted.js)
     expect(readFileSync('src/views/selected.js', 'utf8')).toMatch(/const påstigning = rekk \? \{ lat: rekk\.stopp\.lat/);
   });
 });

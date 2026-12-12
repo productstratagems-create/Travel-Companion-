@@ -28,7 +28,7 @@ Dom: ✔ ok · ◐ delvis · ✘ svikter. Kolonner: funksjon · første møte ·
 |---|---|---|---|---|---|---|---|
 | `v-hjem` Hjem | menyknapp 1; valgfri startskjerm | alltid (bør være oversikten) | trykk strekning → åpner rute | ✔ | ✔ tom for ny bruker (F1) og reiser viser bytte + transportmidler (v1.218.485) | ◐ fylles først etter turer | `tests/hjem`, `tests/onboarding/reisene.test.js` |
 | `v-settings` Velg rute | menyknapp 2; «Velg rute» fra tom Hjem (F1) | du vet hvor du skal | fra/til → avganger | ✔ | ✔ | ✔ | `tests/dinRute.test.js` |
-| `v-autorute` Auto-rute | menyknapp 3 | du står ved et stopp | «du er her · hvor skal du?» | ◐ navnet forklarer ikke forskjellen fra Velg rute (F4) | ◐ | ✔ | `docs/onboarding-forslag.md` |
+| `v-autorute` Auto-rute | menyknapp 3 | du står ved et stopp | «du er her · hvor skal du?» | ◐ navnet forklarer ikke forskjellen fra Velg rute (F4) | ✔ (v1.218.490: avganger du ikke rekker er foldet bort, som i Reisekort) | ✔ | `docs/onboarding-forslag.md` |
 | `v-reisekort` Reisekort | menyknapp 4; standard startskjerm | du står ved et stopp | trykk avgang | ✔ | ◐ (F4) | ✔ | `tests/reisekort*.test.js` |
 | `v-autokort` Auto-kort | valgfri i meny | som Reisekort | — | ✘ ligger bak menyvalg uten hint (F5) | ◐ | ◐ | `src/ui/reisekort.js` |
 | `v-autotavle` Auto-tavle | valgfri i meny | stedet du er ved | rad → detaljer | ◐ (F5) | ✔ velkomstlinje | ✔ | `docs/auto-tavle-logikk.md` |
@@ -70,3 +70,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 5 | 1.218.487 | Bytte-forslag for hjemover og «alle» i Reisekort/Auto-kort; slakere kriterium (F8). | `v-reisekort` verdi ◐→✔. |
 | 6 | 1.218.488 | Bytte-rader i Reise (hjemover/mot sentrum/alle), samme regler som Reisekort (F8). | `v-reise` verdi ◐→✔. |
 | 7 | 1.218.489 | Reise: bytte-reiser kan være «anbefalt»; søkefeltet søker med bytte (ingen «åpne Auto-reise»-blindvei). | `v-reise` verdi ✔. |
+| 8 | 1.218.490 | Auto-rute: «avganger du ikke rekker» foldes bort som i Reisekort. | `v-autorute` forstår ◐→✔. |

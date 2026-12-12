@@ -1,6 +1,6 @@
 import { linjeSvarOversikt, glemLinjeSvar, glemLinjeSvarEn } from '../api/linjeSvar.js';
 import { ZOOM, ramme } from '../ui/kartRamme.js';
-import { nesteSvarOversikt, glemNesteSvar } from '../api/nesteSvar.js';
+import { nesteSvarOversikt, glemNesteSvar, glemNesteSvarEn } from '../api/nesteSvar.js';
 import { profil, vaneMatrise, reiserI, DØGNDELER, DAGTYPER, REISETYPER, avvisSted, svarReise, glemProfil, lesSagt, settSted } from '../profil.js';
 import { gyldigFastStopp } from '../fasteStopp.js';
 import { søkHjemStopp } from '../hjemover.js';
@@ -998,14 +998,19 @@ export function _renderLinjeSvar() {
   }
 }
 
-function _renderNesteSvar() {
+export function _renderNesteSvar() {
   const el = document.getElementById('mem-nestesvar');
   if (!el) return;
   const rader = nesteSvarOversikt();
   el.innerHTML = rader.length
-    ? rader.map(r => '<div class="mem-row"><span class="mem-when">' + esc((r.helg ? 'helg' : 'hverdag') + ' ' + String(r.bucket * 2).padStart(2, '0') + '–' + String(r.bucket * 2 + 2).padStart(2, '0'))
-        + '</span><span class="mem-text">' + esc(r.toName + ' ' + (r.n > 0 ? '+' : '') + r.n) + '</span></div>').join('')
+    ? rader.map(r => { const når = (r.helg ? 'helg' : 'hverdag') + ' ' + String(r.bucket * 2).padStart(2, '0') + '–' + String(r.bucket * 2 + 2).padStart(2, '0');
+        return '<div class="mem-row"><span class="mem-when">' + esc(når) + '</span><span class="mem-text">' + esc(r.toName + ' ' + (r.n > 0 ? '+' : '') + r.n)
+          + ' <button type="button" class="mem-slett-neste" data-kx="' + esc(r.nøkkel) + '" aria-label="Slett svaret for ' + esc(r.toName + ' · ' + når) + '">slett</button></span></div>'; }).join('')
     : '<div class="mem-empty">Ingen svar ennå.</div>';
+  if (!el._slettKoblet) {   // delegert: raden tegnes på nytt etter hver sletting
+    el._slettKoblet = true;
+    el.addEventListener('click', e => { const k = e.target.closest && e.target.closest('.mem-slett-neste'); if (k) { glemNesteSvarEn(k.dataset.kx); _renderNesteSvar(); } });
+  }
 }
 
 /** MIN PROFIL (v1.218.29): ren, så innholdet kan prøves uten DOM. */

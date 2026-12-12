@@ -14,7 +14,7 @@ describe('Hjem i DOM', () => {
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NÅ);
     sett([hist('Ryen', 'Jernbanetorget', 9, 1000), hist('Bogerud', 'Majorstuen', 3, 5000)], [etapp('r1', 60, 'metro', 'Bogerud', 'Helsfyr', '3'), etapp('r1', 90, 'bus', 'Helsfyr', 'Lofsrud', '74')]);
     const h = monterHjem({ tving: true }); h.start();
-    expect([...document.querySelectorAll('#hj-rot > *')].map(x => x.className.split(' ')[0])).toEqual(['hj-topp', 'hj-rad', 'hj-rad', 'hj-rad']); expect([...document.querySelectorAll('.hj-rad')].map(x => x.getAttribute('aria-label'))).toEqual(['Mest brukt', 'Dine reiser', 'Nylige']);
+    expect([...document.querySelectorAll('#hj-rot > *')].map(x => x.className.split(' ')[0])).toEqual(['hj-merke', 'hj-topp', 'hj-rad', 'hj-rad', 'hj-rad']); expect([...document.querySelectorAll('.hj-rad')].map(x => x.getAttribute('aria-label'))).toEqual(['Mest brukt', 'Dine reiser', 'Nylige']);
     expect([...document.querySelectorAll('.hj-chip')].map(x => x.textContent)).toEqual(['Alle', 'T-bane', 'Buss', 'Trikk', 'Tog', 'Båt']); expect(document.querySelector('.hj-chip--på').textContent).toBe('Alle');
     expect(document.querySelectorAll('.hj-mest .hj-flis').length).toBe(2); expect(document.querySelector('.hj-reiser .hj-kort-tittel').textContent).toBe('Bogerud → Lofsrud');
     sett([], []); h.start(); expect(document.querySelectorAll('.hj-rad').length).toBe(0); expect(document.querySelector('.hj-tom')).toBeTruthy();
@@ -67,4 +67,19 @@ describe('Enturs ikoner i alle seksjoner', () => {
   it('merknaden om skjulte strekninger har klynge-ikonet', () => {
     sett([hist('Ryen', 'Jernbanetorget', 9, 1000)]); monterHjem({ tving: true }).start(); document.querySelector('[data-modus=bus]').click(); expect(document.querySelector('.hj-merknad .mi-klynge')).toBeTruthy();
   });
+});
+
+import fs from 'node:fs';
+describe('formspråk: Reisefølges eget uttrykk (ikke Spotify-grønt)', () => {
+  const css = fs.readFileSync('src/style/hjem.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  it('Bebas Neue-overskrifter og aksentfarget valgt chip (ingen hardkodet grønn), avrundet firkant i stedet for pille, mono-etikett øverst', () => {
+    expect(css).toMatch(/\.hj-h\{[^}]*font-family:"Bebas Neue"/); expect(css).toMatch(/\.hj-chip--på\{[^}]*background:var\(--accent\)/); expect(css).not.toMatch(/var\(--ok\)/); expect(css).not.toMatch(/border-radius:999px/);
+    expect(css).toMatch(/\.hj-chip\{[^}]*border-radius:8px/); expect(css).toMatch(/\.hj-merke\{[^}]*letter-spacing:\.14em/);
+  });
+  it('fliser og kort har aksentstripe i kortkanten (som tavleraden): fargen er første kjente transportmiddels, ellers appens aksent', () => {
+    expect(css).toMatch(/\.hj-flis\{[^}]*border-left:3px solid var\(--stripe,var\(--accent\)\)/); expect(css).toMatch(/\.hj-kort-bilde\{[^}]*border-top:4px solid var\(--stripe,var\(--accent\)\)/);
+    sett([hist('Ryen', 'Jernbanetorget', 9, 1000, { modi: ['metro', 'bus'] }), hist('Bogerud', 'Majorstuen', 3, 5000)]); monterHjem({ tving: true }).start();
+    const f = [...document.querySelectorAll('.hj-mest .hj-flis')]; expect(f.find(x => /Jernbanetorget/.test(x.textContent)).getAttribute('style')).toContain('#bf5826'); expect(f.find(x => /Majorstuen/.test(x.textContent)).getAttribute('style')).toContain('var(--accent)');
+  });
+  it('merket «Reisefølge» står øverst (samme etikett som onboardingen)', () => { sett([hist('Ryen', 'Jernbanetorget', 9, 1000)]); monterHjem({ tving: true }).start(); expect(document.querySelector('#hj-rot > .hj-merke').textContent).toBe('Reisefølge'); });
 });

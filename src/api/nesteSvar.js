@@ -28,5 +28,13 @@ export function lærNesteSvar(h, tegn) {
   skriv(alle);
 }
 
-export function nesteSvarOversikt() { return Object.values(les()).sort((a, b) => b.t - a.t); }
+/** Til innstillinger: alt som er lagret, hver med nøkkelen sin (til å slette enkeltoppføringer). */
+export function nesteSvarOversikt() { return Object.entries(les()).map(([k, r]) => ({ ...r, nøkkel: k })).sort((a, b) => b.t - a.t); }
+/** Slett ÉN oppføring (mål · hverdag/helg · to-timersbøtte). @returns {boolean} true når den fantes og er borte. */
+export function glemNesteSvarEn(nøkkelen) {
+  if (!nøkkelen) return false;
+  const alle = les();
+  if (!(nøkkelen in alle)) return false;
+  delete alle[nøkkelen]; skriv(alle); return true;
+}
 export function glemNesteSvar() { try { storage.set(KEY, ''); } catch { /* */ } }

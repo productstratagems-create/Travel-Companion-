@@ -106,3 +106,23 @@ describe('mot den EKTE destRanking (ikke en fikstur som har feltet)', () => {
     expect(h.retning).toBe('nordvest');
   });
 });
+
+import { glemNesteSvarEn } from '../src/api/nesteSvar.js';
+describe('slett enkeltsvar på «neste reise» (innstillinger)', () => {
+  const h = (til, helg = false, bucket = 4) => ({ toName: til, helg, bucket });
+  it('oversikten bærer nøkkelen; glemNesteSvarEn fjerner bare den ene (samme mål i en annen kontekst står)', () => {
+    localStorage.clear(); lærNesteSvar(h('Jernbanetorget'), 1); lærNesteSvar(h('Jernbanetorget', true), -1); lærNesteSvar(h('Majorstuen'), 1);
+    const ov = nesteSvarOversikt(); expect(ov.length).toBe(3); expect(ov.every(r => typeof r.nøkkel === 'string' && r.nøkkel)).toBe(true);
+    const k = ov.find(r => r.toName === 'Jernbanetorget' && !r.helg).nøkkel;
+    expect(glemNesteSvarEn(k)).toBe(true); expect(nesteSvarFor(h('Jernbanetorget'))).toBe(0); expect(nesteSvarFor(h('Jernbanetorget', true))).toBe(-1); expect(nesteSvarFor(h('Majorstuen'))).toBe(1);
+  });
+  it('ukjent/tom nøkkel gjør ingenting', () => { localStorage.clear(); lærNesteSvar(h('Ryen'), 1); expect(glemNesteSvarEn('x|y|1')).toBe(false); expect(glemNesteSvarEn(null)).toBe(false); expect(nesteSvarOversikt().length).toBe(1); });
+  it('innstillingsvisningen: hver rad har «slett» som fjerner akkurat den raden', async () => {
+    localStorage.clear(); const { _renderNesteSvar } = await import('../src/views/settings.js');
+    document.body.innerHTML = '<div id="mem-nestesvar"></div>'; lærNesteSvar(h('Ryen'), 1); lærNesteSvar(h('Majorstuen'), -1); _renderNesteSvar();
+    expect(document.querySelectorAll('#mem-nestesvar .mem-row').length).toBe(2);
+    const b = [...document.querySelectorAll('.mem-slett-neste')].find(x => /Ryen/.test(x.getAttribute('aria-label'))); b.click();
+    expect(document.querySelectorAll('#mem-nestesvar .mem-row').length).toBe(1); expect(document.getElementById('mem-nestesvar').textContent).toContain('Majorstuen'); expect(document.getElementById('mem-nestesvar').textContent).not.toContain('Ryen');
+    document.querySelector('.mem-slett-neste').click(); expect(document.querySelector('#mem-nestesvar .mem-empty')).toBeTruthy();
+  });
+});

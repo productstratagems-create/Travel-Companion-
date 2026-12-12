@@ -48,7 +48,7 @@ const OUT = '/tmp/claude-0/-home-user/18688362-dda1-5039-af32-40c4f36222a7/scrat
 await p.evaluate(async () => {
   const { storage } = await import('/src/storage.js'), nav = await import('/src/ui/nav.js');
   const nå = Date.now(), h = (fra, til, n, ago, o = {}) => ({ key: til.toLowerCase() + '|4|wd', fromName: fra, toName: til, count: n, lastUsed: nå - ago, bucket: 4, isWeekend: false, ...o });
-  storage.set('t.smartHist', JSON.stringify([h('Ryen', 'Jernbanetorget', 14, 3600e3, { modus: 'metro' }), h('Bogerud', 'Majorstuen', 9, 7200e3, { modus: 'bus' }), h('Mortensrud', 'Nationaltheatret', 7, 86400e3, { modus: 'metro' }), h('Helsfyr', 'Lillestrøm', 5, 2 * 86400e3, { modus: 'rail' }), h('Oslo S', 'Drammen', 3, 3 * 86400e3), h('Tveita', 'Aker brygge', 2, 4 * 86400e3, { modus: 'bus' })]));
+  storage.set('t.smartHist', JSON.stringify([h('Ryen', 'Jernbanetorget', 14, 3600e3, { modi: ['metro', 'bus'] }), h('Bogerud', 'Majorstuen', 9, 7200e3, { modi: ['bus'] }), h('Mortensrud', 'Nationaltheatret', 7, 86400e3, { modi: ['metro'] }), h('Helsfyr', 'Lillestrøm', 5, 2 * 86400e3, { modi: ['rail'] }), h('Oslo S', 'Drammen', 3, 3 * 86400e3), h('Tveita', 'Aker brygge', 2, 4 * 86400e3, { modi: ['bus'] })]));
   const e = (reise, dep, mode, fra, til, line, farge) => ({ id: 'l' + dep + reise, reise, depIso: new Date(nå + dep * 60000).toISOString(), arrIso: new Date(nå + (dep + 20) * 60000).toISOString(), mode, line, lineColour: farge, from: { name: fra }, to: { name: til } });
   storage.set('t.plan', JSON.stringify([e('r1', 60, 'metro', 'Bogerud', 'Helsfyr', '3', 'ec700c'), e('r1', 95, 'bus', 'Helsfyr', 'Lofsrud', '74', 'e60000'), e('r2', 300, 'rail', 'Oslo S', 'Drammen', 'R10', '0c4a8b')]));
   nav.navTo('v-hjem');

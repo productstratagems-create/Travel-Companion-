@@ -6,19 +6,22 @@ import { hjemModell } from './modell.js';
 import { loadFavs, histToDir } from '../../ui/favs.js';
 import { loadSmartHist, tripCount } from '../../api/smart.js';
 import { loadPlan } from '../../api/plan.js';
-import { linjemerke, modusGlyf } from '../../ui/linjemerke.js';
+import { linjemerke } from '../../ui/linjemerke.js';
+import { modusBrikke, modusKjede, kollektivKlynge } from '../../ui/modusIkon.js';
 import { esc, clk } from '../../ui/fmt.js';
 
-const IKON = { metro: '🚇', bus: '🚌', tram: '🚋', rail: '🚆', water: '⛴️' };
 
+/** Flis i «Mest brukt»: Enturs ikon(er) for transportmidlene (kombinasjon hvis flere; kollektiv-klynge når modus er ukjent), ★ over hjørnet for lagrede. */
 function flis(r) {
   return '<button type="button" class="hj-flis" data-nokkel="' + esc(r.nøkkel) + '">'
-    + '<span class="hj-flis-ikon" aria-hidden="true">' + (r.lagret ? '★' : (IKON[r.modus] || '🧭')) + '</span>'
+    + '<span class="hj-flis-ikon">' + modusKjede(r.modi, { px: 17 }) + (r.lagret ? '<span class="hj-stjerne" aria-label="lagret" title="lagret">★</span>' : '') + '</span>'
     + '<span class="hj-flis-tekst"><strong>' + esc(r.til) + '</strong><small>fra ' + esc(r.fra) + '</small></span></button>';
 }
+/** Kort i karusellene: bildet er kjeden av transportmidler (store brikker); for flere etapper også linjemerkene under. */
 function kort(r, ekstra) {
+  const merker = r.linjer && r.linjer.length ? '<span class="hj-kort-merker">' + r.linjer.slice(0, 4).map(l => l.kode ? linjemerke({ kode: l.kode, farge: l.farge, modus: l.modus }) : '').join('') + '</span>' : '';
   return '<button type="button" class="hj-kort" data-nokkel="' + esc(r.nøkkel || r.id) + '">'
-    + '<span class="hj-kort-bilde" aria-hidden="true">' + (r.linjer && r.linjer.length ? r.linjer.slice(0, 4).map(l => l.kode ? linjemerke({ kode: l.kode, farge: l.farge, modus: l.modus }) : '').join('') : (IKON[r.modus] || '🧭')) + '</span>'
+    + '<span class="hj-kort-bilde">' + modusKjede(r.modi, { px: 30 }) + merker + '</span>'
     + (r.antallEtapper ? '<strong class="hj-kort-tittel">' + esc(r.fra) + ' → ' + esc(r.til) + '</strong><small class="hj-kort-under">' + esc(ekstra || '') + '</small>'
       : '<strong class="hj-kort-tittel">' + esc(r.til) + '</strong><small class="hj-kort-under">fra ' + esc(r.fra) + '</small>')   // strekning: målet er tittelen (som Spotify), «fra» under
     + '</button>';
@@ -40,11 +43,11 @@ export function monterHjem(opt = {}) {
     const tomt = !m.mestBrukt.length && !m.reiser.length && !m.nylige.length;
     rot.innerHTML = '<div class="hj" id="hj-rot">'
       + '<header class="hj-topp"><button type="button" class="hj-profil" id="hj-profil" aria-label="Innstillinger og profil">👤</button>'
-      + '<div class="hj-chips" role="group" aria-label="Transportmiddel">' + m.chips.map(c => '<button type="button" class="hj-chip' + (c.aktiv ? ' hj-chip--på' : '') + '" data-modus="' + c.id + '" aria-pressed="' + c.aktiv + '">' + esc(c.tekst) + '</button>').join('') + '</div></header>'
+      + '<div class="hj-chips" role="group" aria-label="Transportmiddel">' + m.chips.map(c => '<button type="button" class="hj-chip' + (c.aktiv ? ' hj-chip--på' : '') + '" data-modus="' + c.id + '" aria-pressed="' + c.aktiv + '">' + (c.id === 'alle' ? kollektivKlynge(13) : modusBrikke(c.id, 18)) + '<span>' + esc(c.tekst) + '</span></button>').join('') + '</div></header>'
       + (m.mestBrukt.length ? '<section class="hj-rad hj-mest" aria-label="Mest brukt"><h2 class="hj-h">Mest brukt</h2><div class="hj-rutenett">' + m.mestBrukt.map(flis).join('') + '</div></section>' : '')
       + (m.reiser.length ? '<section class="hj-rad hj-reiser" aria-label="Dine reiser"><h2 class="hj-h">Dine reiser</h2><div class="hj-karusell">' + m.reiser.map(r => kort(r, (r.antallEtapper === 1 ? '1 etappe' : r.antallEtapper + ' etapper') + ' · ' + clk(r.avgangMs))).join('') + '</div></section>' : '')
       + (m.nylige.length ? '<section class="hj-rad hj-nylige" aria-label="Nylige"><div class="hj-h-rad"><h2 class="hj-h">Nylige</h2><button type="button" class="hj-visalt" id="hj-visalt">Vis alt</button></div><div class="hj-karusell">' + m.nylige.map(r => kort(r, '')).join('') + '</div></section>' : '')
-      + (m.skjultUkjent ? '<p class="hj-merknad" role="status">' + m.skjultUkjent + (m.skjultUkjent === 1 ? ' strekning' : ' strekninger') + ' uten kjent transportmiddel er skjult. De vises under «Alle».</p>' : '')
+      + (m.skjultUkjent ? '<p class="hj-merknad" role="status">' + kollektivKlynge(13) + ' ' + m.skjultUkjent + (m.skjultUkjent === 1 ? ' strekning' : ' strekninger') + ' uten kjent transportmiddel er skjult. De vises under «Alle».</p>' : '')
       + (tomt && L.modus === 'alle' ? '<p class="hj-tom">Her dukker strekningene du bruker mest opp, etter hvert som du reiser.</p>' : '')
       + '</div>';
     rot.querySelectorAll('.hj-chip').forEach(b => b.addEventListener('click', () => { L.modus = b.dataset.modus; tegn(); }));

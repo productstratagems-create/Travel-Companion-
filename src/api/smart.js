@@ -43,7 +43,10 @@ function _load() {
  *            reiste. Leses bare av intervjuet, som spør om dem.
  * Et valg (kort, rute i tavla) er ingen av delene: det bor i usage.js.
  */
-export function recordSmartTrip(fromName, toName, toStopId, toLat, toLon, fromStopId, når, nivå = 'bekreftet') {
+const MODI_KJENT = new Set(['bus', 'metro', 'tram', 'rail', 'water']);
+/** Transportmidlene en reise bruker, i rekkefølge, unike og bare kjente (Hjem viser dem som Enturs ikoner). Ren. */
+export function renseModi(modi) { return [...new Set((Array.isArray(modi) ? modi : []).map(m => (m === 'coach' ? 'bus' : m)).filter(m => MODI_KJENT.has(m)))]; }   // regionbuss = buss (som i linjemerket)
+export function recordSmartTrip(fromName, toName, toStopId, toLat, toLon, fromStopId, når, nivå = 'bekreftet', modi = null) {
   if (!fromName || !toName) return;
   // Testposisjon (v1.218.46): turer der teller ikke som vaner.
   if (testPosPå()) return;
@@ -62,8 +65,9 @@ export function recordSmartTrip(fromName, toName, toStopId, toLat, toLon, fromSt
     if (toLat != null) { hist[idx].toLat = toLat; hist[idx].toLon = toLon; }
     if (fromStopId) hist[idx].fromStopId = fromStopId;
     if (fromName) hist[idx].fromName = fromName;
+    { const m = renseModi(modi); if (m.length) hist[idx].modi = renseModi([...(hist[idx].modi || []), ...m]); }   // lærer transportmidlene (v1.218.475); gamle oppføringer uten modi røres ikke
   } else {
-    hist.push({ key, fromName, toName, toStopId: toStopId || null, toLat: toLat || null, toLon: toLon || null, fromStopId: fromStopId || null, bucket, isWeekend, count: felt === 'count' ? 1 : 0, startet: felt === 'startet' ? 1 : 0, lastUsed: Date.now() });
+    hist.push({ key, fromName, toName, toStopId: toStopId || null, toLat: toLat || null, toLon: toLon || null, fromStopId: fromStopId || null, bucket, isWeekend, count: felt === 'count' ? 1 : 0, startet: felt === 'startet' ? 1 : 0, ...(renseModi(modi).length ? { modi: renseModi(modi) } : {}), lastUsed: Date.now() });
   }
   hist.sort((a, b) => (b.count || 0) - (a.count || 0) || (b.startet || 0) - (a.startet || 0) || b.lastUsed - a.lastUsed);
   storage.set(HIST_KEY, JSON.stringify(hist.slice(0, HIST_MAX)));
@@ -122,7 +126,7 @@ export function registrerReise(r, pos) {
   if (!r || !r.fra || !r.til) return;
   recordSmartTrip(r.fra, r.til, r.tilStopId || null,
     Number.isFinite(r.tilLat) ? r.tilLat : null, Number.isFinite(r.tilLon) ? r.tilLon : null,
-    r.fraStopId || null, Number.isFinite(r.når) ? r.når : undefined, r.nivå === 'startet' ? 'startet' : 'bekreftet');
+    r.fraStopId || null, Number.isFinite(r.når) ? r.når : undefined, r.nivå === 'startet' ? 'startet' : 'bekreftet', r.modi);
   // logEvent gjør ingenting uten samtykke; vakten bor inni den. En startet
   // reise er ikke en reise (v1.218.105): den har sitt eget navn i loggen.
   logEvent(r.nivå === 'startet' ? 'startet' : 'reise', { fra: r.fra, til: r.til, linje: r.linje || null }, pos || null);

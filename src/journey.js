@@ -19,6 +19,14 @@ import { buildTrackBar, startTracking, stopTracking } from './views/track.js';
 import { hvorErDu } from './geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 
+/** Transportmidlene på reisen slik Entur melder dem (ikke visningens «metro»-fallback): etappene i rekkefølge, ellers linja til avgangen. Ren. */
+function _modiAv(c) {
+  const fraEtapper = ((c && c._legs) || []).map(l => l && l.mode).filter(Boolean);
+  if (fraEtapper.length) return fraEtapper;
+  const m = (c && c.serviceJourney && c.serviceJourney.line && c.serviceJourney.line.transportMode) || (c && c._mode) || null;
+  return m ? [m] : [];
+}
+
 export function tap(i) {
   state.sel = typeof i === 'number' ? state.deps[i] : i;
   if (!state.sel) return;
@@ -162,7 +170,7 @@ export function joinJourney(meta, toIdx, opt) {
   // STARTET, IKKE REIST (v1.218.105): telles som bekreftet først når GPS og
   // intervjuet sier ja (clearJny → lærAvStartetReise).
   registrerReise({ nivå: 'startet', fra: first.name, til: dest.name, tilLat: dest.lat, tilLon: dest.lon,
-    linje: meta.lineCode }, _posForLogg());
+    linje: meta.lineCode, modi: meta.mode ? [meta.mode] : [] }, _posForLogg());   // bare ekte modus (leg.mode faller ellers tilbake til «metro» for visning)
   activateTracking(opt);   // `opt.skjerm`: hvilken visning som vises etterpå (Reise blir i Reise; ellers Underveis, som før)
 }
 
@@ -317,7 +325,7 @@ export function doBoard(opt) {
   // Du trykket «på»: reisen teller. Målet er reisens, ikke første etappes.
   registrerReise({ nivå: 'startet', fra: dir.from, til: dir.to, tilStopId: dir.toStopId || null,
     fraStopId: dir.stopId || null, tilLat: _toLat, tilLon: _toLon,
-    linje: firstLeg && firstLeg.lineCode }, _posForLogg());
+    linje: firstLeg && firstLeg.lineCode, modi: _modiAv(c) }, _posForLogg());
   activateTracking(opt && opt.skjerm ? { skjerm: opt.skjerm } : undefined);
 }
 

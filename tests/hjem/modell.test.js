@@ -38,7 +38,7 @@ describe('modus-filter: ukjent modus vises bare under «Alle» (ukjent ≠ feil)
     expect(m.mestBrukt).toEqual([]); expect(m.skjultUkjent).toBe(3 + 0);   // tre strekninger uten kjent modus (Ryen, Bogerud, Mortensrud)
   });
   it('en strekning MED kjent modus (fra vaner som har lært det) vises under riktig chip, og ikke under en annen', () => {
-    const h = [hist('Ryen', 'Jernbanetorget', 12, NÅ - 1000, { modus: 'metro' })]; const g = { ...grunn, favs: [], hist: h, plan: [] };
+    const h = [hist('Ryen', 'Jernbanetorget', 12, NÅ - 1000, { modi: ['metro'] })]; const g = { ...grunn, favs: [], hist: h, plan: [] };
     expect(hjemModell({ ...g, modus: 'metro' }).mestBrukt.length).toBe(1); expect(hjemModell({ ...g, modus: 'bus' }).mestBrukt.length).toBe(0); expect(hjemModell({ ...g, modus: 'alle' }).mestBrukt.length).toBe(1);
   });
   it('reiseModus: første etappes modus er reisens; rene hjelpere', () => { expect(reiseModus([{ mode: 'metro' }, { mode: 'bus' }])).toEqual(['metro', 'bus']); expect(reiseModus([{ mode: null }])).toEqual([]); });
@@ -47,5 +47,12 @@ describe('modus-filter: ukjent modus vises bare under «Alle» (ukjent ≠ feil)
 describe('linje 4: nylige', () => {
   it('sortert på sist brukt (nyest først); inkluderer flerlegsreiser etter avgang; maks 8', () => {
     const m = hjemModell(grunn); expect(m.nylige.map(r => r.til)).toEqual(['Majorstuen', 'Jernbanetorget', 'Nationaltheatret']);
+  });
+});
+
+describe('modi (liste) i stedet for enkeltmodus', () => {
+  it('en strekning med flere modi vises under hver av chipene, og ikke under de andre', () => {
+    const g = { ...grunn, favs: [], plan: [], hist: [hist('Ryen', 'Jernbanetorget', 12, NÅ - 1000, { modi: ['metro', 'bus'] })] };
+    expect(hjemModell({ ...g, modus: 'bus' }).mestBrukt.length).toBe(1); expect(hjemModell({ ...g, modus: 'metro' }).mestBrukt[0].modi).toEqual(['metro', 'bus']); expect(hjemModell({ ...g, modus: 'tram' }).mestBrukt.length).toBe(0);
   });
 });

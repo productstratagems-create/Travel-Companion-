@@ -45,3 +45,26 @@ describe('Hjem som startskjerm (valgfri; standard uendret)', () => {
     storage.remove('t.startSkjerm');
   });
 });
+
+describe('Enturs ikoner i alle seksjoner', () => {
+  it('chips: Entur-brikke for hvert transportmiddel og klynge for «Alle»', () => {
+    sett([hist('Ryen', 'Jernbanetorget', 9, 1000)]); monterHjem({ tving: true }).start();
+    expect([...document.querySelectorAll('.hj-chip')].map(c => c.querySelector('.mi-brikke') ? c.querySelector('.mi-brikke').dataset.modus : (c.querySelector('.mi-klynge') ? 'klynge' : 'ingen'))).toEqual(['klynge', 'metro', 'bus', 'tram', 'rail', 'water']);
+  });
+  it('fliser og kort: kjede av brikker for kjente modi (i rekkefølge); klynge når modus er ukjent; lagret merkes med ★ og beholder ikonet', () => {
+    sett([hist('Ryen', 'Jernbanetorget', 9, 1000, { modi: ['metro', 'bus'] }), hist('Bogerud', 'Majorstuen', 3, 5000)]);
+    storage.set('t.favs', JSON.stringify([{ id: 'f1', type: 'route', from: 'Ryen', to: 'Jernbanetorget', uses: 3 }]));
+    monterHjem({ tving: true }).start();
+    const f = [...document.querySelectorAll('.hj-mest .hj-flis')]; const ryen = f.find(x => /Jernbanetorget/.test(x.textContent)), bog = f.find(x => /Majorstuen/.test(x.textContent));
+    expect([...ryen.querySelectorAll('.mi-brikke')].map(b => b.dataset.modus)).toEqual(['metro', 'bus']); expect(ryen.querySelector('.hj-stjerne')).toBeTruthy(); expect(bog.querySelector('.mi-klynge')).toBeTruthy(); expect(bog.querySelector('.mi-brikke')).toBeNull();
+    expect(document.querySelector('.hj-nylige .hj-kort-bilde .mi-brikke, .hj-nylige .hj-kort-bilde .mi-klynge')).toBeTruthy();
+    storage.remove('t.favs');
+  });
+  it('reiseplan-kort: kjede av etappenes modi og linjemerker under', () => {
+    sett([], [etapp('r1', 60, 'metro', 'Bogerud', 'Helsfyr', '3'), etapp('r1', 90, 'bus', 'Helsfyr', 'Lofsrud', '74')]); monterHjem({ tving: true }).start();
+    const bilde = document.querySelector('.hj-reiser .hj-kort-bilde'); expect([...bilde.querySelectorAll('.mi-brikke')].map(b => b.dataset.modus)).toEqual(['metro', 'bus']); expect(bilde.querySelectorAll('.line-badge').length).toBe(2);
+  });
+  it('merknaden om skjulte strekninger har klynge-ikonet', () => {
+    sett([hist('Ryen', 'Jernbanetorget', 9, 1000)]); monterHjem({ tving: true }).start(); document.querySelector('[data-modus=bus]').click(); expect(document.querySelector('.hj-merknad .mi-klynge')).toBeTruthy();
+  });
+});

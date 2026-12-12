@@ -30,3 +30,21 @@
 .hj-flis{min-height:3.2rem}
 .hj-flis-tekst strong{font-size:13px}
 .hj-karusell{scroll-padding-left:1rem}
+/* ENTURS IKONER (v1.218.475): modus-brikke = Enturs glyf, hvit, på Linjes farge; kjede = brikker med pil; klynge = kollektiv (ukjent modus). */
+.mi-brikke{display:inline-grid;place-items:center;flex:none;width:var(--mi-px,18px);height:var(--mi-px,18px);border-radius:.25rem;background:var(--mi,#181c56);color:#fff;line-height:0}
+.mi-brikke svg{width:75%;height:75%;fill:currentColor}
+.mi-kjede{display:inline-flex;align-items:center;gap:.2rem;flex-wrap:nowrap}
+.mi-pil{font-size:.8rem;opacity:.6;line-height:1}
+.mi-mer{font-size:.75rem;opacity:.75;margin-left:.1rem}
+.mi-klynge{display:inline-grid;grid-template-columns:repeat(2,auto);gap:.12rem;align-items:center;justify-items:center;color:var(--text);opacity:.6;line-height:0}
+.mi-klynge svg{width:var(--mi-px,16px);height:var(--mi-px,16px);fill:currentColor}
+.hj-chip{display:inline-flex;align-items:center;gap:.4rem}
+.hj-chip .mi-klynge{grid-template-columns:repeat(4,auto);gap:0;--mi-px:13px}
+.hj-chip--på .mi-klynge{color:#000;opacity:.75}
+.hj-flis-ikon{position:relative;width:3.2rem;height:3.2rem;display:grid;place-items:center}
+.hj-flis-ikon .mi-klynge{grid-template-columns:repeat(2,auto)}
+.hj-stjerne{position:absolute;top:.15rem;left:.2rem;font-size:.7rem;color:var(--ok)}
+.hj-kort-bilde{flex-direction:column;gap:.5rem}
+.hj-kort-merker{display:flex;flex-wrap:wrap;gap:.25rem;justify-content:center;padding:0 .4rem}
+.hj-merknad .mi-klynge{vertical-align:middle;margin-right:.2rem}
+.hj-flis-ikon{width:auto;min-width:3.2rem;padding:0 .4rem}

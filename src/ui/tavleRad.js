@@ -151,6 +151,22 @@ export function ikkeTekst(ikke) {
   return ikkeRekker + a(ikkeRekker) + ' du ikke rekker · ' + inn + ' innstilt';
 }
 
+/**
+ * RUTE-KORTET (Auto-rute, v1.218.490): avgangene du ikke rekker (eller som er innstilt) foldes bort som i Reisekort — ÉN definisjon av «ikke» (missed eller innstilt, som `tavleDel`).
+ * Radene er ferdig tegnet HTML ({id, html, missed, innstilt}); ingenting slettes. Ren.
+ */
+export function ruteDel(rader) {
+  const l = rader || [];
+  return { hoved: l.filter(x => !(x.missed || x.innstilt)), ikke: l.filter(x => x.missed || x.innstilt) };
+}
+/** Lista som HTML: foldlinja «N avganger du ikke rekker · M innstilt» OVER hovedradene (lukket med mindre `åpen`), og «ingen avganger du kan ta nå» når alt er i folden. Ren. */
+export function ruteListeHtml(rader, { åpen = false } = {}) {
+  const { hoved, ikke } = ruteDel(rader);
+  if (!ikke.length) return hoved.map(x => x.html).join('');
+  const fold = '<details class="at-ikke dep-ikke" data-fold="rute-ikke"' + (åpen ? ' open' : '') + '><summary>' + esc(ikkeTekst(ikke)) + '</summary>' + ikke.map(x => x.html).join('') + '</details>';
+  return (hoved.length ? '' : '<div class="dest-prev-empty">ingen avganger du kan ta nå</div>') + fold + hoved.map(x => x.html).join('');
+}
+
 /** Fra-stoppet som merke: «⬤ Mortensrud · 12 min å gå». Én definisjon for tavlerad og kombinasjonsrad. Ren. */
 export function fraMerke(navn, gangMin) {
   return '<span class="at-fra at-fra-stopp"><span class="fra-ikon" aria-hidden="true"></span>fra <b>' + esc(navn) + '</b>'

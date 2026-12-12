@@ -1,4 +1,6 @@
 import { visValgtStedSpm } from '../ui/valgtStedSpm.js';
+import { ruteListeHtml } from '../ui/tavleRad.js';
+import { foldÅpen, settFold } from '../ui/fold.js';
 import { snapPos } from '../ui/kartHysterese.js';
 import { aktiverReisekort, reisekortBunn } from '../ui/reisekort.js';
 import { erHelgLik } from '../dagtype.js';
@@ -3539,10 +3541,11 @@ export function renderBoard() {
   let html = hvorErDu().gangGjelder ? ''
     : '<div class="i-fart-notis">' + esc(I_FART_NOTIS) + '</div>';
   let urgentShown = false;
+  const rader = [];   // {id, html, missed, innstilt}: skilleoverskriften står som egen «rad» så rekkefølgen beholdes
   rowDeps.forEach(({ c, origIdx }, rowIdx) => {
     if (_pages.length && rowIdx === nearCount) {
-      html += '<div class="dep-more-sep">senere avganger'
-        + (_pagesAt ? ' · hentet ' + clk(_pagesAt) : '') + '</div>';
+      rader.push({ id: 'sep', html: '<div class="dep-more-sep">senere avganger'
+        + (_pagesAt ? ' · hentet ' + clk(_pagesAt) : '') + '</div>', missed: false, innstilt: false });
     }
     const depId = _depKey(c, origIdx);
     const depTs = new Date(c.expectedDepartureTime).getTime();
@@ -3714,7 +3717,7 @@ export function renderBoard() {
     const a11yLabel = a11yLabel0 + (railDuration ? ', reisetid ' + railDuration : '') + bruddA11y;
 
     const isClock = mins >= NEDTELLING_MAKS_MIN;
-    html += '<div class="' + rowCls + '"'
+    const radHtml = '<div class="' + rowCls + '"'
       // Lets the strip find this row: tapping a cluster jumps to the first
       // departure inside it.
       + ' data-jid="' + esc(_jid) + '"'
@@ -3817,7 +3820,10 @@ export function renderBoard() {
       + (c._gåTil ? ' title="spor ' + esc(quay) + ' på ' + esc(c._gåTil.navn) + '" aria-label="spor ' + esc(quay) + ' på ' + esc(c._gåTil.navn) + '"' : '')
       + '><div class="sl">spor</div><div class="sn">' + quay + '</div></div>'
       + '</div>';
+    // Avganger du ikke rekker (eller som er innstilt) foldes bort som i Reisekort (v1.218.490, ui/tavleRad.js `ruteListeHtml`); resten står som før.
+    rader.push({ id: depId, html: radHtml, missed: missed, innstilt: isCancelled });
   });
+  html += ruteListeHtml(rader, { åpen: foldÅpen('rute-ikke', false) });   // fold over lista; bunnmeldingene under står etter radene
   // The list is its own scroller now, and this rebuild happens every second.
   // Page scroll survived that because it belongs to the document; an
   // element's own scrollTop does not, so without this the list would jump to
@@ -3835,6 +3841,7 @@ export function renderBoard() {
   const keep = list.scrollTop;
   list.innerHTML = html;
   list.scrollTop = keep;
+  const ikkeFold = list.querySelector('details.dep-ikke'); if (ikkeFold) ikkeFold.addEventListener('toggle', () => settFold('rute-ikke', ikkeFold.open));
   _bindInfiniteScroll(list);
 }
 

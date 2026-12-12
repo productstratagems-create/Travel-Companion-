@@ -8,19 +8,23 @@ import { loadSmartHist, tripCount } from '../../api/smart.js';
 import { loadPlan } from '../../api/plan.js';
 import { linjemerke } from '../../ui/linjemerke.js';
 import { modusBrikke, modusKjede, kollektivKlynge } from '../../ui/modusIkon.js';
+import { LINJE_FARGE } from '../../ui/linjemerke.js';
+
+/** Stripa i kortkanten: første kjente transportmiddels farge (Linjes), ellers appens aksent. Samme språk som tavleradene (aksentstripe til venstre). */
+const stripe = modi => { const m = (modi || []).find(x => LINJE_FARGE[x]); return m ? LINJE_FARGE[m] : 'var(--accent)'; };
 import { esc, clk } from '../../ui/fmt.js';
 
 
 /** Flis i «Mest brukt»: Enturs ikon(er) for transportmidlene (kombinasjon hvis flere; kollektiv-klynge når modus er ukjent), ★ over hjørnet for lagrede. */
 function flis(r) {
-  return '<button type="button" class="hj-flis" data-nokkel="' + esc(r.nøkkel) + '">'
+  return '<button type="button" class="hj-flis" data-nokkel="' + esc(r.nøkkel) + '" style="--stripe:' + stripe(r.modi) + '">'
     + '<span class="hj-flis-ikon">' + modusKjede(r.modi, { px: 17 }) + (r.lagret ? '<span class="hj-stjerne" aria-label="lagret" title="lagret">★</span>' : '') + '</span>'
     + '<span class="hj-flis-tekst"><strong>' + esc(r.til) + '</strong><small>fra ' + esc(r.fra) + '</small></span></button>';
 }
 /** Kort i karusellene: bildet er kjeden av transportmidler (store brikker); for flere etapper også linjemerkene under. */
 function kort(r, ekstra) {
   const merker = r.linjer && r.linjer.length ? '<span class="hj-kort-merker">' + r.linjer.slice(0, 4).map(l => l.kode ? linjemerke({ kode: l.kode, farge: l.farge, modus: l.modus }) : '').join('') + '</span>' : '';
-  return '<button type="button" class="hj-kort" data-nokkel="' + esc(r.nøkkel || r.id) + '">'
+  return '<button type="button" class="hj-kort" data-nokkel="' + esc(r.nøkkel || r.id) + '" style="--stripe:' + stripe(r.modi) + '">'
     + '<span class="hj-kort-bilde">' + modusKjede(r.modi, { px: 30 }) + merker + '</span>'
     + (r.antallEtapper ? '<strong class="hj-kort-tittel">' + esc(r.fra) + ' → ' + esc(r.til) + '</strong><small class="hj-kort-under">' + esc(ekstra || '') + '</small>'
       : '<strong class="hj-kort-tittel">' + esc(r.til) + '</strong><small class="hj-kort-under">fra ' + esc(r.fra) + '</small>')   // strekning: målet er tittelen (som Spotify), «fra» under
@@ -42,6 +46,7 @@ export function monterHjem(opt = {}) {
     const m = L.m = hjemModell({ favs: loadFavs(), hist: loadSmartHist(), tripCount, plan: loadPlan(), modus: L.modus, nå: opt.nå ? opt.nå() : Date.now() });
     const tomt = !m.mestBrukt.length && !m.reiser.length && !m.nylige.length;
     rot.innerHTML = '<div class="hj" id="hj-rot">'
+      + '<div class="hj-merke">Reisefølge</div>'
       + '<header class="hj-topp"><button type="button" class="hj-profil" id="hj-profil" aria-label="Innstillinger og profil">👤</button>'
       + '<div class="hj-chips" role="group" aria-label="Transportmiddel">' + m.chips.map(c => '<button type="button" class="hj-chip' + (c.aktiv ? ' hj-chip--på' : '') + '" data-modus="' + c.id + '" aria-pressed="' + c.aktiv + '">' + (c.id === 'alle' ? kollektivKlynge(13) : modusBrikke(c.id, 18)) + '<span>' + esc(c.tekst) + '</span></button>').join('') + '</div></header>'
       + (m.mestBrukt.length ? '<section class="hj-rad hj-mest" aria-label="Mest brukt"><h2 class="hj-h">Mest brukt</h2><div class="hj-rutenett">' + m.mestBrukt.map(flis).join('') + '</div></section>' : '')

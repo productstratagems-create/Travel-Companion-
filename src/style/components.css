@@ -352,7 +352,7 @@ html[data-theme="light"] .smart-toast strong{color:#b05800}
 .profil-q{margin-bottom:.6rem}
 .profil-q-tekst{font-size:14px;margin:.15rem 0}
 .mem-profil-tittel{margin-top:1rem}
-.mem-profil-nei,.mem-profil-reise-nei,.mem-slett-linje{background:none;border:none;color:var(--accent);font:inherit;font-size:11px;cursor:pointer;padding:0 .2rem;min-height:32px}
+.mem-profil-nei,.mem-profil-reise-nei,.mem-slett-linje,.mem-slett-neste{background:none;border:none;color:var(--accent);font:inherit;font-size:11px;cursor:pointer;padding:0 .2rem;min-height:32px}
 
 /* Reisesammendraget i avgangsdetaljer (v1.218.35). */
 .sel-summary{margin:.4rem 0 .6rem;display:grid;gap:.25rem}

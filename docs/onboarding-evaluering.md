@@ -69,3 +69,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 4 | 1.218.486 | Kartsymbolet i Reise/Reisekort viser stoppnavn fra samme trinn som gåtid; revisjon av alle kart i kartregler.md. | `v-reisekort`/`v-reise` forstår ◐→✔. |
 | 5 | 1.218.487 | Bytte-forslag for hjemover og «alle» i Reisekort/Auto-kort; slakere kriterium (F8). | `v-reisekort` verdi ◐→✔. |
 | 6 | 1.218.488 | Bytte-rader i Reise (hjemover/mot sentrum/alle), samme regler som Reisekort (F8). | `v-reise` verdi ◐→✔. |
+| 7 | 1.218.489 | Reise: bytte-reiser kan være «anbefalt»; søkefeltet søker med bytte (ingen «åpne Auto-reise»-blindvei). | `v-reise` verdi ✔. |

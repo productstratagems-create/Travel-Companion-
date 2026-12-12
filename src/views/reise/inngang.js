@@ -18,7 +18,7 @@ import { posNå, walkMinsTo, haver, loadAutoSort, saveAutoSort, loadForetrukketM
 import { posState, posGrå } from '../../position.js';
 import { liveness } from '../../api/liveness.js';
 import { fetchNearbyStops, fetchStoppLinjer, stoppInfo, retningsViktig } from '../../api/stops.js';
-import { hentStoppAvganger, fetchArrBoard, fetchTripFraPos } from '../../api/entur.js';
+import { hentStoppAvganger, fetchArrBoard, fetchTripFraPos, geocodeDest } from '../../api/entur.js';
 import { reiseRader, kombiRader, KOMBI_SLAKK_MIN } from '../../reiseTil.js';
 import { sentrumFor } from '../../api/centre.js';
 import { vaneMål } from '../auto.js';
@@ -151,11 +151,17 @@ export function byttemål(retning, her, fraStoppId = null) {
   if (retning === 'alle' || !retning) return vaneMål();
   return null;
 }
+/** Når første kollektivetappe går (ms), eller null. Ren. */
+export function avgangAv(tp) {
+  const l = tp && (tp.legs || []).find(x => x && x.mode && x.mode !== 'foot');
+  const t = l && (l.expectedStartTime || l.aimedStartTime);
+  return t ? Date.parse(t) : null;
+}
 /** Reisene med bytte som rader i Reises form. Samme regler som Auto (`kombiRader`, slakk 10 min, høyst 3); ren. */
 export function byttRader(tps, nå, { besteAnk = null, mål = null, retning = null } = {}) {
   return kombiRader(reiseRader(tps, nå, null), { besteAnk: Number.isFinite(besteAnk) ? besteAnk : null, slakkMin: KOMBI_SLAKK_MIN })
     .filter(r => r.gåOm >= 0).sort((a, b) => a.gåOm - b.gåOm)
-    .map((r, i) => ({ id: 'bytte:' + i, linjer: r.linjer.map(l => ({ kode: l.kode, farge: farge(l.farge), tekst: l.tekst, modus: l.modus })), bytter: r.bytter, via: r.via || null, gåOm: r.gåOm, ankMs: r.ank, fra: r.fra || null, gangMin: r.gangMin,
+    .map((r, i) => ({ id: 'bytte:' + i, linjer: r.linjer.map(l => ({ kode: l.kode, farge: farge(l.farge), tekst: l.tekst, modus: l.modus })), bytter: r.bytter, via: r.via || null, gåOm: r.gåOm, avgangMs: avgangAv(r.tp), ankMs: r.ank, fra: r.fra || null, gangMin: r.gangMin,
       fakta: [...r.fakta.filter(f => f !== 'ingen bytte'), ...(retning === 'alle' && mål && mål.name ? ['til ' + mål.name] : [])], tp: r.tp }));
 }
 /** Henter reisesøket for valgt retning (husket 3 min per stopp og retning). Aldri per posisjonsfiks. */
@@ -170,6 +176,44 @@ export async function oppdaterBytter(nå, retning = lesRetning()) {
   catch { if (B.nøkkel === nøkkel) { B.tps = 'feil'; B.t = Date.now(); } }
   return B;
 }
+
+// ── SØK MED BYTTE (v1.218.489): «Søk etter reisemål» slår opp stedet og søker reiser dit (direkte og med bytte), ikke bare avganger herfra ──
+const S = { q: '', mål: null, tps: null, t: 0, rader: [] };
+export const SØK_MIN_TEGN = 3, SØK_MAKS = 4;
+export function _nullstillSøkReiser() { S.q = ''; S.mål = null; S.tps = null; S.t = 0; S.rader = []; }
+/** Reiser til søkestedet som rader: alle alternativene (uttrykkelig ønske), tidligst framme først, høyst SØK_MAKS. Ren. */
+export function søkRader(tps, nå, mål) {
+  return reiseRader(tps, nå, null).filter(r => r.type === 'kollektiv' && r.gåOm >= 0).sort((a, b) => a.ank - b.ank).slice(0, SØK_MAKS)
+    .map((r, i) => ({ id: 'søk:' + i, linjer: r.linjer.map(l => ({ kode: l.kode, farge: farge(l.farge), tekst: l.tekst, modus: l.modus })), bytter: r.bytter, via: r.via || null, gåOm: r.gåOm, avgangMs: avgangAv(r.tp), ankMs: r.ank, fra: r.fra || null, gangMin: r.gangMin,
+      fakta: [...r.fakta.filter(f => f !== 'minst gange'), ...(mål && mål.name ? ['til ' + mål.name] : [])], tp: r.tp }));
+}
+/** Slår opp søketeksten og henter reisene dit. Siste spørring vinner (gamle svar ignoreres). Aldri uten posisjon eller under SØK_MIN_TEGN. */
+export async function oppdaterSøkReiser(q, nå) {
+  const tekst = String(q || '').trim(), her = hvorErDu().gps;
+  if (tekst.length < SØK_MIN_TEGN || !her) { _nullstillSøkReiser(); return S; }
+  if (S.q === tekst && (S.tps === 'henter' || nå - S.t < BYTTE_GYLDIG_MS)) return S;
+  S.q = tekst; S.t = nå; S.tps = 'henter'; S.mål = null; S.rader = [];
+  try {
+    const steder = await geocodeDest(tekst);
+    if (S.q !== tekst) return S;
+    const sted = (steder || []).find(x => Number.isFinite(x.lat) && Number.isFinite(x.lon));
+    if (!sted) { S.tps = 'ingen-sted'; return S; }
+    S.mål = { id: sted.id || null, lat: sted.lat, lon: sted.lon, name: sted.label };
+    const tps = await fetchTripFraPos({ lat: her.lat, lon: her.lon }, sted.id ? sted.id : { lat: sted.lat, lon: sted.lon }, nå, 6);
+    if (S.q !== tekst) return S;
+    S.tps = tps; S.t = Date.now(); S.rader = søkRader(tps, nå, S.mål);
+  } catch { if (S.q === tekst) { S.tps = 'feil'; S.t = Date.now(); } }
+  return S;
+}
+/** Til visningen: søkereisene for gjeldende tekst (ellers ingenting). */
+export function søkReiseFakta(q, nå) {
+  const tekst = String(q || '').trim();
+  if (tekst.length < SØK_MIN_TEGN || S.q !== tekst) return { rader: [], status: null, mål: null };
+  const rader = Array.isArray(S.tps) ? søkRader(S.tps, nå, S.mål) : [];
+  S.rader = rader;
+  return { rader, status: S.tps === 'henter' ? 'henter' : S.tps === 'feil' ? 'feil' : S.tps === 'ingen-sted' ? 'ingen-sted' : null, mål: S.mål };
+}
+export function _søkTilstand() { return S; }
 
 /** Fakta for DISCOVER: radene med gangtid til hvert stopp, og snarveiene mot sentrum/hjemover fra eksisterende rene funksjoner. */
 /** «Hvor langt»-valget filtrerer raden på dens rekkevidde; ingen valg = alle (også de uten kjent rekkevidde). Ren. */
@@ -207,7 +251,8 @@ export function discoverFakta(nå, valg = {}) {
     rader = filtrerRekkevidde(rader, valg.rekkevidde);
   } catch { utvalg = null; rader = null; pleier = []; /* utvalget er et tillegg: feiler det, vises avgangene som før */ }
   const bytter = Array.isArray(B.tps) ? byttRader(B.tps, nå, { besteAnk: Math.min(...(rader || []).map(r => r.framme && r.framme.ms).filter(Number.isFinite), Infinity), mål: B.mål, retning: valg.retning || lesRetning() }) : [], byttStatus = (B.rader = bytter, B.tps === 'henter' ? 'henter' : B.tps === 'feil' ? 'feil' : null);   // B.rader: akkurat de radene som vises, så trykk finner riktig reise
-  return { bytter, byttStatus, status: D.status, rekkevidde, hentet: D.hentet || null, påNett: typeof navigator === 'undefined' || navigator.onLine !== false, foretrukket: loadForetrukketModus(), stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0), her: s0 ? { navn: s0.navn, gangMin: s0.gangMin } : null, ingenHoldeplass: !!D.ingenStopp };
+  const sr = søkReiseFakta(valg.søk, nå);
+  return { søkReiser: sr.rader, søkStatus: sr.status, søkSted: sr.mål && sr.mål.name || null, bytter, byttStatus, status: D.status, rekkevidde, hentet: D.hentet || null, påNett: typeof navigator === 'undefined' || navigator.onLine !== false, foretrukket: loadForetrukketModus(), stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0), her: s0 ? { navn: s0.navn, gangMin: s0.gangMin } : null, ingenHoldeplass: !!D.ingenStopp };
 }
 
 // ── valgt avgang (Reise eier valget; state.sel røres ikke før start) ─────────
@@ -265,7 +310,7 @@ export function lesFakta(nå, lokal = {}) {
   if (jny && fase && fase.fase) { const l = jny.legs[fase.fase === 'bytte' ? (fase.next ?? fase.i) : fase.i]; const p = l && Array.isArray(l.stops) && l.stops.length ? _journeyProgress(stopTilMål(l), nå, null) : null; if (p) fremdrift = { next: p.next, left: p.left, at: p.at }; }
   let valgt = lokal.valgt || null;
   if (valgt && valgt.fraLL) { const g = stabilGang('valgt:' + valgt.stoppId, walkMinsTo(valgt.fraLL), hvorErDu().ll); valgt = { ...valgt, gangMin: g ? g.mins : null, gangKilde: g ? g.src : null }; }
-  const inn = { buf: loadWalkBuffer(), optimaliser: lesOptimalisering(), vanlige: loadFreq('arr'), nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { visHjem: lokal.visHjem, rekkevidde: lokal.rekkevidde || null }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), hypoteseMål: lokal.hypoteseMål || {}, avstigningBekreftet: false, søk: lokal.søk || '' };
+  const inn = { buf: loadWalkBuffer(), optimaliser: lesOptimalisering(), vanlige: loadFreq('arr'), nå, posisjon, sanntid: lesSanntid(nå), discover: discoverFakta(nå, { søk: lokal.søk, visHjem: lokal.visHjem, rekkevidde: lokal.rekkevidde || null }), valgt, jny, fase, fremdrift, foran: reiseForan(jny, fase, nå), ombord: ombordForReise(jny, fase), ombordHypotese: jny ? null : hypoteseNå(nå), hypoteseMål: lokal.hypoteseMål || {}, avstigningBekreftet: false, søk: lokal.søk || '' };
   const situasjon = { nå, valgt: !!valgt, aktiv: !!jny, fase: fase ? fase.fase : null, ombord: inn.ombord, bevegelse: 'unknown', posisjon, sanntid: inn.sanntid, avstigningBekreftet: false, hypotese: null };   // `hypotese` her er den gamle «hypotese om mål» (ubrukt); ombord-hypotesen er `inn.ombordHypotese`
   return { inn, situasjon };
 }

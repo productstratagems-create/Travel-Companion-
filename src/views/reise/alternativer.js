@@ -53,21 +53,27 @@ export function fyllAlternativer(doc, rot, alt, vekt, h, { søkbar = false, søk
   if (søkbar) {
     const inp = el(doc, 'input', { type: 'search', id: 'rs-søk', class: 'rs-søk', placeholder: 'Søk etter reisemål', value: søk || '', 'aria-label': 'Søk etter reisemål', autocomplete: 'off', enterkeyhint: 'search' });
     inp.addEventListener('input', () => h.onSøk(inp.value)); rot.append(inp);
-    if (søk && søkTreff === 0) rot.append(el(doc, 'p', { class: 'rs-tom', text: `Ingen direkte avgang herfra til «${søk}». For reisesøk med bytte: åpne Auto-reise.` }));
+    if (søk && søkTreff === 0) rot.append(el(doc, 'p', { class: 'rs-tom', text: `Ingen direkte avgang herfra til «${søk}».` }));
   }
   };
   // REISER MED BYTTE (v1.218.488): egne rader under avgangene — «73 › T3 · 1 bytte · Bogerud · gå om 5 min · framme 16:58 · 4 min senere». Trykk åpner hele reisen.
+  const byttRadEl = b => {
+    const merker = el(doc, 'span', { class: 'rs-bytte-merker' }, b.linjer.map(l => el(doc, 'span', { class: 'rs-bytte-merke', style: l.farge ? `background:${l.farge};color:${l.tekst ? (String(l.tekst).startsWith('#') ? l.tekst : '#' + l.tekst) : '#fff'}` : null, 'data-modus': l.modus || null, text: l.kode })));
+    const knapp = el(doc, 'button', { type: 'button', class: 'rs-bytte-knapp', 'data-bytte': b.id, 'aria-label': `${b.anbefalt ? 'Anbefalt reise' : 'Reise'}${b.bytter ? ' med bytte' : ''}: ${b.linjer.map(l => l.kode).join(' til ')}, ${b.tekst}${b.gåOm ? ', ' + b.gåOm : ''}${b.framme ? ', framme ' + b.framme : ''}` },
+      b.anbefalt ? el(doc, 'span', { class: 'rs-anbefalt rs-anbefalt--stjerne', text: '★', title: 'Anbefalt' }) : null, merker, el(doc, 'span', { class: 'rs-bytte-tekst', text: [b.tekst, b.gåOm, b.framme ? 'framme ' + b.framme : null, ...b.fakta].filter(Boolean).join(' · ') }));
+    knapp.addEventListener('click', () => h.onBytte && h.onBytte(b.id));
+    return el(doc, 'li', { class: 'rs-rad rs-rad--bytte' + (b.anbefalt ? ' rs-rad--anbefalt' : '') }, knapp);
+  };
+  const byttSeksjon = (tittel, liste, status, meldinger) => {
+    if (status === 'henter' && !liste.length) rot.append(el(doc, 'p', { class: 'rs-merknad rs-bytte-merknad', text: meldinger.henter }));
+    else if (status && status !== 'henter' && !liste.length && meldinger[status]) rot.append(el(doc, 'p', { class: 'rs-merknad rs-bytte-merknad', text: meldinger[status] }));
+    if (!liste.length) return;
+    rot.append(el(doc, 'h4', { class: 'rs-h4', text: tittel }), el(doc, 'ul', { class: 'rs-rader rs-bytte' }, [...liste].sort((a, b) => (b.anbefalt ? 1 : 0) - (a.anbefalt ? 1 : 0)).map(byttRadEl)));
+  };
+  // REISER MED BYTTE (v1.218.488) og REISER TIL SØKESTEDET (v1.218.489): egne rader under avgangene. Trykk åpner hele reisen.
   const bytte = () => {
-    if (alt.byttStatus === 'henter' && !(alt.bytter || []).length) rot.append(el(doc, 'p', { class: 'rs-merknad rs-bytte-merknad', text: 'Ser etter reiser med bytte …' }));
-    else if (alt.byttStatus === 'feil' && !(alt.bytter || []).length) rot.append(el(doc, 'p', { class: 'rs-merknad rs-bytte-merknad', text: 'Fant ikke reiser med bytte nå.' }));
-    if (!(alt.bytter || []).length) return;
-    rot.append(el(doc, 'h4', { class: 'rs-h4', text: 'Reiser med bytte' }), el(doc, 'ul', { class: 'rs-rader rs-bytte' }, alt.bytter.map(b => {
-      const merker = el(doc, 'span', { class: 'rs-bytte-merker' }, b.linjer.map(l => el(doc, 'span', { class: 'rs-bytte-merke', style: l.farge ? `background:${l.farge};color:${l.tekst ? (String(l.tekst).startsWith('#') ? l.tekst : '#' + l.tekst) : '#fff'}` : null, 'data-modus': l.modus || null, text: l.kode })));
-      const knapp = el(doc, 'button', { type: 'button', class: 'rs-bytte-knapp', 'data-bytte': b.id, 'aria-label': `Reise med bytte: ${b.linjer.map(l => l.kode).join(' til ')}, ${b.tekst}${b.gåOm ? ', ' + b.gåOm : ''}${b.framme ? ', framme ' + b.framme : ''}` },
-        merker, el(doc, 'span', { class: 'rs-bytte-tekst', text: [b.tekst, b.gåOm, b.framme ? 'framme ' + b.framme : null, ...b.fakta].filter(Boolean).join(' · ') }));
-      knapp.addEventListener('click', () => h.onBytte && h.onBytte(b.id));
-      return el(doc, 'li', { class: 'rs-rad rs-rad--bytte' }, knapp);
-    })));
+    if (alt.søkSted || (alt.søkReiser || []).length || alt.søkStatus) byttSeksjon(alt.søkSted ? 'Reiser til ' + alt.søkSted : 'Reiser til søkestedet', alt.søkReiser || [], alt.søkStatus, { henter: 'Slår opp stedet og ser etter reiser …', feil: 'Fant ikke reiser dit nå.', 'ingen-sted': 'Fant ikke stedet. Prøv et annet navn.' });
+    else byttSeksjon('Reiser med bytte', alt.bytter || [], alt.byttStatus, { henter: 'Ser etter reiser med bytte …', feil: 'Fant ikke reiser med bytte nå.' });
   };
   const rader = () => {
   rot.append(alt.rader.length ? el(doc, 'ul', { class: 'rs-rader' }, alt.rader.map(r => radLi(doc, r, h))) : el(doc, 'p', { class: 'rs-tom', text: alt.tom }));

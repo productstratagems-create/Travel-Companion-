@@ -47,10 +47,10 @@ describe('Reise: DISCOVER → SELECTED → APPROACHING', () => {
     const r = monter(); r.start(); await vent(); document.querySelector('#rs-alt .rs-rad').click(); await vent(); document.querySelector('[data-handling=start]').click(); await vent(); document.querySelector('[data-handling=avslutt]').click(); await vent();
     expect(state.jny).toBeNull(); expect(r.tilstand().situasjon).toBe('DISCOVER');
   });
-  it('søk etter reisemål: bare avganger som går dit; ingen treff sier det og viser Auto-reise som vei videre', async () => {
+  it('søk etter reisemål: bare avganger som går dit; ingen treff sier det (reisesøk med bytte tar over, v1.218.489)', async () => {
     const r = monter(); r.start(); await vent(); const inp = document.getElementById('rs-søk'); inp.value = 'Ryen'; inp.dispatchEvent(new Event('input')); await new Promise(x => setTimeout(x, 300)); await vent();
     expect([...document.querySelectorAll('#rs-alt .rs-rad .at-front')].map(x => x.textContent).filter(t => /Ryen|Jernbane/.test(t))).toEqual(['Ryen']);
-    const i2 = document.getElementById('rs-søk'); i2.value = 'Tromsø'; i2.dispatchEvent(new Event('input')); await new Promise(x => setTimeout(x, 300)); await vent(); expect(document.getElementById('rs-alt').textContent).toMatch(/Ingen direkte avgang herfra til «Tromsø».*Auto-reise/);
+    const i2 = document.getElementById('rs-søk'); i2.value = 'Tromsø'; i2.dispatchEvent(new Event('input')); await new Promise(x => setTimeout(x, 300)); await vent(); expect(document.getElementById('rs-alt').textContent).toMatch(/Ingen direkte avgang herfra til «Tromsø»\./);
   });
   it('uten posisjon: ber om posisjon, rekker aldri noe, og viser ingen «Du rekker den»', async () => {
     sett({ homeLL: null, posAt: null, posAsked: false }); const r = monter(); r.start(); await vent(); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Finn din posisjon'); expect(document.getElementById('v-reise').textContent).not.toMatch(/Du rekker den/);

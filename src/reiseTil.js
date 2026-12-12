@@ -62,7 +62,8 @@ export function reiseRader(tps, nå, gangMin) {
  * Ingen kåring — et faktum på raden (AGENTS.md: alternativer på raden). Ren.
  */
 /** Så mye tidligere framme en reise med bytte må være for å vises (v1.218.285). */
-export const KOMBI_MIN_GEVINST_MIN = 3;
+import { KOMBI_MIN_GEVINST_MIN } from './anbefaling.js';
+export { KOMBI_MIN_GEVINST_MIN };
 /**
  * @param o.besteAnk  tidligste ankomst blant de direkte radene du rekker i
  *   lista (v1.218.285). Rapportert: «81 → 54 · 19 min å gå · ank. 11:44 · 2 min

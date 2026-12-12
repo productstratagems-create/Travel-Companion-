@@ -7,7 +7,7 @@ import { el } from '../pakkerDom.js';
 import { avgjør, ny } from './situasjon.js';
 import { bygg } from './visningsmodell.js';
 import { visValgtStedSpm } from '../../ui/valgtStedSpm.js';
-import { settStedsinfoVarsel, oppdaterBytter, _byttetilstand, autoValgtTur, valgtFraTur, lesFakta, kartFakta, oppdaterDiscover, byggValgt, velgAnkomst, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
+import { settStedsinfoVarsel, oppdaterBytter, oppdaterSøkReiser, _søkTilstand, _byttetilstand, autoValgtTur, valgtFraTur, lesFakta, kartFakta, oppdaterDiscover, byggValgt, velgAnkomst, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
 import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign, fyllHypotese } from './topp.js';
 import { åpneKort, reisekortBunn } from '../../ui/reisekort.js';
 import { fyllForløp, fyllForan } from './reiseforlop.js';
@@ -54,10 +54,11 @@ export function monterReise(opt = {}) {
     },
     /** Reise med bytte: hele reisen åpnes i avgangsdetaljene (som Auto: `kombiKall` → `window.tap`). */
     onBytte: (id) => {
-      const r = (_byttetilstand().rader || []).find(x => x.id === id) || null;   // akkurat de radene som vises
+      const r = [...(_byttetilstand().rader || []), ...(_søkTilstand().rader || [])].find(x => x.id === id) || null;   // akkurat de radene som vises
       const k = r && kombiKall({ tp: r.tp }); if (k && typeof window !== 'undefined' && window.tap) window.tap(k);
     },
     onVelg: (radId) => {
+      if (/^(bytte|søk):/.test(radId)) return h.onBytte(radId);   // anbefalt reise med bytte: «Velg denne» åpner hele reisen
       const t = nå(), d = _discoverTilstand();
       for (const s of d.stopp) { const rad = s.rader.find(r => r.id === radId); if (rad) { const v = byggValgt(rad, { ...s, rader: s.rader }, t); if (v) { L.valgt = v; tegn(true); } else { L.melding = 'Vi kan ikke vise hele ruten for denne avgangen.'; } return; } }
     },
@@ -69,7 +70,7 @@ export function monterReise(opt = {}) {
     onHypoteseMål: (nøkkel, navn) => { L.hypoteseMål = { ...L.hypoteseMål, [nøkkel]: L.hypoteseMål[nøkkel] === navn ? null : navn }; tegn(true); },
     onForetrekk: (modus) => { lagreForetrukket(modus); tegn(true); },
     onSorter: () => { lagreSortering(!lesSortering()); tegn(true); },
-    onSøk: (q) => { clearTimeout(L._søkT); L._søkT = setTimeout(() => { L.søk = q; tegn(true); }, 250); },
+    onSøk: (q) => { clearTimeout(L._søkT); L._søkT = setTimeout(() => { L.søk = q; tegn(true); oppdaterSøkReiser(q, nå()).then(() => { if (L.søk === q) tegn(true); }, () => {}); }, 250); },
   };
 
   /** Siste modell for «Velg denne»-knappen i neste handling: den velger den beste raden i DISCOVER. */

@@ -172,7 +172,7 @@ export function landingPref() {
  * (oppstarten følger menyen som før) og innstillingen viser Reisekort. De eldre flaggene (auto-modus, helgemodus) holdes enige med valget.
  */
 export const START_SKJERM_KEY = 't.startSkjerm';
-export const START_SKJERMER = ['autorute', 'autokort', 'reisekort', 'reise'];   // 'reise' (v1.218.457): den samlede Reise-skjermen, valgfri
+export const START_SKJERMER = ['autorute', 'autokort', 'reisekort', 'reise', 'hjem'];   // 'reise' (v1.218.457): den samlede Reise-skjermen, valgfri
 export function startSkjermLagret() {
   try { const v = storage.get(START_SKJERM_KEY); return START_SKJERMER.includes(v) ? v : null; } catch { return null; }
 }
@@ -180,7 +180,7 @@ export function startSkjermPref() { return startSkjermLagret() || 'reisekort'; }
 export function saveStartSkjerm(v) {
   if (!START_SKJERMER.includes(v)) return;
   storage.set(START_SKJERM_KEY, v);
-  saveAutoMode(v !== 'autorute' && v !== 'reise');
+  saveAutoMode(v !== 'autorute' && v !== 'reise' && v !== 'hjem');
   saveWeekendMode(false);
 }
 

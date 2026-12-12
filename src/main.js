@@ -237,6 +237,7 @@ if (landing === 'journey') {
 
 } else if (landing === 'hjem') {
   show('v-hjem');
+  if (window._startHjem) window._startHjem();   // show() tegner ikke innholdet: uten dette sto Hjem tom når appen åpnet der (v1.218.480)
 } else if (landing === 'reise') {
   // Reise som valgt startskjerm (v1.218.457)
   show('v-reise');

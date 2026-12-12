@@ -35,6 +35,9 @@ function modiFor(fra, til, favs, hist) {
  * @returns {{ chips, mestBrukt, reiser, nylige, skjultUkjent }}
  */
 export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [], modus = 'alle', nå = Date.now() } = {}) {
+  // Lagrede lister kan inneholde skadde oppføringer (null, mangler dato): de hoppes over, de får aldri velte hele skjermen.
+  favs = (Array.isArray(favs) ? favs : []).filter(f => f && typeof f === 'object'); hist = (Array.isArray(hist) ? hist : []).filter(e => e && typeof e === 'object');
+  plan = (Array.isArray(plan) ? plan : []).filter(l => l && typeof l === 'object' && Number.isFinite(Date.parse(l.depIso)));
   const aktiv = MODI.has(modus) ? modus : 'alle';
   const chips = MODUS_CHIPS.map(([id, tekst]) => ({ id, tekst, aktiv: id === aktiv }));
   const ukjent = new Set();   // strekninger uten kjent modus som en modus-chip skjuler (telt én gang, selv om de står i flere rader)

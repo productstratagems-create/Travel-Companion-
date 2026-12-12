@@ -59,3 +59,6 @@ export function merTekst(rad, anbefalt) {
   if (harAnk) return diff > 0 ? diff + ' min senere framme' : -diff + ' min tidligere framme';
   return diff > 0 ? diff + ' min senere' : '';   // en tidligere avgang er ingen «kostnad» (den går fra et annet stopp, og gangen dit er lengre)
 }
+
+/** Så mye tidligere framme en reise med bytte må være enn beste direkte for å vises som alternativ og for å bli «anbefalt» (v1.218.285/489). Én definisjon: reiseTil.js og Reise leser den herfra. */
+export const KOMBI_MIN_GEVINST_MIN = 3;

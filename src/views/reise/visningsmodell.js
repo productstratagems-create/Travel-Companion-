@@ -12,7 +12,7 @@
  *   fase { fase, i, next, minIgjen }, fremdrift { next, left, at } (fra journeyStrip._journeyProgress for aktiv etappe), her {lat,lon}
  */
 import { rekker, SITUASJON as S } from './situasjon.js';
-import { velgAnbefalt } from '../../anbefaling.js';
+import { velgAnbefalt, KOMBI_MIN_GEVINST_MIN } from '../../anbefaling.js';
 import { oppdatertTekst } from '../../oppdatert.js';
 import { marginTekst } from '../../anbefaling.js';
 import { radAnkomst } from '../../ui/stoppVelger.js';
@@ -99,13 +99,25 @@ export const KARUSELL_MAKS = 5;
  * (`radAnkomst`, som Auto); ukjent ankomst rangerer aldri. Foretrukket modus begrenser kandidatene (finnes ingen å rekke i den, faller vi tilbake til alle). Uten god posisjon er
  * gåOm ukjent, og «mest margin» betyr da ingenting: første avgang. Ren.
  */
-function anbefaltRad(sortert, { god, pref, kriterium, vanlige, nå }) {
+/** Er bytte-reisen framme minst KOMBI_MIN_GEVINST_MIN min før beste direkte? (ms, ms) Ren. */
+export const byttSlårDirekte = (direkteAnkMs, byttAnkMs) => byttAnkMs <= direkteAnkMs - KOMBI_MIN_GEVINST_MIN * 60000;
+export function anbefaltRad(sortert, { god, pref, kriterium, vanlige, nå, bytter = [] }) {
   const kand = r => ({ ms: r.nesteMs, gåOm: Number.isFinite(r.gangMin) ? Math.floor((r.nesteMs - r.gangMin * 60000 - nå) / 60000) : NaN, rekker: god ? r.rekker === 'rekker' : true, innstilt: !!r.innstilt,
     ank: radAnkomst(r.call, { name: r.avgangFra }, vanlige, nå) || undefined, r });
   const krit = !god && kriterium === 'mest-margin' ? 'første-du-rekker' : kriterium;
   const pool = pref ? sortert.filter(r => modusAv(r) === pref) : [];
   const a = (pool.length ? velgAnbefalt(pool.map(kand), krit) : null) || velgAnbefalt(sortert.map(kand), krit);
-  return { rad: a ? a.rad.r : null, prefRad: !!(pref && a && modusAv(a.rad.r) === pref) };
+  const direkte = { rad: a ? a.rad.r : null, prefRad: !!(pref && a && modusAv(a.rad.r) === pref), bytte: null };
+  // REISE MED BYTTE I «ANBEFALT» (v1.218.489): samme kriterium, samme velgAnbefalt. Foretrukket modus du rekker slår alltid. Ellers vinner en bytte-reise bare når den er framme minst
+  // KOMBI_MIN_GEVINST_MIN min før beste direkte (som radene i lista) — eller når ingen direkte avgang finnes; andre kriterier enn «tidligst framme» flytter den ikke foran en direkte du rekker.
+  if (direkte.prefRad) return direkte;
+  const kb = (bytter || []).filter(b => b && Number.isFinite(b.gåOm) && b.gåOm >= 0 && Number.isFinite(b.ankMs) && (!god || b.gåOm >= 0)).map(b => ({ ms: Number.isFinite(b.avgangMs) ? b.avgangMs : nå + b.gåOm * 60000, gåOm: b.gåOm, rekker: true, innstilt: false, ank: { ms: b.ankMs }, bytte: b }));
+  if (!kb.length) return direkte;
+  const bestB = velgAnbefalt(kb, 'tidligst-framme');
+  if (!bestB) return direkte;
+  if (!direkte.rad) return { ...direkte, bytte: bestB.rad.bytte };
+  if (krit !== 'tidligst-framme' || !a || !a.rad.ank || !Number.isFinite(a.rad.ank.ms)) return direkte;
+  return byttSlårDirekte(a.rad.ank.ms, bestB.rad.ank.ms) ? { ...direkte, bytte: bestB.rad.bytte } : direkte;
 }
 /** «mot nordøst» for stoppet avgangen går fra (fra adapteren; tom når den ikke hjelper: nær stoppet, i fart eller om bord). */
 const retningFor = (d, navn) => { const s = (d.stopp || []).find(x => x.navn === navn); return (s && s.retning) || ''; };
@@ -124,7 +136,7 @@ function discover(inn, m) {
   const sortert = (liste || alle).filter(r => Number.isFinite(r.nesteMs)).sort((a, b) => a.nesteMs - b.nesteMs);
   const god = !!(p && !p.grå && p.usable), pref = MODUSNAVN[d.foretrukket] ? d.foretrukket : null;
   // FORETRUKKET MODUS (brukerens eget valg, delt via t.autoSort): den første avgangen i den modusen du rekker styrer «Anbefalt». Finnes ingen, faller vi tilbake til første du rekker — og sier det.
-  const { rad: beste, prefRad } = anbefaltRad(sortert, { god, pref, kriterium: inn.optimaliser || 'tidligst-framme', vanlige: inn.vanlige || [], nå });
+  const { rad: beste, prefRad, bytte: besteBytte } = anbefaltRad(sortert, { god, pref, kriterium: inn.optimaliser || 'tidligst-framme', vanlige: inn.vanlige || [], nå, bytter: d.bytter || [] });
   const grunn = !beste ? null : pref ? (prefRad ? `Foretrukket: ${MODUSNAVN[pref]}` : `${MODUSNAVN[pref]} rekkes ikke herfra nå – første du rekker`) : null;
   // SAMMENLIGNING: beste avgang pr. transportmiddel (den første du rekker; uten god posisjon den tidligste).
   const perModus = MODI.map(([m, navn]) => { const g = sortert.filter(r => modusAv(r) === m); const r = g.find(x => (god ? x.rekker === 'rekker' : true)) || g[0] || null; return r && { ...radTekst(r, nå), modus: m, navn, foretrukket: pref === m, anbefalt: !!beste && r.id === beste.id }; }).filter(Boolean);
@@ -134,8 +146,10 @@ function discover(inn, m) {
   else if (d.status === 'laster') neste = { ikon: 'søk', tittel: 'Henter avganger nær deg …', under: null, tone: 'info', knapper: [] };
   else if (d.status === 'ingen-posisjon') neste = { ikon: 'pin', tittel: 'Finn din posisjon', under: 'Uten posisjon kan vi ikke si hvilke avganger du rekker. Søk etter reisemål, eller sett stedet selv.', tone: 'ukjent', knapper: [{ id: 'sted', tekst: 'Sett sted' }] };
   else if (d.status === 'feil') neste = { ikon: 'feil', tittel: 'Fikk ikke hentet avganger', under: 'Prøv igjen om litt.', tone: 'varsel', knapper: [{ id: 'oppdater', tekst: 'Prøv igjen' }] };
+  else if (besteBytte && !beste) neste = byttKort(besteBytte, nå);   // ingen direkte avgang å anbefale, men en reise med bytte (v1.218.489)
   else if (!sortert.length && d.ingenHoldeplass) neste = { ikon: 'søk', tittel: 'Ingen holdeplass i nærheten', under: 'Søk etter et reisemål, eller gå nærmere en holdeplass.', tone: 'info', knapper: [] };
   else if (!sortert.length) neste = { ikon: 'søk', tittel: 'Ingen avganger like ved', under: 'Søk etter et reisemål for å se reisemuligheter.', tone: 'info', knapper: [] };
+  else if (besteBytte) neste = byttKort(besteBytte, nå);   // bytte-reisen slår beste direkte (kriterium + 3 min)
   else if (beste) {
     const gåOmBeste = Number.isFinite(beste.gangMin) ? Math.floor((beste.nesteMs - beste.gangMin * 60000 - nå) / 60000) : NaN;
     const margin = marginTekst({ gåOm: gåOmBeste, buf: inn.buf || 0, målt: beste.gangKilde === 'gangrute', posGrå: !!(p && p.grå) });
@@ -152,7 +166,7 @@ function discover(inn, m) {
   // «REKKER IKKE»-FOLDEN (trinn 4): med god posisjon foldes avganger du ikke rekker bort fra lista og står under, aldri slettet. Uten god posisjon vet vi ikke: ingenting foldes.
   const basis = liste || sortert, ikkeRader = god ? basis.filter(r => r.rekker === 'rekker-ikke') : [], rekkerRader = god ? basis.filter(r => r.rekker !== 'rekker-ikke') : basis;
   const forløp = { type: 'oppgaver', rader: [{ nøkkel: 'mot', tittel: 'Mot sentrum', rader: oppg('mot') }, { nøkkel: 'hjem', tittel: 'Hjemover', rader: oppg('hjem') }].filter(g => g.rader.length), tom: 'Ingen snarveier å vise herfra.' };
-  return { neste, forløp, alternativer: { bytter: byttTekster(d.bytter, nå), byttStatus: d.byttStatus || null, oppdatert: oppdatertTekst(d.hentet, nå, d.påNett !== false), tittel: d.overskrift ? d.overskrift.replace(/^./, c => c.toUpperCase()) : 'Avganger nær deg', rader: (beste && rekkerRader.includes(beste) ? [beste, ...rekkerRader.filter(r => r !== beste)] : rekkerRader).slice(0, 8).map(r => { const x = radTekst({ ...r, anbefalt: !!beste && r.id === beste.id }, nå); if (beste && r.avgangFra === beste.avgangFra) x.fra = null; return x; }), ikkeRekker: ikkeRader.slice(0, 8).map(r => radTekst(r, nå)), tom: d.status === 'laster' ? 'Henter …' : !rekkerRader.length && ikkeRader.length ? 'Ingen avganger du rekker akkurat nå.' : alleSkjult ? 'Alle avganger er skjult av kartets filter.' : d.utvalg && d.utvalg.hjemMangler ? 'Du har ikke sagt hvor hjemover er. Legg til hjemover-stopp i Innstillinger.' : 'Ingen avganger å vise.',
+  return { neste, forløp, alternativer: { bytter: byttTekster(d.bytter, nå, besteBytte && besteBytte.id), søkReiser: byttTekster(d.søkReiser, nå), søkStatus: d.søkStatus || null, søkSted: d.søkSted || null, byttStatus: d.byttStatus || null, oppdatert: oppdatertTekst(d.hentet, nå, d.påNett !== false), tittel: d.overskrift ? d.overskrift.replace(/^./, c => c.toUpperCase()) : 'Avganger nær deg', rader: (beste && rekkerRader.includes(beste) ? [beste, ...rekkerRader.filter(r => r !== beste)] : rekkerRader).slice(0, 8).map(r => { const x = radTekst({ ...r, anbefalt: !!beste && r.id === beste.id }, nå); if (beste && r.avgangFra === beste.avgangFra) x.fra = null; return x; }), ikkeRekker: ikkeRader.slice(0, 8).map(r => radTekst(r, nå)), tom: d.status === 'laster' ? 'Henter …' : !rekkerRader.length && ikkeRader.length ? 'Ingen avganger du rekker akkurat nå.' : alleSkjult ? 'Alle avganger er skjult av kartets filter.' : d.utvalg && d.utvalg.hjemMangler ? 'Du har ikke sagt hvor hjemover er. Legg til hjemover-stopp i Innstillinger.' : 'Ingen avganger å vise.',
       valg: valgModell(d.utvalg) ? { ...valgModell(d.utvalg), rekkevidde: rekkeviddeModell(d.rekkevidde) } : (rekkeviddeModell(d.rekkevidde) ? { vis: false, aktiv: 'alle', knapper: [], merknad: null, hjemMangler: false, sortering: null, rekkevidde: rekkeviddeModell(d.rekkevidde) } : null), pleier: pleierModell(d.pleier, d.stopp && d.stopp[0] && d.stopp[0].gangMin, p, nå) }, kart: { fokus: 'oversikt', tema: 'discover' },
     sammenlign: perModus.length >= 2 ? { rader: perModus, foretrukket: pref } : null };
 }
@@ -245,9 +259,17 @@ function foranModell(f, nå) {
 }
 
 /** @returns {{situasjon, hode, neste, forløp, alternativer, kart, rekkefølge, vekt, nøkkel}} — `nøkkel` endres bare når noe BRUKEREN SER endres (minuttavrundet), så DOM og kart ikke bygges på nytt per posisjonsfiks. */
+/** Toppkortet når en reise med bytte er anbefalt: linjekjeden som tittel, «1 bytte · sted», gå om og framme. Knappen velger reisen (id «bytte:N»/«søk:N» → onBytte). Ren. */
+export function byttKort(b, nå) {
+  const kjede = b.linjer.map(l => l.kode).join(' › '), antall = b.bytter === 1 ? '1 bytte' : b.bytter + ' bytter';
+  const gå = b.gåOm <= 0 ? 'Gå nå' : 'Gå om ' + b.gåOm + ' min', framme = Number.isFinite(b.ankMs) ? 'framme ' + kl(b.ankMs) : null;
+  const raskere = (b.fakta || []).find(f => /raskere|senere|omtrent/.test(f));
+  return { ikon: 'avgang', fakta: [], tittel: kjede + ' · ' + antall + (b.via ? ' · ' + b.via : ''), under: [gå, framme, raskere].filter(Boolean).join(' · ') + '.', tone: 'ok', tid: b.avgangMs ?? null,
+    grunn: 'Tidligst framme, selv med ' + antall, anbefalt: true, bytte: { id: b.id, linjer: b.linjer, bytter: b.bytter }, knapper: [{ id: 'velg', tekst: 'Velg denne', rad: b.id }] };
+}
 /** Reiser med bytte som tekstrader («1 bytte · Bogerud», gå om, framme, fakta). Ren. */
-export function byttTekster(bytter, nå) {
-  return (bytter || []).map(b => ({ id: b.id, linjer: b.linjer, tekst: (b.bytter === 1 ? '1 bytte' : b.bytter + ' bytter') + (b.via ? ' · ' + b.via : ''), gåOm: Number.isFinite(b.gåOm) ? (b.gåOm <= 0 ? 'gå nå' : 'gå om ' + b.gåOm + ' min') : null,
+export function byttTekster(bytter, nå, anbefaltId = null) {
+  return (bytter || []).map(b => ({ id: b.id, anbefalt: !!anbefaltId && b.id === anbefaltId, linjer: b.linjer, tekst: (b.bytter === 1 ? '1 bytte' : b.bytter + ' bytter') + (b.via ? ' · ' + b.via : ''), gåOm: Number.isFinite(b.gåOm) ? (b.gåOm <= 0 ? 'gå nå' : 'gå om ' + b.gåOm + ' min') : null,
     framme: Number.isFinite(b.ankMs) ? kl(b.ankMs) : null, fra: b.fra || null, gangMin: b.gangMin ?? null, fakta: b.fakta || [] }));
 }
 export function bygg(inn, m) {

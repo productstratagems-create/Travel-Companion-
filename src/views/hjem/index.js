@@ -38,6 +38,7 @@ export function monterHjem(opt = {}) {
   const L = { modus: 'alle', m: null };
   const handlinger = opt.handlinger || {
     bruk: (dir, favId) => { if (typeof window._useRouteDir === 'function') window._useRouteDir(dir, favId); },
+    velgRute: () => import('../../ui/nav.js').then(n => n.navTo('v-settings')),   // neste steg fra en tom Hjem: «Velg rute» (fra/til)
     innstillinger: () => import('../../ui/nav.js').then(n => n.navTo('v-prefs')),
     reise: () => import('../../ui/nav.js').then(n => { n.navTo('v-saved'); const t = doc.querySelector('.saved-tab[data-tab=plan]'); if (t) t.click(); }),
     visAlt: () => import('../../ui/nav.js').then(n => n.navTo('v-saved')),
@@ -62,10 +63,11 @@ export function monterHjem(opt = {}) {
       + (m.reiser.length ? '<section class="hj-rad hj-reiser" aria-label="Dine reiser"><h2 class="hj-h">Dine reiser</h2><div class="hj-karusell">' + m.reiser.map(r => kort(r, (r.antallEtapper === 1 ? '1 etappe' : r.antallEtapper + ' etapper') + ' · ' + clk(r.avgangMs))).join('') + '</div></section>' : '')
       + (m.nylige.length ? '<section class="hj-rad hj-nylige" aria-label="Nylige"><div class="hj-h-rad"><h2 class="hj-h">Nylige</h2><button type="button" class="hj-visalt" id="hj-visalt">Vis alt</button></div><div class="hj-karusell">' + m.nylige.map(r => kort(r, '')).join('') + '</div></section>' : '')
       + (m.skjultUkjent ? '<p class="hj-merknad" role="status">' + kollektivKlynge(13) + ' ' + m.skjultUkjent + (m.skjultUkjent === 1 ? ' strekning' : ' strekninger') + ' uten kjent transportmiddel er skjult. De vises under «Alle».</p>' : '')
-      + (tomt && L.modus === 'alle' ? '<p class="hj-tom">Her dukker strekningene du bruker mest opp, etter hvert som du reiser.</p>' : '')
+      + (tomt && L.modus === 'alle' ? '<p class="hj-tom">Strekningene du reiser oftest dukker opp her — appen husker dem etter hvert som du reiser. <button type="button" class="hj-visalt" id="hj-velgrute">Velg en rute</button></p>' : '')
       + '</div>';
     rot.querySelectorAll('.hj-chip').forEach(b => b.addEventListener('click', () => { L.modus = b.dataset.modus; tegn(); }));
     const profil = rot.querySelector('#hj-profil'); if (profil) profil.addEventListener('click', () => handlinger.innstillinger());
+    const vr = rot.querySelector('#hj-velgrute'); if (vr) vr.addEventListener('click', () => handlinger.velgRute());
     const va = rot.querySelector('#hj-visalt'); if (va) va.addEventListener('click', () => handlinger.visAlt());
     rot.querySelectorAll('.hj-mest .hj-flis').forEach(b => b.addEventListener('click', () => { const r = m.mestBrukt.find(x => x.nøkkel === b.dataset.nokkel); if (r) handlinger.bruk(r.dir, r.favId); }));
     rot.querySelectorAll('.hj-reiser .hj-kort').forEach(b => b.addEventListener('click', () => handlinger.reise(b.dataset.nokkel)));

@@ -1,0 +1,66 @@
+# Onboarding-evalueringsloop (levende dokument)
+
+Bestilt (2026-12-12): en loop som kontinuerlig vurderer om det vi bygger bidrar til et helhetlig, **innebygd** onboardingkonsept — brukeren skal oppdage, forstå og få nytte, uten opplæringsskjermer eller overforklaring.
+
+    Kartlegg → Evaluer → Identifiser friksjon → Foreslå → Verifiser → Evaluer på nytt
+
+**Hva dette dokumentet er ikke:** en måling. Appen har ingen telemetri og sandkassen har ingen ekte brukere. Dommene under er *ekspertvurdering mot koden, testene og skjermbilder* (kognitiv gjennomgang). Reell validering er at noen bruker appen første gang, observert — be om det per runde.
+
+**Bundet til koden:** `tests/onboardingEvaluering.test.js` krever en rad i inventaret for hver `v-*`-visning i `index.html` og hver skjerm i `MENY_SKJERMER`. Ny skjerm uten rad = rød test. Scenariotester: `tests/onboarding/reisene.test.js`.
+
+## Prinsipper (fra bestillingen)
+Onboarding er mikrotekst, tomtilstand og neste steg *der funksjonen bor*, aldri en separat skjerm. Introduser bare det som er relevant for situasjonen. «Fungerer teknisk» er ikke «brukeren finner den, forstår den og får verdi av den». Portvakt: PULL (`docs/produktretning.md`) — ikke bygg det ingen drar i.
+
+Sjekkliste per funksjon: **finner** hun den uten å lete? **forstår** hun hva den gjør og hvorfor *her*? **verdi**: vet hun hva hun kan gjøre videre, og hører den til situasjonen hun er i? Introduserer den noe bare fordi det finnes → fjern.
+
+## Brukerreisen (personas × faser)
+| persona | møte | forstå | komme i gang | vane |
+|---|---|---|---|---|
+| **A. ny, GPS ja** | åpner lenke (SMS/Safari); startskjerm Reisekort (standard) | stedspanel + velkomstlinje «slik leser du tavla» (`ui/stedVelger.js`, én gang) | trykker en avgang; Velg rute / Auto-rute i menyen | Hjem fylles av vaner; profilspørsmål/faste stopp |
+| **B. ny, GPS nei/avslått** | stedstjeneste-steg (`onboarding.js`) | forklart plattformsspesifikt | Velg rute (skriv fra/til) | — (ingen vaner uten posisjon) |
+| **C. eksisterende, etter oppdatering** | ny meny (Hjem · Velg rute · Auto-rute · Reisekort), uendret startskjerm | **ingen hint om hva som er nytt** (F3) | bruker som før | oppdager Hjem/skjul bare ved å lete |
+| **D. midt i en reise** | åpner på reisen (landingChoice: journey først) | pågående-stripe, Underveis | — | intervju ved avstigning |
+
+## Funksjonsinventar
+Dom: ✔ ok · ◐ delvis · ✘ svikter. Kolonner: funksjon · første møte · utløst av · neste steg · finner · forstår · verdi · evidens. (Runde 1, v1.218.483.)
+
+| funksjon | første møte | utløst av | neste steg | finner | forstår | verdi | evidens |
+|---|---|---|---|---|---|---|---|
+| `v-hjem` Hjem | menyknapp 1; valgfri startskjerm | alltid (bør være oversikten) | trykk strekning → åpner rute | ✔ | ◐ tom for ny bruker (F1, rettet) | ◐ fylles først etter turer | `tests/hjem`, `tests/onboarding/reisene.test.js` |
+| `v-settings` Velg rute | menyknapp 2; «Velg rute» fra tom Hjem (F1) | du vet hvor du skal | fra/til → avganger | ✔ | ✔ | ✔ | `tests/dinRute.test.js` |
+| `v-autorute` Auto-rute | menyknapp 3 | du står ved et stopp | «du er her · hvor skal du?» | ◐ navnet forklarer ikke forskjellen fra Velg rute (F4) | ◐ | ✔ | `docs/onboarding-forslag.md` |
+| `v-reisekort` Reisekort | menyknapp 4; standard startskjerm | du står ved et stopp | trykk avgang | ✔ | ◐ (F4) | ✔ | `tests/reisekort*.test.js` |
+| `v-autokort` Auto-kort | valgfri i meny | som Reisekort | — | ✘ ligger bak menyvalg uten hint (F5) | ◐ | ◐ | `src/ui/reisekort.js` |
+| `v-autotavle` Auto-tavle | valgfri i meny | stedet du er ved | rad → detaljer | ◐ (F5) | ✔ velkomstlinje | ✔ | `docs/auto-tavle-logikk.md` |
+| `v-auto` Auto-reise | valgfri/legacy | reise pågår/gjettes | bekreft linje | ◐ | ✔ | ✔ | `tests/linjeSvar.test.js` |
+| `v-reise` Reise (testere) | Innstillinger → startskjerm/meny | — | — | ✘ bevisst skjult (testere) | — | — | `docs/reise/` |
+| `v-board` Rute/tavle | Velg rute → søk | fra/til satt | velg avgang | ✔ | ✔ | ✔ | `tests/board*.test.js` |
+| `v-selected` Valgt avgang | trykk på rad | avgang valgt | «jeg er på vei» | ✔ | ✔ | ✔ | `tests/selected*.test.js` |
+| `v-track` Underveis | menyknapp når reise pågår | reise startet | stopp foran / av | ✔ | ✔ | ✔ | `src/views/track.js` |
+| `v-saved` Lagret | fra Hjem («Vis alt», reiseplan) | du har lagret noe | åpne reise | ◐ nås bare fra Hjem/valgfri meny | ◐ | ✔ | `tests/saved*.test.js` |
+| `v-leisure` Fritid/Utforsk | valgfri meny | helg / «hva er i nærheten» | «reis dit» | ◐ (F5) | ✔ | ✔ | `src/views/leisure.js`, `explore.js` |
+| `v-pakker` Utflukt | Innstillinger → Utflukt; lenke fra Utforsk | planlegger en dag ut | pakke → reiseplan | ✘ bare via Innstillinger (F5) | ✔ | ✔ | `docs/pakker.md` |
+| `v-prefs` Innstillinger | ⚙ i menyen; profilknapp på Hjem | vil endre noe | endre → effekt | ✔ | ◐ «lær av meg»-valg uten hva-får-jeg (F6) | ◐ | `src/views/settings.js` |
+| `v-prefs-test` Test og måling | Innstillinger (testere) | — | — | bevisst skjult | — | — | `docs/driftmaling.md` |
+| `v-bytte` Bytte | valgfri meny | bytte underveis | — | ◐ (F5) | ✔ | ✔ | `src/views/ettBytteVisning.js` |
+
+## Friksjonslogg
+Alvor 1–3 (3 verst) × hvor ofte (1–3) / kostnad (1–3). Status: åpen · rettet (versjon) · parkert.
+
+| id | friksjon (evidens) | alvor×ofte/kost | tiltak | status |
+|---|---|---|---|---|
+| F1 | Hjem for en ny bruker sa «dukker opp etter hvert» uten vei videre — blindvei (`views/hjem/index.js`) | 2×3/1 | tomtilstand med forklaring + knapp «Velg en rute» (navTo `v-settings`) | **rettet v1.218.483** |
+| F2 | Innstillinger sa «Appen viser opptil tre valg» mens `MENY_MAKS`=5 (`index.html`) — to steder som skulle være enige | 1×2/1 | tallet leses fra `MENY_MAKS` | **rettet v1.218.483** |
+| F3 | Eksisterende bruker møter ny meny/startskjerm etter oppdatering uten hint om hva som er endret | 2×3/2 | hypotese: én linje «Ny: Hjem …» én gang, bare for ikke-nye profiler (`erNyBruker`=false), forsvinner ved bruk | åpen — neste runde |
+| F4 | «Velg rute» / «Auto-rute» / «Reisekort» er tre innganger til lignende ting; navnene forklarer ikke når man bruker hva | 2×3/3 | må løses som informasjonsarkitektur (færre/tydeligere navn eller undertekst i menyen) — krever beslutning | åpen |
+| F5 | Auto-kort, Auto-tavle, Utflukt, Fritid, Bytte ligger bak menyvalg/Innstillinger; ingen situasjon peker dit | 2×2/2 | kontekstuell lenke der relevant (f.eks. Utforsk fra Hjem i helg; Utflukt fra Fritid — finnes én vei alt) | åpen |
+| F6 | «Lær av meg»-funksjoner (profilspørsmål, faste stopp, linjesvar, vaner) forklarer ikke hva brukeren får igjen | 2×2/2 | én setning «hva får du» i hvert spørsmåls egen kontekst; ikke nye skjermer | åpen |
+| F7 | Styring av «Mest brukt» (skjul/slett) finnes bare i Innstillinger og kan ikke oppdages fra Hjem | 1×2/2 | liten «Tilpass»-lenke i Mest brukt-overskriften → Innstillinger-seksjonen | åpen |
+
+Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en beslutning fra deg om navn/inngang).
+
+## Iterasjonslogg
+| runde | versjon | gjort | vurdert på nytt |
+|---|---|---|---|
+| 1 | 1.218.483 | Instrument (dette dokumentet + bindingstest + scenariotester). Kartla persona × fase, 17 skjermer, 7 friksjoner. Rettet F1 og F2 (tester først, begge røde før rettelse). | Hjem: finner ✔ forstår ✔ (tom) verdi ◐ (avhenger av turer). |
+| 2 | 1.218.484 | Loopen gjort permanent: regel i AGENTS.md, port (test), skill `/onboarding-sjekk`, PR-mal. | — (ingen ny brukerflate) |

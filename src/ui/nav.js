@@ -624,6 +624,7 @@ function _buildNav() {
 export function oppdaterNav() { _renderNav(); }
 if (typeof window !== 'undefined') window._oppdaterNav = oppdaterNav;   // settings.js kan ikke importere nav (syklus)
 function _renderNav() {
+  { const mx = document.getElementById('pref-meny-maks'); if (mx) mx.textContent = String(MENY_MAKS); }   // ett tall, én kilde
   tegnSkjermerIInnstillinger(document.getElementById('pref-skjermer'));
   const el = document.getElementById('app-nav');
   if (!el) return;

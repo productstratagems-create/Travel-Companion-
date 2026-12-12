@@ -18,7 +18,10 @@ import { posNå, walkMinsTo, haver, loadAutoSort, saveAutoSort, loadForetrukketM
 import { posState, posGrå } from '../../position.js';
 import { liveness } from '../../api/liveness.js';
 import { fetchNearbyStops, fetchStoppLinjer, stoppInfo, retningsViktig } from '../../api/stops.js';
-import { hentStoppAvganger, fetchArrBoard } from '../../api/entur.js';
+import { hentStoppAvganger, fetchArrBoard, fetchTripFraPos } from '../../api/entur.js';
+import { reiseRader, kombiRader, KOMBI_SLAKK_MIN } from '../../reiseTil.js';
+import { sentrumFor } from '../../api/centre.js';
+import { vaneMål } from '../auto.js';
 import { stoppFram, stoppEtterId, nesteStopp, reiseMeta } from '../../api/ombord.js';
 import { hent as hentOmbord, avvis as avvisOmbord } from '../../ombordTilstand.js';
 import { predictDest } from '../../api/smart.js';
@@ -136,6 +139,38 @@ export async function oppdaterDiscover(nå, { tving = false } = {}) {
   return D;
 }
 
+// ── REISER MED BYTTE (v1.218.488, steg 2): søk fra deg til målet valgt retning peker på; vises som egne rader under avgangene ──
+const B = { nøkkel: null, t: 0, tps: null, mål: null, rader: [] };
+export const BYTTE_GYLDIG_MS = 3 * 60_000;
+export function _byttetilstand() { return B; }
+export function _nullstillBytter() { B.nøkkel = null; B.t = 0; B.tps = null; B.mål = null; B.rader = []; }
+/** Målet retningsvalget peker på: «mot» = sentrum, «hjem» = første hjemover-stopp, «alle» = det du oftest reiser til. Andre valg: ingen bytte-søk. Ren bortsett fra lagrede lister. */
+export function byttemål(retning, her, fraStoppId = null) {
+  if (retning === 'mot') { const c = sentrumFor(her); return c ? { lat: c.lat, lon: c.lon, name: 'sentrum' } : null; }
+  if (retning === 'hjem') { const h = hjemStopp().find(x => x && x.id && x.id !== fraStoppId); return h ? { id: h.id, name: h.name } : null; }
+  if (retning === 'alle' || !retning) return vaneMål();
+  return null;
+}
+/** Reisene med bytte som rader i Reises form. Samme regler som Auto (`kombiRader`, slakk 10 min, høyst 3); ren. */
+export function byttRader(tps, nå, { besteAnk = null, mål = null, retning = null } = {}) {
+  return kombiRader(reiseRader(tps, nå, null), { besteAnk: Number.isFinite(besteAnk) ? besteAnk : null, slakkMin: KOMBI_SLAKK_MIN })
+    .filter(r => r.gåOm >= 0).sort((a, b) => a.gåOm - b.gåOm)
+    .map((r, i) => ({ id: 'bytte:' + i, linjer: r.linjer.map(l => ({ kode: l.kode, farge: farge(l.farge), tekst: l.tekst, modus: l.modus })), bytter: r.bytter, via: r.via || null, gåOm: r.gåOm, ankMs: r.ank, fra: r.fra || null, gangMin: r.gangMin,
+      fakta: [...r.fakta.filter(f => f !== 'ingen bytte'), ...(retning === 'alle' && mål && mål.name ? ['til ' + mål.name] : [])], tp: r.tp }));
+}
+/** Henter reisesøket for valgt retning (husket 3 min per stopp og retning). Aldri per posisjonsfiks. */
+export async function oppdaterBytter(nå, retning = lesRetning()) {
+  const her = hvorErDu().gps, v = D.valgt;
+  if (!her || !v) return B;
+  const mål = byttemål(retning, her, v.id), nøkkel = v.id + '|' + retning + '|' + (mål ? (mål.id || mål.name) : '-');
+  if (!mål) { _nullstillBytter(); return B; }
+  if (B.nøkkel === nøkkel && (B.tps === 'henter' || nå - B.t < BYTTE_GYLDIG_MS)) return B;
+  B.nøkkel = nøkkel; B.t = nå; B.tps = 'henter'; B.mål = mål;
+  try { const tps = await fetchTripFraPos({ lat: her.lat, lon: her.lon }, mål.id ? mål.id : { lat: mål.lat, lon: mål.lon }, nå, 6); if (B.nøkkel === nøkkel) { B.tps = tps; B.t = Date.now(); } }
+  catch { if (B.nøkkel === nøkkel) { B.tps = 'feil'; B.t = Date.now(); } }
+  return B;
+}
+
 /** Fakta for DISCOVER: radene med gangtid til hvert stopp, og snarveiene mot sentrum/hjemover fra eksisterende rene funksjoner. */
 /** «Hvor langt»-valget filtrerer raden på dens rekkevidde; ingen valg = alle (også de uten kjent rekkevidde). Ren. */
 export function filtrerRekkevidde(rader, valgt) { return valgt ? rader.filter(r => r.rekkevidde && r.rekkevidde.r === valgt) : rader; }
@@ -171,7 +206,8 @@ export function discoverFakta(nå, valg = {}) {
     rekkevidde = { valgt: valg.rekkevidde || null, tall: tellRekkevidde(rader.map(r => r.rekkevidde)) };
     rader = filtrerRekkevidde(rader, valg.rekkevidde);
   } catch { utvalg = null; rader = null; pleier = []; /* utvalget er et tillegg: feiler det, vises avgangene som før */ }
-  return { status: D.status, rekkevidde, hentet: D.hentet || null, påNett: typeof navigator === 'undefined' || navigator.onLine !== false, foretrukket: loadForetrukketModus(), stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0), her: s0 ? { navn: s0.navn, gangMin: s0.gangMin } : null, ingenHoldeplass: !!D.ingenStopp };
+  const bytter = Array.isArray(B.tps) ? byttRader(B.tps, nå, { besteAnk: Math.min(...(rader || []).map(r => r.framme && r.framme.ms).filter(Number.isFinite), Infinity), mål: B.mål, retning: valg.retning || lesRetning() }) : [], byttStatus = (B.rader = bytter, B.tps === 'henter' ? 'henter' : B.tps === 'feil' ? 'feil' : null);   // B.rader: akkurat de radene som vises, så trykk finner riktig reise
+  return { bytter, byttStatus, status: D.status, rekkevidde, hentet: D.hentet || null, påNett: typeof navigator === 'undefined' || navigator.onLine !== false, foretrukket: loadForetrukketModus(), stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0), her: s0 ? { navn: s0.navn, gangMin: s0.gangMin } : null, ingenHoldeplass: !!D.ingenStopp };
 }
 
 // ── valgt avgang (Reise eier valget; state.sel røres ikke før start) ─────────

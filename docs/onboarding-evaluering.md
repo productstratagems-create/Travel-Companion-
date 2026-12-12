@@ -26,7 +26,7 @@ Dom: ✔ ok · ◐ delvis · ✘ svikter. Kolonner: funksjon · første møte ·
 
 | funksjon | første møte | utløst av | neste steg | finner | forstår | verdi | evidens |
 |---|---|---|---|---|---|---|---|
-| `v-hjem` Hjem | menyknapp 1; valgfri startskjerm | alltid (bør være oversikten) | trykk strekning → åpner rute | ✔ | ◐ tom for ny bruker (F1, rettet) | ◐ fylles først etter turer | `tests/hjem`, `tests/onboarding/reisene.test.js` |
+| `v-hjem` Hjem | menyknapp 1; valgfri startskjerm | alltid (bør være oversikten) | trykk strekning → åpner rute | ✔ | ✔ tom for ny bruker (F1) og reiser viser bytte + transportmidler (v1.218.485) | ◐ fylles først etter turer | `tests/hjem`, `tests/onboarding/reisene.test.js` |
 | `v-settings` Velg rute | menyknapp 2; «Velg rute» fra tom Hjem (F1) | du vet hvor du skal | fra/til → avganger | ✔ | ✔ | ✔ | `tests/dinRute.test.js` |
 | `v-autorute` Auto-rute | menyknapp 3 | du står ved et stopp | «du er her · hvor skal du?» | ◐ navnet forklarer ikke forskjellen fra Velg rute (F4) | ◐ | ✔ | `docs/onboarding-forslag.md` |
 | `v-reisekort` Reisekort | menyknapp 4; standard startskjerm | du står ved et stopp | trykk avgang | ✔ | ◐ (F4) | ✔ | `tests/reisekort*.test.js` |
@@ -64,3 +64,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 |---|---|---|---|
 | 1 | 1.218.483 | Instrument (dette dokumentet + bindingstest + scenariotester). Kartla persona × fase, 17 skjermer, 7 friksjoner. Rettet F1 og F2 (tester først, begge røde før rettelse). | Hjem: finner ✔ forstår ✔ (tom) verdi ◐ (avhenger av turer). |
 | 2 | 1.218.484 | Loopen gjort permanent: regel i AGENTS.md, port (test), skill `/onboarding-sjekk`, PR-mal. | — (ingen ny brukerflate) |
+| 3 | 1.218.485 | Hjem: reiseplan-kort viser bytte og alle transportmidler fra kjeden (rapportert med skjermbilde). | `v-hjem` forstår ◐→✔. |

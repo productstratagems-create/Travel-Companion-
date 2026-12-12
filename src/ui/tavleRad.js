@@ -45,13 +45,39 @@ export function tavleUtvalg(dirs, nå, kanRekke = () => true, perRetning = TAVLE
 export function gåStort(x) {
   return !!(x && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) && x.gåOm < NEDTELLING_MAKS_MIN);
 }
-export function tavleRadHtml(x, nå, i, meldinger = () => []) {
+/**
+ * AVGANGSSTEDET ER ENDRET (v1.218.491): raden «rekker du ikke fra ditt stopp — rekk den på neste» (`x.rekk`, src/rekkLengerNed.js). Tidene på raden gjelder da det NYE stedet: avgang der,
+ * «gå om» for gangen dit, kortere reisetid (samme tur, samme ankomst). Ren; ingen nye data — bare det raden alt har.
+ */
+export function endretSted(x, nå) {
+  const r = x && x.rekk;
+  if (!r || !r.stopp || !r.stopp.navn || !Number.isFinite(r.ms)) return null;
+  const g = Number.isFinite(r.gangMin) ? r.gangMin : null;
+  return { navn: r.stopp.navn, fra: r.fra || (x.call && x.call._fra && x.call._fra.name) || x.herNavn || null, gangMin: g, målt: r.målt !== false, går: r.ms, gåOm: g == null ? null : Math.floor((r.ms - g * 60_000 - nå) / 60_000) };
+}
+/** Hvilke «endret sted»-forklaringer brukeren har åpnet (overlever omtegningen hvert sekund). */
+const _endretÅpne = new Set();
+if (typeof document !== 'undefined') {
+  const veksle = k => {
+    const nøkkel = k.dataset.endret, åpen = !_endretÅpne.has(nøkkel);
+    if (åpen) _endretÅpne.add(nøkkel); else _endretÅpne.delete(nøkkel);
+    k.setAttribute('aria-expanded', String(åpen));
+    const t = k.closest('.at-midt') && k.closest('.at-midt').querySelector('.at-endret-tekst'); if (t) t.hidden = !åpen;
+  };
+  // Fanges før radens egen klikk-håndterer: trykk på ⚠ åpner forklaringen, ikke raden.
+  document.addEventListener('click', ev => { const k = ev.target && ev.target.closest && ev.target.closest('[data-endret]'); if (!k) return; ev.preventDefault(); ev.stopPropagation(); veksle(k); }, true);
+  document.addEventListener('keydown', ev => { if (ev.key !== 'Enter' && ev.key !== ' ') return; const k = ev.target && ev.target.closest && ev.target.closest('[data-endret]'); if (!k) return; ev.preventDefault(); ev.stopPropagation(); veksle(k); }, true);
+}
+export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
+  // Endret avgangssted: resten av raden tegnes for det nye stedet (avgang, gå om, reisetid; sporet kjenner vi ikke der).
+  const e = endretSted(x0, nå);
+  const x = e ? { ...x0, ms: e.går, gåOm: e.gåOm, rekker: true } : x0;
   const l = (x.d.lines && x.d.lines[0]) || {};
   const avvik = (l.id && meldinger(l.id)) || [];
   const tittel = avvik.length ? avvik.map(m => (m && m.summary && m.summary[0] && m.summary[0].value) || 'melding').join(' · ') : '';
   const rutetid = x.call && x.call.realtime === false;
   const min = Math.floor((x.ms - nå) / 60_000);
-  const spor = x.call && x.call.quay && x.call.quay.publicCode;
+  const spor = !e && x.call && x.call.quay && x.call.quay.publicCode;
   const merke = linjemerke({ kode: l.code, farge: l.colour, tekst: l.tekst, linjeId: l.id, modus: l.mode });
   // ANKOMSTEN TIL HØYRE (v1.218.286). Bestilt: «valg av hvilken avgang denne
   // faktisk velger er … også avhengig av når ankomsten er. Det tallet kan være
@@ -91,9 +117,13 @@ export function tavleRadHtml(x, nå, i, meldinger = () => []) {
     // merke med stoppikon, i full tekstfarge — også når det er stoppet ditt.
     // Gangtiden står én gang — i overskriften for stoppet ditt (v1.218.244);
     // på raden bare når den går fra et annet stopp.
-    + (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = !x.rekk && (fra || x.herNavn); return n ? fraMerke(n, fra && fra !== x.herNavn ? x.gang : null) : ''; })()
-    // REKK DEN LENGER NED (v1.218.185): samme tekst som Rute.
-    + (x.rekk ? '<span class="at-rekk">' + esc(rekkLinje(x.rekk, clk, (x.call && x.call._fra && x.call._fra.name) || x.herNavn)) + '</span>' : '')
+    + (e ? (() => {
+      const nøkkel = ((x0.call && x0.call.serviceJourney && x0.call.serviceJourney.id) || x0.d.frontText || '') + '|' + e.navn, åpen = _endretÅpne.has(nøkkel);
+      // ⚠ FØR det nye avgangsstedet (ikke-fylt blå sirkel som vanlig); forklaringen foldet under trekanten (v1.218.491).
+      return '<span class="at-endret"><span class="at-endret-knapp" role="button" tabindex="0" data-endret="' + esc(nøkkel) + '" aria-expanded="' + åpen + '" aria-label="Avgangsstedet er endret fra ' + esc(e.fra || 'ditt stopp') + ' — vis forklaring" title="Avgangsstedet er endret">⚠</span>'
+        + fraMerke(e.navn, e.gangMin, !e.målt) + '</span>'
+        + '<span class="at-endret-tekst"' + (åpen ? '' : ' hidden') + '>' + esc(rekkLinje(x0.rekk, clk, e.fra) + '. Tidene på raden gjelder ' + e.navn + '.') + '</span>';
+    })() : (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = fra || x.herNavn; return n ? fraMerke(n, fra && fra !== x.herNavn ? x.gang : null) : ''; })())
     // NÅR DU MÅ GÅ (v1.218.171), til fots.
     + (!gåStort(x) && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) ? '<span class="at-gaa-om">' + (x.gåOm <= 0 ? 'gå nå' : 'gå om ' + x.gåOm + ' min') + '</span>' : '')
     // «bak deg» står ikke lenger (v1.218.219): rapportert «hjelper ikke bruker».
@@ -168,7 +198,7 @@ export function ruteListeHtml(rader, { åpen = false } = {}) {
 }
 
 /** Fra-stoppet som merke: «⬤ Mortensrud · 12 min å gå». Én definisjon for tavlerad og kombinasjonsrad. Ren. */
-export function fraMerke(navn, gangMin) {
+export function fraMerke(navn, gangMin, ca = false) {
   return '<span class="at-fra at-fra-stopp"><span class="fra-ikon" aria-hidden="true"></span>fra <b>' + esc(navn) + '</b>'
-    + (Number.isFinite(gangMin) ? ' · ' + gangMin + ' min å gå' : '') + '</span>';
+    + (Number.isFinite(gangMin) ? ' · ' + (ca ? 'ca. ' : '') + gangMin + ' min å gå' : '') + '</span>';
 }

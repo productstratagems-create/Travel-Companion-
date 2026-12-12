@@ -77,7 +77,7 @@ describe('rekk den lenger ned i Auto-tavle (v1.218.185)', () => {
     const auto = readFileSync('src/views/auto.js', 'utf8'), rad = readFileSync('src/ui/tavleRad.js', 'utf8');
     expect(auto).toMatch(/Object\.assign\(x, \{ rekk: rk, rekker: true, gang: rk\.gangMin, gåOm: gåOm\(rk\.ms, rk\.gangMin, nå\) \}\);/);
     expect(auto).toMatch(/const c = x\.rekk \? rekkKall\(x\.call, x\.rekk\) : x\.call;/);
-    expect(rad).toMatch(/esc\(rekkLinje\(x\.rekk, clk, /);
+    expect(rad).toMatch(/esc\(rekkLinje\(x0\.rekk, clk, /);   // v1.218.491: forklaringen foldet under ⚠, samme tekst (rekkLinje)
   });
 });
 

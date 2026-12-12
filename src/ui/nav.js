@@ -197,6 +197,7 @@ const _enter = {
   'v-leisure':  () => window._renderExplore && window._renderExplore(),
   'v-pakker':   () => window._startPakker && window._startPakker(),
   'v-reise':    () => window._startReise && window._startReise(),
+  'v-hjem':     () => window._startHjem && window._startHjem(),
   // Reset first, like both other doors into this screen already do. Without
   // it a restore repainted the stop you were at when you left, with times
   // that had aged — and this screen's whole claim is "from where you are".
@@ -231,6 +232,8 @@ export const NAV_ITEMS = [
   { view: 'v-pakker', icon: '🥾', label: 'utflukt' },
   // REISE (eksperiment, valgfri): én samlet, situasjonsbevisst reisevisning. Skjult som standard; skrus på i innstillinger (`reiseIMeny`).
   { view: 'v-reise', icon: '🧳', label: 'reise' },
+  // HJEM (v1.218.474): Spotify-organisert startflate, valgfri.
+  { view: 'v-hjem', icon: '🏠', label: 'hjem' },
   // ALLE SKJERMER ER MULIGE VALG (v1.218.370): lagret, utforsk og ett bytte unna står også i menylinjen når du velger dem.
   { view: 'v-saved', icon: '★', label: 'lagret' },
   { view: 'v-leisure', icon: '🌟', label: 'utforsk' },
@@ -261,7 +264,7 @@ const lesValg = (key, std) => { const v = storage.get(key); return v === 'på' ?
  * og styres av om en reise er i gang (`_reachable`). Uten et lagret valg leses de gamle på/av-valgene som utgangspunkt (Rute + de som sto på), så ingen mister menyen sin.
  */
 export const MENY_MAKS = 3;   // v1.218.383: tre valgfrie (var fem); plassen brukes av de to faste knappene (Innstillinger og oppdater)
-export const MENY_SKJERMER = Object.freeze(['v-board', 'v-auto', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort', 'v-autokort', 'v-autorute']);
+export const MENY_SKJERMER = Object.freeze(['v-board', 'v-auto', 'v-autotavle', 'v-pakker', 'v-reise', 'v-saved', 'v-leisure', 'v-bytte', 'v-reisekort', 'v-autokort', 'v-autorute', 'v-hjem']);
 const MENY_KEY = 't.menyValg';
 /**
  * STANDARD MENY (v1.218.405, bestilt med skjermbilde: «Dette skal være default menyen»): Auto-rute og Reisekort, i den rekkefølgen. Auto-rute kommer først når onboardingen er besvart (som Rute),
@@ -347,6 +350,7 @@ export function reisekortIMeny() { return iMeny('v-reisekort'); }
 export function utfluktIMeny() { return iMeny('v-pakker'); }
 /** REISE SOM ÅPNINGSSKJERM (v1.218.457): valgt i Innstillinger. Da peker Reisekort/Auto-kort til Reise (omdirigering, ikke sletting). Standard uendret. */
 export function reiseSomHoved() { return startSkjermLagret() === 'reise'; }
+export function hjemSomHoved() { return startSkjermLagret() === 'hjem'; }
 export function reiseIMeny() { return iMeny('v-reise'); }
 export function settReiseIMeny(på) { settMenySkjerm('v-reise', !!på); }
 export function settUtfluktIMeny(på) { settMenySkjerm('v-pakker', !!på); }
@@ -360,6 +364,7 @@ export function settAutoTavleIMeny(på) { settMenySkjerm('v-autotavle', !!på); 
 export function navSynlig(id) {
   if (id === 'v-board' || id === 'v-autorute') return iMeny(id) && onboardingBesvart();   // Rute (og Auto-rute) først når onboardingsspørsmålene er besvart   // Rute først når onboardingsspørsmålene er besvart
   if ((id === 'v-reisekort' || id === 'v-autokort') && reiseSomHoved()) return false;   // Reise har overtatt inngangen
+  if (id === 'v-hjem' && hjemSomHoved()) return true;   // Hjem som åpningsskjerm står alltid i menyen
   if (id === 'v-reise' && reiseSomHoved()) return true;   // åpningsskjermen står alltid i menyen
   if (MENY_SKJERMER.includes(id)) return iMeny(id);
   return _reachable(id);   // Underveis (og valgt avgang): bare mens tilstanden finnes
@@ -392,6 +397,7 @@ export const NAV_UNDER_INNSTILLINGER = [
   { view: 'v-autorute', icon: '🛤️', label: 'auto-rute' },
   // Reise (eksperiment): alltid nåbar her, også når menypunktet er av.
   { view: 'v-reise', icon: '🧳', label: 'reise' },
+  { view: 'v-hjem', icon: '🏠', label: 'hjem' },
 ];
 
 /** Knappene i innstillinger, fra lista over. */
@@ -404,8 +410,8 @@ export function tegnSkjermerIInnstillinger(el) {
   // MENYLINJEN (v1.218.370): velg hvilke skjermer som står i menyen — alle er mulige, høyst MENY_MAKS. Underveis kommer av seg selv når en reise er i gang.
   const gr = document.createElement('fieldset');
   gr.className = 'pref-meny';
-  const ID = { 'v-board': 'pref-board-meny', 'v-auto': 'pref-autoreise-meny', 'v-autotavle': 'pref-autotavle-meny', 'v-pakker': 'pref-utflukt-meny', 'v-reise': 'pref-reise-meny', 'v-saved': 'pref-saved-meny', 'v-leisure': 'pref-leisure-meny', 'v-bytte': 'pref-bytte-meny', 'v-reisekort': 'pref-reisekort-meny', 'v-autokort': 'pref-autokort-meny', 'v-autorute': 'pref-autorute-meny' };
-  const NAVN = { 'v-board': 'Rute', 'v-auto': 'Auto-reise', 'v-autotavle': 'Auto-tavle', 'v-pakker': 'Utflukt', 'v-reise': 'Reise – ny samlet reisevisning', 'v-saved': 'Lagret', 'v-leisure': 'Utforsk', 'v-bytte': 'Ett bytte unna', 'v-reisekort': 'Reisekort', 'v-autokort': 'Auto-kort', 'v-autorute': 'Auto-rute' };
+  const ID = { 'v-board': 'pref-board-meny', 'v-auto': 'pref-autoreise-meny', 'v-autotavle': 'pref-autotavle-meny', 'v-pakker': 'pref-utflukt-meny', 'v-reise': 'pref-reise-meny', 'v-hjem': 'pref-hjem-meny', 'v-saved': 'pref-saved-meny', 'v-leisure': 'pref-leisure-meny', 'v-bytte': 'pref-bytte-meny', 'v-reisekort': 'pref-reisekort-meny', 'v-autokort': 'pref-autokort-meny', 'v-autorute': 'pref-autorute-meny' };
+  const NAVN = { 'v-board': 'Rute', 'v-auto': 'Auto-reise', 'v-autotavle': 'Auto-tavle', 'v-pakker': 'Utflukt', 'v-reise': 'Reise – ny samlet reisevisning', 'v-hjem': 'Hjem – Spotify-organisert startflate', 'v-saved': 'Lagret', 'v-leisure': 'Utforsk', 'v-bytte': 'Ett bytte unna', 'v-reisekort': 'Reisekort', 'v-autokort': 'Auto-kort', 'v-autorute': 'Auto-rute' };
   const ikon = v => (NAV_ITEMS.find(i => i.view === v) || {}).icon || '';
   const tegn = () => {
     const valgt = menyValg(), full = valgt.length >= MENY_MAKS;
@@ -725,7 +731,7 @@ export function show(id) {
   closeSpectatePanel();
   closeBoardMenu();
   if (id !== 'v-selected') window._destroySelMap && window._destroySelMap();
-  ['v-board', 'v-selected', 'v-track', 'v-settings', 'v-prefs', 'v-prefs-test', 'v-saved', 'v-leisure', 'v-pakker', 'v-reise', 'v-auto'].forEach(v => {
+  ['v-board', 'v-selected', 'v-track', 'v-settings', 'v-prefs', 'v-prefs-test', 'v-saved', 'v-leisure', 'v-pakker', 'v-reise', 'v-hjem', 'v-auto'].forEach(v => {
     // Clear the inline style rather than stamping `block`. The board is a flex
     // column under `html.view-board`, and an inline `display:block` beats that
     // stylesheet rule on specificity — which collapsed the column, left the

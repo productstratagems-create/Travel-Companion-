@@ -1,0 +1,60 @@
+/**
+ * HJEM (v1.218.474): Spotify-organisert startflate. REN modell: fra data (favoritter, vaner, reiseplan, valgt modus) til fire rader — ingen DOM, ingen state, ingen lagring.
+ *   linje 1  chips: Alle · T-bane · Buss · Trikk · Tog · Båt
+ *   linje 2  «Mest brukt»: de strekningene du bruker mest (samme definisjon som Rute/Auto: `routeShortcuts`)
+ *   linje 3  «Dine reiser»: lagrede reiser med flere etapper (eksisterende reiseplan, `api/plan.js` `reiser`)
+ *   linje 4  «Nylige»: sist brukte strekninger
+ * MODUS-FILTER ER ÆRLIG: strekninger i vanehistorikken har ikke alltid kjent transportmiddel (eldre turer mangler det). Med en modus-chip på vises bare det som HAR kjent modus og som passer; resten vises
+ * under «Alle» og telles i `skjultUkjent`, så skjermen kan si det (ukjent ≠ feil, «si hva du ikke vet»).
+ */
+import { routeShortcuts } from '../../ui/favs.js';
+import { reiser } from '../../api/plan.js';
+
+export const MODUS_CHIPS = Object.freeze([['alle', 'Alle'], ['metro', 'T-bane'], ['bus', 'Buss'], ['tram', 'Trikk'], ['rail', 'Tog'], ['water', 'Båt']]);
+const MODI = new Set(MODUS_CHIPS.map(c => c[0]).filter(m => m !== 'alle'));
+const norm = s => String(s || '').trim().toLowerCase();
+const par = (a, b) => norm(a) + '|' + norm(b);
+export const MAKS_MEST = 6, MAKS_NYLIGE = 8;
+
+/** Modi for en reises etapper, i rekkefølge, uten duplikater og uten ukjente. Ren. */
+export function reiseModus(legs) { return [...new Set((legs || []).map(l => l && l.mode).filter(m => MODI.has(m)))]; }
+
+/** Første kjente modus for en strekning fra favoritter/vaner (nyere felt `modus`), ellers null. */
+function modusFor(fra, til, favs, hist) {
+  const k = par(fra, til);
+  const f = (favs || []).find(x => x && x.from && x.to && par(x.from, x.to) === k && MODI.has(x.modus));
+  if (f) return f.modus;
+  const h = (hist || []).find(e => e && e.fromName && e.toName && par(e.fromName, e.toName) === k && MODI.has(e.modus));
+  return h ? h.modus : null;
+}
+
+/**
+ * @param {object} o { favs, hist, tripCount, plan, modus='alle', nå }
+ * @returns {{ chips, mestBrukt, reiser, nylige, skjultUkjent }}
+ */
+export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [], modus = 'alle', nå = Date.now() } = {}) {
+  const aktiv = MODI.has(modus) ? modus : 'alle';
+  const chips = MODUS_CHIPS.map(([id, tekst]) => ({ id, tekst, aktiv: id === aktiv }));
+  const ukjent = new Set();   // strekninger uten kjent modus som en modus-chip skjuler (telt én gang, selv om de står i flere rader)
+  const passer = (m, fra, til) => { if (aktiv === 'alle') return true; if (!m) { ukjent.add(par(fra, til)); return false; } return m === aktiv; };
+
+  // Linje 2: spør bredt (modus-filteret kan fjerne mange), ta de første etter filter.
+  const mest = routeShortcuts(favs, hist, tripCount, 50).map(t => ({ nøkkel: t.key, fra: t.from, til: t.to, lagret: !!t.saved, favId: t.favId || null, dir: t.dir, modus: modusFor(t.from, t.to, favs, hist) }));
+  const mestBrukt = mest.filter(r => passer(r.modus, r.fra, r.til)).slice(0, MAKS_MEST);
+
+  // Linje 3: reiseplanens grupper (flere etapper), nyeste avgang først er ikke nødvendig — i tidsrekkefølge som plan-visningen.
+  const reiserUt = reiser(plan).filter(r => r.legs.length >= 1).map(r => {
+    const f = r.legs[0], s = r.legs[r.legs.length - 1], modi = reiseModus(r.legs);
+    return { id: r.id, fra: (f.from && f.from.name) || null, til: (s.to && s.to.name) || null, antallEtapper: r.legs.length, modi, avgangMs: Date.parse(f.depIso), ankomstMs: s.arrIso ? Date.parse(s.arrIso) : null, linjer: r.legs.map(l => ({ kode: l.line || null, modus: l.mode || null, farge: l.lineColour || null })) };
+  }).filter(r => aktiv === 'alle' || r.modi.includes(aktiv));
+
+  // Linje 4: nylig brukt = sist brukt først (én rad pr. strekning), samme modus-regel.
+  const sett = new Set(), nyl = [];
+  [...(hist || [])].filter(e => e && e.fromName && e.toName).sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0)).forEach(e => {
+    const k = par(e.fromName, e.toName); if (sett.has(k)) return; sett.add(k);
+    nyl.push({ nøkkel: k, fra: e.fromName, til: e.toName, sistMs: e.lastUsed || 0, modus: MODI.has(e.modus) ? e.modus : null, dir: null, hist: e });
+  });
+  const nylige = nyl.filter(r => passer(r.modus, r.fra, r.til)).slice(0, MAKS_NYLIGE);
+
+  return { chips, mestBrukt, reiser: reiserUt, nylige, skjultUkjent: ukjent.size, nå };
+}

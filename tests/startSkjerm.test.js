@@ -13,12 +13,12 @@ describe('startskjermen', () => {
   it('REPRODUKSJON: innstillingen tilbyr Auto-rute, Auto-kort og Reisekort (ikke Rute/Auto-reise/Utforsk)', () => {
     const h = readFileSync('index.html', 'utf8');
     const del = h.slice(h.indexOf('id="pref-landing"'), h.indexOf('</div>', h.indexOf('id="pref-landing"')));
-    expect([...del.matchAll(/data-val="([^"]+)"/g)].map(m => m[1])).toEqual(['autorute', 'autokort', 'reisekort', 'reise']);
+    expect([...del.matchAll(/data-val="([^"]+)"/g)].map(m => m[1])).toEqual(['autorute', 'autokort', 'reisekort', 'reise', 'hjem']);
     expect(del).toMatch(/Auto-rute/); expect(del).toMatch(/Auto-kort/); expect(del).toMatch(/Reisekort/);
     expect(del).not.toMatch(/Utforsk|Auto-reise/);
   });
   it('lagret valg; uten valg er lagret null og visningen sier Reisekort', () => {
-    expect(START_SKJERMER).toEqual(['autorute', 'autokort', 'reisekort', 'reise']);
+    expect(START_SKJERMER).toEqual(['autorute', 'autokort', 'reisekort', 'reise', 'hjem']);
     expect(startSkjermLagret()).toBeNull(); expect(startSkjermPref()).toBe('reisekort');
     saveStartSkjerm('autokort'); expect(startSkjermLagret()).toBe('autokort');
     saveStartSkjerm('nonsens'); expect(startSkjermLagret()).toBe('autokort');   // ugyldig ignoreres

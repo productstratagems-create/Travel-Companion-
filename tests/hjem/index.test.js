@@ -1,0 +1,47 @@
+// Hjem i DOM: rekkefølge, chips, trykk-handlinger. Lagring leses fra ekte moduler med konstruerte data; handlinger stubbes.
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { monterHjem } from '../../src/views/hjem/index.js';
+import { storage } from '../../src/storage.js';
+
+const NÅ = Date.parse('2026-12-12T09:00:00Z');
+beforeEach(() => { document.body.innerHTML = '<div id="v-hjem"></div>'; storage.remove('t.favs'); storage.remove('t.smartHist'); storage.remove('t.plan'); });
+const hist = (fra, til, n, ago, o = {}) => ({ key: til.toLowerCase() + '|4|wd', fromName: fra, toName: til, count: n, lastUsed: NÅ - ago, bucket: 4, isWeekend: false, ...o });
+const sett = (h, plan = []) => { storage.set('t.smartHist', JSON.stringify(h)); storage.set('t.plan', JSON.stringify(plan)); };
+const etapp = (reise, dep, mode, fra, til, line) => ({ id: 'l' + dep, reise, depIso: new Date(NÅ + dep * 60000).toISOString(), arrIso: new Date(NÅ + (dep + 20) * 60000).toISOString(), mode, line, from: { name: fra }, to: { name: til } });
+
+describe('Hjem i DOM', () => {
+  it('rekkefølge: topp (profil + chips) → Mest brukt → Dine reiser → Nylige; tomme rader skjules', () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NÅ);
+    sett([hist('Ryen', 'Jernbanetorget', 9, 1000), hist('Bogerud', 'Majorstuen', 3, 5000)], [etapp('r1', 60, 'metro', 'Bogerud', 'Helsfyr', '3'), etapp('r1', 90, 'bus', 'Helsfyr', 'Lofsrud', '74')]);
+    const h = monterHjem({ tving: true }); h.start();
+    expect([...document.querySelectorAll('#hj-rot > *')].map(x => x.className.split(' ')[0])).toEqual(['hj-topp', 'hj-rad', 'hj-rad', 'hj-rad']); expect([...document.querySelectorAll('.hj-rad')].map(x => x.getAttribute('aria-label'))).toEqual(['Mest brukt', 'Dine reiser', 'Nylige']);
+    expect([...document.querySelectorAll('.hj-chip')].map(x => x.textContent)).toEqual(['Alle', 'T-bane', 'Buss', 'Trikk', 'Tog', 'Båt']); expect(document.querySelector('.hj-chip--på').textContent).toBe('Alle');
+    expect(document.querySelectorAll('.hj-mest .hj-flis').length).toBe(2); expect(document.querySelector('.hj-reiser .hj-kort-tittel').textContent).toBe('Bogerud → Lofsrud');
+    sett([], []); h.start(); expect(document.querySelectorAll('.hj-rad').length).toBe(0); expect(document.querySelector('.hj-tom')).toBeTruthy();
+    vi.useRealTimers();
+  });
+  it('en modus-chip filtrerer, og en ærlig merknad sier hvor mange strekninger uten kjent modus som er skjult', () => {
+    sett([hist('Ryen', 'Jernbanetorget', 9, 1000), hist('Bogerud', 'Majorstuen', 3, 5000, { modus: 'bus' })]);
+    const h = monterHjem({ tving: true }); h.start(); document.querySelector('[data-modus=bus]').click();
+    expect([...document.querySelectorAll('.hj-mest .hj-flis strong')].map(x => x.textContent)).toEqual(['Majorstuen']); expect(document.querySelector('.hj-merknad').textContent).toMatch(/1 strekning uten kjent transportmiddel/);
+    document.querySelector('[data-modus=alle]').click(); expect(document.querySelectorAll('.hj-mest .hj-flis').length).toBe(2); expect(document.querySelector('.hj-merknad')).toBeNull();
+  });
+  it('trykk: strekning åpnes via handlingen (dir fra historikken), profil åpner innstillinger, reiseplan-kort åpner reiseplanen', () => {
+    sett([hist('Ryen', 'Jernbanetorget', 9, 1000)], [etapp('r1', 60, 'metro', 'Bogerud', 'Helsfyr', '3')]);
+    const bruk = vi.fn(), innst = vi.fn(), reise = vi.fn(); const h = monterHjem({ tving: true, handlinger: { bruk, innstillinger: innst, reise, visAlt: vi.fn() } }); h.start();
+    document.querySelector('.hj-mest .hj-flis').click(); expect(bruk).toHaveBeenCalledTimes(1); expect(bruk.mock.calls[0][0]).toMatchObject({ from: 'Ryen', to: 'Jernbanetorget' });
+    document.querySelector('#hj-profil').click(); expect(innst).toHaveBeenCalled(); document.querySelector('.hj-reiser .hj-kort').click(); expect(reise).toHaveBeenCalledWith('r1');
+    document.querySelector('.hj-nylige .hj-kort').click(); expect(bruk).toHaveBeenCalledTimes(2);
+  });
+  it('ingen personopplysninger i profilknappen (generisk ikon, ikke navn eller e-post)', () => { monterHjem({ tving: true }).start(); expect(document.querySelector('#hj-profil').textContent).toBe('👤'); });
+});
+
+import { landingChoice } from '../../src/firstRun.js';
+import { START_SKJERMER, saveStartSkjerm, startSkjermLagret, startSkjermPref } from '../../src/geo.js';
+describe('Hjem som startskjerm (valgfri; standard uendret)', () => {
+  it('«hjem» er et gyldig startskjerm-valg som lagres; landing «hjem»; standard er fortsatt Reisekort', () => {
+    storage.remove('t.startSkjerm'); expect(startSkjermPref()).toBe('reisekort'); expect(START_SKJERMER).toContain('hjem');
+    saveStartSkjerm('hjem'); expect(startSkjermLagret()).toBe('hjem'); expect(landingChoice({ startSkjerm: 'hjem' })).toBe('hjem'); expect(landingChoice({ startSkjerm: 'hjem', hasJourney: true })).toBe('journey');
+    storage.remove('t.startSkjerm');
+  });
+});

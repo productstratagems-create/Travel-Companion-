@@ -43,7 +43,8 @@ export function landingChoice(o) {
   if (s.hasUtfluktFortsett) return 'utflukt';   // en Utflukt pågikk (en omlasting kaster ellers brukeren til Auto-reise); en reise og en delt lenke går likevel foran
   // REISEKORT ER STARTSKJERMEN (v1.218.406, bestilt): står Reisekort i menyen, åpner appen der — foran en lagret rute, helgemodus og det gamle «sist brukte». Bare et uttrykkelig «auto-reise av» (Rute) vinner.
   // STARTSKJERMEN (v1.218.419, bestilt): et uttrykkelig valg (Auto-rute, Auto-kort, Reisekort) styrer oppstarten, bak reise, delt lenke og pågående Utflukt.
-  if (s.startSkjerm === 'reise') return 'reise';   // Reise som startskjerm (v1.218.457)
+  if (s.startSkjerm === 'reise') return 'reise';
+  if (s.startSkjerm === 'hjem') return 'hjem';   // Hjem som startskjerm (v1.218.474)   // Reise som startskjerm (v1.218.457)
   if (s.startSkjerm) return s.startSkjerm === 'autorute' ? 'rute' : 'auto';
   if (s.reisekortStart && s.autoPref !== 'off') return 'auto';
   if (s.autoPref === 'on') return 'auto';

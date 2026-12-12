@@ -11,6 +11,7 @@ import './style/settings.css';
 import './style/pakker.css';
 import './style/utflukt.css';
 import './style/reise.css';
+import './style/hjem.css';
 import './style/favs.css';
 import './style/leisure.css';
 import './style/plan.css';
@@ -26,6 +27,7 @@ import { renderLeisure } from './views/leisure.js';
 import { renderExplore } from './views/explore.js';
 import { monterPakker } from './views/pakker.js';
 import { monterReise } from './views/reise/index.js';
+import { monterHjem } from './views/hjem/index.js';
 import { renderAuto, resetAuto, armAutoJump, oppdaterAutoTittel } from './views/auto.js';
 import { initDebugToggle, logMsg } from './ui/log.js';
 import { trengerPosForklaring } from './fasteStopp.js';
@@ -137,6 +139,7 @@ bindFold();
 initDebugToggle();
 initSettings();
 monterPakker();
+monterHjem();   // Spotify-organisert startflate (v-hjem), valgfri
 monterReise();   // valgfri samlet reisevisning (v-reise); skjult i menyen til den skrus på i innstillinger
 // Testposisjon (v1.218.46): stripen fra første tegning.
 oppdaterTestStripe();
@@ -232,6 +235,8 @@ if (landing === 'journey') {
   renderAuto();
   show('v-auto');
 
+} else if (landing === 'hjem') {
+  show('v-hjem');
 } else if (landing === 'reise') {
   // Reise som valgt startskjerm (v1.218.457)
   show('v-reise');

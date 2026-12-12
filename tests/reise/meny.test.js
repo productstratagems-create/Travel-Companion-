@@ -30,7 +30,7 @@ describe('Reise i menylinjen', () => {
     expect([...el.querySelectorAll('button[data-view]')].map(b => b.dataset.view)).toContain('v-reise');
   });
   it('v-reise er nåbar (ingen krav som v-track/v-selected), står i index.html og show()-listen, og nøkkelen følger profilen', () => {
-    expect(fs.readFileSync('index.html', 'utf8')).toMatch(/<div id="v-reise"/); expect(fs.readFileSync('src/ui/nav.js', 'utf8')).toMatch(/'v-pakker', 'v-reise', 'v-auto'\]\.forEach/);
+    expect(fs.readFileSync('index.html', 'utf8')).toMatch(/<div id="v-reise"/); expect(fs.readFileSync('src/ui/nav.js', 'utf8')).toMatch(/'v-pakker', 'v-reise', 'v-hjem', 'v-auto'\]\.forEach/);
     const s = fs.readFileSync('src/storage.js', 'utf8'), blokk = s.slice(s.indexOf('const ALL_KEYS'), s.indexOf('];', s.indexOf('const ALL_KEYS'))); expect(blokk).toContain("'t.reiseIMeny'");
   });
   it('seks synlige knapper (tre valgte + underveis + de to faste) gir menylinjen en «tett»-klasse (smalere avstand); fem eller færre gjør ikke', () => {

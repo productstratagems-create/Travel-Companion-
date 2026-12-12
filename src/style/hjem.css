@@ -1,0 +1,32 @@
+/* HJEM (v1.218.474): Spotify-organisert startflate. Bruker appens designtokens; lys og mørk følger tokens. */
+#v-hjem{padding:0 0 calc(var(--app-nav-h,56px) + var(--nav-safe,0px) + 4.5rem)}
+.hj{max-width:34rem;margin:0 auto;padding:.7rem 1rem 1rem;color:var(--text);font-size:14px}
+.hj *{box-sizing:border-box}
+.hj-topp{display:flex;align-items:center;gap:.6rem;margin-bottom:.9rem}
+.hj-profil{flex:none;width:2.4rem;height:2.4rem;border-radius:50%;border:0;background:var(--accent);color:var(--bg);font-size:1.1rem;cursor:pointer}
+.hj-chips{display:flex;gap:.45rem;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hj-chips::-webkit-scrollbar{display:none}
+.hj-chip{flex:none;min-height:2.2rem;padding:.2rem .95rem;border-radius:999px;border:1px solid rgba(var(--border-rgb),.35);background:var(--surface);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.hj-chip--på{background:var(--ok);border-color:var(--ok);color:#000}
+.hj-h{margin:0 0 .6rem;font-size:20px;font-weight:700}
+.hj-h-rad{display:flex;align-items:baseline;justify-content:space-between}
+.hj-visalt{border:0;background:none;color:var(--text);opacity:.75;font:inherit;font-weight:600;cursor:pointer;padding:.2rem 0}
+.hj-rad{margin:0 0 1.3rem}
+.hj-rutenett{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.hj-flis{display:flex;align-items:center;gap:.6rem;min-height:3.6rem;padding:0 .7rem 0 0;border:0;border-radius:6px;background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.hj-flis-ikon{flex:none;display:grid;place-items:center;width:3.6rem;height:3.6rem;background:rgba(var(--border-rgb),.25);font-size:1.4rem}
+.hj-flis-tekst{display:flex;flex-direction:column;min-width:0}
+.hj-flis-tekst strong{font-size:14px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hj-flis-tekst small{font-size:11px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hj-karusell{display:flex;gap:.8rem;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -1rem;padding:0 1rem}
+.hj-karusell::-webkit-scrollbar{display:none}
+.hj-kort{flex:none;width:9.5rem;display:flex;flex-direction:column;gap:.35rem;padding:0;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer;scroll-snap-align:start}
+.hj-kort-bilde{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:.25rem;width:9.5rem;height:9.5rem;border-radius:6px;background:var(--surface);font-size:2.2rem}
+.hj-kort-tittel{font-size:14px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.hj-kort-under{font-size:12px;opacity:.7}
+.hj-merknad,.hj-tom{margin:.4rem 0 0;font-size:12.5px;opacity:.75}
+.hj-flis-tekst strong,.hj-kort-tittel{overflow-wrap:anywhere}
+.hj-flis-ikon{width:3.2rem;height:3.2rem}
+.hj-flis{min-height:3.2rem}
+.hj-flis-tekst strong{font-size:13px}
+.hj-karusell{scroll-padding-left:1rem}

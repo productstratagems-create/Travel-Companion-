@@ -39,7 +39,7 @@ let _gangTreLogg = '';
 /** Felles startpunkt (v1.218.208): første punkt på ruta til hovedstoppet —
  *  der rutetjenesten alt satte deg på veien — så alle ruter starter på samme vei. */
 function _gangFra() { const p = approachPoints(); const f = p && p[0]; return f ? (Array.isArray(f) ? { lat: f[0], lon: f[1] } : f) : hvorErDu().ll; }
-import { reiseRader, kombiRader, kombiKall, besteFraReiser } from '../reiseTil.js';
+import { reiseRader, kombiRader, kombiKall, besteFraReiser, KOMBI_SLAKK_MIN } from '../reiseTil.js';
 import { fraMerke } from '../ui/tavleRad.js';
 import { roPunkt } from '../roPunkt.js';
 import { velgSpørsmål, besvartIDag, merkBesvart } from '../sporsmal.js';
@@ -61,7 +61,7 @@ import { overganger, arrBoardSpørsmål, ARR_BOARD_ASK } from '../overganger.js'
 import { domFraKlasse, _DOM_KLASSE } from '../ui/reiselop.js';
 import { NEXT_DEPARTURE_HORIZON_MINS, BOARD_WINDOW_MINS } from '../api/queries.js';
 import { erNatt, radNøkkel, nesteEtter, sisteDom, ferdigeRetninger } from '../nattTrafikk.js';
-import { predictDest, autoJumpDest, destRanking, vanestyrke, ferskhet, vaneMerke, vaneSetning, loadSmartHist }
+import { predictDest, autoJumpDest, destRanking, vanestyrke, ferskhet, vaneMerke, vaneSetning, loadSmartHist, tripCount }
   from '../api/smart.js';
 import { sistReist } from '../api/eventLog.js';
 import { erInnstilt } from '../innstilt.js';
@@ -84,7 +84,7 @@ import { tavleUtvalg, tavleRadHtml, tavleDel, ikkeTekst, TAVLE_SIDE } from '../u
 import { joinJourney, velgMålIdx } from '../journey.js';
 import { logEvent, recentEvents } from '../api/eventLog.js';
 import { loadConsent } from '../api/consent.js';
-import { renderRouteShortcuts, relevanteSnarveier } from '../ui/favs.js';
+import { renderRouteShortcuts, relevanteSnarveier, routeShortcuts, loadFavs } from '../ui/favs.js';
 import { approach } from '../trail.js';
 import { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M } from '../besteStopp.js';
 export { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M } from '../besteStopp.js';   // flyttet (v1.218.482): én «beste stopp»-kjede, lest av alle flater
@@ -6106,23 +6106,42 @@ export const KOMBI_GYLDIG_MS = 3 * 60_000;
 const _kombi = new Map();   // stopp|område → { t, tps | 'henter' | 'feil' }
 function _kombiMål(valg, here) {
   if (valg === 'mot') { const c = sentrumFor(here); return c ? { lat: c.lat, lon: c.lon, name: 'sentrum' } : null; }
+  // HJEMOVER (v1.218.487): ett reisesøk til det første hjemover-stoppet (som ikke er der du står). Målet sendes som stopp-id.
+  if (valg === 'hjem') { const h = hjemStopp().find(x => x && x.id && (!_stop || x.id !== _stop.id)); return h ? { id: h.id, name: h.name } : null; }
+  // «ALLE» (v1.218.487): uten valgt retning foreslås reiser til det du oftest reiser til (samme `routeShortcuts` som Hjem og Rute), første mål med kjent sted.
+  if (valg === 'alle') return vaneMål();
   const o = _atOmr.find(x => x.id === valg);
   return o && o.fjern && Number.isFinite(o.fjern.lat) ? { lat: o.fjern.lat, lon: o.fjern.lon, name: o.fjern.name } : null;
 }
+/** Det mest brukte målet med kjent sted (stopp-id eller koordinater), ellers null. Rører lagring bare via de felles listene. */
+export function vaneMål() {
+  let liste = [];
+  try { liste = routeShortcuts(loadFavs(), loadSmartHist(), tripCount, 5); } catch { liste = []; }
+  for (const x of liste) {
+    const d = x.dir || {};
+    if (d.toStopId) return { id: d.toStopId, name: x.to };
+    if (Number.isFinite(d._toLat) && Number.isFinite(d._toLon)) return { lat: d._toLat, lon: d._toLon, name: x.to };
+  }
+  return null;
+}
 function _kombiFor(valg, here, nå) {
-  if (!_stop || valg === 'alle' || valg === 'hjem') return null;
+  if (!_stop) return null;
   const k = _tavle().id + '|' + valg, v = _kombi.get(k);
   if (v && (v.tps === 'henter' || nå - v.t < KOMBI_GYLDIG_MS)) return v;
   const mål = _kombiMål(valg, here), fra = _gangFra();
   if (!mål || !fra) return null;
   if (!budsjettTillater(_søkLogg, nå, 1)) return v || null;
-  const post = { t: nå, tps: 'henter' };
+  const post = { t: nå, tps: 'henter', mål };
   _kombi.set(k, post);
-  fetchTripFraPos(fra, { lat: mål.lat, lon: mål.lon }, nå, 6)
+  fetchTripFraPos(fra, mål.id ? mål.id : { lat: mål.lat, lon: mål.lon }, nå, 6)
     .then(tps => { post.tps = tps; post.t = Date.now(); logMsg('kombi ' + _retningTekst(valg) + ': ' + tps.length + ' reiser, ' + kombiRader(reiseRader(tps, Date.now(), null)).length + ' med bytte vist'); })
     .catch(e => { post.tps = 'feil'; post.t = Date.now(); logMsg('✗ kombi ' + _retningTekst(valg) + ': ' + (e && e.message), 'err'); })
     .finally(() => _renderBody());
   return post;
+}
+/** «til Majorstuen» på bytte-raden når målet ikke er gitt av valget (bare «alle»: vanemålet). Ren. */
+export function kombiMerkMål(r, kv, valg) {
+  return valg === 'alle' && kv && kv.mål && kv.mål.name ? { ...r, fakta: [...r.fakta, 'til ' + kv.mål.name] } : r;
 }
 /** Når første kollektivetappe på en bytterad går (ms), eller null. Ren. */
 export function kombiAvgang(r) {
@@ -6349,7 +6368,7 @@ function _tegnAutoTavle(body) {
   const kv = _autoTavle ? _kombiFor(_atRetning, here, nå) : null;
   // Målestokken er lista selv (v1.218.285): tidligste ankomst blant direkte rader du rekker.
   const listaAnk = del.rekker.map(x => x.ank && x.ank.ms).filter(Number.isFinite);
-  const kombi = kv && Array.isArray(kv.tps) ? (GANG_ALTERNATIV ? r => medGangAlternativ(r, reiseRader(kv.tps, nå, null), lastGangTak()) : r => r)(kombiRader(reiseRader(kv.tps, nå, null), { besteAnk: listaAnk.length ? Math.min(...listaAnk) : null })) /* GÅ LENGER (eksperiment) */.filter(r => r.gåOm >= 0).sort((a, b) => a.gåOm - b.gåOm) : [];
+  const kombi = kv && Array.isArray(kv.tps) ? (GANG_ALTERNATIV ? r => medGangAlternativ(r, reiseRader(kv.tps, nå, null), lastGangTak()) : r => r)(kombiRader(reiseRader(kv.tps, nå, null), { besteAnk: listaAnk.length ? Math.min(...listaAnk) : null, slakkMin: KOMBI_SLAKK_MIN })) /* GÅ LENGER (eksperiment) */.filter(r => r.gåOm >= 0).sort((a, b) => a.gåOm - b.gåOm).map(r => kombiMerkMål(r, kv, _atRetning)) : [];
   // Si hva du ikke vet: leter, feilet — ikke stillhet.
   const kombiMerk = !kv ? '' : kv.tps === 'henter' ? '<div class="at-filter">ser etter reiser med bytte …</div>'
     : kv.tps === 'feil' ? '<div class="at-filter">fant ikke reiser med bytte nå</div>' : '';

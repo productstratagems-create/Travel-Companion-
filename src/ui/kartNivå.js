@@ -19,8 +19,18 @@ export function nivåTak(zoom) {
 export const SYMBOL_NIVÅER = 4;
 export function symbolTak(zoom) { return nivåTak(zoom) - 1; }
 
-/** Anslått flate (px²) per nivå, målt på 390 px bredde: glyf 26², + gåtid, + én brikke, + tre brikker. */
-export const SYMBOL_FLATE = [700, 3400, 6000, 10500];
+/**
+ * STOPPNAVNET (v1.218.486; «må gjelde alle kart»): navnet står fra SAMME trinn som den første lappen som hører til stoppet — gåtid (symbolnivå 1) — og aldri senere.
+ * «Hvor» kommer før «når»: en lapp som sier «gå om 6 min» uten å si hvilket stopp er ikke til å stole på. Én definisjon; alle kart som tegner stoppnavn leser den
+ * (symbolet i Reise og Reisekort/Auto-kort, Auto-tavlas stopplapp via `NAVN_FRA_ZOOM`). Revisjonen per kart står i docs/kartregler.md («Stoppnavn og lapper»).
+ */
+export const NAVN_FRA_NIVÅ = 1;
+export const stoppNavnSynlig = nivå => nivå == null || nivå >= NAVN_FRA_NIVÅ;
+/** Laveste zoom der symbolene når `NAVN_FRA_NIVÅ` (12 i dag) — avledet av trappa, ikke et eget tall. */
+export const NAVN_FRA_ZOOM = (() => { for (let z = 0; z <= 22; z++) if (symbolTak(z) >= NAVN_FRA_NIVÅ) return z; return 22; })();
+
+/** Anslått flate (px²) per nivå, målt på 390 px bredde: glyf 26², + navn og gåtid, + én brikke, + tre brikker. */
+export const SYMBOL_FLATE = [700, 4900, 7500, 12000];   // + navnelinja (≈110×14 px² ≈ 1500) fra nivå 1 (v1.218.486)
 /** Andelen av den ledige flaten symbolene får dekke (beinlappene har 0,15 av samme flate). */
 export const SYMBOL_ANDEL = 0.12;
 /** Kontrollsøylen (◎, lag) tar plass på kartet: anslått flate. */

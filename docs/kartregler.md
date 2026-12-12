@@ -220,3 +220,21 @@ Bestilt (skjermopptak fra Reisekort): lapper i kontakt med knapper blinker; lapp
 Ny skjerm «Auto-rute» (`v-autorute`, 🛤️) i menylinjen og under Innstillinger. Rutes innhold kombinert med bunnkort og kart, slik Reisekort/Auto-kort ble laget. Samme kortform (`src/ui/reisekort.js`), nå for to visninger: `KORT_VISNINGER` = `auto` (#v-auto: kartet `#auto-map-wrap`, topplinja `#auto-topp`) og `rute` (#v-board: kartet `.map-wrap`, et direkte barn, og topplinja `.board-header-slim`, ruta «Mortensrud → Jernbanetorget» med ⇄). Auto-rute får en tittel «auto-rute» i topplinja (Rute har ingen skjermtittel). Ett kort om gangen: å slå på det ene slår av det andre; av-kall for en annen visning rører ingenting. Rute er en modus av Rute (`settRuteKort`/`erRuteKort`, `navTo('v-autorute')`, aktiv-merket lyser «auto-rute»). Rute-kartets alle innrammingstrekk rommer kortet (`ramme(..., { bunn })`, fokusrammen med padding + `panBy`), og kartnøkkelen følger kortets hvilehøyde. Nytt for kartet som direkte barn: alt legges tilbake i NØYAKTIG opprinnelig rekkefølge når kortet slås av. CSS: `#v-board.reisekort` (fullskjerms kart, ◎ og lag over kortet, `#dep-list` ruller i kortet, ikke selv).
 Ikke gjort: Reise-symbolikken (stoppetiketter fra Auto-tavlas data) bruker ikke Rutes eget kart; Rute har sine egne markører, som er uendret.
 Sett i bygget app mot ekte Entur med ruta Mortensrud → Jernbanetorget: bytte Rute ↔ Auto-rute ↔ Auto-kort ↔ Auto-rute ↔ Rute gjenoppretter strukturen hver gang, uten feil i konsollen.
+
+## Stoppnavn og lapper (v1.218.486)
+Bestilt (skjermbilde fra Reisekort): «Stoppets navn må komme til syne på samme zoomnivå som andre lapper relatert til stoppet blir synlig» — og «må gjelde alle kart». **Regelen** (`NAVN_FRA_NIVÅ`/`stoppNavnSynlig`/`NAVN_FRA_ZOOM` i `src/ui/kartNivå.js`, én definisjon): navnet står fra samme trinn som den første lappen som hører til stoppet, aldri senere; «hvor» før «når». Symbolet i Reise og Reisekort/Auto-kort (`stoppEtikettHtml`) hadde ingen navn på noe nivå (bare i `title`); nå står det fra symbolnivå 1 (zoom ≥ 12, sammen med gåtid), over gåtid, og rydder sist (`lapp-skjult` skjuler gåtid og brikker før navnet). Revisjon (lest i koden, 2026-12-12; ikke målt mot ekte fliser):
+
+| kart | første stoppbundne lapp | navnet | dom |
+|---|---|---|---|
+| Reise | gåtid + brikker (symbolnivå 1, zoom ≥ 12) | rettet: fra nivå 1, over gåtid | ✔ rettet |
+| Reisekort | samme symbol (`stoppEtikettHtml`) | rettet: som Reise | ✔ rettet |
+| Auto-tavle | stopplapp = navn + gangtid i ÉN lapp, og gå-pille, begge fra `STOPP_LAPP_ZOOM` (14); beinlappene (linje · avgang) hører til beinet, ikke stoppet | samme lapp, samme terskel | ✔ ingen forskjell; 14 er bestilt (v1.218.66: lappen skal ikke dekke detaljer utzoomet) |
+| Rute | stopplapp for «viktigst» (`lapp-stopp`, `permanent`) med navnet og linjene i samme lapp | i lappen | ✔ |
+| Valgt avgang | påstigning/avstigning-lappene (`sel-stop-label`, permanent) bærer navnet | i lappen | ✔ |
+| Underveis | stoppene langs korridoren: navn ved trykk (ikke permanent, bevisst, for å unngå støy) | trykk | ✔ ingen stoppbundet lapp å følge |
+| Reiseplan | start/slutt-merker med navn (`map-label`) | i merket | ✔ |
+| Fritid | stedsmerker (ikke stopp) | trykk | – gjelder ikke stopp |
+| Bytte | steder med navn ved trykk (ikke permanent) | trykk | ✔ ingen stoppbundet lapp å følge |
+| Utflukt | ingen stopplapper | – | – røres ikke |
+
+Ikke gjort: gruppering av stopp som overlapper ved ekstrem utzooming. Flatetallene (`SYMBOL_FLATE`) er anslag.

@@ -63,3 +63,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | runde | versjon | gjort | vurdert på nytt |
 |---|---|---|---|
 | 1 | 1.218.483 | Instrument (dette dokumentet + bindingstest + scenariotester). Kartla persona × fase, 17 skjermer, 7 friksjoner. Rettet F1 og F2 (tester først, begge røde før rettelse). | Hjem: finner ✔ forstår ✔ (tom) verdi ◐ (avhenger av turer). |
+| 2 | 1.218.484 | Loopen gjort permanent: regel i AGENTS.md, port (test), skill `/onboarding-sjekk`, PR-mal. | — (ingen ny brukerflate) |

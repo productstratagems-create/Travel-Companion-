@@ -126,6 +126,16 @@ kartet når hun har rørt det. Les det før du endrer et kart.
 
 ## Arbeidsmåten
 
+- **Onboarding-loopen går parallelt med all utvikling** (`docs/onboarding-evaluering.md`,
+  skill `/onboarding-sjekk`). Hver endring som rører brukerflate svarer på tre
+  spørsmål — *finner* brukeren den, *forstår* hun den, får hun *verdi* her og nå —
+  oppdaterer inventarrad og friksjonslogg, og skriver utfallet som linja
+  «Onboarding: …» i statusseksjonen i `docs/brukertilstand.md` og i PR-teksten
+  (uten brukerflate: «Onboarding: ingen brukerflate»). Onboarding er mikrotekst,
+  tomtilstand og neste steg der funksjonen bor — aldri en egen introduksjon, og
+  aldri noe som introduseres bare fordi det finnes. En test (`tests/onboardingEvaluering.test.js`)
+  feiler hvis linja mangler eller loggen sovner.
+
 - **Reproduser før du retter.** Bygg det rapporterte tilfellet som fikstur og
   krev at det feiler mot dagens kode først. Uten før-bildet er rettelsen bare
   en påstand.

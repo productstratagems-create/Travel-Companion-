@@ -34,6 +34,7 @@ const ALL_KEYS = [
   't.autoKartForm',
   // Linjene du har bekreftet eller rettet i auto-reise (v1.218.19). Nivå 1.
   't.linjeSvar',
+  't.hjemSkjult',
   // Turopptak om bord (v1.218.20). Nivå 3: samtykke, 7 døgn.
   't.turopptak',
   // Svarene dine på «neste reise» (v1.218.22). Nivå 1.

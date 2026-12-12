@@ -250,6 +250,7 @@ export function vaneOversikt(nå) {
       }
       if (e.toStopId || e.fromStopId) deler.push('stoppested lagret');
       return {
+        nøkkel: e.key || null,
         tekst: deler.join(' · '),
         antall: e.count || 0,
         startet: e.startet || 0,
@@ -257,6 +258,15 @@ export function vaneOversikt(nå) {
       };
     })
     .filter(Boolean);
+}
+
+/** Slett ÉN vane (mål · tidsrom · hverdag/helg). Andre røres ikke. @returns {boolean} true når den fantes og er borte. */
+export function glemVane(nøkkel) {
+  if (!nøkkel) return false;
+  const l = _load(), igjen = l.filter(e => e && e.key !== nøkkel);
+  if (igjen.length === l.length) return false;
+  try { storage.set(HIST_KEY, JSON.stringify(igjen)); } catch { return false; }
+  return true;
 }
 
 /**

@@ -9,11 +9,12 @@
  */
 import { routeShortcuts } from '../../ui/favs.js';
 import { reiser } from '../../api/plan.js';
+import { strekningsnøkkel } from '../../strekningsnøkkel.js';
 
 export const MODUS_CHIPS = Object.freeze([['alle', 'Alle'], ['metro', 'T-bane'], ['bus', 'Buss'], ['tram', 'Trikk'], ['rail', 'Tog'], ['water', 'Båt']]);
 const MODI = new Set(MODUS_CHIPS.map(c => c[0]).filter(m => m !== 'alle'));
 const norm = s => String(s || '').trim().toLowerCase();
-const par = (a, b) => norm(a) + '|' + norm(b);
+const par = strekningsnøkkel;
 export const MAKS_MEST = 6, MAKS_NYLIGE = 8;
 
 /** Modi for en reises etapper, i rekkefølge, uten duplikater og uten ukjente. Ren. */
@@ -34,7 +35,8 @@ function modiFor(fra, til, favs, hist) {
  * @param {object} o { favs, hist, tripCount, plan, modus='alle', nå }
  * @returns {{ chips, mestBrukt, reiser, nylige, skjultUkjent }}
  */
-export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [], modus = 'alle', nå = Date.now() } = {}) {
+export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [], modus = 'alle', nå = Date.now(), skjult = new Set() } = {}) {
+  const skjultSett = skjult instanceof Set ? skjult : new Set(skjult || []);   // strekninger brukeren har valgt bort (api/hjemSkjult.js); gjelder «Mest brukt» og «Nylige»
   // Lagrede lister kan inneholde skadde oppføringer (null, mangler dato): de hoppes over, de får aldri velte hele skjermen.
   favs = (Array.isArray(favs) ? favs : []).filter(f => f && typeof f === 'object'); hist = (Array.isArray(hist) ? hist : []).filter(e => e && typeof e === 'object');
   plan = (Array.isArray(plan) ? plan : []).filter(l => l && typeof l === 'object' && Number.isFinite(Date.parse(l.depIso)));
@@ -45,7 +47,7 @@ export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [
 
   // Linje 2: spør bredt (modus-filteret kan fjerne mange), ta de første etter filter.
   const mest = routeShortcuts(favs, hist, tripCount, 50).map(t => ({ nøkkel: t.key, fra: t.from, til: t.to, lagret: !!t.saved, favId: t.favId || null, dir: t.dir, modi: modiFor(t.from, t.to, favs, hist) }));
-  const mestBrukt = mest.filter(r => passer(r.modi, r.fra, r.til)).slice(0, MAKS_MEST);
+  const mestBrukt = mest.filter(r => !skjultSett.has(par(r.fra, r.til))).filter(r => passer(r.modi, r.fra, r.til)).slice(0, MAKS_MEST);
 
   // Linje 3: reiseplanens grupper (flere etapper), nyeste avgang først er ikke nødvendig — i tidsrekkefølge som plan-visningen.
   const reiserUt = reiser(plan).filter(r => r.legs.length >= 1).map(r => {
@@ -59,7 +61,7 @@ export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [
     const k = par(e.fromName, e.toName); if (sett.has(k)) return; sett.add(k);
     nyl.push({ nøkkel: k, fra: e.fromName, til: e.toName, sistMs: e.lastUsed || 0, modi: modiAv(e), dir: null, hist: e });
   });
-  const nylige = nyl.filter(r => passer(r.modi, r.fra, r.til)).slice(0, MAKS_NYLIGE);
+  const nylige = nyl.filter(r => !skjultSett.has(par(r.fra, r.til))).filter(r => passer(r.modi, r.fra, r.til)).slice(0, MAKS_NYLIGE);
 
   return { chips, mestBrukt, reiser: reiserUt, nylige, skjultUkjent: ukjent.size, nå };
 }

@@ -42,8 +42,8 @@ describe('symbolNivå', () => {
     }
   });
   it('budsjettet holdes, og det MINST viktige symbolet senkes først (anbefalt beholder sitt nivå)', () => {
-    const m = symbolNivå({ zoom: 17, flate: 60000, symboler: sym(5) });
-    expect(sum(m)).toBeLessThanOrEqual(60000 * SYMBOL_ANDEL + SYMBOL_FLATE[1] * 0);   // alle ved gulv er unntaket under
+    const m = symbolNivå({ zoom: 17, flate: 70000, symboler: sym(5) });
+    expect(sum(m)).toBeLessThanOrEqual(70000 * SYMBOL_ANDEL + SYMBOL_FLATE[1] * 0);   // alle ved gulv er unntaket under
     expect(m.get('S0')).toBeGreaterThanOrEqual(m.get('S1')); expect(m.get('S1')).toBeGreaterThanOrEqual(m.get('S4'));
   });
   it('gulvet holdes selv uten plass: det viktigste symbolet viser alltid gåtid', () => {

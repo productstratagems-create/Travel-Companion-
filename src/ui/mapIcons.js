@@ -1,5 +1,6 @@
 import { LINJE_FARGE, modusGlyf } from './linjemerke.js';
 import L from 'leaflet';
+import { stoppNavnSynlig } from './kartNivå.js';
 
 const _BUS_SVG = '<svg viewBox="0 0 16 16" width="13" height="13" fill="white" xmlns="http://www.w3.org/2000/svg">'
   + '<rect x="1" y="3" width="14" height="9" rx="2"/>'
@@ -489,9 +490,11 @@ export function stoppEtikettHtml(e, nivå) {
   const tb = (e && Array.isArray(e.tilbud)) ? e.tilbud : [];
   const glyfer = tb.map(t => '<span class="rs-mark-glyf" style="--g:' + (LINJE_FARGE[t.modus] || '#475569') + '" data-modus="' + _esc(t.modus) + '">' + modusGlyf(t.modus, 13) + '</span>').join('');
   const visGang = full || nivå >= 1;
+  // STOPPNAVNET (v1.218.486): fra samme trinn som gåtid (`stoppNavnSynlig`, ui/kartNivå.js), over gåtid: «hvor» før «når». Stille prikker (uten tilbud) har ingen lapper og dermed intet navn.
+  const navn = tb.length && e && e.navn && stoppNavnSynlig(nivå) ? '<span class="rs-mark-navn">' + _esc(e.navn) + '</span>' : '';
   const gang = visGang && tb.length && Number.isFinite(tb[0].gangMin) ? '<span class="rs-mark-gang">' + (tb[0].gangMin <= 0 ? 'ved stoppet' : 'gåtid: ' + tb[0].gangMin + ' min') + '</span>' : '';
   // GÅTID PÅ ØVERSTE LINJE, AVGANGENE UNDER (v1.218.384): «gå 8 min» var tvetydig ved siden av «73 · 2 min»; nå står «gåtid: 8 min» alene, og linje + minutter ligger på linja under.
-  if (glyfer) return '<div class="rs-mark rs-mark--tilbud' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + (!full ? ' rs-mark--n' + nivå : '') + '"><span class="rs-mark-rad"><span class="rs-mark-glyfer">' + glyfer + '</span>' + gang + '</span>' + (brikker ? '<span class="rs-mark-avgr">' + brikker + '</span>' : '') + '</div>';
+  if (glyfer) return '<div class="rs-mark rs-mark--tilbud' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + (!full ? ' rs-mark--n' + nivå : '') + '">' + navn + '<span class="rs-mark-rad"><span class="rs-mark-glyfer">' + glyfer + '</span>' + gang + '</span>' + (brikker ? '<span class="rs-mark-avgr">' + brikker + '</span>' : '') + '</div>';
   const hode = '<span class="rs-mark-prikk"></span>';
   return '<div class="rs-mark' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + (glyfer ? ' rs-mark--tilbud' : '') + (!full ? ' rs-mark--n' + nivå : '') + '">' + hode + brikker + '</div>';
 }

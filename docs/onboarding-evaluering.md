@@ -65,3 +65,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 1 | 1.218.483 | Instrument (dette dokumentet + bindingstest + scenariotester). Kartla persona × fase, 17 skjermer, 7 friksjoner. Rettet F1 og F2 (tester først, begge røde før rettelse). | Hjem: finner ✔ forstår ✔ (tom) verdi ◐ (avhenger av turer). |
 | 2 | 1.218.484 | Loopen gjort permanent: regel i AGENTS.md, port (test), skill `/onboarding-sjekk`, PR-mal. | — (ingen ny brukerflate) |
 | 3 | 1.218.485 | Hjem: reiseplan-kort viser bytte og alle transportmidler fra kjeden (rapportert med skjermbilde). | `v-hjem` forstår ◐→✔. |
+| 4 | 1.218.486 | Kartsymbolet i Reise/Reisekort viser stoppnavn fra samme trinn som gåtid; revisjon av alle kart i kartregler.md. | `v-reisekort`/`v-reise` forstår ◐→✔. |

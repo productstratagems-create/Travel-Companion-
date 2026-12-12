@@ -1313,7 +1313,7 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 /* Symbolnivå og rydding (v1.218.401): kortform = uten brikker; skjult = bare glyfen blir stående (selve stoppet forsvinner aldri, bare etikettene). */
 .rs-mark.kort .rs-mark-avgr{display:none}
 .rs-mark.lapp-skjult{visibility:visible!important}
-.rs-mark.lapp-skjult .rs-mark-gang,.rs-mark.lapp-skjult .rs-mark-avgr{display:none}
+.rs-mark.lapp-skjult .rs-mark-gang,.rs-mark.lapp-skjult .rs-mark-avgr{display:none}   /* navnet rydder sist (v1.218.486): «hvor» før «når» */
 
 /* ===== AUTO-RUTE (v1.218.404): Rute i kortformen. Samme regler som #v-auto.reisekort, for #v-board ===== */
 html.view-board #v-board.reisekort{display:block;height:auto;flex:none;padding:0!important;margin:0!important;overflow:hidden}

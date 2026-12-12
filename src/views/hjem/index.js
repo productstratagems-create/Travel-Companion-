@@ -6,6 +6,7 @@ import { hjemModell } from './modell.js';
 import { loadFavs, histToDir } from '../../ui/favs.js';
 import { loadSmartHist, tripCount } from '../../api/smart.js';
 import { loadPlan } from '../../api/plan.js';
+import { skjulteNøkler } from '../../api/hjemSkjult.js';
 import { linjemerke } from '../../ui/linjemerke.js';
 import { modusBrikke, modusKjede, kollektivKlynge } from '../../ui/modusIkon.js';
 import { LINJE_FARGE } from '../../ui/linjemerke.js';
@@ -51,7 +52,7 @@ export function monterHjem(opt = {}) {
     }
   }
   function tegnUtenFeil() {
-    const m = L.m = hjemModell({ favs: loadFavs(), hist: loadSmartHist(), tripCount, plan: loadPlan(), modus: L.modus, nå: opt.nå ? opt.nå() : Date.now() });
+    const m = L.m = hjemModell({ favs: loadFavs(), hist: loadSmartHist(), tripCount, plan: loadPlan(), modus: L.modus, skjult: skjulteNøkler(), nå: opt.nå ? opt.nå() : Date.now() });
     const tomt = !m.mestBrukt.length && !m.reiser.length && !m.nylige.length;
     rot.innerHTML = '<div class="hj" id="hj-rot">'
       + '<div class="hj-merke">Reisefølge</div>'

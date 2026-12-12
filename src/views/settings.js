@@ -35,9 +35,11 @@ import { brukTestPos } from '../geo.js';
 import { oppdaterTestStripe } from '../ui/testStripe.js';
 import { makeSuggBtn, esc, venueDetailHtml, kategorierFor } from '../ui/fmt.js';
 import { fetchNearbyPlaces } from '../api/places.js';
-import { renderRouteShortcuts } from '../ui/favs.js';
+import { renderRouteShortcuts, routeShortcuts, loadFavs } from '../ui/favs.js';
 import { loadReturn, saveReturn, clearReturn, reverseOf, suggestHHMM, returnWindow, skipToday } from '../api/returnTrip.js';
-import { loadSmartHist, glemVaner, vaneOversikt } from '../api/smart.js';
+import { loadSmartHist, glemVaner, vaneOversikt, glemVane, tripCount } from '../api/smart.js';
+import { skjulteStrekninger, skjulFraHjem, visPåHjem } from '../api/hjemSkjult.js';
+import { strekningsnøkkel } from '../strekningsnøkkel.js';
 import { glemFolder } from '../ui/fold.js';
 import { VANE_MAKS_DAGER } from '../vane.js';
 import { hvorErDu, settValgtSted } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
@@ -1080,6 +1082,7 @@ function _renderProfil() {
 
 function _renderVaner() {
   _renderLinjeSvar();
+  _renderHjemSkjul();
   _renderNesteSvar();
   _renderProfil();
   const el = document.getElementById('mem-vane');
@@ -1094,10 +1097,38 @@ function _renderVaner() {
         + '<span class="mem-when">' + esc(r.sist) + '</span>'
         // Bekreftet og startet hver for seg (v1.218.105): «på» er ikke å reise.
         + '<span class="mem-kind">' + esc(r.antall ? r.antall + '× reist' : '') + (r.startet ? esc((r.antall ? ' · ' : '') + r.startet + '× startet') : '') + '</span>'
-        + '<span class="mem-text">' + esc(r.tekst) + '</span>'
+        + '<span class="mem-text">' + esc(r.tekst)
+        + (r.nøkkel ? ' <button type="button" class="mem-slett-vane" data-vk="' + esc(r.nøkkel) + '" aria-label="Slett vanen ' + esc(r.tekst) + '">slett</button>' : '') + '</span>'
         + '</div>').join('')
     : '<div class="mem-empty">Ingen vaner ennå. En reise teller når GPS-en '
       + 'har sett den og du har bekreftet den.</div>';
+  if (!el._slettKoblet) {   // delegert: lista tegnes på nytt etter hver sletting
+    el._slettKoblet = true;
+    el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.mem-slett-vane'); if (b) { glemVane(b.dataset.vk); _renderVaner(); } });
+  }
+}
+
+/** HTML for «Hjem: skjul strekning»: kandidatene til «Mest brukt» (samme `routeShortcuts` som Hjem) med «skjul», og de skjulte med «vis igjen». Ren. */
+export function hjemSkjulHtml(kandidater, skjulte) {
+  const skjult = new Set(skjulte.map(x => x.nøkkel));
+  const synlige = kandidater.filter(k => !skjult.has(strekningsnøkkel(k.from, k.to)));
+  const rad = (fra, til, knapp) => '<div class="mem-row"><span class="mem-text">' + esc(fra + ' → ' + til) + ' ' + knapp + '</span></div>';
+  const ut = synlige.map(k => rad(k.from, k.to, '<button type="button" class="mem-hjem-skjul" data-fra="' + esc(k.from) + '" data-til="' + esc(k.to) + '" aria-label="Skjul ' + esc(k.from + ' til ' + k.to) + ' fra Hjem">skjul fra Hjem</button>'))
+    .concat(skjulte.map(x => rad(x.fra || x.nøkkel, x.til, '<span class="mem-kind">skjult</span> <button type="button" class="mem-hjem-vis" data-hk="' + esc(x.nøkkel) + '" aria-label="Vis ' + esc(x.fra + ' til ' + x.til) + ' på Hjem igjen">vis igjen</button>')));
+  return ut.length ? ut.join('') : '<div class="mem-empty">Ingen strekninger ennå. De dukker opp her når du reiser eller stjernemerker.</div>';
+}
+export function _renderHjemSkjul() {
+  const el = document.getElementById('mem-hjem');
+  if (!el) return;
+  el.innerHTML = hjemSkjulHtml(routeShortcuts(loadFavs(), loadSmartHist(), tripCount, 50), skjulteStrekninger());
+  if (!el._koblet) {
+    el._koblet = true;
+    el.addEventListener('click', e => {
+      const sk = e.target.closest && e.target.closest('.mem-hjem-skjul'), vi = e.target.closest && e.target.closest('.mem-hjem-vis');
+      if (sk) { skjulFraHjem(sk.dataset.fra, sk.dataset.til); _renderHjemSkjul(); }
+      else if (vi) { visPåHjem(vi.dataset.hk); _renderHjemSkjul(); }
+    });
+  }
 }
 
 export function renderMemory() {

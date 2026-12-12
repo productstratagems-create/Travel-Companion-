@@ -64,6 +64,11 @@ describe('Enturs ikoner i alle seksjoner', () => {
     sett([], [etapp('r1', 60, 'metro', 'Bogerud', 'Helsfyr', '3'), etapp('r1', 90, 'bus', 'Helsfyr', 'Lofsrud', '74')]); monterHjem({ tving: true }).start();
     const bilde = document.querySelector('.hj-reiser .hj-kort-bilde'); expect([...bilde.querySelectorAll('.mi-brikke')].map(b => b.dataset.modus)).toEqual(['metro', 'bus']); expect(bilde.querySelectorAll('.line-badge').length).toBe(2);
   });
+  it('én etappe med bytte: begge transportmidler, begge linjemerker og «1 bytte · Bogerud» står på kortet (ikke «1 etappe»)', () => {
+    sett([], [{ ...etapp('r1', 60, 'metro', 'Mortensrud', 'Jernbanetorget', '3'), kjede: [{ line: '3', mode: 'metro', til: 'Bogerud' }, { line: '79', mode: 'bus', til: 'Jernbanetorget' }] }]); monterHjem({ tving: true }).start();
+    const k = document.querySelector('.hj-reiser .hj-kort'); expect([...k.querySelectorAll('.mi-brikke')].map(b => b.dataset.modus)).toEqual(['metro', 'bus']); expect(k.querySelectorAll('.line-badge').length).toBe(2);
+    expect(k.querySelector('.hj-kort-under').textContent).toMatch(/1 bytte · Bogerud/); expect(k.textContent).not.toMatch(/1 etappe/);
+  });
   it('merknaden om skjulte strekninger har klynge-ikonet', () => {
     sett([hist('Ryen', 'Jernbanetorget', 9, 1000)]); monterHjem({ tving: true }).start(); document.querySelector('[data-modus=bus]').click(); expect(document.querySelector('.hj-merknad .mi-klynge')).toBeTruthy();
   });

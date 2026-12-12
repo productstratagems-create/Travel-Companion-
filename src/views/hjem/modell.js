@@ -8,7 +8,7 @@
  * under «Alle» og telles i `skjultUkjent`, så skjermen kan si det (ukjent ≠ feil, «si hva du ikke vet»).
  */
 import { routeShortcuts } from '../../ui/favs.js';
-import { reiser } from '../../api/plan.js';
+import { reiser, etappeKjede, planBytter } from '../../api/plan.js';
 import { strekningsnøkkel } from '../../strekningsnøkkel.js';
 
 export const MODUS_CHIPS = Object.freeze([['alle', 'Alle'], ['metro', 'T-bane'], ['bus', 'Buss'], ['tram', 'Trikk'], ['rail', 'Tog'], ['water', 'Båt']]);
@@ -51,8 +51,9 @@ export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [
 
   // Linje 3: reiseplanens grupper (flere etapper), nyeste avgang først er ikke nødvendig — i tidsrekkefølge som plan-visningen.
   const reiserUt = reiser(plan).filter(r => r.legs.length >= 1).map(r => {
-    const f = r.legs[0], s = r.legs[r.legs.length - 1], modi = reiseModus(r.legs);
-    return { id: r.id, fra: (f.from && f.from.name) || null, til: (s.to && s.to.name) || null, antallEtapper: r.legs.length, modi, avgangMs: Date.parse(f.depIso), ankomstMs: s.arrIso ? Date.parse(s.arrIso) : null, linjer: r.legs.map(l => ({ kode: l.line || null, modus: l.mode || null, farge: l.lineColour || null })) };
+    // KJEDEN, ikke bare etappens første linje (v1.218.485): én lagret etappe kan selv ha et bytte (T3 › buss 79). Én definisjon: `etappeKjede`/`planBytter` (api/plan.js), som reiseplanen og planlinja bruker.
+    const f = r.legs[0], s = r.legs[r.legs.length - 1], kjede = r.legs.flatMap(etappeKjede), modi = reiseModus(kjede), by = planBytter(r.legs);
+    return { id: r.id, fra: (f.from && f.from.name) || null, til: (s.to && s.to.name) || null, antallEtapper: r.legs.length, bytter: by.antall, byttesteder: by.steder, modi, avgangMs: Date.parse(f.depIso), ankomstMs: s.arrIso ? Date.parse(s.arrIso) : null, linjer: kjede.map(l => ({ kode: l.line || null, modus: l.mode || null, farge: l.lineColour || null })) };
   }).filter(r => aktiv === 'alle' || r.modi.includes(aktiv));
 
   // Linje 4: nylig brukt = sist brukt først (én rad pr. strekning), samme modus-regel.

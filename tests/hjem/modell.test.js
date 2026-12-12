@@ -24,6 +24,16 @@ describe('linje 2: mest brukt (samme definisjon som Rute/Auto: routeShortcuts)',
   it('maks antall respekteres (standard 6)', () => { const h = Array.from({ length: 12 }, (_, i) => hist('A' + i, 'B' + i, 12 - i, NÅ - i * 1000)); expect(hjemModell({ ...grunn, favs: [], hist: h, plan: [] }).mestBrukt.length).toBe(6); });
 });
 
+describe('linje 3: ÉN lagret etappe som selv har et bytte (kjede) — rapportert med skjermbilde', () => {
+  const kjedeEtappe = etappe('r9', 60, 'metro', 'Mortensrud', 'Jernbanetorget', { line: '3', kjede: [{ line: '3', mode: 'metro', til: 'Bogerud' }, { line: '79', mode: 'bus', til: 'Jernbanetorget' }] });
+  it('modi, linjer og bytter leses fra kjeden, ikke bare fra etappens første linje', () => {
+    const r = hjemModell({ plan: [kjedeEtappe], nå: NÅ }).reiser[0];
+    expect(r.modi).toEqual(['metro', 'bus']); expect(r.linjer.map(l => l.kode)).toEqual(['3', '79']); expect(r.bytter).toBe(1); expect(r.byttesteder).toEqual(['Bogerud']);
+  });
+  it('uten kjede og med én linje: direkte, null bytter', () => { const r = hjemModell({ plan: [etappe('r8', 60, 'metro', 'A', 'B')], nå: NÅ }).reiser[0]; expect(r.bytter).toBe(0); expect(r.modi).toEqual(['metro']); });
+  it('modus-filteret ser begge transportmidlene', () => { expect(hjemModell({ plan: [kjedeEtappe], modus: 'bus', nå: NÅ }).reiser.length).toBe(1); });
+});
+
 describe('linje 3: dine reiser i flere etapper (eksisterende reiseplan)', () => {
   it('en reise pr. plan-gruppe, etapper i tidsrekkefølge, med fra/til, modi og avgangstid', () => {
     const m = hjemModell(grunn); expect(m.reiser.map(r => r.id)).toEqual(['r1', 'r2']);

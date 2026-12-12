@@ -87,8 +87,8 @@ import { logEvent, recentEvents } from '../api/eventLog.js';
 import { loadConsent } from '../api/consent.js';
 import { renderRouteShortcuts, relevanteSnarveier, routeShortcuts, loadFavs } from '../ui/favs.js';
 import { approach } from '../trail.js';
-import { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M } from '../besteStopp.js';
-export { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M } from '../besteStopp.js';   // flyttet (v1.218.482): én «beste stopp»-kjede, lest av alle flater
+import { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M, velgHodeStopp } from '../besteStopp.js';
+export { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M, PICK_HYSTERESE_MS, velgHodeStopp } from '../besteStopp.js';   // flyttet (v1.218.482): én «beste stopp»-kjede, lest av alle flater
 
 import { renderAlertsInto, situationTitle, situationBody, sevClass, sevRank,
   SEVERITY_RANK } from '../ui/alerts.js';
@@ -1820,6 +1820,7 @@ export function ikkeNærmest(stopp, alle) {
   return (alle || []).some(s => s && s.id !== stopp.id && Number.isFinite(s.distM) && s.distM < stopp.distM - 30);
 }
 let _listeRo = null, _listeValgt = null, _hurtigStraks = false;
+let _hodeStoppId = null;   // stoppet overskriften navngir (anbefalt avgangs stopp), satt i _renderBody (v1.218.495)
 /* TAVLA STÅR NÅR OVERSKRIFTEN FLYTTES (v1.218.283). Rapportert med opptak:
    «mot Holmlia» flyttet overskriften til Stenbråten, lista ble tom («henter
    avganger …»), hurtigvalgene ble regnet på nytt fra det nye stoppet og byttet
@@ -2834,11 +2835,14 @@ function _renderWhere() {
   const open = stopsOpen(others.length);
 
   const w = walkMinsTo(_stop);
+  // «BESTE STOPP HERFRA» = STOPPET DEN ANBEFALTE AVGANGEN GÅR FRA (v1.218.495, src/besteStopp.js `velgHodeStopp`): overskrift, gangtid og retning leser samme stopp som kortet. `_stop` er ankeret (knutepunkt, lagring).
+  const hodeStopp = (_hodeStoppId && _hodeStoppId !== _stop.id && list.find(s => s && s.id === _hodeStoppId)) || _stop;
+  const wH = hodeStopp === _stop ? w : walkMinsTo(hodeStopp);
   // Samme terskel som tilbudet over, fra samme filter.
   // Låst på en tur er du i fart også når bussen står ved holdeplassen.
   const fart = syn.fart;
-  const _way = (_stop && _stop.lat != null)
-    ? stoppRetning(_stop, state.posTrail)
+  const _way = (hodeStopp && hodeStopp.lat != null)
+    ? stoppRetning(hodeStopp, state.posTrail)
     : { kind: 'vet-ikke', etaS: null };
   // posAgeMins already returns null while the fix is fresh (POS_STALE_MS), so
   // the threshold is not repeated here. One definition of "stale".
@@ -2854,12 +2858,12 @@ function _renderWhere() {
   const vn2 = vn || reiseNesteHtml(jnyNeste, nåW);
   // Foreløpig: «nærmeste stopp» (en påstand appen kan stå for) og én dempet linje.
   const merkelapp = foreløpig && !fart ? 'nærmeste stopp'
-    : beste_for(merkelappMedRo(_sistMerkelapp, whereLabel(fart, picked.linjer, w ? w.dist : null, ikkeNærmest(_stop, _stops())), w ? w.dist : null, fart));
+    : beste_for(merkelappMedRo(_sistMerkelapp, whereLabel(fart, picked.linjer, wH ? wH.dist : null, ikkeNærmest(hodeStopp, _stops())), wH ? wH.dist : null, fart));
   _sistMerkelapp = merkelapp;
   // På samme linje som merkelappen: når den forsvinner, flytter ingenting seg.
   const _html = (vn2 || '<div class="set-label">' + esc(merkelapp)
     + (foreløpig && !fart ? '<span class="avklar-linje" role="status"> · finner beste stopp …</span>' : '') + '</div>')
-    + stopHeadHtml(_stop, others.length, open, {
+    + stopHeadHtml(hodeStopp, others.length, open, {
       iFart: fart,
       // OM BORD (v1.218.48): avstanden til fots er ikke spørsmålet når toget
       // kjører dit. Stopphodet sier når toget er der.
@@ -2869,8 +2873,8 @@ function _renderWhere() {
       kompakt: !!((syn.lås || jnyNeste) && vn2),
       // Toget står ved stasjonen som vises (v1.218.49).
       ombordHer: !!(syn.lås && påLinja && påLinja.ved && påLinja.stop && påLinja.ved.id === påLinja.stop.id),
-      walkDist: w ? w.dist : null,
-      walkMins: w ? w.mins : null,
+      walkDist: wH ? wH.dist : null,
+      walkMins: wH ? wH.mins : null,
       pos: _posState(),
       // The same approach() the ranking used, asked about the stop it chose —
       // so the sentence and the choice cannot say different things.
@@ -2880,7 +2884,7 @@ function _renderWhere() {
       // SVINGEN AV (v1.218.230): «Ta det bort dersom vi ikke greier å lage det
       // iht. proven.» Proven (Google/Apple gange): svinger bare i en navigasjon
       // du har startet, med pil, gatenavn og kurs — ikke som tekst på tavla.
-      sving: SVING_PÅ && !fart && !syn.lås ? svingTekst(nesteSving(approachPoints(), hvorErDu().ll, kursNå(state.posTrail)), _stop && _stop.name) : '',
+      sving: SVING_PÅ && !fart && !syn.lås ? svingTekst(nesteSving(approachPoints(), hvorErDu().ll, kursNå(state.posTrail)), hodeStopp && hodeStopp.name) : '',
     })
     // HVA APPEN TROR (v1.218.55): dag, del av døgnet, hvor du er og neste
     // reise, sagt — ikke bare brukt. Bare til fots; om bord sier raden over det.
@@ -6353,6 +6357,13 @@ function _tegnAutoTavle(body) {
     settKortStripeSkjult(!!(hh && hh.fase === 'før' && rader.some(x => x.dinReise))); }
   // ANBEFALINGEN ØVERST (v1.218.423, bare kortformen): den anbefalte avgangen løftes ut av lista og over den, med forklart margin; de andre får alternativkostnad.
   const anb = _reisekort && tilFots ? velgAnbefalt(del.rekker, lesOptimalisering()) : null;
+  // «BESTE STOPP HERFRA» følger den anbefalte avgangen (v1.218.495): hvilket stopp overskriften navngir bestemmes her, med ro (forrige beholdes til et annet er ≥ 3 min bedre). Leses av overskriften neste tegning.
+  if (_reisekort && _stop) {
+    const stoppAv = x => (x && x.call && x.call._fra && x.call._fra.id) || _stop.id;
+    const ankFra = id => { const ms = del.rekker.filter(x => stoppAv(x) === id && x.ank && Number.isFinite(x.ank.ms)).map(x => x.ank.ms); return ms.length ? Math.min(...ms) : null; };
+    const anbS = anb ? { stoppId: stoppAv(anb.rad), ankMs: anb.rad.ank && Number.isFinite(anb.rad.ank.ms) ? anb.rad.ank.ms : null } : null;
+    _hodeStoppId = velgHodeStopp({ ankerId: _stop.id, anbefalt: anbS, forrige: _hodeStoppId ? { stoppId: _hodeStoppId, ankMs: ankFra(_hodeStoppId) } : null });
+  } else _hodeStoppId = null;
   if (anb) anb.alternativer.forEach(x => { x.mer = merTekst(x, anb.rad); });
   // Stoppet ditt står på radene som går derfra også (v1.218.225, fraMerke).
   rader.forEach(x => { x.herNavn = _tavle() && _tavle().name; });

@@ -73,3 +73,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 8 | 1.218.490 | Auto-rute: «avganger du ikke rekker» foldes bort som i Reisekort. | `v-autorute` forstår ◐→✔. |
 | 9 | 1.218.491 | Avgangssted endret: ⚠ foran det nye stedet, tider for det nye stedet, forklaring foldet under trekanten. | `v-reisekort` forstår ◐→✔. |
 | 10 | 1.218.492 | «Avgangssted endret» likt på alle skjermer (Rute, avgangsdetaljer, Auto-reise, Reisekort, Reise). | konsistens: lært ett sted, forstått alle. |
+| 11 | 1.218.493 | Retningsvalget før anbefalt-kortet i Reisekort og Reise. | `v-reisekort`/`v-reise` forstår ◐→✔. |

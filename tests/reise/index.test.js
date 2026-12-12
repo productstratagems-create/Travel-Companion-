@@ -177,7 +177,7 @@ describe('Reise: ro (GPS-usikkerhet skaper ikke omberegning eller kartbevegelse)
   });
   it('oppbygning: kart, hodebrikke og bunnflate; neste handling og innganger i flatens topp, forløp og alternativer i innholdet', async () => {
     const r = monter(); r.start(); await vent(); expect([...document.querySelectorAll('#v-reise > *')].map(x => x.id)).toEqual(['rs-kart', 'rs-hode', 'rs-valgtsted', 'rs-topp', 'rs-innhold-grp']);
-    expect([...document.querySelectorAll('#rs-topp > *')].map(x => x.id)).toEqual(['rs-hypotese', 'rs-neste', 'rs-innganger']); expect([...document.querySelectorAll('#rs-innhold-grp > *')].map(x => x.id)).toEqual(['rs-sammenlign', 'rs-foran', 'rs-forløp', 'rs-alt']);
+    expect([...document.querySelectorAll('#rs-topp > *')].map(x => x.id)).toEqual(['rs-hypotese', 'rs-innganger', 'rs-neste']); expect([...document.querySelectorAll('#rs-innhold-grp > *')].map(x => x.id)).toEqual(['rs-sammenlign', 'rs-foran', 'rs-forløp', 'rs-alt']);
   });
 
   it('TRINN 2: en avgang valgt i Auto/Rute (state.sel) følger med inn i Reise som valgt; «avvelg» står (ett forsøk per tur)', async () => {

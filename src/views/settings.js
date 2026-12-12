@@ -1,4 +1,4 @@
-import { linjeSvarOversikt, glemLinjeSvar } from '../api/linjeSvar.js';
+import { linjeSvarOversikt, glemLinjeSvar, glemLinjeSvarEn } from '../api/linjeSvar.js';
 import { ZOOM, ramme } from '../ui/kartRamme.js';
 import { nesteSvarOversikt, glemNesteSvar } from '../api/nesteSvar.js';
 import { profil, vaneMatrise, reiserI, DØGNDELER, DAGTYPER, REISETYPER, avvisSted, svarReise, glemProfil, lesSagt, settSted } from '../profil.js';
@@ -977,16 +977,25 @@ function _renderDrift() {
 
 /* Linjene du har bekreftet eller rettet i auto-reise (v1.218.19). Nivå 1, «det
  * du har sagt»: vises alltid, uavhengig av samtykkebryteren. */
-function _renderLinjeSvar() {
+/** HTML for linjesvarene: én rad pr. kontekst (holdeplass · hverdag/helg · tidsrom), hver med «slett» (v1.218.477). Ren. */
+export function linjeSvarHtml(rader) {
+  return rader.length
+    ? rader.map(r => { const hva = r.navn + ' · ' + r.dag + ' ' + String(r.blokk).padStart(2, '0') + '–' + String(r.blokk + 3).padStart(2, '0');
+      return '<div class="mem-row">'
+        + '<span class="mem-when">' + esc(hva) + '</span>'
+        + '<span class="mem-text">' + esc(Object.entries(r.linjer).map(([l, n]) => l + ' ' + (n > 0 ? '+' : '') + n).join(' · '))
+        + ' <button type="button" class="mem-slett-linje" data-kx="' + esc(r.nøkkel) + '" aria-label="Slett svaret for ' + esc(hva) + '">slett</button></span>'
+        + '</div>'; }).join('')
+    : '<div class="mem-empty">Ingen svar ennå. Når auto-reise gjetter linja, kan du si «stemmer» eller «feil linje?».</div>';
+}
+export function _renderLinjeSvar() {
   const el = document.getElementById('mem-linjesvar');
   if (!el) return;
-  const rader = linjeSvarOversikt();
-  el.innerHTML = rader.length
-    ? rader.map(r => '<div class="mem-row">'
-        + '<span class="mem-when">' + esc(r.navn + ' · ' + r.dag + ' ' + String(r.blokk).padStart(2, '0') + '–' + String(r.blokk + 3).padStart(2, '0')) + '</span>'
-        + '<span class="mem-text">' + esc(Object.entries(r.linjer).map(([l, n]) => l + ' ' + (n > 0 ? '+' : '') + n).join(' · ')) + '</span>'
-        + '</div>').join('')
-    : '<div class="mem-empty">Ingen svar ennå. Når auto-reise gjetter linja, kan du si «stemmer» eller «feil linje?».</div>';
+  el.innerHTML = linjeSvarHtml(linjeSvarOversikt());
+  if (!el._slettKoblet) {   // delegert: raden tegnes på nytt etter hver sletting
+    el._slettKoblet = true;
+    el.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.mem-slett-linje'); if (b) { glemLinjeSvarEn(b.dataset.kx); _renderLinjeSvar(); } });
+  }
 }
 
 function _renderNesteSvar() {

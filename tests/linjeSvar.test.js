@@ -100,3 +100,31 @@ describe('knappene lærer', () => {
     expect(s).toContain('svar: svarFor(_svarKx(dom.kandidater[0], nå)) });');
   });
 });
+
+import { glemLinjeSvarEn } from '../src/api/linjeSvar.js';
+const { linjeSvarHtml } = await import('../src/views/settings.js');
+describe('slett enkeltoppføringer (innstillinger)', () => {
+  it('oversikten bærer nøkkelen; glemLinjeSvarEn fjerner bare den ene konteksten og lar de andre stå', () => {
+    const a = kontekst('S1', MAN_8), b = kontekst('S2', MAN_8), c = kontekst('S1', LØR_8);
+    lærSvar(a, { ja: ['74'], navn: 'Mortensrud' }); lærSvar(b, { ja: ['3'], navn: 'Ryen' }); lærSvar(c, { nei: ['74'], navn: 'Mortensrud' });
+    expect(linjeSvarOversikt().map(r => r.nøkkel).sort()).toEqual([a, b, c].sort());
+    expect(glemLinjeSvarEn(b)).toBe(true); expect(linjeSvarOversikt().map(r => r.nøkkel).sort()).toEqual([a, c].sort()); expect(svarFor(b).size).toBe(0); expect(svarFor(a).get('74')).toBe(1);
+  });
+  it('ukjent nøkkel gjør ingenting (false) og røre ikke lagringen', () => { lærSvar(kontekst('S1', MAN_8), { ja: ['74'] }); expect(glemLinjeSvarEn('finnes|ikke|0')).toBe(false); expect(glemLinjeSvarEn(null)).toBe(false); expect(linjeSvarOversikt().length).toBe(1); });
+  it('siste oppføring slettet gir tom oversikt (og ingen krasj ved ny lesing)', () => { const a = kontekst('S1', MAN_8); lærSvar(a, { ja: ['74'] }); glemLinjeSvarEn(a); expect(linjeSvarOversikt()).toEqual([]); });
+  it('innstillinger: hver rad har en «slett»-knapp med nøkkelen; tom oversikt viser forklaringen', () => {
+    const a = kontekst('S1', MAN_8); lærSvar(a, { ja: ['74'], navn: 'Mortensrud' });
+    const d = document.createElement('div'); d.innerHTML = linjeSvarHtml(linjeSvarOversikt());
+    const k = d.querySelector('button.mem-slett-linje'); expect(k.dataset.kx).toBe(a); expect(k.getAttribute('aria-label')).toMatch(/Slett.*Mortensrud/); expect(d.querySelector('.mem-text').textContent).toContain('74 +1');
+    expect(linjeSvarHtml([])).toMatch(/Ingen svar ennå/);
+  });
+  it('trykk på «slett» fjerner akkurat den raden i den ekte visningen (delegert klikk → glemLinjeSvarEn → ny tegning)', async () => {
+    const { _renderLinjeSvar } = await import('../src/views/settings.js');
+    document.body.innerHTML = '<div id="mem-linjesvar"></div>'; const a = kontekst('S1', MAN_8), b = kontekst('S2', MAN_8);
+    lærSvar(a, { ja: ['74'], navn: 'Mortensrud' }); lærSvar(b, { ja: ['3'], navn: 'Ryen' }); _renderLinjeSvar();
+    expect(document.querySelectorAll('#mem-linjesvar .mem-row').length).toBe(2);
+    document.querySelector('.mem-slett-linje[data-kx="' + b + '"]').click();
+    expect(document.querySelectorAll('#mem-linjesvar .mem-row').length).toBe(1); expect(document.querySelector('#mem-linjesvar').textContent).toContain('Mortensrud'); expect(document.querySelector('#mem-linjesvar').textContent).not.toContain('Ryen'); expect(svarFor(a).get('74')).toBe(1);
+    document.querySelector('.mem-slett-linje').click(); expect(document.querySelector('#mem-linjesvar .mem-empty')).toBeTruthy();
+  });
+});

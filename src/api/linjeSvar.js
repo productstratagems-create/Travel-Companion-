@@ -61,8 +61,16 @@ export function svarFor(kx) {
 export function linjeSvarOversikt() {
   return Object.entries(les()).map(([kx, r]) => {
     const [stopp, dag, blokk] = kx.split('|');
-    return { stopp, navn: r.navn || stopp, dag, blokk: Number(blokk), linjer: r.n, sist: r.t };
+    return { nøkkel: kx, stopp, navn: r.navn || stopp, dag, blokk: Number(blokk), linjer: r.n, sist: r.t };
   }).sort((a, b) => b.sist - a.sist);
+}
+
+/** Slett ÉN oppføring (én kontekst: holdeplass · hverdag/helg · tidsrom). @returns {boolean} true når den fantes og er borte. */
+export function glemLinjeSvarEn(kx) {
+  if (!kx) return false;
+  const alle = les();
+  if (!(kx in alle)) return false;
+  delete alle[kx]; skriv(alle); return true;
 }
 
 export function glemLinjeSvar() { try { storage.set(KEY, ''); } catch { /* */ } }

@@ -35,7 +35,7 @@ describe('klyngen samlet og utdatert svar', () => {
   it('linjene på 2. medlem teller; union av linjer, sum av avganger', async () => {
     globalThis.fetch = ok(svar);
     await fetchStoppLinjer(['S1', 'S2'], 1000);
-    expect(samletInfo(['S1', 'S2'])).toEqual({ moduser: ['bus', 'tram'], linjer: 2, plattformer: 2, avgangerNå: 3 });
+    expect(samletInfo(['S1', 'S2'])).toEqual({ moduser: ['bus', 'tram'], linjer: 2, plattformer: 2, avgangerNå: 3, retninger: null });
   });
   it('utdatert etter 10 min, så spør på nytt', async () => {
     globalThis.fetch = ok(svar);

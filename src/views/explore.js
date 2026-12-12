@@ -1,4 +1,5 @@
 import { state } from '../state.js';
+import { besteStoppNå } from '../besteStopp.js';
 import { saveWeekendMode } from '../geo.js';
 import { show } from '../ui/nav.js';
 import { esc, clk, clkDay, fmtMins } from '../ui/fmt.js';
@@ -120,7 +121,7 @@ let _askText = '';
 
 /** The starting point offered, and WHERE IT CAME FROM — never a bare claim. */
 function _defaultFrom() {
-  const ns = state.nearestStation;
+  const ns = besteStoppNå();
   if (ns && ns.name) {
     return { label: ns.name, id: ns.id || null, lat: ns.lat, lon: ns.lon, _fromPos: true };
   }

@@ -98,9 +98,12 @@ export const MODUS_VEKT = { rail: 4, metro: 4, monorail: 4, tram: 3, bus: 2, coa
 export function modusVekt(moduser) {
   return Math.max(0, ...(moduser || []).map(m => MODUS_VEKT[m] || 1));
 }
+export const retningerAv = i => (i && Array.isArray(i.retninger) ? i.retninger.length : 0);
 export function sammenlignViktighet(a, b) {
   return (modusVekt(b.moduser) - modusVekt(a.moduser))
     || ((b.avgangerNå || 0) - (a.avgangerNå || 0))
+    // RETNINGER NESTE TIME (v1.218.482): antall mulige retninger veier mer enn døgnet, linjene og plattformene.
+    || (retningerAv(b) - retningerAv(a))
     // Få avganger (v1.218.253): på bygda er neste time ofte 0 for alle — da
     // avgjør døgnet.
     || ((b.avgangerDøgn || 0) - (a.avgangerDøgn || 0))
@@ -110,15 +113,16 @@ export function sammenlignViktighet(a, b) {
 export function samletInfo(ids) {
   const deler = (ids || []).map(id => ({ id, info: _info.get(id), linjer: _linjer.get(id) })).filter(d => d.info);
   if (!deler.length) return undefined;
-  const linjer = new Set(), moduser = [];
+  const linjer = new Set(), moduser = [], retninger = new Set();
   let avgangerNå = null, plattformer = 0;
   deler.forEach(d => {
     (d.linjer || []).forEach(l => linjer.add(l));
     d.info.moduser.forEach(m => { if (!moduser.includes(m)) moduser.push(m); });
     plattformer += d.info.plattformer;
     if (d.info.avgangerNå != null) avgangerNå = (avgangerNå || 0) + d.info.avgangerNå;
+    (d.info.retninger || []).forEach(r => retninger.add(r));
   });
-  return { moduser, linjer: linjer.size, plattformer, avgangerNå };
+  return { moduser, linjer: linjer.size, plattformer, avgangerNå, retninger: retninger.size ? [...retninger] : null };
 }
 /* NÆR OG VIKTIG (v1.218.11). Bestilt: «Bruk dette rangeringssystemet i å
  * bestemme hvordan kartene skal se ut og hvilket innhold som skal være
@@ -166,12 +170,14 @@ export function infoFraSvar(j) {
     const t0 = Date.now(), tid = c => Date.parse((c && (c.expectedDepartureTime || c.aimedDepartureTime)) || '');
     const avgangerNå = kall ? kall.filter(c => { const t = tid(c); return !Number.isFinite(t) || t <= t0 + 3600_000; }).length : null;
     const avgangerDøgn = kall ? kall.length : null;
+    // RETNINGER NESTE TIME (v1.218.482): ulike «mot …» (frontText) som går i neste time. null = svaret oppga ikke retning (ukjent teller som 0, ikke som «én»).
+    const retn = kall ? [...new Set(kall.filter(c => { const t = tid(c); return !Number.isFinite(t) || t <= t0 + 3600_000; }).map(c => c && c.destinationDisplay && c.destinationDisplay.frontText).filter(Boolean))] : null;
     (sp.quays || []).forEach(q => {
       const ls = (q && q.lines) || [];
       if (ls.length) plattformer++;
       ls.forEach(l => { if (!l || !l.id) return; linjer.add(l.id); if (l.transportMode && !moduser.includes(l.transportMode)) moduser.push(l.transportMode); });
     });
-    m.set(sp.id, { moduser, linjer: linjer.size, plattformer, avgangerNå, avgangerDøgn });
+    m.set(sp.id, { moduser, linjer: linjer.size, plattformer, avgangerNå, avgangerDøgn, retninger: retn && retn.length ? retn : null });
   });
   return m;
 }
@@ -207,7 +213,7 @@ export const STOPP_BIT = 20, STOPP_SAMTIDIG = 3;
 export function iBiter(xs, n) { const ut = []; for (let i = 0; i < (xs || []).length; i += n) ut.push(xs.slice(i, i + n)); return ut; }
 export function stoppInfoGql(ids, medAvganger) {
   return '{ stopPlaces(ids:' + JSON.stringify(ids) + ') { id quays { lines { id transportMode } }'
-    + (medAvganger ? ' estimatedCalls(timeRange: ' + STOPP_VINDU_S + ', numberOfDepartures: ' + STOPP_KALL_MAKS + ') { expectedDepartureTime aimedDepartureTime }' : '') + ' } }';
+    + (medAvganger ? ' estimatedCalls(timeRange: ' + STOPP_VINDU_S + ', numberOfDepartures: ' + STOPP_KALL_MAKS + ') { expectedDepartureTime aimedDepartureTime destinationDisplay { frontText } }' : '') + ' } }';
 }
 export function fetchStoppLinjer(ids, nå = Date.now()) {
   const nye = [...new Set((ids || []).filter(id => id && stoppInfoUtdatert(id, nå)))];

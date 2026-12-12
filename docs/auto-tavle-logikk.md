@@ -60,7 +60,9 @@ Rekkefølgen, øverst vinner:
    `båndFor(nærmeste) = max(VIKTIG_GANG_M, 1,5 × nærmeste)`,
    `VIKTIG_GANG_M = 400` m. Tilbud sammenlignes (`sammenlignViktighet`) på:
    transportmiddel (`MODUS_VEKT`, se «Transportmidlene» under),
-   avganger neste time, avganger i døgnet, linjer, plattformer.
+   avganger neste time, **ulike retninger neste time** (v1.218.482: antall mulige retninger veier mer enn døgnet),
+   avganger i døgnet, linjer, plattformer. Rangeringen bor i `src/besteStopp.js` og leses av alle flater
+   (Auto-tavle, Reise, Velg rute, Utflukt, Utforsk, Fritid) via `besteStoppNå()`; «fra stasjon» i Innstillinger er bevisst nærmest først.
 5. **Hurtigvalg** (v1.218.274): med et annet valg enn «alle» telles
    avganger neste time *i den retningen* i stedet for alle
    (`retningsViktig`).

@@ -1,4 +1,4 @@
-// Hjem (Spotify-organisert): ren modell. Linjer: modus-chips · mest brukt · dine reiser (flere etapper) · nylige.
+// Hjem: ren modell. Linjer: modus-chips · mest brukt · dine reiser (flere etapper) · nylige.
 import { describe, it, expect } from 'vitest';
 import { hjemModell, MODUS_CHIPS, reiseModus } from '../../src/views/hjem/modell.js';
 

@@ -1,5 +1,5 @@
 /**
- * HJEM (v1.218.474): Spotify-organisert startflate. Eneste fil i hjem/ som rører lagring/state; modellen (`modell.js`) er ren.
+ * HJEM (v1.218.474): oversiktsflate med fire rader. Eneste fil i hjem/ som rører lagring/state; modellen (`modell.js`) er ren.
  * Rader: profil + modus-chips · Mest brukt · Dine reiser (flere etapper) · Nylige. Pågående reise vises av den vanlige stripa over menyen (ui/chip.js) — Hjem leser samme `state.jny`.
  */
 import { hjemModell } from './modell.js';
@@ -27,7 +27,7 @@ function kort(r, ekstra) {
   return '<button type="button" class="hj-kort" data-nokkel="' + esc(r.nøkkel || r.id) + '" style="--stripe:' + stripe(r.modi) + '">'
     + '<span class="hj-kort-bilde">' + modusKjede(r.modi, { px: 30 }) + merker + '</span>'
     + (r.antallEtapper ? '<strong class="hj-kort-tittel">' + esc(r.fra) + ' → ' + esc(r.til) + '</strong><small class="hj-kort-under">' + esc(ekstra || '') + '</small>'
-      : '<strong class="hj-kort-tittel">' + esc(r.til) + '</strong><small class="hj-kort-under">fra ' + esc(r.fra) + '</small>')   // strekning: målet er tittelen (som Spotify), «fra» under
+      : '<strong class="hj-kort-tittel">' + esc(r.til) + '</strong><small class="hj-kort-under">fra ' + esc(r.fra) + '</small>')   // strekning: målet er tittelen , «fra» under
     + '</button>';
 }
 

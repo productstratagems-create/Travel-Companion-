@@ -139,7 +139,7 @@ bindFold();
 initDebugToggle();
 initSettings();
 monterPakker();
-monterHjem();   // Spotify-organisert startflate (v-hjem), valgfri
+monterHjem();   // oversiktsflate (v-hjem), valgfri
 monterReise();   // valgfri samlet reisevisning (v-reise); skjult i menyen til den skrus på i innstillinger
 // Testposisjon (v1.218.46): stripen fra første tegning.
 oppdaterTestStripe();

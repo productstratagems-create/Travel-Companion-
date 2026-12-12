@@ -1,5 +1,5 @@
 /**
- * HJEM (v1.218.474): Spotify-organisert startflate. REN modell: fra data (favoritter, vaner, reiseplan, valgt modus) til fire rader — ingen DOM, ingen state, ingen lagring.
+ * HJEM (v1.218.474): oversiktsflate med fire rader. REN modell: fra data (favoritter, vaner, reiseplan, valgt modus) til fire rader — ingen DOM, ingen state, ingen lagring.
  *   linje 1  chips: Alle · T-bane · Buss · Trikk · Tog · Båt
  *   linje 2  «Mest brukt»: de strekningene du bruker mest (samme definisjon som Rute/Auto: `routeShortcuts`)
  *   linje 3  «Dine reiser»: lagrede reiser med flere etapper (eksisterende reiseplan, `api/plan.js` `reiser`)

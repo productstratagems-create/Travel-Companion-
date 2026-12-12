@@ -70,7 +70,7 @@ describe('Enturs ikoner i alle seksjoner', () => {
 });
 
 import fs from 'node:fs';
-describe('formspråk: Reisefølges eget uttrykk (ikke Spotify-grønt)', () => {
+describe('formspråk: Reisefølges eget uttrykk (ikke en fremmed grønnfarge)', () => {
   const css = fs.readFileSync('src/style/hjem.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   it('Bebas Neue-overskrifter og aksentfarget valgt chip (ingen hardkodet grønn), avrundet firkant i stedet for pille, mono-etikett øverst', () => {
     expect(css).toMatch(/\.hj-h\{[^}]*font-family:"Bebas Neue"/); expect(css).toMatch(/\.hj-chip--på\{[^}]*background:var\(--accent\)/); expect(css).not.toMatch(/var\(--ok\)/); expect(css).not.toMatch(/border-radius:999px/);

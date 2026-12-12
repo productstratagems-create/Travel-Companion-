@@ -11,6 +11,7 @@ import { visSøk, visPakke } from '../pakker/visningsmodell.js';
 import { turFra, sorter, tilFilter, STATUS } from '../pakker/turmodell.js';
 import { lagPakkeKilder } from '../pakkeKilder.js';
 import { state } from '../state.js';
+import { besteStoppNå } from '../besteStopp.js';
 import { storage } from '../storage.js';
 import { goBack, show, pushTrinn } from '../ui/nav.js';
 import { tilRute } from '../pakker/tilRute.js';
@@ -194,7 +195,7 @@ export function lagPakkeSkjerm(doc, rot, opt = {}) {
 export function monterPakker(over = {}) {
   if (typeof document === 'undefined') return null;
   const rot = document.getElementById('v-pakker'); if (!rot || (rot._pakker && !over.tving)) return null;
-  const hentStart = () => { const s = state.nearestStation; return s && Number.isFinite(s.lat) && Number.isFinite(s.lon) ? { navn: s.name || null, lat: s.lat, lon: s.lon, ...(s.id ? { id: s.id } : {}) } : null; };
+  const hentStart = () => { const s = besteStoppNå(); return s && Number.isFinite(s.lat) && Number.isFinite(s.lon) ? { navn: s.name || null, lat: s.lat, lon: s.lon, ...(s.id ? { id: s.id } : {}) } : null; };
   const skjerm = lagPakkeSkjerm(document, rot, { hentStart, tilbake: () => goBack('v-prefs'), lagKart: lagKartDefault, hentVær: hentVærDefault, start: startDefault, fortsett: { lagre: s => lagreFortsett(s) }, pushTrinn: t => pushTrinn('v-pakker', t), backTrinn: () => { const st = history.state; if (!(st && st.v === 'v-pakker' && st.t)) return false; goBack('v-pakker'); return true; }, ...over });
   // «Tilbake til utflukten»: etter «Vis i reiser» står en liten brikke på de andre skjermene. Utflukt-tilstanden (oppsett, resultater, filter, åpent trinn) ligger i skjermen og er urørt.
   const chip = document.getElementById('uf-tilbake-brikke') || document.createElement('button'); chip.type = 'button'; chip.id = 'uf-tilbake-brikke'; chip.className = 'uf-tilbake-brikke'; chip.hidden = true; document.body.append(chip);

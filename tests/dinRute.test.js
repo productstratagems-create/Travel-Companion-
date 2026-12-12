@@ -10,7 +10,7 @@ describe('Rute uten egen rute: din rute fra nærmeste stopp (v1.218.261)', () =>
   it('før-bildet: main.js åpnet et Oslo-eksempel; nå nærmeste stopp og ingen eksempel', () => {
     const m = readFileSync('src/main.js', 'utf8');
     expect(m).not.toMatch(/exampleDir|exampleFallback|upgradeToNearest/);
-    expect(m).toMatch(/config\.dirs\[2\] = nærmesteDir\(state\.nearestStation\)/);
+    expect(m).toMatch(/config\.dirs\[2\] = nærmesteDir\(besteStoppNå\(\)\)/);
     const f = readFileSync('src/firstRun.js', 'utf8');
     expect(f).not.toMatch(/Jernbanetorget|exampleDir/);
   });
@@ -66,7 +66,7 @@ describe('Rute uten egen rute: din rute fra nærmeste stopp (v1.218.261)', () =>
     expect(d._fraValgt).toBe(true);
     expect(d.from).toBe('Voss skysstasjon');
     const m = readFileSync('src/main.js', 'utf8');
-    expect(m).toMatch(/if \(erNærmeste\(cur\) && !cur\._fraValgt && state\.nearestStation\)/);
+    expect(m).toMatch(/if \(erNærmeste\(cur\) && !cur\._fraValgt && besteStoppNå\(\)\)/);
   });
 
   it('tavla henter ikke mot en tom «til»', () => {
@@ -97,14 +97,14 @@ describe('«Din rute» hører til Rute (v1.218.263)', () => {
   });
   it('«fra» fylles også når Auto-tavle er på', () => {
     const m = readFileSync('src/main.js', 'utf8');
-    const a = m.indexOf('if (erNærmeste(cur) && !cur._fraValgt && state.nearestStation)');
+    const a = m.indexOf('if (erNærmeste(cur) && !cur._fraValgt && besteStoppNå())');
     const b = m.indexOf('if (loadAutoMode()) { renderAuto(); return; }');
     expect(a).toBeGreaterThan(-1);
     expect(a).toBeLessThan(b);
   });
   it('renderDemoNote fyller «fra» fra rangeringen', () => {
     const b = readFileSync('src/views/board.js', 'utf8');
-    expect(b).toMatch(/if \(!dir\._fraValgt && state\.nearestStation && state\.nearestStation\.name !== dir\.from\) \{ dir = nærmesteDir\(state\.nearestStation\); config\.dirs\[state\.dIdx\] = dir; \}/);
+    expect(b).toMatch(/if \(!dir\._fraValgt && besteStoppNå\(\) && besteStoppNå\(\)\.name !== dir\.from\) \{ dir = nærmesteDir\(besteStoppNå\(\)\); config\.dirs\[state\.dIdx\] = dir; \}/);
   });
 });
 

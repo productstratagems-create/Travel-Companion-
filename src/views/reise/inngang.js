@@ -27,6 +27,7 @@ import { overganger, arrBoardSpørsmål, ARR_BOARD_ASK } from '../../overganger.
 import { turForm } from '../../ui/turForm.js';
 import { callPlace } from '../../api/place.js';
 import { sikreGang, gangRuteTil } from '../../api/gangTilStopp.js';
+import { rangerStopp } from '../../besteStopp.js';
 import { stopShortcuts, groupDirections, rankStops, pickStop, stopBand, knutepunkt, filtrerRetning, filtrerRetninger, utenSkjulteLinjerRetninger, filterModus, linjeNøkkel, knappLinjer, AT_RETNINGER, AT_RETNING_TEKST, AT_RETNING_KEY, lagretRetning, MODI_NAVN, SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, destinations, grunnUtenVane, localCodespace, sortDirs, sortEndLabels, sorterKnappTekst, listeOverskrift } from '../auto.js';
 import { storage } from '../../storage.js';
 import { loadFreq, depUses } from '../../api/usage.js';
@@ -94,10 +95,10 @@ export function tilRad(r, stoppId) {
  * (naboene innen gangavstand med nytt transportmiddel, høyst tre). Ren: alt som leses fra lagring og tilstand sendes inn.
  * @returns { rangert, valgt, endret, hub } der hub = [hovedstopp, ...naboer] (avgangene hentes derfra; hub[0] er utgangspunktet for alt annet)
  */
-export function velgStopp({ liste, uses, trail, viktigAv, sagt, nå, forrige }) {
+export function velgStopp({ liste, uses, trail, viktigAv, sagt, nå, forrige, retningTelling = null }) {
   const l = (liste || []).filter(s => s && s.id && Number.isFinite(s.lat) && Number.isFinite(s.lon));
   if (!l.length) return { rangert: [], valgt: null, endret: false, hub: [] };
-  const rangert = fastFørst(rankStops(l, uses, trail, viktigAv), sagt, nå), { stop, changed } = pickStop(rangert, forrige, false, s => stopBand(s, uses, trail));
+  const rangert = rangerStopp({ liste: l, uses, trail, viktigAv, sagt, nå, retningTelling }), { stop, changed } = pickStop(rangert, forrige, false, s => stopBand(s, uses, trail));
   return { rangert, valgt: stop, endret: changed, hub: stop ? knutepunkt(stop, rangert) : [] };
 }
 /** Kilden Auto bruker: nærmeste stopp fra geo.js (sortert på avstand, med transportmidler), ellers det ene nærmeste. */

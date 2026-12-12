@@ -16,6 +16,7 @@ import { normMode } from '../api/stopCats.js';
 import { enturFetch } from '../api/http.js';
 import { saveBoardSnapshot, loadBoardSnapshot } from '../boardCache.js';
 import { state, intervals } from '../state.js';
+import { besteStoppNå } from '../besteStopp.js';
 import { storage } from '../storage.js';
 import { DEFAULT_MODES, loadModes, saveModes } from '../tavlaModuser.js';
 import { posGråNå, walkInfo, walkMinsTo, mToLeave, minsToLeave, reachCls, rekkeTekst, findArr, isWalkActive, nearStopMatch, loadWalkFrom, haver, SPEED_MPN, loadWalkSpeed, loadWalkBuffer, normStopName, posState, posNå, geoFocus, clusterByDistance, MOBILITY_CLUSTER_M, STOP_CLUSTER_M } from '../geo.js';
@@ -2883,7 +2884,7 @@ function renderWalkSummary() {
     // stops[0]. They are different the moment you stand by a kerb and travel
     // from the station behind it, and naming the kerb here would put a stop
     // in the heading that this walk is not to.
-    const ns = nearStopMatch(dir.stopId, dir.from) || state.nearestStation;
+    const ns = nearStopMatch(dir.stopId, dir.from) || besteStoppNå();
     const fromLabel = wf ? wf.label : (ns ? ns.name : null);
     // Say when the position behind this number has gone old, the same way the
     // board says it for departures. ACC_GATE discards any fix worse than
@@ -2928,7 +2929,7 @@ function renderWalkSummary() {
     if (ps.kind === 'ok' || ps.kind === 'ingen-stopp') { el.style.display = 'none'; return; }
     // GRÅ PRIKK MED EN POSISJON (v1.218.180): gangtida er et anslag — si det
     // som «ca.», ikke som en setning om sensoren. Prikken sier resten.
-    const ns = nearStopMatch(dir.stopId, dir.from) || state.nearestStation;
+    const ns = nearStopMatch(dir.stopId, dir.from) || besteStoppNå();
     if (posGrå(ps) && hvorErDu().gps && ns && ps.kind !== 'avslatt') {
       const w = walkMinsTo(ns);
       if (w) { el.textContent = ns.name + ' · ca. ' + w.mins + ' min gange'; el.className = 'usikker'; el.style.display = 'block'; return; }
@@ -3123,7 +3124,7 @@ function renderDemoNote(tving) {
   let dir = config.dirs[state.dIdx];
   // «Fra» er alltid stoppet rangeringen valgte — med mindre brukeren har valgt selv.
   if (erNærmeste(dir)) {
-    if (!dir._fraValgt && state.nearestStation && state.nearestStation.name !== dir.from) { dir = nærmesteDir(state.nearestStation); config.dirs[state.dIdx] = dir; }
+    if (!dir._fraValgt && besteStoppNå() && besteStoppNå().name !== dir.from) { dir = nærmesteDir(besteStoppNå()); config.dirs[state.dIdx] = dir; }
   }
   document.documentElement.classList.toggle('din-rute-apen', erNærmeste(dir));
   if (!erNærmeste(dir)) { el.style.display = 'none'; el.innerHTML = ''; el._sistKort = null; return; }
@@ -3885,7 +3886,7 @@ export function startBoard() {
   // Ingen rute ennå: bare «Din rute»-kortet, ingen henting mot en tom «til».
   // Svarene fra onboardingen gir en rute (v1.218.264): hjem ↔ jobb.
   { const før = config.dirs[state.dIdx];
-    const nå = ruteUtenValg(før, lesSagt(), state.nearestStation, state.nearestStation || hvorErDu().gps, Date.now());
+    const nå = ruteUtenValg(før, lesSagt(), besteStoppNå(), besteStoppNå() || hvorErDu().gps, Date.now());
     if (nå !== før) { config.dirs[state.dIdx] = nå; window._updateHeader && window._updateHeader(); } }
   // Kortet følger ruta med én gang, ikke først ved neste tegning (v1.218.268).
   renderDemoNote();

@@ -3,6 +3,7 @@ import { ZOOM, ramme } from '../ui/kartRamme.js';
 import { setActiveRoute } from './settings.js';
 import { createMap, userDot } from '../ui/map.js';
 import { state } from '../state.js';
+import { besteStoppNå } from '../besteStopp.js';
 import { fetchNearbyPlaces, timeCategory, PLACE_CATS } from '../api/places.js';
 import { fetchWeather } from '../api/weather.js';
 import { saveWeekendMode } from '../geo.js';
@@ -96,7 +97,7 @@ function _activeCat() {
 function _locLabel(pos) {
   if (_anchorLabel) return _anchorLabel;
   if (_locOvr) return _locOvr.label;
-  if (pos) return (state.nearestStation && state.nearestStation.name) || 'GPS posisjon';
+  if (pos) return (besteStoppNå() && besteStoppNå().name) || 'GPS posisjon';
   return 'søk etter sted';
 }
 
@@ -309,7 +310,7 @@ function _cardHtml(v, i) {
 }
 
 function _reisDit(venue) {
-  const ns = state.nearestStation;
+  const ns = besteStoppNå();
   // DELIBERATELY not `_anchor`. The section may be about the far end of a
   // journey, but «reis dit» plans from where the reader actually is.
   const pos = _locOvr || hvorErDu().gps;

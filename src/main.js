@@ -44,6 +44,7 @@ import config from './config.js';
 import { initSettings, showSettings, showPrefs, applyRoute, applyRouteFromState, loadDest, saveDep, saveDest, setActiveRoute, loadActiveRoute } from './views/settings.js';
 import { getActiveProfile, storage } from './storage.js';
 import { state } from './state.js';
+import { besteStoppNå } from './besteStopp.js';
 import { nullstillVaneTelling } from './api/smart.js';
 import { tellTrykk } from './api/knappebruk.js';
 import { oppdaterTestStripe } from './ui/testStripe.js';
@@ -206,7 +207,7 @@ if (!hasRoute) {
   // «Din rute» (v1.218.261), ikke et Oslo-eksempel: fra stoppet der du står,
   // til et søk. Satt direkte, ikke via setActiveRoute — plassholderen er ikke
   // et valg, og skal ikke lagres eller telles.
-  config.dirs[2] = nærmesteDir(state.nearestStation); state.dIdx = 2; hasRoute = true;
+  config.dirs[2] = nærmesteDir(besteStoppNå()); state.dIdx = 2; hasRoute = true;
 }
 updateHeader();
 
@@ -281,8 +282,8 @@ const _startPos = () => locateUser(() => {
   // «Din rute» får «fra» når posisjonen kommer — også med Auto-tavle på
   // (v1.218.263). Tegnes bare om Rute vises; ellers tar renderDemoNote det.
   const cur = config.dirs[state.dIdx];
-  if (erNærmeste(cur) && !cur._fraValgt && state.nearestStation) {
-    const up = nærmesteDir(state.nearestStation);
+  if (erNærmeste(cur) && !cur._fraValgt && besteStoppNå()) {
+    const up = nærmesteDir(besteStoppNå());
     if (up.from !== cur.from) {
       config.dirs[state.dIdx] = up;
       if (state.view === 'board') { updateHeader(); state.deps = []; startBoard(); }

@@ -10,6 +10,7 @@ import { nærViktigFørst, båndFor, stoppInfo, retningsViktig, fetchStoppLinjer
 import { depUses } from './api/usage.js';
 import { fastFørst } from './fasteStopp.js';
 import { lesSagt } from './profil.js';
+import { KOMBI_MIN_GEVINST_MIN } from './anbefaling.js';
 import { state } from './state.js';
 
 /**
@@ -156,7 +157,7 @@ export function rankStops(list, uses, trail, viktigAv) {
  *
  * @returns {{stop: object|null, changed: boolean}} changed = a different stop
  */
-export function pickStop(list, current, pinned, bandOf) {
+export function pickStop(list, current, pinned, bandOf, nå = Date.now()) {
   const l = list || [];
   if (!current) return { stop: l.length ? l[0] : null, changed: !!l.length };
   if (pinned) {
@@ -168,7 +169,7 @@ export function pickStop(list, current, pinned, bandOf) {
   }
   if (!l.length) return { stop: current, changed: false };
   const top = l[0];
-  if (top.id === current.id) return { stop: top, changed: false };
+  if (top.id === current.id) { _utfordrer = null; return { stop: top, changed: false }; }
   // A MARGIN, SO THE HEADING DOES NOT FLUTTER.
   //
   // Direction entered the ranking in v1.141.0, and with it two stops you are
@@ -186,12 +187,23 @@ export function pickStop(list, current, pinned, bandOf) {
   // candidate — the one you are walking towards rather than the one behind
   // you. The margin exists for the case where metres are the only difference.
   const better = bandOf ? bandOf(top) < bandOf(held || current) : false;
-  if (!better && held && held.distM != null && top.distM != null
-    && held.distM - top.distM < PICK_MARGIN_M) {
-    return { stop: held, changed: false };
+  // MARGINEN GJELDER BARE METER (v1.218.495). `top` er rangert FØRST: er den lenger unna enn det gamle stoppet, vant den på tilbud/retning/vane, ikke på meter — og «held.distM − top.distM < 40»
+  // var da alltid sant (negativ differanse), så et bedre, lenger unna stopp kunne aldri overta det nærmeste som ble valgt før tilbudet var hentet (Stenbråten fast mens Mortensrud — T-bane — var best).
+  // Nærmere utfordrer innen margin: hold (flimmervern for to like stopp). Lenger unna / samme avstand: bytt først når samme utfordrer har ligget først i PICK_HYSTERESE_MS.
+  if (!better && held && held.distM != null && top.distM != null) {
+    if (top.distM < held.distM) {
+      if (held.distM - top.distM < PICK_MARGIN_M) { _utfordrer = null; return { stop: held, changed: false }; }
+    } else {
+      if (!_utfordrer || _utfordrer.id !== top.id) _utfordrer = { id: top.id, siden: nå };
+      if (nå - _utfordrer.siden < PICK_HYSTERESE_MS) return { stop: held, changed: false };
+    }
   }
+  _utfordrer = null;
   return { stop: top, changed: true };
 }
+let _utfordrer = null;   // { id, siden }: stoppet som har ligget først i rangeringen uten å være nærmere enn det vi holder
+/** Så lenge en lenger-unna utfordrer må ligge først i rangeringen før overskriften bytter (ro; viktighet endrer seg minutt for minutt). Hypotese, ikke målt på ekte turer. */
+export const PICK_HYSTERESE_MS = 20_000;
 
 /**
  * How much better a challenger must be before the heading changes, in metres.
@@ -225,4 +237,23 @@ export function besteStoppNå(s = state, nå = Date.now()) {
   try {
     return rangerStopp({ liste, uses: depUses(), trail: s.posTrail, viktigAv: x => stoppInfo(x.id), sagt: lesSagt(), nå })[0] || s.nearestStation || null;
   } catch { return s.nearestStation || null; }
+}
+
+/** Så mye tidligere framme et annet stopp må gi for å ta over som «beste stopp herfra» fra det forrige anbefalte (samme tall som bytte-radene og anbefalt-valget). */
+export const ANBEFALT_STOPP_GEVINST_MIN = KOMBI_MIN_GEVINST_MIN;
+/**
+ * HVEM ER «BESTE STOPP HERFRA»? (v1.218.495) Svaret på «hvor skal jeg gå?» er ETT: stoppet den anbefalte avgangen går fra. Overskriften, gangtiden og kortet leser det samme.
+ * Uten anbefaling faller den tilbake til ankeret (rangering, `rankStops`/`pickStop`). RO: det forrige anbefalte stoppet beholdes til et annet stopp gir minst
+ * ANBEFALT_STOPP_GEVINST_MIN min tidligere framme, eller det forrige ikke lenger rekkes (`forrige.ankMs` ikke tall). Ukjent ankomst: følger anbefalingen. Ren.
+ * @param ankerId     id til rangert anker-stopp
+ * @param anbefalt    { stoppId, ankMs|null } for anbefalt avgang, eller null
+ * @param forrige     { stoppId, ankMs|null } det som sto sist: ankomsten nå fra DET stoppet (null/NaN = rekkes ikke)
+ * @returns id til stoppet overskriften skal navngi
+ */
+export function velgHodeStopp({ ankerId, anbefalt, forrige = null }) {
+  if (!anbefalt || !anbefalt.stoppId) return ankerId;
+  if (anbefalt.stoppId === ankerId && !(forrige && forrige.stoppId !== ankerId)) return ankerId;
+  if (forrige && forrige.stoppId && forrige.stoppId !== anbefalt.stoppId && Number.isFinite(forrige.ankMs) && Number.isFinite(anbefalt.ankMs)
+    && anbefalt.ankMs > forrige.ankMs - ANBEFALT_STOPP_GEVINST_MIN * 60_000) return forrige.stoppId;
+  return anbefalt.stoppId;
 }

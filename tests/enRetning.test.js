@@ -63,7 +63,7 @@ describe('ingen skjermkode kaller approach rått', () => {
     expect(treff.length).toBeLessThanOrEqual(2);
   });
   it('setningen, «bak»-sorteringen og destinasjonene bruker de felles funksjonene', () => {
-    expect(kode).toMatch(/const _way = \(_stop && _stop\.lat != null\)\s*\? stoppRetning\(_stop, state\.posTrail\)/);
+    expect(kode).toMatch(/const _way = \(hodeStopp && hodeStopp\.lat != null\)\s*\? stoppRetning\(hodeStopp, state\.posTrail\)/);   // v1.218.495: retningen sies for stoppet overskriften navngir
     expect(kode).toMatch(/stopWay\(stopp, spor\) === 'fra' \? 'bak' : 'ok'/);
     expect(kode).toMatch(/retning: \(trail && trail\.length && Number\.isFinite\(x\.lat\)\)\s*\? stopWay\(x, trail\)/);
   });

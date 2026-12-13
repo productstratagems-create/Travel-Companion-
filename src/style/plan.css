@@ -347,3 +347,34 @@
 .plan-reise{margin-top:1.4rem;padding-top:1rem;border-top:1px solid rgba(var(--border-rgb),.18)}
 .plan-reise:first-child{margin-top:.6rem;padding-top:0;border-top:0}
 .plan-reise-hode{font-size:1rem;font-weight:600;color:var(--accent);margin-bottom:.15rem}
+
+/* REISEPLAN SOM SKALERER (v1.218.502): én linje per reise (foldbar), kompakte etapper, fullførte samlet, søk. */
+.plan-reise{margin-top:.5rem;padding-top:0;border:1px solid rgba(var(--border-rgb),.22);border-radius:10px;background:rgba(var(--accent-rgb),.02)}
+.plan-reise:first-child{margin-top:.6rem;padding-top:0;border:1px solid rgba(var(--border-rgb),.22)}
+.plan-reise[open]{border-color:rgba(var(--border-rgb),.4)}
+.plan-reise[hidden],.plan-ferdige[hidden]{display:none}
+.plan-reise-sammendrag,.plan-ferdige-sammendrag{display:flex;flex-direction:column;gap:.2rem;min-height:44px;padding:.55rem .8rem;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+.plan-reise-sammendrag::-webkit-details-marker,.plan-ferdige-sammendrag::-webkit-details-marker{display:none}
+.plan-reise-sammendrag::after{content:'▾';position:absolute;right:.8rem;margin-top:.15rem;color:var(--text-soft);transition:transform .15s}
+.plan-reise{position:relative}
+.plan-reise[open]>.plan-reise-sammendrag::after{transform:rotate(180deg)}
+.plan-reise-sammendrag:focus-visible,.plan-ferdige-sammendrag:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:10px}
+.plan-reise-l1{font-size:13.5px;font-weight:600;color:var(--accent);padding-right:1.6rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan-reise-l2{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;font-size:12px;color:var(--text-soft)}
+.plan-reise-status{margin-left:auto;font-family:"Bebas Neue",sans-serif;font-size:1rem;letter-spacing:.04em}
+.plan-reise>:not(summary){margin-left:.8rem;margin-right:.8rem}
+.plan-reise>.plan-timeline{margin-left:.8rem}
+.plan-reise>.plan-actions{padding-bottom:.7rem}
+.plan-reise>.plan-journey-meta{padding:.1rem 0 .6rem}
+.plan-reise>.plan-journey-done{padding:.2rem 0 .5rem;font-size:1.2rem}
+.plan-ferdige{margin-top:.9rem}
+.plan-ferdige-sammendrag{flex-direction:row;align-items:center;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-soft);padding-left:0}
+.plan-ferdige[open]>.plan-ferdige-sammendrag{margin-bottom:.2rem}
+.plan-sok{width:100%;box-sizing:border-box;min-height:44px;margin:.2rem 0 .3rem;padding:0 .8rem;border-radius:10px;border:1px solid rgba(var(--border-rgb),.35);background:var(--surface);color:var(--text);font:inherit;font-size:14px}
+.plan-sok-tom{font-size:13px;color:var(--text-soft);margin:.6rem 0}
+/* kompakte etapper: tid og nedtelling på én linje, mindre luft */
+.plan-leg-card{margin-bottom:.45rem}
+.plan-leg-top{margin-bottom:.1rem}
+.plan-leg-bunn{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem}
+.plan-leg-bunn .plan-leg-times{margin-top:0}
+.plan-leg-bunn .plan-leg-countdown,.plan-leg-bunn .plan-leg-check{margin-top:0;white-space:nowrap}

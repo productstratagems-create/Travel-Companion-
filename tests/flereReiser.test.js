@@ -54,7 +54,7 @@ describe('skjermene (v1.218.169)', () => {
   });
   it('planen tegner hver reise for seg, og kortet på Rute den neste', () => {
     const s = readFileSync('src/views/plan.js', 'utf8');
-    expect(s).toMatch(/grupper\.map\(g => _reiseHtml\(g\.legs, g\.id, now\)\)/);
+    expect(s).toMatch(/ord\.kommende\.map\(reiseEl\)/); expect(s).toMatch(/_reiseHtml\(g\.legs, g\.id, now, /);   // v1.218.502: hver reise for seg, kommende først, fullførte samlet
     expect(s).toMatch(/const legs = \(gr\.find\(g => planStatus\(g\.legs, Date\.now\(\)\) !== 'done'\) \|\| gr\[gr\.length - 1\]\)\.legs;/);
   });
 });

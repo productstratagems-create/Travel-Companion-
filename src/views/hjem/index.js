@@ -7,6 +7,11 @@ import { loadFavs, histToDir } from '../../ui/favs.js';
 import { loadSmartHist, tripCount } from '../../api/smart.js';
 import { loadPlanNå } from '../../api/plan.js';
 import { gjentakTekst } from '../../api/gjentak.js';
+import { skjulFraHjem, visPåHjem, skjulReiseFraHjem, reiseNøkkel } from '../../api/hjemSkjult.js';
+import { strekningsnøkkel } from '../../strekningsnøkkel.js';
+import { slettReise } from '../../api/plan.js';
+import { holdGest, bunnark, angreLinje } from './holdMeny.js';
+import { storage } from '../../storage.js';
 import { skjulteNøkler } from '../../api/hjemSkjult.js';
 import { linjemerke } from '../../ui/linjemerke.js';
 import { modusBrikke, modusKjede, kollektivKlynge } from '../../ui/modusIkon.js';
@@ -62,6 +67,29 @@ export function monterHjem(opt = {}) {
     visAlt: () => import('../../ui/nav.js').then(n => n.navTo('v-saved')),
   };
 
+  const HINT = 't.hjemHoldSett';
+  const hintSynlig = m => { try { return !storage.get(HINT) && (m.mestBrukt.length || m.reiser.length || m.nylige.length); } catch { return false; } };
+  function fjernMeny(knapp, slag) {
+    try { storage.set(HINT, '1'); } catch { /* */ }
+    const m = L.m, n = knapp.dataset.nokkel;
+    const r = slag === 'mest' ? m.mestBrukt.find(x => x.nøkkel === n) : slag === 'reise' ? m.reiser.find(x => x.id === n) : m.nylige.find(x => x.nøkkel === n);
+    if (!r) return;
+    const navn = slag === 'nylig' ? r.til : (r.fra + ' → ' + r.til), fra = r.fra, til = r.til;
+    const nøkkel = slag === 'reise' ? reiseNøkkel(r.id) : strekningsnøkkel(fra, til);
+    const fjern = () => { if (slag === 'reise') skjulReiseFraHjem(r.id, fra, til); else skjulFraHjem(fra, til); tegn(); angreLinje(doc, 'Fjernet «' + navn + '» fra Hjem', () => { visPåHjem(nøkkel); tegn(); }); };
+    bunnark(doc, {
+      tittel: navn, tilbake: knapp,
+      tekst: slag === 'reise' ? 'Reisen ligger fortsatt i Lagret.' : 'Vanene og favorittene dine røres ikke.',
+      valg: [{ id: 'fjern', tekst: 'Fjern fra Hjem' }].concat(slag === 'reise' ? [{ id: 'slett', tekst: 'Slett reisen helt…', fare: true }] : []),
+      onValg: id => {
+        if (id === 'fjern') { fjern(); return null; }
+        if (id === 'slett') return { tittel: 'Slette «' + navn + '» helt?', tekst: 'Etappene fjernes også fra Lagret. Det kan ikke angres.', valg: [{ id: 'slett-ja', tekst: 'Ja, slett reisen', fare: true }] };
+        if (id === 'slett-ja') { slettReise(r.id); tegn(); return null; }
+        return null;
+      },
+    });
+  }
+
   function tegn() {
     try { tegnUtenFeil(); } catch (e) {
       // En feil skal aldri gi en tom skjerm uten forklaring («si hva du ikke vet»): vis det, med en vei videre.
@@ -77,6 +105,7 @@ export function monterHjem(opt = {}) {
       + '<div class="hj-merke">Reisefølge</div>'
       + '<header class="hj-topp"><button type="button" class="hj-profil" id="hj-profil" aria-label="Innstillinger og profil">👤</button>'
       + '<div class="hj-chips" role="group" aria-label="Transportmiddel">' + m.chips.map(c => '<button type="button" class="hj-chip' + (c.aktiv ? ' hj-chip--på' : '') + '" data-modus="' + c.id + '" aria-pressed="' + c.aktiv + '">' + (c.id === 'alle' ? kollektivKlynge(13) : modusBrikke(c.id, 18)) + '<span>' + esc(c.tekst) + '</span></button>').join('') + '</div></header>'
+      + (hintSynlig(m) ? '<p class="hj-hint">Hold inne for å fjerne noe herfra.</p>' : '')
       + (m.mestBrukt.length ? '<section class="hj-rad hj-mest" aria-label="Mest brukt"><h2 class="hj-h">Mest brukt</h2><div class="hj-rutenett">' + m.mestBrukt.map(flis).join('') + '</div></section>' : '')
       + (m.reiser.length ? '<section class="hj-rad hj-reiser" aria-label="Dine reiser"><h2 class="hj-h">Dine reiser</h2><div class="hj-karusell">' + m.reiser.map(r => kort(r, byttTekst(r) + ' · ' + clk(r.avgangMs) + (r.gjentak ? ' · ↻ ' + gjentakTekst(r.gjentak) : ''))).join('') + '</div></section>' : '')
       + (m.nylige.length ? '<section class="hj-rad hj-nylige" aria-label="Nylige"><div class="hj-h-rad"><h2 class="hj-h">Nylige</h2><button type="button" class="hj-visalt" id="hj-visalt">Vis alt</button></div><div class="hj-karusell">' + m.nylige.map(r => kort(r, '')).join('') + '</div></section>' : '')
@@ -87,6 +116,10 @@ export function monterHjem(opt = {}) {
     const profil = rot.querySelector('#hj-profil'); if (profil) profil.addEventListener('click', () => handlinger.innstillinger());
     const vr = rot.querySelector('#hj-velgrute'); if (vr) vr.addEventListener('click', () => handlinger.velgRute());
     const va = rot.querySelector('#hj-visalt'); if (va) va.addEventListener('click', () => handlinger.visAlt());
+    // Hold inne for å fjerne: bindes FØR klikk-handlerne (så et langt trykk ikke også åpner elementet).
+    rot.querySelectorAll('.hj-mest .hj-flis').forEach(b => holdGest(b, () => fjernMeny(b, 'mest')));
+    rot.querySelectorAll('.hj-reiser .hj-kort').forEach(b => holdGest(b, () => fjernMeny(b, 'reise')));
+    rot.querySelectorAll('.hj-nylige .hj-kort').forEach(b => holdGest(b, () => fjernMeny(b, 'nylig')));
     rot.querySelectorAll('.hj-mest .hj-flis').forEach(b => b.addEventListener('click', () => { const r = m.mestBrukt.find(x => x.nøkkel === b.dataset.nokkel); if (r) handlinger.bruk(r.dir, r.favId); }));
     rot.querySelectorAll('.hj-reiser .hj-kort').forEach(b => b.addEventListener('click', () => handlinger.reise(b.dataset.nokkel)));
     rot.querySelectorAll('.hj-nylige .hj-kort').forEach(b => b.addEventListener('click', () => { const r = m.nylige.find(x => x.nøkkel === b.dataset.nokkel); if (r) handlinger.bruk(histToDir(r.hist), null); }));

@@ -121,3 +121,10 @@ describe('knappen i Lagret', () => {
     const p = readFileSync('src/views/plan.js', 'utf8'); expect(p).toMatch(/if \(legs\.length > 1\) actionsHtml \+= '<button class="plan-add-btn plan-sjekk-btn"/); expect(p).toMatch(/monterSjekkPanel\(document, rot, grp\.legs/);
   });
 });
+
+describe('panelet flyter ikke ut av rammen (v1.218.500)', () => {
+  const css = readFileSync('src/style/components.css', 'utf8');
+  it('rutenettet har minmax(0,1fr) og tittelen kan krympe — ellers sprenger den lange tittelen kolonnen (målt: Playwright 390 px, 9 elementer utenfor før)', () => {
+    expect(css).toMatch(/\.sjekk-panel\{[^}]*grid-template-columns:minmax\(0,1fr\)/); expect(css).toMatch(/\.sjekk-tittel\{min-width:0;/); expect(css).toMatch(/\.sjekk-gjenta\{[^}]*grid-template-columns:minmax\(0,1fr\)/); expect(css).toMatch(/\.sjekk-panel>\*\{min-width:0\}/);
+  });
+});

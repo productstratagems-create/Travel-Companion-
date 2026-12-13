@@ -42,3 +42,17 @@
 .hj-flis-ikon .mi-klynge{grid-template-columns:repeat(2,auto)}
 .hj-stjerne{position:absolute;top:.1rem;left:.05rem;font-size:.7rem;color:var(--accent)}
 .hj-merknad .mi-klynge{vertical-align:middle;margin-right:.2rem}
+
+/* Hold inne for å fjerne (v1.218.500) */
+.hj-flis,.hj-kort{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.hold-trykker{transform:scale(.97);opacity:.85;transition:transform .45s ease,opacity .45s ease}
+.hj-hint{margin:-.6rem 0 1rem;font-size:12px;color:var(--text-soft)}
+.hold-bakgrunn{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.hold-ark{width:100%;max-width:32rem;box-sizing:border-box;display:grid;gap:.5rem;padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom));background:var(--surface);border-radius:16px 16px 0 0;border:1px solid rgba(var(--border-rgb),.35)}
+.hold-tittel{font-size:15px;overflow-wrap:anywhere}.hold-tekst{margin:0;font-size:12.5px;color:var(--text-soft)}
+.hold-valg{min-height:48px;border-radius:10px;border:1px solid rgba(var(--border-rgb),.45);background:none;color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.hold-fare{color:#dc2626;border-color:#dc2626}.hold-avbryt{color:var(--text-soft)}
+.hold-valg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hold-angre{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(5.2rem + env(safe-area-inset-bottom));z-index:1001;display:flex;gap:.8rem;align-items:center;max-width:calc(100% - 2rem);padding:.6rem .9rem;border-radius:10px;background:var(--surface);border:1px solid rgba(var(--border-rgb),.5);font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.hold-angre button{min-height:36px;padding:0 .6rem;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.hold-trykker{transition:none}}

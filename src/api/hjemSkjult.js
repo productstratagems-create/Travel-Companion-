@@ -27,3 +27,11 @@ export function visPåHjem(nøkkel) {
   if (igjen.length === l.length) return false;
   skriv(igjen); return true;
 }
+
+/** Lagrede reiser («Dine reiser») skjules med egen nøkkel, så de ikke kolliderer med strekninger (v1.218.500). */
+export const reiseNøkkel = id => 'reise:' + id;
+export function skjulReiseFraHjem(id, fra, til) {
+  if (!id) return false;
+  const k = reiseNøkkel(id), l = les(); if (l.some(x => x.k === k)) return false;
+  l.push({ k, fra: String(fra || ''), til: String(til || '') }); skriv(l); return true;
+}

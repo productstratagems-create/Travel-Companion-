@@ -89,6 +89,33 @@ describe('avgang eller ankomst innen (v1.218.498)', () => {
   });
 });
 
+describe('lukke og gjenta (v1.218.499)', () => {
+  const med = async (o = {}) => { const rot = document.createElement('div'); document.body.append(rot); monterSjekkPanel(document, rot, legs, { nå: () => NÅ, hent: async () => [], ...o }); return rot; };
+  it('Lukk-knapp (44 px, aria-label) og Esc lukker; lukk() kalles', async () => {
+    const lukk = vi.fn(); let rot = await med({ lukk }); const k = rot.querySelector('.sjekk-lukk'); expect(k.getAttribute('aria-label')).toBe('Lukk'); k.click(); expect(lukk).toHaveBeenCalledTimes(1);
+    rot.querySelector('.sjekk-panel').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); expect(lukk).toHaveBeenCalledTimes(2);
+    document.body.innerHTML = ''; rot = await med(); rot.querySelector('.sjekk-lukk').click(); expect(rot.querySelector('.sjekk-panel')).toBe(null);   // uten lukk(): panelet tømmes selv
+  });
+  it('panelet er en region med tittel (fra → til), fokuserbar', async () => { const rot = await med(); const p = rot.querySelector('.sjekk-panel'); expect(p.getAttribute('role')).toBe('region'); expect(p.getAttribute('tabindex')).toBe('-1'); expect(rot.querySelector('.sjekk-tittel').textContent).toBe('Mortensrud → Dr. Dedichens vei'); });
+  it('gjenta: reisen i planen får ukedager på ALLE etapper; forhåndsvalg «hverdager»; slå av fjerner', async () => {
+    const { savePlan } = await import('../src/api/plan.js'); savePlan(legs); const rot = await med();
+    rot.querySelector('[data-forh=hverdager]').click(); expect(loadPlan().every(l => l.gjentak && l.gjentak.dager.join() === '1,2,3,4,5')).toBe(true); expect(rot.querySelector('.sjekk-gjenta').textContent).toMatch(/Spilles av hverdager/);
+    rot.querySelector('[data-dag="6"]').click(); expect(loadPlan()[0].gjentak.dager).toContain(6);
+    rot.querySelector('[data-av]').click(); expect(loadPlan().some(l => l.gjentak)).toBe(false);
+  });
+  it('gjentakelsen rører bare DENNE reisen, ikke en annen reise i planen', async () => {
+    const { savePlan } = await import('../src/api/plan.js'); const andre = { ...legs[0], id: 'z', reise: 'r2' }; savePlan([...legs, andre]); const rot = await med();
+    rot.querySelector('[data-forh=helg]').click(); expect(loadPlan().find(l => l.id === 'z').gjentak).toBeUndefined(); expect(loadPlan().find(l => l.id === 'a').gjentak.dager).toEqual([0, 6]);
+  });
+  it('ikke i planen: ingen gjenta-valg før reisen er lagret', async () => { const rot = await med(); expect(rot.querySelector('[data-forh]')).toBe(null); });
+});
+
+describe('Hjem-kortet viser gjentakelsen (v1.218.499)', () => {
+  it('modellen gir reisens ukedager når alle etapper har dem, ellers null', async () => {
+    const { reiseGjentak } = await import('../src/api/plan.js'); expect(reiseGjentak(legs.map(l => ({ ...l, gjentak: { dager: [1, 2] } })))).toEqual([1, 2]); expect(reiseGjentak(legs)).toBe(null); expect(reiseGjentak([{ ...legs[0], gjentak: { dager: [1] } }, legs[1]])).toBe(null);
+  });
+});
+
 describe('knappen i Lagret', () => {
   it('står på reiser med bytte (ikke enkeltetapper) og monterer panelet', () => {
     const p = readFileSync('src/views/plan.js', 'utf8'); expect(p).toMatch(/if \(legs\.length > 1\) actionsHtml \+= '<button class="plan-add-btn plan-sjekk-btn"/); expect(p).toMatch(/monterSjekkPanel\(document, rot, grp\.legs/);

@@ -454,7 +454,7 @@ export function renderPlan() {
     if (!rot) { rot = document.createElement('div'); rot.className = 'plan-sjekk'; b.closest('.plan-actions').after(rot); }
     const åpen = rot.dataset.åpen === '1'; rot.dataset.åpen = åpen ? '0' : '1'; b.setAttribute('aria-expanded', String(!åpen));
     if (åpen) { rot.textContent = ''; return; }
-    monterSjekkPanel(document, rot, grp.legs, { lagret: () => { updatePlanCtx(); renderPlan(); } });
+    monterSjekkPanel(document, rot, grp.legs, { lagret: () => { updatePlanCtx(); renderPlan(); }, lukk: () => { rot.textContent = ''; rot.dataset.åpen = '0'; b.setAttribute('aria-expanded', 'false'); b.focus(); } });
   }));
   el.querySelectorAll('.plan-slett-reise[data-reise]').forEach(b => b.addEventListener('click', (e) => {
     confirmTap(e.currentTarget, 'sikker? trykk igjen for å slette', () => { slettReise(b.dataset.reise); updatePlanCtx(); renderPlan(); });

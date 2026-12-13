@@ -1,6 +1,6 @@
 import { linjemerke } from '../ui/linjemerke.js';
 import { ZOOM, ramme } from '../ui/kartRamme.js';
-import { loadPlan, savePlan, clearPlan, removeLegFromPlan, legStatus, planStatus, legExtent, legFarge, etappeKjede, planBytter, avgangGyldig, loadPlanNå, settGjentak, reiser, slettReise } from '../api/plan.js';
+import { loadPlan, savePlan, clearPlan, removeLegFromPlan, legStatus, planStatus, legExtent, legFarge, etappeKjede, planBytter, avgangGyldig, loadPlanNå, loadPlanAlt, reiseType, settGjentak, reiser, slettReise } from '../api/plan.js';
 import { gjentakTekst, FORHÅNDSVALG, UKE, UKEDAG_BOKSTAV, UKEDAG_KORT, nesteGjentak } from '../api/gjentak.js';
 import { LINJE_FARGE, LINJE_NØYTRAL } from '../ui/linjemerke.js';
 import { shareLegCalendar } from '../api/calShare.js';
@@ -328,14 +328,17 @@ function _returnCardHtml() {
 
 /** Én reise i planen: overskrift, tidslinje og egne knapper (v1.218.169). */
 function _reiseHtml(legs, reiseId, now, åpen) {
-  const status = planStatus(legs, now);
+  const gen = legs.length > 0 && legs.every(l => l.generisk);   // generisk reise: ingen tid, ingen status, ingen nedtelling (v1.218.503)
+  const status = gen ? 'future' : planStatus(legs, now);
   const firstDep = new Date(legs[0].depIso).getTime();
   const lastArr = legs[legs.length - 1].arrIso
     ? new Date(legs[legs.length - 1].arrIso).getTime()
     : null;
 
   let metaHtml = '';
-  if (status === 'done') {
+  if (gen) {
+    metaHtml = '<div class="plan-journey-meta">Generisk reise — ingen fast tid. Aktualiser den når du skal reise, eller sett den på ukedager.</div>';
+  } else if (status === 'done') {
     metaHtml = '<div class="plan-journey-done">Reisen er fullført ✓</div>';
   } else if (status === 'active') {
     metaHtml = '<div class="plan-journey-meta">Reise startet ' + clk(firstDep)
@@ -346,13 +349,15 @@ function _reiseHtml(legs, reiseId, now, åpen) {
 
   let timelineHtml = '<div class="plan-timeline">';
   legs.forEach(leg => {
-    const st = legStatus(leg, now);
+    const st = gen ? 'future' : legStatus(leg, now);
     const depTs = new Date(leg.depIso).getTime();
     const arrTs = leg.arrIso ? new Date(leg.arrIso).getTime() : null;
 
     // Countdown element gets stable ID so _updatePlanCountdowns can update in-place
     let bottomHtml = '';
-    if (st === 'done') {
+    if (gen) {
+      bottomHtml = '';
+    } else if (st === 'done') {
       bottomHtml = '<div class="plan-leg-check" id="pcd-' + leg.id + '">✓ ankomst ' + (arrTs ? clk(arrTs) : '—') + '</div>';
     } else if (st === 'active') {
       if (arrTs) {
@@ -375,9 +380,9 @@ function _reiseHtml(legs, reiseId, now, åpen) {
       // reise du alt sitter på er støy. event.stopPropagation() av samme grunn
       // som slettknappen over — kortet under åpner etappen.
       // GJENTA (v1.218.167): ↻ åpner valget; teksten sier regelen og neste gang.
-      + '<button class="plan-leg-gjenta' + (leg.gjentak ? ' aktiv' : '') + '" onclick="event.stopPropagation();window._planGjenta(\'' + leg.id + '\')"'
-        + ' aria-label="' + (leg.gjentak ? 'Gjentas ' + esc(gjentakTekst(leg.gjentak.dager)) + ' — endre' : 'Gjenta reisen') + '">↻</button>'
-      + (st === 'future'
+      + (gen ? '' : '<button class="plan-leg-gjenta' + (leg.gjentak ? ' aktiv' : '') + '" onclick="event.stopPropagation();window._planGjenta(\'' + leg.id + '\')"'
+        + ' aria-label="' + (leg.gjentak ? 'Gjentas ' + esc(gjentakTekst(leg.gjentak.dager)) + ' — endre' : 'Gjenta reisen') + '">↻</button>')
+      + (st === 'future' && !gen
         ? '<button class="plan-leg-cal" onclick="event.stopPropagation();window._planCalLeg(\'' + leg.id + '\')"'
           + ' aria-label="Legg etappen i kalenderen med alarm når du må gå">🔔</button>'
         : '')
@@ -392,22 +397,22 @@ function _reiseHtml(legs, reiseId, now, åpen) {
       + (planBytter([leg]).antall ? '<div class="plan-leg-bytte">' + esc(planBytter([leg]).antall + (planBytter([leg]).antall === 1 ? ' bytte' : ' bytter') + (planBytter([leg]).steder.length ? ' · ' + planBytter([leg]).steder.join(', ') : '')) + '</div>' : '')
       + '</div>'
       + '</div>'
-      + '<div class="plan-leg-bunn"><div class="plan-leg-times">'
+      + (gen ? '' : '<div class="plan-leg-bunn"><div class="plan-leg-times">'
       + '<span>' + clk(leg.depIso) + '</span>'
       + (arrTs ? '<span class="plan-leg-arr">→ ' + clk(arrTs) + '</span>' : '')
       + '</div>'
       + bottomHtml
-      + '</div></div>';
+      + '</div>') + '</div>';
   });
   timelineHtml += '</div>';
 
   let actionsHtml = '<div class="plan-actions">';
-  if (status !== 'done') {
+  if (status !== 'done' && !gen) {
     actionsHtml +=
       '<button class="plan-add-btn" data-reise="' + esc(reiseId) + '">+ legg til neste etappe →</button>';
   }
   // SJEKK REISEN FREM I TID (v1.218.496): for en reise med minst ett bytte; panelet tegnes under, ikke som egen skjerm.
-  if (legs.length > 1) actionsHtml += '<button class="plan-add-btn plan-sjekk-btn" data-reise="' + esc(reiseId) + '" aria-expanded="false">sjekk om reisen går frem i tid</button>';
+  if (legs.length > 1) actionsHtml += '<button class="plan-add-btn plan-sjekk-btn" data-reise="' + esc(reiseId) + '" aria-expanded="false">' + (gen ? 'aktualiser eller sett på ukedager' : 'sjekk om reisen går frem i tid') + '</button>';
   actionsHtml +=
     '<button class="plan-clear-btn plan-slett-reise" data-reise="' + esc(reiseId) + '">slett reisen</button>';
   actionsHtml += '</div>';
@@ -416,12 +421,12 @@ function _reiseHtml(legs, reiseId, now, åpen) {
   const by = planBytter(legs);
   // ÉN LINJE PER REISE, foldbar (v1.218.502): sted → sted, linjekjeden, byttene og hvor lenge til; etappene og handlingene bor i folden.
   const kjede = legs.flatMap(etappeKjede), gj = første.gjentak;
-  const statusTekst = status === 'done' ? 'fullført ✓' : status === 'active' ? (lastArr && lastArr > now ? fmtCountdown(lastArr - now) + ' igjen' : 'ankommer nå') : 'om ' + fmtCountdown(firstDep - now);
+  const statusTekst = gen ? 'generisk' : status === 'done' ? 'fullført ✓' : status === 'active' ? (lastArr && lastArr > now ? fmtCountdown(lastArr - now) + ' igjen' : 'ankommer nå') : 'om ' + fmtCountdown(firstDep - now);
   const sammendrag = '<summary class="plan-reise-sammendrag">'
-    + '<span class="plan-reise-l1">' + (gj ? '<span class="pctx-gjentak" title="' + esc('gjentas ' + gjentakTekst(gj.dager)) + '">↻ </span>' : '') + esc(clkDay(firstDep) + ' ' + placeName(første.from) + ' → ' + placeName(siste.to)) + '</span>'
+    + '<span class="plan-reise-l1">' + (gj ? '<span class="pctx-gjentak" title="' + esc('gjentas ' + gjentakTekst(gj.dager)) + '">↻ </span>' : '') + esc((gen ? '' : clkDay(firstDep) + ' ') + placeName(første.from) + ' → ' + placeName(siste.to)) + '</span>'
     + '<span class="plan-reise-l2">' + kjede.map(k => linjemerke({ kode: k.line, farge: k.lineColour, tekst: k.lineFg, linjeId: k.lineId, modus: k.mode, klasse: 'pctx-badge' })).join('<span class="pctx-pil" aria-hidden="true">›</span>')
     + '<span class="pctx-bytte">' + esc(by.antall ? by.antall + (by.antall === 1 ? ' bytte' : ' bytter') : 'direkte') + (legs.length > 1 ? ' · ' + legs.length + ' etapper' : '') + '</span>'
-    + '<span class="plan-reise-status ' + (status === 'active' ? 'pctx-active' : status === 'done' ? 'pctx-done' : 'pctx-future') + '"' + (status !== 'done' ? ' data-dep="' + firstDep + '" data-arr="' + (lastArr || '') + '" data-st="' + status + '"' : '') + '>' + statusTekst + '</span></span></summary>';
+    + '<span class="plan-reise-status ' + (gen ? 'pctx-future' : status === 'active' ? 'pctx-active' : status === 'done' ? 'pctx-done' : 'pctx-future') + '"' + (status !== 'done' && !gen ? ' data-dep="' + firstDep + '" data-arr="' + (lastArr || '') + '" data-st="' + status + '"' : '') + '>' + statusTekst + '</span></span></summary>';
   return '<details class="plan-reise" data-fold="plan-' + esc(reiseId) + '" data-sok="' + esc(søkeTekst(legs, placeName)) + '"' + (åpen ? ' open' : '') + '>' + sammendrag + metaHtml + timelineHtml + actionsHtml + '</details>';
 }
 
@@ -431,8 +436,9 @@ export function renderPlan() {
 
   const now = Date.now();
   const legs = loadPlanNå();
+  const alle = loadPlanAlt();   // konkrete + generiske (v1.218.503)
 
-  if (!legs.length) {
+  if (!alle.length) {
     _planStructKey = '';
     el.innerHTML = _returnCardHtml()
       + '<div class="plan-empty">'
@@ -447,15 +453,16 @@ export function renderPlan() {
   }
 
   // FLERE REISER (v1.218.169): hver reise for seg, kartet viser den neste.
-  const grupper = reiser(legs);
+  const grupper = reiser(alle);
   // SKALERER (v1.218.502): det som gjelder nå øverst og åpent, resten én linje hver, fullførte samlet og lukket, søk når det er mange.
   const ord = ordnReiser(grupper, now, planStatus);
-  const neste = ord.neste || ord.ferdige[0];
-  _renderPlanMap(neste.legs);
+  const neste = ord.neste || ord.ferdige[0] || null;
+  _renderPlanMap(neste ? neste.legs : []);
   _planStructKey = _planStructuralKey(legs, now);
   const reiseEl = g => _reiseHtml(g.legs, g.id, now, foldÅpen('plan-' + g.id, standardÅpen(g, ord.neste)));
   el.innerHTML = (grupper.length >= SØK_FRA_ANTALL ? '<input type="search" id="plan-sok" class="plan-sok" placeholder="Søk i reisene dine (sted, linje)" aria-label="Søk i reisene dine" autocomplete="off">' : '')
     + ord.kommende.map(reiseEl).join('')
+    + (ord.maler.length ? '<details class="plan-ferdige plan-maler" data-fold="plan-maler"' + (foldÅpen('plan-maler', false) ? ' open' : '') + '><summary class="plan-ferdige-sammendrag">Generiske reiser (' + ord.maler.length + ')</summary>' + ord.maler.map(reiseEl).join('') + '</details>' : '')
     + (ord.ferdige.length ? '<details class="plan-ferdige" data-fold="plan-ferdige"' + (foldÅpen('plan-ferdige', false) ? ' open' : '') + '><summary class="plan-ferdige-sammendrag">Fullførte reiser (' + ord.ferdige.length + ')</summary>' + ord.ferdige.map(reiseEl).join('') + '</details>' : '')
     + '<p class="plan-sok-tom" id="plan-sok-tom" hidden>Ingen reiser passer søket.</p>'
     + (grupper.length > 1 ? '<div class="plan-actions"><button class="plan-clear-btn" id="plan-clear-btn">slett alle reiser</button></div>' : '');
@@ -463,7 +470,7 @@ export function renderPlan() {
   const sok = el.querySelector('#plan-sok');
   if (sok) sok.addEventListener('input', () => {
     let n = 0; el.querySelectorAll('details.plan-reise').forEach(d => { const t = treffer(d.dataset.sok || '', sok.value); d.hidden = !t; if (t) n++; });
-    const f = el.querySelector('.plan-ferdige'); if (f) { f.hidden = !f.querySelector('details.plan-reise:not([hidden])'); if (sok.value.trim() && !f.hidden) f.open = true; }
+    el.querySelectorAll('.plan-ferdige').forEach(f => { f.hidden = !f.querySelector('details.plan-reise:not([hidden])'); if (sok.value.trim() && !f.hidden) f.open = true; });
     const tom = el.querySelector('#plan-sok-tom'); if (tom) tom.hidden = n > 0;
   });
 
@@ -479,7 +486,7 @@ export function renderPlan() {
     if (!rot) { rot = document.createElement('div'); rot.className = 'plan-sjekk'; b.closest('.plan-actions').after(rot); }
     const åpen = rot.dataset.åpen === '1'; rot.dataset.åpen = åpen ? '0' : '1'; b.setAttribute('aria-expanded', String(!åpen));
     if (åpen) { rot.textContent = ''; return; }
-    monterSjekkPanel(document, rot, grp.legs, { lagret: () => { updatePlanCtx(); renderPlan(); }, lukk: () => { rot.textContent = ''; rot.dataset.åpen = '0'; b.setAttribute('aria-expanded', 'false'); b.focus(); } });
+    monterSjekkPanel(document, rot, grp.legs, { lagret: () => { updatePlanCtx(); renderPlan(); }, lukk: () => { rot.textContent = ''; rot.dataset.åpen = '0'; b.setAttribute('aria-expanded', 'false'); renderPlan(); const ny = document.querySelector('.plan-sjekk-btn[data-reise="' + b.dataset.reise + '"]'); if (ny) ny.focus(); } });
   }));
   el.querySelectorAll('.plan-slett-reise[data-reise]').forEach(b => b.addEventListener('click', (e) => {
     confirmTap(e.currentTarget, 'sikker? trykk igjen for å slette', () => { slettReise(b.dataset.reise); updatePlanCtx(); renderPlan(); });

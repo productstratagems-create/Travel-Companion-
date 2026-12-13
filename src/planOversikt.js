@@ -6,13 +6,15 @@ export const SØK_FRA_ANTALL = 6;   // søkefelt vises først når det er så ma
 
 /**
  * @param grupper [{ id, legs }] i tidsrekkefølge (reiser()); @param statusAv (legs, now) → 'done'|'active'|'future'
- * @returns {{ kommende: object[], ferdige: object[], neste: object|null }} kommende: etter avreise (en pågående har alltid startet først, så den står øverst av seg selv); ferdige: nyeste først
+ * @returns {{ kommende: object[], ferdige: object[], maler: object[], neste: object|null }}  (maler: generiske reiser, uten tid) kommende: etter avreise (en pågående har alltid startet først, så den står øverst av seg selv); ferdige: nyeste først
  */
 export function ordnReiser(grupper, now, statusAv) {
-  const m = (grupper || []).map(g => ({ ...g, status: statusAv(g.legs, now), avgMs: Date.parse(g.legs[0].depIso) || 0 }));
+  const erMal = g => g.legs.length > 0 && g.legs.every(l => l.generisk);   // generisk: ingen plan, aldri «kommende» eller «fullført»
+  const maler = (grupper || []).filter(erMal);
+  const m = (grupper || []).filter(g => !erMal(g)).map(g => ({ ...g, status: statusAv(g.legs, now), avgMs: Date.parse(g.legs[0].depIso) || 0 }));
   const kommende = m.filter(g => g.status !== 'done').sort((a, b) => a.avgMs - b.avgMs);
   const ferdige = m.filter(g => g.status === 'done').sort((a, b) => b.avgMs - a.avgMs);
-  return { kommende, ferdige, neste: kommende[0] || null };
+  return { kommende, ferdige, maler, neste: kommende[0] || null };
 }
 
 /** Åpen som standard: bare den som gjelder nå (pågående, ellers neste). Brukerens eget valg (fold.js) vinner over dette. */

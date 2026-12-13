@@ -5,7 +5,7 @@
 import { el } from './pakkerDom.js';
 import { clk } from '../ui/fmt.js';
 import { reiseKrav, grenser, vurderReiser, kjedeSøk, vurderKjede, reiseflytTekst, søkeTidspunkt } from '../reiseSjekk.js';
-import { planReiseFraTrip, settReiseGjentak, reiseGjentak, loadPlan, reiser } from '../api/plan.js';
+import { planReiseFraTrip, settReiseType, reiseType, reiseGjentak, loadPlan, reiser } from '../api/plan.js';
 import { gjentakTekst, FORHÅNDSVALG, UKE, UKEDAG_BOKSTAV, UKEDAG_KORT } from '../api/gjentak.js';
 import { fetchTripFra, fetchTripMedLinjer } from '../api/entur.js';
 import { kombiKall } from '../reiseTil.js';
@@ -45,7 +45,8 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
   rot.textContent = '';
   if (!krav) return;
   const g = grenser(krav);
-  let valg = o.autoSøk ? 'nå' : 'neste', egen = null, retning = 'avgang';   // retning: tidspunktet er avgang eller ønsket ankomst
+  const gen = legs.length > 0 && legs.every(l => l.generisk);   // generisk reise: ingen plan — aktualiser som enkeltreise (v1.218.503)
+  let valg = o.autoSøk && !gen ? 'nå' : 'neste', egen = null, retning = 'avgang';   // retning: tidspunktet er avgang eller ønsket ankomst
   const chips = el(doc, 'div', { class: 'sjekk-valg', role: 'group', 'aria-label': 'Når' });
   const felt = el(doc, 'input', { type: 'datetime-local', class: 'sjekk-egen', 'aria-label': 'Egen dato og tid' });
   const svar = el(doc, 'div', { class: 'sjekk-svar', 'aria-live': 'polite' });
@@ -109,7 +110,7 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
     svar.append(el(doc, 'p', { class: 'sjekk-melding sjekk-ja', role: 'status', text: 'Reisen går — ' + b.marginer.length + (b.marginer.length === 1 ? ' bytte' : ' bytter') + ', marginer ' + b.marginer.join(' og ') + ' min, etter rutetid.' }), reiseKort(b, tid, 'Reisen'));
     svar.append(el(doc, 'div', { class: 'sjekk-handlinger' },
       kn('Åpne', () => { const k = kombiKall({ tp: b.tp }); if (k) (o.åpne ? o.åpne(b.tp) : (typeof window !== 'undefined' && window.tap && window.tap(k))); }),
-      kn('Lagre som planlagt reise', x => { const id = planReiseFraTrip(b.tp); x.textContent = id ? 'Lagret i Lagret ✓' : 'Allerede i planen'; x.disabled = true; if (id) { tegnGjenta(id); if (o.lagret) o.lagret(id); } }, 'sjekk-primær'),
+      kn('Lagre som planlagt reise', x => { const id = planReiseFraTrip(b.tp); x.textContent = id ? (gen ? 'Lagret som enkeltreise ✓' : 'Lagret i Lagret ✓') : 'Allerede i planen'; x.disabled = true; if (id) { if (!gen) tegnGjenta(id); if (o.lagret) o.lagret(id); } }, 'sjekk-primær'),
       kn('Del reiseflyt', async x => { const t = dok(); try { if (o.del) o.del(t); else if (typeof navigator !== 'undefined' && navigator.share) await navigator.share({ title: 'Reiseflyt', text: t }); else if (navigator.clipboard) await navigator.clipboard.writeText(t); x.textContent = 'Delt ✓'; } catch { x.textContent = 'Kunne ikke dele'; } }),
       kn('Kopier', async x => { try { await navigator.clipboard.writeText(dok()); x.textContent = 'Kopiert ✓'; } catch { x.textContent = 'Kunne ikke kopiere'; } })));
     if (v.alternativer && v.alternativer.length) svar.append(el(doc, 'p', { class: 'sjekk-fakta', text: 'Flere som går: ' + v.alternativer.map(a => clk(a.avgMs) + '→' + clk(a.ankMs)).join(' · ') }));
@@ -120,11 +121,19 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
   const tegnGjenta = reiseId => {
     gjentaBoks.textContent = '';
     if (!reiseId) return;
-    const hent = () => { const g = reiser(loadPlan()).find(r => r.id === reiseId); return g ? reiseGjentak(g.legs) : null; };
-    const nå0 = hent() || [], valgt = new Set(nå0);
-    const lagre = () => { settReiseGjentak(reiseId, [...valgt]); if (o.endret) o.endret(); tegnGjenta(reiseId); };
-    gjentaBoks.append(el(doc, 'p', { class: 'sjekk-fakta', text: valgt.size ? '↻ Spilles av ' + gjentakTekst([...valgt]) + ' — samme klokkeslett.' : 'Gjenta reisen på faste dager, så ligger den klar på Hjem.' }),
-      el(doc, 'div', { class: 'sjekk-valg', role: 'group', 'aria-label': 'Forhåndsvalg' }, Object.keys(FORHÅNDSVALG).map(n => { const b = el(doc, 'button', { type: 'button', class: 'sjekk-chip' + (valgt.size && gjentakTekst([...valgt]) === n ? ' valgt' : ''), text: n, 'data-forh': n }); b.addEventListener('click', () => { FORHÅNDSVALG[n].forEach(d => valgt.add(d)); [...valgt].forEach(d => { if (!FORHÅNDSVALG[n].includes(d)) valgt.delete(d); }); lagre(); }); return b; })),
+    const hent = () => { const g = reiser(loadPlan()).find(r => r.id === reiseId); return g || null; };
+    const g0 = hent(); if (!g0) return;
+    const type = reiseType(g0.legs), valgt = new Set(reiseGjentak(g0.legs) || []);
+    const sett = (t, d) => { settReiseType(reiseId, t, d); if (o.endret) o.endret(); tegnGjenta(reiseId); };
+    const lagre = () => sett(valgt.size ? 'gjentak' : 'enkelt', [...valgt]);
+    const typeChip = (id, tekst) => { const b = el(doc, 'button', { type: 'button', class: 'sjekk-chip' + (type === id ? ' valgt' : ''), 'aria-pressed': String(type === id), 'data-type': id, text: tekst }); b.addEventListener('click', () => { if (id === 'generisk') sett('generisk'); else if (type !== 'gjentak') sett('gjentak', FORHÅNDSVALG.hverdager); }); return b; };
+    gjentaBoks.append(
+      el(doc, 'div', { class: 'sjekk-valg', role: 'group', 'aria-label': 'Reisetype' }, typeChip('generisk', 'Generisk'), typeChip('gjentak', 'Gjentas')),
+      el(doc, 'p', { class: 'sjekk-fakta', text: type === 'generisk' ? 'Generisk: ligger klar uten tid. Aktualiser den som enkeltreise ovenfor når du skal reise, eller velg Gjentas for å sette den på ukedager.'
+        : valgt.size ? '↻ Gjentas ' + gjentakTekst([...valgt]) + ' — samme klokkeslett. Velg Generisk for å ta den av timeplanen.' : 'Enkeltreise (én dag). Velg Gjentas for faste dager, eller Generisk for en reise uten plan.' }));
+    if (type === 'generisk') return;
+    gjentaBoks.append(
+      el(doc, 'div', { class: 'sjekk-valg', role: 'group', 'aria-label': 'Forhåndsvalg' }, Object.keys(FORHÅNDSVALG).map(n => { const b = el(doc, 'button', { type: 'button', class: 'sjekk-chip' + (valgt.size && gjentakTekst([...valgt]) === n ? ' valgt' : ''), text: n, 'data-forh': n }); b.addEventListener('click', () => { valgt.clear(); FORHÅNDSVALG[n].forEach(d => valgt.add(d)); lagre(); }); return b; })),
       el(doc, 'div', { class: 'sjekk-valg', role: 'group', 'aria-label': 'Ukedager' }, UKE.map(d => { const b = el(doc, 'button', { type: 'button', class: 'sjekk-chip sjekk-dag' + (valgt.has(d) ? ' valgt' : ''), 'aria-pressed': String(valgt.has(d)), 'aria-label': UKEDAG_KORT[d], text: UKEDAG_BOKSTAV[d], 'data-dag': String(d) }); b.addEventListener('click', () => { if (valgt.has(d)) valgt.delete(d); else valgt.add(d); lagre(); }); return b; })),
       ...(valgt.size ? [(() => { const b = el(doc, 'button', { type: 'button', class: 'sjekk-knapp', text: 'Slå av gjentakelse', 'data-av': '1' }); b.addEventListener('click', () => { valgt.clear(); lagre(); }); return b; })()] : []));
   };
@@ -136,8 +145,8 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
   panel.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); lukk(); } });
   panel.append(
     el(doc, 'div', { class: 'sjekk-topp' }, el(doc, 'strong', { class: 'sjekk-tittel', text: `${krav.fra.name} → ${krav.til.name}` }), lukkKn),
-    el(doc, 'p', { class: 'sjekk-ingress', text: `Går ${krav.fra.name} → ${krav.til.name} med ${krav.bytter} bytter også en annen dag? Bytte minst ${g.minBytteMin} min, høyst ${g.maksVentMin} min venting, reisetid høyst ${g.maksReisetidMin} min.` }),
+    el(doc, 'p', { class: 'sjekk-ingress', text: gen ? `Generisk reise — ingen fast plan. Velg når du vil reise, så sjekkes ${krav.bytter} bytter og tider, og du kan lagre den som en enkeltreise. Bytte minst ${g.minBytteMin} min, høyst ${g.maksVentMin} min venting, reisetid høyst ${g.maksReisetidMin} min.` : `Går ${krav.fra.name} → ${krav.til.name} med ${krav.bytter} bytter også en annen dag? Bytte minst ${g.minBytteMin} min, høyst ${g.maksVentMin} min venting, reisetid høyst ${g.maksReisetidMin} min.` }),
     retn, chips, el(doc, 'label', { class: 'sjekk-egen-label' }, 'eller velg dato og tid selv: ', felt), søk, svar, gjentaBoks);
   rot.append(panel);
-  if (o.autoSøk) søk.click();
+  if (o.autoSøk && !gen) søk.click();
 }

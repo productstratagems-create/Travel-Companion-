@@ -63,6 +63,7 @@ Alvor 1–3 (3 verst) × hvor ofte (1–3) / kostnad (1–3). Status: åpen · r
 | F13 | Sjekk-panelet på Hjem/Lagret kunne ikke lukkes (ingen Lukk, ingen Esc) | 2×3/1 | Lukk ✕ 44 px, Esc, fokus inn/ut, trykk igjen lukker | rettet 1.218.499 |
 | F14 | Hjem: ingen vei å fjerne en strekning/reise bruker ikke vil ha der (måtte via Innstillinger) | 2×3/2 | hold inne → Fjern fra Hjem / Avbryt + Angre | rettet 1.218.500 |
 | F15 | Sjekk-panelet flyter ut av rammen på smal telefon | 3×3/1 | `minmax(0,1fr)` + `min-width:0`, målt 0 utenfor | rettet 1.218.500 |
+| F16 | Velg rute: via-stopp ga tom liste uten forklaring | 3×3/2 | tomt via-svar → lett søk → via-kjede → ærlig beskjed | rettet 1.218.501 (ikke bevist mot ekte Entur) |
 | F7 | Styring av «Mest brukt» (skjul/slett) finnes bare i Innstillinger og kan ikke oppdages fra Hjem | 1×2/2 | liten «Tilpass»-lenke i Mest brukt-overskriften → Innstillinger-seksjonen | åpen |
 
 Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en beslutning fra deg om navn/inngang).
@@ -88,3 +89,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 16 | 1.218.498 | Hjem «Dine reiser»: trykk = sjekk fra nå; Avgang / Ankomst innen valgt tid. | `v-hjem` finner ✔, verdi ✔ (mal med ukedager gjenstår). |
 | 17 | 1.218.499 | Panelet kan lukkes (✕/Esc/fokus); reisen kan gjentas på ukedager («spilleliste»). | `v-hjem`, `v-saved` ✔. F13 rettet. |
 | 18 | 1.218.500 | Hjem: hold inne for å fjerne (+ Angre, hint); sjekk-panelet i ramme. | `v-hjem` finner ✔ (hint), verdi ✔. F14, F15 rettet. |
+| 19 | 1.218.501 | Velg rute: via gir reiser (kjede) eller en ærlig forklaring, aldri stille tom liste. | `v-settings` verdi ✔. F16 rettet. |

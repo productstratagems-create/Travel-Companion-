@@ -3938,7 +3938,10 @@ export function stopBoard() {
 
 /** Via-søket ble avvist av Entur og reisene vises uten via (v1.218.338): én dempet linje, borte når via-søket lykkes. */
 export function viaMerknadTekst(info) {
-  return info && info.viaFeilet ? 'Entur klarte ikke via ' + info.viaFeilet.via + ' akkurat nå (HTTP ' + info.viaFeilet.status + ') — viser reiser uten via.' : '';
+  const f = info && info.viaFeilet; if (!f) return '';
+  if (f.slag === 'kjede') return 'Entur fant ingen reise via ' + f.via + ' (HTTP ' + f.status + ') — reisene er satt sammen av fra → ' + f.via + ' og ' + f.via + ' → til.';
+  if (f.slag === 'tom') return 'Fant ingen reise via ' + f.via + ' i dette tidsrommet — stoppet ligger kanskje ikke på en rimelig vei mellom fra og til. Prøv uten via, eller et annet via-sted.';
+  return 'Entur klarte ikke via ' + f.via + ' akkurat nå (HTTP ' + f.status + ') — viser reiser uten via.';
 }
 function _visViaMerknad(info) {
   const n = document.getElementById('board-notice'); if (!n) return;

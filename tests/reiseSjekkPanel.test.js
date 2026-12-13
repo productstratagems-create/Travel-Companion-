@@ -99,7 +99,7 @@ describe('lukke og gjenta (v1.218.499)', () => {
   it('panelet er en region med tittel (fra → til), fokuserbar', async () => { const rot = await med(); const p = rot.querySelector('.sjekk-panel'); expect(p.getAttribute('role')).toBe('region'); expect(p.getAttribute('tabindex')).toBe('-1'); expect(rot.querySelector('.sjekk-tittel').textContent).toBe('Mortensrud → Dr. Dedichens vei'); });
   it('gjenta: reisen i planen får ukedager på ALLE etapper; forhåndsvalg «hverdager»; slå av fjerner', async () => {
     const { savePlan } = await import('../src/api/plan.js'); savePlan(legs); const rot = await med();
-    rot.querySelector('[data-forh=hverdager]').click(); expect(loadPlan().every(l => l.gjentak && l.gjentak.dager.join() === '1,2,3,4,5')).toBe(true); expect(rot.querySelector('.sjekk-gjenta').textContent).toMatch(/Spilles av hverdager/);
+    rot.querySelector('[data-forh=hverdager]').click(); expect(loadPlan().every(l => l.gjentak && l.gjentak.dager.join() === '1,2,3,4,5')).toBe(true); expect(rot.querySelector('.sjekk-gjenta').textContent).toMatch(/Gjentas hverdager/);
     rot.querySelector('[data-dag="6"]').click(); expect(loadPlan()[0].gjentak.dager).toContain(6);
     rot.querySelector('[data-av]').click(); expect(loadPlan().some(l => l.gjentak)).toBe(false);
   });

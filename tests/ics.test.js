@@ -181,7 +181,7 @@ describe('knappen i reiseplanen', () => {
   // En alarm for en reise du alt sitter på er støy.
   it('tilbys bare på en etappe som ikke har begynt', () => {
     const s = src();
-    expect(s).toMatch(/st === 'future'\s*\n?\s*\? '<button class="plan-leg-cal"/);
+    expect(s).toMatch(/st === 'future'( && !gen)?\s*\n?\s*\? '<button class="plan-leg-cal"/);
   });
 
   // Kortet under åpner etappen; knappen skal ikke gjøre begge deler.

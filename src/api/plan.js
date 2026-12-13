@@ -24,7 +24,7 @@ export function addLegToPlan(c, dir, reiseId) {
   const legs = loadPlan();
   const depIso = c.expectedDepartureTime;
   const serviceJourneyId = (c.serviceJourney && c.serviceJourney.id) || null;
-  if (legs.some(l => serviceJourneyId ? l.serviceJourneyId === serviceJourneyId : l.depIso === depIso)) return false;
+  if (legs.some(l => !(l && l.generisk) && (serviceJourneyId ? l.serviceJourneyId === serviceJourneyId : l.depIso === depIso))) return false;
   const ln = c.serviceJourney && c.serviceJourney.line;
   const line = (ln && ln.publicCode) || '?';
   // INGEN FARGE ER INGEN FARGE (review 2026-11-10): her sto den brune
@@ -96,7 +96,7 @@ export function planReiseFraTrip(tp, reiseId) {
   const legs = loadPlan(), nye = [];
   kol.forEach((l, i) => {
     const sj = l.serviceJourney || {}, ln = sj.line || {}, dep = l.expectedStartTime || l.aimedStartTime;
-    if (!dep || legs.some(x => sj.id ? x.serviceJourneyId === sj.id : x.depIso === new Date(dep).toISOString())) return;
+    if (!dep || legs.some(x => !(x && x.generisk) && (sj.id ? x.serviceJourneyId === sj.id : x.depIso === new Date(dep).toISOString()))) return;
     const sted = p => (p ? placeOf({ name: p.name, id: (p.quay && p.quay.stopPlace && p.quay.stopPlace.id) || (p.stopPlace && p.stopPlace.id) || null, lat: p.latitude, lon: p.longitude }) : null);
     const kode = ln.publicCode || '?', farge = (ln.presentation && ln.presentation.colour) || null, fg = (ln.presentation && ln.presentation.textColour) || null;
     nye.push({ id: 'leg_' + Date.now() + '_' + i, line: kode, lineColour: farge, from: sted(l.fromPlace), to: sted(l.toPlace), frontText: null, stops: [],
@@ -138,7 +138,7 @@ export function planStatus(legs, now) {
 }
 
 export function isLegInPlan(depIso, serviceJourneyId) {
-  return loadPlan().some(l => serviceJourneyId ? l.serviceJourneyId === serviceJourneyId : l.depIso === depIso);
+  return loadPlan().some(l => !(l && l.generisk) && (serviceJourneyId ? l.serviceJourneyId === serviceJourneyId : l.depIso === depIso));
 }
 
 /**
@@ -264,7 +264,7 @@ export function oppgraderPlanEtappe(c) {
   if (!c) return false;
   const sj = c.serviceJourney && c.serviceJourney.id;
   const legs = loadPlan();
-  const leg = legs.find(l => (sj && l.serviceJourneyId === sj) || l.depIso === c.expectedDepartureTime);
+  const leg = legs.find(l => !(l && l.generisk) && ((sj && l.serviceJourneyId === sj) || l.depIso === c.expectedDepartureTime));
   if (!leg) return false;
   const k = planKjede(c);
   if (avgangGyldig(leg.avgang) && Array.isArray(leg.kjede) && leg.kjede.length >= k.length) return false;
@@ -277,8 +277,18 @@ export function oppgraderPlanEtappe(c) {
 
 /** Planen slik den gjelder nå: gjentakende etapper på neste forekomst (v1.218.167). */
 export function loadPlanNå(nå = Date.now()) {
-  return loadPlan().map(l => gjeldende(l, nå));
+  return loadPlan().filter(l => !(l && l.generisk)).map(l => gjeldende(l, nå));   // generiske reiser har ingen tid: aldri her (v1.218.503)
 }
+/** Alt, konkret og generisk (Hjem «Dine reiser» og Reiseplan-lista trenger begge). */
+export function loadPlanAlt(nå = Date.now()) {
+  return loadPlan().map(l => (l && l.generisk) ? l : gjeldende(l, nå));
+}
+/** Bare de generiske etappene (reiser uten plan for når/hvor ofte). */
+export function loadMaler() {
+  return loadPlan().filter(l => l && l.generisk);
+}
+/** Planen uten generiske reiser, uten å flytte gjentakende (til «legg til etappe»-logikken). */
+export const loadPlanKonkret = () => loadPlan().filter(l => !(l && l.generisk));
 /** Sett eller fjern gjentakelse på en etappe. dager: [] eller null fjerner. */
 export function settGjentak(id, dager) {
   const legs = loadPlan();
@@ -293,6 +303,26 @@ export function settGjentak(id, dager) {
 export function settReiseGjentak(reiseId, dager) {
   const legs = loadPlan(); let n = 0;
   legs.forEach(l => { if ((l.reise || 'r0') !== reiseId) return; n++; if (dager && dager.length) l.gjentak = { dager: [...new Set(dager)].sort() }; else delete l.gjentak; });
+  if (n) savePlan(legs);
+  return n > 0;
+}
+/** Reisens type: 'generisk' (ingen plan), 'gjentak' (ukedager) eller 'enkelt' (konkret dag). Ren. */
+export function reiseType(legs) {
+  if ((legs || []).length && legs.every(l => l.generisk)) return 'generisk';
+  return reiseGjentak(legs) ? 'gjentak' : 'enkelt';
+}
+/**
+ * Sett reisens type (v1.218.503): 'generisk' fjerner gjentakelsen og merker etappene; 'gjentak' (med dager) setter ukedager og fjerner `generisk`;
+ * 'enkelt' fjerner begge. Rører bare denne reisen; etappene slettes aldri. @returns true om reisen fantes.
+ */
+export function settReiseType(reiseId, type, dager) {
+  const legs = loadPlan(); let n = 0;
+  legs.forEach(l => {
+    if ((l.reise || 'r0') !== reiseId) return; n++;
+    if (type === 'generisk') { l.generisk = true; delete l.gjentak; }
+    else if (type === 'gjentak' && dager && dager.length) { delete l.generisk; l.gjentak = { dager: [...new Set(dager)].sort() }; }
+    else if (type === 'enkelt') { delete l.generisk; delete l.gjentak; }
+  });
   if (n) savePlan(legs);
   return n > 0;
 }

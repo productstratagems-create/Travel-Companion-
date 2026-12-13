@@ -49,7 +49,7 @@ import { readFileSync } from 'node:fs';
 describe('skjermene (v1.218.169)', () => {
   it('avgangsdetaljer spør bare når avgangen fortsetter en reise', () => {
     const s = readFileSync('src/views/selected.js', 'utf8');
-    expect(s).toMatch(/const kandidat = !alreadyInPlan && !bedt \? kandidatReise\(loadPlan\(\), c, dir\) : null;/);
+    expect(s).toMatch(/const kandidat = !alreadyInPlan && !bedt \? kandidatReise\(loadPlanKonkret\(\), c, dir\) : null;/);
     expect(s).toMatch(/'➕ neste etappe i reisen til ' \+ til/);
   });
   it('planen tegner hver reise for seg, og kortet på Rute den neste', () => {

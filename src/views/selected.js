@@ -21,7 +21,7 @@ import { quayLatLon, legShape, journeyPoints, _rowDest, påstigningTs, gåTilTek
 import { fetchWeather, forecastAt, weatherAdvice } from '../api/weather.js';
 import { loadFavs, addTimedFav, removeFav } from '../ui/favs.js';
 import { placeName } from '../api/place.js';
-import { addLegToPlan, isLegInPlan , oppgraderPlanEtappe, reiser, kandidatReise, loadPlan } from '../api/plan.js';
+import { addLegToPlan, isLegInPlan , oppgraderPlanEtappe, reiser, kandidatReise, loadPlan, loadPlanKonkret } from '../api/plan.js';
 import { shareLegCalendar, canOfferCalendar } from '../api/calShare.js';
 import { updatePlanCtx } from './plan.js';
 import { logMsg } from '../ui/log.js';
@@ -1220,8 +1220,8 @@ export function renderSelected() {
     // ETAPPE ELLER EGEN REISE (v1.218.169). «+ legg til neste etappe» i planen
     // sier hvilken reise; ellers spør vi bare når avgangen fortsetter der en
     // reise endte.
-    const bedt = state.planReise && reiser(loadPlan()).find(r => r.id === state.planReise);
-    const kandidat = !alreadyInPlan && !bedt ? kandidatReise(loadPlan(), c, dir) : null;
+    const bedt = state.planReise && reiser(loadPlanKonkret()).find(r => r.id === state.planReise);
+    const kandidat = !alreadyInPlan && !bedt ? kandidatReise(loadPlanKonkret(), c, dir) : null;
     if (kandidat) {
       const til = placeName(kandidat.legs[kandidat.legs.length - 1].to);
       const etappeBtn = document.createElement('button');

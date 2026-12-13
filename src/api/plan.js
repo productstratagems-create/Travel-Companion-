@@ -289,6 +289,19 @@ export function settGjentak(id, dager) {
   return true;
 }
 
+/** Gjentakelse for HELE reisen (v1.218.499): alle etappene får samme ukedager — reisen er en mal som spilles av på de dagene. dager: [] eller null fjerner. */
+export function settReiseGjentak(reiseId, dager) {
+  const legs = loadPlan(); let n = 0;
+  legs.forEach(l => { if ((l.reise || 'r0') !== reiseId) return; n++; if (dager && dager.length) l.gjentak = { dager: [...new Set(dager)].sort() }; else delete l.gjentak; });
+  if (n) savePlan(legs);
+  return n > 0;
+}
+/** Reisens gjeldende gjentakelse (dager) eller null, hvis ALLE etapper har samme. */
+export function reiseGjentak(legs) {
+  const d = (legs || []).map(l => l.gjentak && l.gjentak.dager && l.gjentak.dager.join(','));
+  return d.length && d[0] && d.every(x => x === d[0]) ? legs[0].gjentak.dager.slice() : null;
+}
+
 /* ── FLERE REISER (v1.218.169) ─────────────────────────────────────────
  * Rapportert: Stenbråten → Oslo S 07:17 ble en etappe under reisen kl. 08:47.
  * Valgt: «Automatisk, spør ved tvil» — en etappe bare når avgangen fortsetter

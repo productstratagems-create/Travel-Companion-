@@ -5,7 +5,8 @@
 import { hjemModell } from './modell.js';
 import { loadFavs, histToDir } from '../../ui/favs.js';
 import { loadSmartHist, tripCount } from '../../api/smart.js';
-import { loadPlan } from '../../api/plan.js';
+import { loadPlanNå } from '../../api/plan.js';
+import { gjentakTekst } from '../../api/gjentak.js';
 import { skjulteNøkler } from '../../api/hjemSkjult.js';
 import { linjemerke } from '../../ui/linjemerke.js';
 import { modusBrikke, modusKjede, kollektivKlynge } from '../../ui/modusIkon.js';
@@ -49,8 +50,13 @@ export function monterHjem(opt = {}) {
     reise: id => Promise.all([import('../reiseSjekkPanel.js'), import('../../api/plan.js')]).then(([p, pl]) => {
       const g = pl.reiser(pl.loadPlanNå()).find(r => r.id === id); if (!g) return;
       let boks = rot.querySelector('.hj-spill');
+      if (boks && boks.dataset.id === id) { boks.remove(); return; }   // samme kort igjen = lukk (som en åpen/lukk-liste)
       if (!boks) { boks = doc.createElement('div'); boks.className = 'hj-spill'; const rad = rot.querySelector('.hj-reiser'); if (rad) rad.append(boks); else return; }
-      p.monterSjekkPanel(doc, boks, g.legs, { autoSøk: true, lagret: () => tegn() });
+      boks.dataset.id = id;
+      const kortKnapp = rot.querySelector('.hj-reiser .hj-kort[data-nokkel="' + id + '"]');
+      const lukk = () => { boks.remove(); if (kortKnapp && kortKnapp.focus) kortKnapp.focus(); };   // fokus tilbake til kortet
+      p.monterSjekkPanel(doc, boks, g.legs, { autoSøk: true, lukk, lagret: () => {}, endret: () => {} });
+      const pn = boks.querySelector('.sjekk-panel'); if (pn && pn.focus) pn.focus({ preventScroll: true });
       boks.scrollIntoView && boks.scrollIntoView({ block: 'nearest' });
     }),
     visAlt: () => import('../../ui/nav.js').then(n => n.navTo('v-saved')),
@@ -65,14 +71,14 @@ export function monterHjem(opt = {}) {
     }
   }
   function tegnUtenFeil() {
-    const m = L.m = hjemModell({ favs: loadFavs(), hist: loadSmartHist(), tripCount, plan: loadPlan(), modus: L.modus, skjult: skjulteNøkler(), nå: opt.nå ? opt.nå() : Date.now() });
+    const m = L.m = hjemModell({ favs: loadFavs(), hist: loadSmartHist(), tripCount, plan: loadPlanNå(), modus: L.modus, skjult: skjulteNøkler(), nå: opt.nå ? opt.nå() : Date.now() });
     const tomt = !m.mestBrukt.length && !m.reiser.length && !m.nylige.length;
     rot.innerHTML = '<div class="hj" id="hj-rot">'
       + '<div class="hj-merke">Reisefølge</div>'
       + '<header class="hj-topp"><button type="button" class="hj-profil" id="hj-profil" aria-label="Innstillinger og profil">👤</button>'
       + '<div class="hj-chips" role="group" aria-label="Transportmiddel">' + m.chips.map(c => '<button type="button" class="hj-chip' + (c.aktiv ? ' hj-chip--på' : '') + '" data-modus="' + c.id + '" aria-pressed="' + c.aktiv + '">' + (c.id === 'alle' ? kollektivKlynge(13) : modusBrikke(c.id, 18)) + '<span>' + esc(c.tekst) + '</span></button>').join('') + '</div></header>'
       + (m.mestBrukt.length ? '<section class="hj-rad hj-mest" aria-label="Mest brukt"><h2 class="hj-h">Mest brukt</h2><div class="hj-rutenett">' + m.mestBrukt.map(flis).join('') + '</div></section>' : '')
-      + (m.reiser.length ? '<section class="hj-rad hj-reiser" aria-label="Dine reiser"><h2 class="hj-h">Dine reiser</h2><div class="hj-karusell">' + m.reiser.map(r => kort(r, byttTekst(r) + ' · ' + clk(r.avgangMs))).join('') + '</div></section>' : '')
+      + (m.reiser.length ? '<section class="hj-rad hj-reiser" aria-label="Dine reiser"><h2 class="hj-h">Dine reiser</h2><div class="hj-karusell">' + m.reiser.map(r => kort(r, byttTekst(r) + ' · ' + clk(r.avgangMs) + (r.gjentak ? ' · ↻ ' + gjentakTekst(r.gjentak) : ''))).join('') + '</div></section>' : '')
       + (m.nylige.length ? '<section class="hj-rad hj-nylige" aria-label="Nylige"><div class="hj-h-rad"><h2 class="hj-h">Nylige</h2><button type="button" class="hj-visalt" id="hj-visalt">Vis alt</button></div><div class="hj-karusell">' + m.nylige.map(r => kort(r, '')).join('') + '</div></section>' : '')
       + (m.skjultUkjent ? '<p class="hj-merknad" role="status">' + kollektivKlynge(13) + ' ' + m.skjultUkjent + (m.skjultUkjent === 1 ? ' strekning' : ' strekninger') + ' uten kjent transportmiddel er skjult. De vises under «Alle».</p>' : '')
       + (tomt && L.modus === 'alle' ? '<p class="hj-tom">Strekningene du reiser oftest dukker opp her — appen husker dem etter hvert som du reiser. <button type="button" class="hj-visalt" id="hj-velgrute">Velg en rute</button></p>' : '')

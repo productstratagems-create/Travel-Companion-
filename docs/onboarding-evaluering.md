@@ -60,6 +60,7 @@ Alvor 1–3 (3 verst) × hvor ofte (1–3) / kostnad (1–3). Status: åpen · r
 | F10 | «Beste stopp herfra» (overskrift) og anbefalt avgang pekte på ulike stopp; ankeret kunne ikke bytte til et bedre, lenger unna stopp | 3×3/2 | én regel: overskrift = anbefalt avgangs stopp; `pickStop` rettet | **rettet v1.218.495** |
 | F11 | «Sjekk reisen frem i tid»: grensene (2/15/+15 min) kan ikke justeres i panelet | 1×2/1 | felter for min/maks bytte og reisetid i panelet | åpen |
 | F12 | «Sjekk reisen frem i tid»: et svar med bare én etappe ble vist som «går» (kun siste etappe sjekket) | 1×3/1 | kjedesøk per etappe, krav om alle etapper, per-etappe-status | rettet 1.218.497 |
+| F13 | Sjekk-panelet på Hjem/Lagret kunne ikke lukkes (ingen Lukk, ingen Esc) | 2×3/1 | Lukk ✕ 44 px, Esc, fokus inn/ut, trykk igjen lukker | rettet 1.218.499 |
 | F7 | Styring av «Mest brukt» (skjul/slett) finnes bare i Innstillinger og kan ikke oppdages fra Hjem | 1×2/2 | liten «Tilpass»-lenke i Mest brukt-overskriften → Innstillinger-seksjonen | åpen |
 
 Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en beslutning fra deg om navn/inngang).
@@ -83,3 +84,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 14 | 1.218.496 | Lagret: sjekk om en reise med bytter går frem i tid + reiseflyt-dokument. | `v-saved` verdi ✔, finner ◐ (F11). |
 | 15 | 1.218.497 | Sjekk reisen: etappe for etappe, kjedet med bytte-margin; «annen reise» og «brudd» sies høyt. | `v-saved` verdi ✔ (finner ◐ F11). F12 rettet. |
 | 16 | 1.218.498 | Hjem «Dine reiser»: trykk = sjekk fra nå; Avgang / Ankomst innen valgt tid. | `v-hjem` finner ✔, verdi ✔ (mal med ukedager gjenstår). |
+| 17 | 1.218.499 | Panelet kan lukkes (✕/Esc/fokus); reisen kan gjentas på ukedager («spilleliste»). | `v-hjem`, `v-saved` ✔. F13 rettet. |

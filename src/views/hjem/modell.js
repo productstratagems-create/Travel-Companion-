@@ -10,6 +10,7 @@
 import { routeShortcuts } from '../../ui/favs.js';
 import { reiser, etappeKjede, planBytter, reiseGjentak, reiseType } from '../../api/plan.js';
 import { strekningsnøkkel } from '../../strekningsnøkkel.js';
+import { mestScore } from '../../mestBrukt.js';
 
 export const MODUS_CHIPS = Object.freeze([['alle', 'Alle'], ['metro', 'T-bane'], ['bus', 'Buss'], ['tram', 'Trikk'], ['rail', 'Tog'], ['water', 'Båt']]);
 const MODI = new Set(MODUS_CHIPS.map(c => c[0]).filter(m => m !== 'alle'));
@@ -35,7 +36,7 @@ function modiFor(fra, til, favs, hist) {
  * @param {object} o { favs, hist, tripCount, plan, modus='alle', nå }
  * @returns {{ chips, mestBrukt, reiser, nylige, skjultUkjent }}
  */
-export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [], modus = 'alle', nå = Date.now(), skjult = new Set() } = {}) {
+export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [], modus = 'alle', nå = Date.now(), skjult = new Set(), nær = null } = {}) {
   const skjultSett = skjult instanceof Set ? skjult : new Set(skjult || []);   // strekninger brukeren har valgt bort (api/hjemSkjult.js); gjelder «Mest brukt» og «Nylige»
   // Lagrede lister kan inneholde skadde oppføringer (null, mangler dato): de hoppes over, de får aldri velte hele skjermen.
   favs = (Array.isArray(favs) ? favs : []).filter(f => f && typeof f === 'object'); hist = (Array.isArray(hist) ? hist : []).filter(e => e && typeof e === 'object');
@@ -47,6 +48,9 @@ export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [
 
   // Linje 2: spør bredt (modus-filteret kan fjerne mange), ta de første etter filter.
   const mest = routeShortcuts(favs, hist, tripCount, 50).map(t => ({ nøkkel: t.key, fra: t.from, til: t.to, lagret: !!t.saved, favId: t.favId || null, dir: t.dir, modi: modiFor(t.from, t.to, favs, hist) }));
+  // NYLIG VEKTET + SITUASJON (v1.218.511): samme kandidatsett som før, men rangert på `mestScore` (nedtoning, passer nå, starter nær deg). Stabil sortering: likt poeng beholder routeShortcuts-rekkefølgen.
+  mest.forEach((r, i) => { const m = mestScore({ kand: r, hist, favs, nå, nær }); r.score = m.score; r.grunn = m.grunn; r._i = i; });
+  mest.sort((a, b) => b.score - a.score || a._i - b._i);
   const mestBrukt = mest.filter(r => !skjultSett.has(par(r.fra, r.til))).filter(r => passer(r.modi, r.fra, r.til)).slice(0, MAKS_MEST);
 
   // Linje 3: reiseplanens grupper (flere etapper), nyeste avgang først er ikke nødvendig — i tidsrekkefølge som plan-visningen.

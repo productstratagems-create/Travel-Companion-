@@ -56,3 +56,5 @@
 .hold-angre{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(5.2rem + env(safe-area-inset-bottom));z-index:1001;display:flex;gap:.8rem;align-items:center;max-width:calc(100% - 2rem);padding:.6rem .9rem;border-radius:10px;background:var(--surface);border:1px solid rgba(var(--border-rgb),.5);font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 .hold-angre button{min-height:36px;padding:0 .6rem;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
 @media (prefers-reduced-motion:reduce){.hold-trykker{transition:none}}
+
+.hj-flis-grunn{display:block;font-size:10.5px;color:var(--text-soft);opacity:.85;margin-top:.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

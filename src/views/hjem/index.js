@@ -12,6 +12,8 @@ import { strekningsnøkkel } from '../../strekningsnøkkel.js';
 import { slettReise, loadPlanAlt } from '../../api/plan.js';
 import { holdGest, bunnark, angreLinje } from './holdMeny.js';
 import { storage } from '../../storage.js';
+import { state } from '../../state.js';
+import { posGråNå } from '../../geo.js';
 import { skjulteNøkler } from '../../api/hjemSkjult.js';
 import { linjemerke } from '../../ui/linjemerke.js';
 import { modusBrikke, modusKjede, kollektivKlynge } from '../../ui/modusIkon.js';
@@ -26,7 +28,7 @@ import { esc, clk } from '../../ui/fmt.js';
 function flis(r) {
   return '<button type="button" class="hj-flis" data-nokkel="' + esc(r.nøkkel) + '" style="--stripe:' + stripe(r.modi) + '">'
     + '<span class="hj-flis-ikon">' + modusKjede(r.modi, { px: 17 }) + (r.lagret ? '<span class="hj-stjerne" aria-label="lagret" title="lagret">★</span>' : '') + '</span>'
-    + '<span class="hj-flis-tekst"><strong>' + esc(r.til) + '</strong><small>fra ' + esc(r.fra) + '</small></span></button>';
+    + '<span class="hj-flis-tekst"><strong>' + esc(r.til) + '</strong><small>fra ' + esc(r.fra) + '</small>' + (r.grunn ? '<small class="hj-flis-grunn">' + esc(r.grunn) + '</small>' : '') + '</span></button>';
 }
 /** «direkte» / «1 bytte · Bogerud» / «2 bytter» — det brukeren trenger å vite om reisen (ikke hvor mange etapper som ble lagret). Ren. */
 /** Teksten under et «Dine reiser»-kort: bytter · (generisk | klokkeslett [· ↻ dager]). Én definisjon for tegning og oppdatering på stedet. */
@@ -81,6 +83,11 @@ export function monterHjem(opt = {}) {
     });
   }
 
+  /** Navn (små bokstaver) på stoppene i nærheten av deg — til «Mest brukt». Tom ved grå/ukjent posisjon eller ingen GPS. */
+  const nærStopp = () => {
+    try { if (opt.nær) return opt.nær(); if (posGråNå()) return new Set(); return new Set(((state.nearestStations || []).map(s => s && s.name).filter(Boolean)).map(n => String(n).trim().toLowerCase())); } catch { return new Set(); }
+  };
+
   const HINT = 't.hjemHoldSett';
   const hintSynlig = m => { try { return !storage.get(HINT) && (m.mestBrukt.length || m.reiser.length || m.nylige.length); } catch { return false; } };
   function fjernMeny(knapp, slag) {
@@ -123,7 +130,7 @@ export function monterHjem(opt = {}) {
     }
   }
   function tegnUtenFeil() {
-    const m = L.m = hjemModell({ favs: loadFavs(), hist: loadSmartHist(), tripCount, plan: loadPlanAlt(), modus: L.modus, skjult: skjulteNøkler(), nå: opt.nå ? opt.nå() : Date.now() });
+    const m = L.m = hjemModell({ favs: loadFavs(), hist: loadSmartHist(), tripCount, plan: loadPlanAlt(), modus: L.modus, skjult: skjulteNøkler(), nå: opt.nå ? opt.nå() : Date.now(), nær: nærStopp() });
     const tomt = !m.mestBrukt.length && !m.reiser.length && !m.nylige.length;
     rot.innerHTML = '<div class="hj" id="hj-rot">'
       + '<div class="hj-merke">Reisefølge</div>'

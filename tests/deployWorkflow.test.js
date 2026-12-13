@@ -29,14 +29,24 @@ describe('artefaktnavnet', () => {
   // finding — here it would mean a deploy that cannot find its own build.
   it('står ett sted og leses begge steder', () => {
     expect(wf).toMatch(/PAGES_ARTIFACT:\s*github-pages-\$\{\{\s*github\.run_attempt\s*\}\}/);
-    expect((wf.match(/\$\{\{\s*env\.PAGES_ARTIFACT\s*\}\}/g) || []).length).toBe(2);
+    expect((wf.match(/\$\{\{\s*env\.PAGES_ARTIFACT\s*\}\}/g) || []).length).toBe(1);   // opplasteren; utrulleren FINNER navnet (v1.218.509)
   });
 
   it('gis til både opplasteren og utrulleren', () => {
     const upload = wf.slice(wf.indexOf('upload-pages-artifact'), wf.indexOf('deploy:'));
     expect(upload).toMatch(/name:\s*\$\{\{\s*env\.PAGES_ARTIFACT\s*\}\}/);
     const deploy = wf.slice(wf.indexOf('deploy-pages@'));
-    expect(deploy).toMatch(/artifact_name:\s*\$\{\{\s*env\.PAGES_ARTIFACT\s*\}\}/);
+    expect(deploy).toMatch(/artifact_name:\s*\$\{\{\s*steps\.artefakt\.outputs\.navn\s*\}\}/);
+  });
+
+  // «Re-run failed jobs» kjører bare deploy-jobben med nytt forsøksnummer. Å REGNE ut navnet der ga `github-pages-2` mot et artefakt som het `-1`.
+  it('utrulleren finner artefaktnavnet i kjøringen i stedet for å regne det ut (tåler «Re-run failed jobs»)', () => {
+    const deploy = wf.slice(wf.indexOf('  deploy:'));
+    expect(deploy).not.toMatch(/run_attempt/);
+    expect(deploy).toMatch(/id:\s*artefakt/); expect(deploy).toMatch(/actions\/runs\/\$\{\{\s*github\.run_id\s*\}\}\/artifacts/);
+    expect(deploy).toMatch(/startswith\("github-pages-"\)/); expect(deploy).toMatch(/expired == false/); expect(deploy).toMatch(/sort_by\(\.created_at\)/);
+    expect(wf).toMatch(/permissions:[\s\S]*?actions:\s*read/);   // uten dette kan jobben ikke lese artefaktlisten
+    expect(wf).toMatch(/PAGES_ARTIFACT:\s*github-pages-/);          // prefikset i opplasteren og i søket er det samme
   });
 
   // THE POINT: it has to differ between attempts, or a re-run collides with

@@ -9,6 +9,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read   # deploy-jobben leser hvilket artefakt bygget lastet opp (se under)
 
 concurrency:
   group: pages
@@ -30,6 +31,10 @@ concurrency:
 # The attempt number makes each upload distinct. Both steps read it from
 # here, so the uploader and the deployer cannot drift apart — the shape this
 # repo keeps finding, in its CI this time.
+#
+# «Re-run failed jobs» kjører BARE deploy-jobben på nytt, med nytt forsøksnummer (2, 3 …), mens artefaktet fra bygget fortsatt heter
+# github-pages-1. Da leste deploy-jobben `github-pages-2` og fant ingenting («No artifacts named …», v1.218.505–508). Derfor FINNER deploy-jobben
+# artefaktnavnet (det nyeste «github-pages-*» i denne kjøringen) i stedet for å regne det ut. Opplasteren bruker fortsatt forsøksnummeret.
 env:
   PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
 
@@ -58,7 +63,16 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Finn artefaktet bygget lastet opp
+        id: artefakt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          navn=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
+            --jq '[.artifacts[] | select(.expired == false) | select(.name | startswith("github-pages-"))] | sort_by(.created_at) | last | .name')
+          if [ -z "$navn" ] || [ "$navn" = "null" ]; then echo "Fant ingen github-pages-*-artefakt i denne kjøringen" >&2; exit 1; fi
+          echo "navn=$navn" >> "$GITHUB_OUTPUT"
       - uses: actions/deploy-pages@v4
         id: deployment
         with:
-          artifact_name: ${{ env.PAGES_ARTIFACT }}
+          artifact_name: ${{ steps.artefakt.outputs.navn }}

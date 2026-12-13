@@ -357,3 +357,7 @@ Onboarding: Avgangsdetaljer + sjekk-panelet — *finner* ✔ (knappen står ved 
 ## 84. Status (v1.218.505): Hjem-kortet følger valget med en gang
 Når reisetypen eller ukedagene endres i panelet under «Dine reiser» (Generisk / Gjentas / ukedager / Slå av), oppdateres **bare kortets tekst** med en gang («generisk», «↻ hverdager» eller klokkeslett) — panelet blir stående åpent (før ble kortet først riktig ved neste tegning, og en full tegning ville lukket panelet). Én definisjon av kortteksten: `reiseEkstra` (tegning og oppdatering bruker den). **Ikke gjort:** kortet flyttes ikke mellom rader/rekkefølge før panelet lukkes (da tegnes Hjem på nytt); ikke prøvd på telefon.
 Onboarding: Hjem «Dine reiser» — *finner* ✔, *forstår* ✔ (kortet bekrefter valget du nettopp gjorde), *verdi* ✔ (umiddelbar tilbakemelding i stedet for en tekst som stemmer først senere). Friksjon F21 (kortet var utdatert mens panelet var åpent) rettet.
+
+## 85. Status (v1.218.506): ny utrulling etter at 0adf285 feilet
+Utrullingen av 0adf285 (v1.218.505, Hjem-kortet oppdateres med en gang) feilet i deploy-steget: GitHub Pages avviste den fordi forrige utrulling (#1006) fortsatt pågikk («Deployment request failed … due to in progress deployment»); bygget var grønt. Utrulling kan ikke kjøres på nytt fra denne økta (403 på re-run og workflow_dispatch), så denne endringen er bare en versjonsøkning med notat — å slå den sammen trigger en ny utrulling av main, som inneholder 0adf285. Ingen endret oppførsel.
+Onboarding: ingen brukerflate.

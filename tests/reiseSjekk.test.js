@@ -1,7 +1,7 @@
 // «Sjekk reisen frem i tid» (v1.218.496): krav fra originalen, vurdering av bytte-marginer, og reiseflyt-dokumentet.
 // Fiksturen er skjermbildet: T3 06:48→07:01, T2 07:03→07:05, buss 69 07:09→07:13 (marginer 2 og 4 min).
 import { describe, it, expect, beforeEach } from 'vitest';
-import { søkeTidspunkt, reiseKrav, grenser, vurderReiser, reiseflytTekst, GULV_BYTTE_MIN, MAKS_VENT_MIN, SLAKK_REISETID_MIN } from '../src/reiseSjekk.js';
+import { søkeTidspunkt, reiseKrav, grenser, vurderReiser, kjedeSøk, vurderKjede, reiseflytTekst, GULV_BYTTE_MIN, MAKS_VENT_MIN, SLAKK_REISETID_MIN } from '../src/reiseSjekk.js';
 import { clk } from '../src/ui/fmt.js';
 import { planReiseFraTrip, reiser, loadPlan, clearPlan } from '../src/api/plan.js';
 
@@ -43,9 +43,52 @@ describe('vurderReiser', () => {
     const v = vurderReiser([knapp, bra, langVent], k, g); expect(v.status).toBe('går'); expect(v.beste.tp).toBe(bra);
     expect(vurderReiser([knapp, sen], k, g).nærmeste.tp).toBe(knapp);
   });
-  it('annen linjesekvens merkes (annen rute) men teller om marginene holder', () => {
-    const annen = trip(ben('bus', '79', 'Mortensrud', 'Tveita T', '06:50', '07:05'), ben('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:09', '07:13'));
-    const v = vurderReiser([annen], k, g); expect(v.beste.sammeLinjer).toBe(false);
+  it('samme antall etapper men annen linje merkes (annen rute) og teller om marginene holder', () => {
+    const annen = trip(ben('metro', '3', 'Mortensrud', 'Hellerud', '06:48', '07:01'), ben('bus', '79', 'Hellerud', 'Tveita T', '07:03', '07:05'), ben('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:09', '07:13'));
+    const v = vurderReiser([annen], k, g); expect(v.status).toBe('går'); expect(v.beste.sammeLinjer).toBe(false);
+  });
+  it('REGRESJON (brukerens funn): et svar med bare én etappe (buss 69) er aldri «går» — det er en annen reise', () => {
+    const bareBuss = trip(ben('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:09', '07:13'));
+    const v = vurderReiser([bareBuss], k, g); expect(v.status).toBe('annen-rute'); expect(v.annen.etapper.length).toBe(1); expect(v.beste).toBeUndefined();
+    expect(vurderReiser([bareBuss, bra], k, g).status).toBe('går'); expect(vurderReiser([bareBuss, bra], k, g).beste.tp).toBe(bra);
+    expect(vurderReiser([bareBuss, knapp], k, g).status).toBe('ikke-rimelig');
+  });
+});
+
+// KJEDESØK: hver etappe spørres for seg, mellom ETAPPENS egne steder, og kjedes med bytte-margin.
+const bl = (mode, kode, fra, til, s, e) => ben(mode, kode, fra, til, s, e);
+const T3 = [bl('metro', '3', 'Mortensrud', 'Hellerud', '06:48', '07:01'), bl('metro', '3', 'Mortensrud', 'Hellerud', '06:58', '07:11')];
+const T2 = [bl('metro', '2', 'Hellerud', 'Tveita T', '07:03', '07:05'), bl('metro', '2', 'Hellerud', 'Tveita T', '07:13', '07:15')];
+const B69 = [bl('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:09', '07:13'), bl('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:19', '07:23')];
+const lag = tabell => { const kall = []; const f = async (i, atMs) => { kall.push([i, atMs]); return tabell[i].filter(l => Date.parse(l.expectedStartTime) >= atMs); }; f.kall = kall; return f; };
+describe('kjedeSøk (etappe for etappe)', () => {
+  const k = reiseKrav(orig), g = grenser(k), t0 = D('06:40');
+  it('kjeden har ALLE tre etapper, med bytte-margin 2 og 4 → «går» (T2 søkes fra 07:01+2, buss fra 07:05+2)', async () => {
+    const f = lag([T3, T2, B69]); const r = await kjedeSøk(f, k, g, t0);
+    expect(r.kjeder[0].legs.map(l => l.serviceJourney.line.publicCode)).toEqual(['3', '2', '69']);
+    expect(f.kall[1][1]).toBe(D('07:03')); expect(f.kall[2][1]).toBe(D('07:07'));   // atMs = forrige ankomst + minBytte, ikke bare forrige ankomst
+    const v = vurderKjede(r, k, g); expect(v.status).toBe('går'); expect(v.beste.etapper.length).toBe(3); expect(v.beste.marginer).toEqual([2, 4]);
+    expect(f.kall.length).toBeLessThanOrEqual(9);
+  });
+  it('en dag der T2 bare går 07:11: kjeden får lang ventetid → «ikke rimelig» med navngitt bytte', async () => {
+    const f = lag([[T3[0]], [bl('metro', '2', 'Hellerud', 'Tveita T', '07:20', '07:22')], [bl('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:30', '07:34')]]); const v = vurderKjede(await kjedeSøk(f, k, g, t0), k, g);
+    expect(v.status).toBe('ikke-rimelig'); expect(v.nærmeste.feil.join(' ')).toMatch(/Hellerud.*19 min ventetid/);
+  });
+  it('en etappe uten avgang → brudd på den etappen (ikke «går», ikke «ingen reise»)', async () => {
+    const f = lag([T3, [], B69]); const v = vurderKjede(await kjedeSøk(f, k, g, t0), k, g);
+    expect(v.status).toBe('brudd'); expect(v.brudd[0].etappe).toBe(1); expect(v.brudd[0].ok.length).toBe(1);
+  });
+  it('ingen avgang på første etappe → ingen reise; feil i et kall → kunne ikke sjekke (ukjent ≠ nei)', async () => {
+    expect(vurderKjede(await kjedeSøk(lag([[], T2, B69]), k, g, t0), k, g).status).toBe('ingen-reise');
+    const f = async () => { throw new Error('nett'); }; expect(vurderKjede(await kjedeSøk(f, k, g, t0), k, g).status).toBe('kunne-ikke');
+  });
+  it('flere startavganger gir alternativer, men høyst 3 starter og 9 kall', async () => {
+    const mange = [0, 1, 2, 3, 4].map(i => bl('metro', '3', 'Mortensrud', 'Hellerud', '06:' + (48 + i * 2), '07:0' + (1 + i)));
+    const f = lag([mange, T2.concat([bl('metro', '2', 'Hellerud', 'Tveita T', '07:08', '07:10')]), B69]); const r = await kjedeSøk(f, k, g, t0);
+    expect(r.kjeder.length).toBeLessThanOrEqual(3); expect(f.kall.length).toBeLessThanOrEqual(9);
+  });
+  it('en etappe av FEIL linje (hvitliste ignorert) brukes ikke i kjeden', async () => {
+    const f = lag([T3, [bl('metro', '1', 'Hellerud', 'Tveita T', '07:03', '07:05')], B69]); expect(vurderKjede(await kjedeSøk(f, k, g, t0), k, g).status).toBe('brudd');
   });
 });
 

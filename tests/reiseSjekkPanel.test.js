@@ -48,6 +48,27 @@ describe('panelet', () => {
   });
 });
 
+describe('kjedesøk i panelet (v1.218.497): alle etapper sjekkes', () => {
+  const T = [[ben('metro', '3', 'Mortensrud', 'Hellerud', '06:48', '07:01')], [ben('metro', '2', 'Hellerud', 'Tveita T', '07:03', '07:05')], [ben('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:09', '07:13')]];
+  const hentE = tab => vi.fn(async (i, atMs) => tab[i].filter(l => Date.parse(l.expectedStartTime) >= atMs));
+  const montE = async (hentEtappe, o = {}) => { const rot = document.createElement('div'); document.body.append(rot); monterSjekkPanel(document, rot, legs, { nå: () => NÅ, hentEtappe, ...o }); rot.querySelector('.sjekk-søk').click(); for (let i = 0; i < 8; i++) await tick(); return rot; };
+  it('tre kall (en per etappe), alle tre etapper i svaret, og søkegrunnlaget står der', async () => {
+    const f = hentE(T), rot = await montE(f);
+    expect(f.mock.calls.map(c => c[0])).toEqual([0, 1, 2]); expect(rot.querySelectorAll('.sjekk-etapper li').length).toBe(3); expect(rot.querySelector('.sjekk-ja').textContent).toMatch(/Reisen går — 2 bytter/);
+    expect(rot.querySelector('.sjekk-grunnlag').textContent).toMatch(/hver etappe for seg: 3, 2, 69/);
+  });
+  it('«lagre» lagrer ALLE tre etapper', async () => {
+    const rot = await montE(hentE(T)); [...rot.querySelectorAll('.sjekk-knapp')].find(x => /Lagre/.test(x.textContent)).click(); expect(loadPlan().map(l => l.line)).toEqual(['3', '2', '69']);
+  });
+  it('brudd på etappe 2: etappene vises med ✔ og ✘, aldri «går»', async () => {
+    const rot = await montE(hentE([T[0], [], T[2]])); expect(rot.querySelector('.sjekk-ja')).toBe(null);
+    expect(rot.querySelector('.sjekk-nei').textContent).toMatch(/etappe 2 \(2 Hellerud → Tveita T\)/); const li = [...rot.querySelectorAll('.sjekk-etapper li')].map(x => x.textContent[0]); expect(li).toEqual(['✔', '✘', '–']);
+  });
+  it('et nett-svar med bare etappe 69 gir aldri «Reisen går» (helreisesøk-reserven er også vernet)', async () => {
+    const rot = await mont(async () => [{ legs: [ben('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:09', '07:13')] }]); expect(rot.querySelector('.sjekk-ja')).toBe(null); expect(rot.querySelector('.sjekk-nei').textContent).toMatch(/1 av 3 etapper/);
+  });
+});
+
 describe('knappen i Lagret', () => {
   it('står på reiser med bytte (ikke enkeltetapper) og monterer panelet', () => {
     const p = readFileSync('src/views/plan.js', 'utf8'); expect(p).toMatch(/if \(legs\.length > 1\) actionsHtml \+= '<button class="plan-add-btn plan-sjekk-btn"/); expect(p).toMatch(/monterSjekkPanel\(document, rot, grp\.legs/);

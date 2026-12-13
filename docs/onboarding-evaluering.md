@@ -66,6 +66,8 @@ Alvor 1–3 (3 verst) × hvor ofte (1–3) / kostnad (1–3). Status: åpen · r
 | F16 | Velg rute: via-stopp ga tom liste uten forklaring | 3×3/2 | tomt via-svar → lett søk → via-kjede → ærlig beskjed | rettet 1.218.501 (ikke bevist mot ekte Entur) |
 | F17 | Reiseplan: én reise med tre etapper fylte skjermen; mange reiser × mange etapper var uoversiktlig | 3×3/2 | foldbare reiser (neste åpen), fullførte samlet, søk fra 6, kompakte etapper | rettet 1.218.502 (gruppering på dag gjenstår) |
 | F18 | «Dine reiser»: en reise måtte ha en dato eller gjentakelse; generiske reiser («en gang, ikke fast») fantes ikke og falt ned i Fullførte | 2×3/2 | generisk reise: ingen tid, aktualiser som enkeltreise eller sett på ukedager | rettet 1.218.503 |
+| F19 | Generisk reise måtte lages i to steg (lagre konkret, så gjøre generisk) | 2×2/1 | «ta vare på som generisk» i avgangsdetaljer og sjekk-panelet | rettet 1.218.504 |
+| F20 | Ordet «generisk» kan være fremmed for en ny bruker (title-tekst forklarer, ingen synlig forklaring på knappen) | 1×2/1 | vurder «ta vare på uten dato» som knappetekst etter bruk | åpen |
 | F7 | Styring av «Mest brukt» (skjul/slett) finnes bare i Innstillinger og kan ikke oppdages fra Hjem | 1×2/2 | liten «Tilpass»-lenke i Mest brukt-overskriften → Innstillinger-seksjonen | åpen |
 
 Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en beslutning fra deg om navn/inngang).
@@ -94,3 +96,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 19 | 1.218.501 | Velg rute: via gir reiser (kjede) eller en ærlig forklaring, aldri stille tom liste. | `v-settings` verdi ✔. F16 rettet. |
 | 20 | 1.218.502 | Reiseplan skalerer: foldbare reiser, fullførte samlet, søk. | `v-saved` verdi ✔. F17 rettet. |
 | 21 | 1.218.503 | Generisk reise: Type-valg (Generisk/Gjentas) i panelet, aktualiser som enkeltreise. | `v-hjem`, `v-saved` ✔. F18 rettet. |
+| 22 | 1.218.504 | Ny reise kan lagres som generisk (avgangsdetaljer, sjekk-panel). | `v-selected`, `v-saved` ✔; F19 rettet, F20 åpen. |

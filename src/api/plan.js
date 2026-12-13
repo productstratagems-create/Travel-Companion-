@@ -20,11 +20,25 @@ export function clearPlan() {
   storage.remove(PLAN_KEY);
 }
 
-export function addLegToPlan(c, dir, reiseId) {
+/** Nøkkelen for «samme reise» blant malene: linje + fra/til per etappe (v1.218.504). Ren. */
+export function malNøkkel(legs) {
+  const n = p => (p && (p.name || p.id) || '').toString().toLowerCase();
+  return (legs || []).map(l => [l.line || '?', n(l.from), n(l.to)].join('>')).join('|');
+}
+/** Ligger en reise med disse etappene alt blant de generiske? */
+export function malFinnes(legs) {
+  const k = malNøkkel(legs);
+  return reiser(loadPlan().filter(l => l && l.generisk)).some(r => malNøkkel(r.legs) === k);
+}
+/** Ligger denne avgangen (første etappe) alt som generisk reise? */
+export function erIMaler(depIso, serviceJourneyId, nøkkel) {
+  return loadPlan().some(l => l && l.generisk && (nøkkel ? malNøkkel([l]) === nøkkel : (serviceJourneyId ? l.serviceJourneyId === serviceJourneyId : l.depIso === depIso)));
+}
+export function addLegToPlan(c, dir, reiseId, o = {}) {
   const legs = loadPlan();
   const depIso = c.expectedDepartureTime;
   const serviceJourneyId = (c.serviceJourney && c.serviceJourney.id) || null;
-  if (legs.some(l => !(l && l.generisk) && (serviceJourneyId ? l.serviceJourneyId === serviceJourneyId : l.depIso === depIso))) return false;
+  if (!o.generisk && legs.some(l => !(l && l.generisk) && (serviceJourneyId ? l.serviceJourneyId === serviceJourneyId : l.depIso === depIso))) return false;
   const ln = c.serviceJourney && c.serviceJourney.line;
   const line = (ln && ln.publicCode) || '?';
   // INGEN FARGE ER INGEN FARGE (review 2026-11-10): her sto den brune
@@ -45,6 +59,7 @@ export function addLegToPlan(c, dir, reiseId) {
   // og «Bryn» er en delstreng av «Brynseng».
   const leg = {
     id: 'leg_' + Date.now(),
+    ...(o.generisk ? { generisk: true } : {}),   // ta vare på uten dato (v1.218.504)
     line, lineColour,
     from: placeOf(dir, 'from') || placeOf(dir.from),
     // `to` ER DER DU GÅR AV. Ett navn, én betydning.
@@ -80,6 +95,7 @@ export function addLegToPlan(c, dir, reiseId) {
     avgang: avgangKopi(c),
     addedAt: Date.now(),
   };
+  if (o.generisk && malFinnes([leg])) return false;   // samme reise ligger alt i Dine reiser
   legs.push(leg);
   savePlan(legs);
   return leg;
@@ -89,7 +105,7 @@ export function addLegToPlan(c, dir, reiseId) {
  * Lagre en FUNNET reise (et reisesøks tripPattern) som planlagt reise: én planetappe per kollektivbein, samme reise-id (v1.218.496). Etapper som alt er i planen
  * (samme tur) hoppes over; er alle i planen, returneres null. Uten `avgang`-kopi (turen er ikke åpnet): planen faller da tilbake til linja, som for eldre etapper. Returnerer reise-id.
  */
-export function planReiseFraTrip(tp, reiseId) {
+export function planReiseFraTrip(tp, reiseId, o = {}) {
   const kol = ((tp && tp.legs) || []).filter(l => l && l.mode && l.mode !== 'foot');
   if (!kol.length) return null;
   const id = reiseId || ('r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
@@ -104,6 +120,7 @@ export function planReiseFraTrip(tp, reiseId) {
       lineFg: fg, quay: null, gåTil: null, kjede: [{ line: kode, lineId: ln.id || null, mode: l.mode, lineColour: farge, lineFg: fg, fra: null, til: null }], reise: id, avgang: null, addedAt: Date.now() });
   });
   if (!nye.length) return null;
+  if (o.generisk) { nye.forEach(l => { l.generisk = true; }); if (malFinnes(nye)) return null; }   // generisk: uten dato, og ikke to ganger
   savePlan([...legs, ...nye]);
   return id;
 }

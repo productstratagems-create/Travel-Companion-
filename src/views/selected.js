@@ -21,7 +21,7 @@ import { quayLatLon, legShape, journeyPoints, _rowDest, påstigningTs, gåTilTek
 import { fetchWeather, forecastAt, weatherAdvice } from '../api/weather.js';
 import { loadFavs, addTimedFav, removeFav } from '../ui/favs.js';
 import { placeName } from '../api/place.js';
-import { addLegToPlan, isLegInPlan , oppgraderPlanEtappe, reiser, kandidatReise, loadPlan, loadPlanKonkret } from '../api/plan.js';
+import { addLegToPlan, isLegInPlan , oppgraderPlanEtappe, reiser, kandidatReise, loadPlan, loadPlanKonkret, erIMaler } from '../api/plan.js';
 import { shareLegCalendar, canOfferCalendar } from '../api/calShare.js';
 import { updatePlanCtx } from './plan.js';
 import { logMsg } from '../ui/log.js';
@@ -1253,6 +1253,21 @@ export function renderSelected() {
       planBtn.disabled = true;
     }
     ctaDiv.appendChild(planBtn);
+    // TA VARE PÅ UTEN DATO (v1.218.504): reisen som generisk i Dine reiser — ingen tid, ingen kalender, ingen plan-strip; aktualiseres senere.
+    // Ikke når avgangen legges som etappe i en reise (`bedt`/`kandidat`): da hører den til den reisen.
+    if (!bedt && !kandidat) {
+      const malBtn = document.createElement('button'), iMaler = erIMaler(c.expectedDepartureTime, c.serviceJourney && c.serviceJourney.id);
+      malBtn.className = 'cta-btn secondary sel-mal-btn';
+      malBtn.textContent = iMaler ? '⭐ i Dine reiser' : '⭐ ta vare på som generisk reise';
+      malBtn.title = 'Ligger i Dine reiser uten tid — aktualiser den når du skal reise, eller sett den på ukedager.';
+      if (iMaler) { malBtn.disabled = true; malBtn.style.opacity = '.6'; }
+      else malBtn.onclick = () => {
+        const leg = addLegToPlan(c, dir, undefined, { generisk: true });
+        malBtn.textContent = '⭐ i Dine reiser'; malBtn.disabled = true; malBtn.style.opacity = '.6';
+        if (!leg) malBtn.title = 'Ligger allerede i Dine reiser.';
+      };
+      ctaDiv.appendChild(malBtn);
+    }
   }
 
   // Før meldingene (v1.218.35): forrige · REIS · neste rett under kartet.

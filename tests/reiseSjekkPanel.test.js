@@ -30,7 +30,7 @@ describe('panelet', () => {
   it('«går»: melding med marginene, etapper med bytte-min, og handlingene (åpne, lagre, del, kopier)', async () => {
     const rot = await mont(async () => [bra]);
     expect(rot.querySelector('.sjekk-ja').textContent).toMatch(/Reisen går — 2 bytter, marginer 2 og 4 min/); expect(rot.querySelectorAll('.sjekk-etapper li').length).toBe(3); expect(rot.querySelector('.sjekk-etapper').textContent).toMatch(/bytte 2 min/);
-    expect([...rot.querySelectorAll('.sjekk-knapp')].map(b => b.textContent)).toEqual(['Åpne', 'Lagre som planlagt reise', 'Del reiseflyt', 'Kopier']);
+    expect([...rot.querySelectorAll('.sjekk-knapp')].map(b => b.textContent)).toEqual(['Åpne', 'Lagre som planlagt reise', 'Lagre som generisk reise', 'Del reiseflyt', 'Kopier']);
   });
   it('«lagre» legger reisen i planen (to reiser nå), og andre trykk sier «allerede»', async () => {
     const lagret = vi.fn(); const rot = await mont(async () => [bra], { lagret }); const b = [...rot.querySelectorAll('.sjekk-knapp')].find(x => /Lagre/.test(x.textContent));

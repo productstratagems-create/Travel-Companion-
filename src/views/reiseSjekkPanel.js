@@ -111,6 +111,7 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
     svar.append(el(doc, 'div', { class: 'sjekk-handlinger' },
       kn('Åpne', () => { const k = kombiKall({ tp: b.tp }); if (k) (o.åpne ? o.åpne(b.tp) : (typeof window !== 'undefined' && window.tap && window.tap(k))); }),
       kn('Lagre som planlagt reise', x => { const id = planReiseFraTrip(b.tp); x.textContent = id ? (gen ? 'Lagret som enkeltreise ✓' : 'Lagret i Lagret ✓') : 'Allerede i planen'; x.disabled = true; if (id) { if (!gen) tegnGjenta(id); if (o.lagret) o.lagret(id); } }, 'sjekk-primær'),
+      ...(gen ? [] : [kn('Lagre som generisk reise', x => { const id = planReiseFraTrip(b.tp, undefined, { generisk: true }); x.textContent = id ? 'Lagret i Dine reiser ✓' : 'Ligger allerede i Dine reiser'; x.disabled = true; if (id && o.lagret) o.lagret(id); })]),
       kn('Del reiseflyt', async x => { const t = dok(); try { if (o.del) o.del(t); else if (typeof navigator !== 'undefined' && navigator.share) await navigator.share({ title: 'Reiseflyt', text: t }); else if (navigator.clipboard) await navigator.clipboard.writeText(t); x.textContent = 'Delt ✓'; } catch { x.textContent = 'Kunne ikke dele'; } }),
       kn('Kopier', async x => { try { await navigator.clipboard.writeText(dok()); x.textContent = 'Kopiert ✓'; } catch { x.textContent = 'Kunne ikke kopiere'; } })));
     if (v.alternativer && v.alternativer.length) svar.append(el(doc, 'p', { class: 'sjekk-fakta', text: 'Flere som går: ' + v.alternativer.map(a => clk(a.avgMs) + '→' + clk(a.ankMs)).join(' · ') }));

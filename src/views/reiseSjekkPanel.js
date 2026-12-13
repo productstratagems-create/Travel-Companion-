@@ -9,7 +9,7 @@ import { planReiseFraTrip } from '../api/plan.js';
 import { fetchTripFra, fetchTripMedLinjer } from '../api/entur.js';
 import { kombiKall } from '../reiseTil.js';
 
-const VALG = [['neste', 'neste hverdag'], ['imorgen', 'i morgen'], ['lør', 'lørdag'], ['søn', 'søndag']];
+const VALG = [['nå', 'nå'], ['neste', 'neste hverdag'], ['imorgen', 'i morgen'], ['lør', 'lørdag'], ['søn', 'søndag']];
 const stedSpek = p => (p && p.id) || (p && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? { lat: p.lat, lon: p.lon } : null);
 
 /** Standard henting: samme linjer først (hvitliste), ellers alle reiser mellom stedene. 'feil' ved nettfeil eller manglende sted. */
@@ -44,29 +44,36 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
   rot.textContent = '';
   if (!krav) return;
   const g = grenser(krav);
-  let valg = 'neste', egen = null;
+  let valg = o.autoSøk ? 'nå' : 'neste', egen = null, retning = 'avgang';   // retning: tidspunktet er avgang eller ønsket ankomst
   const chips = el(doc, 'div', { class: 'sjekk-valg', role: 'group', 'aria-label': 'Når' });
   const felt = el(doc, 'input', { type: 'datetime-local', class: 'sjekk-egen', 'aria-label': 'Egen dato og tid' });
   const svar = el(doc, 'div', { class: 'sjekk-svar', 'aria-live': 'polite' });
   const tegnChips = () => { chips.textContent = ''; VALG.forEach(([id, tekst]) => { const b = el(doc, 'button', { type: 'button', class: 'sjekk-chip' + (valg === id ? ' valgt' : ''), 'aria-pressed': String(valg === id), 'data-valg': id, text: tekst }); b.addEventListener('click', () => { valg = id; egen = null; felt.value = ''; tegnChips(); }); chips.append(b); }); };
   felt.addEventListener('change', () => { const ms = Date.parse(felt.value); if (Number.isFinite(ms)) { egen = ms; valg = 'egen'; tegnChips(); } });
   tegnChips();
+  const retn = el(doc, 'div', { class: 'sjekk-retning', role: 'group', 'aria-label': 'Tidspunktet gjelder' });
+  const tegnRetn = () => { retn.textContent = ''; [['avgang', 'Avgang'], ['ankomst', 'Ankomst innen']].forEach(([id, t]) => { const b = el(doc, 'button', { type: 'button', class: 'sjekk-chip' + (retning === id ? ' valgt' : ''), 'aria-pressed': String(retning === id), 'data-retning': id, text: t }); b.addEventListener('click', () => { retning = id; tegnRetn(); }); retn.append(b); }); };
+  tegnRetn();
   const søk = el(doc, 'button', { type: 'button', class: 'sjekk-søk', text: 'Søk' });
   søk.addEventListener('click', async () => {
-    const tid = søkeTidspunkt(egen ? { ms: egen } : valg, nå(), krav.avreiseMs);
+    const ank = retning === 'ankomst';
+    const tid = søkeTidspunkt(egen ? { ms: egen } : valg, nå(), ank ? krav.ankomstMs : krav.avreiseMs);   // tid = ønsket avgang, eller ønsket ankomst
+    const gg = ank ? { ...g, senestAnkMs: tid } : g;
+    // Ankomst innen: søk fra tidligst mulig start (ønsket ankomst − reisetid − slakk − litt) og velg startene nærmest ønsket tid.
+    const fraMs = ank ? tid - (gg.maksReisetidMin + 20) * 60000 : tid;
     svar.textContent = ''; svar.append(el(doc, 'p', { class: 'sjekk-melding', text: 'Sjekker reisen ' + new Date(tid).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' }) + ' kl. ' + clk(tid) + ' …' }));
     // Kjedesøk (etappe for etappe) når hver etappe har linje og steder; ellers helreisesøk (reserve), alltid under vernet i vurderReiser.
     let v, grunnlag;
     const helreise = o.hent && !o.hentEtappe;
     if (!helreise && (o.hentEtappe || kjedeMulig(krav))) {
       const hentE = o.hentEtappe ? (i, t) => o.hentEtappe(i, t, krav) : (i, t) => hentEtappeStandard(krav, i, t);
-      v = vurderKjede(await kjedeSøk(hentE, krav, g, tid), krav, g);
-      grunnlag = 'Sjekket hver etappe for seg: ' + krav.linjer.map(e => e.kode).join(', ') + ' · ' + new Date(tid).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' }) + ' fra kl. ' + clk(tid) + ' · etter rutetid.';
+      v = vurderKjede(await kjedeSøk(hentE, krav, gg, Math.max(fraMs, nå()), { sist: ank }), krav, gg);
+      grunnlag = 'Sjekket hver etappe for seg: ' + krav.linjer.map(e => e.kode).join(', ') + ' · ' + new Date(tid).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' }) + (ank ? ' · ankomst senest kl. ' : ' fra kl. ') + clk(tid) + ' · etter rutetid.';
     } else {
-      v = vurderReiser(await (o.hent || hentStandard)(krav, tid), krav, g);
+      v = vurderReiser(await (o.hent || hentStandard)(krav, fraMs), krav, gg);
       grunnlag = 'Sjekket hele strekningen i ett søk (etappene kunne ikke sjekkes hver for seg).';
     }
-    visSvar(v, tid, grunnlag);
+    visSvar(v, tid, grunnlag, gg);
   });
   const reiseKort = (r, tid, tittel) => {
     const boks = el(doc, 'div', { class: 'sjekk-reise' }, el(doc, 'strong', { text: tittel }),
@@ -74,7 +81,7 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
       el(doc, 'p', { class: 'sjekk-fakta', text: `Ankomst ${clk(r.ankMs)} · reisetid ${r.reisetidMin} min (originalen ${krav.reisetidMin} min)${r.sammeLinjer ? '' : ' · annen rute enn originalen'}` }));
     return boks;
   };
-  const visSvar = (v, tid, grunnlag) => {
+  const visSvar = (v, tid, grunnlag, gg = g) => {
     svar.textContent = '';
     const fot = () => { if (grunnlag) svar.append(el(doc, 'p', { class: 'sjekk-fakta sjekk-grunnlag', text: grunnlag })); };
     if (v.status === 'kunne-ikke') { svar.append(el(doc, 'p', { class: 'sjekk-melding sjekk-ukjent', role: 'status', text: 'Kunne ikke sjekke nå (ingen svar fra reisesøket). Prøv igjen.' })); return; }
@@ -96,7 +103,7 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
       fot(); return;
     }
     const b = v.beste;
-    const dok = () => reiseflytTekst({ krav, grenser: g, valgt: b, sjekketMs: nå(), dagMs: b.avgMs });
+    const dok = () => reiseflytTekst({ krav, grenser: gg, valgt: b, sjekketMs: nå(), dagMs: b.avgMs });
     const kn = (tekst, fn, klasse = '') => { const x = el(doc, 'button', { type: 'button', class: 'sjekk-knapp ' + klasse, text: tekst }); x.addEventListener('click', () => fn(x)); return x; };
     svar.append(el(doc, 'p', { class: 'sjekk-melding sjekk-ja', role: 'status', text: 'Reisen går — ' + b.marginer.length + (b.marginer.length === 1 ? ' bytte' : ' bytter') + ', marginer ' + b.marginer.join(' og ') + ' min, etter rutetid.' }), reiseKort(b, tid, 'Reisen'));
     svar.append(el(doc, 'div', { class: 'sjekk-handlinger' },
@@ -109,5 +116,6 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
   };
   rot.append(el(doc, 'div', { class: 'sjekk-panel' },
     el(doc, 'p', { class: 'sjekk-ingress', text: `Går ${krav.fra.name} → ${krav.til.name} med ${krav.bytter} bytter også en annen dag? Bytte minst ${g.minBytteMin} min, høyst ${g.maksVentMin} min venting, reisetid høyst ${g.maksReisetidMin} min.` }),
-    chips, el(doc, 'label', { class: 'sjekk-egen-label' }, 'eller velg selv: ', felt), søk, svar));
+    retn, chips, el(doc, 'label', { class: 'sjekk-egen-label' }, 'eller velg dato og tid selv: ', felt), søk, svar));
+  if (o.autoSøk) søk.click();
 }

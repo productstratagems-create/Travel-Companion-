@@ -82,3 +82,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 13 | 1.218.495 | «Beste stopp herfra» samkjørt med anbefalt avgang (F10). | `v-reisekort` forstår ◐→✔, verdi ✔. |
 | 14 | 1.218.496 | Lagret: sjekk om en reise med bytter går frem i tid + reiseflyt-dokument. | `v-saved` verdi ✔, finner ◐ (F11). |
 | 15 | 1.218.497 | Sjekk reisen: etappe for etappe, kjedet med bytte-margin; «annen reise» og «brudd» sies høyt. | `v-saved` verdi ✔ (finner ◐ F11). F12 rettet. |
+| 16 | 1.218.498 | Hjem «Dine reiser»: trykk = sjekk fra nå; Avgang / Ankomst innen valgt tid. | `v-hjem` finner ✔, verdi ✔ (mal med ukedager gjenstår). |

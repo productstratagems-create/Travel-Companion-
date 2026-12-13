@@ -72,6 +72,7 @@ Alvor 1–3 (3 verst) × hvor ofte (1–3) / kostnad (1–3). Status: åpen · r
 | F22 | Hjem «Dine reiser»: ett trykk åpnet hele sjekk-panelet for det enkle spørsmålet «når kan jeg ta denne nå?» | 3×3/2 | trykk = første mulige reise (hurtigsvar), hold → Åpne og endre | rettet 1.218.510 |
 | F23 | Hjem «Mest brukt» endret seg nesten aldri (livstidssummer, +5 for stjerne, ingen tid/sted) | 2×3/2 | nylig vektet + situasjon + «grunn»-linje | rettet 1.218.511 (tall er hypoteser) |
 | F24 | Reisekort: «hvor langt»-filter tømte lista når stedene var ukjente, og sa «ingen avganger herfra går bare nært» (usant) | 3×3/2 | ukjent filtreres aldri bort; notat «vist uansett» | rettet 1.218.514 (årsak til manglende endestopp ikke undersøkt) |
+| F25 | Reisekort: «mot sentrum» forsvant fra hurtigvalgene (T3 fra Mortensrud sto under «andre») uten forklaring | 3×3/2 | knappen står alltid; ukjent retning ≠ «andre»; vises under mot sentrum | rettet 1.218.515 (årsak til manglende stoppliste ikke funnet) |
 | F7 | Styring av «Mest brukt» (skjul/slett) finnes bare i Innstillinger og kan ikke oppdages fra Hjem | 1×2/2 | liten «Tilpass»-lenke i Mest brukt-overskriften → Innstillinger-seksjonen | åpen |
 
 Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en beslutning fra deg om navn/inngang).
@@ -106,3 +107,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 25 | 1.218.511 | Mest brukt: nylig vektet + situasjon, med grunn-linje. | `v-hjem` ✔; F23 rettet. |
 | 26 | 1.218.512 | Mest brukt: tellinger fjernet fra kortene (bare grunn: passer nå, stjernemerket, starter nær deg). | `v-hjem` ✔. |
 | 27 | 1.218.514 | Hvor langt: ukjent sted filtreres ikke bort; sann tom-melding. | `v-auto`/`v-reise` ✔; F24 rettet. |
+| 28 | 1.218.515 | Mot sentrum står alltid; ukjent retning merkes i stedet for å havne i «andre». | `v-auto` ✔; F25 rettet. |

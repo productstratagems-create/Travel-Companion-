@@ -19,7 +19,7 @@ describe('retningsfilteret', () => {
   });
   it('Auto-reise og Auto-tavle bruker samme definisjon', () => {
     const src = readFileSync('src/views/auto.js', 'utf8');
-    expect(src).toMatch(/side\.set\(i, retningGruppe\(d, here, walkMins, now\)\)/);
+    expect(src).toMatch(/side\.set\(i, retningGruppe\(d, here, walkMins, now\) === 'mot' \? 'mot' : null\)/);
     expect(src).toMatch(/retningGruppe\(d, here, gang, nå\)/);
     expect(src).toMatch(/filtrerRetning\(dirs, valg/);   // via _iRetning → _iValg (v1.218.282): samme regel for lista og knappene
   });

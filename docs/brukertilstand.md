@@ -361,3 +361,7 @@ Onboarding: Hjem «Dine reiser» — *finner* ✔, *forstår* ✔ (kortet bekref
 ## 85. Status (v1.218.506): ny utrulling etter at 0adf285 feilet
 Utrullingen av 0adf285 (v1.218.505, Hjem-kortet oppdateres med en gang) feilet i deploy-steget: GitHub Pages avviste den fordi forrige utrulling (#1006) fortsatt pågikk («Deployment request failed … due to in progress deployment»); bygget var grønt. Utrulling kan ikke kjøres på nytt fra denne økta (403 på re-run og workflow_dispatch), så denne endringen er bare en versjonsøkning med notat — å slå den sammen trigger en ny utrulling av main, som inneholder 0adf285. Ingen endret oppførsel.
 Onboarding: ingen brukerflate.
+
+## 86. Status (v1.218.507): ny utrulling igjen
+Utrullingen av 00d2472 (v1.218.506) feilet også, nå med «Deployment failed, try again later» fra GitHub Pages (midlertidig; bygget var grønt, og ingen annen utrulling pågikk). Siden økta ikke kan kjøre jobber på nytt (403), er dette igjen bare en versjonsøkning med notat: å slå den sammen utløser en ny utrulling av main, som inneholder alt til og med v1.218.505 (Hjem-kortet oppdateres med en gang). Ingen endret oppførsel.
+Onboarding: ingen brukerflate.

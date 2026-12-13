@@ -41,8 +41,9 @@ export function mestScore({ kand, hist = [], favs = [], nå = Date.now(), nær =
   }
   const nærHer = !!(nær && nær.size && nær.has(norm(kand.fra)));
   if (nærHer) score *= STED_BONUS;
+  // INGEN TELLINGER på kortene (v1.218.512): «reist 9 ganger» er en måling, ikke noe brukeren trenger for å velge — bare hvorfor den står der.
   const deler = [];
-  if (antall) deler.push('reist ' + antall + (antall === 1 ? ' gang' : ' ganger')); else if (stjerne) deler.push('stjernemerket');
+  if (stjerne) deler.push('stjernemerket');
   if (passer) deler.push('passer nå'); else if (nærHer) deler.push('starter nær deg');
   return { score, grunn: deler.join(' · ') };
 }

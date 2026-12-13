@@ -36,9 +36,14 @@ describe('mestScore', () => {
     const stjerne = mestScore({ kand: kand('S', 'T'), favs: [{ from: 'S', to: 'T', uses: 0, lastUsedAt: MAN_MORGEN }], nå: MAN_MORGEN }), flittig = mestScore({ kand: kand('F', 'G'), hist: [e('F', 'G', 6, 2, 3)], nå: MAN_MORGEN });
     expect(flittig.score).toBeGreaterThan(stjerne.score); expect(stjerne.grunn).toBe('stjernemerket');
   });
-  it('grunn: sanne setninger — «reist 9 ganger · passer nå», uten «passer nå» når vinduet ikke treffer', () => {
-    expect(mestScore({ kand: kand('A', 'B'), hist: [e('A', 'B', 9, 1, 3)], nå: MAN_MORGEN }).grunn).toBe('reist 9 ganger · passer nå');
-    expect(mestScore({ kand: kand('A', 'B'), hist: [e('A', 'B', 1, 1, 9)], nå: MAN_MORGEN }).grunn).toBe('reist 1 gang');
+  it('grunn: sanne setninger uten tellinger — «passer nå», «stjernemerket», «starter nær deg»; tom når ingenting av det er sant', () => {
+    expect(mestScore({ kand: kand('A', 'B'), hist: [e('A', 'B', 9, 1, 3)], nå: MAN_MORGEN }).grunn).toBe('passer nå');
+    expect(mestScore({ kand: kand('A', 'B'), hist: [e('A', 'B', 1, 1, 9)], nå: MAN_MORGEN }).grunn).toBe('');
+    expect(mestScore({ kand: kand('S', 'T'), favs: [{ from: 'S', to: 'T', uses: 3 }], hist: [e('S', 'T', 9, 1, 3)], nå: MAN_MORGEN, nær: new Set(['s']) }).grunn).toBe('stjernemerket · passer nå');
+    expect(mestScore({ kand: kand('N', 'M'), hist: [e('N', 'M', 2, 1, 9)], nå: MAN_MORGEN, nær: new Set(['n']) }).grunn).toBe('starter nær deg');
+  });
+  it('REGRESJON: ingen grunn-tekst inneholder et tall eller «reist … ganger»', () => {
+    for (const c of [{ hist: [e('A', 'B', 9, 1, 3)] }, { hist: [e('A', 'B', 1, 1, 9)] }, { favs: [{ from: 'A', to: 'B', uses: 5 }], hist: [e('A', 'B', 12, 1, 3)] }]) expect(mestScore({ kand: kand('A', 'B'), ...c, nå: MAN_MORGEN, nær: new Set(['a']) }).grunn).not.toMatch(/\d|reist|ganger?/);
   });
 });
 
@@ -48,7 +53,7 @@ describe('Hjem-modellen rangerer Mest brukt på mestScore', () => {
     const før = routeShortcuts([], hist, (f, t) => hist.filter(h => h.fromName === f && h.toName === t).reduce((n, h) => n + h.count, 0), 50).map(r => r.to);
     expect(før[0]).toBe('Gammel');
     const m = hjemModell({ favs: [], hist, tripCount: () => 0, plan: [], nå: MAN_MORGEN });
-    expect(m.mestBrukt.map(r => r.til)).toEqual(['Ny', 'Gammel']); expect(m.mestBrukt[0].grunn).toMatch(/reist 6 ganger/);
+    expect(m.mestBrukt.map(r => r.til)).toEqual(['Ny', 'Gammel']); expect(m.mestBrukt[0].grunn).toBe('passer nå');   // ingen telling på kortet
     expect(new Set(m.mestBrukt.map(r => r.til))).toEqual(new Set(før));
   });
   it('skjulte strekninger forblir skjult og modusfilteret virker som før', () => {

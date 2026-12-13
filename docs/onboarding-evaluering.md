@@ -59,6 +59,7 @@ Alvor 1–3 (3 verst) × hvor ofte (1–3) / kostnad (1–3). Status: åpen · r
 | F9 | «Strekninger på Hjem» (og «Mest brukt») listet strekninger bruker aldri har reist (startet, ikke bekreftet) | 2×3/1 | `routeShortcuts` og Nylige teller bare bekreftet reise | **rettet v1.218.494** |
 | F10 | «Beste stopp herfra» (overskrift) og anbefalt avgang pekte på ulike stopp; ankeret kunne ikke bytte til et bedre, lenger unna stopp | 3×3/2 | én regel: overskrift = anbefalt avgangs stopp; `pickStop` rettet | **rettet v1.218.495** |
 | F11 | «Sjekk reisen frem i tid»: grensene (2/15/+15 min) kan ikke justeres i panelet | 1×2/1 | felter for min/maks bytte og reisetid i panelet | åpen |
+| F12 | «Sjekk reisen frem i tid»: et svar med bare én etappe ble vist som «går» (kun siste etappe sjekket) | 1×3/1 | kjedesøk per etappe, krav om alle etapper, per-etappe-status | rettet 1.218.497 |
 | F7 | Styring av «Mest brukt» (skjul/slett) finnes bare i Innstillinger og kan ikke oppdages fra Hjem | 1×2/2 | liten «Tilpass»-lenke i Mest brukt-overskriften → Innstillinger-seksjonen | åpen |
 
 Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en beslutning fra deg om navn/inngang).
@@ -80,3 +81,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 12 | 1.218.494 | Hjem og skjul-lista: bare reiste strekninger (F9). | `v-hjem` forstår ◐→✔, verdi ✔. |
 | 13 | 1.218.495 | «Beste stopp herfra» samkjørt med anbefalt avgang (F10). | `v-reisekort` forstår ◐→✔, verdi ✔. |
 | 14 | 1.218.496 | Lagret: sjekk om en reise med bytter går frem i tid + reiseflyt-dokument. | `v-saved` verdi ✔, finner ◐ (F11). |
+| 15 | 1.218.497 | Sjekk reisen: etappe for etappe, kjedet med bytte-margin; «annen reise» og «brudd» sies høyt. | `v-saved` verdi ✔ (finner ◐ F11). F12 rettet. |

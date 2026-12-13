@@ -26,7 +26,7 @@ export function reiseKrav(legs) {
   const avreiseMs = ms(første.depIso), ankomstMs = ms(siste.arrIso);
   return {
     fra: placeOf(første.from), til: placeOf(siste.to),
-    linjer: l.map(x => ({ kode: x.line || '?', id: x.lineId || null, modus: x.mode || null, fra: x.from && x.from.name || '', til: x.to && x.to.name || '' })),
+    linjer: l.map(x => ({ kode: x.line || '?', id: x.lineId || null, modus: x.mode || null, fra: x.from && x.from.name || '', til: x.to && x.to.name || '', fraSted: placeOf(x.from), tilSted: placeOf(x.to) })),
     linjeIder: l.map(x => x.lineId).every(Boolean) ? l.map(x => x.lineId) : null,
     bytter: l.length - 1, marginer, minMargin: marginer.length ? Math.min(...marginer) : null,
     avreiseMs, ankomstMs, reisetidMin: Number.isFinite(ankomstMs) ? min(avreiseMs, ankomstMs) : null,
@@ -61,7 +61,9 @@ export function målReise(tp, krav, g) {
   const koder = k.map(kodeAv);
   const sammeLinjer = koder.length === krav.linjer.length && koder.every((c, i) => String(c) === String(krav.linjer[i].kode));
   return { tp, etapper: k.map(l => ({ kode: kodeAv(l), modus: l.mode, fra: (l.fromPlace && l.fromPlace.name) || '', til: (l.toPlace && l.toPlace.name) || '', avgMs: start(l), ankMs: slutt(l), spor: (l.fromEstimatedCall && l.fromEstimatedCall.quay && l.fromEstimatedCall.quay.publicCode) || null })),
-    marginer, byttesteder: sted, avgMs, ankMs, reisetidMin, sammeLinjer, feil, ok: feil.length === 0 };
+    marginer, byttesteder: sted, avgMs, ankMs, reisetidMin, sammeLinjer, feil,
+    /** Alle originalens etapper er med. En reise med færre/flere kollektivetapper er en ANNEN reise (v1.218.497) — aldri «går». */
+    komplett: k.length === krav.linjer.length, ok: k.length === krav.linjer.length && feil.length === 0 };
 }
 
 /**
@@ -74,7 +76,53 @@ export function vurderReiser(tps, krav, g) {
   if (!m.length) return { status: 'ingen-reise' };
   const ok = m.filter(x => x.ok).sort((a, b) => (b.sammeLinjer - a.sammeLinjer) || (a.ankMs - b.ankMs));
   if (ok.length) return { status: 'går', beste: ok[0], alternativer: ok.slice(1, 3) };
-  return { status: 'ikke-rimelig', nærmeste: m.slice().sort((a, b) => a.feil.length - b.feil.length || a.ankMs - b.ankMs)[0] };
+  const komplette = m.filter(x => x.komplett);
+  // Ingen svar har alle etappene: det er en annen reise, ikke en vurdering av din (v1.218.497).
+  if (!komplette.length) return { status: 'annen-rute', annen: m.slice().sort((a, b) => a.ankMs - b.ankMs)[0] };
+  return { status: 'ikke-rimelig', nærmeste: komplette.sort((a, b) => a.feil.length - b.feil.length || a.ankMs - b.ankMs)[0] };
+}
+
+/** Tak på kallene ett kjedesøk bruker (3 startavganger × 2 videre etapper + første søk = 7 for tre etapper). */
+export const KJEDE_MAKS_KALL = 9, KJEDE_MAKS_START = 3;
+
+/**
+ * KJEDESØK (v1.218.497): hver etappe spørres for seg — mellom etappens egne steder, på etappens egen linje — og kjedes med bytte-margin.
+ * `hentEtappe(i, atMs)` → kollektivetapper (Entur-leg) som starter ≥ atMs. Neste etappe søkes fra forrige ankomst + minste bytte.
+ * @returns {{kjeder: {legs:object[]}[], brudd: {etappe:number, ok:object[]}[], feil?: boolean}}
+ */
+export async function kjedeSøk(hentEtappe, krav, g, atMs) {
+  const n = krav.linjer.length, kjeder = [], brudd = [];
+  let kall = 0;
+  const hent = async (i, t) => {
+    kall++;
+    const kode = String(krav.linjer[i].kode);
+    return ((await hentEtappe(i, t)) || []).filter(l => l && l.mode && l.mode !== 'foot' && (kode === '?' || String(kodeAv(l)) === kode) && start(l) >= t).sort((a, b) => start(a) - start(b));
+  };
+  try {
+    const første = (await hent(0, atMs)).slice(0, KJEDE_MAKS_START);
+    if (!første.length) return { kjeder, brudd: [{ etappe: 0, ok: [] }] };
+    for (const s0 of første) {
+      const kjede = [s0];
+      for (let i = 1; i < n; i++) {
+        if (kall >= KJEDE_MAKS_KALL) { brudd.push({ etappe: i, ok: kjede.slice() }); break; }
+        const fra = slutt(kjede[i - 1]) + g.minBytteMin * 60000;
+        const neste = (await hent(i, fra))[0];
+        if (!neste) { brudd.push({ etappe: i, ok: kjede.slice() }); break; }
+        kjede.push(neste);
+      }
+      if (kjede.length === n) kjeder.push({ legs: kjede });
+    }
+    return { kjeder, brudd };
+  } catch { return { kjeder: [], brudd: [], feil: true }; }
+}
+
+/** Vurderer et kjedesøk: svar som vurderReiser, pluss «brudd» når en etappe ikke går (ukjent feil ≠ nei). */
+export function vurderKjede(r, krav, g) {
+  if (!r || r.feil) return { status: 'kunne-ikke' };
+  if (r.kjeder.length) return vurderReiser(r.kjeder, krav, g);
+  const b = (r.brudd || []).slice().sort((a, c) => c.etappe - a.etappe)[0];
+  if (!b || b.etappe === 0) return { status: 'ingen-reise' };
+  return { status: 'brudd', brudd: r.brudd.slice().sort((a, c) => c.etappe - a.etappe) };
 }
 
 /** Reiseflyt-dokumentet (markdown/tekst): hver etappe, bytte-marginene, reglene søket brukte og hva det er sjekket mot. Ren. */

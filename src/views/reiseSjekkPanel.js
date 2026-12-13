@@ -4,7 +4,7 @@
  */
 import { el } from './pakkerDom.js';
 import { clk } from '../ui/fmt.js';
-import { reiseKrav, grenser, vurderReiser, reiseflytTekst, søkeTidspunkt } from '../reiseSjekk.js';
+import { reiseKrav, grenser, vurderReiser, kjedeSøk, vurderKjede, reiseflytTekst, søkeTidspunkt } from '../reiseSjekk.js';
 import { planReiseFraTrip } from '../api/plan.js';
 import { fetchTripFra, fetchTripMedLinjer } from '../api/entur.js';
 import { kombiKall } from '../reiseTil.js';
@@ -23,13 +23,23 @@ export async function hentStandard(krav, atMs) {
   } catch { return 'feil'; }
 }
 
+/** Standard henting for ÉN etappe (v1.218.497): mellom etappens egne steder, bare på etappens egen linje. Kaster ved nettfeil. */
+export async function hentEtappeStandard(krav, i, atMs) {
+  const e = krav.linjer[i], fra = stedSpek(e.fraSted), til = stedSpek(e.tilSted);
+  if (!fra || !til || !e.id) throw new Error('mangler sted eller linje');
+  const tps = await fetchTripMedLinjer(fra, til, atMs, 6, [e.id]);
+  if (!Array.isArray(tps)) throw new Error('feil svar');
+  return tps.map(tp => ((tp && tp.legs) || []).find(l => l && l.mode && l.mode !== 'foot')).filter(Boolean);
+}
+const kjedeMulig = krav => krav.linjer.every(e => e.id && stedSpek(e.fraSted) && stedSpek(e.tilSted));
+
 /**
  * @param doc, rot  elementet panelet fylles i
  * @param legs      reisens planetapper
- * @param o         { nå(), hent(krav, atMs), åpne(tp), lagret(), del(tekst) } — alt valgfritt (standard: appens egne)
+ * @param o         { nå(), hentEtappe(i, atMs), hent(krav, atMs) (helreisesøk, bare reserve), åpne(tp), lagret(), del(tekst) } — alt valgfritt (standard: appens egne)
  */
 export function monterSjekkPanel(doc, rot, legs, o = {}) {
-  const nå = o.nå || (() => Date.now()), hent = o.hent || hentStandard;
+  const nå = o.nå || (() => Date.now());
   const krav = reiseKrav(legs);
   rot.textContent = '';
   if (!krav) return;
@@ -45,8 +55,18 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
   søk.addEventListener('click', async () => {
     const tid = søkeTidspunkt(egen ? { ms: egen } : valg, nå(), krav.avreiseMs);
     svar.textContent = ''; svar.append(el(doc, 'p', { class: 'sjekk-melding', text: 'Sjekker reisen ' + new Date(tid).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' }) + ' kl. ' + clk(tid) + ' …' }));
-    const v = vurderReiser(await hent(krav, tid), krav, g);
-    visSvar(v, tid);
+    // Kjedesøk (etappe for etappe) når hver etappe har linje og steder; ellers helreisesøk (reserve), alltid under vernet i vurderReiser.
+    let v, grunnlag;
+    const helreise = o.hent && !o.hentEtappe;
+    if (!helreise && (o.hentEtappe || kjedeMulig(krav))) {
+      const hentE = o.hentEtappe ? (i, t) => o.hentEtappe(i, t, krav) : (i, t) => hentEtappeStandard(krav, i, t);
+      v = vurderKjede(await kjedeSøk(hentE, krav, g, tid), krav, g);
+      grunnlag = 'Sjekket hver etappe for seg: ' + krav.linjer.map(e => e.kode).join(', ') + ' · ' + new Date(tid).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' }) + ' fra kl. ' + clk(tid) + ' · etter rutetid.';
+    } else {
+      v = vurderReiser(await (o.hent || hentStandard)(krav, tid), krav, g);
+      grunnlag = 'Sjekket hele strekningen i ett søk (etappene kunne ikke sjekkes hver for seg).';
+    }
+    visSvar(v, tid, grunnlag);
   });
   const reiseKort = (r, tid, tittel) => {
     const boks = el(doc, 'div', { class: 'sjekk-reise' }, el(doc, 'strong', { text: tittel }),
@@ -54,14 +74,26 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
       el(doc, 'p', { class: 'sjekk-fakta', text: `Ankomst ${clk(r.ankMs)} · reisetid ${r.reisetidMin} min (originalen ${krav.reisetidMin} min)${r.sammeLinjer ? '' : ' · annen rute enn originalen'}` }));
     return boks;
   };
-  const visSvar = (v, tid) => {
+  const visSvar = (v, tid, grunnlag) => {
     svar.textContent = '';
+    const fot = () => { if (grunnlag) svar.append(el(doc, 'p', { class: 'sjekk-fakta sjekk-grunnlag', text: grunnlag })); };
     if (v.status === 'kunne-ikke') { svar.append(el(doc, 'p', { class: 'sjekk-melding sjekk-ukjent', role: 'status', text: 'Kunne ikke sjekke nå (ingen svar fra reisesøket). Prøv igjen.' })); return; }
-    if (v.status === 'ingen-reise') { svar.append(el(doc, 'p', { class: 'sjekk-melding', role: 'status', text: 'Ingen reise funnet den dagen og tiden. Ruteplanen er kanskje ikke publisert så langt frem — prøv en nærmere dag.' })); return; }
+    if (v.status === 'annen-rute') {
+      const a = v.annen;
+      svar.append(el(doc, 'p', { class: 'sjekk-melding sjekk-nei', role: 'status', text: `Fant bare en annen reise (${a.etapper.length} av ${krav.linjer.length} etapper) — ikke din reise med bytter. Den er ikke vurdert som «går».` }), reiseKort(a, tid, 'Det som ble funnet'));
+      fot(); return;
+    }
+    if (v.status === 'brudd') {
+      const b = v.brudd[0], e = krav.linjer[b.etappe];
+      svar.append(el(doc, 'p', { class: 'sjekk-melding sjekk-nei', role: 'status', text: `Reisen går ikke hele veien: etappe ${b.etappe + 1} (${e.kode} ${e.fra} → ${e.til}) har ingen avgang som rekkes etter forrige etappe.` }),
+        el(doc, 'ol', { class: 'sjekk-etapper' }, krav.linjer.map((x, i) => el(doc, 'li', { class: i < b.etappe ? 'sjekk-ok' : (i === b.etappe ? 'sjekk-brudd' : 'sjekk-ukjent'), text: `${i < b.etappe ? '✔' : (i === b.etappe ? '✘' : '–')} ${x.kode}: ${x.fra} → ${x.til}${i < b.etappe ? ' ' + clk(Date.parse(b.ok[i].expectedStartTime || b.ok[i].aimedStartTime)) : ''}` }))));
+      fot(); return;
+    }
+    if (v.status === 'ingen-reise') { svar.append(el(doc, 'p', { class: 'sjekk-melding', role: 'status', text: 'Ingen reise funnet den dagen og tiden. Ruteplanen er kanskje ikke publisert så langt frem — prøv en nærmere dag.' })); fot(); return; }
     if (v.status === 'ikke-rimelig') {
       const n = v.nærmeste;
       svar.append(el(doc, 'p', { class: 'sjekk-melding sjekk-nei', role: 'status', text: 'Det finnes reiser, men ikke med rimelige overganger.' }), reiseKort(n, tid, 'Nærmeste forslag'), el(doc, 'ul', { class: 'sjekk-feil' }, n.feil.map(f => el(doc, 'li', { text: f }))));
-      return;
+      fot(); return;
     }
     const b = v.beste;
     const dok = () => reiseflytTekst({ krav, grenser: g, valgt: b, sjekketMs: nå(), dagMs: b.avgMs });
@@ -73,6 +105,7 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
       kn('Del reiseflyt', async x => { const t = dok(); try { if (o.del) o.del(t); else if (typeof navigator !== 'undefined' && navigator.share) await navigator.share({ title: 'Reiseflyt', text: t }); else if (navigator.clipboard) await navigator.clipboard.writeText(t); x.textContent = 'Delt ✓'; } catch { x.textContent = 'Kunne ikke dele'; } }),
       kn('Kopier', async x => { try { await navigator.clipboard.writeText(dok()); x.textContent = 'Kopiert ✓'; } catch { x.textContent = 'Kunne ikke kopiere'; } })));
     if (v.alternativer && v.alternativer.length) svar.append(el(doc, 'p', { class: 'sjekk-fakta', text: 'Flere som går: ' + v.alternativer.map(a => clk(a.avgMs) + '→' + clk(a.ankMs)).join(' · ') }));
+    fot();
   };
   rot.append(el(doc, 'div', { class: 'sjekk-panel' },
     el(doc, 'p', { class: 'sjekk-ingress', text: `Går ${krav.fra.name} → ${krav.til.name} med ${krav.bytter} bytter også en annen dag? Bytte minst ${g.minBytteMin} min, høyst ${g.maksVentMin} min venting, reisetid høyst ${g.maksReisetidMin} min.` }),

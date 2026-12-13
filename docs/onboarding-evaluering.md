@@ -103,3 +103,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 23 | 1.218.505 | Hjem-kortet oppdateres med en gang. | `v-hjem` ✔; F21 rettet. |
 | 24 | 1.218.510 | Dine reiser: trykk = første mulige reise (fra posisjon + gangtid), hold = meny → panel. | `v-hjem` finner ✔, verdi ✔; F22 rettet. |
 | 25 | 1.218.511 | Mest brukt: nylig vektet + situasjon, med grunn-linje. | `v-hjem` ✔; F23 rettet. |
+| 26 | 1.218.512 | Mest brukt: tellinger fjernet fra kortene (bare grunn: passer nå, stjernemerket, starter nær deg). | `v-hjem` ✔. |

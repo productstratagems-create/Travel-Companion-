@@ -73,3 +73,24 @@ describe('Hjem og Reiseplan', () => {
     expect(el.querySelector('.plan-ferdige:not(.plan-maler)')).toBe(null);
   });
 });
+
+describe('Hjem-kortet følger valget med en gang (v1.218.505)', () => {
+  it('Generisk/Gjentas i panelet endrer kortets tekst uten å lukke panelet; «Slå av» gir tid uten ↻', async () => {
+    savePlan([leg('k1', 'rk', NOW + H)]); document.body.innerHTML = '<section id="v-hjem"></section>';
+    const h = monterHjem({ tving: true, handlinger: { reise: () => {}, bruk: () => {}, velgRute: () => {}, innstillinger: () => {}, visAlt: () => {} } }); h.tegn();
+    const under = () => document.querySelector('.hj-reiser .hj-kort .hj-kort-under').textContent;
+    expect(under()).toMatch(/\d\d:\d\d/); expect(under()).not.toMatch(/generisk|↻/);
+    document.querySelector('.hj-reiser .hj-kort').click(); await tick(); await tick();   // åpner panelet (handlingen er ekte i denne testen via import)
+    // handlinger.reise er stubbet: monter panelet selv på samme boks som Hjem ville gjort
+    const boks = document.createElement('div'); boks.className = 'hj-spill'; document.querySelector('.hj-reiser').append(boks);
+    const { monterSjekkPanel: mp } = await import('../src/views/reiseSjekkPanel.js'); const { reiser: rs } = await import('../src/api/plan.js');
+    mp(document, boks, rs(loadPlanAlt()).find(r => r.id === 'rk').legs, { nå: () => NOW, hentEtappe: async () => [], endret: () => h.oppdaterKort && h.oppdaterKort('rk') });
+    boks.querySelector('[data-type=generisk]').click(); expect(under()).toMatch(/generisk/); expect(boks.querySelector('.sjekk-panel')).not.toBe(null);
+    boks.querySelector('[data-type=gjentak]').click(); expect(under()).toMatch(/↻ hverdager/); expect(boks.querySelector('.sjekk-panel')).not.toBe(null);
+    boks.querySelector('[data-av]').click(); expect(under()).not.toMatch(/↻|generisk/); expect(under()).toMatch(/\d\d:\d\d/);
+  });
+  it('Hjems egen panel-kobling kaller oppdaterKort ved endring (ikke en full tegning som lukker panelet)', async () => {
+    const { readFileSync } = await import('node:fs'); const src = readFileSync('src/views/hjem/index.js', 'utf8');
+    expect(src).toMatch(/endret: \(\) => oppdaterKort\(id\)/); expect(src).not.toMatch(/endret: \(\) => tegn\(\)/);
+  });
+});

@@ -29,6 +29,10 @@ function flis(r) {
     + '<span class="hj-flis-tekst"><strong>' + esc(r.til) + '</strong><small>fra ' + esc(r.fra) + '</small></span></button>';
 }
 /** «direkte» / «1 bytte · Bogerud» / «2 bytter» — det brukeren trenger å vite om reisen (ikke hvor mange etapper som ble lagret). Ren. */
+/** Teksten under et «Dine reiser»-kort: bytter · (generisk | klokkeslett [· ↻ dager]). Én definisjon for tegning og oppdatering på stedet. */
+export function reiseEkstra(r) {
+  return byttTekst(r) + (r.type === 'generisk' ? ' · generisk' : ' · ' + clk(r.avgangMs) + (r.gjentak ? ' · ↻ ' + gjentakTekst(r.gjentak) : ''));
+}
 export function byttTekst(r) {
   const n = (r && r.bytter) || 0;
   return n ? n + (n === 1 ? ' bytte' : ' bytter') + (r.byttesteder && r.byttesteder.length ? ' · ' + r.byttesteder.join(', ') : '') : 'direkte';
@@ -60,7 +64,7 @@ export function monterHjem(opt = {}) {
       boks.dataset.id = id;
       const kortKnapp = rot.querySelector('.hj-reiser .hj-kort[data-nokkel="' + id + '"]');
       const lukk = () => { boks.remove(); if (kortKnapp && kortKnapp.focus) kortKnapp.focus(); };   // fokus tilbake til kortet
-      p.monterSjekkPanel(doc, boks, g.legs, { autoSøk: true, lukk: () => { lukk(); tegn(); }, lagret: () => {}, endret: () => {} });
+      p.monterSjekkPanel(doc, boks, g.legs, { autoSøk: true, lukk: () => { lukk(); tegn(); }, lagret: () => {}, endret: () => oppdaterKort(id) });
       const pn = boks.querySelector('.sjekk-panel'); if (pn && pn.focus) pn.focus({ preventScroll: true });
       boks.scrollIntoView && boks.scrollIntoView({ block: 'nearest' });
     }),
@@ -90,6 +94,15 @@ export function monterHjem(opt = {}) {
     });
   }
 
+  /** Oppdater BARE kortet til reisen (v1.218.505), så panelet under står åpent mens kortet følger valget: generisk / gjentakende / tid. */
+  function oppdaterKort(id) {
+    try {
+      const m2 = hjemModell({ favs: loadFavs(), hist: loadSmartHist(), tripCount, plan: loadPlanAlt(), modus: 'alle', skjult: skjulteNøkler(), nå: opt.nå ? opt.nå() : Date.now() });
+      const r = m2.reiser.find(x => x.id === id), k = rot.querySelector('.hj-reiser .hj-kort[data-nokkel="' + id + '"]');
+      const u = k && k.querySelector('.hj-kort-under'); if (r && u) u.textContent = reiseEkstra(r);
+    } catch { /* kortet oppdateres ved neste tegning */ }
+  }
+
   function tegn() {
     try { tegnUtenFeil(); } catch (e) {
       // En feil skal aldri gi en tom skjerm uten forklaring («si hva du ikke vet»): vis det, med en vei videre.
@@ -107,7 +120,7 @@ export function monterHjem(opt = {}) {
       + '<div class="hj-chips" role="group" aria-label="Transportmiddel">' + m.chips.map(c => '<button type="button" class="hj-chip' + (c.aktiv ? ' hj-chip--på' : '') + '" data-modus="' + c.id + '" aria-pressed="' + c.aktiv + '">' + (c.id === 'alle' ? kollektivKlynge(13) : modusBrikke(c.id, 18)) + '<span>' + esc(c.tekst) + '</span></button>').join('') + '</div></header>'
       + (hintSynlig(m) ? '<p class="hj-hint">Hold inne for å fjerne noe herfra.</p>' : '')
       + (m.mestBrukt.length ? '<section class="hj-rad hj-mest" aria-label="Mest brukt"><h2 class="hj-h">Mest brukt</h2><div class="hj-rutenett">' + m.mestBrukt.map(flis).join('') + '</div></section>' : '')
-      + (m.reiser.length ? '<section class="hj-rad hj-reiser" aria-label="Dine reiser"><h2 class="hj-h">Dine reiser</h2><div class="hj-karusell">' + m.reiser.map(r => kort(r, byttTekst(r) + (r.type === 'generisk' ? ' · generisk' : ' · ' + clk(r.avgangMs) + (r.gjentak ? ' · ↻ ' + gjentakTekst(r.gjentak) : '')))).join('') + '</div></section>' : '')
+      + (m.reiser.length ? '<section class="hj-rad hj-reiser" aria-label="Dine reiser"><h2 class="hj-h">Dine reiser</h2><div class="hj-karusell">' + m.reiser.map(r => kort(r, reiseEkstra(r))).join('') + '</div></section>' : '')
       + (m.nylige.length ? '<section class="hj-rad hj-nylige" aria-label="Nylige"><div class="hj-h-rad"><h2 class="hj-h">Nylige</h2><button type="button" class="hj-visalt" id="hj-visalt">Vis alt</button></div><div class="hj-karusell">' + m.nylige.map(r => kort(r, '')).join('') + '</div></section>' : '')
       + (m.skjultUkjent ? '<p class="hj-merknad" role="status">' + kollektivKlynge(13) + ' ' + m.skjultUkjent + (m.skjultUkjent === 1 ? ' strekning' : ' strekninger') + ' uten kjent transportmiddel er skjult. De vises under «Alle».</p>' : '')
       + (tomt && L.modus === 'alle' ? '<p class="hj-tom">Strekningene du reiser oftest dukker opp her — appen husker dem etter hvert som du reiser. <button type="button" class="hj-visalt" id="hj-velgrute">Velg en rute</button></p>' : '')
@@ -124,7 +137,7 @@ export function monterHjem(opt = {}) {
     rot.querySelectorAll('.hj-reiser .hj-kort').forEach(b => b.addEventListener('click', () => handlinger.reise(b.dataset.nokkel)));
     rot.querySelectorAll('.hj-nylige .hj-kort').forEach(b => b.addEventListener('click', () => { const r = m.nylige.find(x => x.nøkkel === b.dataset.nokkel); if (r) handlinger.bruk(histToDir(r.hist), null); }));
   }
-  const api = { start: tegn, tegn, modell: () => L.m, sett: modus => { L.modus = modus; tegn(); } };
+  const api = { start: tegn, tegn, oppdaterKort, modell: () => L.m, sett: modus => { L.modus = modus; tegn(); } };
   if (!opt.tving) { window._startHjem = api.start; window._hjem = api; }
   return api;
 }

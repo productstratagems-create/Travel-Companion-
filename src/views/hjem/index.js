@@ -55,21 +55,31 @@ export function monterHjem(opt = {}) {
     bruk: (dir, favId) => { if (typeof window._useRouteDir === 'function') window._useRouteDir(dir, favId); },
     velgRute: () => import('../../ui/nav.js').then(n => n.navTo('v-settings')),   // neste steg fra en tom Hjem: «Velg rute» (fra/til)
     innstillinger: () => import('../../ui/nav.js').then(n => n.navTo('v-prefs')),
-    // «Spill av»: trykk på en lagret reise sjekker den fra nå, rett under raden — avgang eller ønsket ankomst kan velges der (v1.218.498).
-    reise: id => Promise.all([import('../reiseSjekkPanel.js'), import('../../api/plan.js')]).then(([p, pl]) => {
-      const g = pl.reiser(pl.loadPlanAlt()).find(r => r.id === id); if (!g) return;
-      let boks = rot.querySelector('.hj-spill');
-      if (boks && boks.dataset.id === id) { boks.remove(); return; }   // samme kort igjen = lukk (som en åpen/lukk-liste)
-      if (!boks) { boks = doc.createElement('div'); boks.className = 'hj-spill'; const rad = rot.querySelector('.hj-reiser'); if (rad) rad.append(boks); else return; }
-      boks.dataset.id = id;
-      const kortKnapp = rot.querySelector('.hj-reiser .hj-kort[data-nokkel="' + id + '"]');
-      const lukk = () => { boks.remove(); if (kortKnapp && kortKnapp.focus) kortKnapp.focus(); };   // fokus tilbake til kortet
-      p.monterSjekkPanel(doc, boks, g.legs, { autoSøk: true, lukk: () => { lukk(); tegn(); }, lagret: () => {}, endret: () => oppdaterKort(id) });
-      const pn = boks.querySelector('.sjekk-panel'); if (pn && pn.focus) pn.focus({ preventScroll: true });
-      boks.scrollIntoView && boks.scrollIntoView({ block: 'nearest' });
-    }),
+    // Trykk = første mulige reise (hurtigsvar); «Åpne og endre» fra hold-menyen = hele panelet (v1.218.510).
+    reise: id => visBoks(id, 'hurtig'),
+    reiseÅpne: id => visBoks(id, 'panel'),
     visAlt: () => import('../../ui/nav.js').then(n => n.navTo('v-saved')),
   };
+
+  /** Boksen under «Dine reiser»: hurtigsvar (ett trykk) eller hele sjekk-panelet (hold → Åpne og endre). Samme kort igjen = lukk. */
+  function visBoks(id, modus) {
+    return Promise.all([import('../reiseSjekkPanel.js'), import('../../api/plan.js'), import('../../geo.js')]).then(([p, pl, geo]) => {
+      const g = pl.reiser(pl.loadPlanAlt()).find(r => r.id === id); if (!g) return;
+      let boks = rot.querySelector('.hj-spill');
+      if (boks && boks.dataset.id === id && modus === 'hurtig') { boks.remove(); return; }   // trykk på samme kort igjen = lukk
+      if (!boks) { boks = doc.createElement('div'); boks.className = 'hj-spill'; const rad = rot.querySelector('.hj-reiser'); if (rad) rad.append(boks); else return; }
+      boks.dataset.id = id; boks.dataset.modus = modus;
+      const kortKnapp = rot.querySelector('.hj-reiser .hj-kort[data-nokkel="' + id + '"]');
+      const lukk = () => { boks.remove(); if (kortKnapp && kortKnapp.focus) kortKnapp.focus(); tegn(); };   // fokus tilbake til kortet
+      const åpnePanel = () => { boks.dataset.modus = 'panel'; p.monterSjekkPanel(doc, boks, g.legs, { autoSøk: true, lukk, lagret: () => {}, endret: () => oppdaterKort(id) }); const pn = boks.querySelector('.sjekk-panel'); if (pn && pn.focus) pn.focus({ preventScroll: true }); };
+      if (modus === 'panel') åpnePanel();
+      else {
+        const gangMin = krav => { const f = krav && krav.fra; try { const w = f && Number.isFinite(f.lat) && Number.isFinite(f.lon) ? geo.walkMinsTo({ lat: f.lat, lon: f.lon }) : null; return w ? w.mins : null; } catch { return null; } };
+        p.monterHurtig(doc, boks, g.legs, { gangMin, posGrå: () => { try { return geo.posGråNå(); } catch { return true; } }, lukk, åpnePanel, lagret: () => {} });
+      }
+      boks.scrollIntoView && boks.scrollIntoView({ block: 'nearest' });
+    });
+  }
 
   const HINT = 't.hjemHoldSett';
   const hintSynlig = m => { try { return !storage.get(HINT) && (m.mestBrukt.length || m.reiser.length || m.nylige.length); } catch { return false; } };
@@ -83,9 +93,10 @@ export function monterHjem(opt = {}) {
     const fjern = () => { if (slag === 'reise') skjulReiseFraHjem(r.id, fra, til); else skjulFraHjem(fra, til); tegn(); angreLinje(doc, 'Fjernet «' + navn + '» fra Hjem', () => { visPåHjem(nøkkel); tegn(); }); };
     bunnark(doc, {
       tittel: navn, tilbake: knapp,
-      tekst: slag === 'reise' ? 'Reisen ligger fortsatt i Lagret.' : 'Vanene og favorittene dine røres ikke.',
-      valg: [{ id: 'fjern', tekst: 'Fjern fra Hjem' }].concat(slag === 'reise' ? [{ id: 'slett', tekst: 'Slett reisen helt…', fare: true }] : []),
+      tekst: slag === 'reise' ? 'Åpne og endre tid, type og ukedager — eller fjern den fra Hjem (reisen ligger fortsatt i Lagret).' : 'Vanene og favorittene dine røres ikke.',
+      valg: (slag === 'reise' ? [{ id: 'åpne', tekst: 'Åpne og endre' }] : []).concat([{ id: 'fjern', tekst: 'Fjern fra Hjem' }]).concat(slag === 'reise' ? [{ id: 'slett', tekst: 'Slett reisen helt…', fare: true }] : []),
       onValg: id => {
+        if (id === 'åpne') { if (handlinger.reiseÅpne) handlinger.reiseÅpne(r.id); return null; }
         if (id === 'fjern') { fjern(); return null; }
         if (id === 'slett') return { tittel: 'Slette «' + navn + '» helt?', tekst: 'Etappene fjernes også fra Lagret. Det kan ikke angres.', valg: [{ id: 'slett-ja', tekst: 'Ja, slett reisen', fare: true }] };
         if (id === 'slett-ja') { slettReise(r.id); tegn(); return null; }

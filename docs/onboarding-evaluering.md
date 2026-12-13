@@ -69,6 +69,7 @@ Alvor 1–3 (3 verst) × hvor ofte (1–3) / kostnad (1–3). Status: åpen · r
 | F19 | Generisk reise måtte lages i to steg (lagre konkret, så gjøre generisk) | 2×2/1 | «ta vare på som generisk» i avgangsdetaljer og sjekk-panelet | rettet 1.218.504 |
 | F20 | Ordet «generisk» kan være fremmed for en ny bruker (title-tekst forklarer, ingen synlig forklaring på knappen) | 1×2/1 | vurder «ta vare på uten dato» som knappetekst etter bruk | åpen |
 | F21 | Hjem-kortet viste gammel type/tid mens panelet var åpent etter en endring | 2×2/1 | oppdater bare kortet (`oppdaterKort`), ikke full tegning | rettet 1.218.505 |
+| F22 | Hjem «Dine reiser»: ett trykk åpnet hele sjekk-panelet for det enkle spørsmålet «når kan jeg ta denne nå?» | 3×3/2 | trykk = første mulige reise (hurtigsvar), hold → Åpne og endre | rettet 1.218.510 |
 | F7 | Styring av «Mest brukt» (skjul/slett) finnes bare i Innstillinger og kan ikke oppdages fra Hjem | 1×2/2 | liten «Tilpass»-lenke i Mest brukt-overskriften → Innstillinger-seksjonen | åpen |
 
 Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en beslutning fra deg om navn/inngang).
@@ -99,3 +100,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 21 | 1.218.503 | Generisk reise: Type-valg (Generisk/Gjentas) i panelet, aktualiser som enkeltreise. | `v-hjem`, `v-saved` ✔. F18 rettet. |
 | 22 | 1.218.504 | Ny reise kan lagres som generisk (avgangsdetaljer, sjekk-panel). | `v-selected`, `v-saved` ✔; F19 rettet, F20 åpen. |
 | 23 | 1.218.505 | Hjem-kortet oppdateres med en gang. | `v-hjem` ✔; F21 rettet. |
+| 24 | 1.218.510 | Dine reiser: trykk = første mulige reise (fra posisjon + gangtid), hold = meny → panel. | `v-hjem` finner ✔, verdi ✔; F22 rettet. |

@@ -4,7 +4,8 @@
  */
 import { el } from './pakkerDom.js';
 import { clk } from '../ui/fmt.js';
-import { reiseKrav, grenser, vurderReiser, kjedeSøk, vurderKjede, reiseflytTekst, søkeTidspunkt } from '../reiseSjekk.js';
+import { reiseKrav, grenser, vurderReiser, kjedeSøk, vurderKjede, reiseflytTekst, søkeTidspunkt, førsteMulige, gåOmMin } from '../reiseSjekk.js';
+import { nesteGjentak, gjentakTekst as gjTekst } from '../api/gjentak.js';
 import { planReiseFraTrip, settReiseType, reiseType, reiseGjentak, loadPlan, reiser } from '../api/plan.js';
 import { gjentakTekst, FORHÅNDSVALG, UKE, UKEDAG_BOKSTAV, UKEDAG_KORT } from '../api/gjentak.js';
 import { fetchTripFra, fetchTripMedLinjer } from '../api/entur.js';
@@ -150,4 +151,50 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
     retn, chips, el(doc, 'label', { class: 'sjekk-egen-label' }, 'eller velg dato og tid selv: ', felt), søk, svar, gjentaBoks);
   rot.append(panel);
   if (o.autoSøk && !gen) søk.click();
+}
+
+
+/**
+ * HURTIGSVAR (v1.218.510): ett trykk på en reise i «Dine reiser» → første mulige reise nå, som ett kompakt kort (ikke hele panelet).
+ * `o`: { nå(), gangMin(krav) → min|null, posGrå() → bool, hentEtappe(i, atMs, krav), lukk(), åpnePanel(), åpne(tp), lagret(id) }
+ * Samme kjedesøk og samme vurdering som sjekk-panelet (én definisjon); «Flere/endre tid…» åpner hele panelet.
+ */
+export async function monterHurtig(doc, rot, legs, o = {}) {
+  const nå = (o.nå || (() => Date.now()))(), krav = reiseKrav(legs);
+  rot.textContent = '';
+  if (!krav) return;
+  const g = grenser(krav), gen = legs.length > 0 && legs.every(l => l.generisk);
+  const fm = førsteMulige({ nå, gangMin: o.gangMin ? o.gangMin(krav) : null, gråPos: o.posGrå ? o.posGrå() : false });
+  const lukk = () => { if (o.lukk) o.lukk(); else rot.textContent = ''; };
+  const kort = el(doc, 'div', { class: 'sjekk-panel sjekk-hurtig', role: 'region', 'aria-label': 'Første mulige reise', tabindex: '-1' });
+  kort.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); lukk(); } });
+  const lukkKn = el(doc, 'button', { type: 'button', class: 'sjekk-lukk', 'aria-label': 'Lukk', text: '✕' }); lukkKn.addEventListener('click', lukk);
+  const svar = el(doc, 'div', { class: 'sjekk-svar', 'aria-live': 'polite' }, el(doc, 'p', { class: 'sjekk-melding', text: 'Finner første mulige reise …' }));
+  kort.append(el(doc, 'div', { class: 'sjekk-topp' }, el(doc, 'strong', { class: 'sjekk-tittel', text: `${krav.fra.name} → ${krav.til.name}` }), lukkKn), svar);
+  rot.append(kort);
+  const flere = () => el(doc, 'button', { type: 'button', class: 'sjekk-knapp sjekk-flere', text: 'Flere / endre tid …' });
+  const knapp = (tekst, fn, klasse = '') => { const b = el(doc, 'button', { type: 'button', class: 'sjekk-knapp ' + klasse, text: tekst }); b.addEventListener('click', () => fn(b)); return b; };
+  const flereKn = () => { const b = flere(); b.addEventListener('click', () => { if (o.åpnePanel) o.åpnePanel(); }); return b; };
+  const hentE = o.hentEtappe ? (i, t) => o.hentEtappe(i, t, krav) : (i, t) => hentEtappeStandard(krav, i, t);
+  const v = kjedeSøk(hentE, krav, g, fm.startMs).then(r => vurderKjede(r, krav, g));
+  const res = await v;
+  svar.textContent = '';
+  const merk = fm.usikker ? 'Posisjonen eller gangtiden er usikker — tidene regnes fra nå, ikke fra når du rekker frem.' : null;
+  const planlagt = (() => { const l0 = legs[0]; const gj = l0 && l0.gjentak && nesteGjentak(l0, nå); return gj ? 'Planlagt: ' + gjTekst(l0.gjentak.dager) + ' · neste ' + new Date(gj.dep).toLocaleDateString('nb-NO', { weekday: 'short' }) + ' ' + clk(gj.dep) : null; })();
+  const bunn = () => { if (merk) svar.append(el(doc, 'p', { class: 'sjekk-fakta', text: merk })); if (planlagt) svar.append(el(doc, 'p', { class: 'sjekk-fakta', text: planlagt })); };
+  if (res.status === 'går' || res.status === 'ikke-rimelig') {
+    const r = res.status === 'går' ? res.beste : res.nærmeste, rimelig = res.status === 'går';
+    const gåOm = gåOmMin({ avgMs: r.avgMs, nå, gangMin: fm.gangMin });
+    svar.append(el(doc, 'p', { class: 'sjekk-melding ' + (rimelig ? 'sjekk-ja' : 'sjekk-nei'), role: 'status', text: (rimelig ? 'Første mulige: ' : 'Nærmeste forslag (ikke helt rimelig): ') + clk(r.avgMs) + ' → framme ' + clk(r.ankMs) + (gåOm != null ? ' · gå om ' + gåOm + ' min' : '') }),
+      el(doc, 'ol', { class: 'sjekk-etapper' }, r.etapper.map((e, i) => el(doc, 'li', { text: `${(e.modus === 'metro' ? 'T' : '') + e.kode}: ${e.fra} ${clk(e.avgMs)} → ${e.til} ${clk(e.ankMs)}${i < r.marginer.length ? ' · bytte ' + r.marginer[i] + ' min' : ''}` }))));
+    if (!rimelig) svar.append(el(doc, 'ul', { class: 'sjekk-feil' }, r.feil.map(f => el(doc, 'li', { text: f }))));
+    const handl = el(doc, 'div', { class: 'sjekk-handlinger' }, knapp('Åpne', () => { const k = kombiKall({ tp: r.tp }); if (k) (o.åpne ? o.åpne(r.tp) : (typeof window !== 'undefined' && window.tap && window.tap(k))); }));
+    if (gen && rimelig) handl.append(knapp('Lagre som planlagt reise', b => { const id = planReiseFraTrip(r.tp); b.textContent = id ? 'Lagret som enkeltreise ✓' : 'Allerede i planen'; b.disabled = true; if (id && o.lagret) o.lagret(id); }, 'sjekk-primær'));
+    handl.append(flereKn()); svar.append(handl);
+  } else {
+    const tekst = res.status === 'kunne-ikke' ? 'Kunne ikke sjekke nå (ingen svar fra reisesøket).' : res.status === 'brudd' ? 'Reisen går ikke hele veien akkurat nå: en etappe har ingen avgang som rekkes.' : 'Ingen reise funnet nå (ruteplanen er kanskje ikke publisert, eller linjene går ikke i dette tidsrommet).';
+    svar.append(el(doc, 'p', { class: 'sjekk-melding sjekk-ukjent', role: 'status', text: tekst }), el(doc, 'div', { class: 'sjekk-handlinger' }, flereKn()));
+  }
+  bunn();
+  if (kort.focus) kort.focus({ preventScroll: true });
 }

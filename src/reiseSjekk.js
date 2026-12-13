@@ -158,3 +158,20 @@ export function søkeTidspunkt(valg, nå, avreiseMs) {
   for (let i = 0; i < 8; i++) { if (mål(t.getDay()) && t.getTime() > nå) return t.getTime(); t.setDate(t.getDate() + 1); }
   return t.getTime();
 }
+
+
+/**
+ * FØRSTE MULIGE (v1.218.510): hvor tidlig kan du tidligst starte reisen? Ren.
+ * `gangMin`: gangtid fra posisjonen til reisens første stopp (null/ukjent = 0). `gråPos`: posisjonen er grå/ukjent → ingen gangtid regnes inn,
+ * og svaret skal si at tidene regnes fra «nå» (aldri «du rekker»).
+ * @returns {{ startMs:number, gangMin:number|null, usikker:boolean }}
+ */
+export function førsteMulige({ nå, gangMin, gråPos }) {
+  const bruk = !gråPos && Number.isFinite(gangMin) && gangMin > 0;
+  return { startMs: nå + (bruk ? gangMin * 60_000 : 0), gangMin: bruk ? gangMin : null, usikker: !!gråPos || !Number.isFinite(gangMin) };
+}
+
+/** «Gå om N min» for en reise som starter `avgMs`, gitt gangtiden (allerede regnet inn i startMs). Null når gangtiden ikke er kjent. Ren. */
+export function gåOmMin({ avgMs, nå, gangMin }) {
+  return Number.isFinite(gangMin) ? Math.max(0, Math.round((avgMs - nå) / 60000) - gangMin) : null;
+}

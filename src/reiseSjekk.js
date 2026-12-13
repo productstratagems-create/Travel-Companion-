@@ -57,6 +57,7 @@ export function målReise(tp, krav, g) {
     if (m < g.minBytteMin) feil.push(`bytte på ${sted[i]}: ${m} min — knappere enn ${g.minBytteMin} min`);
     else if (m > g.maksVentMin) feil.push(`bytte på ${sted[i]}: ${m} min ventetid — mer enn ${g.maksVentMin} min`);
   });
+  if (Number.isFinite(g.senestAnkMs) && ankMs > g.senestAnkMs) feil.push(`ankomst ${klokke(ankMs)} — ${min(g.senestAnkMs, ankMs)} min etter ønsket ${klokke(g.senestAnkMs)}`);
   if (reisetidMin > g.maksReisetidMin) feil.push(`reisetid ${reisetidMin} min — ${reisetidMin - g.maksReisetidMin} min lengre enn akseptabelt (${g.maksReisetidMin} min)`);
   const koder = k.map(kodeAv);
   const sammeLinjer = koder.length === krav.linjer.length && koder.every((c, i) => String(c) === String(krav.linjer[i].kode));
@@ -74,7 +75,9 @@ export function vurderReiser(tps, krav, g) {
   if (!Array.isArray(tps)) return { status: 'kunne-ikke' };
   const m = tps.map(tp => målReise(tp, krav, g)).filter(Boolean);
   if (!m.length) return { status: 'ingen-reise' };
-  const ok = m.filter(x => x.ok).sort((a, b) => (b.sammeLinjer - a.sammeLinjer) || (a.ankMs - b.ankMs));
+  // «Ankomst innen»: den som kommer SENEST fram uten å passere ønsket tid (minst ventetid på målet); ellers den som er først framme.
+  const retning = Number.isFinite(g.senestAnkMs) ? -1 : 1;
+  const ok = m.filter(x => x.ok).sort((a, b) => (b.sammeLinjer - a.sammeLinjer) || retning * (a.ankMs - b.ankMs));
   if (ok.length) return { status: 'går', beste: ok[0], alternativer: ok.slice(1, 3) };
   const komplette = m.filter(x => x.komplett);
   // Ingen svar har alle etappene: det er en annen reise, ikke en vurdering av din (v1.218.497).
@@ -90,7 +93,7 @@ export const KJEDE_MAKS_KALL = 9, KJEDE_MAKS_START = 3;
  * `hentEtappe(i, atMs)` → kollektivetapper (Entur-leg) som starter ≥ atMs. Neste etappe søkes fra forrige ankomst + minste bytte.
  * @returns {{kjeder: {legs:object[]}[], brudd: {etappe:number, ok:object[]}[], feil?: boolean}}
  */
-export async function kjedeSøk(hentEtappe, krav, g, atMs) {
+export async function kjedeSøk(hentEtappe, krav, g, atMs, o = {}) {
   const n = krav.linjer.length, kjeder = [], brudd = [];
   let kall = 0;
   const hent = async (i, t) => {
@@ -99,7 +102,8 @@ export async function kjedeSøk(hentEtappe, krav, g, atMs) {
     return ((await hentEtappe(i, t)) || []).filter(l => l && l.mode && l.mode !== 'foot' && (kode === '?' || String(kodeAv(l)) === kode) && start(l) >= t).sort((a, b) => start(a) - start(b));
   };
   try {
-    const første = (await hent(0, atMs)).slice(0, KJEDE_MAKS_START);
+    const alle = await hent(0, atMs);
+    const første = o.sist ? alle.slice(-KJEDE_MAKS_START) : alle.slice(0, KJEDE_MAKS_START);   // «ankomst innen»: startavgangene nærmest ønsket tid, ikke de tidligste
     if (!første.length) return { kjeder, brudd: [{ etappe: 0, ok: [] }] };
     for (const s0 of første) {
       const kjede = [s0];
@@ -134,17 +138,18 @@ export function reiseflytTekst({ krav, grenser: g, valgt, sjekketMs, dagMs }) {
     if (i < valgt.marginer.length) out.push(`   Bytte ${i + 1} på ${valgt.byttesteder[i]}: ${valgt.marginer[i]} min`);
   });
   out.push('', `Ankomst ${klokke(valgt.ankMs)} · reisetid ${valgt.reisetidMin} min (originalen: ${krav.reisetidMin} min)${valgt.sammeLinjer ? '' : ' · annen rute enn originalen'}`,
-    '', 'Regler for vurderingen:', `- bytte minst ${g.minBytteMin} min og høyst ${g.maksVentMin} min ventetid`, `- reisetid høyst ${g.maksReisetidMin} min`,
+    '', 'Regler for vurderingen:', `- bytte minst ${g.minBytteMin} min og høyst ${g.maksVentMin} min ventetid`, `- reisetid høyst ${g.maksReisetidMin} min`, ...(Number.isFinite(g.senestAnkMs) ? [`- ankomst senest ${klokke(g.senestAnkMs)}`] : []),
     '', `Sjekket ${klokke(sjekketMs)} etter rutetid (Entur). Sanntid kan endre marginene på dagen.`);
   return out.join('\n');
 }
 
 /**
- * Tidspunktet søket gjelder: samme klokkeslett som originalens avreise på valgt dag. `valg`: 'neste' (neste hverdag), 'imorgen', 'lør', 'søn', eller `{ ms }` (egen dato/tid). Ren.
+ * Tidspunktet søket gjelder: samme klokkeslett som originalens avreise på valgt dag. `valg`: 'nå', 'neste' (neste hverdag), 'imorgen', 'lør', 'søn', eller `{ ms }` (egen dato/tid). Ren.
  * @returns ms, alltid etter `nå`
  */
 export function søkeTidspunkt(valg, nå, avreiseMs) {
   if (valg && Number.isFinite(valg.ms)) return valg.ms;
+  if (valg === 'nå') return nå;
   const orig = new Date(avreiseMs), t = new Date(nå);
   t.setHours(orig.getHours(), orig.getMinutes(), 0, 0);
   const mål = { neste: d => d >= 1 && d <= 5, imorgen: () => true, lør: d => d === 6, søn: d => d === 0 }[valg] || (() => true);

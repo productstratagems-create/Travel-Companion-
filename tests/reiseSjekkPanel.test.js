@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 vi.mock('leaflet', () => ({ default: {} })); vi.mock('leaflet-rotate', () => ({})); vi.mock('../src/ui/mapCompass.js', () => ({ addCompass: () => {} })); vi.mock('../src/ui/log.js', () => ({ logMsg: () => {}, setDot: () => {} }));
 import { monterSjekkPanel } from '../src/views/reiseSjekkPanel.js';
 import { loadPlan, clearPlan } from '../src/api/plan.js';
+import { clk } from '../src/ui/fmt.js';
 
 const D = (hm, dag = '2026-12-14') => Date.parse(`${dag}T${hm}:00+01:00`), iso = ms => new Date(ms).toISOString();
 const sted = (navn, id) => ({ id, name: navn, lat: 59.9, lon: 10.8 });
@@ -23,7 +24,7 @@ beforeEach(() => { document.body.innerHTML = ''; localStorage.clear(); clearPlan
 describe('panelet', () => {
   it('ingress med reglene; fire valg + eget; søk sender søkets krav og tidspunkt til hent', async () => {
     const hent = vi.fn().mockResolvedValue([bra]); const rot = await mont(hent);
-    expect(rot.querySelector('.sjekk-ingress').textContent).toMatch(/Bytte minst 2 min, høyst 15 min venting, reisetid høyst 40 min/); expect(rot.querySelectorAll('.sjekk-chip').length).toBe(4);
+    expect(rot.querySelector('.sjekk-ingress').textContent).toMatch(/Bytte minst 2 min, høyst 15 min venting, reisetid høyst 40 min/); expect(rot.querySelectorAll('.sjekk-chip[data-valg]').length).toBe(5);
     const [krav, tid] = hent.mock.calls[0]; expect(krav.linjeIder).toEqual(['L3', 'L2', 'L69']); expect(tid).toBeGreaterThan(NÅ);
   });
   it('«går»: melding med marginene, etapper med bytte-min, og handlingene (åpne, lagre, del, kopier)', async () => {
@@ -66,6 +67,25 @@ describe('kjedesøk i panelet (v1.218.497): alle etapper sjekkes', () => {
   });
   it('et nett-svar med bare etappe 69 gir aldri «Reisen går» (helreisesøk-reserven er også vernet)', async () => {
     const rot = await mont(async () => [{ legs: [ben('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:09', '07:13')] }]); expect(rot.querySelector('.sjekk-ja')).toBe(null); expect(rot.querySelector('.sjekk-nei').textContent).toMatch(/1 av 3 etapper/);
+  });
+});
+
+describe('avgang eller ankomst innen (v1.218.498)', () => {
+  const T = [[ben('metro', '3', 'Mortensrud', 'Hellerud', '06:30', '06:43'), ben('metro', '3', 'Mortensrud', 'Hellerud', '06:48', '07:01'), ben('metro', '3', 'Mortensrud', 'Hellerud', '07:00', '07:13'), ben('metro', '3', 'Mortensrud', 'Hellerud', '07:30', '07:43')], [ben('metro', '2', 'Hellerud', 'Tveita T', '06:45', '06:47'), ben('metro', '2', 'Hellerud', 'Tveita T', '07:03', '07:05'), ben('metro', '2', 'Hellerud', 'Tveita T', '07:15', '07:17'), ben('metro', '2', 'Hellerud', 'Tveita T', '07:45', '07:47')], [ben('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '06:50', '06:54'), ben('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:09', '07:13'), ben('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:20', '07:24'), ben('bus', '69', 'Tveita T', 'Dr. Dedichens vei', '07:50', '07:54')]];
+  const hentE = vi.fn(async (i, atMs) => T[i].filter(l => Date.parse(l.expectedStartTime) >= atMs));
+  const kjør = async (retning, tidLokal) => { document.body.innerHTML = ''; const rot = document.createElement('div'); document.body.append(rot); monterSjekkPanel(document, rot, legs, { nå: () => NÅ, hentEtappe: hentE });
+    if (retning) rot.querySelector('[data-retning=' + retning + ']').click(); const d = new Date(D(tidLokal)), p2 = n => String(n).padStart(2, '0'), f = rot.querySelector('.sjekk-egen'); f.value = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`; f.dispatchEvent(new Event('change')); rot.querySelector('.sjekk-søk').click(); for (let i = 0; i < 10; i++) await tick(); return rot; };
+  it('to valg (Avgang / Ankomst innen), avgang er standard', async () => { const rot = await kjør(null, '06:40'); expect([...rot.querySelectorAll('[data-retning]')].map(b => b.textContent)).toEqual(['Avgang', 'Ankomst innen']); expect(rot.querySelector('[data-retning=avgang]').getAttribute('aria-pressed')).toBe('true'); });
+  it('«ankomst innen 07:30» velger kjeden som kommer SENEST fram uten å passere (07:24), ikke den første', async () => {
+    const rot = await kjør('ankomst', '07:30'); const t = rot.querySelector('.sjekk-etapper').textContent; expect(rot.querySelector('.sjekk-ja')).not.toBe(null); expect(t).toContain('69: Tveita T ' + clk(D('07:20')) + ' → Dr. Dedichens vei ' + clk(D('07:24'))); expect(rot.querySelector('.sjekk-grunnlag').textContent).toContain('ankomst senest kl. ' + clk(D('07:30')));
+  });
+  it('«ankomst innen 07:10» når ingen kjede rekker det: sier hvor mye for sent, aldri «går»', async () => {
+    const rot = await kjør('ankomst', '07:10'); expect(rot.querySelector('.sjekk-ja')).toBe(null); expect(rot.querySelector('.sjekk-feil').textContent).toContain('etter ønsket ' + clk(D('07:10')));
+  });
+  it('avgang fra 07:00 tar første kjede som starter ≥ 07:00', async () => { const rot = await kjør(null, '07:00'); expect(rot.querySelector('.sjekk-etapper').textContent).toContain('3: Mortensrud ' + clk(D('07:00'))); });
+  it('Hjem: «spill av» — autoSøk sjekker fra nå uten å trykke Søk', async () => {
+    const f = vi.fn(async () => []); document.body.innerHTML = ''; const rot = document.createElement('div'); document.body.append(rot); monterSjekkPanel(document, rot, legs, { nå: () => NÅ, hentEtappe: f, autoSøk: true }); for (let i = 0; i < 5; i++) await tick();
+    expect(f).toHaveBeenCalled(); expect(f.mock.calls[0][1]).toBeGreaterThanOrEqual(NÅ); expect(rot.querySelector('[data-valg=nå]').getAttribute('aria-pressed')).toBe('true');
   });
 });
 

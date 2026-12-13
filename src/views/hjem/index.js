@@ -45,7 +45,14 @@ export function monterHjem(opt = {}) {
     bruk: (dir, favId) => { if (typeof window._useRouteDir === 'function') window._useRouteDir(dir, favId); },
     velgRute: () => import('../../ui/nav.js').then(n => n.navTo('v-settings')),   // neste steg fra en tom Hjem: «Velg rute» (fra/til)
     innstillinger: () => import('../../ui/nav.js').then(n => n.navTo('v-prefs')),
-    reise: () => import('../../ui/nav.js').then(n => { n.navTo('v-saved'); const t = doc.querySelector('.saved-tab[data-tab=plan]'); if (t) t.click(); }),
+    // «Spill av»: trykk på en lagret reise sjekker den fra nå, rett under raden — avgang eller ønsket ankomst kan velges der (v1.218.498).
+    reise: id => Promise.all([import('../reiseSjekkPanel.js'), import('../../api/plan.js')]).then(([p, pl]) => {
+      const g = pl.reiser(pl.loadPlanNå()).find(r => r.id === id); if (!g) return;
+      let boks = rot.querySelector('.hj-spill');
+      if (!boks) { boks = doc.createElement('div'); boks.className = 'hj-spill'; const rad = rot.querySelector('.hj-reiser'); if (rad) rad.append(boks); else return; }
+      p.monterSjekkPanel(doc, boks, g.legs, { autoSøk: true, lagret: () => tegn() });
+      boks.scrollIntoView && boks.scrollIntoView({ block: 'nearest' });
+    }),
     visAlt: () => import('../../ui/nav.js').then(n => n.navTo('v-saved')),
   };
 

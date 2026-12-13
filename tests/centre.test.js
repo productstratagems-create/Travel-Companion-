@@ -118,7 +118,7 @@ describe('to grupper: mot sentrum og andre retninger (v1.218.33)', () => {
     // v1.218.131: regelen bor i retningGruppe, delt med Auto-tavlas filter.
     expect(src).toMatch(/const gruppe = i => side\.get\(i\);/);
     // v1.218.287: regelen bor i reiseoppgaven (src/reiseoppgaver.js); retningGruppe delegerer.
-    expect(src).toMatch(/return gårMotSentrum\(d, \{ her: here, gang: walkMins, nå: now, fraNavn: _tavle\(\) && _tavle\(\)\.name \}\) \? 'mot' : null;/);
+    expect(src).toMatch(/return retningDom\(d, \{ her: here, gang: walkMins, nå: now, fraNavn: _tavle\(\) && _tavle\(\)\.name \}\);/);   // v1.218.515: 'mot' | 'ukjent' | null
     expect(readFileSync('src/reiseoppgaver.js', 'utf8')).toMatch(/return centreward\(ktx\.her \|\| null, stoppVidere\(/);
     expect(src).toMatch(/groups\[rekke\.indexOf\(gruppeAR\(row\.i\)\)\]/);
     expect(src).not.toMatch(/\['fra', \[\]\]/);

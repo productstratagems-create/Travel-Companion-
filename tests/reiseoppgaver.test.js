@@ -117,7 +117,7 @@ describe('ansvarsdelingen (steg 1, kriterium 1–3)', () => {
   it('én inngang per oppgave, og auto.js delegerer', () => {
     expect(oppg).toMatch(/export function motSentrum\(/);
     expect(oppg).toMatch(/export function hjemover\(/);
-    expect(auto).toMatch(/return gårMotSentrum\(d, \{/);
+    expect(auto).toMatch(/return retningDom\(d, \{/);
     expect(auto).toMatch(/return hjemoverDom\(d, \{/);
   });
 });

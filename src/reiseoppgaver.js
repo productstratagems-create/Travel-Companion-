@@ -47,7 +47,17 @@ export function iSnarvei(retninger, valg, erMot, erHjem) {
 
 /** Går retningen mot sentrum? Dømt etter turen du faktisk tar. */
 export function gårMotSentrum(d, ktx = {}) {
-  return centreward(ktx.her || null, stoppVidere(d, ktx.fraNavn, ktx.gang ?? null, ktx.nå)) === 'mot';
+  return retningDom(d, ktx) === 'mot';
+}
+
+/**
+ * Dommen over en retning: 'mot' (går mot sentrum), 'ukjent' (turens stoppliste mangler — vi VET ikke, v1.218.515) eller null (går ikke mot sentrum / sentrum ikke kjent her).
+ * Før lå «ukjent» under «andre retninger», og T3 fra Mortensrud forsvant fra «mot sentrum» uten at noe sa det.
+ */
+export function retningDom(d, ktx = {}) {
+  const fram = stoppVidere(d, ktx.fraNavn, ktx.gang ?? null, ktx.nå);
+  if (!fram || !fram.length) return 'ukjent';
+  return centreward(ktx.her || null, fram) === 'mot' ? 'mot' : null;
 }
 
 /** Går retningen hjemover, og eventuelt med bytte? { hjem, bytte } */

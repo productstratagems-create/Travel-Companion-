@@ -1,0 +1,80 @@
+/**
+ * SJEKK REISEN FREM I TID — panelet (v1.218.496) under en reise i Lagret. DOM + nett; reglene bor i src/reiseSjekk.js (ren).
+ * Hent-funksjonen er injiserbar (`hent`), så panelet kan prøves uten Entur.
+ */
+import { el } from './pakkerDom.js';
+import { clk } from '../ui/fmt.js';
+import { reiseKrav, grenser, vurderReiser, reiseflytTekst, søkeTidspunkt } from '../reiseSjekk.js';
+import { planReiseFraTrip } from '../api/plan.js';
+import { fetchTripFra, fetchTripMedLinjer } from '../api/entur.js';
+import { kombiKall } from '../reiseTil.js';
+
+const VALG = [['neste', 'neste hverdag'], ['imorgen', 'i morgen'], ['lør', 'lørdag'], ['søn', 'søndag']];
+const stedSpek = p => (p && p.id) || (p && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? { lat: p.lat, lon: p.lon } : null);
+
+/** Standard henting: samme linjer først (hvitliste), ellers alle reiser mellom stedene. 'feil' ved nettfeil eller manglende sted. */
+export async function hentStandard(krav, atMs) {
+  const fra = stedSpek(krav.fra), til = stedSpek(krav.til);
+  if (!fra || !til) return 'feil';
+  try {
+    let tps = krav.linjeIder ? await fetchTripMedLinjer(fra, til, atMs, 6, krav.linjeIder) : [];
+    if (!Array.isArray(tps) || !tps.length) tps = await fetchTripFra(fra, til, atMs, 6);
+    return Array.isArray(tps) ? tps : 'feil';
+  } catch { return 'feil'; }
+}
+
+/**
+ * @param doc, rot  elementet panelet fylles i
+ * @param legs      reisens planetapper
+ * @param o         { nå(), hent(krav, atMs), åpne(tp), lagret(), del(tekst) } — alt valgfritt (standard: appens egne)
+ */
+export function monterSjekkPanel(doc, rot, legs, o = {}) {
+  const nå = o.nå || (() => Date.now()), hent = o.hent || hentStandard;
+  const krav = reiseKrav(legs);
+  rot.textContent = '';
+  if (!krav) return;
+  const g = grenser(krav);
+  let valg = 'neste', egen = null;
+  const chips = el(doc, 'div', { class: 'sjekk-valg', role: 'group', 'aria-label': 'Når' });
+  const felt = el(doc, 'input', { type: 'datetime-local', class: 'sjekk-egen', 'aria-label': 'Egen dato og tid' });
+  const svar = el(doc, 'div', { class: 'sjekk-svar', 'aria-live': 'polite' });
+  const tegnChips = () => { chips.textContent = ''; VALG.forEach(([id, tekst]) => { const b = el(doc, 'button', { type: 'button', class: 'sjekk-chip' + (valg === id ? ' valgt' : ''), 'aria-pressed': String(valg === id), 'data-valg': id, text: tekst }); b.addEventListener('click', () => { valg = id; egen = null; felt.value = ''; tegnChips(); }); chips.append(b); }); };
+  felt.addEventListener('change', () => { const ms = Date.parse(felt.value); if (Number.isFinite(ms)) { egen = ms; valg = 'egen'; tegnChips(); } });
+  tegnChips();
+  const søk = el(doc, 'button', { type: 'button', class: 'sjekk-søk', text: 'Søk' });
+  søk.addEventListener('click', async () => {
+    const tid = søkeTidspunkt(egen ? { ms: egen } : valg, nå(), krav.avreiseMs);
+    svar.textContent = ''; svar.append(el(doc, 'p', { class: 'sjekk-melding', text: 'Sjekker reisen ' + new Date(tid).toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' }) + ' kl. ' + clk(tid) + ' …' }));
+    const v = vurderReiser(await hent(krav, tid), krav, g);
+    visSvar(v, tid);
+  });
+  const reiseKort = (r, tid, tittel) => {
+    const boks = el(doc, 'div', { class: 'sjekk-reise' }, el(doc, 'strong', { text: tittel }),
+      el(doc, 'ol', { class: 'sjekk-etapper' }, r.etapper.map((e, i) => el(doc, 'li', { text: `${(e.modus === 'metro' ? 'T' : '') + e.kode}: ${e.fra} ${clk(e.avgMs)} → ${e.til} ${clk(e.ankMs)}${i < r.marginer.length ? ' · bytte ' + r.marginer[i] + ' min' : ''}` }))),
+      el(doc, 'p', { class: 'sjekk-fakta', text: `Ankomst ${clk(r.ankMs)} · reisetid ${r.reisetidMin} min (originalen ${krav.reisetidMin} min)${r.sammeLinjer ? '' : ' · annen rute enn originalen'}` }));
+    return boks;
+  };
+  const visSvar = (v, tid) => {
+    svar.textContent = '';
+    if (v.status === 'kunne-ikke') { svar.append(el(doc, 'p', { class: 'sjekk-melding sjekk-ukjent', role: 'status', text: 'Kunne ikke sjekke nå (ingen svar fra reisesøket). Prøv igjen.' })); return; }
+    if (v.status === 'ingen-reise') { svar.append(el(doc, 'p', { class: 'sjekk-melding', role: 'status', text: 'Ingen reise funnet den dagen og tiden. Ruteplanen er kanskje ikke publisert så langt frem — prøv en nærmere dag.' })); return; }
+    if (v.status === 'ikke-rimelig') {
+      const n = v.nærmeste;
+      svar.append(el(doc, 'p', { class: 'sjekk-melding sjekk-nei', role: 'status', text: 'Det finnes reiser, men ikke med rimelige overganger.' }), reiseKort(n, tid, 'Nærmeste forslag'), el(doc, 'ul', { class: 'sjekk-feil' }, n.feil.map(f => el(doc, 'li', { text: f }))));
+      return;
+    }
+    const b = v.beste;
+    const dok = () => reiseflytTekst({ krav, grenser: g, valgt: b, sjekketMs: nå(), dagMs: b.avgMs });
+    const kn = (tekst, fn, klasse = '') => { const x = el(doc, 'button', { type: 'button', class: 'sjekk-knapp ' + klasse, text: tekst }); x.addEventListener('click', () => fn(x)); return x; };
+    svar.append(el(doc, 'p', { class: 'sjekk-melding sjekk-ja', role: 'status', text: 'Reisen går — ' + b.marginer.length + (b.marginer.length === 1 ? ' bytte' : ' bytter') + ', marginer ' + b.marginer.join(' og ') + ' min, etter rutetid.' }), reiseKort(b, tid, 'Reisen'));
+    svar.append(el(doc, 'div', { class: 'sjekk-handlinger' },
+      kn('Åpne', () => { const k = kombiKall({ tp: b.tp }); if (k) (o.åpne ? o.åpne(b.tp) : (typeof window !== 'undefined' && window.tap && window.tap(k))); }),
+      kn('Lagre som planlagt reise', x => { const id = planReiseFraTrip(b.tp); x.textContent = id ? 'Lagret i Lagret ✓' : 'Allerede i planen'; x.disabled = true; if (id && o.lagret) o.lagret(id); }, 'sjekk-primær'),
+      kn('Del reiseflyt', async x => { const t = dok(); try { if (o.del) o.del(t); else if (typeof navigator !== 'undefined' && navigator.share) await navigator.share({ title: 'Reiseflyt', text: t }); else if (navigator.clipboard) await navigator.clipboard.writeText(t); x.textContent = 'Delt ✓'; } catch { x.textContent = 'Kunne ikke dele'; } }),
+      kn('Kopier', async x => { try { await navigator.clipboard.writeText(dok()); x.textContent = 'Kopiert ✓'; } catch { x.textContent = 'Kunne ikke kopiere'; } })));
+    if (v.alternativer && v.alternativer.length) svar.append(el(doc, 'p', { class: 'sjekk-fakta', text: 'Flere som går: ' + v.alternativer.map(a => clk(a.avgMs) + '→' + clk(a.ankMs)).join(' · ') }));
+  };
+  rot.append(el(doc, 'div', { class: 'sjekk-panel' },
+    el(doc, 'p', { class: 'sjekk-ingress', text: `Går ${krav.fra.name} → ${krav.til.name} med ${krav.bytter} bytter også en annen dag? Bytte minst ${g.minBytteMin} min, høyst ${g.maksVentMin} min venting, reisetid høyst ${g.maksReisetidMin} min.` }),
+    chips, el(doc, 'label', { class: 'sjekk-egen-label' }, 'eller velg selv: ', felt), søk, svar));
+}

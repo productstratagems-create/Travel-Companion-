@@ -6,6 +6,7 @@ import { LINJE_FARGE, LINJE_NØYTRAL } from '../ui/linjemerke.js';
 import { shareLegCalendar } from '../api/calShare.js';
 import { placeName, placeLL, samePlace } from '../api/place.js';
 import { logMsg } from '../ui/log.js';
+import { monterSjekkPanel } from './reiseSjekkPanel.js';
 import { clk, clkDay } from '../ui/fmt.js';
 import { state } from '../state.js';
 import { show, updateHeader, navTo } from '../ui/nav.js';
@@ -399,6 +400,8 @@ function _reiseHtml(legs, reiseId, now) {
     actionsHtml +=
       '<button class="plan-add-btn" data-reise="' + esc(reiseId) + '">+ legg til neste etappe →</button>';
   }
+  // SJEKK REISEN FREM I TID (v1.218.496): for en reise med minst ett bytte; panelet tegnes under, ikke som egen skjerm.
+  if (legs.length > 1) actionsHtml += '<button class="plan-add-btn plan-sjekk-btn" data-reise="' + esc(reiseId) + '" aria-expanded="false">sjekk om reisen går frem i tid</button>';
   actionsHtml +=
     '<button class="plan-clear-btn plan-slett-reise" data-reise="' + esc(reiseId) + '">slett reisen</button>';
   actionsHtml += '</div>';
@@ -444,6 +447,14 @@ export function renderPlan() {
     updatePlanCtx();
     show('v-board');
     window._startBoard && window._startBoard();
+  }));
+  el.querySelectorAll('.plan-sjekk-btn[data-reise]').forEach(b => b.addEventListener('click', () => {
+    const grp = grupper.find(g => g.id === b.dataset.reise); if (!grp) return;
+    let rot = b.closest('.plan-reise, .plan-journey') && b.closest('.plan-reise, .plan-journey').querySelector('.plan-sjekk');
+    if (!rot) { rot = document.createElement('div'); rot.className = 'plan-sjekk'; b.closest('.plan-actions').after(rot); }
+    const åpen = rot.dataset.åpen === '1'; rot.dataset.åpen = åpen ? '0' : '1'; b.setAttribute('aria-expanded', String(!åpen));
+    if (åpen) { rot.textContent = ''; return; }
+    monterSjekkPanel(document, rot, grp.legs, { lagret: () => { updatePlanCtx(); renderPlan(); } });
   }));
   el.querySelectorAll('.plan-slett-reise[data-reise]').forEach(b => b.addEventListener('click', (e) => {
     confirmTap(e.currentTarget, 'sikker? trykk igjen for å slette', () => { slettReise(b.dataset.reise); updatePlanCtx(); renderPlan(); });

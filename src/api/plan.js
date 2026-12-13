@@ -85,6 +85,29 @@ export function addLegToPlan(c, dir, reiseId) {
   return leg;
 }
 
+/**
+ * Lagre en FUNNET reise (et reisesøks tripPattern) som planlagt reise: én planetappe per kollektivbein, samme reise-id (v1.218.496). Etapper som alt er i planen
+ * (samme tur) hoppes over; er alle i planen, returneres null. Uten `avgang`-kopi (turen er ikke åpnet): planen faller da tilbake til linja, som for eldre etapper. Returnerer reise-id.
+ */
+export function planReiseFraTrip(tp, reiseId) {
+  const kol = ((tp && tp.legs) || []).filter(l => l && l.mode && l.mode !== 'foot');
+  if (!kol.length) return null;
+  const id = reiseId || ('r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+  const legs = loadPlan(), nye = [];
+  kol.forEach((l, i) => {
+    const sj = l.serviceJourney || {}, ln = sj.line || {}, dep = l.expectedStartTime || l.aimedStartTime;
+    if (!dep || legs.some(x => sj.id ? x.serviceJourneyId === sj.id : x.depIso === new Date(dep).toISOString())) return;
+    const sted = p => (p ? placeOf({ name: p.name, id: (p.quay && p.quay.stopPlace && p.quay.stopPlace.id) || (p.stopPlace && p.stopPlace.id) || null, lat: p.latitude, lon: p.longitude }) : null);
+    const kode = ln.publicCode || '?', farge = (ln.presentation && ln.presentation.colour) || null, fg = (ln.presentation && ln.presentation.textColour) || null;
+    nye.push({ id: 'leg_' + Date.now() + '_' + i, line: kode, lineColour: farge, from: sted(l.fromPlace), to: sted(l.toPlace), frontText: null, stops: [],
+      depIso: new Date(dep).toISOString(), arrIso: new Date(l.expectedEndTime || l.aimedEndTime).toISOString(), serviceJourneyId: sj.id || null, lineId: ln.id || null, mode: l.mode === 'coach' ? 'bus' : l.mode,
+      lineFg: fg, quay: null, gåTil: null, kjede: [{ line: kode, lineId: ln.id || null, mode: l.mode, lineColour: farge, lineFg: fg, fra: null, til: null }], reise: id, avgang: null, addedAt: Date.now() });
+  });
+  if (!nye.length) return null;
+  savePlan([...legs, ...nye]);
+  return id;
+}
+
 export function removeLegFromPlan(id) {
   savePlan(loadPlan().filter(l => l.id !== id));
 }

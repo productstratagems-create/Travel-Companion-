@@ -104,7 +104,7 @@ describe('auto.js: raden står under kategoriene, og filteret går på endestopp
   const src = readFileSync('src/views/auto.js', 'utf8');
   it('kilden', () => {
     expect(src).toContain("(harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '')");
-    expect(src).toMatch(/const med = x => x\.rekkevidde\.r === _rekkevidde; del\.ikke = del\.ikke\.filter\(med\); del\.rekker = del\.rekker\.filter\(med\);/);
+    expect(src).toMatch(/const med = x => passerRekkevidde\(x\.rekkevidde, _rekkevidde\); del\.ikke = del\.ikke\.filter\(med\); del\.rekker = del\.rekker\.filter\(med\);/);
   });
 });
 

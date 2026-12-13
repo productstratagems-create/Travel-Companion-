@@ -38,14 +38,14 @@ describe('via avvist med 422 → lettere via-søk', () => {
     fetchMock.mockImplementationOnce(feil422).mockImplementationOnce(feil422).mockImplementation(reiser);
     const { ok, feil } = await kjør(VIA); const q = spørringer();
     expect(feil).not.toHaveBeenCalled(); expect(ok).toHaveBeenCalledTimes(1);
-    expect(q).toHaveLength(3); expect(q[2]).not.toContain('via:[');
-    expect(ok.mock.calls[0][2]).toEqual({ viaFeilet: { via: 'Hellerud', status: 422 } });
+    expect(q).toHaveLength(4); expect(q[2]).not.toContain('via:[');   // 3: kjedens første søk (fra → via), 4: reisene uten via
+    expect(ok.mock.calls[0][2]).toEqual({ viaFeilet: { via: 'Hellerud', status: 422, slag: 'avvist' } });
     expect(ok.mock.calls[0][0]).toHaveLength(1);                              // reisene uten via vises
   });
   it('feiler også søket uten via → som i dag (onError), ikke en uendelig løkke', async () => {
     fetchMock.mockImplementation(feil422);
     const { ok, feil } = await kjør(VIA);
-    expect(ok).not.toHaveBeenCalled(); expect(feil).toHaveBeenCalledWith('HTTP 422'); expect(spørringer()).toHaveLength(3);
+    expect(ok).not.toHaveBeenCalled(); expect(feil).toHaveBeenCalledWith('HTTP 422'); expect(spørringer()).toHaveLength(4);
   });
   it('400 og 413 gir også lett forsøk; 401/403/404/500 gir det ikke', async () => {
     for (const s of [400, 413]) { fetchMock.mockReset(); fetchMock.mockImplementationOnce(() => svar(s, {})).mockImplementation(reiser); await kjør(VIA); expect(spørringer(), 'status ' + s).toHaveLength(2); }

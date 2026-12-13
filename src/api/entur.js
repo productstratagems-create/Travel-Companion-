@@ -10,6 +10,7 @@ import { noteLookbackLost } from './diagnose.js';
 import { loadWalkSpeed, focusParam } from '../geo.js';
 import { tavlaModuser } from '../tavlaModuser.js';
 import { SPEED_MPN } from '../walkSpeed.js';
+import { viaKjede } from '../viaKjede.js';
 import { matBasseng } from './kandidatBasseng.js';
 /* AVLEDET, IKKE SKREVET OM IGJEN.
  *
@@ -104,7 +105,7 @@ export function resolveViaStop(dir, signal) {
         (f.properties.category || []).indexOf('metroStation') !== -1
         && (f.properties.label || '').toLowerCase().indexOf(q) !== -1
       ) || ff.find(f => (f.properties.label || '').toLowerCase().indexOf(q) !== -1);
-      if (!m) throw new Error('Fant ikke via: ' + dir.viaGeo);
+      if (!m) throw new Error('Fant ikke via-stedet «' + dir.viaGeo + '» — velg et stopp fra forslagene');
       dir.viaStopId = m.properties.id;
       return dir.viaStopId;
     });
@@ -543,14 +544,41 @@ export function fetchTrip(dir, onSuccess, onError, atMs) {
           return j;
         });
       });
-      const viaTrapp = (v) => spørModi(v).catch(e => {
+      /* VIA-KJEDEN (v1.218.501): reserve når Enturs via-søk er tomt eller avvist. fra → via og via → til som to vanlige søk, kjedet på via-stedet. */
+      const tomtSvar = j => !!j && !!j.data && !((j.data.trip && j.data.trip.tripPatterns) || []).length;
+      const kjedeSvar = (v, basis) => {
+        const tid = atMs == null ? Date.now() : atMs;
+        return viaKjede(t => fetchTripFra(fromId, v, t, 6), t => fetchTripFra(v, toId, t, 6), tid, { viaNavn: dir.via || null })
+          .then(r => {
+            if (!r.reiser.length) return null;
+            const b = basis || { data: { trip: { tripPatterns: [] } } };
+            return { ...b, data: { ...b.data, trip: { ...(b.data.trip || {}), tripPatterns: r.reiser } } };
+          }).catch(e => { if (e && e.name === 'AbortError') throw e; return null; });
+      };
+      const viaTrapp = (v) => spørModi(v).then(j => {
+        if (!v || !tomtSvar(j)) return j;
+        // Tomt svar (HTTP 200 uten reiser) er ikke «ingen reiser»: Enturs via-søk kan svare tomt. Lett via-søk, så kjeden, så en ærlig beskjed.
+        logMsg('via-søket ga ingen reiser — prøver et lettere søk', 'err');
+        return medModusSøk(m => spørLett(v, m), logMsg).catch(() => null).then(l => {
+          if (l && !tomtSvar(l)) return l;
+          logMsg('lett via-søk tomt — setter sammen fra → via → til selv', 'err');
+          return kjedeSvar(v, j).then(k => {
+            mitt.viaFeilet = { via: dir.via || String(v), status: 200, slag: k ? 'kjede' : 'tom' };
+            return k || j;
+          });
+        });
+      }).catch(e => {
         if (!v || !erViaAvvist(e)) throw e;                      // uten via, 429, nettverk, avbrudd: som før
         logMsg('via-søket avvist (HTTP ' + e.status + (e.melding ? ': ' + e.melding : '') + ') — prøver et lettere søk', 'err');
         return medModusSøk(m => spørLett(v, m), logMsg).catch(e2 => {
           if (e2 && e2.name === 'AbortError') throw e2;
-          logMsg('lett via-søk feilet også — viser reiser uten via', 'err');
-          mitt.viaFeilet = { via: dir.via || String(v), status: (e2 && e2.status) || e.status };
-          return spørModi(null);
+          logMsg('lett via-søk feilet også — setter sammen fra → via → til selv', 'err');
+          const status = (e2 && e2.status) || e.status;
+          return kjedeSvar(v, null).then(k => {
+            if (k) { mitt.viaFeilet = { via: dir.via || String(v), status, slag: 'kjede' }; return k; }
+            mitt.viaFeilet = { via: dir.via || String(v), status, slag: 'avvist' };
+            return spørModi(null);
+          });
         });
       });
       const vias = (dir.viaOgså && viaId) ? [viaId, null] : [viaId];

@@ -69,7 +69,7 @@ import { erInnstilt } from '../innstilt.js';
 import { canCatch, catchable } from '../reiseberegning.js';
 import { gårMotSentrum, hjemoverDom, iSnarvei, SNARVEIER, MOT_SENTRUM } from '../reiseoppgaver.js';
 import { andreRetninger, områderFor, iOmråde, erOmrådeValg } from '../mulighetsoppdagelse.js';
-import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde, stedMerke, områdeValg, iOmrådeValg, MINE } from '../rekkevidde.js';
+import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde, passerRekkevidde, stedMerke, områdeValg, iOmrådeValg, MINE } from '../rekkevidde.js';
 import { sikreStedsinfo, endestopp, radRekkevidde } from '../stedsinfo.js';
 import { ETT_BYTTE, ETT_BYTTE_VALG, ETT_BYTTE_TEKST, ettBytteHtml, ettBytteKart, sjekkReise, settRekkevidde, ettBytteRekkevidde } from './ettBytteVisning.js'; // ETT BYTTE (eksperiment)
 import { GANG_ALTERNATIV, medGangAlternativ, lastGangTak } from '../gangAlternativ.js'; // GÅ LENGER (eksperiment)
@@ -6073,8 +6073,8 @@ export function områdeRadHtml(o) {
 export function rekkeviddeRadHtml(valgt, t) {
   if (!t) return '';
   const knapp = r => '<button type="button" class="auto-fra-knapp' + (valgt === r ? ' valgt' : '') + (t[r] ? '' : ' at-tom') + '" data-rekkevidde="' + r + '" aria-pressed="' + (valgt === r) + '"'
-    + (t[r] ? '' : ' title="ingen herfra nå"') + '>' + esc(REKKEVIDDE_TEKST[r]) + '<small class="omr-linjer">' + t[r] + '</small></button>';
-  const merk = [t.anslått ? t.anslått + ' anslått etter avstand (kommunen er ikke kjent)' : '', t.ukjent ? t.ukjent + ' uten kjent sted' : ''].filter(Boolean).join(' · ');
+    + (t[r] ? '' : ' title="' + (valgt && t.ukjent ? 'ingen kjente herfra nå (' + t.ukjent + ' med ukjent sted vises uansett)' : 'ingen herfra nå') + '"') + '>' + esc(REKKEVIDDE_TEKST[r]) + '<small class="omr-linjer">' + t[r] + '</small></button>';
+  const merk = [t.anslått ? t.anslått + ' anslått etter avstand (kommunen er ikke kjent)' : '', t.ukjent ? t.ukjent + (valgt ? ' vet vi ikke hvor ender — vist uansett' : ' uten kjent sted') : ''].filter(Boolean).join(' · ');
   return '<div class="auto-fra at-retning at-rekkevidde" role="group" aria-label="hvor langt"><span class="at-rekkevidde-tittel">hvor langt</span>' + REKKEVIDDER.map(knapp).join('') + '</div>'
     + områdeRadHtml(t.områder)
     + (merk ? '<div class="at-filter">' + esc(merk) + '</div>' : '');
@@ -6342,7 +6342,7 @@ function _tegnAutoTavle(body) {
     _sikreStedsinfo(alle.map(x => (endestopp(x.call) || {}).id), here);
     alle.forEach(x => { Object.assign(x, radRekkevidde(x.call, here, x.d && x.d.frontText)); });
     rekkeTall = tellRekkevidde(alle.map(x => x.rekkevidde));
-    if (_rekkevidde) { const med = x => x.rekkevidde.r === _rekkevidde; del.ikke = del.ikke.filter(med); del.rekker = del.rekker.filter(med); }
+    if (_rekkevidde) { const med = x => passerRekkevidde(x.rekkevidde, _rekkevidde); del.ikke = del.ikke.filter(med); del.rekker = del.rekker.filter(med); }
     // ANDRE TRINN (v1.218.447): tallene regnes før området filtrerer, så knappene ikke hopper når du velger.
     const skala = _rekkevidde === 'regionalt' || _rekkevidde === 'nasjonalt' ? _rekkevidde : null;
     const omrListe = skala ? områdeValg([...del.ikke, ...del.rekker], skala, _mineOmr) : [];

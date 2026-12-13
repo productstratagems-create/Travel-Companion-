@@ -59,6 +59,15 @@ export function rekkeviddeFor(her, sted) {
   return s ? { r: s, anslått: true } : { r: 'ukjent', anslått: false };
 }
 
+/**
+ * PASSERER RADEN «HVOR LANGT»-VALGET? (v1.218.514) Ukjent filtreres ALDRI bort: en avgang der vi ikke vet hvor den ender kan være nært, og å skjule den ga en tom liste og
+ * påstanden «ingen avganger herfra går bare nært» (usann — appen visste ikke). Én definisjon for Reisekort/Auto-tavle og Reise. Ren.
+ */
+export function passerRekkevidde(dom, valgt) {
+  if (!valgt || !dom || dom.r === 'ukjent') return true;
+  return dom.r === valgt;
+}
+
 /** Tallene på knappene: { lokalt, regionalt, nasjonalt, ukjent, anslått }. Ren. */
 export function tellRekkevidde(dommer) {
   const t = { lokalt: 0, regionalt: 0, nasjonalt: 0, ukjent: 0, anslått: 0 };

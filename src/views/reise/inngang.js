@@ -36,7 +36,7 @@ import { storage } from '../../storage.js';
 import { loadFreq, depUses } from '../../api/usage.js';
 import { lesOptimalisering } from '../../anbefalingValg.js';
 import { sikreStedsinfo, radRekkevidde } from '../../stedsinfo.js';
-import { tellRekkevidde } from '../../rekkevidde.js';
+import { tellRekkevidde, passerRekkevidde } from '../../rekkevidde.js';
 import { endestopp } from '../../stedsinfo.js';
 import { fastFørst } from '../../fasteStopp.js';
 import { lesSagt } from '../../profil.js';
@@ -217,7 +217,7 @@ export function _søkTilstand() { return S; }
 
 /** Fakta for DISCOVER: radene med gangtid til hvert stopp, og snarveiene mot sentrum/hjemover fra eksisterende rene funksjoner. */
 /** «Hvor langt»-valget filtrerer raden på dens rekkevidde; ingen valg = alle (også de uten kjent rekkevidde). Ren. */
-export function filtrerRekkevidde(rader, valgt) { return valgt ? rader.filter(r => r.rekkevidde && r.rekkevidde.r === valgt) : rader; }
+export function filtrerRekkevidde(rader, valgt) { return valgt ? rader.filter(r => passerRekkevidde(r.rekkevidde, valgt)) : rader; }   // ukjent filtreres ikke bort (v1.218.514)
 let _stedsVarsel = null;
 /** Reise tegner på nytt når kommune/fylke for et endestopp kom (async, hentes én gang pr. stopp). */
 export function settStedsinfoVarsel(fn) { _stedsVarsel = fn; }

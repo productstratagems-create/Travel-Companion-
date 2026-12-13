@@ -365,3 +365,7 @@ Onboarding: ingen brukerflate.
 ## 86. Status (v1.218.507): ny utrulling igjen
 Utrullingen av 00d2472 (v1.218.506) feilet også, nå med «Deployment failed, try again later» fra GitHub Pages (midlertidig; bygget var grønt, og ingen annen utrulling pågikk). Siden økta ikke kan kjøre jobber på nytt (403), er dette igjen bare en versjonsøkning med notat: å slå den sammen utløser en ny utrulling av main, som inneholder alt til og med v1.218.505 (Hjem-kortet oppdateres med en gang). Ingen endret oppførsel.
 Onboarding: ingen brukerflate.
+
+## 87. Status (v1.218.508): testmerge av utrullingen — og hvorfor «Re-run failed jobs» ikke virker
+Etter at utrullingene av v1.218.505–507 feilet, ble denne versjonsøkningen slått sammen som test av pipeline. Funn fra jobbloggene: de gjentatte «Re-run failed jobs» (forsøk 2–4 av 72d8e75) feilet alle med `No artifacts named "github-pages-N" were found for this workflow run`. Årsaken er `PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}` i `deploy.yml`: bygget laster opp `github-pages-1`, men en omkjøring av bare deploy-jobben har forsøksnummer 2, 3 … og leter etter et navn som aldri ble lastet opp. Navnet er laget for «Re-run all jobs» (som bygger på nytt og laster opp med nytt forsøksnummer). **Bruk derfor «Re-run all jobs», ikke «Re-run failed jobs».** De første, ferske utrullingene feilet av andre grunner (Pages-siden: «in progress deployment», «try again later»). Ingen kodeendring her.
+Onboarding: ingen brukerflate.

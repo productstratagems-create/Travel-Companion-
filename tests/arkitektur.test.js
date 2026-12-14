@@ -64,7 +64,7 @@ describe('arkitekturgrensen: snarveier og andre muligheter (steg 1b)', () => {
     expect(n).not.toContain('views/auto.js');
   });
   it('presentasjonen setter dem sammen — filtrerRetning eier ingen av domenene', () => {
-    const a = readFileSync(fil('views/auto.js'), 'utf8');
+    const a = readFileSync(fil('retningsvalg.js'), 'utf8');   // v1.218.516: presentasjonslaget som setter domenene sammen bor i retningsvalg.js (auto.js re-eksporterer)
     const i = a.indexOf('export function filtrerRetning('), kropp = a.slice(i, a.indexOf('\n}', i));
     expect(kropp).toMatch(/iSnarvei\(/);
     expect(kropp).toMatch(/andreRetninger\(/);

@@ -68,7 +68,7 @@ export function fyllInnganger(doc, rot, valg, visHjem, h) {
   rot.textContent = ''; rot.hidden = !valg;
   if (!valg) return;
   const lag = (id, tekst, tomTekst) => {
-    const k = (valg.knapper || []).find(x => x.id === id), tom = id === 'mot' && !k, på = !!(k && k.aktiv) || (id === 'hjem' && visHjem);
+    const k = (valg.knapper || []).find(x => x.id === id), tom = id === 'mot' && (!k || !!k.tom), på = !!(k && k.aktiv) || (id === 'hjem' && visHjem);
     // SAMME BRIKKE SOM AUTO-TAVLE (`.auto-fra-knapp`): pille med navnet og linjene i liten skrift. `rs-inngang` beholdes som krok.
     const b = el(doc, 'button', { type: 'button', class: `auto-fra-knapp rs-inngang${på ? ' valgt rs-inngang--på' : ''}`, 'data-inngang': id, 'aria-pressed': String(på), 'aria-disabled': tom ? 'true' : null, title: tom ? tomTekst : null }, tekst, k && k.linjer ? el(doc, 'small', { class: 'omr-linjer', text: k.linjer }) : tom ? el(doc, 'small', { class: 'omr-linjer', text: 'ingen avganger herfra' }) : null);
     b.addEventListener('click', () => { if (!tom) h.onRetning(id); });

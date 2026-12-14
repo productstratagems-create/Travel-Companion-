@@ -91,6 +91,20 @@ export function sentrumFor(p) {
   return best;
 }
 
+/** Reservesentrum (v1.218.517): et sted utenfor SENTRA, hentet fra geokoderen, godtas bare når det ligger så nær deg. */
+export const RESERVE_MAKS_KM = 25;
+/**
+ * Sentrum for stedet: først de 18 byene (`SENTRA`, bevist), ellers et RESERVESENTRUM `{ by, lat, lon }` fra geokoderen (src/api/reserveSenter.js) — men bare når det ligger innen
+ * `RESERVE_MAKS_KM` fra deg. Utenfor begge: null («vet ikke»; aldri en gjetning). Ren.
+ */
+export function senterFor(p, reserve = null) {
+  const s = sentrumFor(p);
+  if (s) return s;
+  if (!reserve || !Number.isFinite(reserve.lat) || !Number.isFinite(reserve.lon)) return null;
+  const d = kmTo(p, reserve);
+  return d != null && d <= RESERVE_MAKS_KM ? reserve : null;
+}
+
 /** Beyond this, the app does not know where «sentrum» is, and says so by saying nothing. */
 export const CENTRE_MAX_KM = 40;
 /** Inside this you are already there, and the question does not arise. */
@@ -118,8 +132,8 @@ export function kmTo(a, b) {
  * @param {Array<{lat:number, lon:number}>} stops  the onward stops, in order
  * @returns {'mot'|'fra'|null}
  */
-export function centreward(from, stops) {
-  const S = sentrumFor(from);
+export function centreward(from, stops, reserve = null) {
+  const S = senterFor(from, reserve);   // SENTRA, ellers reservesentrum (v1.218.517)
   if (!S) return null;
   const here = kmTo(from, S);
   if (here == null || here > CENTRE_MAX_KM || here < AT_CENTRE_KM) return null;

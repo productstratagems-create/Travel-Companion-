@@ -74,6 +74,7 @@ Alvor 1–3 (3 verst) × hvor ofte (1–3) / kostnad (1–3). Status: åpen · r
 | F24 | Reisekort: «hvor langt»-filter tømte lista når stedene var ukjente, og sa «ingen avganger herfra går bare nært» (usant) | 3×3/2 | ukjent filtreres aldri bort; notat «vist uansett» | rettet 1.218.514 (årsak til manglende endestopp ikke undersøkt) |
 | F25 | Reisekort: «mot sentrum» forsvant fra hurtigvalgene (T3 fra Mortensrud sto under «andre») uten forklaring | 3×3/2 | knappen står alltid; ukjent retning ≠ «andre»; vises under mot sentrum | rettet 1.218.515 (årsak til manglende stoppliste ikke funnet) |
 | F26 | Chipreglene fantes i to kopier (Auto-tavle og Reise) og drev fra hverandre; gårsdagens rettelser nådde bare den ene | 3×2/2 | én modell `retningsvalg.js` + paritetstest | rettet 1.218.516 |
+| F27 | «Mot sentrum» fantes bare i 18 byer; resten av landet fikk ingen retning å velge | 2×3/2 | reservesentrum fra geokoderen (≤ 25 km), områdene først uten sentrum | rettet 1.218.517 (reserven ikke prøvd mot ekte API) |
 | F7 | Styring av «Mest brukt» (skjul/slett) finnes bare i Innstillinger og kan ikke oppdages fra Hjem | 1×2/2 | liten «Tilpass»-lenke i Mest brukt-overskriften → Innstillinger-seksjonen | åpen |
 
 Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en beslutning fra deg om navn/inngang).
@@ -110,3 +111,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 27 | 1.218.514 | Hvor langt: ukjent sted filtreres ikke bort; sann tom-melding. | `v-auto`/`v-reise` ✔; F24 rettet. |
 | 28 | 1.218.515 | Mot sentrum står alltid; ukjent retning merkes i stedet for å havne i «andre». | `v-auto` ✔; F25 rettet. |
 | 29 | 1.218.516 | Retningschips: én modell for Auto-tavle og Reise, alltid synlige, tom ≠ borte, ukjent filtreres ikke. | `v-auto`, `v-reise` ✔; F26 rettet. |
+| 30 | 1.218.517 | Reservesentrum utenfor de 18 byene; områder før «mot sentrum» når sentrum er ukjent. | `v-auto`, `v-reise` ◐; F27 rettet (uprøvd mot API). |

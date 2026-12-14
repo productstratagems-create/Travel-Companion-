@@ -2,6 +2,7 @@
 // (ukjent ≠ nært: raden får «ukjent» rekkevidde og ikke noe merke). Forespørselen vokser bare med antall NYE endestopp, aldri med tettheten på nytt.
 import { hentStedsinfo, hentHerInfo } from './api/kommuner.js';
 import { rekkeviddeFor, stedMerke } from './rekkevidde.js';
+import { sikreReserve } from './api/reserveSenter.js';
 
 const _info = new Map();   // stopp-id → { kommune, fylke, kommuneNr, fylkeNr } | null (spurt, uten svar)
 let _her = null, _herHenter = null;
@@ -23,7 +24,7 @@ export function sikreStedsinfo(ider, here, ved) {
   const nøkkel = here && Number.isFinite(here.lat) ? here.lat.toFixed(2) + ',' + here.lon.toFixed(2) : null;
   if (nøkkel && (!_her || _her.n !== nøkkel) && _herHenter !== nøkkel) {
     _herHenter = nøkkel;
-    hentHerInfo(here).then(h => { _her = { n: nøkkel, ...h }; if (ved) ved(); }).catch(() => {}).finally(() => { if (_herHenter === nøkkel) _herHenter = null; });
+    hentHerInfo(here).then(h => { _her = { n: nøkkel, ...h }; sikreReserve(here, h.kommune, ved); if (ved) ved(); }).catch(() => {}).finally(() => { if (_herHenter === nøkkel) _herHenter = null; });
   }
 }
 export const stedsinfoFor = id => (id ? _info.get(id) || null : null);

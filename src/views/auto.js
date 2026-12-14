@@ -146,7 +146,8 @@ import { lesPosisjon } from './reise/inngang.js';
 import { rekker as _rkRekker } from './reise/situasjon.js';
 import * as brukerKontekst from '../kontekst.js';
 import { ensureApproach, approachPoints, AT_STOP_M } from '../api/approach.js';
-import { centreward, CENTRE_LABEL, sentrumFor } from '../api/centre.js';
+import { centreward, CENTRE_LABEL, sentrumFor, senterFor } from '../api/centre.js';
+import { reserveFor } from '../api/reserveSenter.js';
 
 const MIN = 60000;
 /**
@@ -5931,7 +5932,7 @@ export function merEtterRulling(forrige, vist) {
  */
 export function retningGruppe(d, here, walkMins, now) {
   // Reiseoppgaven «mot sentrum» (src/reiseoppgaver.js, v1.218.287).
-  return retningDom(d, { her: here, gang: walkMins, nå: now, fraNavn: _tavle() && _tavle().name });   // 'mot' | 'ukjent' | null (v1.218.515)
+  return retningDom(d, { her: here, gang: walkMins, nå: now, fraNavn: _tavle() && _tavle().name, senter: reserveFor(here) });   // 'mot' | 'ukjent' | null (v1.218.515)
 }
 /** Retningsfilteret, knappene og tekstene bor i src/retningsvalg.js (v1.218.516): én modell for Auto-tavle og Reise. */
 export { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning } from '../retningsvalg.js';
@@ -6099,7 +6100,7 @@ function _oppdaterOmråder(andre, here, nå) {
 export const KOMBI_GYLDIG_MS = 3 * 60_000;
 const _kombi = new Map();   // stopp|område → { t, tps | 'henter' | 'feil' }
 function _kombiMål(valg, here) {
-  if (valg === 'mot') { const c = sentrumFor(here); return c ? { lat: c.lat, lon: c.lon, name: 'sentrum' } : null; }
+  if (valg === 'mot') { const c = senterFor(here, reserveFor(here)); return c ? { lat: c.lat, lon: c.lon, name: 'sentrum' } : null; }
   // HJEMOVER (v1.218.487): ett reisesøk til det første hjemover-stoppet (som ikke er der du står). Målet sendes som stopp-id.
   if (valg === 'hjem') { const h = hjemStopp().find(x => x && x.id && (!_stop || x.id !== _stop.id)); return h ? { id: h.id, name: h.name } : null; }
   // «ALLE» (v1.218.487): uten valgt retning foreslås reiser til det du oftest reiser til (samme `routeShortcuts` som Hjem og Rute), første mål med kjent sted.
@@ -6155,7 +6156,7 @@ function _kombiRadHtml(r, i) {
       + (går ? '<small class="at-klokke-gaar">går ' + _klokke(går) + '</small>' : '') + '</span>')(kombiAvgang(r)))
     + '</button>';
 }
-const _retningTekst = k => (k === ETT_BYTTE_VALG ? ETT_BYTTE_TEKST /* ETT BYTTE (eksperiment) */ : k === 'mot' ? motSentrumTekst(sentrumFor(_stop && Number.isFinite(_stop.lat) ? { lat: _stop.lat, lon: _stop.lon } : null))
+const _retningTekst = k => (k === ETT_BYTTE_VALG ? ETT_BYTTE_TEKST /* ETT BYTTE (eksperiment) */ : k === 'mot' ? motSentrumTekst((p => senterFor(p, reserveFor(p)))(_stop && Number.isFinite(_stop.lat) ? { lat: _stop.lat, lon: _stop.lon } : null))
   : AT_RETNING_TEKST[k] || ((_atOmr.find(o => o.id === k) || {}).tekst) || 'dit');
 let _atRetning = lagretRetning();
 let _atRekke = [];      // forrige rekkefølge, for ro (v1.218.172)
@@ -6239,7 +6240,8 @@ function _tegnAutoTavle(body) {
   // eller du har sagt hva hjemover er (v1.218.146).
   const hjemListe = hjemStopp();
   // ÉN MODELL for hurtigvalgene (src/retningsvalg.js, v1.218.516): samme regler som Reise. Raden står når valget skiller noe; «mot sentrum» og «hjemover» står alltid (dempet uten linjer).
-  const _per = omrIder => ({ per: [{ synlige, gruppe: d => grp.get(d), hjem: d => retningHjem(d, gang, nå, hjemListe), område: d => _atOmrAv.get(_omrNøkkel(d)) || null }], hjemListe, omrIder });
+  const _senterKjent = !!senterFor(here, reserveFor(here));
+  const _per = omrIder => ({ senterKjent: _senterKjent, per: [{ synlige, gruppe: d => grp.get(d), hjem: d => retningHjem(d, gang, nå, hjemListe), område: d => _atOmrAv.get(_omrNøkkel(d)) || null }], hjemListe, omrIder });
   const harBegge = retningsvalg(_per([])).vis;
   if (!harBegge) _atRetning = 'alle';
   // «Andre retninger» delt i målområder når linjene herfra går flere veier.

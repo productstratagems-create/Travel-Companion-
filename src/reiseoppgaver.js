@@ -57,7 +57,7 @@ export function gårMotSentrum(d, ktx = {}) {
 export function retningDom(d, ktx = {}) {
   const fram = stoppVidere(d, ktx.fraNavn, ktx.gang ?? null, ktx.nå);
   if (!fram || !fram.length) return 'ukjent';
-  return centreward(ktx.her || null, fram) === 'mot' ? 'mot' : null;
+  return centreward(ktx.her || null, fram, ktx.senter || null) === 'mot' ? 'mot' : null;
 }
 
 /** Går retningen hjemover, og eventuelt med bytte? { hjem, bytte } */

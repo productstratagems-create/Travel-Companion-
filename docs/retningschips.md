@@ -1,6 +1,6 @@
 # Retningschips: hvordan hurtigvalgene etableres
 
-Gjelder v1.218.516. Tallene er bundet til koden av `tests/retningsvalgDoc.test.js`: endres et tall i koden uten at det endres her, faller testen. Les dette før du endrer chippene i Reisekort, Auto-tavle eller Reise.
+Gjelder v1.218.517. Tallene er bundet til koden av `tests/retningsvalgDoc.test.js`: endres et tall i koden uten at det endres her, faller testen. Les dette før du endrer chippene i Reisekort, Auto-tavle eller Reise.
 
 **Formålet:** chippene lar brukeren si hva hun er ute etter («inn mot byen», «hjem», «et bestemt sted»), så appen kan gi bedre reisevalg. De skal gi mening uavhengig av sted og skjerm, og de skal aldri forsvinne stille: stillhet leses som at alt er i orden.
 
@@ -31,6 +31,9 @@ Rute/Auto-rute (`board.js`) bruker overskrifter «mot sentrum» og «andre retni
 | Sentrum finnes bare i 18 byer (`SENTRA`); utenfor er svaret «vet ikke» (ingen chip-innhold, aldri en gjetning). Standard radius | 40 km |
 | Står du nærmere sentrum enn dette, betyr «mot sentrum» ingenting | 1,5 km |
 | Turen må komme minst så mye nærmere sentrum enn der du står (nærmeste punkt på turen, ikke endestasjonen) | 1,2 km |
+| **Reservesentrum** (v1.218.517): utenfor de 18 byene spør appen geokoderen etter kommunen du står i og bruker treffet som sentrum — bare når navnet stemmer og punktet ligger innen | 25 km |
+
+`senterFor(p, reserve)` (`src/api/centre.js`): først `SENTRA`, så reservesentrum, ellers «vet ikke» (null, aldri en gjetning). Reserven hentes av `src/api/reserveSenter.js` som en **probe** (feil, ingen treff eller uventet form gir ingen reserve) og huskes per 0,01°. Navnet er likt på alle skjermer: «mot Oslo sentrum», «mot Skien sentrum» (reserve), «mot sentrum» (ukjent by). Uten kjent sentrum står målområdene **før** «mot sentrum», som står dempet med «sentrum er ikke kjent her — se retningene under».
 
 ## 4. Målområder (`src/maalomrader.js`)
 
@@ -45,7 +48,8 @@ Rute/Auto-rute (`board.js`) bruker overskrifter «mot sentrum» og «andre retni
 
 - Tallene over er hypoteser fra tidligere runder, ikke kalibrert mot ekte bruk.
 - Sandkassen når ikke Entur eller geokoderen: hvorfor stopplisten mangler for enkelte avganger er ikke undersøkt mot ekte data.
-- Steg 2 (reservesentrum fra geokoderen, «inn mot byen») og steg 3 (kortlevd valg, lærende rekkefølge) står i planen; dette dokumentet oppdateres i samme commit som de bygges.
+- **Reservesentrum fra geokoderen er ikke prøvd mot ekte API** (sandkassen når ikke geokoderen): søket `/search?text=<kommune>&layers=locality&size=1` og at treffets koordinat er et fornuftig sentrum er antagelser, vernet av navnesjekk og 25 km-grensen.
+- Steg 3 (kortlevd valg, lærende rekkefølge) står i planen; dette dokumentet oppdateres i samme commit som det bygges.
 
 ## 6. Testmatrise (`tests/retningsvalg.test.js`)
 

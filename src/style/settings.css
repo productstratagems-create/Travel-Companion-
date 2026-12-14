@@ -1348,10 +1348,12 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .auto-filterfold > summary::-webkit-details-marker{display:none}
 .auto-filterfold-ikon{color:var(--accent)}
 /* FESTET ØVERST (v1.218.520): filterlinja og «N avganger du ikke rekker» står i toppen av rullefeltet i Reisekort; anbefalt-kortet ruller under. Hele <details> er sticky (en lukket details er like høy som summary). --rk-stikk1 = filterlinjas høyde (auto.js stikkHøyde). */
-#v-auto.reisekort .rk-innhold .auto-filterfold{position:sticky;top:0;z-index:4;background:var(--bg);margin:0;box-shadow:0 -4px 0 0 var(--bg),0 1px 0 rgba(var(--border-rgb),.3)}
+#v-auto.reisekort .rk-innhold .auto-filterfold{position:sticky;top:var(--rk-kant,6px);z-index:4;background:var(--bg);margin:0;box-shadow:0 1px 0 rgba(var(--border-rgb),.3)}
+/* KANT OVER DEN FESTEDE LINJA (v1.218.528, bestilt): en egen stripe øverst i rullefeltet som står fast (sticky) bak toppdelen og dekker glipen der innhold ellers titter fram (iOS sticky-etterslep). Den ligger i flyten (6 px luft i hvile), så den aldri dekker knapper eller tekst; de festede linjene står rett under den (--rk-kant). */
+#v-auto.reisekort .rk-innhold::before{content:"";display:block;position:sticky;top:0;z-index:6;height:var(--rk-kant,6px);background:var(--bg)}
 /* Luft under den festede linja (v1.218.527): på elementet etter, ikke som margin på linja (en margin på en sticky linje gir et hull når den er festet). Skyggen på 4 px oppover dekker sticky-etterslepet i iOS uten å nå inn i blokken over (min. .4rem). */
 #v-auto.reisekort .rk-innhold .auto-filterfold + *{margin-top:.6rem}
-#v-auto.reisekort .rk-innhold .at-ikke{position:sticky;top:var(--rk-stikk1,0px);z-index:3;background:var(--bg);margin:0;box-shadow:0 1px 0 rgba(var(--border-rgb),.3)}
+#v-auto.reisekort .rk-innhold .at-ikke{position:sticky;top:calc(var(--rk-kant,6px) + var(--rk-stikk1,0px));z-index:3;background:var(--bg);margin:0;box-shadow:0 1px 0 rgba(var(--border-rgb),.3)}
 /* Tomme blokker over lista tar ingen plass (v1.218.526): luften over den festede linja løses her, ikke ved å dekke innhold. */
 #v-auto.reisekort .rk-innhold > :empty,#v-auto.reisekort .rk-innhold > [hidden]{display:none}
 #v-auto.reisekort .rk-innhold .auto-filterfold[open],#v-auto.reisekort .rk-innhold .at-ikke[open]{max-height:min(55dvh,22rem);overflow-y:auto;overscroll-behavior:contain}

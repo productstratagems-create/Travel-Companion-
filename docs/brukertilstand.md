@@ -470,3 +470,11 @@ Onboarding: finner ✔ · forstår ✔ · verdi ✔ (valgt-sted-handlingene «br
 - (2) Trolig iOS-Safaris sticky-etterslep under rulling (Chromium viser linja flush øverst); dekket med en 4 px hard skygge oppover (`box-shadow:0 -4px 0 0 var(--bg)`) i stedet for den store lappen som kuttet knapper i v1.218.526. Målt med skjermbilde: valgt-sted-knappene står hele, 6,4 px over linja.
 - Test + mutasjoner (skygge 24 px, ingen luft) feller testene. Forbehold: årsaken til (2) er en hypotese og dekningen er ikke prøvd på iPhone. Hvis stripen synes, er neste steg å flytte linja og «avganger du ikke rekker» ut av rullefeltet og inn i den faste toppen.
 Onboarding: ingen ny brukerflate (visuell justering av v1.218.520).
+
+## 106. Status (v1.218.528): egen kant øverst i rullefeltet dekker glipen over den festede linja
+
+- Brukeren: stripen av kortet synes fortsatt over «mot Oslo sentrum» når det rulles; bestilt en ekstra kant bak toppdelen som dekker glipen.
+- Rettelse: `.rk-innhold::before` er en 6 px stripe (`--rk-kant`) i flyten øverst i rullefeltet med `position:sticky; top:0; z-index:6; background:var(--bg)`. Den står fast og dekker det som ellers titter fram; de festede linjene står rett under (`top:var(--rk-kant)`, ikke-folden `calc(var(--rk-kant) + var(--rk-stikk1))`). Siden den ligger i flyten (6 px luft i hvile), dekker den aldri knapper eller tekst — den 4 px store skyggen fra v1.218.527 er fjernet.
+- Målt i Chromium: rullet 300 px står linja på rullefeltets topp + 6 px, uten glipe; valgt-sted-knappene står hele. Mutasjon (stripa ikke sticky) feller testen.
+- Forbehold: ikke prøvd på iPhone; er stripa for smal for etterslepet, kan `--rk-kant` økes (én verdi).
+Onboarding: ingen ny brukerflate (visuell justering).

@@ -7,9 +7,9 @@ describe('festet øverst i Reisekort (v1.218.520)', () => {
   it('filterfold og ikke-fold er sticky i rullefeltet, stablet', () => {
     const a = regel('#v-auto.reisekort .rk-innhold .auto-filterfold{');
     const b = regel('#v-auto.reisekort .rk-innhold .at-ikke{');
-    expect(a).toMatch(/position:sticky;top:0;/);
+    expect(a).toMatch(/position:sticky;top:var\(--rk-kant,6px\);/);
     expect(a).toMatch(/background:var\(--bg\)/);
-    expect(b).toMatch(/position:sticky;top:var\(--rk-stikk1,0px\)/);
+    expect(b).toMatch(/position:sticky;top:calc\(var\(--rk-kant,6px\) \+ var\(--rk-stikk1,0px\)\)/);
     expect(b).toMatch(/background:var\(--bg\)/);
     const z = r => +r.match(/z-index:(\d+)/)[1];
     expect(z(a)).toBeGreaterThan(z(b));
@@ -45,9 +45,12 @@ describe('luft under og dekning over den festede linja (v1.218.527)', () => {
   it('elementet etter linja har luft; linja har ingen margin', () => {
     expect(css).toMatch(/\.auto-filterfold \+ \*\{margin-top:\.6rem\}/);
   });
-  it('4 px hard skygge oppover dekker iOS-etterslepet (ikke en stor lapp)', () => {
+  it('en egen kant øverst i rullefeltet dekker glipen; linjene står rett under den', () => {
+    expect(css).toMatch(/\.rk-innhold::before\{content:"";display:block;position:sticky;top:0;z-index:6;height:var\(--rk-kant,6px\);background:var\(--bg\)\}/);
     const a = css.split('\n').find(l => l.startsWith('#v-auto.reisekort .rk-innhold .auto-filterfold{'));
-    expect(a).toContain('box-shadow:0 -4px 0 0 var(--bg),');
-    expect(a).not.toMatch(/-(1[0-9]|[2-9][0-9])px 0 0 var\(--bg\)/);
+    const b = css.split('\n').find(l => l.startsWith('#v-auto.reisekort .rk-innhold .at-ikke{'));
+    expect(a).toContain('top:var(--rk-kant,6px)');
+    expect(b).toContain('top:calc(var(--rk-kant,6px) + var(--rk-stikk1,0px))');
+    expect(a).not.toMatch(/box-shadow:0 -/);
   });
 });

@@ -417,3 +417,9 @@ Onboarding: Reisekort/Reise «hjemover» — *finner* ✔ (trykk på chippen er 
 - Ikke gjort: Reise (egen DOM), Rute/Auto-rute, Auto-tavle utenom kortform.
 - Forbehold: ikke prøvd på ekte telefon; `position:sticky` i `overflow:auto` inni et `position:fixed`-kort og iOS-Safari (momentum-rulling, `dvh`) kan oppføre seg annerledes enn Chromium. Svikter det på iOS må feltene flyttes ut av rullefeltet (inn i `.rk-topp`).
 Onboarding: finner ✔ (valget og «ikke rekker» er alltid synlig, også langt nede i listen) · forstår ✔ (listen leses mot valget den gjelder) · verdi ✔; ingen ny introduksjon.
+
+## 99. Status (v1.218.521): glipen over den festede filterlinja i Reisekort
+
+- Skjermbilde (iPhone): en liten glipe der innhold titter fram over den festede filterlinja. Rettet ved å forlenge linjas opake bakgrunn 1,5 rem oppover (`::before`), klippet av rullefeltet. Test binder regelen.
+- Forbehold: årsaken (iOS-Safari-rulling med sticky) er ikke gjengitt i sandkassen; rettelsen dekker glipen uansett hvorfor den oppstår. Må bekreftes på telefonen.
+Onboarding: ingen ny brukerflate (visuell rettelse av v1.218.520).

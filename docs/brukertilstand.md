@@ -423,3 +423,11 @@ Onboarding: finner ✔ (valget og «ikke rekker» er alltid synlig, også langt 
 - Skjermbilde (iPhone): en liten glipe der innhold titter fram over den festede filterlinja. Rettet ved å forlenge linjas opake bakgrunn 1,5 rem oppover (`::before`), klippet av rullefeltet. Test binder regelen.
 - Forbehold: årsaken (iOS-Safari-rulling med sticky) er ikke gjengitt i sandkassen; rettelsen dekker glipen uansett hvorfor den oppstår. Må bekreftes på telefonen.
 Onboarding: ingen ny brukerflate (visuell rettelse av v1.218.520).
+
+## 100. Status (v1.218.522): luften over den festede filterlinja trekkes bort
+
+- Skjermbilde (iPhone, i hvile): ~30 px tom luft mellom topplinja og «mot Oslo sentrum». Brukeren bekreftet at det er luften over filterlinja som skal bort. `::before` fra v1.218.521 fjernet den ikke: noe i flyten ligger over linja i rullefeltet, og sticky fester bare når en ruller.
+- Rettelse: `stikkHøyde` (auto.js) måler luften mellom rullefeltets topp og linja (uten linjas egen forskyvning, så ingen flimring) og setter `--rk-stikk0`; linja får negativ topp-margin og dekker luften med sin opake bakgrunn. Grense `STIKK_MAKS_LUFT_PX = 48`: er det mer, er det innhold som skal sees, og da trekkes ikke linja opp.
+- Målt i Chromium med 31 px luft og appens CSS: linja står i rullefeltets topp i hvile, ved 15 og ved 400 px rulling. Mutasjon: fjernet margin-regelen / variabelen faller tester.
+- Forbehold: hva som faktisk fyller luften på telefonen er ikke funnet (sandkassen har ikke dine data); rettelsen skjuler den bak linja. Ikke prøvd på telefon.
+Onboarding: ingen ny brukerflate (visuell rettelse av v1.218.520).

@@ -6081,10 +6081,23 @@ export function rekkeviddeRadHtml(valgt, t) {
 }
 /** FILTER I EN FOLD (v1.218.413, Reisekort): hurtigvalgene og «hvor langt» er skjult bak én linje som viser valget; brukeren åpner dem, og det huskes (ui/fold.js). Ren. */
 /** Festet øverst (v1.218.520): filterlinja står fast i rullefeltet, «N avganger du ikke rekker» rett under. Den andre trenger filterlinjas høyde som `top`; 0 uten filterlinje. Måles ved tegning og når folden åpnes/lukkes. */
+export const STIKK_MAKS_LUFT_PX = 48;
 export function stikkHøyde(body) {
   if (!body || !body.style) return 0;
   const f = body.querySelector('.auto-filterfold');
-  const sett = () => { const h = f ? Math.round(f.offsetHeight || 0) : 0; body.style.setProperty('--rk-stikk1', h + 'px'); return h; };
+  const sett = () => {
+    const h = f ? Math.round(f.offsetHeight || 0) : 0; body.style.setProperty('--rk-stikk1', h + 'px');
+    // LUFTEN OVER LINJA (v1.218.522, iPhone): står noe i flyten over filterlinja i rullefeltet, er linja ikke i toppen i hvile. Den trekkes opp over luften (opak bakgrunn dekker), men aldri mer enn STIKK_MAKS_LUFT_PX: er det mer, er det innhold som skal sees.
+    const inn = body.closest && body.closest('.rk-innhold');
+    let luft = 0;
+    if (f && inn) {
+      const før = parseFloat(body.style.getPropertyValue('--rk-stikk0')) || 0;   // luften linja alt er trukket opp over: målet er uten den
+      luft = Math.round(f.getBoundingClientRect().top - inn.getBoundingClientRect().top + inn.scrollTop + før);
+      if (!(luft > 0 && luft <= STIKK_MAKS_LUFT_PX)) luft = 0;
+    }
+    body.style.setProperty('--rk-stikk0', luft + 'px');
+    return h;
+  };
   if (f && !f._stikk) { f._stikk = true; f.addEventListener('toggle', sett); }
   return sett();
 }

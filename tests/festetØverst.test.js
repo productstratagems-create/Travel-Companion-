@@ -33,3 +33,34 @@ describe('glipe over festet linje (v1.218.521)', () => {
     expect(css).toMatch(/\.auto-filterfold::before\{content:"";position:absolute;[^}]*top:-1\.5rem;height:1\.5rem;background:var\(--bg\)/);
   });
 });
+describe('luften over linja (v1.218.522)', () => {
+  const lag = (foldTop, innTop, scroll) => {
+    const inn = document.createElement('div'); inn.className = 'rk-innhold';
+    const body = document.createElement('div'); inn.append(body);
+    body.innerHTML = '<details class="auto-filterfold"><summary>x</summary></details>';
+    inn.getBoundingClientRect = () => ({ top: innTop });
+    inn.scrollTop = scroll;
+    body.querySelector('.auto-filterfold').getBoundingClientRect = () => ({ top: foldTop });
+    return body;
+  };
+  it('linja trekkes opp over luften', () => {
+    const body = lag(509, 478, 0);
+    stikkHøyde(body);
+    expect(body.style.getPropertyValue('--rk-stikk0')).toBe('31px');
+  });
+  it('mer enn grensen er innhold: ikke trukket over', () => {
+    const body = lag(478 + 80, 478, 0);
+    stikkHøyde(body);
+    expect(body.style.getPropertyValue('--rk-stikk0')).toBe('0px');
+  });
+  it('ingen flimring: andre måling med linja alt opptrukket gir samme luft', () => {
+    const body = lag(509, 478, 0);
+    stikkHøyde(body);
+    body.querySelector('.auto-filterfold').getBoundingClientRect = () => ({ top: 478 });
+    stikkHøyde(body);
+    expect(body.style.getPropertyValue('--rk-stikk0')).toBe('31px');
+  });
+  it('CSS bruker --rk-stikk0 som negativ topp-margin', () => {
+    expect(css).toMatch(/\.auto-filterfold\{position:sticky;top:0;[^}]*margin:calc\(-1 \* var\(--rk-stikk0,0px\)\) 0 0/);
+  });
+});

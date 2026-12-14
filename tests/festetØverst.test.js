@@ -28,3 +28,8 @@ describe('festet øverst i Reisekort (v1.218.520)', () => {
     expect(tom.style.getPropertyValue('--rk-stikk1')).toBe('0px');
   });
 });
+describe('glipe over festet linje (v1.218.521)', () => {
+  it('bakgrunnen forlenges oppover over filterlinja', () => {
+    expect(css).toMatch(/\.auto-filterfold::before\{content:"";position:absolute;[^}]*top:-1\.5rem;height:1\.5rem;background:var\(--bg\)/);
+  });
+});

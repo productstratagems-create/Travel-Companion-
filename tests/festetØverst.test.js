@@ -84,3 +84,10 @@ describe('«Andre alternativer» festes under ikke-folden (v1.218.530)', () => {
     expect(u.style.getPropertyValue('--rk-stikk2')).toBe('0px');
   });
 });
+
+describe('ingen gummibånd i rullefeltet (v1.218.531)', () => {
+  it('.rk-innhold har overscroll-behavior-y:none, contain som reserve', () => {
+    const r = css.split('\n').find(l => l.startsWith('.rk-innhold{'));
+    expect(r).toContain('overscroll-behavior:contain;overscroll-behavior-y:none');
+  });
+});

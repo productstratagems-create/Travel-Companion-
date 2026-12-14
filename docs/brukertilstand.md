@@ -439,3 +439,10 @@ Onboarding: ingen ny brukerflate (visuell rettelse av v1.218.520).
 - Ikke gjort (fra planen): sticky overskrift «N linjer · M skjult», «Vis alle»-knapp og søkefelt over 24 linjer — tas hvis kolonnene ikke er nok.
 - Forbehold: ikke prøvd på iPhone (dvh, Dynamic Island) eller med ekte linjer.
 Onboarding: ingen ny brukerflate (rettelse av eksisterende kartmeny).
+
+## 102. Status (v1.218.524): Hjem viser strekninger likt — «Fra → Til» i Mest brukt, Dine reiser og Nylige
+
+- Før: Mest brukt og Nylige hadde målet som tittel og «fra X» under; Dine reiser sa «Fra → Til». To lesemåter for det samme. Nå bruker alle tre `ruteTittelHtml` (`src/views/hjem/ruteTittel.js`): fra og pil dempet på første linje (klippes med …), til i full styrke under (to linjer, klippes aldri før fra). Under tittelen står det som er særegent for raden: grunn (Mest brukt), bytter og tid (Dine reiser), «i går»/«N dager siden» (Nylige, `sistTekst`).
+- Test binder at begge byggere bruker den felles hjelperen og at «fra …»-linjene er borte. Mutasjon: egen tittel i kortet, og til-klipping til 1 linje, faller testen. Playwright 390 px lys/mørk: til er ikke klippet for lange navn (målt).
+- Forbehold: ikke prøvd på telefon eller med din ekte historikk; skjermbildet brukte reserveskrift (Bebas Neue lastes ikke i sandkassen), så ordbrytning kan avvike. Designvalget «Fra → Til overalt» framfor «Til først overalt» kan snus i én hjelper.
+Onboarding: finner ✔ · forstår ✔ (én lesemåte for strekninger på Hjem) · verdi ✔; ingen ny introduksjon.

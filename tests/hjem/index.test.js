@@ -23,7 +23,7 @@ describe('Hjem i DOM', () => {
   it('en modus-chip filtrerer, og en ærlig merknad sier hvor mange strekninger uten kjent modus som er skjult', () => {
     sett([hist('Ryen', 'Jernbanetorget', 9, 1000), hist('Bogerud', 'Majorstuen', 3, 5000, { modus: 'bus' })]);
     const h = monterHjem({ tving: true }); h.start(); document.querySelector('[data-modus=bus]').click();
-    expect([...document.querySelectorAll('.hj-mest .hj-flis strong')].map(x => x.textContent)).toEqual(['Majorstuen']); expect(document.querySelector('.hj-merknad').textContent).toMatch(/1 strekning uten kjent transportmiddel/);
+    expect([...document.querySelectorAll('.hj-mest .hj-flis strong')].map(x => x.textContent)).toEqual(['Bogerud → Majorstuen']); expect(document.querySelector('.hj-merknad').textContent).toMatch(/1 strekning uten kjent transportmiddel/);
     document.querySelector('[data-modus=alle]').click(); expect(document.querySelectorAll('.hj-mest .hj-flis').length).toBe(2); expect(document.querySelector('.hj-merknad')).toBeNull();
   });
   it('trykk: strekning åpnes via handlingen (dir fra historikken), profil åpner innstillinger, reiseplan-kort åpner reiseplanen', () => {

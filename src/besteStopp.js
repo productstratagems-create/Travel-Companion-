@@ -232,11 +232,38 @@ export function besteStoppNå(s = state, nå = Date.now()) {
   const liste = (s.nearestStations && s.nearestStations.length ? s.nearestStations : (s.nearestStation ? [s.nearestStation] : []))
     .filter(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lon));
   if (!liste.length) return s.nearestStation || null;
+  // REGN FERDIG FØR SVARET ENDRES (v1.218.525): uten tilbudsdata rangeres bare på avstand, og svaret ville bytte når tilbudet kom. Til grunnlaget er komplett (eller fristen er ute) står forrige svar, ellers nærmeste.
+  const kjent = _klarGrunnlag(liste, nå);
+  if (!kjent) return _bs.sist || s.nearestStation || null;
   // Tilbudet (avganger og retninger neste time) hentes i det stille for de nærmeste stoppene, husket per stopp (api/stops.js), så neste kall veier det fremfor avstand alene. Uten svar avgjør avstanden.
   try { const ids = liste.slice(0, 8).map(x => x.id).filter(id => id && stoppInfoUtdatert(id, nå)); if (ids.length) Promise.resolve(fetchStoppLinjer(ids, nå)).catch(() => {}); } catch { /* ingen viktighet */ }
   try {
-    return rangerStopp({ liste, uses: depUses(), trail: s.posTrail, viktigAv: x => stoppInfo(x.id), sagt: lesSagt(), nå })[0] || s.nearestStation || null;
+    const svar = rangerStopp({ liste, uses: depUses(), trail: s.posTrail, viktigAv: x => stoppInfo(x.id), sagt: lesSagt(), nå })[0] || s.nearestStation || null;
+    _bs.sist = svar;
+    return svar;
   } catch { return s.nearestStation || null; }
+}
+
+/**
+ * ER GRUNNLAGET FOR RANGERINGEN KOMPLETT? (v1.218.525) Én definisjon, brukt av Auto-tavla (`stoppAvklart`) og av `besteStoppNå`: tilbudet (`stoppInfo`) er kjent for de
+ * AVKLAR_N nærmeste kandidatene, eller AVKLAR_MAKS_MS er gått (så det alltid ender, også ved dårlig nett og på bygda). Ren.
+ */
+export const AVKLAR_N = 5, AVKLAR_MAKS_MS = 8000;
+export function rangeringKlar({ infoKjent, ms }) {
+  if (Number.isFinite(ms) && ms >= AVKLAR_MAKS_MS) return true;
+  return !!infoKjent;
+}
+/** Husket for besteStoppNå: når grunnlaget ble avklart, og forrige svar. Nullstilles når du er et annet sted (ingen av de nærmeste er de samme). */
+const _bs = { start: null, klar: false, ids: [], sist: null };
+export function _nullstillBesteStopp() { _bs.start = null; _bs.klar = false; _bs.ids = []; _bs.sist = null; }
+function _klarGrunnlag(liste, nå) {
+  const topp = liste.slice(0, AVKLAR_N), ids = topp.map(x => x.id);
+  if (_bs.klar && ids.length && !ids.some(id => _bs.ids.includes(id))) _nullstillBesteStopp();   // flyttet
+  if (_bs.klar) return true;
+  if (_bs.start == null) _bs.start = nå;
+  const infoKjent = topp.every(x => !x || !x.id || !!stoppInfo(x.id));
+  if (rangeringKlar({ infoKjent, ms: nå - _bs.start })) { _bs.klar = true; _bs.ids = ids; return true; }
+  return false;
 }
 
 /** Så mye tidligere framme et annet stopp må gi for å ta over som «beste stopp herfra» fra det forrige anbefalte (samme tall som bytte-radene og anbefalt-valget). */

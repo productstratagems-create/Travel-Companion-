@@ -14,6 +14,7 @@ import { state } from '../state.js';
 import { storage, listProfiles, getActiveProfile, createProfile, switchProfile, deleteProfile } from '../storage.js';
 import { lastHånd, lagreHånd } from '../haand.js';
 import { loadFreq, trackPlace, glemAlleSteder } from '../api/usage.js';
+import { noterRuteValg } from '../api/ruteValg.js';
 import { logEvent, recentEvents, describeEvent, clearEvents, MEMORY_DAYS } from '../api/eventLog.js';
 import { rangering, rangeringTekst, glemKnappebruk } from '../api/knappebruk.js';
 import { clearRecentDests } from '../api/recentDests.js';
@@ -1572,6 +1573,7 @@ export function setActiveRoute(dir, opts) {
  * That reassembly is how the two drifted apart in the first place.
  */
 function _recordChoice(dir) {
+  noterRuteValg(dir);   // ruteparet, for Hjems «Nylige» (egen logg, merket «åpnet»; ikke en reise)
   trackPlace('dep', dir.from, { lat: dir._fromLat, lon: dir._fromLon, stopId: dir.stopId || null });
   trackPlace('arr', dir.to,   { lat: dir._toLat,   lon: dir._toLon,   stopId: dir.toStopId || null });
   /* ET VALG ER IKKE EN REISE (v1.202.0). Her sto `recordSmartTrip` og

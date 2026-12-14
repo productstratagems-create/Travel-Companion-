@@ -5,6 +5,7 @@
 import { hjemModell } from './modell.js';
 import { ruteTittelHtml, sistTekst } from './ruteTittel.js';
 import { reiseDir } from './reiseDir.js';
+import { lesRuteValg } from '../../api/ruteValg.js';
 import { loadFavs, histToDir } from '../../ui/favs.js';
 import { loadSmartHist, tripCount } from '../../api/smart.js';
 
@@ -138,7 +139,7 @@ export function monterHjem(opt = {}) {
     }
   }
   function tegnUtenFeil() {
-    const m = L.m = hjemModell({ favs: loadFavs(), hist: loadSmartHist(), tripCount, plan: loadPlanAlt(), modus: L.modus, skjult: skjulteNøkler(), nå: opt.nå ? opt.nå() : Date.now(), nær: nærStopp() });
+    const m = L.m = hjemModell({ favs: loadFavs(), hist: loadSmartHist(), tripCount, plan: loadPlanAlt(), modus: L.modus, skjult: skjulteNøkler(), nå: opt.nå ? opt.nå() : Date.now(), nær: nærStopp(), valg: lesRuteValg() });
     const tomt = !m.mestBrukt.length && !m.reiser.length && !m.nylige.length;
     rot.innerHTML = '<div class="hj" id="hj-rot">'
       + '<div class="hj-merke">Reisefølge</div>'
@@ -147,7 +148,7 @@ export function monterHjem(opt = {}) {
       + (hintSynlig(m) ? '<p class="hj-hint">Hold inne for å fjerne noe herfra.</p>' : '')
       + (m.mestBrukt.length ? '<section class="hj-rad hj-mest" aria-label="Mest brukt"><h2 class="hj-h">Mest brukt</h2><div class="hj-rutenett">' + m.mestBrukt.map(flis).join('') + '</div></section>' : '')
       + (m.reiser.length ? '<section class="hj-rad hj-reiser" aria-label="Dine reiser"><h2 class="hj-h">Dine reiser</h2><div class="hj-karusell">' + m.reiser.map(r => kort(r, reiseEkstra(r))).join('') + '</div></section>' : '')
-      + (m.nylige.length ? '<section class="hj-rad hj-nylige" aria-label="Nylige"><div class="hj-h-rad"><h2 class="hj-h">Nylige</h2><button type="button" class="hj-visalt" id="hj-visalt">Vis alt</button></div><div class="hj-karusell">' + m.nylige.map(r => kort(r, sistTekst(r.sistMs, m.nå))).join('') + '</div></section>' : '')
+      + (m.nylige.length ? '<section class="hj-rad hj-nylige" aria-label="Nylige"><div class="hj-h-rad"><h2 class="hj-h">Nylige</h2><button type="button" class="hj-visalt" id="hj-visalt">Vis alt</button></div><div class="hj-karusell">' + m.nylige.map(r => kort(r, ((r.kilde === 'åpnet' ? 'åpnet ' : 'reist ') + sistTekst(r.sistMs, m.nå)).trim())).join('') + '</div></section>' : '')
       + (m.skjultUkjent ? '<p class="hj-merknad" role="status">' + kollektivKlynge(13) + ' ' + m.skjultUkjent + (m.skjultUkjent === 1 ? ' strekning' : ' strekninger') + ' uten kjent transportmiddel er skjult. De vises under «Alle».</p>' : '')
       + (tomt && L.modus === 'alle' ? '<p class="hj-tom">Strekningene du reiser oftest dukker opp her — appen husker dem etter hvert som du reiser. <button type="button" class="hj-visalt" id="hj-velgrute">Velg en rute</button></p>' : '')
       + '</div>';

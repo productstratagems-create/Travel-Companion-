@@ -71,6 +71,7 @@ import { retningDom, hjemoverDom } from '../reiseoppgaver.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
 import { levende, leggTilLogg, lærtRekkefølge } from '../retningsminne.js';
+import { visHjemForslag } from './hjemForslagArk.js';
 import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde, passerRekkevidde, stedMerke, områdeValg, iOmrådeValg, MINE } from '../rekkevidde.js';
 import { sikreStedsinfo, endestopp, radRekkevidde } from '../stedsinfo.js';
 import { ETT_BYTTE, ETT_BYTTE_VALG, ETT_BYTTE_TEKST, ettBytteHtml, ettBytteKart, sjekkReise, settRekkevidde, ettBytteRekkevidde } from './ettBytteVisning.js'; // ETT BYTTE (eksperiment)
@@ -6454,7 +6455,8 @@ function _tegnAutoTavle(body) {
   body.querySelectorAll('.at-retning [data-retning]').forEach(b => b.addEventListener('click', () => {
     if (_hjemHold.brukt) { _hjemHold.brukt = false; return; }   // langt trykk er ikke et valg
     // Uten stopp valgt er hjemover et spørsmål: hva er hjem? Svaret står i innstillinger.
-    if (b.dataset.retning === 'hjem' && !hjemStopp().length) { tilHjemoverInnstilling(); return; }
+    // FORSLAG FRA VANENE (v1.218.519): finnes det et sannsynlig hjem, spør appen først («Er … hjemme?»); ellers som før.
+    if (b.dataset.retning === 'hjem' && !hjemStopp().length) { if (!visHjemForslag({ ja: () => { _atRetning = 'hjem'; _lagreRetning('hjem'); _renderBody(); _renderWhere(); }, nei: tilHjemoverInnstilling })) tilHjemoverInnstilling(); return; }
     _atRetning = b.dataset.retning; _lagreRetning(_atRetning); _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _hurtigStraks = true; _listeValgt = null; _renderBody(); _renderWhere();
   }));
   _hjemLangtTrykk(body);

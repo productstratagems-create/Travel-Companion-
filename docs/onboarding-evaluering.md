@@ -76,6 +76,7 @@ Alvor 1–3 (3 verst) × hvor ofte (1–3) / kostnad (1–3). Status: åpen · r
 | F26 | Chipreglene fantes i to kopier (Auto-tavle og Reise) og drev fra hverandre; gårsdagens rettelser nådde bare den ene | 3×2/2 | én modell `retningsvalg.js` + paritetstest | rettet 1.218.516 |
 | F27 | «Mot sentrum» fantes bare i 18 byer; resten av landet fikk ingen retning å velge | 2×3/2 | reservesentrum fra geokoderen (≤ 25 km), områdene først uten sentrum | rettet 1.218.517 (reserven ikke prøvd mot ekte API) |
 | F28 | Lagret retnings-/rekkeviddevalg overlevde økter uten å vises og kunne gi tom liste neste dag | 3×2/1 | 12 t levetid, «husk», «nullstill», lært rekkefølge | rettet 1.218.518 (tall er hypoteser) |
+| F29 | «Hjemover» krevde et skjema i innstillingene før første bruk, selv der vanene viser hvor hjem er | 2×3/2 | bunnark «Er … hjemme?» fra vanene (ja/nei, huskes) | rettet 1.218.519 (tall er hypoteser) |
 | F7 | Styring av «Mest brukt» (skjul/slett) finnes bare i Innstillinger og kan ikke oppdages fra Hjem | 1×2/2 | liten «Tilpass»-lenke i Mest brukt-overskriften → Innstillinger-seksjonen | åpen |
 
 Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en beslutning fra deg om navn/inngang).
@@ -114,3 +115,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 29 | 1.218.516 | Retningschips: én modell for Auto-tavle og Reise, alltid synlige, tom ≠ borte, ukjent filtreres ikke. | `v-auto`, `v-reise` ✔; F26 rettet. |
 | 30 | 1.218.517 | Reservesentrum utenfor de 18 byene; områder før «mot sentrum» når sentrum er ukjent. | `v-auto`, `v-reise` ◐; F27 rettet (uprøvd mot API). |
 | 31 | 1.218.518 | Kortlevd retningsvalg + husk/nullstill + lærende chip-rekkefølge. | `v-auto`, `v-reise` ✔; F28 rettet. |
+| 32 | 1.218.519 | Foreslå hjem fra vanene (ark, ja/nei, nei huskes). | `v-auto`, `v-reise` ✔; F29 rettet. |

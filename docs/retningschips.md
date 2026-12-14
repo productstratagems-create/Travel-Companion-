@@ -1,6 +1,6 @@
 # Retningschips: hvordan hurtigvalgene etableres
 
-Gjelder v1.218.518. Tallene er bundet til koden av `tests/retningsvalgDoc.test.js`: endres et tall i koden uten at det endres her, faller testen. Les dette før du endrer chippene i Reisekort, Auto-tavle eller Reise.
+Gjelder v1.218.519. Tallene er bundet til koden av `tests/retningsvalgDoc.test.js`: endres et tall i koden uten at det endres her, faller testen. Les dette før du endrer chippene i Reisekort, Auto-tavle eller Reise.
 
 **Formålet:** chippene lar brukeren si hva hun er ute etter («inn mot byen», «hjem», «et bestemt sted»), så appen kan gi bedre reisevalg. De skal gi mening uavhengig av sted og skjerm, og de skal aldri forsvinne stille: stillhet leses som at alt er i orden.
 
@@ -54,6 +54,15 @@ Rute/Auto-rute (`board.js`) bruker overskrifter «mot sentrum» og «andre retni
 | …og ett formål har minst denne andelen av dem | 60 % |
 
 Det lærte formålet står **først etter «alle»** — bare rekkefølge, **aldri et forhåndsvalg** (ro, ikke gjetting). Det aktive valget står alltid i foldlinja, og «husk valget»/«nullstill» står i folden bare når et valg er aktivt. Utenfor denne runden: formålsloggen mater ikke «beste stopp» eller profilspørsmålene ennå (valgt formål teller allerede i Reises stoppvalg via `retningTelling`).
+
+## 4c. Forslag til hjem fra vanene (`src/hjemforslag.js`, v1.218.519)
+
+«Hjemover» krever at appen vet hva hjem er (egen liste, ellers morgenstoppet fra profilen). Er hjem ikke satt, spør appen **«Er <stopp> hjemme?»** ut fra reisene du har bekreftet — et tilbud, aldri en antagelse. Bevis: reiser som **ender** ved stoppet på kvelden/natta (fra kl. 14) eller **starter** ved stoppet en hverdagsmorgen (kl. 04–12). «Nei» huskes (`t.hjemForslagAvvist`) og sender deg til innstillingene.
+
+| Regel | Tall |
+|---|---|
+| Minst så mange bekreftede reiser må peke på samme stopp | 4 reiser |
+| Vinneren må ha minst så mange ganger flere bevis enn nummer to (ellers tilbys begge) | 1,5 ganger |
 
 ## 5. Hva som er hypoteser, og hva som ikke kan prøves herfra
 

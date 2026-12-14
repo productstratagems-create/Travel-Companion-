@@ -7,6 +7,7 @@ import { el } from '../pakkerDom.js';
 import { avgjør, ny } from './situasjon.js';
 import { bygg } from './visningsmodell.js';
 import { visValgtStedSpm } from '../../ui/valgtStedSpm.js';
+import { visHjemForslag } from '../hjemForslagArk.js';
 import { settStedsinfoVarsel, oppdaterBytter, oppdaterSøkReiser, _søkTilstand, _byttetilstand, autoValgtTur, valgtFraTur, lesFakta, kartFakta, oppdaterDiscover, byggValgt, velgAnkomst, startValgt, avsluttReise, filtrerSøk, reiseErÅpen, tegnStrip, lesRetning, lagreRetning, lesSortering, lagreSortering, harHjemStopp, lagreForetrukket, følgTur, velgAvstigning, avvisHypotese, _discoverTilstand } from './inngang.js';
 import { fyllHode, fyllNeste, fyllInnganger, fyllSammenlign, fyllHypotese } from './topp.js';
 import { åpneKort, reisekortBunn } from '../../ui/reisekort.js';
@@ -64,7 +65,7 @@ export function monterReise(opt = {}) {
     },
     /** Retningsknapp: lagres i Auto-tavlas nøkkel (delt valg) bare ved trykk. «Hjemover» uten hjemover-stopp lagres ikke (som i Tavla): visningen forklarer i stedet. */
     onRekkevidde: (id) => { L.rekkevidde = id || null; tegn(true); },
-    onRetning: (id) => { if (id === 'hjem' && !harHjemStopp()) { L.visHjem = true; } else { L.visHjem = false; lagreRetning(id); } if (id === 'mot' || id === 'hjem') åpneKort(); tegn(true); },
+    onRetning: (id) => { if (id === 'hjem' && !harHjemStopp()) { L.visHjem = true; visHjemForslag({ doc, ja: () => { L.visHjem = false; lagreRetning('hjem'); tegn(true); } }); } else { L.visHjem = false; lagreRetning(id); } if (id === 'mot' || id === 'hjem') åpneKort(); tegn(true); },
     onFølg: (nøkkel, tilNavn) => { if (!følgTur(nøkkel, undefined, tilNavn || null)) L.melding = 'Kunne ikke starte reisen.'; else L.første = true;   /* reisen ble startet av GPS-hypotesen, ikke via Finn → Valgt: godta det som faktisk er (som ved innstegning) */ tegn(true); },
     onAvvis: (nøkler) => { avvisHypotese(nøkler); L.hypoteseMål = {}; tegn(true); },
     onHypoteseMål: (nøkkel, navn) => { L.hypoteseMål = { ...L.hypoteseMål, [nøkkel]: L.hypoteseMål[nøkkel] === navn ? null : navn }; tegn(true); },

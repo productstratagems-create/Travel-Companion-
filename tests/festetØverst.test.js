@@ -63,3 +63,24 @@ describe('statisk dekning fra topplinja (v1.218.529)', () => {
     expect(z).toBeGreaterThan(6);   // over kant-stripa (6) og linjene (4/3)
   });
 });
+
+describe('«Andre alternativer» festes under ikke-folden (v1.218.530)', () => {
+  it('CSS: sticky under kant + linje + ikke-fold, opak, over radene', () => {
+    const a = css.split('\n').find(l => l.startsWith('#v-auto.reisekort .rk-innhold .anb-andre{'));
+    expect(a).toContain('position:sticky');
+    expect(a).toContain('top:calc(var(--rk-kant,6px) + var(--rk-stikk1,0px) + var(--rk-stikk2,0px))');
+    expect(a).toContain('background:var(--bg)');
+    expect(+a.match(/z-index:(\d+)/)[1]).toBeLessThan(3);   // under ikke-folden (3) og linja (4)
+  });
+  it('--rk-stikk2 = ikke-foldens høyde, 0 uten', () => {
+    const body = document.createElement('div');
+    body.innerHTML = '<details class="auto-filterfold"><summary>x</summary></details><details class="at-ikke"></details><div class="anb-andre">Andre alternativer</div>';
+    Object.defineProperty(body.querySelector('.at-ikke'), 'offsetHeight', { value: 37 });
+    stikkHøyde(body);
+    expect(body.style.getPropertyValue('--rk-stikk2')).toBe('37px');
+    const u = document.createElement('div');
+    u.innerHTML = '<details class="auto-filterfold"><summary>x</summary></details>';
+    stikkHøyde(u);
+    expect(u.style.getPropertyValue('--rk-stikk2')).toBe('0px');
+  });
+});

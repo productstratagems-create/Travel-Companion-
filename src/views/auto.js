@@ -6087,9 +6087,14 @@ export function stikkHøyde(body) {
   const f = body.querySelector('.auto-filterfold');
   const sett = () => {
     const h = f ? Math.round(f.offsetHeight || 0) : 0; body.style.setProperty('--rk-stikk1', h + 'px');
+    // «Andre alternativer» står under ikke-folden: den trenger folden sin høyde som forskyvning (v1.218.530).
+    const ik = body.querySelector('.at-ikke');
+    body.style.setProperty('--rk-stikk2', (ik ? Math.round(ik.offsetHeight || 0) : 0) + 'px');
     return h;
   };
   if (f && !f._stikk) { f._stikk = true; f.addEventListener('toggle', sett); }
+  const ik0 = body.querySelector('.at-ikke');
+  if (ik0 && !ik0._stikk) { ik0._stikk = true; ik0.addEventListener('toggle', sett); }
   return sett();
 }
 export function filterFoldHtml(innhold, valgtTekst) {

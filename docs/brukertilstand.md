@@ -454,3 +454,11 @@ Onboarding: finner ✔ · forstår ✔ (én lesemåte for strekninger på Hjem) 
 - Test (`tests/besteStoppRo.test.js`): tilbudet kommer stykkevis (bare knutepunktet først) gir sekvensen A, A, B, B; i dag ville det blitt B med ensidig grunnlag. Tre mutasjoner på porten og én på hodestoppet feller testene. Fast klokke.
 - Forbehold: ikke observert flakking hos deg og ikke prøvd mot ekte Entur; 8 s-taket og 5 kandidater er eksisterende hypoteser (ikke kalibrert). Ved dårlig nett står «nærmeste stopp» inntil 8 s før et «beste» kan vises.
 Onboarding: ingen ny brukerflate (roligere overskrift; «nærmeste stopp · finner beste stopp …» fantes fra før).
+
+## 104. Status (v1.218.526): knapper over den festede linja skjules ikke
+
+- Skjermbilde (iPhone, valgt sted «Vogts gate 45A»): «bruk GPS igjen» og «endre» var kuttet av en kant rett under. Reprodusert i Chromium (vite + `aktiverReisekort` + ekte `her-linje`-HTML): `::before`-lappen jeg la på filterlinja i v1.218.521 (24 px opak bakgrunn oppover) dekket nedre del av knapperaden. Måleren min (`elementFromPoint`) så det ikke fordi lappen har `pointer-events:none`: «mål det du tror du måler» — se på skjermbildet, ikke bare på treffpunkter.
+- Rettelse: lappen og trikset med negativ topp-margin (`--rk-stikk0`, v1.218.522) er fjernet. Luften over linja løses i stedet ved at tomme/skjulte blokker over lista ikke tar plass (`.rk-innhold > :empty, > [hidden]{display:none}`). Skjermbilde etter: knappene står hele.
+- Test: ingen `::before`, ingen `--rk-stikk0`, ingen negativ margin, tom-regelen finnes; mutasjon (gjeninnført `::before`) feller testen.
+- Forbehold: den opprinnelige luften (~30 px over linja i hvile) er ikke funnet; er den innhold som ikke er tomt, kommer den tilbake — i så fall trenger jeg et nytt skjermbilde. Ikke prøvd på telefon.
+Onboarding: finner ✔ · forstår ✔ · verdi ✔ (valgt-sted-handlingene «bruk GPS igjen» og «endre» er trykkbare igjen); ingen ny introduksjon.

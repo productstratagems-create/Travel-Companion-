@@ -28,39 +28,15 @@ describe('festet øverst i Reisekort (v1.218.520)', () => {
     expect(tom.style.getPropertyValue('--rk-stikk1')).toBe('0px');
   });
 });
-describe('glipe over festet linje (v1.218.521)', () => {
-  it('bakgrunnen forlenges oppover over filterlinja', () => {
-    expect(css).toMatch(/\.auto-filterfold::before\{content:"";position:absolute;[^}]*top:-1\.5rem;height:1\.5rem;background:var\(--bg\)/);
+describe('knapper over den festede linja skjules ikke (v1.218.526)', () => {
+  it('ingen lapp eller negativ margin som dekker innhold over linja', () => {
+    expect(css).not.toMatch(/\.auto-filterfold::before/);
+    expect(css).not.toMatch(/rk-stikk0/);
+    const a = css.split('\n').find(l => l.startsWith('#v-auto.reisekort .rk-innhold .auto-filterfold{'));
+    expect(a).not.toMatch(/margin:calc\(-/);
+    expect(a).toMatch(/margin:0;/);
   });
-});
-describe('luften over linja (v1.218.522)', () => {
-  const lag = (foldTop, innTop, scroll) => {
-    const inn = document.createElement('div'); inn.className = 'rk-innhold';
-    const body = document.createElement('div'); inn.append(body);
-    body.innerHTML = '<details class="auto-filterfold"><summary>x</summary></details>';
-    inn.getBoundingClientRect = () => ({ top: innTop });
-    inn.scrollTop = scroll;
-    body.querySelector('.auto-filterfold').getBoundingClientRect = () => ({ top: foldTop });
-    return body;
-  };
-  it('linja trekkes opp over luften', () => {
-    const body = lag(509, 478, 0);
-    stikkHøyde(body);
-    expect(body.style.getPropertyValue('--rk-stikk0')).toBe('31px');
-  });
-  it('mer enn grensen er innhold: ikke trukket over', () => {
-    const body = lag(478 + 80, 478, 0);
-    stikkHøyde(body);
-    expect(body.style.getPropertyValue('--rk-stikk0')).toBe('0px');
-  });
-  it('ingen flimring: andre måling med linja alt opptrukket gir samme luft', () => {
-    const body = lag(509, 478, 0);
-    stikkHøyde(body);
-    body.querySelector('.auto-filterfold').getBoundingClientRect = () => ({ top: 478 });
-    stikkHøyde(body);
-    expect(body.style.getPropertyValue('--rk-stikk0')).toBe('31px');
-  });
-  it('CSS bruker --rk-stikk0 som negativ topp-margin', () => {
-    expect(css).toMatch(/\.auto-filterfold\{position:sticky;top:0;[^}]*margin:calc\(-1 \* var\(--rk-stikk0,0px\)\) 0 0/);
+  it('tomme/skjulte blokker over lista tar ingen plass', () => {
+    expect(css).toMatch(/\.rk-innhold > :empty,#v-auto\.reisekort \.rk-innhold > \[hidden\]\{display:none\}/);
   });
 });

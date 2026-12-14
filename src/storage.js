@@ -51,6 +51,8 @@ const ALL_KEYS = [
   't.retningValgTid',
   't.retningHusk',
   't.retningLogg',
+  // Stopp du har sagt nei til som forslag på hjem (v1.218.519). Nivå 1.
+  't.hjemForslagAvvist',
   't.turruteLag',
   't.opplevelseKategorier',
   // GPS-fikstakt, diagnostisk måling (v1.218.333): tellere per døgn, 7 døgn, bak samtykket. Nivå 3.

@@ -6,9 +6,9 @@
  */
 import { enturFetch } from './http.js';
 
-const GEO = 'https://api.entur.io/geocoder/v1';
+export const GEO = 'https://api.entur.io/geocoder/v1';
 export const KOMMUNE_BIT = 50;
-const geoJson = url => enturFetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+export const geoJson = url => enturFetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 
 /** Nummeret bakerst i en gid (`…:TopographicPlace:0301` → «0301»): kommune- og fylkesnummer, stabile der navnene ikke er det. */
 export const nummerAv = gid => { const m = /:(\d+)$/.exec(String(gid || '')); return m ? m[1] : null; };

@@ -20,7 +20,8 @@ import { liveness } from '../../api/liveness.js';
 import { fetchNearbyStops, fetchStoppLinjer, stoppInfo, retningsViktig } from '../../api/stops.js';
 import { hentStoppAvganger, fetchArrBoard, fetchTripFraPos, geocodeDest } from '../../api/entur.js';
 import { reiseRader, kombiRader, KOMBI_SLAKK_MIN } from '../../reiseTil.js';
-import { sentrumFor } from '../../api/centre.js';
+import { sentrumFor, senterFor } from '../../api/centre.js';
+import { reserveFor } from '../../api/reserveSenter.js';
 import { vaneMål } from '../auto.js';
 import { stoppFram, stoppEtterId, nesteStopp, reiseMeta } from '../../api/ombord.js';
 import { hent as hentOmbord, avvis as avvisOmbord } from '../../ombordTilstand.js';
@@ -147,7 +148,7 @@ export function _byttetilstand() { return B; }
 export function _nullstillBytter() { B.nøkkel = null; B.t = 0; B.tps = null; B.mål = null; B.rader = []; }
 /** Målet retningsvalget peker på: «mot» = sentrum, «hjem» = første hjemover-stopp, «alle» = det du oftest reiser til. Andre valg: ingen bytte-søk. Ren bortsett fra lagrede lister. */
 export function byttemål(retning, her, fraStoppId = null) {
-  if (retning === 'mot') { const c = sentrumFor(her); return c ? { lat: c.lat, lon: c.lon, name: 'sentrum' } : null; }
+  if (retning === 'mot') { const c = senterFor(her, reserveFor(her)); return c ? { lat: c.lat, lon: c.lon, name: 'sentrum' } : null; }
   if (retning === 'hjem') { const h = hjemStopp().find(x => x && x.id && x.id !== fraStoppId); return h ? { id: h.id, name: h.name } : null; }
   if (retning === 'alle' || !retning) return vaneMål();
   return null;
@@ -574,8 +575,8 @@ const unik = l => [...new Set(l.filter(Boolean))];
 export function byggUtvalg({ stopp, retning = 'alle', desc = false, skjulteModi = new Set(), skjulteLinjer = new Set(), hjemListe = [], nå }) {
   const per = stopp.map(s => {
     const alle = s.raw || [], etterModus = filtrerRetninger(alle, skjulteModi), synlige = utenSkjulteLinjerRetninger(etterModus, skjulteLinjer);
-    const ktx = { her: { lat: s.lat, lon: s.lon }, fraNavn: s.navn, gang: s.gangMin ?? null, nå, hjemListe };
-    return { s, alle, etterModus, synlige, gruppe: d => retningDom(d, ktx), hjem: d => !!hjemoverDom(d, ktx).hjem };
+    const ktx = { her: { lat: s.lat, lon: s.lon }, fraNavn: s.navn, gang: s.gangMin ?? null, nå, hjemListe, senter: reserveFor({ lat: s.lat, lon: s.lon }) };
+    return { s, alle, etterModus, synlige, ktx, gruppe: d => retningDom(d, ktx), hjem: d => !!hjemoverDom(d, ktx).hjem };
   });
   // «skjult i kartets filter»: modus først, så linjer (som i Tavla)
   const navn = [];
@@ -586,7 +587,7 @@ export function byggUtvalg({ stopp, retning = 'alle', desc = false, skjulteModi 
   const alleSynlige = per.flatMap(p => p.synlige), harRader = per.some(p => p.alle.length);
   const merknad = !harRader ? null : !alleSynlige.length ? 'alt herfra er skjult i kartets filter' : navn.length ? 'skjult i kartets filter: ' + navn.join(', ') : null;
   // ÉN MODELL (src/retningsvalg.js, v1.218.516): samme regler som Auto-tavle (alltid-synlig «mot sentrum»/«hjemover», ukjent retning filtreres ikke bort, dempede tomme chips).
-  const rv = retningsvalg({ per, hjemListe });
+  const rv = retningsvalg({ per, hjemListe, senterKjent: per.some(p => !!senterFor(p.ktx.her, p.ktx.senter)) });
   const harBegge = rv.vis, linjerI = rv.linjerI, knappValg = rv.knappValg;
   const aktiv = harBegge && knappValg.includes(retning) ? retning : 'alle';
   const valgte = new Set(per.flatMap(p => filtrerRetning(p.synlige, aktiv, p.gruppe, p.hjem)));

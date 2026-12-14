@@ -7,7 +7,7 @@
  * MODUS-FILTER ER ÆRLIG: strekninger i vanehistorikken har ikke alltid kjent transportmiddel (eldre turer mangler det). Med en modus-chip på vises bare det som HAR kjent modus og som passer; resten vises
  * under «Alle» og telles i `skjultUkjent`, så skjermen kan si det (ukjent ≠ feil, «si hva du ikke vet»).
  */
-import { routeShortcuts } from '../../ui/favs.js';
+import { routeShortcuts, histToDir } from '../../ui/favs.js';
 import { reiser, etappeKjede, planBytter, reiseGjentak, reiseType } from '../../api/plan.js';
 import { strekningsnøkkel } from '../../strekningsnøkkel.js';
 import { mestScore } from '../../mestBrukt.js';
@@ -49,7 +49,11 @@ export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [
   // Linje 2: spør bredt (modus-filteret kan fjerne mange), ta de første etter filter.
   const mest = routeShortcuts(favs, hist, tripCount, 50).map(t => ({ nøkkel: t.key, fra: t.from, til: t.to, lagret: !!t.saved, favId: t.favId || null, dir: t.dir, modi: modiFor(t.from, t.to, favs, hist) }));
   // NYLIG VEKTET + SITUASJON (v1.218.511): samme kandidatsett som før, men rangert på `mestScore` (nedtoning, passer nå, starter nær deg). Stabil sortering: likt poeng beholder routeShortcuts-rekkefølgen.
-  mest.forEach((r, i) => { const m = mestScore({ kand: r, hist, favs, nå, nær }); r.score = m.score; r.grunn = m.grunn; r._i = i; });
+  // ÅPNEDE RUTER TELLER OGSÅ (v1.218.535, bestilt): strekninger som bare er åpnet (ikke reist, ikke lagret) blir kandidater; alle får en lav vekt (`VALG_VEKT`) fra loggen.
+  const valgListe = (Array.isArray(valg) ? valg : []).filter(e => e && e.fromName && e.toName);
+  const kjent = new Set(mest.map(r => par(r.fra, r.til)));
+  valgListe.forEach(e => { const k = par(e.fromName, e.toName); if (kjent.has(k)) return; kjent.add(k); mest.push({ nøkkel: 'valg:' + k, fra: e.fromName, til: e.toName, lagret: false, favId: null, dir: histToDir(e), modi: modiFor(e.fromName, e.toName, favs, hist) }); });
+  mest.forEach((r, i) => { const m = mestScore({ kand: r, hist, favs, valg: valgListe, nå, nær }); r.score = m.score; r.grunn = m.grunn; r._i = i; });
   mest.sort((a, b) => b.score - a.score || a._i - b._i);
   const mestBrukt = mest.filter(r => !skjultSett.has(par(r.fra, r.til))).filter(r => passer(r.modi, r.fra, r.til)).slice(0, MAKS_MEST);
 

@@ -495,3 +495,11 @@ Onboarding: ingen ny brukerflate (visuell justering).
 - Målt i Chromium (rullet 420 px): linje 483,6–527,6, ikke-fold 527,6–557,4, overskrift 557,6–588,8 — rett under hverandre uten glipe. Mutasjoner (ikke sticky; ingen `--rk-stikk2`) feller testen.
 - Forbehold: ikke prøvd på iPhone. Tre festede linjer tar ca. 125 px av kortet; ved lavt kort blir rullefeltet lite (kortet kan dras opp). Er ikke-folden åpen, er den begrenset til 55 % av høyden, så stabelen kan bli høy.
 Onboarding: ingen ny brukerflate (lista leses mot valg og fold som står fast).
+
+## 109. Status (v1.218.531): ingen gummibånd i Reisekort-lista
+
+- Skjermbilde (iPhone): når lista trekkes nedover øverst, følger filterlinja med og etterlater et stort tomrom under stoppnavnet. Årsak: linjene er sticky inni rullefeltet, og iOS trekker hele rullefeltet (scrollTop < 0) med gummibånd.
+- Valgt løsning (brukeren valgte «slå av gummibåndet» framfor å flytte linjene ut): `.rk-innhold` har `overscroll-behavior-y:none` (med `contain` som reserve). Ingen JS.
+- Test binder regelen; mutasjon (uten `none`) feller den. Gummibånd er et iOS-fenomen og kan ikke måles i Chromium.
+- Forbehold: ikke prøvd på iPhone; noen iOS-versjoner fjerner ikke gummibåndet i en indre rullebeholder med dette. Da er neste steg å flytte de tre linjene (filterlinje, «ikke rekker», «Andre alternativer») ut av rullefeltet og inn i den faste toppen, som da heller ikke kan etterlate glipe.
+Onboarding: ingen ny brukerflate (rolig rulling).

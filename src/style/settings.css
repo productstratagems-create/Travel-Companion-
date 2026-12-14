@@ -1297,7 +1297,7 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 .rk-handle{flex:none;display:grid;place-items:center;width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;cursor:grab;touch-action:none}
 .rk-ark.rk-drar .rk-handle{cursor:grabbing}
 .rk-strek{width:2.6rem;height:4px;border-radius:2px;background:rgba(var(--border-rgb),.6)}
-.rk-innhold{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 1rem 1rem}
+.rk-innhold{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;overscroll-behavior-y:none;padding:0 1rem 1rem}   /* none (v1.218.531): ingen gummibånd som trekker linjene med seg ned; contain er reserve */
 .rk-topp{flex:none;touch-action:none;cursor:grab;padding:0 1rem}
 .rk-ark.rk-drar .rk-topp{cursor:grabbing}
 /* Topplinja (beste stopp) er ikke lenger sticky i rullefeltet: den står fast under håndtaket. Den vanlige regelen har safe-area-toppen som sticky-forskyvning

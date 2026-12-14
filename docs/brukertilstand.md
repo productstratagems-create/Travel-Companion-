@@ -521,3 +521,11 @@ Onboarding: finner ✔ (retningsvalget og «ikke rekker» står alltid synlig) �
 - Test (`tests/hjem/reiseTrykk.test.js`): `reiseDir` (id, koordinater, tom), trykk åpner rute og ikke hurtigboksen, menyens rekkefølge, «Første mulige reise» åpner ikke ruta. Tre mutasjoner feller testene.
 - Forbehold: ikke prøvd på telefon og ikke mot ekte Entur; reiser der stoppene mangler id og koordinater får bare navnene som søk (som en vanlig fritekstrute). Trykket gir ikke lenger «første mulige reise» direkte — den ligger ett valg unna i hold-menyen, slik du bestilte.
 Onboarding: finner ✔ (trykk = se avgangene, hold = flere valg) · forstår ✔ · verdi ✔; ingen ny introduksjon.
+
+## 112. Status (v1.218.534): «Nylige» på Hjem fylles av åpnede ruter
+
+- Skjermbilde: Mest brukt og Nylige hadde bare ett innslag hver og fikk aldri nye. Årsak: Hjem leser bare BEKREFTEDE reiser (`smartHist.count`: GPS så deg reise og du svarte ja i avstigningsintervjuet). Å åpne en rute teller ikke (bevisst, bestilt tidligere: «et valg er ikke en reise»).
+- Valgt av brukeren: Nylige = åpnede ruter; Mest brukt forblir bare bekreftede reiser. Ny liten lokal logg `t.ruteValg` (`api/ruteValg.js`, høyst 30, slettes med «slett alt appen husker») skrives i `_recordChoice`, den ene døra for valgte ruter (`setActiveRoute(…, {chosen:true})`): aldri ved appens egne gjetninger eller testposisjon. `hjemModell` slår logg og bekreftede sammen til én rad pr. strekning, nyeste først, med `kilde: 'reist'|'åpnet'`. Kortet sier «åpnet i går» eller «reist 2 dager siden», så vi ikke påstår en reise som ikke er bekreftet.
+- Test (`tests/hjem/ruteValg.test.js`): lagring (samme strekning = én rad, maks 30, test-pos), én inngang, modellen (åpnet først, Mest brukt urørt, sammenslåing, skjult forblir skjult), kortet (tekst og trykk). Tre mutasjoner feller testene.
+- Forbehold: Mest brukt endrer seg fortsatt bare når reiser bekreftes. Vil du at åpninger også skal telle der (lav vekt), er det et eget valg. Ikke prøvd på telefon.
+Onboarding: finner ✔ · forstår ✔ («åpnet»/«reist» sier hva som ligger bak) · verdi ✔ (Nylige får innhold uten å måtte fullføre en reise).

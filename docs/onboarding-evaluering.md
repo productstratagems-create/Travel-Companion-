@@ -130,3 +130,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 44 | 1.218.531 | Ingen gummibånd i Reisekort-lista (linja følger ikke med ved nedtrekk). | `v-auto` ✔; ingen ny friksjon (iOS uprøvd). |
 | 45 | 1.218.532 | Filterlinja og «ikke rekker» flyttet til den faste toppen (ingen sticky, ingen glipe). | `v-auto` ✔; ingen ny friksjon (iOS uprøvd). |
 | 46 | 1.218.533 | Trykk på reise = Auto-rute utfylt; hurtigsvaret i hold-menyen. | `v-hjem` ✔; ingen ny friksjon (uprøvd på telefon). |
+| 47 | 1.218.534 | Nylige fylles av åpnede ruter (merket «åpnet»); Mest brukt urørt. | `v-hjem` ✔; F: Hjem sto stille uten bekreftede reiser rettet delvis. |

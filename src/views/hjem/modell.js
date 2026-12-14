@@ -36,7 +36,7 @@ function modiFor(fra, til, favs, hist) {
  * @param {object} o { favs, hist, tripCount, plan, modus='alle', nå }
  * @returns {{ chips, mestBrukt, reiser, nylige, skjultUkjent }}
  */
-export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [], modus = 'alle', nå = Date.now(), skjult = new Set(), nær = null } = {}) {
+export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [], modus = 'alle', nå = Date.now(), skjult = new Set(), nær = null, valg = [] } = {}) {
   const skjultSett = skjult instanceof Set ? skjult : new Set(skjult || []);   // strekninger brukeren har valgt bort (api/hjemSkjult.js); gjelder «Mest brukt» og «Nylige»
   // Lagrede lister kan inneholde skadde oppføringer (null, mangler dato): de hoppes over, de får aldri velte hele skjermen.
   favs = (Array.isArray(favs) ? favs : []).filter(f => f && typeof f === 'object'); hist = (Array.isArray(hist) ? hist : []).filter(e => e && typeof e === 'object');
@@ -61,10 +61,15 @@ export function hjemModell({ favs = [], hist = [], tripCount = () => 0, plan = [
   }).filter(r => !skjultSett.has('reise:' + r.id)).filter(r => aktiv === 'alle' || r.modi.includes(aktiv));
 
   // Linje 4: nylig brukt = sist brukt først (én rad pr. strekning), samme modus-regel.
+  // Reist (bekreftet, `smartHist`) og åpnet (valgt i Auto-rute, `api/ruteValg.js`) i én liste: én rad pr. strekning, nyeste først. `kilde` sier hva vi vet: «reist» eller bare «åpnet».
   const sett = new Set(), nyl = [];
-  [...(hist || [])].filter(e => e && e.fromName && e.toName && (e.count ?? 1) >= 1).sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0)).forEach(e => {
+  const kandidater = [
+    ...[...(hist || [])].filter(e => e && e.fromName && e.toName && (e.count ?? 1) >= 1).map(e => ({ e, kilde: 'reist' })),
+    ...(Array.isArray(valg) ? valg : []).filter(e => e && e.fromName && e.toName).map(e => ({ e, kilde: 'åpnet' })),
+  ].sort((a, b) => (b.e.lastUsed || 0) - (a.e.lastUsed || 0));
+  kandidater.forEach(({ e, kilde }) => {
     const k = par(e.fromName, e.toName); if (sett.has(k)) return; sett.add(k);
-    nyl.push({ nøkkel: k, fra: e.fromName, til: e.toName, sistMs: e.lastUsed || 0, modi: modiAv(e), dir: null, hist: e });
+    nyl.push({ nøkkel: k, fra: e.fromName, til: e.toName, sistMs: e.lastUsed || 0, modi: (() => { const m = modiAv(e); return m.length ? m : [...new Set((hist || []).filter(h => h && par(h.fromName, h.toName) === k).flatMap(modiAv))]; })(), dir: null, hist: e, kilde });
   });
   const nylige = nyl.filter(r => !skjultSett.has(par(r.fra, r.til))).filter(r => passer(r.modi, r.fra, r.til)).slice(0, MAKS_NYLIGE);
 

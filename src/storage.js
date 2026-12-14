@@ -51,6 +51,8 @@ const ALL_KEYS = [
   't.retningValgTid',
   't.retningHusk',
   't.retningLogg',
+  // Ruter du har åpnet (v1.218.534): lokalt, slettes med «slett alt appen husker». Nivå 1.
+  't.ruteValg',
   // Stopp du har sagt nei til som forslag på hjem (v1.218.519). Nivå 1.
   't.hjemForslagAvvist',
   't.turruteLag',

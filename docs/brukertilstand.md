@@ -537,3 +537,12 @@ Onboarding: finner ✔ · forstår ✔ («åpnet»/«reist» sier hva som ligger
 - Test (`tests/hjem/mestBruktValg.test.js`, `ruteValg.test.js`): vekt, linjær uten tak, snitt-ferskhet (100 gamle + 1 fersk ≪ 100 ferske), gamle oppføringer, tider (10 siste), grunn, rangering, skjult. Mutasjoner (kun siste tid; tak på 10; valg ikke sendt til scoren) feller testene. En eldre test som pinnet «åpninger rører ikke Mest brukt» er oppdatert bevisst.
 - Forbehold: vekten 0,4 og halveringen 30 d er hypoteser; frecency er bevist som idé, men tallene er ikke kalibrert mot din bruk. Mest brukt blander nå «reist» og «åpnet» (kortet viser ikke tellinger). Ikke prøvd på telefon.
 Onboarding: finner ✔ · forstår ✔ («åpnet nylig») · verdi ✔ (Mest brukt lærer av det du faktisk åpner).
+
+## 114. Status (v1.218.536): «Andre alternativer» snapper på plass under den faste toppen
+
+- Bestilt (skjermbilde med pil): en rull oppover skal få «Andre alternativer» til å snappe på plass rett under seksjoneringen over (filterlinja og «ikke rekker»), så anbefalt-kortet ikke blir hengende halvveis.
+- Gjort: rullefeltet har `scroll-snap-type:y proximity` med `scroll-padding-top` = kanten (6 px). Snapp-punktene er toppen (kanten) og «Andre alternativer». `proximity`, ikke `mandatory`: med `mandatory` kunne ikke lista rulles fritt forbi siste snapp-punkt.
+- Målt i Chromium (hjul-rulling, 390 px): 30 og 60 px tilbake til toppen; 200 og 260 px snapper overskriften til 6 px fra toppen; 400 og 700 px ruller fritt i lista. Midt mellom (120 px) står stille: `proximity` snapper bare nær punktene.
+- Mutasjoner (`mandatory`; overskriften uten snapp) feller testene.
+- Forbehold: iOS-Safari bestemmer selv hvor stor «nær» er; Chromiums `proximity` er ikke det samme. Snapper det for sjelden på iPhone, legger jeg til en liten rulle-ferdig-snapp i JS (nærmeste av toppen og overskriften). Ikke prøvd på telefon.
+Onboarding: ingen ny brukerflate (rolig rulling; overskriften «Andre alternativer» er alltid synlig).

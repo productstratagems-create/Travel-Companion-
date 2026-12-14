@@ -35,7 +35,7 @@ describe('filterlinja og «ikke rekker» i den faste toppen (v1.218.532)', () =>
 
 describe('«Andre alternativer» og kanten (v1.218.528–530)', () => {
   it('«Andre alternativer» er sticky øverst i rullefeltet under kanten', () => {
-    const a = regel('#v-auto.reisekort .rk-innhold .anb-andre{');
+    const a = css.split('\n').find(l => l.startsWith('#v-auto.reisekort .rk-innhold .anb-andre{position:sticky'));
     expect(a).toContain('position:sticky');
     expect(a).toContain('top:var(--rk-kant,6px)');
     expect(a).toContain('background:var(--bg)');
@@ -58,5 +58,18 @@ describe('«Andre alternativer» og kanten (v1.218.528–530)', () => {
 describe('ingen gummibånd i rullefeltet (v1.218.531)', () => {
   it('.rk-innhold har overscroll-behavior-y:none, contain som reserve', () => {
     expect(regel('.rk-innhold{')).toContain('overscroll-behavior:contain;overscroll-behavior-y:none');
+  });
+});
+
+describe('«Andre alternativer» snapper på plass (v1.218.536)', () => {
+  it('rullefeltet har y proximity snap, med kanten og overskriften som snapp-punkter', () => {
+    const r = css.split('\n').find(l => l.startsWith('#v-auto.reisekort .rk-innhold{scroll-snap-type'));
+    expect(r).toContain('scroll-snap-type:y proximity');
+    expect(r).toContain('scroll-padding-top:var(--rk-kant,6px)');
+    expect(css).toContain('#v-auto.reisekort .rk-innhold::before{scroll-snap-align:start}');
+    expect(css).toContain('#v-auto.reisekort .rk-innhold .anb-andre{scroll-snap-align:start}');
+  });
+  it('ikke mandatory (da kunne lista ikke rulles fritt forbi siste snapp-punkt)', () => {
+    expect(css).not.toMatch(/\.rk-innhold\{scroll-snap-type:y mandatory/);
   });
 });

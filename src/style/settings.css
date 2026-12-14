@@ -1359,6 +1359,10 @@ html.view-kortflyt #onboard-chip{display:none!important}
 /* «Andre alternativer» festes øverst i rullefeltet, rett under den faste toppen (v1.218.530). Kanten (6 px) og topplinjas skygge dekker sticky-etterslep. */
 #v-auto.reisekort .rk-topp{position:relative;z-index:7;box-shadow:0 var(--rk-kant,6px) 0 0 var(--bg)}
 #v-auto.reisekort .rk-innhold::before{content:"";display:block;position:sticky;top:0;z-index:6;height:var(--rk-kant,6px);background:var(--bg)}
+/* SNAPP (v1.218.536, bestilt): en rull oppover der «Andre alternativer» er nær, setter overskriften på plass rett under den faste toppen (anbefalt-kortet har rullet unna). `proximity`, ikke `mandatory`: ellers kan ikke lista rulles fritt. Topp (kanten) og overskriften er snapp-punktene. */
+#v-auto.reisekort .rk-innhold{scroll-snap-type:y proximity;scroll-padding-top:var(--rk-kant,6px)}
+#v-auto.reisekort .rk-innhold::before{scroll-snap-align:start}
+#v-auto.reisekort .rk-innhold .anb-andre{scroll-snap-align:start}
 #v-auto.reisekort .rk-innhold .anb-andre{position:sticky;top:var(--rk-kant,6px);z-index:2;background:var(--bg);margin:0;padding:.55rem 0 .4rem;box-shadow:0 1px 0 rgba(var(--border-rgb),.3)}
 .auto-filterfold-valgt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .auto-filterfold > summary small{font-size:11px;letter-spacing:.08em;color:var(--text-soft)}

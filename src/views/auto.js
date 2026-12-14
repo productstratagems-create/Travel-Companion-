@@ -6081,22 +6081,6 @@ export function rekkeviddeRadHtml(valgt, t) {
     + (merk ? '<div class="at-filter">' + esc(merk) + '</div>' : '');
 }
 /** FILTER I EN FOLD (v1.218.413, Reisekort): hurtigvalgene og «hvor langt» er skjult bak én linje som viser valget; brukeren åpner dem, og det huskes (ui/fold.js). Ren. */
-/** Festet øverst (v1.218.520): filterlinja står fast i rullefeltet, «N avganger du ikke rekker» rett under. Den andre trenger filterlinjas høyde som `top`; 0 uten filterlinje. Måles ved tegning og når folden åpnes/lukkes. */
-export function stikkHøyde(body) {
-  if (!body || !body.style) return 0;
-  const f = body.querySelector('.auto-filterfold');
-  const sett = () => {
-    const h = f ? Math.round(f.offsetHeight || 0) : 0; body.style.setProperty('--rk-stikk1', h + 'px');
-    // «Andre alternativer» står under ikke-folden: den trenger folden sin høyde som forskyvning (v1.218.530).
-    const ik = body.querySelector('.at-ikke');
-    body.style.setProperty('--rk-stikk2', (ik ? Math.round(ik.offsetHeight || 0) : 0) + 'px');
-    return h;
-  };
-  if (f && !f._stikk) { f._stikk = true; f.addEventListener('toggle', sett); }
-  const ik0 = body.querySelector('.at-ikke');
-  if (ik0 && !ik0._stikk) { ik0._stikk = true; ik0.addEventListener('toggle', sett); }
-  return sett();
-}
 export function filterFoldHtml(innhold, valgtTekst) {
   if (!innhold) return '';
   return '<details class="auto-filterfold"' + foldAttr('retning') + '><summary class="auto-filterfold-sum"><span class="auto-filterfold-ikon" aria-hidden="true">⇄</span><span class="auto-filterfold-valgt">' + esc(valgtTekst || '') + '</span><small>velg retning</small></summary>' + innhold + '</details>';
@@ -6428,14 +6412,16 @@ function _tegnAutoTavle(body) {
   const bunn = '<div class="at-bunn">' + (_atSlutt ? 'ikke flere avganger herfra' : _atHenter ? 'henter flere …' : '') + '</div>';
   settRekkevidde(_rekkevidde); const ebHtml = _atRetning === ETT_BYTTE_VALG ? ettBytteHtml(here, { esc, rerender: () => _renderBody(), radHtml: _kombiRadHtml }) : ''; if (_atRetning === ETT_BYTTE_VALG) rekkeTall = ettBytteRekkevidde(); // ETT BYTTE (eksperiment)
 // RETNINGEN FØRST (v1.218.493): valget («⇄ mot Oslo sentrum · velg retning») styrer anbefalt kort, «du ikke rekker», andre alternativer og bytteforslag — så det står FØR kortet.
-  body.innerHTML = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : ''), _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) : '') + (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), margin: marginTekst({ gåOm: anb.rad.gåOm, buf: loadWalkBuffer(), målt: (_gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '')) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  // FILTERLINJA OG «IKKE REKKER» står i den faste toppen, UTENFOR rullefeltet (v1.218.532): ingen sticky som kan henge etter, ingen gummibånd som trekker dem med, ingen glipe.
+  const _foldHtml = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : ''), _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) : '');
+  body.innerHTML = (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), margin: marginTekst({ gåOm: anb.rad.gåOm, buf: loadWalkBuffer(), målt: (_gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '')) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen
     // er sen. Lukket er den én linje, så første kort er fortsatt over kanten.
     // Overskriften står når den sier noe: et valgt tidspunkt.
     ? (Number.isFinite(_fraMs) ? '<div class="set-label">avganger ' + esc(fraTidTekst(_fraMs, nå)) + '</div>' : '') + merknad + hjemMerk
-      + kombiMerk + ikkeHtml + anbefalingAndreHtml(anb) + '<div class="at-liste">' + (() => {
+      + kombiMerk + (_reisekort ? '' : ikkeHtml) + anbefalingAndreHtml(anb) + '<div class="at-liste">' + (() => {
         // Flettet inn etter «gå om» blant de direkte radene — en rad i lista, ikke en boks.
         const ut = [], k = kombi.slice();
         del.rekker.forEach((x, i) => {
@@ -6447,40 +6433,42 @@ function _tegnAutoTavle(body) {
         return ut.join('');
       })() + '</div>' + bunn
     : merknad + hjemMerk + '<div class="dest-prev-empty">' + (skjulteNavn.length && _dirs.length ? 'alt herfra er skjult i kartets filter' : rekkeTall && _rekkevidde ? 'ingen avganger herfra går ' + (_rekkevidde === 'lokalt' ? 'bare nært' : _rekkevidde) + ' nå — trykk «' + REKKEVIDDE_TEKST[_rekkevidde] + '» igjen for alle' : (_atRetning !== 'alle' ? 'ingen avganger ' + _retningTekst(_atRetning) + ' herfra nå' : 'ingen avganger herfra den nærmeste timen')) + '</div>');
+  const fast = _el('auto-fast');
+  if (fast) fast.innerHTML = _reisekort ? _foldHtml + (rader.length ? ikkeHtml : '') : '';
+  const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast ? fast.querySelectorAll(sel) : [])], q: sel => body.querySelector(sel) || (fast && fast.querySelector(sel)) || null };   // handlere finner knappene både i listen og i den faste toppen
   body.querySelectorAll('.at-raskest[data-pin]').forEach(b => b.addEventListener('click', () => { if (pinStop(b.dataset.pin)) _renderBody(); }));
   if (ETT_BYTTE) ettBytteKart(_aMap, L, { aktiv: _atRetning === ETT_BYTTE_VALG, pos: here, ramme: (b, o) => { if (!('_ebFør' in _aMap)) _aMap._ebFør = _aUserMoved; _aUserMoved = true; _aMap.removeLayer(_aLayer); _aMap.fitBounds(b, o); }, ferdig: () => { if (!_aMap) return; if (!_aMap.hasLayer(_aLayer)) _aLayer.addTo(_aMap); if ('_ebFør' in _aMap) { _aUserMoved = _aMap._ebFør; delete _aMap._ebFør; } _aFitKey = ''; _aKey = ''; _renderMap(); } }); // ETT BYTTE (eksperiment)
-  body.querySelectorAll('[data-rekkevidde]').forEach(b => b.addEventListener('click', () => {
+  rot.qa('[data-rekkevidde]').forEach(b => b.addEventListener('click', () => {
     _rekkevidde = _rekkevidde === b.dataset.rekkevidde ? null : b.dataset.rekkevidde;
     _område = null;   // nytt skalavalg: gammelt områdevalg gjelder ikke lenger
     try { storage.set(REKKEVIDDE_KEY, _rekkevidde || ''); noterValg(_rekkevidde || 'alle', false); } catch (_) {}
     _atRull = { vist: -1, tomme: 0 }; _renderBody();
   }));
-  body.querySelectorAll('[data-omr]').forEach(b => b.addEventListener('click', () => {
+  rot.qa('[data-omr]').forEach(b => b.addEventListener('click', () => {
     _område = _område === b.dataset.omr ? null : b.dataset.omr;
     _atRull = { vist: -1, tomme: 0 }; _renderBody();
   }));
-  body.querySelectorAll('[data-omr-husk]').forEach(b => b.addEventListener('click', () => {   // husk / glem området (v1.218.448)
+  rot.qa('[data-omr-husk]').forEach(b => b.addEventListener('click', () => {   // husk / glem området (v1.218.448)
     const id = b.dataset.omrHusk;
     _mineOmr = _mineOmr.includes(id) ? _mineOmr.filter(x => x !== id) : [..._mineOmr, id];
     try { storage.set(MINE_OMR_KEY, JSON.stringify(_mineOmr)); } catch (_) {}
     _renderBody();
   }));
-  body.querySelectorAll('[data-husk-valg]').forEach(b => b.addEventListener('click', () => { try { storage.set(HUSK_KEY, storage.get(HUSK_KEY) === '1' ? '0' : '1'); } catch { /* */ } _renderBody(); }));
-  body.querySelectorAll('[data-nullstill-valg]').forEach(b => b.addEventListener('click', () => {
+  rot.qa('[data-husk-valg]').forEach(b => b.addEventListener('click', () => { try { storage.set(HUSK_KEY, storage.get(HUSK_KEY) === '1' ? '0' : '1'); } catch { /* */ } _renderBody(); }));
+  rot.qa('[data-nullstill-valg]').forEach(b => b.addEventListener('click', () => {
     _atRetning = 'alle'; _rekkevidde = null; _område = null; _lagreRetning('alle'); try { storage.set(REKKEVIDDE_KEY, ''); storage.set(HUSK_KEY, '0'); } catch { /* */ }
     _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _renderBody(); _renderWhere();
   }));
-  body.querySelectorAll('.at-retning [data-retning]').forEach(b => b.addEventListener('click', () => {
+  rot.qa('.at-retning [data-retning]').forEach(b => b.addEventListener('click', () => {
     if (_hjemHold.brukt) { _hjemHold.brukt = false; return; }   // langt trykk er ikke et valg
     // Uten stopp valgt er hjemover et spørsmål: hva er hjem? Svaret står i innstillinger.
     // FORSLAG FRA VANENE (v1.218.519): finnes det et sannsynlig hjem, spør appen først («Er … hjemme?»); ellers som før.
     if (b.dataset.retning === 'hjem' && !hjemStopp().length) { if (!visHjemForslag({ ja: () => { _atRetning = 'hjem'; _lagreRetning('hjem'); _renderBody(); _renderWhere(); }, nei: tilHjemoverInnstilling })) tilHjemoverInnstilling(); return; }
     _atRetning = b.dataset.retning; _lagreRetning(_atRetning); _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _hurtigStraks = true; _listeValgt = null; _renderBody(); _renderWhere();
   }));
-  _hjemLangtTrykk(body);
-  const det = body.querySelector('.at-ikke');
+  _hjemLangtTrykk(body); if (fast) _hjemLangtTrykk(fast);
+  const det = rot.q('.at-ikke');
   if (det) det.addEventListener('toggle', () => { _atIkkeÅpen = det.open; });
-  stikkHøyde(body);
   // Trykk på en kombinasjon: kartet viser gangen til påstigningen.
   body.querySelectorAll('.at-kombi').forEach(b => b.addEventListener('click', () => {
     // ETT BYTTE (v1.218.305): stedenes reiser er rader av samme slag, med «eb:<sted>».
@@ -6567,6 +6555,7 @@ function _renderBody() {
   _tegnFraValg();
   const body = _el('auto-body');
   if (!body) return;
+  { const f0 = _el('auto-fast'); if (f0) f0.innerHTML = ''; }   // tegnes på nytt nedenfor når det finnes en tavle (v1.218.532)
   if (_open) { _visListeDel(false); _renderStops(body); return; }
   // "We do not know where you are" and "nothing leaves from here" are
   // different facts, and saying the second when the first is true is a lie

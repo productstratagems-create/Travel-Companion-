@@ -503,3 +503,21 @@ Onboarding: ingen ny brukerflate (lista leses mot valg og fold som står fast).
 - Test binder regelen; mutasjon (uten `none`) feller den. Gummibånd er et iOS-fenomen og kan ikke måles i Chromium.
 - Forbehold: ikke prøvd på iPhone; noen iOS-versjoner fjerner ikke gummibåndet i en indre rullebeholder med dette. Da er neste steg å flytte de tre linjene (filterlinje, «ikke rekker», «Andre alternativer») ut av rullefeltet og inn i den faste toppen, som da heller ikke kan etterlate glipe.
 Onboarding: ingen ny brukerflate (rolig rulling).
+
+## 110. Status (v1.218.532): filterlinja og «N avganger du ikke rekker» står i den faste toppen, utenfor rullefeltet
+
+- Brukeren (skjermbilde 23:19, Hjem-skjerm-appen på v1.218.531): stripen over «mot Oslo sentrum» står fortsatt igjen. Sticky-linjer inni rullefeltet kan henge etter/forskyves i iOS, og alle forsøkene på å dekke glipen (lapp, skygge, kant, statisk dekning) er hjelpemidler rundt samme årsak.
+- Rettelse: filterlinja og ikke-folden bygges nå i et eget element `#auto-fast`, som `reisekort.js` flytter inn i `.rk-topp` (den faste toppen) i stedet for rullefeltet. Ingen sticky, ingen gummibånd som trekker dem med, og ingen glipe å dekke. Åpne folder får egen rulling (maks 40 % av høyden). Rullefeltet starter rett under, med «Andre alternativer» festet øverst (6 px kant + topplinjas statiske dekning beholdes).
+- Konsekvens: rekkefølgen er nå filterlinje, «N avganger du ikke rekker», så (i rullefeltet) anbefalt-kort, «Andre alternativer», radene. Den faste toppen er ca. 85 px høyere (to linjer); `reisekort.js` måler topplinja, så laveste kortehøyde følger.
+- Handlere som lå på knappene i lista (retning, «hvor langt», områder, husk/nullstill, ikke-fold) binder nå i begge rotene (`rot.qa`/`rot.q`). Fire tester som pinnet den gamle strukturen er oppdatert bevisst.
+- Målt i Chromium: linjene ligger i `#rk-topp` (ikke i `#rk-innhold`); rullefeltet starter rett under, uten stripe. Mutasjoner (ikke-fold tilbake i lista, `#auto-fast` ikke flyttet til toppen) feller testene.
+- Forbehold: ikke prøvd på iPhone; tegningen i den ekte appen (valg av retning med klikk i toppen, åpen fold) er dekket av kildetester og målt med fiksturer, ikke med ekte data.
+Onboarding: finner ✔ (retningsvalget og «ikke rekker» står alltid synlig) · forstår ✔ · verdi ✔; ingen ny introduksjon.
+
+## 111. Status (v1.218.533): trykk på en reise åpner Auto-rute, hurtigsvaret ligger i hold-menyen
+
+- Bestilt: viewet med «Første mulige: 23:48 → framme 00:13 · gå om 9 min» og Åpne / Lagre som planlagt reise / Flere / endre tid skal være et valg i menyen som dukker opp ved trykk og hold. Ett enkelt trykk skal ta brukeren til Auto-rute med reisen ferdig utfylt og avgangene synlige.
+- Gjort: trykk på et «Dine reiser»-kort kaller `window._useRouteDir` med `reiseDir(legs)` (start fra første etappe, mål fra siste, `histToDir`-formen som favoritter og vaner bruker), og Auto-rute åpner med avganger. Hold-menyen har nå «Første mulige reise» (hurtigviewet) først, så «Åpne og endre», «Fjern fra Hjem», «Slett reisen helt…».
+- Test (`tests/hjem/reiseTrykk.test.js`): `reiseDir` (id, koordinater, tom), trykk åpner rute og ikke hurtigboksen, menyens rekkefølge, «Første mulige reise» åpner ikke ruta. Tre mutasjoner feller testene.
+- Forbehold: ikke prøvd på telefon og ikke mot ekte Entur; reiser der stoppene mangler id og koordinater får bare navnene som søk (som en vanlig fritekstrute). Trykket gir ikke lenger «første mulige reise» direkte — den ligger ett valg unna i hold-menyen, slik du bestilte.
+Onboarding: finner ✔ (trykk = se avgangene, hold = flere valg) · forstår ✔ · verdi ✔; ingen ny introduksjon.

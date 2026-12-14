@@ -52,7 +52,7 @@ describe('Reisekort: filter og «hvor langt» er foldet', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
     expect(s).toMatch(/export function filterFoldHtml\(/);
     expect(s).toMatch(/<details class="auto-filterfold"' \+ foldAttr\('retning'\)/);
-    expect(s).toMatch(/body\.innerHTML = \(_reisekort \? filterFoldHtml\(/);   // v1.218.493: retningsvalget står FØR anbefalingskortet (det styrer det)
+    expect(s).toMatch(/const _foldHtml = \(_reisekort \? filterFoldHtml\(/);   // v1.218.493: retningsvalget står FØR anbefalingskortet (det styrer det)
   });
 });
 

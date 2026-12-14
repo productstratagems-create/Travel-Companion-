@@ -32,7 +32,7 @@ import { turForm } from '../../ui/turForm.js';
 import { callPlace } from '../../api/place.js';
 import { sikreGang, gangRuteTil } from '../../api/gangTilStopp.js';
 import { rangerStopp } from '../../besteStopp.js';
-import { stopShortcuts, groupDirections, rankStops, pickStop, stopBand, knutepunkt, filtrerRetninger, utenSkjulteLinjerRetninger, filterModus, linjeNøkkel, knappLinjer, AT_RETNINGER, AT_RETNING_TEKST, AT_RETNING_KEY, lagretRetning, MODI_NAVN, SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, destinations, grunnUtenVane, localCodespace, sortDirs, sortEndLabels, sorterKnappTekst, listeOverskrift } from '../auto.js';
+import { stopShortcuts, groupDirections, rankStops, pickStop, stopBand, knutepunkt, filtrerRetninger, utenSkjulteLinjerRetninger, filterModus, linjeNøkkel, knappLinjer, AT_RETNINGER, AT_RETNING_TEKST, AT_RETNING_KEY, lagretRetning, noterValg, lesLogg, MODI_NAVN, SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, destinations, grunnUtenVane, localCodespace, sortDirs, sortEndLabels, sorterKnappTekst, listeOverskrift } from '../auto.js';
 import { storage } from '../../storage.js';
 import { loadFreq, depUses } from '../../api/usage.js';
 import { lesOptimalisering } from '../../anbefalingValg.js';
@@ -46,6 +46,7 @@ import { reisetidMin, reisetidTekst } from '../../ui/reisetid.js';
 import { radAnkomst, } from '../../ui/stoppVelger.js';
 import { motSentrum, hjemover, gårMotSentrum, retningDom, hjemoverDom } from '../../reiseoppgaver.js';
 import { filtrerRetning, retningsvalg } from '../../retningsvalg.js';
+import { lærtRekkefølge } from '../../retningsminne.js';
 import { hjemStopp } from '../../hjemover.js';
 import { _journeyProgress } from '../journeyStrip.js';
 import { reiseFase, faseFraLegs } from '../../reisefase.js';
@@ -236,7 +237,7 @@ export function discoverFakta(nå, valg = {}) {
   const hjemListe = valg.hjemListe || hjemStopp(), kf = valg.kartfilter || lesKartfilter(), retning = valg.retning || lesRetning(), desc = valg.desc !== undefined ? valg.desc : lesSortering();
   let utvalg = null, rader = null, pleier = [], rekkevidde = null;
   try {
-    utvalg = byggUtvalg({ stopp, retning: valg.visHjem ? 'hjem' : retning, desc, skjulteModi: kf.modi, skjulteLinjer: kf.linjer, hjemListe, nå });
+    utvalg = byggUtvalg({ stopp, retning: valg.visHjem ? 'hjem' : retning, desc, skjulteModi: kf.modi, skjulteLinjer: kf.linjer, hjemListe, nå, lært: lærtRekkefølge(lesLogg(), nå) });
     const av = new Map(); stopp.forEach(s => s.rader.forEach(r => av.set(r.raw, { r, s }))); const vanlige = loadFreq('arr');
     rader = utvalg.rekkefølge.map(raw => av.get(raw)).filter(Boolean).map(({ r, s }) => {
       const am = radAnkomst(r.call, { name: s.navn, id: s.id }, vanlige, nå);
@@ -554,7 +555,7 @@ const lesSett = nøkkel => { try { return new Set(JSON.parse(storage.get(nøkkel
 export function harHjemStopp() { return hjemStopp().length > 0; }
 export function lesRetning() { const v = lagretRetning(); return AT_RETNINGER.includes(v) ? v : 'alle'; }
 /** Lagre valgt retning (bare gyldige verdier; brukerens trykk). */
-export function lagreRetning(v) { if (AT_RETNINGER.includes(v)) { try { storage.set(AT_RETNING_KEY, v); return true; } catch { /* */ } } return false; }
+export function lagreRetning(v) { if (AT_RETNINGER.includes(v)) { try { storage.set(AT_RETNING_KEY, v); noterValg(v, v !== 'alle'); return true; } catch { /* */ } } return false; }
 export function lesSortering() { return !!loadAutoSort().desc; }
 export function lagreSortering(desc) { saveAutoSort(!!desc); }
 /** Foretrukket transportmiddel (delt i t.autoSort med Tavla/Auto-reise): trykk på «Foretrekk». Samme modus igjen fjerner valget. Retningen bevares. */
@@ -572,7 +573,7 @@ const unik = l => [...new Set(l.filter(Boolean))];
  * @param stopp [{ id, navn, lat, lon, gangMin, raw: [groupDirections-rad] }]
  * @returns { vis, knapper:[{id,tekst,linjer}], aktiv, rekkefølge:[raw], valgte:Set<raw>, merknad, hjemMangler, sortering:{desc,tekst,meningsfull} }
  */
-export function byggUtvalg({ stopp, retning = 'alle', desc = false, skjulteModi = new Set(), skjulteLinjer = new Set(), hjemListe = [], nå }) {
+export function byggUtvalg({ stopp, retning = 'alle', desc = false, skjulteModi = new Set(), skjulteLinjer = new Set(), hjemListe = [], nå, lært = [] }) {
   const per = stopp.map(s => {
     const alle = s.raw || [], etterModus = filtrerRetninger(alle, skjulteModi), synlige = utenSkjulteLinjerRetninger(etterModus, skjulteLinjer);
     const ktx = { her: { lat: s.lat, lon: s.lon }, fraNavn: s.navn, gang: s.gangMin ?? null, nå, hjemListe, senter: reserveFor({ lat: s.lat, lon: s.lon }) };
@@ -587,7 +588,7 @@ export function byggUtvalg({ stopp, retning = 'alle', desc = false, skjulteModi 
   const alleSynlige = per.flatMap(p => p.synlige), harRader = per.some(p => p.alle.length);
   const merknad = !harRader ? null : !alleSynlige.length ? 'alt herfra er skjult i kartets filter' : navn.length ? 'skjult i kartets filter: ' + navn.join(', ') : null;
   // ÉN MODELL (src/retningsvalg.js, v1.218.516): samme regler som Auto-tavle (alltid-synlig «mot sentrum»/«hjemover», ukjent retning filtreres ikke bort, dempede tomme chips).
-  const rv = retningsvalg({ per, hjemListe, senterKjent: per.some(p => !!senterFor(p.ktx.her, p.ktx.senter)) });
+  const rv = retningsvalg({ per, hjemListe, rekkefølge: lært, senterKjent: per.some(p => !!senterFor(p.ktx.her, p.ktx.senter)) });
   const harBegge = rv.vis, linjerI = rv.linjerI, knappValg = rv.knappValg;
   const aktiv = harBegge && knappValg.includes(retning) ? retning : 'alle';
   const valgte = new Set(per.flatMap(p => filtrerRetning(p.synlige, aktiv, p.gruppe, p.hjem)));

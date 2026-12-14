@@ -29,6 +29,7 @@ Hver eksporterte `*Html`-funksjon i `auto.js` står i tabellen (låst av `tests/
 | Snarvei hjemover og valg av hjemstopp | har | `hjemover`; hold-for-å-velge-stopp ikke undersøkt |
 | Målområder (sektorer etter peiling) | mangler | |
 | «Hvor langt» lokalt/regionalt/nasjonalt (`rekkeviddeRadHtml`) | har | v1.218.465: knapper i filterfolden, tall før filteret, delt `radRekkevidde` (`src/stedsinfo.js`); andre trinn og «mine områder» mangler |
+| «Husk valget» / «nullstill» og 12-timers levetid på retnings-/rekkeviddevalg (`valgMinneHtml`) | mangler | v1.218.518: levetiden og loggen gjelder også Reise (samme lagring, `src/retningsminne.js`), men «husk»/«nullstill»-knappene står bare i Reisekort/Auto-tavle |
 | Kommune og landsdel som andre trinn, «mine områder» (`områdeRadHtml`) | mangler | |
 | Kommune/fylke-merke på raden (`stedMerke`) | har | v1.218.465: merket kommer fra delt `radRekkevidde` |
 | Filtervalgene bak én foldlinje (`filterFoldHtml`) | vurderes | huskes åpen/lukket (`ui/fold.js`); Reise har egne seksjoner |

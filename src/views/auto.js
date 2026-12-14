@@ -70,6 +70,7 @@ import { canCatch, catchable } from '../reiseberegning.js';
 import { retningDom, hjemoverDom } from '../reiseoppgaver.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
+import { levende, leggTilLogg, lærtRekkefølge } from '../retningsminne.js';
 import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde, passerRekkevidde, stedMerke, områdeValg, iOmrådeValg, MINE } from '../rekkevidde.js';
 import { sikreStedsinfo, endestopp, radRekkevidde } from '../stedsinfo.js';
 import { ETT_BYTTE, ETT_BYTTE_VALG, ETT_BYTTE_TEKST, ettBytteHtml, ettBytteKart, sjekkReise, settRekkevidde, ettBytteRekkevidde } from './ettBytteVisning.js'; // ETT BYTTE (eksperiment)
@@ -6037,7 +6038,15 @@ function _hjemSøkOppdater(nå) {
    som et lag utenpå kategoriene — bare for de som oppdager muligheter (alle,
    målområdene, ett bytte), ikke for reiseoppgavene mot sentrum og hjemover. */
 export const REKKEVIDDE_KEY = 't.rekkevidde';
-export function lagretRekkevidde() { try { const v = storage.get(REKKEVIDDE_KEY); return REKKEVIDDER.includes(v) ? v : null; } catch { return null; } }
+export const VALG_TID_KEY = 't.retningValgTid', HUSK_KEY = 't.retningHusk', LOGG_KEY = 't.retningLogg';
+/** Gjelder lagrede retnings-/rekkeviddevalg fortsatt? (src/retningsminne.js: 12 timer, eller «husk valget»; ukjent alder = utløpt.) */
+export function valgLevende(nå = Date.now()) { try { return levende({ tid: Number(storage.get(VALG_TID_KEY)), husk: storage.get(HUSK_KEY) === '1', nå }); } catch { return false; } }
+export function lesLogg() { try { const v = JSON.parse(storage.get(LOGG_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
+/** Brukerens trykk på et retnings-/rekkeviddevalg: stempel tiden, og logg formålet (lokalt) så chippene kan lære rekkefølgen. */
+export function noterValg(valg, formål = false, nå = Date.now()) {
+  try { storage.set(VALG_TID_KEY, String(nå)); if (formål) storage.set(LOGG_KEY, JSON.stringify(leggTilLogg(lesLogg(), valg, nå))); } catch { /* privat modus */ }
+}
+export function lagretRekkevidde() { try { const v = storage.get(REKKEVIDDE_KEY); return REKKEVIDDER.includes(v) && valgLevende() ? v : null; } catch { return null; } }
 export const MINE_OMR_KEY = 't.mineOmråder';
 export function lesMineOmråder() { try { const v = JSON.parse(storage.get(MINE_OMR_KEY) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 50) : []; } catch { return []; } }
 let _mineOmr = lesMineOmråder();
@@ -6074,11 +6083,19 @@ export function filterFoldHtml(innhold, valgtTekst) {
   if (!innhold) return '';
   return '<details class="auto-filterfold"' + foldAttr('retning') + '><summary class="auto-filterfold-sum"><span class="auto-filterfold-ikon" aria-hidden="true">⇄</span><span class="auto-filterfold-valgt">' + esc(valgtTekst || '') + '</span><small>velg retning</small></summary>' + innhold + '</details>';
 }
+/** «Husk valget» og «nullstill» (v1.218.518): vises bare når et valg ER aktivt. Et valg gjelder 12 timer, med mindre det huskes. Ren bortsett fra lagringen den leser. */
+export function valgMinneHtml(retning = _atRetning, rekkevidde = _rekkevidde) {
+  if ((!retning || retning === 'alle') && !rekkevidde) return '';
+  let husk = false; try { husk = storage.get(HUSK_KEY) === '1'; } catch { /* */ }
+  return '<div class="at-filter at-valgminne"><button type="button" class="auto-fra-knapp at-husk-valg' + (husk ? ' valgt' : '') + '" data-husk-valg="1" aria-pressed="' + husk + '">' + (husk ? '★ valget huskes' : '☆ husk valget') + '</button>'
+    + '<button type="button" class="auto-fra-knapp at-nullstill" data-nullstill-valg="1">nullstill</button>'
+    + '<small>' + (husk ? 'Valget står til du nullstiller.' : 'Valget gjelder i 12 timer, så nullstilles det.') + '</small></div>';
+}
 export const AT_RETNING_KEY = 't.autoTavleRetning';
 export function lagretRetning() {
-  try { const v = storage.get(AT_RETNING_KEY); return AT_RETNINGER.includes(v) || (v && v.startsWith('omr:')) ? v : 'alle'; } catch { return 'alle'; }
+  try { const v = storage.get(AT_RETNING_KEY); return (AT_RETNINGER.includes(v) || (v && v.startsWith('omr:'))) && valgLevende() ? v : 'alle'; } catch { return 'alle'; }
 }
-function _lagreRetning(v) { try { if (AT_RETNINGER.includes(v) || (v && v.startsWith('omr:'))) storage.set(AT_RETNING_KEY, v); } catch { /* */ } }
+function _lagreRetning(v) { try { if (AT_RETNINGER.includes(v) || (v && v.startsWith('omr:'))) { storage.set(AT_RETNING_KEY, v); noterValg(v, v !== 'alle'); } } catch { /* */ } }
 /* MÅLOMRÅDENE HER (v1.218.213, src/maalomrader.js). Regnet på nytt bare når
    stoppet eller settet av retninger endres — knappene hopper ikke. */
 let _atOmr = [], _atOmrNøkkel = '', _atOmrAv = new Map();
@@ -6241,7 +6258,8 @@ function _tegnAutoTavle(body) {
   const hjemListe = hjemStopp();
   // ÉN MODELL for hurtigvalgene (src/retningsvalg.js, v1.218.516): samme regler som Reise. Raden står når valget skiller noe; «mot sentrum» og «hjemover» står alltid (dempet uten linjer).
   const _senterKjent = !!senterFor(here, reserveFor(here));
-  const _per = omrIder => ({ senterKjent: _senterKjent, per: [{ synlige, gruppe: d => grp.get(d), hjem: d => retningHjem(d, gang, nå, hjemListe), område: d => _atOmrAv.get(_omrNøkkel(d)) || null }], hjemListe, omrIder });
+  const _rekkefølge = lærtRekkefølge(lesLogg(), nå);
+  const _per = omrIder => ({ senterKjent: _senterKjent, rekkefølge: _rekkefølge, per: [{ synlige, gruppe: d => grp.get(d), hjem: d => retningHjem(d, gang, nå, hjemListe), område: d => _atOmrAv.get(_omrNøkkel(d)) || null }], hjemListe, omrIder });
   const harBegge = retningsvalg(_per([])).vis;
   if (!harBegge) _atRetning = 'alle';
   // «Andre retninger» delt i målområder når linjene herfra går flere veier.
@@ -6311,7 +6329,7 @@ function _tegnAutoTavle(body) {
   const retningKnapper = harBegge && _atRetning !== ETT_BYTTE_VALG /* ETT BYTTE (eksperiment) */ && onboardingBesvart() /* hurtigvalgene vises først når onboarding er besvart (v1.218.380) */ ? '<div class="auto-fra at-retning" role="group" aria-label="retning">'
     + knappValg.filter(k => k !== ETT_BYTTE_VALG /* ETT BYTTE (eksperiment) */).map(k => '<button type="button" class="auto-fra-knapp' + (k === _atRetning ? ' valgt' : '') + ((rv.chips.find(c => c.id === k) || {}).tom ? ' at-tom' : '')
       + '" data-retning="' + k + '" aria-pressed="' + (k === _atRetning) + '"' + (k === 'hjem' ? ' title="hold for å velge stoppene"' : (rv.chips.find(c => c.id === k) || {}).forklaring ? ' title="' + esc(rv.chips.find(c => c.id === k).forklaring) + '"' : '') + '>' + esc(_retningTekst(k))
-      + ((l => k !== 'alle' && l.length ? '<small class="omr-linjer">' + esc(knappLinjer(l)) + '</small>' : '')(k === ETT_BYTTE_VALG ? [] /* ETT BYTTE (eksperiment) */ : linjerI(k))) + '</button>').join('') + '</div>' + (rv.ukjent ? '<div class="at-filter">' + esc(rv.ukjentTekst) + '</div>' : '') : '';
+      + ((l => k !== 'alle' && l.length ? '<small class="omr-linjer">' + esc(knappLinjer(l)) + '</small>' : '')(k === ETT_BYTTE_VALG ? [] /* ETT BYTTE (eksperiment) */ : linjerI(k))) + '</button>').join('') + '</div>' + (rv.ukjent ? '<div class="at-filter">' + esc(rv.ukjentTekst) + '</div>' : '') + valgMinneHtml() : '';
   // Avvikene per linje, samme kilde som retningskortene (v1.218.126).
   const perLinje = byLine(_alerts);
   const meld = id => perLinje.get(id) || [];
@@ -6415,7 +6433,7 @@ function _tegnAutoTavle(body) {
   body.querySelectorAll('[data-rekkevidde]').forEach(b => b.addEventListener('click', () => {
     _rekkevidde = _rekkevidde === b.dataset.rekkevidde ? null : b.dataset.rekkevidde;
     _område = null;   // nytt skalavalg: gammelt områdevalg gjelder ikke lenger
-    try { storage.set(REKKEVIDDE_KEY, _rekkevidde || ''); } catch (_) {}
+    try { storage.set(REKKEVIDDE_KEY, _rekkevidde || ''); noterValg(_rekkevidde || 'alle', false); } catch (_) {}
     _atRull = { vist: -1, tomme: 0 }; _renderBody();
   }));
   body.querySelectorAll('[data-omr]').forEach(b => b.addEventListener('click', () => {
@@ -6427,6 +6445,11 @@ function _tegnAutoTavle(body) {
     _mineOmr = _mineOmr.includes(id) ? _mineOmr.filter(x => x !== id) : [..._mineOmr, id];
     try { storage.set(MINE_OMR_KEY, JSON.stringify(_mineOmr)); } catch (_) {}
     _renderBody();
+  }));
+  body.querySelectorAll('[data-husk-valg]').forEach(b => b.addEventListener('click', () => { try { storage.set(HUSK_KEY, storage.get(HUSK_KEY) === '1' ? '0' : '1'); } catch { /* */ } _renderBody(); }));
+  body.querySelectorAll('[data-nullstill-valg]').forEach(b => b.addEventListener('click', () => {
+    _atRetning = 'alle'; _rekkevidde = null; _område = null; _lagreRetning('alle'); try { storage.set(REKKEVIDDE_KEY, ''); storage.set(HUSK_KEY, '0'); } catch { /* */ }
+    _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _renderBody(); _renderWhere();
   }));
   body.querySelectorAll('.at-retning [data-retning]').forEach(b => b.addEventListener('click', () => {
     if (_hjemHold.brukt) { _hjemHold.brukt = false; return; }   // langt trykk er ikke et valg

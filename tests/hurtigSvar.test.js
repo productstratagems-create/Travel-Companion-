@@ -70,14 +70,14 @@ describe('Hjem: trykk og hold', () => {
   beforeEach(() => { vi.useRealTimers(); vi.useFakeTimers(); vi.setSystemTime(NOW); });   // gesten bruker setTimeout
   const monterH = h => { savePlan(legs({ generisk: true })); document.body.innerHTML = '<section id="v-hjem"></section>'; const m = monterHjem({ tving: true, handlinger: { reise: vi.fn(), reiseÅpne: vi.fn(), bruk: vi.fn(), velgRute: vi.fn(), innstillinger: vi.fn(), visAlt: vi.fn(), ...h } }); m.tegn(); return m; };
   const ptr = (el, type) => el.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { clientX: 0, clientY: 0, button: 0, isPrimary: true }));
-  it('kort trykk kaller handlinger.reise (hurtigsvar); hold åpner menyen med «Åpne og endre» FØRST, som kaller reiseÅpne (panelet)', () => {
-    const reise = vi.fn(), reiseÅpne = vi.fn(); monterH({ reise, reiseÅpne }); const k = document.querySelector('.hj-reiser .hj-kort');
-    ptr(k, 'pointerdown'); ptr(k, 'pointerup'); k.click(); expect(reise).toHaveBeenCalledWith('r1'); expect(reiseÅpne).not.toHaveBeenCalled();
-    ptr(k, 'pointerdown'); vi.advanceTimersByTime(600); ptr(k, 'pointerup'); const valg = [...document.querySelectorAll('.hold-valg')].map(b => b.dataset.valg); expect(valg).toEqual(['åpne', 'fjern', 'slett', 'avbryt']);
+  it('kort trykk åpner Auto-rute (reiseTrykk); hold åpner menyen med «Første mulige reise» FØRST (hurtigsvaret), så «Åpne og endre» (panelet) (v1.218.533)', () => {
+    const reise = vi.fn(), reiseÅpne = vi.fn(), reiseTrykk = vi.fn(); monterH({ reise, reiseÅpne, reiseTrykk }); const k = document.querySelector('.hj-reiser .hj-kort');
+    ptr(k, 'pointerdown'); ptr(k, 'pointerup'); k.click(); expect(reiseTrykk).toHaveBeenCalledWith('r1'); expect(reise).not.toHaveBeenCalled(); expect(reiseÅpne).not.toHaveBeenCalled();
+    ptr(k, 'pointerdown'); vi.advanceTimersByTime(600); ptr(k, 'pointerup'); const valg = [...document.querySelectorAll('.hold-valg')].map(b => b.dataset.valg); expect(valg).toEqual(['første', 'åpne', 'fjern', 'slett', 'avbryt']);
     document.querySelector('[data-valg=åpne]').click(); expect(reiseÅpne).toHaveBeenCalledWith('r1'); expect(document.querySelector('.hold-ark')).toBe(null);
   });
   it('Mest brukt/Nylige har ikke «Åpne og endre» (ingen panel der)', () => {
-    const src = require('node:fs').readFileSync('src/views/hjem/index.js', 'utf8'); expect(src).toMatch(/slag === 'reise' \? \[\{ id: 'åpne'/);
+    const src = require('node:fs').readFileSync('src/views/hjem/index.js', 'utf8'); expect(src).toMatch(/slag === 'reise' \? \[\{ id: 'første', tekst: 'Første mulige reise' \}, \{ id: 'åpne'/);
   });
   it('standardhandlingene: trykk → monterHurtig, hold/åpne → monterSjekkPanel (kildekobling)', () => {
     const src = require('node:fs').readFileSync('src/views/hjem/index.js', 'utf8');

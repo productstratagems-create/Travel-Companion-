@@ -4,13 +4,14 @@
  */
 import { hjemModell } from './modell.js';
 import { ruteTittelHtml, sistTekst } from './ruteTittel.js';
+import { reiseDir } from './reiseDir.js';
 import { loadFavs, histToDir } from '../../ui/favs.js';
 import { loadSmartHist, tripCount } from '../../api/smart.js';
 
 import { gjentakTekst } from '../../api/gjentak.js';
 import { skjulFraHjem, visPåHjem, skjulReiseFraHjem, reiseNøkkel } from '../../api/hjemSkjult.js';
 import { strekningsnøkkel } from '../../strekningsnøkkel.js';
-import { slettReise, loadPlanAlt } from '../../api/plan.js';
+import { slettReise, loadPlanAlt, reiser } from '../../api/plan.js';
 import { holdGest, bunnark, angreLinje } from './holdMeny.js';
 import { storage } from '../../storage.js';
 import { state } from '../../state.js';
@@ -59,6 +60,12 @@ export function monterHjem(opt = {}) {
     innstillinger: () => import('../../ui/nav.js').then(n => n.navTo('v-prefs')),
     // Trykk = første mulige reise (hurtigsvar); «Åpne og endre» fra hold-menyen = hele panelet (v1.218.510).
     reise: id => visBoks(id, 'hurtig'),
+    // ENKELT TRYKK (v1.218.533): Auto-rute med reisens start og mål ferdig utfylt og avgangene på plass. «Første mulige reise» (viewet med Åpne / Lagre / Flere) ligger i hold-menyen.
+    reiseTrykk: id => {
+      const gr = reiser(loadPlanAlt()).find(x => x.id === id), dir = gr ? reiseDir(gr.legs) : null;
+      if (dir && typeof window._useRouteDir === 'function') window._useRouteDir(dir, null);
+      else visBoks(id, 'hurtig');   // uten start og mål å fylle ut: hurtigsvaret som før
+    },
     reiseÅpne: id => visBoks(id, 'panel'),
     visAlt: () => import('../../ui/nav.js').then(n => n.navTo('v-saved')),
   };
@@ -100,9 +107,10 @@ export function monterHjem(opt = {}) {
     const fjern = () => { if (slag === 'reise') skjulReiseFraHjem(r.id, fra, til); else skjulFraHjem(fra, til); tegn(); angreLinje(doc, 'Fjernet «' + navn + '» fra Hjem', () => { visPåHjem(nøkkel); tegn(); }); };
     bunnark(doc, {
       tittel: navn, tilbake: knapp,
-      tekst: slag === 'reise' ? 'Åpne og endre tid, type og ukedager — eller fjern den fra Hjem (reisen ligger fortsatt i Lagret).' : 'Vanene og favorittene dine røres ikke.',
-      valg: (slag === 'reise' ? [{ id: 'åpne', tekst: 'Åpne og endre' }] : []).concat([{ id: 'fjern', tekst: 'Fjern fra Hjem' }]).concat(slag === 'reise' ? [{ id: 'slett', tekst: 'Slett reisen helt…', fare: true }] : []),
+      tekst: slag === 'reise' ? 'Se første mulige reise nå, åpne og endre tid, type og ukedager — eller fjern den fra Hjem (reisen ligger fortsatt i Lagret).' : 'Vanene og favorittene dine røres ikke.',
+      valg: (slag === 'reise' ? [{ id: 'første', tekst: 'Første mulige reise' }, { id: 'åpne', tekst: 'Åpne og endre' }] : []).concat([{ id: 'fjern', tekst: 'Fjern fra Hjem' }]).concat(slag === 'reise' ? [{ id: 'slett', tekst: 'Slett reisen helt…', fare: true }] : []),
       onValg: id => {
+        if (id === 'første') { if (handlinger.reise) handlinger.reise(r.id); return null; }
         if (id === 'åpne') { if (handlinger.reiseÅpne) handlinger.reiseÅpne(r.id); return null; }
         if (id === 'fjern') { fjern(); return null; }
         if (id === 'slett') return { tittel: 'Slette «' + navn + '» helt?', tekst: 'Etappene fjernes også fra Lagret. Det kan ikke angres.', valg: [{ id: 'slett-ja', tekst: 'Ja, slett reisen', fare: true }] };
@@ -152,7 +160,7 @@ export function monterHjem(opt = {}) {
     rot.querySelectorAll('.hj-reiser .hj-kort').forEach(b => holdGest(b, () => fjernMeny(b, 'reise')));
     rot.querySelectorAll('.hj-nylige .hj-kort').forEach(b => holdGest(b, () => fjernMeny(b, 'nylig')));
     rot.querySelectorAll('.hj-mest .hj-flis').forEach(b => b.addEventListener('click', () => { const r = m.mestBrukt.find(x => x.nøkkel === b.dataset.nokkel); if (r) handlinger.bruk(r.dir, r.favId); }));
-    rot.querySelectorAll('.hj-reiser .hj-kort').forEach(b => b.addEventListener('click', () => handlinger.reise(b.dataset.nokkel)));
+    rot.querySelectorAll('.hj-reiser .hj-kort').forEach(b => b.addEventListener('click', () => (handlinger.reiseTrykk || handlinger.reise)(b.dataset.nokkel)));
     rot.querySelectorAll('.hj-nylige .hj-kort').forEach(b => b.addEventListener('click', () => { const r = m.nylige.find(x => x.nøkkel === b.dataset.nokkel); if (r) handlinger.bruk(histToDir(r.hist), null); }));
   }
   const api = { start: tegn, tegn, oppdaterKort, modell: () => L.m, sett: modus => { L.modus = modus; tegn(); } };

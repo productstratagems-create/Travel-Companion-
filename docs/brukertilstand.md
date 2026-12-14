@@ -513,3 +513,11 @@ Onboarding: ingen ny brukerflate (rolig rulling).
 - Målt i Chromium: linjene ligger i `#rk-topp` (ikke i `#rk-innhold`); rullefeltet starter rett under, uten stripe. Mutasjoner (ikke-fold tilbake i lista, `#auto-fast` ikke flyttet til toppen) feller testene.
 - Forbehold: ikke prøvd på iPhone; tegningen i den ekte appen (valg av retning med klikk i toppen, åpen fold) er dekket av kildetester og målt med fiksturer, ikke med ekte data.
 Onboarding: finner ✔ (retningsvalget og «ikke rekker» står alltid synlig) · forstår ✔ · verdi ✔; ingen ny introduksjon.
+
+## 111. Status (v1.218.533): trykk på en reise åpner Auto-rute, hurtigsvaret ligger i hold-menyen
+
+- Bestilt: viewet med «Første mulige: 23:48 → framme 00:13 · gå om 9 min» og Åpne / Lagre som planlagt reise / Flere / endre tid skal være et valg i menyen som dukker opp ved trykk og hold. Ett enkelt trykk skal ta brukeren til Auto-rute med reisen ferdig utfylt og avgangene synlige.
+- Gjort: trykk på et «Dine reiser»-kort kaller `window._useRouteDir` med `reiseDir(legs)` (start fra første etappe, mål fra siste, `histToDir`-formen som favoritter og vaner bruker), og Auto-rute åpner med avganger. Hold-menyen har nå «Første mulige reise» (hurtigviewet) først, så «Åpne og endre», «Fjern fra Hjem», «Slett reisen helt…».
+- Test (`tests/hjem/reiseTrykk.test.js`): `reiseDir` (id, koordinater, tom), trykk åpner rute og ikke hurtigboksen, menyens rekkefølge, «Første mulige reise» åpner ikke ruta. Tre mutasjoner feller testene.
+- Forbehold: ikke prøvd på telefon og ikke mot ekte Entur; reiser der stoppene mangler id og koordinater får bare navnene som søk (som en vanlig fritekstrute). Trykket gir ikke lenger «første mulige reise» direkte — den ligger ett valg unna i hold-menyen, slik du bestilte.
+Onboarding: finner ✔ (trykk = se avgangene, hold = flere valg) · forstår ✔ · verdi ✔; ingen ny introduksjon.

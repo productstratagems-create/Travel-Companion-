@@ -511,3 +511,9 @@ body.app-nav-visible [data-more]:not(.app-nav-fast),body.app-nav-visible .board-
 .sjekk-hurtig .sjekk-etapper{font-size:12.5px;line-height:1.45;margin:.2rem 0;padding-left:1.3rem}.sjekk-reise{border-left:3px solid var(--accent);padding-left:.5rem;font-size:12.5px}.sjekk-etapper{margin:.2rem 0;padding-left:1.1rem}.sjekk-fakta,.sjekk-feil{font-size:12px;color:var(--text-soft);margin:.2rem 0}.sjekk-handlinger{display:flex;flex-wrap:wrap;gap:.4rem}
 
 .at-retning .auto-fra-knapp.at-tom:not(.valgt){opacity:.55}
+
+/* KARTMENYEN SKALERER (v1.218.523): i kortvisningene (Reisekort, Rute, Valgt, Underveis, Reise) er kartet fullskjerm bak kortet, så «kartets høyde» er hele skjermen og panelet kunne vokse opp under statuslinja. Taket er den SYNLIGE kartflaten: fra statuslinja ned til kortets topp. Mange linjer står i flere kolonner i stedet for én lang. */
+.reisekort .kart-verktøy .kv-panel{
+  max-height:calc(100dvh - var(--app-nav-h,56px) - var(--nav-safe,0px) - var(--rk-h,0px) - env(safe-area-inset-top,0px) - 6.5rem)!important;
+  overflow-y:auto;overscroll-behavior:contain;width:min(22rem,calc(100vw - 6rem))}
+.kart-verktøy .kv-panel #line-filter{display:grid!important;flex-direction:row;grid-template-columns:repeat(auto-fill,minmax(4.6rem,1fr));gap:4px}

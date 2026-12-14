@@ -77,7 +77,9 @@ Rekkefølgen, øverst vinner:
 (`AVKLAR_ACC_M = 50` m) og tilbudet for de nærmeste er kjent — eller
 `AVKLAR_MAKS_MS = 8 s` har gått — er valget foreløpig: «nærmeste stopp ·
 finner beste stopp …». Avgangene hentes bare for første kandidat i den
-tiden.
+tiden. «Tilbudet er kjent» er én definisjon, `rangeringKlar` (`besteStopp.js`, `AVKLAR_N = 5`),
+brukt både her og av `besteStoppNå` (de andre flatene); overskriftens hodestopp
+(anbefalt avgangs stopp) byttes først etter avklaring (v1.218.525).
 
 **Så ro.** `pickStop` bytter bare når det øverste stoppet er i et bedre bånd,
 eller minst `PICK_MARGIN_M = 40` m nærmere. Et stopp du har valgt selv

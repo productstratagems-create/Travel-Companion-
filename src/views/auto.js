@@ -90,7 +90,7 @@ import { logEvent, recentEvents } from '../api/eventLog.js';
 import { loadConsent } from '../api/consent.js';
 import { renderRouteShortcuts, relevanteSnarveier, routeShortcuts, loadFavs } from '../ui/favs.js';
 import { approach } from '../trail.js';
-import { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M, velgHodeStopp } from '../besteStopp.js';
+import { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M, velgHodeStopp, rangeringKlar, AVKLAR_MAKS_MS } from '../besteStopp.js';
 export { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M, PICK_HYSTERESE_MS, velgHodeStopp } from '../besteStopp.js';   // flyttet (v1.218.482): én «beste stopp»-kjede, lest av alle flater
 
 import { renderAlertsInto, situationTitle, situationBody, sevClass, sevRank,
@@ -1311,10 +1311,11 @@ export function stopHeadHtml(stop, count, open, extra) {
  * Avklart når posisjonen er god nok OG stoppinfo for kandidatene er kommet —
  * eller når taket er nådd, så det alltid ender (også på bygda). Ren.
  */
-export const AVKLAR_ACC_M = 50, AVKLAR_MAKS_MS = 8000;
+export const AVKLAR_ACC_M = 50;
+export { AVKLAR_MAKS_MS };   // bor i besteStopp.js (én definisjon, v1.218.525)
 export function stoppAvklart({ acc, infoKjent, ms }) {
   if (Number.isFinite(ms) && ms >= AVKLAR_MAKS_MS) return true;
-  return Number.isFinite(acc) && acc <= AVKLAR_ACC_M && !!infoKjent;
+  return Number.isFinite(acc) && acc <= AVKLAR_ACC_M && rangeringKlar({ infoKjent, ms });   // grunnlaget: én definisjon i besteStopp.js
 }
 
 /**
@@ -6390,7 +6391,8 @@ function _tegnAutoTavle(body) {
     const stoppAv = x => (x && x.call && x.call._fra && x.call._fra.id) || _stop.id;
     const ankFra = id => { const ms = del.rekker.filter(x => stoppAv(x) === id && x.ank && Number.isFinite(x.ank.ms)).map(x => x.ank.ms); return ms.length ? Math.min(...ms) : null; };
     const anbS = anb ? { stoppId: stoppAv(anb.rad), ankMs: anb.rad.ank && Number.isFinite(anb.rad.ank.ms) ? anb.rad.ank.ms : null } : null;
-    _hodeStoppId = velgHodeStopp({ ankerId: _stop.id, anbefalt: anbS, forrige: _hodeStoppId ? { stoppId: _hodeStoppId, ankMs: ankFra(_hodeStoppId) } : null });
+    // Overskriften endres først når grunnlaget er avklart (v1.218.525): før det står forrige (eller ankeret, merket «nærmeste stopp · finner beste …»).
+    if (_avklar.ferdig) _hodeStoppId = velgHodeStopp({ ankerId: _stop.id, anbefalt: anbS, forrige: _hodeStoppId ? { stoppId: _hodeStoppId, ankMs: ankFra(_hodeStoppId) } : null });
   } else _hodeStoppId = null;
   if (anb) anb.alternativer.forEach(x => { x.mer = merTekst(x, anb.rad); });
   // Stoppet ditt står på radene som går derfra også (v1.218.225, fraMerke).

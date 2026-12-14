@@ -446,3 +446,11 @@ Onboarding: ingen ny brukerflate (rettelse av eksisterende kartmeny).
 - Test binder at begge byggere bruker den felles hjelperen og at «fra …»-linjene er borte. Mutasjon: egen tittel i kortet, og til-klipping til 1 linje, faller testen. Playwright 390 px lys/mørk: til er ikke klippet for lange navn (målt).
 - Forbehold: ikke prøvd på telefon eller med din ekte historikk; skjermbildet brukte reserveskrift (Bebas Neue lastes ikke i sandkassen), så ordbrytning kan avvike. Designvalget «Fra → Til overalt» framfor «Til først overalt» kan snus i én hjelper.
 Onboarding: finner ✔ · forstår ✔ (én lesemåte for strekninger på Hjem) · verdi ✔; ingen ny introduksjon.
+
+## 103. Status (v1.218.525): «beste stopp» regnes ferdig før svaret endres
+
+- Funn: Auto-tavla hadde alt en port (`stoppAvklart`: posisjon ≤ 50 m og tilbud for de 5 nærmeste, tak 8 s), men `besteStoppNå` (Velg rute, Utflukt, Utforsk, Fritid, Reise m.fl.) rangerte på avstand til tilbudet kom og byttet da, og overskriften (hodestoppet fra anbefalt avgang) ble satt før grunnlaget var avklart.
+- Rettelse: «er grunnlaget komplett?» er én definisjon, `rangeringKlar` i `besteStopp.js`, brukt av `stoppAvklart` (Auto) og `besteStoppNå`. Før det står forrige svar, ellers nærmeste. Når du er et annet sted (ingen av de nærmeste er de samme) startes avklaringen på nytt. Overskriftens hodestopp byttes først når Auto-tavla er avklart (`if (_avklar.ferdig)`).
+- Test (`tests/besteStoppRo.test.js`): tilbudet kommer stykkevis (bare knutepunktet først) gir sekvensen A, A, B, B; i dag ville det blitt B med ensidig grunnlag. Tre mutasjoner på porten og én på hodestoppet feller testene. Fast klokke.
+- Forbehold: ikke observert flakking hos deg og ikke prøvd mot ekte Entur; 8 s-taket og 5 kandidater er eksisterende hypoteser (ikke kalibrert). Ved dårlig nett står «nærmeste stopp» inntil 8 s før et «beste» kan vises.
+Onboarding: ingen ny brukerflate (roligere overskrift; «nærmeste stopp · finner beste stopp …» fantes fra før).

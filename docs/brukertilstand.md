@@ -431,3 +431,11 @@ Onboarding: ingen ny brukerflate (visuell rettelse av v1.218.520).
 - Målt i Chromium med 31 px luft og appens CSS: linja står i rullefeltets topp i hvile, ved 15 og ved 400 px rulling. Mutasjon: fjernet margin-regelen / variabelen faller tester.
 - Forbehold: hva som faktisk fyller luften på telefonen er ikke funnet (sandkassen har ikke dine data); rettelsen skjuler den bak linja. Ikke prøvd på telefon.
 Onboarding: ingen ny brukerflate (visuell rettelse av v1.218.520).
+
+## 101. Status (v1.218.523): kartets lag-/linjemeny skalerer
+
+- Skjermbilde (Reisekort, Oslo S): panelet bak lag-knappen listet 15 linjer i én kolonne og gikk opp under statuslinja. Årsak: i kortvisningene er kartet fullskjerm bak kortet, så panelets tak (kartets høyde) var hele skjermen. Nå er taket den synlige kartflaten (100dvh − meny − `--rk-h` − statuslinje − kontroller), og linjene står i flere kolonner (`auto-fill, minmax(4.6rem,1fr)`). Gjelder alle kortvisninger via én felles regel.
+- Målt i Chromium 390×844 (kortet 422 px): 15 linjer = 194 px høyt panel; 60 linjer = topp 86 px (under statuslinja), og panelet ruller. Mutasjon: uten `--rk-h`/safe-area i taket og med flex-kolonne faller testene.
+- Ikke gjort (fra planen): sticky overskrift «N linjer · M skjult», «Vis alle»-knapp og søkefelt over 24 linjer — tas hvis kolonnene ikke er nok.
+- Forbehold: ikke prøvd på iPhone (dvh, Dynamic Island) eller med ekte linjer.
+Onboarding: ingen ny brukerflate (rettelse av eksisterende kartmeny).

@@ -119,3 +119,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 33 | 1.218.520 | Retningsfolden og «avganger du ikke rekker» festes øverst i Reisekort. | `v-auto` ✔; ingen ny friksjon (iOS uprøvd). |
 | 34 | 1.218.521 | Glipe over festet filterlinje dekket. | `v-auto` ✔; ingen ny friksjon. |
 | 35 | 1.218.522 | Luft over festet filterlinje trekkes bort (måling + negativ margin). | `v-auto` ✔; ingen ny friksjon. |
+| 36 | 1.218.523 | Kartmenyen for linjer skalerer (tak = synlig kartflate, flere kolonner). | `v-auto`, `v-board` ✔; ingen ny friksjon. |

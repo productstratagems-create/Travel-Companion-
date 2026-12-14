@@ -478,3 +478,12 @@ Onboarding: ingen ny brukerflate (visuell justering av v1.218.520).
 - Målt i Chromium: rullet 300 px står linja på rullefeltets topp + 6 px, uten glipe; valgt-sted-knappene står hele. Mutasjon (stripa ikke sticky) feller testen.
 - Forbehold: ikke prøvd på iPhone; er stripa for smal for etterslepet, kan `--rk-kant` økes (én verdi).
 Onboarding: ingen ny brukerflate (visuell justering).
+
+## 107. Status (v1.218.529): statisk dekning fra topplinja (glipen synes bare i Hjem-skjerm-appen)
+
+- Brukeren (v1.218.528 på Hjem-skjermen): stripen av kortet synes fortsatt over «mot Oslo sentrum», men ikke i nettleseren. Også kortets øverste rad ligger delvis under linja når det er rullet (det er vanlig festing).
+- Forklaring (hypotese, ikke bevist): sticky-lagene (linja og stripa) kan henge etter rullingen noen piksler i iOS Hjem-skjerm-modus. Begge er sticky og henger da etter likt, så stripa dekker ikke.
+- Rettelse: topplinja (`.rk-topp`, ikke i rullefeltet, kan ikke henge etter) maler selv de samme 6 px nedover over rullefeltets topp (`box-shadow:0 var(--rk-kant) 0 0 var(--bg)`, `position:relative; z-index:7`). Stripa beholdes (6 px luft i hvile).
+- Målt i Chromium: rullet 160 px er stripa borte og linja står rett under toppen. Mutasjon (uten skyggen) feller testen.
+- Forbehold: gjenskapt kun i Chromium; ikke prøvd på iPhone Hjem-skjerm. Står stripen igjen etter dette, er neste steg å flytte linjene ut av rullefeltet og inn i den faste toppen.
+Onboarding: ingen ny brukerflate (visuell justering).

@@ -54,3 +54,12 @@ describe('luft under og dekning over den festede linja (v1.218.527)', () => {
     expect(a).not.toMatch(/box-shadow:0 -/);
   });
 });
+
+describe('statisk dekning fra topplinja (v1.218.529)', () => {
+  it('topplinja maler kanten nedover over rullefeltets topp, over de festede linjene', () => {
+    const t = css.split('\n').find(l => l.startsWith('#v-auto.reisekort .rk-topp{position:relative;'));
+    expect(t).toContain('box-shadow:0 var(--rk-kant,6px) 0 0 var(--bg)');
+    const z = +t.match(/z-index:(\d+)/)[1];
+    expect(z).toBeGreaterThan(6);   // over kant-stripa (6) og linjene (4/3)
+  });
+});

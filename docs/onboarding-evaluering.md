@@ -126,3 +126,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 40 | 1.218.527 | Luft under festet linje; 4 px dekning mot sticky-etterslep. | `v-auto` ✔; ingen ny friksjon (iOS uprøvd). |
 | 41 | 1.218.528 | Egen kant øverst i rullefeltet dekker glipen over festet linje. | `v-auto` ✔; ingen ny friksjon (iOS uprøvd). |
 | 42 | 1.218.529 | Statisk dekning fra topplinja mot glipen i Hjem-skjerm-appen. | `v-auto` ✔; ingen ny friksjon (iOS Hjem-skjerm uprøvd). |
+| 43 | 1.218.530 | «Andre alternativer» festes under «N avganger du ikke rekker». | `v-auto` ✔; ingen ny friksjon (iOS uprøvd). |

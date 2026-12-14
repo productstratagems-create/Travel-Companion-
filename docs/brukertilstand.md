@@ -487,3 +487,11 @@ Onboarding: ingen ny brukerflate (visuell justering).
 - Målt i Chromium: rullet 160 px er stripa borte og linja står rett under toppen. Mutasjon (uten skyggen) feller testen.
 - Forbehold: gjenskapt kun i Chromium; ikke prøvd på iPhone Hjem-skjerm. Står stripen igjen etter dette, er neste steg å flytte linjene ut av rullefeltet og inn i den faste toppen.
 Onboarding: ingen ny brukerflate (visuell justering).
+
+## 108. Status (v1.218.530): «Andre alternativer» festes under «N avganger du ikke rekker»
+
+- Bestilt (skjermbilde med rød strek under «Andre alternativer»): rullingen skal starte under overskriften, så den står fast under «3 avganger du ikke rekker» og bare avgangsradene ruller.
+- Gjort: `.anb-andre` er sticky med `top: kant + filterlinje + ikke-fold` (`--rk-kant`, `--rk-stikk1`, ny `--rk-stikk2` = ikke-foldens høyde, målt i `stikkHøyde` ved tegning og når foldene åpnes/lukkes). Stabelen er nå: filterlinje, «N avganger du ikke rekker», «Andre alternativer»; anbefalt-kortet og radene ruller under.
+- Målt i Chromium (rullet 420 px): linje 483,6–527,6, ikke-fold 527,6–557,4, overskrift 557,6–588,8 — rett under hverandre uten glipe. Mutasjoner (ikke sticky; ingen `--rk-stikk2`) feller testen.
+- Forbehold: ikke prøvd på iPhone. Tre festede linjer tar ca. 125 px av kortet; ved lavt kort blir rullefeltet lite (kortet kan dras opp). Er ikke-folden åpen, er den begrenset til 55 % av høyden, så stabelen kan bli høy.
+Onboarding: ingen ny brukerflate (lista leses mot valg og fold som står fast).

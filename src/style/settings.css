@@ -1353,6 +1353,8 @@ html.view-kortflyt #onboard-chip{display:none!important}
 /* Statisk dekning (v1.218.529): glipen synes bare i Hjem-skjerm-appen (v1.218.528 kjørte der), så sticky-stripa under kan henge etter. Topplinja maler derfor selv de samme 6 px nedover over rullefeltets topp: den står ikke i rullefeltet og kan ikke henge etter. */
 #v-auto.reisekort .rk-topp{position:relative;z-index:7;box-shadow:0 var(--rk-kant,6px) 0 0 var(--bg)}
 #v-auto.reisekort .rk-innhold::before{content:"";display:block;position:sticky;top:0;z-index:6;height:var(--rk-kant,6px);background:var(--bg)}
+/* «ANDRE ALTERNATIVER» festes under «N avganger du ikke rekker» (v1.218.530, bestilt): rullingen starter under overskriften, så bare avgangsradene ruller. --rk-stikk2 = høyden av ikke-folden (auto.js stikkHøyde). */
+#v-auto.reisekort .rk-innhold .anb-andre{position:sticky;top:calc(var(--rk-kant,6px) + var(--rk-stikk1,0px) + var(--rk-stikk2,0px));z-index:2;background:var(--bg);margin:0;padding:.55rem 0 .4rem;box-shadow:0 1px 0 rgba(var(--border-rgb),.3)}
 /* Luft under den festede linja (v1.218.527): på elementet etter, ikke som margin på linja (en margin på en sticky linje gir et hull når den er festet). Skyggen på 4 px oppover dekker sticky-etterslepet i iOS uten å nå inn i blokken over (min. .4rem). */
 #v-auto.reisekort .rk-innhold .auto-filterfold + *{margin-top:.6rem}
 #v-auto.reisekort .rk-innhold .at-ikke{position:sticky;top:calc(var(--rk-kant,6px) + var(--rk-stikk1,0px));z-index:3;background:var(--bg);margin:0;box-shadow:0 1px 0 rgba(var(--border-rgb),.3)}

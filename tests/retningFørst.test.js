@@ -3,13 +3,14 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 describe('Reisekort/Auto-kort: retningsfolden før anbefalt-kortet', () => {
-  const a = readFileSync('src/views/auto.js', 'utf8'), i = a.indexOf('body.innerHTML = (_reisekort ? filterFoldHtml(');
-  it('body.innerHTML starter med folden for Reisekort; kortet kommer etterpå', () => {
-    expect(i).toBeGreaterThan(0); const bit = a.slice(i, i + 3000);
-    expect(bit.indexOf('filterFoldHtml(')).toBeLessThan(bit.indexOf('anbefalingKortHtml({'));
+  const a = readFileSync('src/views/auto.js', 'utf8'), i = a.indexOf('const _foldHtml = (_reisekort ? filterFoldHtml(');   // v1.218.532: folden bygges først og settes i den faste toppen (#auto-fast)
+  it('folden bygges for Reisekort og står i den faste toppen, OVER kortet i rullefeltet', () => {
+    expect(i).toBeGreaterThan(0); const bit = a.slice(i, i + 3500);
+    expect(bit.indexOf('_foldHtml')).toBeLessThan(bit.indexOf('anbefalingKortHtml({'));
+    expect(a).toMatch(/fast\.innerHTML = _reisekort \? _foldHtml/);
   });
   it('utenfor Reisekort (Auto-tavle) står retningsknappene som før, og ikke to ganger', () => {
-    const bit = a.slice(i, i + 3500); expect(bit).toMatch(/\(_reisekort \? '' : retningKnapper \+/); expect((bit.match(/filterFoldHtml\(/g) || []).length).toBe(1);
+    const bit = a.slice(i, i + 5000); expect(bit).toMatch(/\(_reisekort \? '' : retningKnapper \+/); expect((bit.match(/filterFoldHtml\(/g) || []).length).toBe(1);
   });
 });
 

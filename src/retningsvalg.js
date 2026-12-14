@@ -47,10 +47,11 @@ export function ukjentRetningTekst(n) {
  * @param per         [{ synlige, gruppe(d)→'mot'|'ukjent'|null, hjem(d)→bool, område?(d)→id|null }] — ett element per stopp (Auto-tavle: ett; Reise: ett per stopp i knutepunktet)
  * @param hjemListe   hjem-stoppene brukeren har lagt inn
  * @param omrIder     ider på målområdene herfra (tomt = bare de fire faste)
+ * @param rekkefølge  lært rekkefølge (src/retningsminne.js `lærtRekkefølge`): ider som står først etter «alle»
  * @param senterKjent false når verken SENTRA eller et reservesentrum gjelder her (v1.218.517)
  * @returns {{ vis:boolean, knappValg:string[], chips:{id,linjer:string[],tom:boolean,forklaring:string}[], linjerI:(k)=>string[], ukjent:number, ukjentTekst:string }}
  */
-export function retningsvalg({ per = [], hjemListe = [], omrIder = [], senterKjent = true } = {}) {
+export function retningsvalg({ per = [], hjemListe = [], omrIder = [], senterKjent = true, rekkefølge = [] } = {}) {
   const linjerI = k => unik(per.flatMap(p => filtrerRetning(p.synlige, k, p.gruppe, p.hjem, p.område || (() => null)).map(kode)));
   const grupper = per.map(p => p.synlige.map(p.gruppe));
   const vis = grupper.some(g => (g.some(v => v === 'mot') && g.some(v => v !== 'mot')) || g.some(v => v === 'ukjent')) || (hjemListe || []).length > 0;
@@ -58,6 +59,9 @@ export function retningsvalg({ per = [], hjemListe = [], omrIder = [], senterKje
   // Uten kjent sentrum (utenfor SENTRA og uten reservesentrum) er målområdene den nyttige inndelingen: de står FØR «mot sentrum» (som står dempet og forklart).
   const faste = omrIder.length ? (senterKjent ? ['alle', 'mot', 'hjem', ...omrIder] : ['alle', ...omrIder, 'mot', 'hjem']) : AT_RETNINGER;
   const knappValg = faste.filter(k => k === 'alle' || k === 'hjem' || k === 'mot' || linjerI(k).length > 0);
+  // LÆRT REKKEFØLGE (v1.218.518): formålet brukeren pleier å velge nå står først etter «alle» (bare rekkefølge, aldri et forhåndsvalg).
+  const pref = (rekkefølge || []).filter(k => knappValg.includes(k) && k !== 'alle');
+  if (pref.length) { const rest = knappValg.filter(k => k !== 'alle' && !pref.includes(k)); knappValg.splice(0, knappValg.length, 'alle', ...pref, ...rest); }
   const chips = knappValg.map(id => { const l = id === 'alle' ? [] : linjerI(id), tom = id !== 'alle' && !l.length; return { id, linjer: l, tom, forklaring: tom ? tomForklaring(id, senterKjent) : '' }; });
   return { vis, knappValg, chips, linjerI, ukjent, ukjentTekst: ukjentRetningTekst(ukjent) };
 }

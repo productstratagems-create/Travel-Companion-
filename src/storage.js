@@ -47,6 +47,10 @@ const ALL_KEYS = [
   // Retningsvalget i Auto-tavle (v1.218.185). Nivå 1.
   't.autoTavleRetning',
   't.rekkevidde',
+  // Retningsvalgets minne (v1.218.518): når valget ble gjort, om det huskes, og hvilke formål du velger når (lokalt, slettes med «slett alt appen husker»). Nivå 1.
+  't.retningValgTid',
+  't.retningHusk',
+  't.retningLogg',
   't.turruteLag',
   't.opplevelseKategorier',
   // GPS-fikstakt, diagnostisk måling (v1.218.333): tellere per døgn, 7 døgn, bak samtykket. Nivå 3.

@@ -1,6 +1,6 @@
 # Retningschips: hvordan hurtigvalgene etableres
 
-Gjelder v1.218.517. Tallene er bundet til koden av `tests/retningsvalgDoc.test.js`: endres et tall i koden uten at det endres her, faller testen. Les dette før du endrer chippene i Reisekort, Auto-tavle eller Reise.
+Gjelder v1.218.518. Tallene er bundet til koden av `tests/retningsvalgDoc.test.js`: endres et tall i koden uten at det endres her, faller testen. Les dette før du endrer chippene i Reisekort, Auto-tavle eller Reise.
 
 **Formålet:** chippene lar brukeren si hva hun er ute etter («inn mot byen», «hjem», «et bestemt sted»), så appen kan gi bedre reisevalg. De skal gi mening uavhengig av sted og skjerm, og de skal aldri forsvinne stille: stillhet leses som at alt er i orden.
 
@@ -44,12 +44,23 @@ Rute/Auto-rute (`board.js`) bruker overskrifter «mot sentrum» og «andre retni
 | Områdene deles ved hull mellom retninger på minst | 45° |
 | Høyst så mange områder | 3 |
 
+## 4b. Valgets minne og lærdom (`src/retningsminne.js`, v1.218.518)
+
+| Regel | Tall |
+|---|---|
+| Et lagret retnings-/rekkeviddevalg gjelder så mange timer (eller til du trykker «husk valget»); eldre, eller uten kjent alder, går tilbake til «alle» | 12 t |
+| Loggen over valgte formål (lokalt, slettes med «slett alt appen husker») rommer høyst | 60 valg |
+| Rekkefølgen læres først når det er minst så mange valg i samme 2-timers vindu (±1) og samme dagtype | 5 valg |
+| …og ett formål har minst denne andelen av dem | 60 % |
+
+Det lærte formålet står **først etter «alle»** — bare rekkefølge, **aldri et forhåndsvalg** (ro, ikke gjetting). Det aktive valget står alltid i foldlinja, og «husk valget»/«nullstill» står i folden bare når et valg er aktivt. Utenfor denne runden: formålsloggen mater ikke «beste stopp» eller profilspørsmålene ennå (valgt formål teller allerede i Reises stoppvalg via `retningTelling`).
+
 ## 5. Hva som er hypoteser, og hva som ikke kan prøves herfra
 
 - Tallene over er hypoteser fra tidligere runder, ikke kalibrert mot ekte bruk.
 - Sandkassen når ikke Entur eller geokoderen: hvorfor stopplisten mangler for enkelte avganger er ikke undersøkt mot ekte data.
 - **Reservesentrum fra geokoderen er ikke prøvd mot ekte API** (sandkassen når ikke geokoderen): søket `/search?text=<kommune>&layers=locality&size=1` og at treffets koordinat er et fornuftig sentrum er antagelser, vernet av navnesjekk og 25 km-grensen.
-- Steg 3 (kortlevd valg, lærende rekkefølge) står i planen; dette dokumentet oppdateres i samme commit som det bygges.
+- 12 t, 5 valg og 60 % er hypoteser; nedtoning av valg er per lagret valg (ett tidsstempel for retning og rekkevidde sammen).
 
 ## 6. Testmatrise (`tests/retningsvalg.test.js`)
 

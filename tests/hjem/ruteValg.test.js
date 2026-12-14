@@ -17,7 +17,7 @@ describe('noterRuteValg', () => {
   it('lagrer paret med ids og koordinater; samme strekning to ganger = én rad med antall 2 og ny tid', () => {
     noterRuteValg(dir('Mortensrud T', 'Jernbanetorget'), NÅ - 5000); noterRuteValg(dir('mortensrud t', 'Jernbanetorget'), NÅ);
     const l = lesRuteValg(); expect(l.length).toBe(1);
-    expect(l[0]).toMatchObject({ fromName: 'mortensrud t', toName: 'Jernbanetorget', fromStopId: 'NSR:F', toStopId: 'NSR:T', toLat: 59.9, antall: 2, lastUsed: NÅ });
+    expect(l[0]).toMatchObject({ fromName: 'mortensrud t', toName: 'Jernbanetorget', fromStopId: 'NSR:F', toStopId: 'NSR:T', toLat: 59.9, antall: 2, lastUsed: NÅ, tider: [NÅ - 5000, NÅ] });
   });
   it('maks 30; eldste ut', () => {
     for (let i = 0; i < RUTEVALG_MAKS + 5; i++) noterRuteValg(dir('A' + i, 'B'), NÅ + i);
@@ -32,6 +32,13 @@ describe('noterRuteValg', () => {
   });
 });
 
+describe('tider: siste åpninger per rute', () => {
+  it('beholder de 10 siste tidspunktene, eldste ut, mens antall teller alle', () => {
+    for (let i = 0; i < 14; i++) noterRuteValg(dir('A', 'B'), NÅ + i * 1000);
+    const e = lesRuteValg()[0]; expect(e.antall).toBe(14); expect(e.tider.length).toBe(10); expect(e.tider[0]).toBe(NÅ + 4000); expect(e.tider[9]).toBe(NÅ + 13000);
+  });
+});
+
 describe('setActiveRoute: bare et ekte valg noteres', () => {
   it('kilden skriver loggen i _recordChoice (den ene døra), ikke i gjetninger', () => {
     const s = fs.readFileSync('src/views/settings.js', 'utf8');
@@ -42,12 +49,12 @@ describe('setActiveRoute: bare et ekte valg noteres', () => {
 
 describe('hjemModell: Nylige', () => {
   const reist = (fra, til, lastUsed, modi) => ({ fromName: fra, toName: til, count: 2, lastUsed, ...(modi ? { modi } : {}) });
-  it('en åpnet rute står først med kilde «åpnet», uten å røre Mest brukt', () => {
+  it('en åpnet rute står først i Nylige med kilde «åpnet» (Mest brukt: se mestBruktValg.test.js)', () => {
     const hist = [reist('Bogerud', 'Majorstuen', NÅ - 5 * 86400e3, ['metro'])];
     const uten = hjemModell({ hist, tripCount: () => 2, nå: NÅ });
     const med = hjemModell({ hist, tripCount: () => 2, nå: NÅ, valg: [{ fromName: 'Mortensrud T', toName: 'Jernbanetorget', lastUsed: NÅ - 3600e3 }] });
     expect(med.nylige.map(r => r.til)).toEqual(['Jernbanetorget', 'Majorstuen']); expect(med.nylige[0].kilde).toBe('åpnet'); expect(med.nylige[1].kilde).toBe('reist');
-    expect(med.mestBrukt.map(r => r.nøkkel)).toEqual(uten.mestBrukt.map(r => r.nøkkel));   // åpninger teller ikke i Mest brukt
+    expect(uten.nylige.length).toBe(1);   // uten åpninger: bare den reiste
   });
   it('samme strekning både reist og åpnet = én rad (nyeste tid vinner), modus fra den reiste', () => {
     const hist = [reist('A', 'B', NÅ - 10 * 86400e3, ['metro'])];

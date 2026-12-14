@@ -6080,6 +6080,14 @@ export function rekkeviddeRadHtml(valgt, t) {
     + (merk ? '<div class="at-filter">' + esc(merk) + '</div>' : '');
 }
 /** FILTER I EN FOLD (v1.218.413, Reisekort): hurtigvalgene og «hvor langt» er skjult bak én linje som viser valget; brukeren åpner dem, og det huskes (ui/fold.js). Ren. */
+/** Festet øverst (v1.218.520): filterlinja står fast i rullefeltet, «N avganger du ikke rekker» rett under. Den andre trenger filterlinjas høyde som `top`; 0 uten filterlinje. Måles ved tegning og når folden åpnes/lukkes. */
+export function stikkHøyde(body) {
+  if (!body || !body.style) return 0;
+  const f = body.querySelector('.auto-filterfold');
+  const sett = () => { const h = f ? Math.round(f.offsetHeight || 0) : 0; body.style.setProperty('--rk-stikk1', h + 'px'); return h; };
+  if (f && !f._stikk) { f._stikk = true; f.addEventListener('toggle', sett); }
+  return sett();
+}
 export function filterFoldHtml(innhold, valgtTekst) {
   if (!innhold) return '';
   return '<details class="auto-filterfold"' + foldAttr('retning') + '><summary class="auto-filterfold-sum"><span class="auto-filterfold-ikon" aria-hidden="true">⇄</span><span class="auto-filterfold-valgt">' + esc(valgtTekst || '') + '</span><small>velg retning</small></summary>' + innhold + '</details>';
@@ -6462,6 +6470,7 @@ function _tegnAutoTavle(body) {
   _hjemLangtTrykk(body);
   const det = body.querySelector('.at-ikke');
   if (det) det.addEventListener('toggle', () => { _atIkkeÅpen = det.open; });
+  stikkHøyde(body);
   // Trykk på en kombinasjon: kartet viser gangen til påstigningen.
   body.querySelectorAll('.at-kombi').forEach(b => b.addEventListener('click', () => {
     // ETT BYTTE (v1.218.305): stedenes reiser er rader av samme slag, med «eb:<sted>».

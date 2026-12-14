@@ -116,3 +116,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 30 | 1.218.517 | Reservesentrum utenfor de 18 byene; områder før «mot sentrum» når sentrum er ukjent. | `v-auto`, `v-reise` ◐; F27 rettet (uprøvd mot API). |
 | 31 | 1.218.518 | Kortlevd retningsvalg + husk/nullstill + lærende chip-rekkefølge. | `v-auto`, `v-reise` ✔; F28 rettet. |
 | 32 | 1.218.519 | Foreslå hjem fra vanene (ark, ja/nei, nei huskes). | `v-auto`, `v-reise` ✔; F29 rettet. |
+| 33 | 1.218.520 | Retningsfolden og «avganger du ikke rekker» festes øverst i Reisekort. | `v-auto` ✔; ingen ny friksjon (iOS uprøvd). |

@@ -3,6 +3,7 @@
  * Rader: profil + modus-chips · Mest brukt · Dine reiser (flere etapper) · Nylige. Pågående reise vises av den vanlige stripa over menyen (ui/chip.js) — Hjem leser samme `state.jny`.
  */
 import { hjemModell } from './modell.js';
+import { ruteTittelHtml, sistTekst } from './ruteTittel.js';
 import { loadFavs, histToDir } from '../../ui/favs.js';
 import { loadSmartHist, tripCount } from '../../api/smart.js';
 
@@ -28,7 +29,7 @@ import { esc, clk } from '../../ui/fmt.js';
 function flis(r) {
   return '<button type="button" class="hj-flis" data-nokkel="' + esc(r.nøkkel) + '" style="--stripe:' + stripe(r.modi) + '">'
     + '<span class="hj-flis-ikon">' + modusKjede(r.modi, { px: 17 }) + (r.lagret ? '<span class="hj-stjerne" aria-label="lagret" title="lagret">★</span>' : '') + '</span>'
-    + '<span class="hj-flis-tekst"><strong>' + esc(r.til) + '</strong><small>fra ' + esc(r.fra) + '</small>' + (r.grunn ? '<small class="hj-flis-grunn">' + esc(r.grunn) + '</small>' : '') + '</span></button>';
+    + '<span class="hj-flis-tekst"><strong>' + ruteTittelHtml(r.fra, r.til) + '</strong>' + (r.grunn ? '<small class="hj-flis-grunn">' + esc(r.grunn) + '</small>' : '') + '</span></button>';
 }
 /** «direkte» / «1 bytte · Bogerud» / «2 bytter» — det brukeren trenger å vite om reisen (ikke hvor mange etapper som ble lagret). Ren. */
 /** Teksten under et «Dine reiser»-kort: bytter · (generisk | klokkeslett [· ↻ dager]). Én definisjon for tegning og oppdatering på stedet. */
@@ -44,8 +45,7 @@ function kort(r, ekstra) {
   const merker = r.linjer && r.linjer.length ? '<span class="hj-kort-merker">' + r.linjer.slice(0, 4).map(l => l.kode ? linjemerke({ kode: l.kode, farge: l.farge, modus: l.modus }) : '').join('') + '</span>' : '';
   return '<button type="button" class="hj-kort" data-nokkel="' + esc(r.nøkkel || r.id) + '" style="--stripe:' + stripe(r.modi) + '">'
     + '<span class="hj-kort-bilde">' + modusKjede(r.modi, { px: 30 }) + merker + '</span>'
-    + (r.antallEtapper ? '<strong class="hj-kort-tittel">' + esc(r.fra) + ' → ' + esc(r.til) + '</strong><small class="hj-kort-under">' + esc(ekstra || '') + '</small>'
-      : '<strong class="hj-kort-tittel">' + esc(r.til) + '</strong><small class="hj-kort-under">fra ' + esc(r.fra) + '</small>')   // strekning: målet er tittelen , «fra» under
+    + '<strong class="hj-kort-tittel">' + ruteTittelHtml(r.fra, r.til) + '</strong><small class="hj-kort-under">' + esc(ekstra || '') + '</small>'   // samme «Fra → Til» som flisene; under: det som er særegent for raden
     + '</button>';
 }
 
@@ -139,7 +139,7 @@ export function monterHjem(opt = {}) {
       + (hintSynlig(m) ? '<p class="hj-hint">Hold inne for å fjerne noe herfra.</p>' : '')
       + (m.mestBrukt.length ? '<section class="hj-rad hj-mest" aria-label="Mest brukt"><h2 class="hj-h">Mest brukt</h2><div class="hj-rutenett">' + m.mestBrukt.map(flis).join('') + '</div></section>' : '')
       + (m.reiser.length ? '<section class="hj-rad hj-reiser" aria-label="Dine reiser"><h2 class="hj-h">Dine reiser</h2><div class="hj-karusell">' + m.reiser.map(r => kort(r, reiseEkstra(r))).join('') + '</div></section>' : '')
-      + (m.nylige.length ? '<section class="hj-rad hj-nylige" aria-label="Nylige"><div class="hj-h-rad"><h2 class="hj-h">Nylige</h2><button type="button" class="hj-visalt" id="hj-visalt">Vis alt</button></div><div class="hj-karusell">' + m.nylige.map(r => kort(r, '')).join('') + '</div></section>' : '')
+      + (m.nylige.length ? '<section class="hj-rad hj-nylige" aria-label="Nylige"><div class="hj-h-rad"><h2 class="hj-h">Nylige</h2><button type="button" class="hj-visalt" id="hj-visalt">Vis alt</button></div><div class="hj-karusell">' + m.nylige.map(r => kort(r, sistTekst(r.sistMs, m.nå))).join('') + '</div></section>' : '')
       + (m.skjultUkjent ? '<p class="hj-merknad" role="status">' + kollektivKlynge(13) + ' ' + m.skjultUkjent + (m.skjultUkjent === 1 ? ' strekning' : ' strekninger') + ' uten kjent transportmiddel er skjult. De vises under «Alle».</p>' : '')
       + (tomt && L.modus === 'alle' ? '<p class="hj-tom">Strekningene du reiser oftest dukker opp her — appen husker dem etter hvert som du reiser. <button type="button" class="hj-visalt" id="hj-velgrute">Velg en rute</button></p>' : '')
       + '</div>';

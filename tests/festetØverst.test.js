@@ -40,3 +40,14 @@ describe('knapper over den festede linja skjules ikke (v1.218.526)', () => {
     expect(css).toMatch(/\.rk-innhold > :empty,#v-auto\.reisekort \.rk-innhold > \[hidden\]\{display:none\}/);
   });
 });
+
+describe('luft under og dekning over den festede linja (v1.218.527)', () => {
+  it('elementet etter linja har luft; linja har ingen margin', () => {
+    expect(css).toMatch(/\.auto-filterfold \+ \*\{margin-top:\.6rem\}/);
+  });
+  it('4 px hard skygge oppover dekker iOS-etterslepet (ikke en stor lapp)', () => {
+    const a = css.split('\n').find(l => l.startsWith('#v-auto.reisekort .rk-innhold .auto-filterfold{'));
+    expect(a).toContain('box-shadow:0 -4px 0 0 var(--bg),');
+    expect(a).not.toMatch(/-(1[0-9]|[2-9][0-9])px 0 0 var\(--bg\)/);
+  });
+});

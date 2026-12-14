@@ -462,3 +462,11 @@ Onboarding: ingen ny brukerflate (roligere overskrift; «nærmeste stopp · finn
 - Test: ingen `::before`, ingen `--rk-stikk0`, ingen negativ margin, tom-regelen finnes; mutasjon (gjeninnført `::before`) feller testen.
 - Forbehold: den opprinnelige luften (~30 px over linja i hvile) er ikke funnet; er den innhold som ikke er tomt, kommer den tilbake — i så fall trenger jeg et nytt skjermbilde. Ikke prøvd på telefon.
 Onboarding: finner ✔ · forstår ✔ · verdi ✔ (valgt-sted-handlingene «bruk GPS igjen» og «endre» er trykkbare igjen); ingen ny introduksjon.
+
+## 105. Status (v1.218.527): luft under den festede linja, og dekning av glipen over den
+
+- Skjermbilder (iPhone, @2x): (1) for lite luft mellom pyntestreken (linjas nedre kantlinje) og kortet «Anbefalt akkurat nå»; (2) når det er rullet, titter en smal stripe av kortet fram mellom «10 min å gå · mot sørøst» og filterlinja.
+- (1) Rettet: linja har `margin:0` (en margin på en sticky linje gir hull når den er festet), så luften ligger på elementet etter (`.auto-filterfold + *{margin-top:.6rem}`). Målt i Chromium: 9,6 px mellom pyntestreken og kortet.
+- (2) Trolig iOS-Safaris sticky-etterslep under rulling (Chromium viser linja flush øverst); dekket med en 4 px hard skygge oppover (`box-shadow:0 -4px 0 0 var(--bg)`) i stedet for den store lappen som kuttet knapper i v1.218.526. Målt med skjermbilde: valgt-sted-knappene står hele, 6,4 px over linja.
+- Test + mutasjoner (skygge 24 px, ingen luft) feller testene. Forbehold: årsaken til (2) er en hypotese og dekningen er ikke prøvd på iPhone. Hvis stripen synes, er neste steg å flytte linja og «avganger du ikke rekker» ut av rullefeltet og inn i den faste toppen.
+Onboarding: ingen ny brukerflate (visuell justering av v1.218.520).

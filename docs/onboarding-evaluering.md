@@ -123,3 +123,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 37 | 1.218.524 | Hjem: «Fra → Til» likt i Mest brukt, Dine reiser og Nylige. | `v-hjem` ✔; F: to lesemåter rettet. |
 | 38 | 1.218.525 | «Beste stopp» regnes ferdig før svaret endres (felles port). | `v-auto`, flater som bruker besteStoppNå ✔; ingen ny friksjon. |
 | 39 | 1.218.526 | Knapper over festet linje kuttes ikke (lapp og negativ margin fjernet). | `v-auto` ✔; F: valgt-sted-knapper skjult rettet. |
+| 40 | 1.218.527 | Luft under festet linje; 4 px dekning mot sticky-etterslep. | `v-auto` ✔; ingen ny friksjon (iOS uprøvd). |

@@ -41,6 +41,7 @@ describe('filtrerRetning: «mot sentrum» skjuler ikke retninger vi ikke vet', (
 describe('kilden', () => {
   const s = readFileSync('src/views/auto.js', 'utf8');
   it('«mot sentrum»-knappen står alltid (dempet uten linjer) og ukjent retning gir valgene', () => {
-    expect(s).toMatch(/k === 'alle' \|\| k === 'hjem' \|\| k === 'mot' \|\| linjerI\(k\)\.length > 0/); expect(s).toMatch(/some\(v => v === 'ukjent'\)/); expect(s).toMatch(/at-tom' : ''\)\s*\n?\s*\+ '" data-retning="/); expect(s).toMatch(/ingen herfra går mot sentrum nå/);
+    const m = readFileSync('src/retningsvalg.js', 'utf8');   // modellen (v1.218.516) eier reglene; auto.js og Reise leser den
+    expect(m).toMatch(/k === 'alle' \|\| k === 'hjem' \|\| k === 'mot' \|\| linjerI\(k\)\.length > 0/); expect(m).toMatch(/some\(v => v === 'ukjent'\)/); expect(s).toMatch(/retningsvalg\(_per/); expect(s).toMatch(/at-tom/); expect(m).toMatch(/ingen herfra går mot sentrum nå/);
   });
 });

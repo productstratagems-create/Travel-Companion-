@@ -67,8 +67,9 @@ import { predictDest, autoJumpDest, destRanking, vanestyrke, ferskhet, vaneMerke
 import { sistReist } from '../api/eventLog.js';
 import { erInnstilt } from '../innstilt.js';
 import { canCatch, catchable } from '../reiseberegning.js';
-import { gårMotSentrum, retningDom, hjemoverDom, iSnarvei, SNARVEIER, MOT_SENTRUM } from '../reiseoppgaver.js';
-import { andreRetninger, områderFor, iOmråde, erOmrådeValg } from '../mulighetsoppdagelse.js';
+import { retningDom, hjemoverDom } from '../reiseoppgaver.js';
+import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
+import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
 import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde, passerRekkevidde, stedMerke, områdeValg, iOmrådeValg, MINE } from '../rekkevidde.js';
 import { sikreStedsinfo, endestopp, radRekkevidde } from '../stedsinfo.js';
 import { ETT_BYTTE, ETT_BYTTE_VALG, ETT_BYTTE_TEKST, ettBytteHtml, ettBytteKart, sjekkReise, settRekkevidde, ettBytteRekkevidde } from './ettBytteVisning.js'; // ETT BYTTE (eksperiment)
@@ -5932,8 +5933,8 @@ export function retningGruppe(d, here, walkMins, now) {
   // Reiseoppgaven «mot sentrum» (src/reiseoppgaver.js, v1.218.287).
   return retningDom(d, { her: here, gang: walkMins, nå: now, fraNavn: _tavle() && _tavle().name });   // 'mot' | 'ukjent' | null (v1.218.515)
 }
-/** Retningsfilteret i Auto-tavle: knappene i rekkefølge, med tekst. */
-export const AT_RETNINGER = ['alle', 'mot', 'hjem', 'andre'];
+/** Retningsfilteret, knappene og tekstene bor i src/retningsvalg.js (v1.218.516): én modell for Auto-tavle og Reise. */
+export { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning } from '../retningsvalg.js';
 /** Linjene på en hurtigvalgknapp: høyst fire, resten som «+N». Ren. */
 export function knappLinjer(koder) {
   const l = (koder || []).filter(Boolean);
@@ -5941,20 +5942,6 @@ export function knappLinjer(koder) {
 }
 /** «mot Oslo sentrum» når byen er kjent (v1.218.282), ellers «mot sentrum». Ren. */
 export function motSentrumTekst(c) { return c && c.by ? 'mot ' + c.by + ' sentrum' : 'mot sentrum'; }
-export const AT_RETNING_TEKST = { alle: 'alle', mot: 'mot sentrum', hjem: 'hjemover', andre: 'andre retninger' };
-/** Retningene filteret slipper gjennom. «Andre» er verken mot sentrum eller hjemover. */
-export function filtrerRetning(dirs, valg, gruppe, hjem = () => false, område = () => null) {
-  // PRESENTASJONEN SETTER SAMMEN TO KILDER (v1.218.288, steg 1b): «dine
-  // snarveier» fra src/reiseoppgaver.js, «andre muligheter» fra
-  // src/mulighetsoppdagelse.js. Denne funksjonen eier ingen av domenene.
-  const erMot = d => gruppe(d) === MOT_SENTRUM, erHjem = d => !!hjem(d);
-  if (erOmrådeValg(valg)) return iOmråde(dirs, område, valg);
-  // «Mot sentrum» slipper også gjennom retninger vi IKKE vet retningen på (stoppliste mangler): å skjule dem ga en forsvunnet knapp og T3 under «andre» (v1.218.515).
-  if (valg === MOT_SENTRUM) return iSnarvei(dirs, valg, d => erMot(d) || gruppe(d) === 'ukjent', erHjem);
-  if (SNARVEIER.includes(valg)) return iSnarvei(dirs, valg, erMot, erHjem);
-  if (valg === 'andre') return andreRetninger(dirs, d => erMot(d) || erHjem(d));
-  return dirs;
-}
 /** Går retningen hjemover (src/hjemover.js)? Lest fra avgangen du rekker, som sentrum. */
 export function retningHjem(d, walkMins, now, liste) {
   return retningHjemDom(d, walkMins, now, liste).hjem;
@@ -6251,17 +6238,14 @@ function _tegnAutoTavle(body) {
   // Knappene bare når valget betyr noe: noe går mot sentrum, og noe annet —
   // eller du har sagt hva hjemover er (v1.218.146).
   const hjemListe = hjemStopp();
-  const harBegge = ([...grp.values()].some(v => v === 'mot') && [...grp.values()].some(v => v !== 'mot')) || [...grp.values()].some(v => v === 'ukjent') || hjemListe.length > 0;   // ukjent retning gir også valgene (v1.218.515)
+  // ÉN MODELL for hurtigvalgene (src/retningsvalg.js, v1.218.516): samme regler som Reise. Raden står når valget skiller noe; «mot sentrum» og «hjemover» står alltid (dempet uten linjer).
+  const _per = omrIder => ({ per: [{ synlige, gruppe: d => grp.get(d), hjem: d => retningHjem(d, gang, nå, hjemListe), område: d => _atOmrAv.get(_omrNøkkel(d)) || null }], hjemListe, omrIder });
+  const harBegge = retningsvalg(_per([])).vis;
   if (!harBegge) _atRetning = 'alle';
-  // «Hjemover» står alltid (v1.218.147): uten stopp tar et trykk deg dit du velger dem.
   // «Andre retninger» delt i målområder når linjene herfra går flere veier.
   _oppdaterOmråder(synlige.filter(d => grp.get(d) !== 'mot' && !retningHjem(d, gang, nå, hjemListe)), here, nå);
-  // HURTIGVALG SOM SIER SEG SELV (v1.218.282): hver knapp viser linjene den
-  // gjelder, og et valg uten linjer herfra («andre», «mot sentrum») står ikke.
-  // «hjemover» står alltid — uten hjemover-stopp er den veien til å velge dem.
-  const linjerI = k => [...new Set((_iValg(synlige, k, nå) || []).map(d => d.lines && d.lines[0] && d.lines[0].code).filter(Boolean))];
-  const knappValg = (_atOmr.length ? ['alle', 'mot', 'hjem', ..._atOmr.map(o => o.id)] : AT_RETNINGER)
-    .filter(k => k === 'alle' || k === 'hjem' || k === 'mot' || linjerI(k).length > 0);   // «mot sentrum» står alltid (v1.218.515): stillhet leses som alt er i orden
+  const rv = retningsvalg(_per(_atOmr.map(o => o.id)));
+  const linjerI = rv.linjerI, knappValg = rv.knappValg.slice();
   if (ETT_BYTTE && here) knappValg.push(ETT_BYTTE_VALG); // ETT BYTTE (eksperiment): modusen står i menylinjen (v1.218.321), ikke som knapp
   if (!knappValg.includes(_atRetning)) _atRetning = 'alle';
   if (hjemListe.length) _hjemSøkOppdater(nå);
@@ -6323,9 +6307,9 @@ function _tegnAutoTavle(body) {
   }
   // «Ett bytte unna» er en modus (v1.218.322): de andre hurtigvalgene står ikke da, bare lista og kartet for modusen.
   const retningKnapper = harBegge && _atRetning !== ETT_BYTTE_VALG /* ETT BYTTE (eksperiment) */ && onboardingBesvart() /* hurtigvalgene vises først når onboarding er besvart (v1.218.380) */ ? '<div class="auto-fra at-retning" role="group" aria-label="retning">'
-    + knappValg.filter(k => k !== ETT_BYTTE_VALG /* ETT BYTTE (eksperiment) */).map(k => '<button type="button" class="auto-fra-knapp' + (k === _atRetning ? ' valgt' : '') + (k === 'mot' && !linjerI('mot').length ? ' at-tom' : '')
-      + '" data-retning="' + k + '" aria-pressed="' + (k === _atRetning) + '"' + (k === 'hjem' ? ' title="hold for å velge stoppene"' : k === 'mot' && !linjerI('mot').length ? ' title="ingen herfra går mot sentrum nå"' : '') + '>' + esc(_retningTekst(k))
-      + ((l => k !== 'alle' && l.length ? '<small class="omr-linjer">' + esc(knappLinjer(l)) + '</small>' : '')(k === ETT_BYTTE_VALG ? [] /* ETT BYTTE (eksperiment) */ : linjerI(k))) + '</button>').join('') + '</div>' : '';
+    + knappValg.filter(k => k !== ETT_BYTTE_VALG /* ETT BYTTE (eksperiment) */).map(k => '<button type="button" class="auto-fra-knapp' + (k === _atRetning ? ' valgt' : '') + ((rv.chips.find(c => c.id === k) || {}).tom ? ' at-tom' : '')
+      + '" data-retning="' + k + '" aria-pressed="' + (k === _atRetning) + '"' + (k === 'hjem' ? ' title="hold for å velge stoppene"' : (rv.chips.find(c => c.id === k) || {}).forklaring ? ' title="' + esc(rv.chips.find(c => c.id === k).forklaring) + '"' : '') + '>' + esc(_retningTekst(k))
+      + ((l => k !== 'alle' && l.length ? '<small class="omr-linjer">' + esc(knappLinjer(l)) + '</small>' : '')(k === ETT_BYTTE_VALG ? [] /* ETT BYTTE (eksperiment) */ : linjerI(k))) + '</button>').join('') + '</div>' + (rv.ukjent ? '<div class="at-filter">' + esc(rv.ukjentTekst) + '</div>' : '') : '';
   // Avvikene per linje, samme kilde som retningskortene (v1.218.126).
   const perLinje = byLine(_alerts);
   const meld = id => perLinje.get(id) || [];

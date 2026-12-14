@@ -31,7 +31,7 @@ import { turForm } from '../../ui/turForm.js';
 import { callPlace } from '../../api/place.js';
 import { sikreGang, gangRuteTil } from '../../api/gangTilStopp.js';
 import { rangerStopp } from '../../besteStopp.js';
-import { stopShortcuts, groupDirections, rankStops, pickStop, stopBand, knutepunkt, filtrerRetning, filtrerRetninger, utenSkjulteLinjerRetninger, filterModus, linjeNøkkel, knappLinjer, AT_RETNINGER, AT_RETNING_TEKST, AT_RETNING_KEY, lagretRetning, MODI_NAVN, SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, destinations, grunnUtenVane, localCodespace, sortDirs, sortEndLabels, sorterKnappTekst, listeOverskrift } from '../auto.js';
+import { stopShortcuts, groupDirections, rankStops, pickStop, stopBand, knutepunkt, filtrerRetninger, utenSkjulteLinjerRetninger, filterModus, linjeNøkkel, knappLinjer, AT_RETNINGER, AT_RETNING_TEKST, AT_RETNING_KEY, lagretRetning, MODI_NAVN, SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, destinations, grunnUtenVane, localCodespace, sortDirs, sortEndLabels, sorterKnappTekst, listeOverskrift } from '../auto.js';
 import { storage } from '../../storage.js';
 import { loadFreq, depUses } from '../../api/usage.js';
 import { lesOptimalisering } from '../../anbefalingValg.js';
@@ -43,7 +43,8 @@ import { lesSagt } from '../../profil.js';
 import { loadSmartHist } from '../../api/smart.js';
 import { reisetidMin, reisetidTekst } from '../../ui/reisetid.js';
 import { radAnkomst, } from '../../ui/stoppVelger.js';
-import { motSentrum, hjemover, gårMotSentrum, hjemoverDom } from '../../reiseoppgaver.js';
+import { motSentrum, hjemover, gårMotSentrum, retningDom, hjemoverDom } from '../../reiseoppgaver.js';
+import { filtrerRetning, retningsvalg } from '../../retningsvalg.js';
 import { hjemStopp } from '../../hjemover.js';
 import { _journeyProgress } from '../journeyStrip.js';
 import { reiseFase, faseFraLegs } from '../../reisefase.js';
@@ -574,7 +575,7 @@ export function byggUtvalg({ stopp, retning = 'alle', desc = false, skjulteModi 
   const per = stopp.map(s => {
     const alle = s.raw || [], etterModus = filtrerRetninger(alle, skjulteModi), synlige = utenSkjulteLinjerRetninger(etterModus, skjulteLinjer);
     const ktx = { her: { lat: s.lat, lon: s.lon }, fraNavn: s.navn, gang: s.gangMin ?? null, nå, hjemListe };
-    return { s, alle, etterModus, synlige, gruppe: d => (gårMotSentrum(d, ktx) ? 'mot' : null), hjem: d => !!hjemoverDom(d, ktx).hjem };
+    return { s, alle, etterModus, synlige, gruppe: d => retningDom(d, ktx), hjem: d => !!hjemoverDom(d, ktx).hjem };
   });
   // «skjult i kartets filter»: modus først, så linjer (som i Tavla)
   const navn = [];
@@ -584,16 +585,17 @@ export function byggUtvalg({ stopp, retning = 'alle', desc = false, skjulteModi 
   }
   const alleSynlige = per.flatMap(p => p.synlige), harRader = per.some(p => p.alle.length);
   const merknad = !harRader ? null : !alleSynlige.length ? 'alt herfra er skjult i kartets filter' : navn.length ? 'skjult i kartets filter: ' + navn.join(', ') : null;
-  const harBegge = per.some(p => { const g = p.synlige.map(d => p.gruppe(d)); return (g.some(v => v === 'mot') && g.some(v => v !== 'mot')); }) || hjemListe.length > 0;
-  const linjerI = k => unik(per.flatMap(p => filtrerRetning(p.synlige, k, p.gruppe, p.hjem).map(kode)));
-  const knappValg = AT_RETNINGER.filter(k => k === 'alle' || k === 'hjem' || linjerI(k).length > 0);
+  // ÉN MODELL (src/retningsvalg.js, v1.218.516): samme regler som Auto-tavle (alltid-synlig «mot sentrum»/«hjemover», ukjent retning filtreres ikke bort, dempede tomme chips).
+  const rv = retningsvalg({ per, hjemListe });
+  const harBegge = rv.vis, linjerI = rv.linjerI, knappValg = rv.knappValg;
   const aktiv = harBegge && knappValg.includes(retning) ? retning : 'alle';
   const valgte = new Set(per.flatMap(p => filtrerRetning(p.synlige, aktiv, p.gruppe, p.hjem)));
   const lokal = localCodespace(alleSynlige), ender = sortEndLabels(alleSynlige, lokal);
   const rekkefølge = sortDirs(alleSynlige.filter(d => valgte.has(d)), desc, lokal);
   return {
     vis: harBegge, aktiv, valgte, rekkefølge, merknad,
-    knapper: knappValg.map(k => ({ id: k, tekst: AT_RETNING_TEKST[k], linjer: k === 'alle' ? '' : knappLinjer(linjerI(k)) })),
+    knapper: rv.chips.map(c => ({ id: c.id, tekst: AT_RETNING_TEKST[c.id], linjer: c.id === 'alle' ? '' : knappLinjer(c.linjer), tom: c.tom, forklaring: c.forklaring })),
+    ukjent: rv.ukjent, ukjentTekst: rv.ukjentTekst,
     hjemMangler: aktiv === 'hjem' && !hjemListe.length,
     sortering: { desc: !!desc, meningsfull: !!ender.meaningful, tekst: sorterKnappTekst(ender, !!desc) },
     ktxFor: s => per.find(p => p.s === s),

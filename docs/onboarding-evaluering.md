@@ -122,3 +122,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 36 | 1.218.523 | Kartmenyen for linjer skalerer (tak = synlig kartflate, flere kolonner). | `v-auto`, `v-board` ✔; ingen ny friksjon. |
 | 37 | 1.218.524 | Hjem: «Fra → Til» likt i Mest brukt, Dine reiser og Nylige. | `v-hjem` ✔; F: to lesemåter rettet. |
 | 38 | 1.218.525 | «Beste stopp» regnes ferdig før svaret endres (felles port). | `v-auto`, flater som bruker besteStoppNå ✔; ingen ny friksjon. |
+| 39 | 1.218.526 | Knapper over festet linje kuttes ikke (lapp og negativ margin fjernet). | `v-auto` ✔; F: valgt-sted-knapper skjult rettet. |

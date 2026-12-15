@@ -141,7 +141,7 @@ import { reisekortStopp } from './reisekortKart.js';
 import { foldAttr } from '../ui/fold.js';
 import { velgAltRad } from '../altStopp.js';
 import { settKortStripeSkjult } from '../ui/chip.js';
-import { velgAnbefalt, marginTekst, merTekst } from '../anbefaling.js';
+import { velgAnbefalt, marginTekst, merTekst, gangStårIKortet } from '../anbefaling.js';
 import { lesOptimalisering } from '../anbefalingValg.js';
 import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
 import { lesPosisjon } from './reise/inngang.js';
@@ -1196,7 +1196,7 @@ export function stopHeadHtml(stop, count, open, extra) {
   if (ombordAt != null) bits.push(extra.ombordHer ? 'toget står her' : 'toget er der ' + clk(ombordAt));
   // ÉN GANGTID (v1.218.244): «12 min å gå», ikke «ca. 802 m å gå · ca. 12 min
   // gange». Metrene står når gangtiden ikke gjelder (i fart) eller mangler.
-  else if (!fart && extra && extra.walkMins != null) bits.push(ca + extra.walkMins + ' min å gå');
+  else if (!fart && extra && extra.walkMins != null) { if (!extra.gangIKortet) bits.push(ca + extra.walkMins + ' min å gå'); }   // står i anbefalt-kortet (iterasjon 6)
   else if (extra && extra.walkDist != null) bits.push(ca + extra.walkDist + ' m');
   else if (stop && stop.distM != null) bits.push(stop.distM + ' m');
   // RETNINGEN (v1.218.439, visjonens «romlig, ikke bare tekstlig»): «12 min å gå · mot nordøst». Fra hvorErDu().til(), samme regning som pila i Detaljer.
@@ -2881,6 +2881,7 @@ function _renderWhere() {
       ombordHer: !!(syn.lås && påLinja && påLinja.ved && påLinja.stop && påLinja.ved.id === påLinja.stop.id),
       walkDist: wH ? wH.dist : null,
       walkMins: wH ? wH.mins : null,
+      gangIKortet: _reisekort && gangStårIKortet({ anbefaltStoppId: _anbKart && _anbKart.stoppId, hodeStoppId: hodeStopp && hodeStopp.id }),
       pos: _posState(),
       // The same approach() the ranking used, asked about the stop it chose —
       // so the sentence and the choice cannot say different things.

@@ -632,3 +632,11 @@ Onboarding: kartet og kortet sier det samme — finner ✔ (anbefalt stopp er ma
 Test: `tests/anbefaling.test.js` (2 nye; 2 mutasjoner faller). Hele suiten + bygg kjørt.
 Onboarding: alternativene sier selv hva de koster — finner ✔ (på raden, ikke en boks), forstår ✔, verdi ✔; ingen introduksjon.
 **Forbehold:** ikke prøvd på telefon; «ca.» for anslått gangtid vises ikke på alternativene (flagget finnes bare på anbefalt); skjermbilde av den ekte raden ble ikke tatt (bare kontrollert at teksten, ca. 190 px, får plass på 390 px).
+
+## 125. Status (v1.218.547): Reisekort iterasjon 6 — gangtiden står én gang
+
+**Brukerproblem:** «N min å gå» sto både i topplinja og i anbefalt-kortet (siden iterasjon 1): støy, og to steder som må være enige.
+**Endring:** topplinja (`stopHeadHtml`) utelater gangtallet når anbefalt-kortet vises og gjelder samme stopp som overskriften (`gangStårIKortet`, `src/anbefaling.js`; `_anbKart` fra iterasjon 4 og hodestoppet). Retningen («mot sørøst») står igjen. Uten anbefaling, ved «nærmeste stopp · finner beste …» eller når kortet gjelder et annet stopp, er topplinja uendret (da har ikke kortet tallet).
+Test: `tests/gangIToppen.test.js` (3 mutasjoner faller). Full suite + bygg kjørt.
+Onboarding: gangtiden står der handlingen står (kortet) — finner ✔, forstår ✔, verdi ✔ (mindre støy); ingen introduksjon.
+**Forbehold:** ikke prøvd på telefon; toppen blir én bit kortere (høyden i `.rk-topp` endres litt — kortet flytter seg ikke fordi toppen er utenfor rullefeltet); topplinja leser kortets anbefaling fra forrige tegning (som hodestoppet), så første tegning etter en endring kan vise tallet ett sekund lenger.

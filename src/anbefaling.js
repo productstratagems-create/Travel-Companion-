@@ -38,9 +38,11 @@ export function velgAnbefalt(rekker, kriterium = 'tidligst-framme') {
  * Margin for anbefalt avgang. `gåOm` er minutter til du må gå (gangtiden inkluderer allerede `buf`, ekstra tiden du har lagt inn).
  * @returns {{tone:'ok'|'stram'|'usikker', tekst:string}}
  */
-export function marginTekst({ gåOm, buf = 0, målt = true, posGrå = false }) {
+export function marginTekst({ gåOm, buf = 0, målt = true, posGrå = false, ved = false, minTilAvgang = null }) {
   // `min` = minutter margin du har lagt inn (tallet i den lukkede folden, Reisekort iterasjon 2); null når vi ikke kan stå inne for et tall (anslått gangtid, grå posisjon, ukjent, stram). Ukjent er ikke 0.
   if (posGrå) return { tone: 'usikker', tekst: 'Posisjonen er gammel — marginen er usikker.', min: null };
+  // VED STOPPET (v1.218.552): ingen gange å ha margin på; det som gjelder er tiden til avgang. Bufferen din er ikke en margin når ingen går.
+  if (ved && Number.isFinite(minTilAvgang)) return { tone: 'ok', tekst: minTilAvgang < 1 ? 'Du står ved stoppet — avgangen går nå.' : 'Du står ved stoppet — avgangen går om ' + minTilAvgang + ' min.', min: null, ved: true };
   if (!målt) return { tone: 'usikker', tekst: 'Gangtiden er anslått — marginen er usikker.', min: null };
   if (!Number.isFinite(gåOm)) return { tone: 'usikker', tekst: 'Vi vet ikke gangtiden ennå.', min: null };
   if (gåOm < 0) return { tone: 'stram', tekst: 'Stramt: du må løpe for å rekke den.', min: null };

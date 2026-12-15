@@ -148,3 +148,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 62 | 1.218.549 | Kartvakten: kortets anbefaling i tegnenøkkelen — markeringen står ikke gammel (Reisekort-iterasjon 7b). | `v-auto` ✔; friksjon: brikketekster uten minuttledd ved valgt reise (observert, ikke rettet); uprøvd på telefon. |
 | 63 | 1.218.550 | «ca.» på alternativenes gangtid når den er anslått (Reisekort-iterasjon 8). | `v-auto` ✔; lukker friksjon fra rad 59; uprøvd på telefon. |
 | 64 | 1.218.551 | På holdeplassen: «ved <stopp>», «går om N min», uten gange (Reisekort-iterasjon 9). | `v-auto` ✔; friksjon: margin-fold sier fortsatt «Går du om …» ved stoppet (ikke endret); uprøvd på telefon. |
+| 65 | 1.218.552 | Margin-folden ved stoppet: «Du står ved stoppet — avgangen går om N min» (Reisekort-iterasjon 10). | `v-auto` ✔; lukker friksjon fra rad 64; uprøvd på telefon. |

@@ -673,3 +673,11 @@ Onboarding: usikkerheten sies der tallet står — finner ✔ forstår ✔ verdi
 Test: `tests/vedStoppet.test.js` (4 mutasjoner faller). Før/etter-skjermbilde 390 px (mørk). Full suite + bygg kjørt.
 Onboarding: kortet sier det som gjelder der du står — finner ✔ (tallet og stedet er det du trenger), forstår ✔ («ved» og «går om»), verdi ✔; ingen ny flate eller introduksjon.
 **Forbehold:** ikke prøvd på telefon; GPS-nøyaktighet avgjør om du regnes som «ved» (avstanden er langs gangrute, ca. 120 m); margin-folden sier fortsatt «Går du om N min …» (ikke endret); marginen regnes mot gangtiden som før.
+
+## 130. Status (v1.218.552): Reisekort iterasjon 10 — margin-folden ved stoppet
+
+**Brukerproblem:** etter iterasjon 9 sa kortet «ved Bøler · går om 4 min», men folden under sa fortsatt «Går du om 3 min, rekker du med ca. 2 min margin» — den siste «gå om»-teksten ved stoppet, og bufferen din fremstilt som en margin når ingen skal gå.
+**Endring:** `marginTekst` får `ved` + `minTilAvgang` (samme «ved stoppet»-avledning som kortet: målt avstand ≤ `AT_STOP_M`). Ved stoppet: «Du står ved stoppet — avgangen går om N min.» (eller «går nå»); lukket fold sier «Ved stoppet» (`margeTone`). Grå posisjon er fortsatt «usikker». Ellers uendret.
+Test: `tests/marginVedStoppet.test.js` (3 mutasjoner faller).
+Onboarding: teksten i folden stemmer med kortet — finner ✔ forstår ✔ verdi ✔; ingen ny flate.
+**Forbehold:** ikke prøvd på telefon; bufferen (ekstra tid) vises ikke som margin ved stoppet (den er en gangmargin).

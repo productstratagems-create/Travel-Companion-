@@ -689,3 +689,11 @@ Onboarding: teksten i folden stemmer med kortet — finner ✔ forstår ✔ verd
 Test: `tests/kartRad.test.js` (5 mutasjoner faller).
 Onboarding: kart og kort peker på hverandre — finner ✔ (brikken er trykkbar og raden lyser), forstår ✔, verdi ✔ (færre øyne-søk); ingen introduksjon.
 **Forbehold:** ikke prøvd på telefon eller i det ekte kartet; skjermbilde av uthevet rad ble ikke tatt (min harness gjengir ikke radens app-stil, så bildet ville ikke vist noe ekte); brikkene er små trykkflater (11 px tekst) — kan kreve større treffflate; åpner ikke «ikke rekker»-folden automatisk.
+
+## 132. Status (v1.218.554): Reisekort iterasjon 12 — gangruten til anbefalt stopp
+
+**Funn:** kartet hadde en tredje definisjon av «hvor skal jeg gå»: gangruten tegnes til ankerstoppet (`_stop`) og til «øverste alternativ» (`velgAltRad`), ikke til stoppet anbefalt-kortet sender deg til. Går den anbefalte avgangen fra et annet stopp enn begge, fikk det ingen rute på kartet, og to ruter konkurrerte.
+**Endring:** alternativstoppet på kartet er det anbefalte stoppet når det ikke er ankeret (`anbefaltStoppForKart`); har det en kjent gangrute, er den den ene ruten (+ «gå hit»), ellers står ankerets rute til den kommer (`gangRuterForKart`). `_atAltVelg` beholder gammel regel som reserve. Ingen endring i innramming/zoom; regel i `docs/kartregler.md`.
+Test: `tests/gangruteAnbefalt.test.js` (5 mutasjoner/3 binderinger; de fire mutantene feller testen).
+Onboarding: kartet viser den ene veien kortet snakker om — finner ✔ forstår ✔ verdi ✔; ingen ny flate.
+**Forbehold:** ikke prøvd på telefon, mot ekte kartfliser eller ekte gangruter (Valhalla nås ikke herfra) — ingen skjermbilde; byttet av alternativstopp i et tikk kan gi én omtegning av kartet (nøkkelen invalideres bevisst ved endring); Auto-tavle (ikke Reisekort) er uendret; ankerets rute dimmes ikke, den utelates når det anbefalte stoppets rute er kjent.

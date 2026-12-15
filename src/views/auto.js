@@ -142,7 +142,7 @@ import { foldAttr } from '../ui/fold.js';
 import { velgAltRad } from '../altStopp.js';
 import { settKortStripeSkjult } from '../ui/chip.js';
 import { finnRadEl, visRadEl } from '../ui/radKart.js';
-import { velgAnbefalt, marginTekst, merTekst, gangStårIKortet, uendretTegning, anbefalingKartNøkkel } from '../anbefaling.js';
+import { velgAnbefalt, marginTekst, merTekst, gangStårIKortet, uendretTegning, anbefalingKartNøkkel, anbefaltStoppForKart, gangRuterForKart } from '../anbefaling.js';
 import { lesOptimalisering } from '../anbefalingValg.js';
 import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
 import { lesPosisjon } from './reise/inngang.js';
@@ -4645,15 +4645,11 @@ function _renderMap() {
   const _gv = _gåHitVis && rådGjelder(_gåHit.get(_gåHitVis), userPos, _stop, metresBetween) ? _gåHit.get(_gåHitVis) : null, _gr = _gv && _gv.råd;
   const _alt = _altStopp();
   const _altR = _alt && gangRuteTil(_alt);
-  const _ruter = [];
-  if (walkPts && walkPts.length) _ruter.push(walkPts);
   // Bare MÅLTE ruter tegnes (v1.218.209): en luftlinje over jordet er ikke en
   // vei. Mangler ruta, bes den hentet; stoppet står med «ca. N min» til den kommer.
-  if (_alt && userPos && Number.isFinite(_alt.lat)) {
-    if (_altR) _ruter.push(_altR);
-    else sikreGang(_gangFra(), _alt, { ferdig: () => { _aKey = ''; _renderMap(); } });
-  }
-  if (_gr && Number.isFinite(_gr.lat) && _gr.gangPunkter && _gr.gangPunkter.length > 2) _ruter.push(_gr.gangPunkter);
+  if (_alt && userPos && Number.isFinite(_alt.lat) && !_altR) sikreGang(_gangFra(), _alt, { ferdig: () => { _aKey = ''; _renderMap(); } });
+  // Ett tema (v1.218.554): har kortet et anbefalt stopp med kjent rute, tegnes bare den (+ «gå hit»); ellers som før.
+  const _ruter = gangRuterForKart({ ankerRute: walkPts, altRute: _alt && userPos && Number.isFinite(_alt.lat) ? _altR : null, anbefalt: _altErAnbefalt, gåHitRute: _gr && Number.isFinite(_gr.lat) && _gr.gangPunkter && _gr.gangPunkter.length > 2 ? _gr.gangPunkter : null });
   const _tre = gangTre(_ruter);
   _tre.linjer.forEach(l => drawWalk(_aLayer, l));
   // GANGTIDEN PÅ SIN EGEN GREN (v1.218.231). Rapportert: «Tvetydig for bruker
@@ -6204,6 +6200,8 @@ let _atGangTil = null;  // nabostoppet du trykket på (v1.218.172)
    fra et annet stopp (rekk lenger ned eller nabostopp) står på kartet med
    lapp og gangen dit — uten at du må trykke. */
 let _atAlt = null;
+let _atAltVelg = null;   // «øverste alternativ» fra velgAltRad (reserve når kortet ikke har et anbefalt stopp et annet sted)
+let _altErAnbefalt = false;   // alternativstoppet på kartet ER kortets anbefalte stopp (v1.218.554)
 /** Stoppet kartet skal vise gangen til: det du trykket, ellers øverste alternativ. */
 function _altStopp() {
   if (!_autoTavle) return null;
@@ -6323,9 +6321,12 @@ function _tegnAutoTavle(body) {
     const før = _atAlt && (_atAlt.id || _atAlt.name), nå2 = s && (s.id || s.name);
     // AVGANGENE DERFRA (v1.218.238): så lappen kan si det samme som stoppet ditt.
     if (s) s.avganger = avgangerFra(del.rekker, s.id || s.name);
-    _atAlt = s && Number.isFinite(s.lat) ? s : null;
-    if (s && Number.isFinite(s.lat) && !s.målt) sikreGang(_gangFra(), s, { ferdig: () => { _aKey = ''; _renderMap(); _renderBody(); } });
-    if (før !== nå2) { _aKey = ''; setTimeout(() => _renderMap(), 0); }
+    _atAltVelg = s && Number.isFinite(s.lat) ? s : null;
+    if (!_altErAnbefalt) {   // kortets anbefalte stopp (under) går foran «øverste alternativ»
+      _atAlt = _atAltVelg;
+      if (s && Number.isFinite(s.lat) && !s.målt) sikreGang(_gangFra(), s, { ferdig: () => { _aKey = ''; _renderMap(); _renderBody(); } });
+      if (før !== nå2) { _aKey = ''; setTimeout(() => _renderMap(), 0); }
+    }
   }
   // ANKOMST TIL DITT VANLIGE MÅL (v1.218.193): bare når turen stopper der.
   {
@@ -6394,6 +6395,18 @@ function _tegnAutoTavle(body) {
   } else _hodeStoppId = null;
   { const r = anb && anb.rad, rk = r && r.rekk && r.rekk.stopp && r.rekk.stopp.id ? r.rekk : null;   // «rekk den lenger ned»: avgangen går fra det neste stoppet
     _anbKart = _reisekort && r ? { stoppId: rk ? rk.stopp.id : ((r.call && r.call._fra && r.call._fra.id) || (_stop && _stop.id)), ms: rk && Number.isFinite(rk.ms) ? rk.ms : r.ms } : null; }
+  // KARTETS GANGRUTE FØLGER ANBEFALINGEN (v1.218.554): er det anbefalte stoppet et annet enn ankeret, er det alternativstoppet kartet tegner (rute, markør, lapp) — ikke «øverste alternativ».
+  { const as = _reisekort && anb && _stop ? anbefaltStoppForKart(anb.rad, _stop.id, medKoord, k => (gangTil(k) || {}).målt) : null;
+    const før = _atAlt && (_atAlt.id || _atAlt.name);
+    if (as) {
+      as.avganger = avgangerFra(del.rekker, as.id || as.name);
+      _atAlt = as; _altErAnbefalt = true;
+      if (!as.målt) sikreGang(_gangFra(), as, { ferdig: () => { _aKey = ''; _renderMap(); _renderBody(); } });
+      if (før !== as.id) { _aKey = ''; setTimeout(() => _renderMap(), 0); }
+    } else if (_altErAnbefalt) {
+      _altErAnbefalt = false; _atAlt = _atAltVelg;
+      _aKey = ''; setTimeout(() => _renderMap(), 0);
+    } }
   if (anb) anb.alternativer.forEach(x => { x.mer = merTekst(x, anb.rad); });
   // Stoppet ditt står på radene som går derfra også (v1.218.225, fraMerke).
   rader.forEach(x => { x.herNavn = _tavle() && _tavle().name; });
@@ -7733,6 +7746,7 @@ export function renderAuto() {
 export function hasStop() { return !!_stop; }
 
 export function resetAuto() {
+  _altErAnbefalt = false; _atAltVelg = null; _anbKart = null;
   _askedFor = null; _tavleStopp = null; _stop = null; _stopPinned = false; _listeValgt = null; _listeRo = null; _dirs = []; _open = null; _alerts = [];
   _truncated = false; _asked = false; _nextMs = undefined;
   _resetAutoMap();

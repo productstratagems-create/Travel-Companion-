@@ -1,7 +1,7 @@
 import { reisetidMin, reisetidTekst } from './reisetid.js';
 import { rekkTekst, rekkLinje } from '../rekkLengerNed.js';
-import { endretFraRekk, endretMerkeHtml, fraMerke } from './endretSted.js';
-export { endretMerkeHtml, fraMerke };
+import { endretFraRekk, endretMerkeHtml, fraMerke, vedMerke } from './endretSted.js';
+export { endretMerkeHtml, fraMerke, vedMerke };
 /** Wrapper (v1.218.491): raden → endret avgangssted, eller null. */
 export function endretSted(x, nå) { return endretFraRekk(x && x.rekk, nå, x && ((x.call && x.call._fra && x.call._fra.name) || x.herNavn)); }
 /**
@@ -85,7 +85,10 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     // betydninger på én skjerm. Det store tallet er HANDLINGEN når du går til
     // stoppet — «gå om N min» / «gå nå» — klokkeslettet står til høyre.
     // Uten gangtid (om bord, i fart) står nedtellingen til avgang som før.
-    + (gåStort(x)
+    + (gåStort(x) && x.gangVed
+      // VED STOPPET (v1.218.551): du skal ikke gå noe sted; det store tallet er tiden til avgang.
+      ? '<span class="at-min at-min-gaa"><small>' + (min < 1 ? '' : 'går om') + '</small>' + (min < 1 ? 'går nå' : min) + (min < 1 ? '' : '<small>min</small>') + '</span>'
+      : gåStort(x)
       ? '<span class="at-min at-min-gaa"><small>' + (x.gåOm <= 0 ? '' : 'gå om') + '</small>' + (x.gåOm <= 0 ? 'gå nå' : x.gåOm) + (x.gåOm <= 0 ? '' : '<small>min</small>') + '</span>'
       // Klokkeslett fra NEDTELLING_MAKS_MIN, som tavla (v1.218.111).
       : min >= NEDTELLING_MAKS_MIN
@@ -108,7 +111,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     // Gangtiden står én gang — i overskriften for stoppet ditt (v1.218.244);
     // på raden bare når den går fra et annet stopp — og i anbefalt-kortet (`gangVises`, v1.218.542), som må kunne leses alene.
     + (e ? endretMerkeHtml(e, x0.rekk, ((x0.call && x0.call.serviceJourney && x0.call.serviceJourney.id) || x0.d.frontText || '') + '|' + e.navn, clk)
-    : (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = fra || x.herNavn; return n ? fraMerke(n, (fra && fra !== x.herNavn) || x.gangVises ? x.gang : null, !!x.gangCa, x.gangVises && x.gåOm > 0 ? gåKlokkeTekst(x.ms, x.gang, !!x.gangCa) : '') : ''; })())
+    : (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = fra || x.herNavn; if (n && x.gangVises && x.gangVed) return vedMerke(n); return n ? fraMerke(n, (fra && fra !== x.herNavn) || x.gangVises ? x.gang : null, !!x.gangCa, x.gangVises && x.gåOm > 0 ? gåKlokkeTekst(x.ms, x.gang, !!x.gangCa) : '') : ''; })())
     // NÅR DU MÅ GÅ (v1.218.171), til fots.
     + (!gåStort(x) && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) ? '<span class="at-gaa-om">' + (x.gåOm <= 0 ? 'gå nå' : 'gå om ' + x.gåOm + ' min') + '</span>' : '')
     // «bak deg» står ikke lenger (v1.218.219): rapportert «hjelper ikke bruker».

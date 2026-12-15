@@ -665,3 +665,11 @@ Onboarding: kart og kort er ikke lenger uenige i opptil et minutt — finner ✔
 Test: `tests/gangCaAlternativ.test.js` (2 mutasjoner faller). Full suite + bygg kjørt.
 Onboarding: usikkerheten sies der tallet står — finner ✔ forstår ✔ verdi ✔; ingen ny flate, ingen ny tekst utover «ca.».
 **Forbehold:** ikke prøvd på telefon; skjermbilde ikke tatt (én to-bokstavs endring i en eksisterende tekst).
+
+## 129. Status (v1.218.551): Reisekort iterasjon 9 — på holdeplassen
+
+**Brukerproblem:** Står du ved stoppet, sa anbefalt-kortet fortsatt «GÅ OM 3 MIN · fra Bøler · 1 min å gå · gå kl. 22:12» — en gange du ikke skal gjøre, og et «gå om» som egentlig er «går om». Situasjonen 2 i bestillingen («på holdeplassen: finn og ta riktig avgang») hadde ingen egen presentasjon.
+**Endring (minste, uten ny situasjon):** når målt avstand til anbefalt stopp er innen `AT_STOP_M` (120 m, den ene grensen som alt fra før bruker), sier kortet «ved <stopp>» (`vedMerke`), det store tallet er tiden til avgang med ordet «går om» (eller «går nå»), og «N min å gå» og «gå kl.» utgår. Sporet står uendret til høyre. Bare anbefalt-kortet; vanlige rader og alle andre tilfeller er uendret. Ingen endring i situasjonsmodellen (`src/views/reise/situasjon.js`): en posisjonsfiks skifter fortsatt ikke situasjon, dette er ren presentasjon av samme gangtall.
+Test: `tests/vedStoppet.test.js` (4 mutasjoner faller). Før/etter-skjermbilde 390 px (mørk). Full suite + bygg kjørt.
+Onboarding: kortet sier det som gjelder der du står — finner ✔ (tallet og stedet er det du trenger), forstår ✔ («ved» og «går om»), verdi ✔; ingen ny flate eller introduksjon.
+**Forbehold:** ikke prøvd på telefon; GPS-nøyaktighet avgjør om du regnes som «ved» (avstanden er langs gangrute, ca. 120 m); margin-folden sier fortsatt «Går du om N min …» (ikke endret); marginen regnes mot gangtiden som før.

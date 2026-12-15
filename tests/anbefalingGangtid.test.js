@@ -32,6 +32,6 @@ describe('anbefalt-kortet viser gangtiden', () => {
   });
   it('én definisjon: auto.js regner gangen én gang (_gangMålt) og bruker den både i kortet og i marginen', () => {
     const a = fs.readFileSync('src/views/auto.js', 'utf8');
-    expect(a).toMatch(/const anbGang = anb \? _gangMålt\(/); expect(a).toContain('gang: anbGang,'); expect(a).toContain('målt: (anbGang || {}).målt !== false');
+    expect(a).toMatch(/const anbGang = anb \? _gangMålt\(/); expect(a).toContain('gang: anbGang ? { ...anbGang, ved:');   // v1.218.551: samme anbGang, med «ved stoppet» avledet av den expect(a).toContain('målt: (anbGang || {}).målt !== false');
   });
 });

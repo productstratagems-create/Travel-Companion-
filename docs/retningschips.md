@@ -82,3 +82,9 @@ Oslo (Mortensrud), Bergen (Nesttun), bygd uten sentrum (Tretten), målområder, 
 - **Satellitter:** `sentrumFor` velger nærmeste sentrum innenfor sin egen radius, så et stopp i Lillestrøm peker mot Lillestrøm sentrum, mens et stopp 12 km mot Oslo peker mot Oslo. Chipen sier hvilket («mot Lillestrøm sentrum»).
 - **Oslo som område:** stedet kan ha flere ankerpunkter (`punkter`); `avstandTilSentrum` er minste avstand til et av dem. Oslo har tre langs Karl Johans gate (Jernbanetorget, Stortinget, Nationaltheatret). Virkning: sentrale vest-stopp (Solli plass, Aker brygge) er «i sentrum» og får ingen «mot sentrum»; resten er som før.
 - **Koordinatene er ikke slått opp mot Entur** (sandkassen når ikke API-et). `node scripts/sjekk-sentra.mjs` (med nett) lister steder som avviker > 1 km fra geokoderens treff. Radiusene og Oslo-ankrene er hypoteser.
+
+## Storby for satellitter og nabobyer (v1.218.540)
+
+Satellitter og nabobyer i skyggen av en større by har en `storby` (24 koblinger i `SENTRA`): Oslo ← Lillestrøm, Sandvika, Asker, Ski, Ås, Drøbak, Jessheim; Bergen ← Os, Straume, Knarvik; Stavanger ← Ålgård, Sandnes, Bryne; Trondheim ← Stjørdal; Fredrikstad ← Sarpsborg; Skien ← Porsgrunn; Tønsberg ← Sandefjord, Larvik, Horten; Hamar ← Elverum, Brumunddal; Gjøvik ← Raufoss; Arendal ← Grimstad; Haugesund ← Kopervik. Storbyen ligger innen 40 km fra satellitten.
+
+**Begge teller:** en retning er «mot» hvis den går mot det lokale sentrumet (regelen over) ELLER mot storbyen (samme regel, målt mot storbyens sentrum). «fra» og «vet ikke» avgjøres av det lokale sentrumet, så «fra» betyr bort fra begge. Målt regresjon i v1.218.539 (Strømmen, Skårer, Lørenskog, Høvik, Slependen: tog inn mot Oslo var «fra») er rettet. Chipen heter «mot Lillestrøm/Oslo sentrum».

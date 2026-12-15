@@ -136,3 +136,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 50 | 1.218.537 | Anbefalt-kortets margin og begrunnelse foldet (tonen synlig i summary). | `v-auto` ✔; ingen ny friksjon (uprøvd på telefon). |
 | 51 | 1.218.538 | Avgangstiden («går HH:MM») fremhevet i radene. | `v-auto` ✔; ingen ny friksjon (uprøvd på telefon). |
 | 52 | 1.218.539 | 77 sentra: nye byer/tettsteder, lokale satellitt-sentra, Oslo som område. | `v-auto`, `v-reise` ✔; ingen ny friksjon (koordinater uverifisert mot Entur). |
+| 53 | 1.218.540 | Satellitter og nabobyer får storby: Oslo-retningen bevares for pendlere. | `v-auto`, `v-reise` ✔; ingen ny friksjon (koblinger uverifisert mot ekte data). |

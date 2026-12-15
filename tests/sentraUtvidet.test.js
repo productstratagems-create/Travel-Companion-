@@ -4,7 +4,17 @@ import fs from 'node:fs';
 import { SENTRA, sentrumFor, centreward, kmTo, avstandTilSentrum, CENTRE_MAX_KM } from '../src/api/centre.js';
 
 // Forskyv `km` fra S, bort fra nærmeste andre sentrum (ellers nord): tette byer (Porsgrunn/Skien, Ski/Ås) skal ikke måles mot naboen.
-const bortFra = S => { let n = null, d = Infinity; for (const o of SENTRA) { if (o === S) continue; const k = kmTo(S, o); if (k < d) { d = k; n = o; } } if (!n || d > 16) return [1, 0]; const dy = S.lat - n.lat, dx = (S.lon - n.lon) * Math.cos(S.lat * Math.PI / 180), l = Math.hypot(dx, dy) || 1; return [dy / l, dx / l]; };
+const bortFra = S => {   // peilingen (av 16) som gir størst minsteavstand til alle ANDRE sentra 6,6 km ut: «bort» er bort fra storbyen og naboene, ikke bare nærmeste
+  let beste = [1, 0], lengst = -1;
+  for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8, dy = Math.cos(a), dx = Math.sin(a);
+    const p = { lat: S.lat + dy * 6.6 / 111.2, lon: S.lon + dx * 6.6 / (111.2 * Math.cos(S.lat * Math.PI / 180)) };
+    let min = Infinity; for (const o of SENTRA) if (o !== S) min = Math.min(min, avstandTilSentrum(p, o));
+    if (S.storby) min = Math.min(min, avstandTilSentrum(p, SENTRA.find(x => x.by === S.storby)) - avstandTilSentrum(S, SENTRA.find(x => x.by === S.storby)));   // bort fra storbyen også (v1.218.540)
+    if (min > lengst) { lengst = min; beste = [dy, dx]; }
+  }
+  return beste;
+};
 const nord = (p, km) => { const S = SENTRA.find(s => s.lat === p.lat && s.lon === p.lon) || p; const [dy, dx] = SENTRA.includes(S) ? bortFra(S) : [1, 0]; return { lat: p.lat + dy * km / 111.2, lon: p.lon + dx * km / (111.2 * Math.cos(p.lat * Math.PI / 180)) }; };
 const finn = by => SENTRA.find(s => s.by === by);
 const NYE_A = ['Sandnes', 'Sarpsborg', 'Skien', 'Porsgrunn', 'Sandefjord', 'Larvik', 'Moss', 'Halden', 'Arendal', 'Kongsberg', 'Hønefoss', 'Elverum', 'Kongsvinger', 'Steinkjer', 'Stjørdal', 'Kristiansund', 'Narvik', 'Mo i Rana', 'Hammerfest', 'Kirkenes'];

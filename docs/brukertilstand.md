@@ -616,3 +616,11 @@ Onboarding: finner ✔ · forstår ✔ (tallet står i kortet uten å åpne) · 
 - Test (`tests/gaaKlokke.test.js`): klokkeslett og «ca.», tom uten tall, ikke ved «gå nå», ikke på vanlige rader, ikke ved endret sted, ikke-brytbar enhet. Tre mutasjoner (uten `gåOm > 0`; avgangstid i stedet for avgang − gangtid; hjelperen uten `gangVises`-vern) feller testene. Skjermbilde mørk, 390 px (målt og anslått).
 - Forbehold: ikke prøvd på telefon; lys modus ikke tatt i skjermbilde denne gangen (lyse temavariabler ikke lastet i skjermbildeoppsettet). Kortet har nå tre tidsfakta (gå om / gå kl. / går) — om det er for mye, er neste skritt å vurdere å fjerne gangtiden fra topplinja (dublett). Neste (§120): kartet støtter anbefalingen.
 Onboarding: finner ✔ · forstår ✔ («gå kl.» skiller seg fra «går» og «gå om») · verdi ✔.
+
+## 123. Status (v1.218.545): Reisekort iterasjon 4 — kartet støtter anbefalingen
+
+**Brukerproblem:** kartet viste «12 · gå om 2 min» ved et annet stopp mens kortet anbefalte linje 37 fra Arendalsgata; kartets egen «anbefalt» var «første avgang du rekker», ikke kortets valg (kriteriet `t.optimaliser`). To definisjoner, to svar på «hva skal jeg gjøre?».
+**Endring:** `reisekortStopp` tar `anbefalt: {stoppId, ms}` — kortets anbefalte avgang (`_anbKart`, satt i `_renderBody` ved siden av hodestoppet; «rekk den lenger ned» bruker det neste stoppet). Det anbefalte stoppet får `rs-mark--anbefalt` og avgangsbrikken `rs-mark-anbefalt`; de andre stoppenes brikker får `dempet` (`rs-mark-dempet`, 60 % og «linje · N min» uten «gå om»). `null` = ingen anbefaling og ingen nedtoning; utelatt parameter = gammel regel (testene for Reise-symbolikken er uendret). Ingen nye data.
+Test: `tests/kartStøtterAnbefaling.test.js` (røde mot gammel kode; 4 mutasjoner faller). Skjermbilde før/etter 390 px (mørk) av den ekte `stoppEtikettHtml`.
+Onboarding: kartet og kortet sier det samme — finner ✔ (anbefalt stopp er markert), forstår ✔ («gå om» står bare der du skal gå), verdi ✔; ingen ny introduksjon.
+**Forbehold:** ikke prøvd på telefon eller med ekte kartfliser/Entur; nedtoningen (60 %) er et anslag; lys modus ikke fotografert.

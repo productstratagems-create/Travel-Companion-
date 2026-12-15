@@ -1825,6 +1825,7 @@ export function ikkeNærmest(stopp, alle) {
   return (alle || []).some(s => s && s.id !== stopp.id && Number.isFinite(s.distM) && s.distM < stopp.distM - 30);
 }
 let _listeRo = null, _listeValgt = null, _hurtigStraks = false;
+let _anbKart = null;   // kortets anbefalte avgang {stoppId, ms}: kartet støtter den (v1.218.545)
 let _hodeStoppId = null;   // stoppet overskriften navngir (anbefalt avgangs stopp), satt i _renderBody (v1.218.495)
 /* TAVLA STÅR NÅR OVERSKRIFTEN FLYTTES (v1.218.283). Rapportert med opptak:
    «mot Holmlia» flyttet overskriften til Stenbråten, lista ble tom («henter
@@ -4361,7 +4362,7 @@ function _renderMap() {
   const _rkSym = new Map();
   if (_reisekort && _stop) {
     const _nåRk = Date.now(), _ids = new Set(), _alleRk = [_stop, ...others, _altStopp()].filter(x => x && x.id && Number.isFinite(x.lat) && !_ids.has(x.id) && _ids.add(x.id));
-    reisekortStopp({ stopper: _alleRk, dirs: _iRetning(_dirs), tavleStopp: _stop, gangMinFor: x => { const g = gangTil(x); return g ? g.mins : null; }, posisjon: lesPosisjon(_nåRk), nå: _nåRk })
+    reisekortStopp({ stopper: _alleRk, dirs: _iRetning(_dirs), tavleStopp: _stop, anbefalt: _anbKart, gangMinFor: x => { const g = gangTil(x); return g ? g.mins : null; }, posisjon: lesPosisjon(_nåRk), nå: _nåRk })
       .forEach(x => _rkSym.set(x.id, x));
     // Alternativstoppet har sjelden egne rader i tavla (avgangene kommer fra «rekk den lenger ned»): symbolet bygges av avgangene lappen allerede kjenner, med Reises «rekker».
     const _a = _altStopp();
@@ -6373,6 +6374,8 @@ function _tegnAutoTavle(body) {
     // Overskriften endres først når grunnlaget er avklart (v1.218.525): før det står forrige (eller ankeret, merket «nærmeste stopp · finner beste …»).
     if (_avklar.ferdig) _hodeStoppId = velgHodeStopp({ ankerId: _stop.id, anbefalt: anbS, forrige: _hodeStoppId ? { stoppId: _hodeStoppId, ankMs: ankFra(_hodeStoppId) } : null });
   } else _hodeStoppId = null;
+  { const r = anb && anb.rad, rk = r && r.rekk && r.rekk.stopp && r.rekk.stopp.id ? r.rekk : null;   // «rekk den lenger ned»: avgangen går fra det neste stoppet
+    _anbKart = _reisekort && r ? { stoppId: rk ? rk.stopp.id : ((r.call && r.call._fra && r.call._fra.id) || (_stop && _stop.id)), ms: rk && Number.isFinite(rk.ms) ? rk.ms : r.ms } : null; }
   if (anb) anb.alternativer.forEach(x => { x.mer = merTekst(x, anb.rad); });
   // Stoppet ditt står på radene som går derfra også (v1.218.225, fraMerke).
   rader.forEach(x => { x.herNavn = _tavle() && _tavle().name; });

@@ -469,7 +469,7 @@ const _esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&
 /** Tekst på én avgangsbrikke: «linje · N min», «gå om N min» (rekker) eller «gå nå»; «rekker ikke» dempes av klassen, ikke av tekst. Ren. */
 export function avgTekst(a) {
   const tid = a && Number.isFinite(a.min) ? (a.min <= 0 ? 'nå' : a.min + ' min') : '';
-  const gå = a && a.rekker === 'rekker' && Number.isFinite(a.gåOm) ? (a.gåOm <= 0 ? 'gå nå' : 'gå om ' + a.gåOm + ' min') : '';
+  const gå = a && !a.dempet && a.rekker === 'rekker' && Number.isFinite(a.gåOm) ? (a.gåOm <= 0 ? 'gå nå' : 'gå om ' + a.gåOm + ' min') : '';
   return [a && a.linje, gå || tid].filter(Boolean).join(' · ');
 }
 /**
@@ -484,7 +484,7 @@ export function stoppEtikettHtml(e, nivå) {
   const vis = a.slice(0, 2), flere = full && a.length > 2 ? ' +' + (a.length - 2) : '';
   const brikker = vis.map((x, i) => {
     const t = avgTekst(x) + (i === vis.length - 1 ? flere : '');
-    return '<span class="rs-mark-tekst' + (x.anbefalt ? ' rs-mark-anbefalt' : '') + (x.rekker === 'rekker-ikke' ? ' rs-mark-ikke' : '') + '"' + (x.radId ? ' data-rad="' + _esc(x.radId) + '"' : '') + '>' + _esc(t) + '</span>';
+    return '<span class="rs-mark-tekst' + (x.anbefalt ? ' rs-mark-anbefalt' : '') + (x.dempet ? ' rs-mark-dempet' : '') + (x.rekker === 'rekker-ikke' ? ' rs-mark-ikke' : '') + '"' + (x.radId ? ' data-rad="' + _esc(x.radId) + '"' : '') + '>' + _esc(t) + '</span>';
   }).join('');
   // TILBUDET RUNDT DEG: stoppet er nærmeste for disse transportmidlene → modusglyf(er) i modusfarge i stedet for prikken, og gangtiden («gå 4 min»).
   const tb = (e && Array.isArray(e.tilbud)) ? e.tilbud : [];

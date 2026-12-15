@@ -89,3 +89,28 @@ export function uendretTegning({ sist, ny, sistNode, node, sistData, data } = {}
 export function anbefalingKartNøkkel(a) {
   return a && a.stoppId ? a.stoppId + '@' + (Number.isFinite(a.ms) ? Math.floor(a.ms / 60000) : '-') : '-';
 }
+
+/**
+ * Stoppet kartet skal gå til = stoppet KORTETS anbefalte avgang går fra (Reisekort iterasjon 12). Null når det er ankerstoppet (ingenting å bytte) eller stedet mangler koordinat.
+ * `rad.rekk` («rekk den lenger ned») er det neste stoppet; ellers radens `call._fra`. Ren: `medKoord` og `målt` sendes inn.
+ */
+export function anbefaltStoppForKart(rad, ankerId, medKoord, målt) {
+  if (!rad) return null;
+  if (rad.rekk && rad.rekk.stopp && rad.rekk.stopp.id) {
+    const k = rad.rekk.stopp;
+    return k.id === ankerId || !Number.isFinite(k.lat) ? null : { id: k.id, name: k.navn, lat: k.lat, lon: k.lon, gangMin: rad.rekk.gangMin, målt: rad.rekk.målt };
+  }
+  const f = rad.call && rad.call._fra, k = f && medKoord(f);
+  if (!k || k.id === ankerId) return null;
+  return { id: k.id, name: k.name, lat: k.lat, lon: k.lon, gangMin: rad.gang, målt: målt(k) };
+}
+
+/** Gangrutene kartet tegner: har kortet et anbefalt stopp med kjent rute, er det den ene ruten (ett tema); ellers som før. «Gå hit»-ruta legges alltid til. Ren. */
+export function gangRuterForKart({ ankerRute, altRute, anbefalt, gåHitRute } = {}) {
+  const har = r => Array.isArray(r) && r.length > 0;
+  const ut = [];
+  if (anbefalt && har(altRute)) ut.push(altRute);
+  else { if (har(ankerRute)) ut.push(ankerRute); if (har(altRute)) ut.push(altRute); }
+  if (har(gåHitRute)) ut.push(gåHitRute);
+  return ut;
+}

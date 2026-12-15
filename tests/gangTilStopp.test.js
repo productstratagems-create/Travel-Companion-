@@ -53,7 +53,7 @@ describe('koblingen', () => {
   });
   it('kartet i Auto-tavle viser alternativet og gangen dit', () => {
     // v1.218.204: grenen fra veivalget når rutene deler stamme.
-    expect(a).toMatch(/if \(_altR\) _ruter\.push\(_altR\);/);
+    expect(a).toMatch(/altRute: _alt && userPos && Number\.isFinite\(_alt\.lat\) \? _altR : null/);   // v1.218.554: via gangRuterForKart (alternativets rute er med i treet, eller den eneste ruten når det er kortets anbefalte stopp)
     // v1.218.209: ingen luftlinje inn i gangtreet.
     expect(a).not.toMatch(/_ruter\.push\([^)]*\[\[userPos\.lat, userPos\.lon\]/);
   });

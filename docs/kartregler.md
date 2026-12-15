@@ -238,3 +238,6 @@ Bestilt (skjermbilde fra Reisekort): «Stoppets navn må komme til syne på samm
 | Utflukt | ingen stopplapper | – | – røres ikke |
 
 Ikke gjort: gruppering av stopp som overlapper ved ekstrem utzooming. Flatetallene (`SYMBOL_FLATE`) er anslag.
+
+## Gangruten følger kortets anbefalte stopp (v1.218.554)
+Reisekort-kartet handler om én ting: stoppet anbefalt-kortet sender deg til. Alternativstoppet kartet tegner (rute, markør, lapp) er derfor stoppet den anbefalte avgangen går fra (`anbefaltStoppForKart`, «rekk den lenger ned» = det neste stoppet), ikke «øverste alternativ» (`velgAltRad`) — den er bare reserve når anbefalingen går fra ankerstoppet eller det ikke finnes noen. Har det anbefalte stoppet en kjent gangrute, er den den ene gangruten (+ «gå hit»); ankerets rute står til den kommer (`gangRuterForKart`). Ingen endring i innramming eller zoom.

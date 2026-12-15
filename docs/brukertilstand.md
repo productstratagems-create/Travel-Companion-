@@ -578,3 +578,11 @@ Onboarding: finner ✔ («mot sentrum» finnes i flere steder, også småbyer) �
 - Test (`tests/storbySatellitt.test.js`, 34): de fem målte pendlerstoppene (røde før), Oslo-stopp uendret, lokalbuss og «bort fra begge», og en tabell over alle 24 koblingene. Tre mutasjoner (uten storby-fallback; storby lik seg selv; uten «/Oslo» i teksten) feller testene.
 - Forbehold: koblingene er min vurdering av pendlermønster, ikke målt mot ekte avgangsdata; chipteksten blir lengre («mot Lillestrøm/Oslo sentrum»); ikke prøvd på telefon.
 Onboarding: finner ✔ · forstår ✔ (chipen sier at den gjelder både lokalt sentrum og storbyen) · verdi ✔ (pendlere beholder «mot sentrum» inn mot Oslo).
+
+## 119. Status (v1.218.541): sentrumspunktene sjekket mot Entur
+
+- Kjørt `node scripts/sjekk-sentra.mjs` mot Enturs geokoder (2026-12-16; sandkassen nådde API-et denne gangen): **76 av 77** steder hadde et treff med stedets navn innen 1 km fra vårt punkt; største avvik Bodø 0,93, Elverum 0,82, Fredrikstad 0,76, Mosjøen 0,76, Straume 0,60, Trondheim 0,53 km; mange under 0,1 km. «Os» var eneste varsel (192 km) fordi navnet er flertydig (Os i Stad/Innlandet vant søket). Slått opp som «Os, Bjørnafjorden»: Os kai 0,3 km fra punktet — koordinaten var riktig, søket var feil.
+- Rettelse: skriptet har `SØKETEKST` for flertydige navn (`Os` → «Os, Bjørnafjorden») og gir exit-kode 1 ved avvik > 1 km. Kjørt på nytt: **0 av 77 med avvik.**
+- Begrensning (sies høyt): sjekken viser at det ligger et sted med navnet nær punktet (ofte en stasjon, terminal eller kirke), ikke at punktet er det folk kaller «sentrum». Koordinatene er dermed bekreftet innen ~1 km mot Entur, som var usikkerheten; radiusene og Oslo-ankrene er fortsatt hypoteser.
+- Test (`tests/sjekkSentraSkript.test.js`): søketekst for Os, exit-kode, og at dokumentet sier hva som er målt. To mutasjoner feller testene.
+Onboarding: ingen brukerflate (verifisering av data).

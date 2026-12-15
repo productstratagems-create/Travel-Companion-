@@ -10,9 +10,11 @@
 import { SENTRA, kmTo } from '../src/api/centre.js';
 
 const alle = process.argv.includes('--alle');
+// Flertydige navn: søketekst med kommune, ellers vinner et annet sted med samme navn («Os» finnes i Stad og Innlandet; vårt Os ligger i Bjørnafjorden). Kjørt mot Entur 2026-12-16: 76 av 77 innen 1 km, Os rettet her.
+export const SØKETEKST = { Os: 'Os, Bjørnafjorden' };
 const URL = 'https://api.entur.io/geocoder/v1/autocomplete';
 const hent = async (S) => {
-  const u = new URL_(`${URL}?text=${encodeURIComponent(S.by)}&size=5&lang=no&boundary.country=NOR&focus.point.lat=${S.lat}&focus.point.lon=${S.lon}`);
+  const u = new URL_(`${URL}?text=${encodeURIComponent(SØKETEKST[S.by] || S.by)}&size=5&lang=no&boundary.country=NOR&focus.point.lat=${S.lat}&focus.point.lon=${S.lon}`);
   const r = await fetch(u, { headers: { 'ET-Client-Name': 'sentra-sjekk' } });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const j = await r.json();
@@ -30,3 +32,4 @@ for (const S of SENTRA) {
   } catch (e) { console.log('✖ ', S.by, e.message); }
 }
 console.log(`\n${SENTRA.length} steder, ${avvik} med avvik > 1 km.`);
+if (avvik) process.exitCode = 1;   // så skriptet kan brukes i en sjekk

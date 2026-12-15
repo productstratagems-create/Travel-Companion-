@@ -1,7 +1,7 @@
 // Anbefalingskortet øverst i Reisekort (v1.218.423): anbefalt avgang med begrunnelse, forklart margin og alternativkostnad. Ren modell.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { velgAnbefalt, marginTekst, merTekst } from '../src/anbefaling.js';
+import { velgAnbefalt, marginTekst, merTekst, gangForskjellTekst } from '../src/anbefaling.js';
 
 const MIN = 60000, NÅ = Date.UTC(2026, 11, 8, 22, 34);
 const rad = (ms, o = {}) => ({ ms, gåOm: o.gåOm ?? 3, gang: 10, rekker: o.rekker ?? true, innstilt: !!o.innstilt, ank: o.ank == null ? undefined : { ms: o.ank }, d: { frontText: o.front || 'X' }, id: o.id || String(ms) });
@@ -99,5 +99,18 @@ describe('brukeren velger hva det optimaliseres for (trinn 3, v1.218.459)', () =
   it('ukjent kriterium faller tilbake til standard; lagring er gyldig bare for kjente verdier', async () => {
     const m = await import('../src/anbefalingValg.js'); expect(velgAnbefalt([a, b], 'tull').rad).toBe(b);
     m.lagreOptimalisering('mest-margin'); expect(m.lesOptimalisering()).toBe('mest-margin'); m.lagreOptimalisering('tull'); expect(m.lesOptimalisering()).toBe('mest-margin'); m.lagreOptimalisering(null); expect(m.lesOptimalisering()).toBe('tidligst-framme');
+  });
+});
+
+describe('merTekst: forskjell i gange (Reisekort iterasjon 5)', () => {
+  const r = (ms, o = {}) => ({ ms, ...o });
+  it('sier hvor mye lenger/kortere du må gå, ved siden av framme-tiden', () => {
+    expect(merTekst(r(NÅ + 20 * MIN, { gang: 9, ank: { ms: NÅ + 45 * MIN } }), r(NÅ + 14 * MIN, { gang: 5, ank: { ms: NÅ + 35 * MIN } }))).toBe('10 min senere framme · +4 min å gå');
+    expect(merTekst(r(NÅ + 14 * MIN, { gang: 2 }), r(NÅ + 14 * MIN, { gang: 5 }))).toBe('3 min kortere å gå');
+  });
+  it('tomt når gangen er lik (samme stopp) eller ukjent — aldri en påstand uten tall', () => {
+    expect(merTekst(r(NÅ + 20 * MIN, { gang: 5 }), r(NÅ + 14 * MIN, { gang: 5 }))).toBe('6 min senere');
+    expect(merTekst(r(NÅ + 20 * MIN, { gang: null }), r(NÅ + 14 * MIN, { gang: 5 }))).toBe('6 min senere');
+    expect(gangForskjellTekst(r(NÅ, { gang: undefined }), r(NÅ, { gang: 5 }))).toBe('');
   });
 });

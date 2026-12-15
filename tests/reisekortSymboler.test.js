@@ -60,7 +60,7 @@ describe('tegningen i Reisekort', () => {
   it('bare i Reisekort: grenen sjekker _reisekort, og Auto-tavlas lag (bein, plattformer, gangrute) tegnes som før', () => {
     expect(a).toMatch(/if \(_reisekort && _stop\) \{[^]*reisekortStopp\(/);
     expect(a).toMatch(/if \(_reisekort\) \{   \/\/ Reise-symbolikk/);
-    expect(a).toMatch(/_rkEtikett\(x, s\)\.on\('click', \(\) => pinStop\(s\.id\)\)/);   // klikk velger stoppet som før
+    expect(a).toMatch(/_rkEtikett\(x, s\)\.on\('click', e => \{ if \(!_brikkeTrykk\(e\)\) pinStop\(s\.id\); \}\)/);   // klikk velger stoppet som før, men et trykk på en avgangsbrikke viser raden (v1.218.553)
     expect(a).toMatch(/makeStopIcon\(normMode\(\(s\.modes \|\| \[\]\)\[0\]\)/);          // Auto-tavle uendret
     expect(a).toMatch(/_a\.avganger\.slice\(\)\.sort/);   // v1.218.401: alternativstoppets symbol bygges sammen med de andre (nivåene)
   });

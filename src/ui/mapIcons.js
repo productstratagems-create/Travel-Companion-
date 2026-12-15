@@ -484,7 +484,7 @@ export function stoppEtikettHtml(e, nivå) {
   const vis = a.slice(0, 2), flere = full && a.length > 2 ? ' +' + (a.length - 2) : '';
   const brikker = vis.map((x, i) => {
     const t = avgTekst(x) + (i === vis.length - 1 ? flere : '');
-    return '<span class="rs-mark-tekst' + (x.anbefalt ? ' rs-mark-anbefalt' : '') + (x.dempet ? ' rs-mark-dempet' : '') + (x.rekker === 'rekker-ikke' ? ' rs-mark-ikke' : '') + '"' + (x.radId ? ' data-rad="' + _esc(x.radId) + '"' : '') + '>' + _esc(t) + '</span>';
+    return '<span class="rs-mark-tekst' + (x.anbefalt ? ' rs-mark-anbefalt' : '') + (x.dempet ? ' rs-mark-dempet' : '') + (x.rekker === 'rekker-ikke' ? ' rs-mark-ikke' : '') + '"' + (x.radId ? ' data-rad="' + _esc(x.radId) + '"' : '') + (x.linje && Number.isFinite(x.ms) ? ' data-linje="' + _esc(x.linje) + '" data-ms="' + x.ms + '"' : '') + '>' + _esc(t) + '</span>';
   }).join('');
   // TILBUDET RUNDT DEG: stoppet er nærmeste for disse transportmidlene → modusglyf(er) i modusfarge i stedet for prikken, og gangtiden («gå 4 min»).
   const tb = (e && Array.isArray(e.tilbud)) ? e.tilbud : [];

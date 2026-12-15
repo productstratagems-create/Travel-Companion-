@@ -7,8 +7,9 @@ import { tavleRadHtml } from './tavleRad.js';
 import { foldAttr } from './fold.js';
 
 /** Ikon og korttekst for marginens tone: én definisjon (summary i lukket fold og ikonet i den åpne raden). Med tall (`min`, fra `marginTekst`): «4 min margin» / «Rekker akkurat»; uten: tonen alene. Stram og usikker viser aldri tall. Ren. */
-export function margeTone(tone, min = null) {
+export function margeTone(tone, min = null, ved = false) {
   if (tone === 'ok') {
+    if (ved) return { ikon: '✓', tekst: 'Ved stoppet' };
     if (Number.isFinite(min) && min >= 1) return { ikon: '✓', tekst: min + ' min margin' };
     if (min === 0) return { ikon: '✓', tekst: 'Rekker akkurat' };
     return { ikon: '✓', tekst: 'God margin' };
@@ -29,7 +30,7 @@ export function anbefalingKortHtml({ a, i, margin, nå, meld, gang = null }) {
     + tavleRadHtml(gang && Number.isFinite(gang.mins) ? { ...x, best: false, gang: gang.mins, gangVises: true, gangCa: gang.målt === false, gangVed: gang.ved === true } : { ...x, best: false }, nå, i, meld)   // gangtiden i selve kortet (v1.218.542): «fra Bøler · 2 min å gå», «ca.» når den er anslått
     // MARGIN OG BEGRUNNELSE FOLDET (v1.218.537, bestilt): lukket som standard og husket (`foldAttr`). Tonen (✓ / ! / ?) står i summary, så en stram eller usikker margin ikke skjules.
     + '<details class="anb-mer"' + foldAttr('anbefaling') + '><summary>'
-    + (margin ? (() => { const t = margeTone(margin.tone, margin.min); return '<span class="anb-ikon anb-' + esc(margin.tone) + '" aria-hidden="true">' + t.ikon + '</span><span class="anb-mer-tekst">' + t.tekst + '</span>'; })() : '<span class="anb-mer-tekst">Hvorfor anbefalt?</span>')
+    + (margin ? (() => { const t = margeTone(margin.tone, margin.min, margin.ved); return '<span class="anb-ikon anb-' + esc(margin.tone) + '" aria-hidden="true">' + t.ikon + '</span><span class="anb-mer-tekst">' + t.tekst + '</span>'; })() : '<span class="anb-mer-tekst">Hvorfor anbefalt?</span>')
     + '</summary>'
     + (margin ? '<div class="anb-margin anb-' + esc(margin.tone) + '"><span class="anb-ikon" aria-hidden="true">' + margeTone(margin.tone).ikon + '</span>' + esc(margin.tekst) + '</div>' : '')
     + '<div class="anb-hvorfor"><b>Hvorfor anbefalt?</b> ' + esc(grunn) + '</div>'

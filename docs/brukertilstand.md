@@ -673,3 +673,19 @@ Onboarding: usikkerheten sies der tallet står — finner ✔ forstår ✔ verdi
 Test: `tests/vedStoppet.test.js` (4 mutasjoner faller). Før/etter-skjermbilde 390 px (mørk). Full suite + bygg kjørt.
 Onboarding: kortet sier det som gjelder der du står — finner ✔ (tallet og stedet er det du trenger), forstår ✔ («ved» og «går om»), verdi ✔; ingen ny flate eller introduksjon.
 **Forbehold:** ikke prøvd på telefon; GPS-nøyaktighet avgjør om du regnes som «ved» (avstanden er langs gangrute, ca. 120 m); margin-folden sier fortsatt «Går du om N min …» (ikke endret); marginen regnes mot gangtiden som før.
+
+## 130. Status (v1.218.552): Reisekort iterasjon 10 — margin-folden ved stoppet
+
+**Brukerproblem:** etter iterasjon 9 sa kortet «ved Bøler · går om 4 min», men folden under sa fortsatt «Går du om 3 min, rekker du med ca. 2 min margin» — den siste «gå om»-teksten ved stoppet, og bufferen din fremstilt som en margin når ingen skal gå.
+**Endring:** `marginTekst` får `ved` + `minTilAvgang` (samme «ved stoppet»-avledning som kortet: målt avstand ≤ `AT_STOP_M`). Ved stoppet: «Du står ved stoppet — avgangen går om N min.» (eller «går nå»); lukket fold sier «Ved stoppet» (`margeTone`). Grå posisjon er fortsatt «usikker». Ellers uendret.
+Test: `tests/marginVedStoppet.test.js` (3 mutasjoner faller).
+Onboarding: teksten i folden stemmer med kortet — finner ✔ forstår ✔ verdi ✔; ingen ny flate.
+**Forbehold:** ikke prøvd på telefon; bufferen (ekstra tid) vises ikke som margin ved stoppet (den er en gangmargin).
+
+## 131. Status (v1.218.553): Reisekort iterasjon 11 — kart og rad henger sammen
+
+**Brukerproblem:** avgangsbrikkene på Reisekort-kartet («3 · gå om 2 min») var bare tekst; for å se hvilken rad i kortet de gjaldt måtte brukeren lete etter linje og tid selv.
+**Endring:** trykk på en brikke utheves og scroller raden den gjelder (`src/ui/radKart.js`: `finnRadEl`, `visRadEl`; ring i `--accent` i 1,5 s). Brikke og rad bærer samme to fakta (`data-linje`, `data-ms`); treff = samme linje og avgang innen 30 s. Finnes raden ikke (filtrert bort eller i «ikke rekker»-folden) skjer ingenting — ingen gjetting. På nabostopp pinnes stoppet bare når trykket ikke traff en brikke (som før). Ingen ny data; `ms` følger brikken fra `tilbudPerModus`/`reisekortStopp`. Kartet panorerer/zoomer ikke (kartreglene).
+Test: `tests/kartRad.test.js` (5 mutasjoner faller).
+Onboarding: kart og kort peker på hverandre — finner ✔ (brikken er trykkbar og raden lyser), forstår ✔, verdi ✔ (færre øyne-søk); ingen introduksjon.
+**Forbehold:** ikke prøvd på telefon eller i det ekte kartet; skjermbilde av uthevet rad ble ikke tatt (min harness gjengir ikke radens app-stil, så bildet ville ikke vist noe ekte); brikkene er små trykkflater (11 px tekst) — kan kreve større treffflate; åpner ikke «ikke rekker»-folden automatisk.

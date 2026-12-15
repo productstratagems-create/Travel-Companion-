@@ -22,7 +22,7 @@
  * Ren og uten DOM. Tidspunktene i det vanlige mønsteret er valgt av
  * resonnement, ikke målt på befolkningsdata.
  */
-import { sentrumFor, AT_CENTRE_KM, MIN_GAIN_KM, kmTo } from './api/centre.js';
+import { sentrumFor, AT_CENTRE_KM, MIN_GAIN_KM, avstandTilSentrum } from './api/centre.js';
 import { erHelgLik } from './dagtype.js';
 import { stopKey } from './stopId.js';
 
@@ -54,7 +54,7 @@ export function passerMønster(mål, her, m) {
   // Byens sentrum (v1.218.41), ikke Oslos: i Bergen målte dette 300 km begge veier.
   const S = sentrumFor(her);
   if (!S) return 0.5;
-  const fraHer = kmTo(her, S), fraMål = kmTo(mål, S);
+  const fraHer = avstandTilSentrum(her, S), fraMål = avstandTilSentrum(mål, S);
   if (fraHer == null || fraMål == null || fraHer < AT_CENTRE_KM) return 0.5;
   const nærmere = fraMål <= fraHer - MIN_GAIN_KM, lenger = fraMål >= fraHer + MIN_GAIN_KM;
   if (!nærmere && !lenger) return 0.5;
@@ -141,7 +141,7 @@ export function foldetSide(nå, her, egneSider, sted) {
   // det faste mønsteret noe. `sted` er profilens svar (profil.js stedType).
   if ((m.mot === 'ut' && sted === 'hjem') || (m.mot === 'sentrum' && sted === 'jobb')) return null;
   const S = sentrumFor(her);
-  const km = S ? kmTo(her, S) : null;
+  const km = S ? avstandTilSentrum(her, S) : null;
   if (km == null || km < AT_CENTRE_KM) return null;
   const motsatt = m.mot === 'sentrum' ? 'fra' : 'mot';
   return egneSider && egneSider.has(motsatt) ? null : motsatt;

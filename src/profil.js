@@ -24,7 +24,7 @@
 import { erHelgLik, dagtype } from './dagtype.js';
 import { storage } from './storage.js';
 import { VANE_MIN_TURER } from './api/smart.js';
-import { sentrumFor, AT_CENTRE_KM, kmTo } from './api/centre.js';
+import { sentrumFor, AT_CENTRE_KM, avstandTilSentrum } from './api/centre.js';
 import { tidsvindu, retningOrd } from './nesteReise.js';
 
 const KEY = 't.profil';
@@ -69,7 +69,7 @@ export function sammeSted(a, b) {
 function iSentrum(p) {
   // Sentrum i byen stedet ligger i (v1.218.41).
   const S = p && Number.isFinite(p.lat) ? sentrumFor(p) : null;
-  return !!S && kmTo(p, S) <= AT_CENTRE_KM;
+  return !!S && avstandTilSentrum(p, S) <= AT_CENTRE_KM;
 }
 /** Hva slags sted et punkt er i profilen: hjem, jobb, sentrum eller null. */
 export function stedType(p, prof) {

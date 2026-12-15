@@ -142,3 +142,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 56 | 1.218.543 | Margintallet i den lukkede folden (Reisekort-iterasjon 2). | `v-auto` ✔; ingen ny friksjon (uprøvd på telefon). |
 | 57 | 1.218.544 | Klokkeslettet du må gå i anbefalingskortet (Reisekort-iterasjon 3). | `v-auto` ✔; friksjon: første plassering (under MIN) overlappet tekst, rettet; uprøvd på telefon. |
 | 58 | 1.218.545 | Kartet støtter anbefalingen: kortets valg markert, andre stopps «gå om» tonet ned (Reisekort-iterasjon 4). | `v-auto` ✔; ingen ny friksjon (uprøvd på telefon). |
+| 59 | 1.218.546 | Alternativer viser forskjell i gange mot anbefalt (Reisekort-iterasjon 5). | `v-auto` ✔; friksjon: «ca.» mangler på alternativers gangtid (anslått ≠ målt); uprøvd på telefon. |

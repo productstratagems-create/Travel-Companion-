@@ -56,9 +56,16 @@ export function merTekst(rad, anbefalt) {
   if (!rad || !anbefalt) return '';
   const harAnk = rad.ank && anbefalt.ank && Number.isFinite(rad.ank.ms) && Number.isFinite(anbefalt.ank.ms);
   const diff = Math.round(((harAnk ? rad.ank.ms - anbefalt.ank.ms : rad.ms - anbefalt.ms)) / 60000);
-  if (!diff) return '';
-  if (harAnk) return diff > 0 ? diff + ' min senere framme' : -diff + ' min tidligere framme';
-  return diff > 0 ? diff + ' min senere' : '';   // en tidligere avgang er ingen «kostnad» (den går fra et annet stopp, og gangen dit er lengre)
+  let tid = '';
+  if (diff) tid = harAnk ? (diff > 0 ? diff + ' min senere framme' : -diff + ' min tidligere framme') : (diff > 0 ? diff + ' min senere' : '');   // en tidligere avgang er ingen «kostnad» (den går fra et annet stopp, og gangen dit er lengre)
+  return [tid, gangForskjellTekst(rad, anbefalt)].filter(Boolean).join(' · ');
+}
+
+/** Forskjellen i gange mot anbefalt («+4 min å gå» / «3 min kortere å gå»); tom når en av dem ikke kjenner gangtiden eller den er lik (samme stopp). Ren (Reisekort iterasjon 5). */
+export function gangForskjellTekst(rad, anbefalt) {
+  if (!rad || !anbefalt || !Number.isFinite(rad.gang) || !Number.isFinite(anbefalt.gang)) return '';
+  const d = Math.round(rad.gang - anbefalt.gang);
+  return d > 0 ? '+' + d + ' min å gå' : d < 0 ? -d + ' min kortere å gå' : '';
 }
 
 /** Så mye tidligere framme en reise med bytte må være enn beste direkte for å vises som alternativ og for å bli «anbefalt» (v1.218.285/489). Én definisjon: reiseTil.js og Reise leser den herfra. */

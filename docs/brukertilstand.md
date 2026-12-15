@@ -624,3 +624,11 @@ Onboarding: finner ✔ · forstår ✔ («gå kl.» skiller seg fra «går» og 
 Test: `tests/kartStøtterAnbefaling.test.js` (røde mot gammel kode; 4 mutasjoner faller). Skjermbilde før/etter 390 px (mørk) av den ekte `stoppEtikettHtml`.
 Onboarding: kartet og kortet sier det samme — finner ✔ (anbefalt stopp er markert), forstår ✔ («gå om» står bare der du skal gå), verdi ✔; ingen ny introduksjon.
 **Forbehold:** ikke prøvd på telefon eller med ekte kartfliser/Entur; nedtoningen (60 %) er et anslag; lys modus ikke fotografert.
+
+## 124. Status (v1.218.546): Reisekort iterasjon 5 — alternativer med forskjell i gange
+
+**Brukerproblem:** «Andre alternativer» sa «10 min senere framme» og «fra Mortensrud · 9 min å gå», men brukeren måtte selv regne ut hva alternativet koster i gange mot anbefalt.
+**Endring:** `merTekst` (`src/anbefaling.js`, én definisjon) legger til `gangForskjellTekst`: «10 min senere framme · +4 min å gå» / «3 min kortere å gå». Tom når gangtiden er lik (samme stopp) eller ukjent hos en av dem. Ingen ny data (`x.gang` finnes på alle rader).
+Test: `tests/anbefaling.test.js` (2 nye; 2 mutasjoner faller). Hele suiten + bygg kjørt.
+Onboarding: alternativene sier selv hva de koster — finner ✔ (på raden, ikke en boks), forstår ✔, verdi ✔; ingen introduksjon.
+**Forbehold:** ikke prøvd på telefon; «ca.» for anslått gangtid vises ikke på alternativene (flagget finnes bare på anbefalt); skjermbilde av den ekte raden ble ikke tatt (bare kontrollert at teksten, ca. 190 px, får plass på 390 px).

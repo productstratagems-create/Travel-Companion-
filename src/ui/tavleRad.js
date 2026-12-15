@@ -50,6 +50,11 @@ export function tavleUtvalg(dirs, nå, kanRekke = () => true, perRetning = TAVLE
 export function gårKlokkeHtml(tekst) {
   return '<small class="at-klokke-gaar"><i class="at-gaar-ord">går</i> <b class="at-gaar-tid">' + esc(tekst) + '</b></small>';
 }
+/** «gå kl. 07:13» (avgang − gangtid): KLOKKESLETTET du må gå, på fra-linja i anbefalingskortet (Reisekort iterasjon 3, v1.218.544). Nedtellingen «gå om N min» endrer seg mens du leser; klokkeslettet står stille. «gå ca. kl.» når gangtiden er anslått. Tom uten tall. Ren. */
+export function gåKlokkeTekst(avgangMs, gangMin, ca = false) {
+  if (!Number.isFinite(avgangMs) || !Number.isFinite(gangMin)) return '';
+  return 'gå ' + (ca ? 'ca. ' : '') + 'kl. ' + clk(avgangMs - gangMin * 60000);
+}
 export function gåStort(x) {
   return !!(x && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) && x.gåOm < NEDTELLING_MAKS_MIN);
 }
@@ -103,7 +108,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     // Gangtiden står én gang — i overskriften for stoppet ditt (v1.218.244);
     // på raden bare når den går fra et annet stopp — og i anbefalt-kortet (`gangVises`, v1.218.542), som må kunne leses alene.
     + (e ? endretMerkeHtml(e, x0.rekk, ((x0.call && x0.call.serviceJourney && x0.call.serviceJourney.id) || x0.d.frontText || '') + '|' + e.navn, clk)
-    : (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = fra || x.herNavn; return n ? fraMerke(n, (fra && fra !== x.herNavn) || x.gangVises ? x.gang : null, !!x.gangCa) : ''; })())
+    : (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = fra || x.herNavn; return n ? fraMerke(n, (fra && fra !== x.herNavn) || x.gangVises ? x.gang : null, !!x.gangCa, x.gangVises && x.gåOm > 0 ? gåKlokkeTekst(x.ms, x.gang, !!x.gangCa) : '') : ''; })())
     // NÅR DU MÅ GÅ (v1.218.171), til fots.
     + (!gåStort(x) && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) ? '<span class="at-gaa-om">' + (x.gåOm <= 0 ? 'gå nå' : 'gå om ' + x.gåOm + ' min') + '</span>' : '')
     // «bak deg» står ikke lenger (v1.218.219): rapportert «hjelper ikke bruker».

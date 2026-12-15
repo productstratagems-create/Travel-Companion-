@@ -259,6 +259,7 @@
 .rs-mark-tekst{cursor:pointer}
 .rs-mark-anbefalt{background:var(--accent);color:#fff}
 .rs-mark-ikke{opacity:.55}
+.rs-mark-dempet{opacity:.6;font-weight:600}
 .rs-mark--anbefalt .rs-mark-prikk{width:18px;height:18px;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.35),0 1px 3px rgba(0,0,0,.4)}
 .rs-mark--mål .rs-mark-prikk{background:#dc2626}
 .rs-mark-glyfer{display:inline-flex;gap:2px;flex:none}

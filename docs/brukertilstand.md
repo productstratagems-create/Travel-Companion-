@@ -554,3 +554,11 @@ Onboarding: ingen ny brukerflate (rolig rulling; overskriften «Andre alternativ
 - Test (`tests/anbefalingKortFold.test.js`): lukket som standard, ikon/tekst per tone, uten margin, husket åpen-tilstand, escaping, CSS. Alle seks røde mot dagens kode; tre mutasjoner (alltid åpen, byttet ikon, lang tekst i summary) feller dem. Skjermbilde (lukket og åpen, mørk) målt.
 - Forbehold: ikke prøvd på telefon. Vil du ha en helt tom linje («Mer ▾») i stedet for tonen i summary, er det én linje.
 Onboarding: finner ✔ (tonen er synlig uten å åpne) · forstår ✔ · verdi ✔ (rolig kort); ingen ny introduksjon.
+
+## 116. Status (v1.218.538): avgangstiden fremhevet i avgangsradene
+
+- Bestilt (skjermbilde med markering): «går 07:27» var 0,6 rem og dempet, og dermed vanskelig å se og sammenligne mellom avganger.
+- Gjort: `gårKlokkeHtml` (`ui/tavleRad.js`, én definisjon for tavlerader og kombirader i `auto.js`) tegner «går» som lite ord og klokkeslettet som 1 rem, lyst (`var(--text)`), fet skrift og tabulære tall, så kolonnen kan leses nedover lista. «framme» beholder blå farge og størrelse; ordet «framme» og reisetiden forblir små.
+- Test (`tests/avgangstidFremhevet.test.js`): markup (textContent uendret), escaping, én definisjon i begge byggere, CSS, og at småordene ikke økes. To mutasjoner (liten font igjen; egen «går»-streng) feller testene. Skjermbilde (mørk) målt.
+- Forbehold: ikke prøvd på telefon; raden blir noen piksler høyere. Vil du ha avgangstiden like stor som «framme» eller større, er det én verdi.
+Onboarding: finner ✔ · forstår ✔ · verdi ✔ (sammenligne avganger på klokkeslett uten å myse).

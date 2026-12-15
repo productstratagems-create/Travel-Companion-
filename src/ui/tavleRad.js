@@ -46,6 +46,10 @@ export function tavleUtvalg(dirs, nå, kanRekke = () => true, perRetning = TAVLE
  *   raden kan merke dem uten å lese global tilstand (v1.218.126)
  */
 /** Er «gå om» det store tallet på raden? Når du går, rekker den og den ikke er innstilt. Ren. */
+/** «går 07:27» under «framme»: AVGANGSTIDEN (v1.218.538, bestilt: den var for liten til å sammenligne mellom avganger). Ordet «går» er lite, klokkeslettet stort og lyst. Én definisjon for tavlerader og kombirader. `tekst`: ferdig formatert klokkeslett. Ren. */
+export function gårKlokkeHtml(tekst) {
+  return '<small class="at-klokke-gaar"><i class="at-gaar-ord">går</i> <b class="at-gaar-tid">' + esc(tekst) + '</b></small>';
+}
 export function gåStort(x) {
   return !!(x && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) && x.gåOm < NEDTELLING_MAKS_MIN);
 }
@@ -114,7 +118,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     // Ikke samme klokkeslett to ganger: står det til venstre, er høyre tom.
     + (medAnk
       ? '<span class="at-klokke at-klokke-ank"><small class="at-klokke-ord">framme</small>' + esc(clk(x.ank.ms))
-        + '<small class="at-klokke-gaar">går ' + esc(clk(x.ms)) + '</small>'
+        + gårKlokkeHtml(clk(x.ms))
         + (reisetidMin(x.ms, x.ank.ms) ? '<small class="at-klokke-reise">' + esc(reisetidTekst(reisetidMin(x.ms, x.ank.ms))) + '</small>' : '')
         + (rutetid ? '<small class="at-rutetid">rutetid</small>' : '') + '</span>'
       // I en liste der andre rader viser «framme», sier denne «går» (v1.218.286).

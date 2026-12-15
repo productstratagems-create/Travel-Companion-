@@ -134,3 +134,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 48 | 1.218.535 | Åpnede ruter teller i Mest brukt (frecency: antall × 0,4 × snitt-ferskhet av siste 10 åpninger). | `v-hjem` ✔; ingen ny friksjon (vekter uprøvd). |
 | 49 | 1.218.536 | «Andre alternativer» snapper under den faste toppen (scroll-snap proximity). | `v-auto` ✔; ingen ny friksjon (iOS uprøvd). |
 | 50 | 1.218.537 | Anbefalt-kortets margin og begrunnelse foldet (tonen synlig i summary). | `v-auto` ✔; ingen ny friksjon (uprøvd på telefon). |
+| 51 | 1.218.538 | Avgangstiden («går HH:MM») fremhevet i radene. | `v-auto` ✔; ingen ny friksjon (uprøvd på telefon). |

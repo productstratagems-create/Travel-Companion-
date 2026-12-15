@@ -84,7 +84,7 @@ import { sporVindu } from '../trail.js';
 import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD } from '../ombordTilstand.js';
 import { journeyShapeCached, fetchJourneyShape } from '../api/entur.js';
 import { turForm } from '../ui/turForm.js';
-import { tavleUtvalg, tavleRadHtml, tavleDel, ikkeTekst, TAVLE_SIDE } from '../ui/tavleRad.js';
+import { tavleUtvalg, tavleRadHtml, tavleDel, ikkeTekst, TAVLE_SIDE, gårKlokkeHtml } from '../ui/tavleRad.js';
 import { joinJourney, velgMålIdx } from '../journey.js';
 import { logEvent, recentEvents } from '../api/eventLog.js';
 import { loadConsent } from '../api/consent.js';
@@ -6172,7 +6172,7 @@ function _kombiRadHtml(r, i) {
     + '<span class="hva-l3">' + (r.bytter ? r.bytter + (r.bytter === 1 ? ' bytte' : ' bytter') : 'uten bytte') + r.fakta.filter(f => f !== 'ingen bytte').map(f => ' · ' + esc(f)).join('') + '</span></span>'
     // Samme høyre kolonne som radene (v1.218.286): framme stort, avgangen smått.
     + ((går => '<span class="at-klokke at-klokke-ank"><small class="at-klokke-ord">framme</small>' + _klokke(r.ank)
-      + (går ? '<small class="at-klokke-gaar">går ' + _klokke(går) + '</small>' : '') + '</span>')(kombiAvgang(r)))
+      + (går ? gårKlokkeHtml(_klokke(går)) : '') + '</span>')(kombiAvgang(r)))
     + '</button>';
 }
 const _retningTekst = k => (k === ETT_BYTTE_VALG ? ETT_BYTTE_TEKST /* ETT BYTTE (eksperiment) */ : k === 'mot' ? motSentrumTekst((p => senterFor(p, reserveFor(p)))(_stop && Number.isFinite(_stop.lat) ? { lat: _stop.lat, lon: _stop.lon } : null))

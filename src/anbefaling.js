@@ -39,15 +39,16 @@ export function velgAnbefalt(rekker, kriterium = 'tidligst-framme') {
  * @returns {{tone:'ok'|'stram'|'usikker', tekst:string}}
  */
 export function marginTekst({ gåOm, buf = 0, målt = true, posGrå = false }) {
-  if (posGrå) return { tone: 'usikker', tekst: 'Posisjonen er gammel — marginen er usikker.' };
-  if (!målt) return { tone: 'usikker', tekst: 'Gangtiden er anslått — marginen er usikker.' };
-  if (!Number.isFinite(gåOm)) return { tone: 'usikker', tekst: 'Vi vet ikke gangtiden ennå.' };
-  if (gåOm < 0) return { tone: 'stram', tekst: 'Stramt: du må løpe for å rekke den.' };
+  // `min` = minutter margin du har lagt inn (tallet i den lukkede folden, Reisekort iterasjon 2); null når vi ikke kan stå inne for et tall (anslått gangtid, grå posisjon, ukjent, stram). Ukjent er ikke 0.
+  if (posGrå) return { tone: 'usikker', tekst: 'Posisjonen er gammel — marginen er usikker.', min: null };
+  if (!målt) return { tone: 'usikker', tekst: 'Gangtiden er anslått — marginen er usikker.', min: null };
+  if (!Number.isFinite(gåOm)) return { tone: 'usikker', tekst: 'Vi vet ikke gangtiden ennå.', min: null };
+  if (gåOm < 0) return { tone: 'stram', tekst: 'Stramt: du må løpe for å rekke den.', min: null };
   const ekstra = Math.max(0, Math.round(buf));
-  if (gåOm === 0) return { tone: ekstra >= 1 ? 'ok' : 'stram', tekst: ekstra >= 1 ? 'Gå nå — du rekker med ca. ' + ekstra + ' min margin.' : 'Stramt: gå nå.' };
+  if (gåOm === 0) return { tone: ekstra >= 1 ? 'ok' : 'stram', tekst: ekstra >= 1 ? 'Gå nå — du rekker med ca. ' + ekstra + ' min margin.' : 'Stramt: gå nå.', min: ekstra >= 1 ? ekstra : null };
   return ekstra >= 1
-    ? { tone: 'ok', tekst: 'Går du om ' + gåOm + ' min, rekker du med ca. ' + ekstra + ' min margin.' }
-    : { tone: 'ok', tekst: 'Går du om ' + gåOm + ' min, rekker du akkurat — ingen ekstra margin.' };
+    ? { tone: 'ok', tekst: 'Går du om ' + gåOm + ' min, rekker du med ca. ' + ekstra + ' min margin.', min: ekstra }
+    : { tone: 'ok', tekst: 'Går du om ' + gåOm + ' min, rekker du akkurat — ingen ekstra margin.', min: 0 };
 }
 
 /** «10 min senere framme» / «6 min senere» (mot anbefalt) for en alternativ rad: kort nok til å stå på én linje under raden. Tom når forskjellen er under ett minutt. Ren. */

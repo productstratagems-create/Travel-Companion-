@@ -35,6 +35,6 @@ describe('korttekst og kort', () => {
     expect(d.querySelector('.anb-margin').textContent).toContain('avgangen går om 4 min');
   });
   it('auto.js sender ved og tid til avgang til marginTekst', () => {
-    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/margin: marginTekst\(\{[^}]*ved: [^}]*minTilAvgang: /);
+    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/margin: marginTekst\(\{ gåOm: anb\.rad\.gåOm, ved: !!anbGang && Number\.isFinite\(anbGang\.dist\) && anbGang\.dist <= AT_STOP_M, minTilAvgang: /);
   });
 });

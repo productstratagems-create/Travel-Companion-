@@ -82,3 +82,8 @@ export function gangStårIKortet({ anbefaltStoppId, hodeStoppId } = {}) {
 export function uendretTegning({ sist, ny, sistNode, node, sistData, data } = {}) {
   return typeof sist === 'string' && sist === ny && sistNode != null && sistNode === node && sistData === data;
 }
+
+/** Kartets tegnenøkkel for kortets anbefaling (stopp + avgang): endres anbefalingen, tegnes markeringen på nytt — ikke først ved neste minutt (Reisekort iterasjon 7b). Ren. */
+export function anbefalingKartNøkkel(a) {
+  return a && a.stoppId ? a.stoppId + '@' + (Number.isFinite(a.ms) ? Math.floor(a.ms / 60000) : '-') : '-';
+}

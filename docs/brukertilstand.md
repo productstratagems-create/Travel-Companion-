@@ -599,3 +599,11 @@ Onboarding: ingen brukerflate (verifisering av data).
 Test (`tests/anbefalingGangtid.test.js`, 6): målt/anslått/ukjent, «gå om»+«min å gå» i samme kort, vanlige rader uendret, én definisjon; tre mutasjoner (uten `gangVises`; uten «ca.»; margin uten `anbGang`) feller testene.
 Forbehold: ikke prøvd på telefon eller med ekte posisjon/Entur; gangtiden i kortet er den samme som i topplinja (dublett er bevisst og forbigående; neste iterasjon vurderer å fjerne den i topplinja). Neste: forbedring 2 (margintall i folden).
 Onboarding: finner ✔ · forstår ✔ (kortet kan leses alene: «gå om N» + «N min å gå») · verdi ✔.
+
+## 121. Status (v1.218.543): Reisekort iterasjon 2 — margintallet i den lukkede folden
+
+- Brukerproblem: den lukkede folden i anbefalingskortet sa bare «God margin» (kvalitativt). Brukeren må åpne den for å se hvor mange minutter margin det er, og tallet er det som gjør at «Gå om 13 min» og «10 min å gå» henger sammen med «du rekker det».
+- Endring (minste): `marginTekst` returnerer nå også `min` — minuttene du har lagt inn som ekstra tid (`buf`, allerede inkludert i gangtiden) når vi kan stå inne for tallet; ellers `null` (anslått gangtid, grå posisjon, ukjent, stram — ukjent er ikke 0). `margeTone(tone, min)` (én definisjon) gir «4 min margin» (ok, ≥ 1), «Rekker akkurat» (ok, 0), ellers som før («God / Stram / Usikker margin»). Åpen fold er uendret (hele teksten). Ingen ny regning: tallet er det eksisterende `buf`-leddet i `marginTekst`.
+- Test (`tests/marginTall.test.js`, 9; seks røde før): tallet per tilfelle, ingen tall for stram/usikker, teksten uendret, summary i kortet, åpen fold. Tre mutasjoner (tall null på ok; tall på anslått; summary uten tall) feller testene. Før/etter-skjermbilde (mørk/lys, 390 px): «4 min margin» / «Rekker akkurat» / «Usikker margin».
+- Forbehold: «margin» er fortsatt brukerens egen ekstra tid, ikke målt slakk i sanntid; ikke prøvd på telefon. Neste iterasjon (rangert i §120): klokkeslettet du må gå («gå kl. 07:27»).
+Onboarding: finner ✔ · forstår ✔ (tallet står i kortet uten å åpne) · verdi ✔.

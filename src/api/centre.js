@@ -60,7 +60,8 @@ export const CENTRE = { lat: 59.9139, lon: 10.7522 };
  * `CENTRE` er fortsatt Oslo og fortsatt søkets reservefokus.
  */
 export const SENTRA = [
-  { by: 'Oslo', lat: CENTRE.lat, lon: CENTRE.lon },
+  // OSLO SOM OMRÅDE (v1.218.539): sentrum strekker seg langs Karl Johans gate fra Oslo S til Nationaltheatret. Første punkt = det gamle sentrumspunktet (søkefokus og kartfokus); `avstandTilSentrum` bruker det nærmeste ankeret.
+  { by: 'Oslo', lat: CENTRE.lat, lon: CENTRE.lon, punkter: [{ lat: CENTRE.lat, lon: CENTRE.lon }, { lat: 59.9127, lon: 10.7407 }, { lat: 59.9140, lon: 10.7340 }] },
   { by: 'Bergen', lat: 60.3913, lon: 5.3221 },       // Byparken
   { by: 'Trondheim', lat: 63.4305, lon: 10.3951 },   // Torvet
   { by: 'Stavanger', lat: 58.9700, lon: 5.7331 },    // Torget
@@ -80,14 +81,85 @@ export const SENTRA = [
   { by: 'Molde', lat: 62.7372, lon: 7.1607, km: 10 },
   { by: 'Harstad', lat: 68.7984, lon: 16.5415, km: 10 },
   { by: 'Alta', lat: 69.9689, lon: 23.2716, km: 10 },
+  // FLERE BYER OG TETTSTEDER (v1.218.539), A: byer med bybuss/regionalt knutepunkt. Koordinatene er sentrumspunktet (stasjon/terminal/torg) satt fra kunnskap om stedene, IKKE slått opp mot Entur: kjør `scripts/sjekk-sentra.mjs` med nett for å se avvik.
+  { by: 'Sandnes', lat: 58.8523, lon: 5.7345, km: 10 },
+  { by: 'Sarpsborg', lat: 59.2834, lon: 11.1108, km: 10 },
+  { by: 'Skien', lat: 59.2078, lon: 9.6085, km: 10 },
+  { by: 'Porsgrunn', lat: 59.1414, lon: 9.6559, km: 8 },
+  { by: 'Sandefjord', lat: 59.1295, lon: 10.2220, km: 10 },
+  { by: 'Larvik', lat: 59.0539, lon: 10.0306, km: 10 },
+  { by: 'Moss', lat: 59.4346, lon: 10.6578, km: 8 },
+  { by: 'Halden', lat: 59.1236, lon: 11.3854, km: 8 },
+  { by: 'Arendal', lat: 58.4615, lon: 8.7722, km: 8 },
+  { by: 'Kongsberg', lat: 59.6678, lon: 9.6502, km: 8 },
+  { by: 'Hønefoss', lat: 60.1698, lon: 10.2594, km: 8 },
+  { by: 'Elverum', lat: 60.8820, lon: 11.5623, km: 8 },
+  { by: 'Kongsvinger', lat: 60.1900, lon: 12.0023, km: 8 },
+  { by: 'Steinkjer', lat: 64.0128, lon: 11.4964, km: 8 },
+  { by: 'Stjørdal', lat: 63.4717, lon: 10.9180, km: 8 },
+  { by: 'Kristiansund', lat: 63.1104, lon: 7.7287, km: 8 },
+  { by: 'Narvik', lat: 68.4375, lon: 17.4277, km: 8 },
+  { by: 'Mo i Rana', lat: 66.3128, lon: 14.1427, km: 8 },
+  { by: 'Hammerfest', lat: 70.6634, lon: 23.6820, km: 6 },
+  { by: 'Kirkenes', lat: 69.7270, lon: 30.0450, km: 6 },
+  // B: tettsteder og regionsentre med lokal rutetrafikk (liten radius).
+  { by: 'Horten', lat: 59.4170, lon: 10.4850, km: 5 },
+  { by: 'Notodden', lat: 59.5590, lon: 9.2570, km: 5 },
+  { by: 'Kragerø', lat: 58.8690, lon: 9.4150, km: 5 },
+  { by: 'Grimstad', lat: 58.3405, lon: 8.5930, km: 5 },
+  { by: 'Mandal', lat: 58.0290, lon: 7.4610, km: 5 },
+  { by: 'Flekkefjord', lat: 58.2970, lon: 6.6620, km: 5 },
+  { by: 'Egersund', lat: 58.4520, lon: 6.0010, km: 5 },
+  { by: 'Bryne', lat: 58.7340, lon: 5.6490, km: 5 },
+  { by: 'Kopervik', lat: 59.2830, lon: 5.3050, km: 5 },
+  { by: 'Leirvik', lat: 59.7790, lon: 5.5020, km: 5 },
+  { by: 'Voss', lat: 60.6290, lon: 6.4140, km: 5 },
+  { by: 'Førde', lat: 61.4520, lon: 5.8570, km: 5 },
+  { by: 'Florø', lat: 61.5990, lon: 5.0320, km: 5 },
+  { by: 'Sogndal', lat: 61.2290, lon: 7.1000, km: 5 },
+  { by: 'Ulsteinvik', lat: 62.3430, lon: 5.8490, km: 5 },
+  { by: 'Volda', lat: 62.1470, lon: 6.0700, km: 5 },
+  { by: 'Namsos', lat: 64.4660, lon: 11.4950, km: 5 },
+  { by: 'Levanger', lat: 63.7460, lon: 11.2990, km: 5 },
+  { by: 'Verdal', lat: 63.7930, lon: 11.4810, km: 5 },
+  { by: 'Orkanger', lat: 63.3050, lon: 9.8500, km: 5 },
+  { by: 'Røros', lat: 62.5740, lon: 11.3840, km: 5 },
+  { by: 'Otta', lat: 61.7730, lon: 9.5380, km: 5 },
+  { by: 'Brumunddal', lat: 60.8810, lon: 10.9390, km: 5 },
+  { by: 'Raufoss', lat: 60.7250, lon: 10.6150, km: 5 },
+  { by: 'Svolvær', lat: 68.2340, lon: 14.5680, km: 5 },
+  { by: 'Sortland', lat: 68.6950, lon: 15.4130, km: 5 },
+  { by: 'Mosjøen', lat: 65.8380, lon: 13.1900, km: 5 },
+  { by: 'Vadsø', lat: 70.0740, lon: 29.7490, km: 5 },
+  // SATELLITTER (eget lokalt sentrum, liten radius): lokalbusser får lokal «mot sentrum»; lengre ut er nærmeste sentrum storbyen.
+  { by: 'Lillestrøm', lat: 59.9560, lon: 11.0490, km: 7 },
+  { by: 'Sandvika', lat: 59.8900, lon: 10.5250, km: 7 },
+  { by: 'Asker', lat: 59.8330, lon: 10.4350, km: 7 },
+  { by: 'Ski', lat: 59.7190, lon: 10.8350, km: 7 },
+  { by: 'Ås', lat: 59.6620, lon: 10.7900, km: 5 },
+  { by: 'Drøbak', lat: 59.6600, lon: 10.6290, km: 5 },
+  { by: 'Jessheim', lat: 60.1420, lon: 11.1750, km: 7 },
+  { by: 'Os', lat: 60.1860, lon: 5.4670, km: 7 },
+  { by: 'Straume', lat: 60.3550, lon: 5.1290, km: 7 },
+  { by: 'Knarvik', lat: 60.5430, lon: 5.2960, km: 7 },
+  { by: 'Ålgård', lat: 58.7660, lon: 5.8460, km: 5 },
 ];
+
+/** AVSTAND TIL SENTRUM (v1.218.539): minste avstand til et av stedets ankerpunkter (`punkter`, ellers selve punktet). Én definisjon: `centreward`, `sentrumFor`, profil og målmodell bruker den. Ren. */
+export function avstandTilSentrum(p, S) {
+  if (!p || !S) return null;
+  const ankre = Array.isArray(S.punkter) && S.punkter.length ? S.punkter : [S];
+  let best = null;
+  for (const a of ankre) { const d = kmTo(p, a); if (d != null && (best == null || d < best)) best = d; }
+  return best;
+}
 
 /** Sentrum i byen du er i, eller null utenfor alle. */
 export function sentrumFor(p) {
   if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) return null;
   // Nærmeste sentrum innenfor sin egen radius (by.km, ellers CENTRE_MAX_KM).
   let best = null, bestKm = Infinity;
-  for (const s of SENTRA) { const d = kmTo(p, s); if (d != null && d <= (s.km || CENTRE_MAX_KM) && d < bestKm) { best = s; bestKm = d; } }
+  for (const s of SENTRA) { const d = avstandTilSentrum(p, s); if (d != null && d <= (s.km || CENTRE_MAX_KM) && d < bestKm) { best = s; bestKm = d; } }
   return best;
 }
 
@@ -101,7 +173,7 @@ export function senterFor(p, reserve = null) {
   const s = sentrumFor(p);
   if (s) return s;
   if (!reserve || !Number.isFinite(reserve.lat) || !Number.isFinite(reserve.lon)) return null;
-  const d = kmTo(p, reserve);
+  const d = avstandTilSentrum(p, reserve);
   return d != null && d <= RESERVE_MAKS_KM ? reserve : null;
 }
 
@@ -135,11 +207,11 @@ export function kmTo(a, b) {
 export function centreward(from, stops, reserve = null) {
   const S = senterFor(from, reserve);   // SENTRA, ellers reservesentrum (v1.218.517)
   if (!S) return null;
-  const here = kmTo(from, S);
+  const here = avstandTilSentrum(from, S);
   if (here == null || here > CENTRE_MAX_KM || here < AT_CENTRE_KM) return null;
 
   const ds = (stops || [])
-    .map(s => kmTo(s, S))
+    .map(s => avstandTilSentrum(s, S))
     .filter(d => d != null);
   if (!ds.length) return null;
 

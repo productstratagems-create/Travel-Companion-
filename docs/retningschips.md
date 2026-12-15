@@ -28,7 +28,7 @@ Rute/Auto-rute (`board.js`) bruker overskrifter «mot sentrum» og «andre retni
 
 | Regel | Tall |
 |---|---|
-| Sentrum finnes bare i 18 byer (`SENTRA`); utenfor er svaret «vet ikke» (ingen chip-innhold, aldri en gjetning). Standard radius | 40 km |
+| Sentrum finnes bare i 77 steder (`SENTRA`: 18 byer + 20 nye byer + 28 tettsteder + 11 satellitter); utenfor er svaret «vet ikke» (ingen chip-innhold, aldri en gjetning). Standard radius | 40 km |
 | Står du nærmere sentrum enn dette, betyr «mot sentrum» ingenting | 1,5 km |
 | Turen må komme minst så mye nærmere sentrum enn der du står (nærmeste punkt på turen, ikke endestasjonen) | 1,2 km |
 | **Reservesentrum** (v1.218.517): utenfor de 18 byene spør appen geokoderen etter kommunen du står i og bruker treffet som sentrum — bare når navnet stemmer og punktet ligger innen | 25 km |
@@ -74,3 +74,11 @@ Det lærte formålet står **først etter «alle»** — bare rekkefølge, **ald
 ## 6. Testmatrise (`tests/retningsvalg.test.js`)
 
 Oslo (Mortensrud), Bergen (Nesttun), bygd uten sentrum (Tretten), målområder, med og uten hjem-stopp, manglende stoppliste, natt (00:28), og paritet Reise ↔ modell.
+
+
+## Flere sentra, satellitter og Oslo som område (v1.218.539)
+
+- **Steder (77):** de 18 gamle byene, 20 nye byer (A: Sandnes, Sarpsborg, Skien, Porsgrunn, Sandefjord, Larvik, Moss, Halden, Arendal, Kongsberg, Hønefoss, Elverum, Kongsvinger, Steinkjer, Stjørdal, Kristiansund, Narvik, Mo i Rana, Hammerfest, Kirkenes, radius 6–10 km), 28 tettsteder (B, radius 5 km) og 11 satellitter (Lillestrøm, Sandvika, Asker, Ski, Ås, Drøbak, Jessheim, Os, Straume, Knarvik, Ålgård, radius 5–7 km).
+- **Satellitter:** `sentrumFor` velger nærmeste sentrum innenfor sin egen radius, så et stopp i Lillestrøm peker mot Lillestrøm sentrum, mens et stopp 12 km mot Oslo peker mot Oslo. Chipen sier hvilket («mot Lillestrøm sentrum»).
+- **Oslo som område:** stedet kan ha flere ankerpunkter (`punkter`); `avstandTilSentrum` er minste avstand til et av dem. Oslo har tre langs Karl Johans gate (Jernbanetorget, Stortinget, Nationaltheatret). Virkning: sentrale vest-stopp (Solli plass, Aker brygge) er «i sentrum» og får ingen «mot sentrum»; resten er som før.
+- **Koordinatene er ikke slått opp mot Entur** (sandkassen når ikke API-et). `node scripts/sjekk-sentra.mjs` (med nett) lister steder som avviker > 1 km fra geokoderens treff. Radiusene og Oslo-ankrene er hypoteser.

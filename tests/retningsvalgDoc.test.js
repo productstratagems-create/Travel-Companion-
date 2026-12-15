@@ -9,9 +9,9 @@ import { OMR_NÆR_M, OMR_FJERN_M, OMR_HULL_GRADER, OMR_MAKS } from '../src/maalo
 const doc = readFileSync('docs/retningschips.md', 'utf8');
 const nb = n => String(n).replace('.', ',');
 describe('docs/retningschips.md ↔ koden', () => {
-  it('sentrumsreglene: 40 km, 1,5 km, 1,2 km og 18 byer', () => {
+  it('sentrumsreglene: 40 km, 1,5 km, 1,2 km og 77 steder', () => {
     expect(doc).toMatch(new RegExp('\\| ' + nb(CENTRE_MAX_KM) + ' km \\|')); expect(doc).toMatch(new RegExp('\\| ' + nb(AT_CENTRE_KM) + ' km \\|')); expect(doc).toMatch(new RegExp('\\| ' + nb(MIN_GAIN_KM) + ' km \\|'));
-    expect(doc).toContain('18 byer'); expect(SENTRA.length).toBe(18);
+    expect(doc).toContain('Sentrum finnes bare i ' + SENTRA.length + ' steder');
   });
   it('reservesentrum: 25 km', () => { expect(doc).toMatch(new RegExp('\\| ' + RESERVE_MAKS_KM + ' km \\|')); });
   it('valgets minne: 12 t, 60 valg, 5 valg, 60 %', () => { expect(doc).toMatch(new RegExp('\\| ' + VALG_LEVETID_T + ' t \\|')); expect(doc).toMatch(new RegExp('\\| ' + LOGG_MAKS + ' valg \\|')); expect(doc).toMatch(new RegExp('\\| ' + LÆR_MIN_VALG + ' valg \\|')); expect(doc).toMatch(new RegExp('\\| ' + Math.round(LÆR_ANDEL * 100) + ' % \\|')); });

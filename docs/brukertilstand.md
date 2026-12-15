@@ -562,3 +562,11 @@ Onboarding: finner ✔ (tonen er synlig uten å åpne) · forstår ✔ · verdi 
 - Test (`tests/avgangstidFremhevet.test.js`): markup (textContent uendret), escaping, én definisjon i begge byggere, CSS, og at småordene ikke økes. To mutasjoner (liten font igjen; egen «går»-streng) feller testene. Skjermbilde (mørk) målt.
 - Forbehold: ikke prøvd på telefon; raden blir noen piksler høyere. Vil du ha avgangstiden like stor som «framme» eller større, er det én verdi.
 Onboarding: finner ✔ · forstår ✔ · verdi ✔ (sammenligne avganger på klokkeslett uten å myse).
+
+## 117. Status (v1.218.539): flere sentra — 77 steder, lokale sentra for satellitter, Oslo som område
+
+- Etter dialog (omfang A + B, satellitter med eget lokalt sentrum, Oslo som område): `SENTRA` er utvidet fra 18 til 77 steder (20 nye byer, 28 tettsteder, 11 satellitter), og Oslo har tre ankerpunkter langs Karl Johans gate. Ny `avstandTilSentrum` (minste avstand til et ankerpunkt) er den ene definisjonen som `sentrumFor`, `centreward`, `profil.js` og `maalModell.js` bruker; med ett anker er den lik `kmTo`.
+- Virkning: lokalbusser i Lillestrøm, Sandvika, Asker, Ski, Os, Sandnes m.fl. får lokal «mot sentrum» (chipen sier «mot Lillestrøm sentrum»), mens lengre linjer inn mot storbyen fortsatt peker mot den; byer og tettsteder som ikke hadde sentrum (Skien, Arendal, Steinkjer, Voss …) får «mot sentrum»; sentrale vest-stopp i Oslo (Solli plass) er nå «i sentrum» og får ingen retning.
+- Test (`tests/sentraUtvidet.test.js`, 86): listen (navn, Norge, radius), hvert sted (`sentrumFor`, «mot» inn, «fra» bort — tabell over alle 77), satellitter, Oslo-området, én definisjon. Tre mutasjoner (ett anker; uten Lillestrøm; Lillestrøm med radius 40) feller testene; `retningsvalgDoc` bundet til antallet.
+- **Ikke verifisert (sies høyt):** koordinatene er satt fra kunnskap om stedene og er IKKE slått opp mot Entur (sandkassen når ikke API-et); en feil på ~1 km i et lite tettsted kan gi feil «mot/fra» på kanten. `node scripts/sjekk-sentra.mjs` (med nett, ikke kjørt av meg) lister avvik > 1 km. Radiusene og Oslo-ankrene er hypoteser. Ikke prøvd på telefon.
+Onboarding: finner ✔ («mot sentrum» finnes i flere steder, også småbyer) · forstår ✔ (chipen navngir sentrumet) · verdi ✔.

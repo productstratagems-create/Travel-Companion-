@@ -152,3 +152,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 66 | 1.218.553 | Trykk på avgangsbrikke på kartet utheves raden i kortet (Reisekort-iterasjon 11). | `v-auto` ✔; friksjon: liten trykkflate på brikkene; uprøvd på telefon. |
 | 67 | 1.218.554 | Kartets gangrute følger kortets anbefalte stopp, ikke ankeret/«øverste alternativ» (Reisekort-iterasjon 12). | `v-auto` ✔; friksjon: rutene kan ikke prøves mot ekte kart herfra; uprøvd på telefon. |
 | 68 | 1.218.555 | Større trykkflate og minuttledd på kartbrikkene (Reisekort-iterasjon 13–14). | `v-auto` ✔; lukker friksjon fra rad 66 og 62; uprøvd på telefon. |
+| 69 | 1.218.556 | Flyplass som reisemål, steg 1: data (47 flyplasser, kontrollert mot Entur) og felles «mot et punkt»-regel; ingen skjerm. | Ingen brukerflate. |

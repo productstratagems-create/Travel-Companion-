@@ -705,3 +705,11 @@ Onboarding: kartet viser den ene veien kortet snakker om — finner ✔ forstår
 Test: `tests/brikkeTrykkflate.test.js`, `tests/kartMinuttNøkkel.test.js` (4 mutasjoner faller).
 Onboarding: brikken er enklere å treffe og viser riktig tid — finner ✔ forstår ✔ verdi ✔; ingen ny flate.
 **Forbehold:** ikke prøvd på telefon; utvidelsen kan overlappe en nabobrikke ved svært tette stopp (sidene er holdt smale; ikke målt mot ekte kart); trykkflatens størrelse er en CSS-kontrakt, ikke målt i en ekte nettleser; **ikke gjort:** JS-reserve for snap-rulling — den kan ikke prøves på iOS herfra, og en blind rullehåndterer er en større risiko enn gevinsten uten et konkret funn fra telefon.
+
+## 134. Status (v1.218.556): Flyplass som reisemål, steg 1 — data og felles regel
+
+**Bakgrunn:** «Hvordan kan vi bruke retningschip-tilnærmingen til å finne reiser til flyplasser?» — valgt: hele landet fra start. Appen kjente ikke flyplasser.
+**Endring (ingen skjerm):** `src/api/flyplasser.js` (47 flyplasser, `nærmesteFlyplass`, `retningMotFlyplass`), `retningMotPunkt` trukket ut av `centreward` (én regel; sentrumsatferd uendret, bundet av eksisterende tester), `scripts/sjekk-flyplasser.mjs`. Skriptet ble kjørt mot Entur (nåbar fra sandkassen denne gangen): 45 av 47 innen 1 km; Honningsvåg (5,2 km: lengdegraden var feil) og Farsund (1,7 km: Enturs stoppested ligger ved terminalveien) er flyttet til Enturs koordinat; 36 `stoppId`-er fylt ut (BGO bevisst null: treffet var helikopterterminalen). Regel og tall i `docs/retningschips.md`.
+Test: `tests/flyplasser.test.js` (4 mutasjoner faller; M2 «radius» overlevde først og fikk egen test).
+Onboarding: ingen brukerflate.
+**Forbehold:** radius 150 km og grensene 2,0/1,2 km er hypoteser; Entur-treffene er nærhet, ikke bevis for terminalpunktet; ingenting er prøvd mot ekte avganger.

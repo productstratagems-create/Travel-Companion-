@@ -88,3 +88,11 @@ Oslo (Mortensrud), Bergen (Nesttun), bygd uten sentrum (Tretten), målområder, 
 Satellitter og nabobyer i skyggen av en større by har en `storby` (24 koblinger i `SENTRA`): Oslo ← Lillestrøm, Sandvika, Asker, Ski, Ås, Drøbak, Jessheim; Bergen ← Os, Straume, Knarvik; Stavanger ← Ålgård, Sandnes, Bryne; Trondheim ← Stjørdal; Fredrikstad ← Sarpsborg; Skien ← Porsgrunn; Tønsberg ← Sandefjord, Larvik, Horten; Hamar ← Elverum, Brumunddal; Gjøvik ← Raufoss; Arendal ← Grimstad; Haugesund ← Kopervik. Storbyen ligger innen 40 km fra satellitten.
 
 **Begge teller:** en retning er «mot» hvis den går mot det lokale sentrumet (regelen over) ELLER mot storbyen (samme regel, målt mot storbyens sentrum). «fra» og «vet ikke» avgjøres av det lokale sentrumet, så «fra» betyr bort fra begge. Målt regresjon i v1.218.539 (Strømmen, Skårer, Lørenskog, Høvik, Slependen: tog inn mot Oslo var «fra») er rettet. Chipen heter «mot Lillestrøm/Oslo sentrum».
+
+## Flyplasser som reisemål (steg 1, v1.218.556)
+«Mot flyplassen» er en personlig reiseoppgave med definert mål (som mot sentrum og hjemover). Steg 1 er bare data og regel — ingen skjerm:
+- `src/api/flyplasser.js`: `FLYPLASSER` (47 flyplasser med rutetrafikk, hele landet), `nærmesteFlyplass(p)` (innen `FLY_MAKS_KM` = 150 km), `retningMotFlyplass`. Grenser: `AT_FLY_KM` = 2,0 km («framme»), `FLY_MIN_GEVINST_KM` = 1,2 km.
+- **Én regel for «mot et punkt»:** `retningMotPunkt` (`src/api/centre.js`); `centreward` kaller den med sentrumsgrensene (uendret atferd), flyplass med sine egne. Ingen kopi.
+- **Kontrollert mot Entur** med `scripts/sjekk-flyplasser.mjs` (47 av 47 innen 1 km etter at Honningsvåg og Farsund ble flyttet til Enturs stoppested). Kontrollen viser at et sted med navnet ligger nær punktet, ikke at punktet er terminalen. `stoppId` er fylt ut for 36 flyplasser (NSR-stoppested med «lufthavn»/«lufthamn»); BGO står uten fordi treffet var helikopterterminalen.
+- Hypoteser: 150 km, 2,0 km og 1,2 km er ikke kalibrert mot ekte bruk; radius skalerer ikke med flyplassens størrelse.
+Steg 2 er chipen «mot flyplassen»; steg 3 hele reiser og «være der kl. …».

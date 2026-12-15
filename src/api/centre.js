@@ -215,29 +215,35 @@ export function centreward(from, stops, reserve = null) {
   return r1;
 }
 
-/** Retningen mot ETT sentrum (regelen fra topp av filen: nærmeste punkt ≥ MIN_GAIN_KM nærmere = «mot»; siste stopp ≥ MIN_GAIN_KM lenger unna = «fra»). */
-function _retningMot(from, stops, S) {
-  const here = avstandTilSentrum(from, S);
-  if (here == null || here > CENTRE_MAX_KM || here < AT_CENTRE_KM) return null;
+/**
+ * ÉN REGEL FOR «MOT ET PUNKT» (v1.218.556): sentrum og flyplass bruker den. Nærmeste punkt reisen kommer til ≥ `gevinst` km nærmere = «mot»; siste stopp ≥ `gevinst` km lenger unna = «fra»; ellers null.
+ * Utenfor `maks` km eller innenfor `framme` km vet ikke appen noe å si (null). `P` er {lat, lon} eller et sted med `punkter` (avstandTilSentrum). Standardgrensene er sentrumsreglene.
+ * @returns {'mot'|'fra'|null}
+ */
+export function retningMotPunkt(from, stops, P, { maks = CENTRE_MAX_KM, framme = AT_CENTRE_KM, gevinst = MIN_GAIN_KM } = {}) {
+  const here = avstandTilSentrum(from, P);
+  if (here == null || here > maks || here < framme) return null;
 
   const ds = (stops || [])
-    .map(s => avstandTilSentrum(s, S))
+    .map(s => avstandTilSentrum(s, P))
     .filter(d => d != null);
   if (!ds.length) return null;
 
   // The nearest the journey ever gets — the line through town counts as
   // towards it even when its terminus is another suburb.
   const closest = Math.min(...ds);
-  if (closest <= here - MIN_GAIN_KM) return 'mot';
+  if (closest <= here - gevinst) return 'mot';
 
   // Away only if it keeps going away. The LAST stop, not the closest: a
   // journey that dips towards town and then leaves is not «fra sentrum» in
   // any useful sense, and it has already failed the test above.
   const end = ds[ds.length - 1];
-  if (end >= here + MIN_GAIN_KM) return 'fra';
+  if (end >= here + gevinst) return 'fra';
 
   return null;
 }
+/** Retningen mot ETT sentrum: sentrumsgrensene (CENTRE_MAX_KM, AT_CENTRE_KM, MIN_GAIN_KM). */
+function _retningMot(from, stops, S) { return retningMotPunkt(from, stops, S); }
 
 /** What the heading says. One place, so the screen cannot invent a third word. */
 export const CENTRE_LABEL = { mot: 'mot sentrum', fra: 'fra sentrum' };

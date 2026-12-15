@@ -640,3 +640,11 @@ Onboarding: alternativene sier selv hva de koster — finner ✔ (på raden, ikk
 Test: `tests/gangIToppen.test.js` (3 mutasjoner faller). Full suite + bygg kjørt.
 Onboarding: gangtiden står der handlingen står (kortet) — finner ✔, forstår ✔, verdi ✔ (mindre støy); ingen introduksjon.
 **Forbehold:** ikke prøvd på telefon; toppen blir én bit kortere (høyden i `.rk-topp` endres litt — kortet flytter seg ikke fordi toppen er utenfor rullefeltet); topplinja leser kortets anbefaling fra forrige tegning (som hodestoppet), så første tegning etter en endring kan vise tallet ett sekund lenger.
+
+## 126. Status (v1.218.548): Reisekort iterasjon 7 — respons: lista skrives ikke på nytt når den er uendret
+
+**Observert (målt i kode og nettleser):** render-tikket (`renderTickMs` = 1 s) kaller `_renderBody`, som skrev hele `#auto-body` og `#auto-fast` med `innerHTML` og bandt alle lyttere på nytt — hvert sekund, også når ingenting hadde endret seg (topplinja hadde allerede en slik vakt, lista hadde ingen). Følge: et trykk som varer over et tikk mister klikket fordi knappen byttes ut mellom ned og opp (Chromium-måling med ekte mus: **20 av 20** trykk som spenner over en omskriving mistes; med vakt 0 av 20), og tekstmarkering/fokus nullstilles. Sannsynlig andel mistede trykk i praksis ≈ trykkets varighet / 1 s (ikke målt på telefon).
+**Endring:** `uendretTegning` (`src/anbefaling.js`): lista og den faste toppen skrives bare når HTML er endret, noden fortsatt er den vi skrev (andre skrivere av `#auto-body` bytter den) og `_dirs` er samme objekt (nye avganger → nye lyttere). Hele resten av `_renderBody` (lytterbinding) hoppes over ved uendret tegning.
+Test: `tests/uendretTegning.test.js` (3 mutasjoner faller). Full suite + bygg kjørt.
+Onboarding: appen oppleves mer responsiv — «trykk som ikke virket» er den typiske usynlige friksjonen; finner ✔ forstår ✔ verdi ✔; ingen ny flate.
+**Forbehold:** ikke prøvd på telefon; handlere beholdes fra forrige tegning når HTML er lik (rad-objektene er da de samme så lenge `_dirs` er det); frekvensen av mistede trykk er ikke målt hos deg — Chromium-målingen viser mekanismen, ikke raten. Ikke undersøkt: kartet (`_renderMap`) tegnes også hvert tikk (egen vakt `_aKey`).

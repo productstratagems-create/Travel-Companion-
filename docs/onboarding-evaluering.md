@@ -144,3 +144,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 58 | 1.218.545 | Kartet støtter anbefalingen: kortets valg markert, andre stopps «gå om» tonet ned (Reisekort-iterasjon 4). | `v-auto` ✔; ingen ny friksjon (uprøvd på telefon). |
 | 59 | 1.218.546 | Alternativer viser forskjell i gange mot anbefalt (Reisekort-iterasjon 5). | `v-auto` ✔; friksjon: «ca.» mangler på alternativers gangtid (anslått ≠ målt); uprøvd på telefon. |
 | 60 | 1.218.547 | Gangtiden står én gang: bort fra topplinja når anbefalt-kortet har den (Reisekort-iterasjon 6). | `v-auto` ✔; ingen ny friksjon (uprøvd på telefon). |
+| 61 | 1.218.548 | Responsen: lista og toppen skrives ikke på nytt når de er uendret — trykk over et tikk går ikke tapt (Reisekort-iterasjon 7). | `v-auto` ✔; friksjon F: mistede trykk ved tikk (rettet); rate uprøvd på telefon. |

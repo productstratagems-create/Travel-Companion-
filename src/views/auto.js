@@ -141,7 +141,7 @@ import { reisekortStopp } from './reisekortKart.js';
 import { foldAttr } from '../ui/fold.js';
 import { velgAltRad } from '../altStopp.js';
 import { settKortStripeSkjult } from '../ui/chip.js';
-import { velgAnbefalt, marginTekst, merTekst, gangStårIKortet } from '../anbefaling.js';
+import { velgAnbefalt, marginTekst, merTekst, gangStårIKortet, uendretTegning } from '../anbefaling.js';
 import { lesOptimalisering } from '../anbefalingValg.js';
 import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
 import { lesPosisjon } from './reise/inngang.js';
@@ -6420,7 +6420,7 @@ function _tegnAutoTavle(body) {
   const _foldHtml = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : ''), _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) : '');
   // GANGTIDEN TIL ANBEFALT STOPP (v1.218.542): ÉN regning (`_gangMålt`), brukt både av marginen og av raden i kortet («fra Bøler · 2 min å gå»), så «gå om N» og «N min å gå» står sammen.
   const anbGang = anb ? _gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) : null;
-  body.innerHTML = (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang, margin: marginTekst({ gåOm: anb.rad.gåOm, buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '')) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  const _bodyHtml = (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang, margin: marginTekst({ gåOm: anb.rad.gåOm, buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '')) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen
@@ -6440,7 +6440,12 @@ function _tegnAutoTavle(body) {
       })() + '</div>' + bunn
     : merknad + hjemMerk + '<div class="dest-prev-empty">' + (skjulteNavn.length && _dirs.length ? 'alt herfra er skjult i kartets filter' : rekkeTall && _rekkevidde ? 'ingen avganger herfra går ' + (_rekkevidde === 'lokalt' ? 'bare nært' : _rekkevidde) + ' nå — trykk «' + REKKEVIDDE_TEKST[_rekkevidde] + '» igjen for alle' : (_atRetning !== 'alle' ? 'ingen avganger ' + _retningTekst(_atRetning) + ' herfra nå' : 'ingen avganger herfra den nærmeste timen')) + '</div>');
   const fast = _el('auto-fast');
-  if (fast) fast.innerHTML = _reisekort ? _foldHtml + (rader.length ? ikkeHtml : '') : '';
+  const _fastHtml = _reisekort ? _foldHtml + (rader.length ? ikkeHtml : '') : '';
+  // UENDRET TEGNING RØRES IKKE (v1.218.548, Reisekort iterasjon 7): tikken (1 s) skrev hele lista på nytt og bandt alle lyttere på nytt — et trykk som varte over et tikk mistet klikket (knappen var byttet ut mellom ned og opp), og tekstmarkering/fokus gikk tapt. Sist skrevne HTML + `_dirs` + selve DOM-noden avgjør (andre skrivere av #auto-body bytter noden).
+  if (uendretTegning({ sist: body._sistHtml, ny: _bodyHtml, sistNode: body._sistNode, node: body.firstChild, sistData: body._sistDirs, data: _dirs })
+    && (!fast || (_fastHtml === '' ? fast.innerHTML === '' : uendretTegning({ sist: fast._sistHtml, ny: _fastHtml, sistNode: fast._sistNode, node: fast.firstChild })))) return;
+  body.innerHTML = _bodyHtml; body._sistHtml = _bodyHtml; body._sistNode = body.firstChild; body._sistDirs = _dirs;
+  if (fast) { fast.innerHTML = _fastHtml; fast._sistHtml = _fastHtml; fast._sistNode = fast.firstChild; }
   const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast ? fast.querySelectorAll(sel) : [])], q: sel => body.querySelector(sel) || (fast && fast.querySelector(sel)) || null };   // handlere finner knappene både i listen og i den faste toppen
   body.querySelectorAll('.at-raskest[data-pin]').forEach(b => b.addEventListener('click', () => { if (pinStop(b.dataset.pin)) _renderBody(); }));
   if (ETT_BYTTE) ettBytteKart(_aMap, L, { aktiv: _atRetning === ETT_BYTTE_VALG, pos: here, ramme: (b, o) => { if (!('_ebFør' in _aMap)) _aMap._ebFør = _aUserMoved; _aUserMoved = true; _aMap.removeLayer(_aLayer); _aMap.fitBounds(b, o); }, ferdig: () => { if (!_aMap) return; if (!_aMap.hasLayer(_aLayer)) _aLayer.addTo(_aMap); if ('_ebFør' in _aMap) { _aUserMoved = _aMap._ebFør; delete _aMap._ebFør; } _aFitKey = ''; _aKey = ''; _renderMap(); } }); // ETT BYTTE (eksperiment)

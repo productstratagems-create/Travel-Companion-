@@ -1122,6 +1122,10 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
 .at-klokke-ank{text-align:right;line-height:1.1}
 .at-klokke-ank .at-klokke-ord,.at-klokke-ank .at-klokke-gaar,.at-klokke-ank .at-klokke-reise{display:block;font-size:.6rem;letter-spacing:.08em;color:var(--text-muted)}
 .at-klokke-ank .at-klokke-ord{text-transform:uppercase}
+/* AVGANGSTIDEN FREMHEVET (v1.218.538, bestilt): «går 07:27» var 0,6 rem dempet; nå et lyst, halvfett klokkeslett (tabulære tall, så kolonnen kan sammenlignes nedover lista), med «går» som lite ord foran. «framme» beholder sin farge og størrelse; reisetid står fortsatt liten. */
+.at-klokke-ank .at-klokke-gaar{font-size:1rem;letter-spacing:0;color:var(--text);font-variant-numeric:tabular-nums;margin-top:.1rem}
+.at-klokke-ank .at-gaar-ord{font-style:normal;font-size:.6rem;letter-spacing:.08em;color:var(--text-muted);margin-right:.15rem}
+.at-klokke-ank .at-gaar-tid{font-weight:700}
 .at-klokke .at-klokke-ord{display:block;font-size:.6rem;letter-spacing:.08em;color:var(--text-muted);text-transform:uppercase;text-align:right}
 #auto-her{margin:.2rem 0 .4rem}
 .valgt-sted-spm .her-linje,#auto-her .her-linje{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;font-size:14px;color:var(--text)}

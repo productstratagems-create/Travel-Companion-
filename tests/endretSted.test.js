@@ -23,7 +23,7 @@ describe('raden', () => {
     expect(html).toMatch(/fra <b>P\. A\. Holms vei<\/b> · ca\. 15 min å gå/); expect(html).not.toMatch(/fra <b>Mortensrud<\/b>/);
   });
   it('tidene er for det nye stedet: går der, framme uendret, kortere reisetid, gå om regnet på nytt, spor ukjent og skjult', () => {
-    expect(html).toContain('går ' + kl(nå + 17 * MIN)); expect(html).toContain(kl(nå + 43 * MIN)); expect(html).toContain('26 min'); expect(html).not.toContain('35 min'); expect(html).not.toMatch(/<small>spor<\/small>E/);
+    { const d = document.createElement('div'); d.innerHTML = html; expect(d.querySelector('.at-klokke-gaar').textContent).toBe('går ' + kl(nå + 17 * MIN)); }   // v1.218.538: «går» og klokkeslettet i hvert sitt element; teksten er den samme expect(html).toContain(kl(nå + 43 * MIN)); expect(html).toContain('26 min'); expect(html).not.toContain('35 min'); expect(html).not.toMatch(/<small>spor<\/small>E/);
   });
   it('forklaringen er foldet (hidden) og står i raden; knappen har tilgjengelig navn og aria-expanded=false', () => {
     expect(html).toMatch(/<span class="at-endret-tekst" hidden>[^<]*rekker den ikke fra Mortensrud — rekk den på P\. A\. Holms vei/); expect(html).toMatch(/aria-expanded="false"/); expect(html).toMatch(/aria-label="Avgangsstedet er endret/);

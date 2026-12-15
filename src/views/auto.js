@@ -4806,6 +4806,13 @@ export function radGang(call, hovedGang, gangTilStopp) {
   const g = gangTilStopp(fra);
   return Number.isFinite(g) ? g : hovedGang;
 }
+/** «ca.» på radens gangtid: bare for rader fra et annet stopp (de viser tallet), og bare når gangen dit er anslått, ikke målt (Reisekort iterasjon 8). Ren. */
+export function radGangCa(call, gangMålt) {
+  const fra = call && call._fra;
+  if (!fra) return false;
+  const g = gangMålt(fra);
+  return !!g && g.målt === false;
+}
 /** Minutter til du må gå for å rekke avgangen; samme regel som «rekker». Ren. */
 export function gåOm(ms, gang, nå) {
   return Number.isFinite(gang) ? minsToLeave(ms, gang, nå) : null;
@@ -6283,7 +6290,7 @@ function _tegnAutoTavle(body) {
   const del = tavleDel(iRetning, nå, (ms, call) => canCatch(ms, radGang(call, gang, gangTilStopp), nå), _atGrense);
   // «Gå om N min» og rangering etter når du må gå — bare til fots.
   const tilFots = Number.isFinite(gang);
-  if (tilFots) [...del.ikke, ...del.rekker].forEach(x => { x.gang = radGang(x.call, gang, gangTilStopp); x.gåOm = gåOm(x.ms, x.gang, nå); });
+  if (tilFots) [...del.ikke, ...del.rekker].forEach(x => { x.gang = radGang(x.call, gang, gangTilStopp); x.gangCa = radGangCa(x.call, s => { const k = medKoord(s); return k ? _gangMålt(k) : null; }); x.gåOm = gåOm(x.ms, x.gang, nå); });
   // REKK DEN LENGER NED (v1.218.185), samme regel som Rute (src/rekkLengerNed.js):
   // en avgang du ikke rekker her, men lenger ned på samme tur, er en du rekker.
   if (tilFots) {

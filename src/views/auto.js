@@ -141,7 +141,7 @@ import { reisekortStopp } from './reisekortKart.js';
 import { foldAttr } from '../ui/fold.js';
 import { velgAltRad } from '../altStopp.js';
 import { settKortStripeSkjult } from '../ui/chip.js';
-import { velgAnbefalt, marginTekst, merTekst, gangStårIKortet, uendretTegning } from '../anbefaling.js';
+import { velgAnbefalt, marginTekst, merTekst, gangStårIKortet, uendretTegning, anbefalingKartNøkkel } from '../anbefaling.js';
 import { lesOptimalisering } from '../anbefalingValg.js';
 import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
 import { lesPosisjon } from './reise/inngang.js';
@@ -4216,6 +4216,7 @@ function _renderMap() {
     // Overskriften tegnes hvert sekund; kartets lapper bare når nøkkelen
     // endres, og den kjente ikke minuttene. Nå: nytt minutt, nye lapper.
     + kartGangNøkkel({ mins: _gangSist.g }, { gangMin: _gangSist.a })
+    + '|a' + anbefalingKartNøkkel(_anbKart)   // kortets anbefaling er med i nøkkelen (v1.218.549): markeringen følger kortet
     + '|g' + (_gåHitVis || '-') + ((_gåHitVis && _gåHit.get(_gåHitVis) && _gåHit.get(_gåHitVis).at) || '')
     // Turen også (v1.218.136): et nytt kort med like mange stopp (en annen
     // avgang, «fremme før») sto ellers med den gamle tiden på kartet.

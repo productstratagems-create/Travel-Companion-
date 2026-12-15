@@ -648,3 +648,12 @@ Onboarding: gangtiden står der handlingen står (kortet) — finner ✔, forst�
 Test: `tests/uendretTegning.test.js` (3 mutasjoner faller). Full suite + bygg kjørt.
 Onboarding: appen oppleves mer responsiv — «trykk som ikke virket» er den typiske usynlige friksjonen; finner ✔ forstår ✔ verdi ✔; ingen ny flate.
 **Forbehold:** ikke prøvd på telefon; handlere beholdes fra forrige tegning når HTML er lik (rad-objektene er da de samme så lenge `_dirs` er det); frekvensen av mistede trykk er ikke målt hos deg — Chromium-målingen viser mekanismen, ikke raten. Ikke undersøkt: kartet (`_renderMap`) tegnes også hvert tikk (egen vakt `_aKey`).
+
+## 127. Status (v1.218.549): Reisekort iterasjon 7b — kartvakten følger anbefalingen
+
+**Gjennomgang av kartvakten (`_renderMap`, `_aKey`):** kartet tegnes bare når nøkkelen (stopp, posisjon ~100 m, antall stopp, gangminutter, kortrute, zoom, ledig flate, retning/filter, og – uten valgt reise – avgangene og minuttet) endres; resten av tikkene returnerer tidlig. Det er riktig og roer kartet.
+**Funn (min egen feil fra iterasjon 4):** kortets anbefaling (`_anbKart`) var ikke i nøkkelen. Byttet anbefalingen stopp eller avgang uten at noe annet i nøkkelen endret seg, sto den gamle markeringen (blå brikke/nedtoning) til neste minutt — og uten minuttledd i nøkkelen (når en reise er valgt, `kortLinje`) lenger.
+**Endring:** `anbefalingKartNøkkel` (`src/anbefaling.js`: stopp + avgangsminutt) er med i nøkkelen. Ikke endret: minuttleddet er bevisst bare med uten valgt reise.
+**Ikke rettet (observasjon):** med valgt reise (`kortLinje`) har nøkkelen ikke minuttledd, så avgangsbrikkene («73 · 6 min») på kartet oppdateres da bare når noe annet endres. Det er ikke Reisekortets vanlige tilstand; tas hvis du ser det.
+Test: `tests/kartNøkkelAnbefaling.test.js` (2 mutasjoner faller).
+Onboarding: kart og kort er ikke lenger uenige i opptil et minutt — finner ✔ forstår ✔ verdi ✔; ingen ny flate. **Forbehold:** ikke prøvd på telefon eller i det ekte kartet.

@@ -101,9 +101,9 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     // fra-stasjoner på ulike kort.» Hver rad bærer stoppet den går fra, som et
     // merke med stoppikon, i full tekstfarge — også når det er stoppet ditt.
     // Gangtiden står én gang — i overskriften for stoppet ditt (v1.218.244);
-    // på raden bare når den går fra et annet stopp.
+    // på raden bare når den går fra et annet stopp — og i anbefalt-kortet (`gangVises`, v1.218.542), som må kunne leses alene.
     + (e ? endretMerkeHtml(e, x0.rekk, ((x0.call && x0.call.serviceJourney && x0.call.serviceJourney.id) || x0.d.frontText || '') + '|' + e.navn, clk)
-    : (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = fra || x.herNavn; return n ? fraMerke(n, fra && fra !== x.herNavn ? x.gang : null) : ''; })())
+    : (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = fra || x.herNavn; return n ? fraMerke(n, (fra && fra !== x.herNavn) || x.gangVises ? x.gang : null, !!x.gangCa) : ''; })())
     // NÅR DU MÅ GÅ (v1.218.171), til fots.
     + (!gåStort(x) && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) ? '<span class="at-gaa-om">' + (x.gåOm <= 0 ? 'gå nå' : 'gå om ' + x.gåOm + ' min') + '</span>' : '')
     // «bak deg» står ikke lenger (v1.218.219): rapportert «hjelper ikke bruker».

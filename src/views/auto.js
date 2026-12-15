@@ -5945,7 +5945,7 @@ export function knappLinjer(koder) {
   return l.slice(0, 4).join(' ') + (l.length > 4 ? ' +' + (l.length - 4) : '');
 }
 /** «mot Oslo sentrum» når byen er kjent (v1.218.282), ellers «mot sentrum». Ren. */
-export function motSentrumTekst(c) { return c && c.by ? 'mot ' + c.by + ' sentrum' : 'mot sentrum'; }
+export function motSentrumTekst(c) { return c && c.by ? 'mot ' + c.by + (c.storby ? '/' + c.storby : '') + ' sentrum' : 'mot sentrum'; }   // «mot Lillestrøm/Oslo sentrum»: lokalt sentrum eller storbyen (v1.218.540)
 /** Går retningen hjemover (src/hjemover.js)? Lest fra avgangen du rekker, som sentrum. */
 export function retningHjem(d, walkMins, now, liste) {
   return retningHjemDom(d, walkMins, now, liste).hjem;

@@ -141,6 +141,7 @@ import { reisekortStopp } from './reisekortKart.js';
 import { foldAttr } from '../ui/fold.js';
 import { velgAltRad } from '../altStopp.js';
 import { settKortStripeSkjult } from '../ui/chip.js';
+import { finnRadEl, visRadEl } from '../ui/radKart.js';
 import { velgAnbefalt, marginTekst, merTekst, gangStårIKortet, uendretTegning, anbefalingKartNøkkel } from '../anbefaling.js';
 import { lesOptimalisering } from '../anbefalingValg.js';
 import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
@@ -4382,7 +4383,15 @@ function _renderMap() {
     sym.sort((a, b) => (b.anbefalt ? 1 : 0) - (a.anbefalt ? 1 : 0) || gm(a) - gm(b));
     return symbolNivå({ zoom: _aMap.getZoom(), flate: ledigFlate(_aMap.getSize(), { kortBunn: reisekortBunn() }), symboler: sym.map((x, i) => ({ id: x.id, prio: i, gulv: i === 0 ? 1 : 0 })) });
   })();
-  const _rkEtikett = (x, s) => L.marker([s.lat, s.lon], { icon: makeStoppEtikettIcon(x, _rkNivå.get(x.id)), keyboard: true, title: (s.name || '') + ' (' + (x.avg || []).map(a => a.linje).join(', ') + ')' });
+  // KART ↔ RAD (v1.218.553): trykk på en avgangsbrikke viser raden i kortet (finnes den ikke, skjer ingenting). Returnerer sant når trykket traff en brikke.
+  const _brikkeTrykk = e => {
+    const t = e && e.originalEvent && e.originalEvent.target && e.originalEvent.target.closest ? e.originalEvent.target.closest('.rs-mark-tekst[data-ms]') : null;
+    if (!t) return false;
+    const rad = finnRadEl(document.getElementById('v-auto'), { linje: t.dataset.linje, ms: Number(t.dataset.ms) });
+    if (rad) visRadEl(rad);
+    return !!rad;
+  };
+  const _rkEtikett = (x, s) => { const mk = L.marker([s.lat, s.lon], { icon: makeStoppEtikettIcon(x, _rkNivå.get(x.id)), keyboard: true, title: (s.name || '') + ' (' + (x.avg || []).map(a => a.linje).join(', ') + ')' }); mk.on('click', _brikkeTrykk); return mk; };
   const _rkMain = _stop ? _rkSym.get(_stop.id) : null;
   if (_stop && _stop.lat != null && _rkMain && (_rkMain.tilbud || _rkMain.anbefalt)) {
     _rkEtikett(_rkMain, _stop).addTo(_aLayer);
@@ -4578,7 +4587,7 @@ function _renderMap() {
     if (_reisekort) {   // Reise-symbolikk (v1.218.398): glyfetikett for tilbudet, stille prikk for resten, ingenting for det som ikke er listet
       const x = _rkSym.get(s.id);
       if (!x) return;
-      if (x.tilbud || x.anbefalt) _rkEtikett(x, s).on('click', () => pinStop(s.id)).addTo(_aLayer);
+      if (x.tilbud || x.anbefalt) _rkEtikett(x, s).on('click', e => { if (!_brikkeTrykk(e)) pinStop(s.id); }).addTo(_aLayer);
       else L.circleMarker([s.lat, s.lon], { radius: 4, weight: 1.5, color: '#fff', fillColor: '#64748b', fillOpacity: .85 }).bindTooltip(esc(s.name || ''), { className: 'map-label', direction: 'top', offset: [0, -6] }).on('click', () => pinStop(s.id)).addTo(_aLayer);
       return;
     }

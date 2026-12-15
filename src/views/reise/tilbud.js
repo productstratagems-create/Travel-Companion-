@@ -24,7 +24,7 @@ export function tilbudPerModus(stopp, { posisjon, nå, maks = 6 } = {}) {
   }
   return [...best.entries()].map(([modus, { s, r }]) => ({
     modus, stoppId: s.id, navn: s.navn, lat: s.lat, lon: s.lon, gangMin: Number.isFinite(s.gangMin) ? s.gangMin : null, gangM: Number.isFinite(s.gangM) ? s.gangM : null,
-    linje: (r.linje && r.linje.code) || '', min: Math.floor((r.nesteMs - nå) / 60000), radId: r.id,
+    linje: (r.linje && r.linje.code) || '', min: Math.floor((r.nesteMs - nå) / 60000), ms: r.nesteMs, radId: r.id,
     rekker: rekker({ avgangMs: r.nesteMs, gangMin: s.gangMin, posisjon, nå }),
     gåOm: Number.isFinite(s.gangMin) ? Math.floor((r.nesteMs - s.gangMin * 60000 - nå) / 60000) : null,
   })).sort((a, b) => tall(a.gangMin) - tall(b.gangMin) || tall(a.gangM) - tall(b.gangM)).slice(0, maks);

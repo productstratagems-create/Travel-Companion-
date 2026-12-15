@@ -40,7 +40,7 @@ export function reisekortStopp({ stopper, dirs, tavleStopp, gangMinFor, posisjon
   }
   const alle = [...stopp.values()];
   const tb = tilbudPerModus(alle, { posisjon, nå });
-  const lagBrikke = (r, s, anbefalt) => ({ linje: (r.linje && r.linje.code) || '', min: Math.floor((r.nesteMs - nå) / 60000), radId: r.id,
+  const lagBrikke = (r, s, anbefalt) => ({ linje: (r.linje && r.linje.code) || '', min: Math.floor((r.nesteMs - nå) / 60000), ms: r.nesteMs, radId: r.id,
     rekker: rekker({ avgangMs: r.nesteMs, gangMin: s.gangMin, posisjon, nå }), gåOm: Number.isFinite(s.gangMin) ? Math.floor((r.nesteMs - s.gangMin * 60000 - nå) / 60000) : null, anbefalt });
   // ANBEFALT = KORTETS anbefalte avgang (v1.218.545: kartet støtter anbefalingen, ikke en egen regel). Utelatt parameter = første avgang du rekker (som lista). Ukjent posisjon: ingen anbefaling.
   let anb = null, anbStopp = null;
@@ -61,7 +61,7 @@ export function reisekortStopp({ stopper, dirs, tavleStopp, gangMinFor, posisjon
     const anbHer = anb && anb.s === s ? anb.r : null, erAnb = anbStopp === s;
     if (t || anbHer || erAnb) {
       // Andre stopp tones ned når en anbefaling finnes: «gå om» står bare der du skal gå (v1.218.545).
-      const brikker = (t || []).map(x => ({ linje: x.linje, min: x.min, radId: x.radId, rekker: x.rekker, gåOm: x.gåOm, anbefalt: !!anbHer && anbHer.id === x.radId, ...(anbStopp && !erAnb ? { dempet: true } : {}) }));
+      const brikker = (t || []).map(x => ({ linje: x.linje, min: x.min, ms: x.ms, radId: x.radId, rekker: x.rekker, gåOm: x.gåOm, anbefalt: !!anbHer && anbHer.id === x.radId, ...(anbStopp && !erAnb ? { dempet: true } : {}) }));
       if (anbHer && !brikker.some(b => b.radId === anbHer.id)) brikker.push(lagBrikke(anbHer, s, true));
       const avg = brikker.sort((a, b) => a.min - b.min).slice(0, 3);
       ut.push({ navn: s.navn, id: s.id, lat: s.lat, lon: s.lon, avg, tilbud: t ? t.map(x => ({ modus: x.modus, gangMin: x.gangMin })) : undefined, anbefalt: erAnb || avg.some(a => a.anbefalt), nøytral: false });

@@ -76,6 +76,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
   // når du er framme; avgangen smått under. Uten kjent mål: som før.
   const medAnk = !!(x.ank && Number.isFinite(x.ank.ms) && !x.innstilt);
   return '<button type="button" class="at-rad' + (x.rekker ? '' : ' at-rekker-ikke') + (x.best ? ' at-best' : '') + (x.innstilt ? ' at-innstilt' : '') + (x.dinReise ? ' at-din' : '') + '" data-i="' + i + '"'
+    + (l.code && Number.isFinite(x0.ms) ? ' data-linje="' + esc(String(l.code)) + '" data-ms="' + x0.ms + '"' : '')   // kart ↔ rad (v1.218.553): brikken på kartet bærer det samme
     + ' aria-label="' + esc((l.code || '') + ' mot ' + (x.d.frontText || '') + ', ' + (min < 1 ? 'nå' : min >= NEDTELLING_MAKS_MIN ? 'kl. ' + clk(x.ms) : 'om ' + min + ' min')
       + (medAnk ? ', framme ' + clk(x.ank.ms) + (reisetidMin(x.ms, x.ank.ms) ? ', reisetid ' + reisetidTekst(reisetidMin(x.ms, x.ank.ms)) : '') : '')
       + (spor ? ', spor ' + spor : '') + (x.innstilt ? ', innstilt' : x.rekker ? '' : ', rekker ikke')

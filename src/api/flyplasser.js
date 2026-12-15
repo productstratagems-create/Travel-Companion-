@@ -1,0 +1,77 @@
+/**
+ * FLYPLASSER (v1.218.556): hele landet. «Mot flyplassen» er en personlig reiseoppgave med definert mål (som mot sentrum/hjemover), ikke en del av den generelle oppdagelsen.
+ * Dette er DATA og avstandsregler; ingen state, ingen nett. Retningen regnes av den ene felles regelen `retningMotPunkt` (centre.js).
+ * Koordinatene er satt fra kunnskap om stedene og kontrollert mot Enturs geokoder med `scripts/sjekk-flyplasser.mjs` (v1.218.556: 47 av 47 innen 1 km etter at Honningsvåg og Farsund ble flyttet til Enturs stoppested). Kontrollen viser at et sted med navnet ligger nær punktet, ikke at punktet er terminalen.
+ * `stoppId` = NSR-id for flyplassens stoppested der Entur har ett med «lufthavn»/«lufthamn» i navnet (36 av 47); ellers null og koordinaten brukes. BGO står uten id fordi treffet var helikopterterminalen.
+ */
+import { kmTo, retningMotPunkt } from './centre.js';
+
+/** Så langt unna regnes en flyplass som «din» (hypotese; ikke kalibrert mot ekte bruk). */
+export const FLY_MAKS_KM = 150;
+/** Så nær flyplassen er du «framme» og spørsmålet oppstår ikke. */
+export const AT_FLY_KM = 2.0;
+/** Så mye nærmere flyplassen reisen må komme for å telle som «mot». */
+export const FLY_MIN_GEVINST_KM = 1.2;
+
+export const FLYPLASSER = [
+  { kode: 'OSL', navn: 'Oslo lufthavn Gardermoen', lat: 60.1939, lon: 11.1004, stoppId: null },
+  { kode: 'BGO', navn: 'Bergen lufthavn Flesland', lat: 60.2934, lon: 5.2181, stoppId: null },
+  { kode: 'TRD', navn: 'Trondheim lufthavn Værnes', lat: 63.4578, lon: 10.9240, stoppId: null },
+  { kode: 'SVG', navn: 'Stavanger lufthavn Sola', lat: 58.8767, lon: 5.6378, stoppId: null },
+  { kode: 'BOO', navn: 'Bodø lufthavn', lat: 67.2692, lon: 14.3653, stoppId: 'NSR:StopPlace:59258' },
+  { kode: 'TOS', navn: 'Tromsø lufthavn Langnes', lat: 69.6830, lon: 18.9189, stoppId: null },
+  { kode: 'KRS', navn: 'Kristiansand lufthavn Kjevik', lat: 58.2042, lon: 8.0854, stoppId: 'NSR:StopPlace:59269' },
+  { kode: 'AES', navn: 'Ålesund lufthavn Vigra', lat: 62.5625, lon: 6.1197, stoppId: 'NSR:StopPlace:59277' },
+  { kode: 'HAU', navn: 'Haugesund lufthavn Karmøy', lat: 59.3453, lon: 5.2084, stoppId: 'NSR:StopPlace:59275' },
+  { kode: 'MOL', navn: 'Molde lufthavn Årø', lat: 62.7447, lon: 7.2625, stoppId: 'NSR:StopPlace:735' },
+  { kode: 'KSU', navn: 'Kristiansund lufthavn Kvernberget', lat: 63.1118, lon: 7.8245, stoppId: 'NSR:StopPlace:59268' },
+  { kode: 'TRF', navn: 'Sandefjord lufthavn Torp', lat: 59.1867, lon: 10.2586, stoppId: 'NSR:StopPlace:59247' },
+  { kode: 'EVE', navn: 'Harstad/Narvik lufthavn Evenes', lat: 68.4913, lon: 16.6781, stoppId: 'NSR:StopPlace:59281' },
+  { kode: 'ALF', navn: 'Alta lufthavn', lat: 69.9761, lon: 23.3717, stoppId: 'NSR:StopPlace:59291' },
+  { kode: 'KKN', navn: 'Kirkenes lufthavn Høybuktmoen', lat: 69.7258, lon: 29.8913, stoppId: 'NSR:StopPlace:59290' },
+  { kode: 'HVG', navn: 'Honningsvåg lufthavn Valan', lat: 71.0087, lon: 25.9773, stoppId: 'NSR:StopPlace:733' },
+  { kode: 'LKL', navn: 'Lakselv lufthavn Banak', lat: 70.0688, lon: 24.9735, stoppId: 'NSR:StopPlace:59271' },
+  { kode: 'BDU', navn: 'Bardufoss lufthavn', lat: 69.0558, lon: 18.5404, stoppId: 'NSR:StopPlace:59272' },
+  { kode: 'HFT', navn: 'Hammerfest lufthavn', lat: 70.6800, lon: 23.6686, stoppId: null },
+  { kode: 'BJF', navn: 'Båtsfjord lufthavn', lat: 70.6005, lon: 29.6914, stoppId: 'NSR:StopPlace:59249' },
+  { kode: 'VDS', navn: 'Vadsø lufthavn', lat: 70.0653, lon: 29.8447, stoppId: 'NSR:StopPlace:59770' },
+  { kode: 'VAW', navn: 'Vardø lufthavn Svartnes', lat: 70.3555, lon: 31.0449, stoppId: 'NSR:StopPlace:59262' },
+  { kode: 'MEH', navn: 'Mehamn lufthavn', lat: 71.0297, lon: 27.8267, stoppId: 'NSR:StopPlace:59255' },
+  { kode: 'SOJ', navn: 'Sørkjosen lufthavn', lat: 69.7868, lon: 20.9589, stoppId: null },
+  { kode: 'SKN', navn: 'Stokmarknes lufthavn Skagen', lat: 68.5788, lon: 15.0261, stoppId: 'NSR:StopPlace:59280' },
+  { kode: 'LKN', navn: 'Leknes lufthavn', lat: 68.1525, lon: 13.6094, stoppId: null },
+  { kode: 'SVJ', navn: 'Svolvær lufthavn Helle', lat: 68.2433, lon: 14.6692, stoppId: null },
+  { kode: 'MQN', navn: 'Mo i Rana lufthavn Røssvoll', lat: 66.3639, lon: 14.3014, stoppId: 'NSR:StopPlace:59254' },
+  { kode: 'MJF', navn: 'Mosjøen lufthavn Kjærstad', lat: 65.7840, lon: 13.2149, stoppId: 'NSR:StopPlace:59256' },
+  { kode: 'SSJ', navn: 'Sandnessjøen lufthavn Stokka', lat: 65.9568, lon: 12.4689, stoppId: 'NSR:StopPlace:59285' },
+  { kode: 'RET', navn: 'Røst lufthavn', lat: 67.5277, lon: 12.1033, stoppId: 'NSR:StopPlace:722' },
+  { kode: 'RVK', navn: 'Rørvik lufthavn Ryum', lat: 64.8383, lon: 11.1461, stoppId: 'NSR:StopPlace:724' },
+  { kode: 'BNN', navn: 'Brønnøysund lufthavn Brønnøy', lat: 65.4611, lon: 12.2175, stoppId: null },
+  { kode: 'OSY', navn: 'Namsos lufthavn', lat: 64.4720, lon: 11.5786, stoppId: null },
+  { kode: 'OLA', navn: 'Ørland lufthavn', lat: 63.6989, lon: 9.6040, stoppId: null },
+  { kode: 'SDN', navn: 'Sandane lufthavn Anda', lat: 61.8300, lon: 6.1058, stoppId: 'NSR:StopPlace:59252' },
+  { kode: 'FDE', navn: 'Førde lufthavn Bringeland', lat: 61.3911, lon: 5.7569, stoppId: 'NSR:StopPlace:59274' },
+  { kode: 'SOG', navn: 'Sogndal lufthavn Haukåsen', lat: 61.1561, lon: 7.1378, stoppId: 'NSR:StopPlace:59279' },
+  { kode: 'FRO', navn: 'Florø lufthavn', lat: 61.5836, lon: 5.0247, stoppId: 'NSR:StopPlace:59769' },
+  { kode: 'HOV', navn: 'Ørsta-Volda lufthavn Hovden', lat: 62.1800, lon: 6.0742, stoppId: 'NSR:StopPlace:62314' },
+  { kode: 'SKE', navn: 'Skien lufthavn Geiteryggen', lat: 59.1856, lon: 9.5669, stoppId: 'NSR:StopPlace:58587' },
+  { kode: 'RRS', navn: 'Røros lufthavn', lat: 62.5784, lon: 11.3423, stoppId: 'NSR:StopPlace:59251' },
+  { kode: 'FAN', navn: 'Farsund lufthavn Lista', lat: 58.1125, lon: 6.6131, stoppId: 'NSR:StopPlace:59226' },
+  { kode: 'NTB', navn: 'Notodden lufthavn', lat: 59.5657, lon: 9.2122, stoppId: 'NSR:StopPlace:59230' },
+  { kode: 'HFS', navn: 'Hasvik lufthavn', lat: 70.4867, lon: 22.1397, stoppId: 'NSR:StopPlace:59282' },
+  { kode: 'BVG', navn: 'Berlevåg lufthavn', lat: 70.8714, lon: 29.0342, stoppId: 'NSR:StopPlace:59276' },
+  { kode: 'SRP', navn: 'Stord lufthavn Sørstokken', lat: 59.7919, lon: 5.3408, stoppId: 'NSR:StopPlace:59233' },
+];
+
+/** Nærmeste flyplass innen `maksKm` (standard FLY_MAKS_KM), ellers null. Ren. */
+export function nærmesteFlyplass(p, maksKm = FLY_MAKS_KM) {
+  if (!p || !Number.isFinite(p.lat) || !Number.isFinite(p.lon)) return null;
+  let best = null, bestKm = Infinity;
+  for (const f of FLYPLASSER) { const d = kmTo(p, f); if (d != null && d < bestKm) { best = f; bestKm = d; } }
+  return best && bestKm <= maksKm ? best : null;
+}
+
+/** Retningen til en reise (stoppene videre) mot flyplassen `fly`: 'mot' | 'fra' | null. Samme regel som mot sentrum, flyplassens grenser. */
+export function retningMotFlyplass(from, stops, fly) {
+  return fly ? retningMotPunkt(from, stops, fly, { maks: FLY_MAKS_KM, framme: AT_FLY_KM, gevinst: FLY_MIN_GEVINST_KM }) : null;
+}

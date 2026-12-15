@@ -657,3 +657,11 @@ Onboarding: appen oppleves mer responsiv — «trykk som ikke virket» er den ty
 **Ikke rettet (observasjon):** med valgt reise (`kortLinje`) har nøkkelen ikke minuttledd, så avgangsbrikkene («73 · 6 min») på kartet oppdateres da bare når noe annet endres. Det er ikke Reisekortets vanlige tilstand; tas hvis du ser det.
 Test: `tests/kartNøkkelAnbefaling.test.js` (2 mutasjoner faller).
 Onboarding: kart og kort er ikke lenger uenige i opptil et minutt — finner ✔ forstår ✔ verdi ✔; ingen ny flate. **Forbehold:** ikke prøvd på telefon eller i det ekte kartet.
+
+## 128. Status (v1.218.550): Reisekort iterasjon 8 — «ca.» på alternativenes gangtid
+
+**Brukerproblem:** alternativer fra et annet stopp viste «fra Mortensrud · 9 min å gå» som om gangen var målt, selv når den bare var anslått (luftlinje). Anbefalt-kortet sa «ca.»; raden under sa det ikke. Anslått ≠ målt er nettopp det «si hva du ikke vet» krever.
+**Endring:** `radGangCa` (`src/views/auto.js`, ren) setter `x.gangCa` per rad ut fra samme `_gangMålt`-kilde som anbefalt-kortet; raden (`tavleRad.js`) leste allerede `gangCa`. Bare rader fra et annet stopp (de som viser tallet) og bare når gangen er anslått; ukjent gir ingen «ca.».
+Test: `tests/gangCaAlternativ.test.js` (2 mutasjoner faller). Full suite + bygg kjørt.
+Onboarding: usikkerheten sies der tallet står — finner ✔ forstår ✔ verdi ✔; ingen ny flate, ingen ny tekst utover «ca.».
+**Forbehold:** ikke prøvd på telefon; skjermbilde ikke tatt (én to-bokstavs endring i en eksisterende tekst).

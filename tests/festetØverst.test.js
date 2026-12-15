@@ -12,7 +12,8 @@ describe('filterlinja og «ikke rekker» i den faste toppen (v1.218.532)', () =>
     expect(rkKilde).toMatch(/topp: n => n\.id === 'auto-topp' \|\| n\.id === 'auto-fast'/);
   });
   it('auto.js tegner filterlinja og ikke-folden i #auto-fast i kortform, ikke i lista', () => {
-    expect(auto).toMatch(/if \(fast\) fast\.innerHTML = _reisekort \? _foldHtml \+ \(rader\.length \? ikkeHtml : ''\) : '';/);
+    expect(auto).toMatch(/const _fastHtml = _reisekort \? _foldHtml \+ \(rader\.length \? ikkeHtml : ''\) : '';/);
+    expect(auto).toMatch(/fast\.innerHTML = _fastHtml;/);   // v1.218.548: skrives bare ved endring (uendretTegning)
     expect(auto).toContain("(_reisekort ? '' : ikkeHtml) + anbefalingAndreHtml(anb)");
     // filterlinja står ikke lenger først i body.innerHTML
     expect(auto).not.toMatch(/body\.innerHTML = \(_reisekort \? filterFoldHtml\(/);

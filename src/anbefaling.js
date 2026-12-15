@@ -75,3 +75,10 @@ export const KOMBI_MIN_GEVINST_MIN = 3;
 export function gangStårIKortet({ anbefaltStoppId, hodeStoppId } = {}) {
   return !!anbefaltStoppId && !!hodeStoppId && anbefaltStoppId === hodeStoppId;
 }
+
+/**
+ * Kan tegningen hoppes over? Bare når HTML-en er identisk med sist skrevne, DOM-noden fortsatt er den vi skrev (ingen andre skrivere har byttet innholdet) og underlaget (`data`, f.eks. `_dirs`) er samme objekt — lytterne fra forrige tegning peker da på riktige rader. Ren (Reisekort iterasjon 7).
+ */
+export function uendretTegning({ sist, ny, sistNode, node, sistData, data } = {}) {
+  return typeof sist === 'string' && sist === ny && sistNode != null && sistNode === node && sistData === data;
+}

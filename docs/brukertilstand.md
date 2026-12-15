@@ -697,3 +697,11 @@ Onboarding: kart og kort peker på hverandre — finner ✔ (brikken er trykkbar
 Test: `tests/gangruteAnbefalt.test.js` (5 mutasjoner/3 binderinger; de fire mutantene feller testen).
 Onboarding: kartet viser den ene veien kortet snakker om — finner ✔ forstår ✔ verdi ✔; ingen ny flate.
 **Forbehold:** ikke prøvd på telefon, mot ekte kartfliser eller ekte gangruter (Valhalla nås ikke herfra) — ingen skjermbilde; byttet av alternativstopp i et tikk kan gi én omtegning av kartet (nøkkelen invalideres bevisst ved endring); Auto-tavle (ikke Reisekort) er uendret; ankerets rute dimmes ikke, den utelates når det anbefalte stoppets rute er kjent.
+
+## 133. Status (v1.218.555): Reisekort iterasjon 13 og 14 — trykkflate og minuttledd på kartbrikkene
+
+**13 — trykkflate:** avgangsbrikkene på kartet er ca. 19 px høye (11 px tekst) — for små å treffe med tommelen, og de er nå trykkbare (iterasjon 11). En usynlig utvidelse (`::after`, `inset:-11px -2px`) gjør trykkflaten ca. 40 px høy; sidene bare 2 px fordi naboen står 4 px unna. Ingen visuell endring.
+**14 — minuttledd:** med valgt reise (`kortLinje`) hadde kartnøkkelen ikke minuttledd, så brikketeksten («73 · 6 min») sto til noe annet endret seg. `minuttNøkkel` er nå med i nøkkelen også da (i Reisekort). Kartet tegnes da på nytt én gang i minuttet; innramming og zoom styres av egen nøkkel og røres ikke.
+Test: `tests/brikkeTrykkflate.test.js`, `tests/kartMinuttNøkkel.test.js` (4 mutasjoner faller).
+Onboarding: brikken er enklere å treffe og viser riktig tid — finner ✔ forstår ✔ verdi ✔; ingen ny flate.
+**Forbehold:** ikke prøvd på telefon; utvidelsen kan overlappe en nabobrikke ved svært tette stopp (sidene er holdt smale; ikke målt mot ekte kart); trykkflatens størrelse er en CSS-kontrakt, ikke målt i en ekte nettleser; **ikke gjort:** JS-reserve for snap-rulling — den kan ikke prøves på iOS herfra, og en blind rullehåndterer er en større risiko enn gevinsten uten et konkret funn fra telefon.

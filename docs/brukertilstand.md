@@ -607,3 +607,12 @@ Onboarding: finner ✔ · forstår ✔ (kortet kan leses alene: «gå om N» + �
 - Test (`tests/marginTall.test.js`, 9; seks røde før): tallet per tilfelle, ingen tall for stram/usikker, teksten uendret, summary i kortet, åpen fold. Tre mutasjoner (tall null på ok; tall på anslått; summary uten tall) feller testene. Før/etter-skjermbilde (mørk/lys, 390 px): «4 min margin» / «Rekker akkurat» / «Usikker margin».
 - Forbehold: «margin» er fortsatt brukerens egen ekstra tid, ikke målt slakk i sanntid; ikke prøvd på telefon. Neste iterasjon (rangert i §120): klokkeslettet du må gå («gå kl. 07:27»).
 Onboarding: finner ✔ · forstår ✔ (tallet står i kortet uten å åpne) · verdi ✔.
+
+## 122. Status (v1.218.544): Reisekort iterasjon 3 — klokkeslettet du må gå
+
+- Brukerproblem: «Gå om 13 min» er en nedtelling som endrer seg mens du leser skjermen; klokkeslettet du faktisk må gå fra står ikke noe sted. Det er den tredje tidsopplysningen i brifen (avgang · gangtid · når du må gå), og den eneste som ikke sto på kortet.
+- Endring (minste): `gåKlokkeTekst(avgangMs, gangMin, ca)` (`ui/tavleRad.js`) = «gå kl. HH:MM» (avgang − gangtid; «gå ca. kl.» når gangtiden er anslått; tom uten tall). Vises på fra-linja i anbefalingskortet etter gangtiden: «fra Mortensrud · 10 min å gå · gå kl. 21:03», som en egen ikke-brytbar enhet (`.at-gaa-kl`) — bare for kortet (`gangVises`), bare når «gå om» > 0, ikke ved endret avgangssted. Ingen ny regning: samme gangtid og avgang som «gå om N min».
+- Første forsøk (klokkeslettet under det store «MIN»-tallet) feilet i skjermbildet: versalene «KL. 21:02» skjøv inn i teksten ved siden av. Flyttet til fra-linja, som har plass; også «·» ble hengende ytterst på en linje og ble derfor flyttet inn i den ikke-brytbare enheten.
+- Test (`tests/gaaKlokke.test.js`): klokkeslett og «ca.», tom uten tall, ikke ved «gå nå», ikke på vanlige rader, ikke ved endret sted, ikke-brytbar enhet. Tre mutasjoner (uten `gåOm > 0`; avgangstid i stedet for avgang − gangtid; hjelperen uten `gangVises`-vern) feller testene. Skjermbilde mørk, 390 px (målt og anslått).
+- Forbehold: ikke prøvd på telefon; lys modus ikke tatt i skjermbilde denne gangen (lyse temavariabler ikke lastet i skjermbildeoppsettet). Kortet har nå tre tidsfakta (gå om / gå kl. / går) — om det er for mye, er neste skritt å vurdere å fjerne gangtiden fra topplinja (dublett). Neste (§120): kartet støtter anbefalingen.
+Onboarding: finner ✔ · forstår ✔ («gå kl.» skiller seg fra «går» og «gå om») · verdi ✔.

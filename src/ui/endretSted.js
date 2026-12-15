@@ -7,9 +7,9 @@ import { esc, clk } from './fmt.js';
 import { rekkLinje } from '../rekkLengerNed.js';
 
 /** Fra-stoppet som merke: «⬤ Mortensrud · 12 min å gå». Én definisjon for tavlerad, kombinasjonsrad og endret sted. Ren. */
-export function fraMerke(navn, gangMin, ca = false) {
+export function fraMerke(navn, gangMin, ca = false, gåKl = '') {
   return '<span class="at-fra at-fra-stopp"><span class="fra-ikon" aria-hidden="true"></span>fra <b>' + esc(navn) + '</b>'
-    + (Number.isFinite(gangMin) ? ' · ' + (ca ? 'ca. ' : '') + gangMin + ' min å gå' : '') + '</span>';
+    + (Number.isFinite(gangMin) ? ' · ' + (ca ? 'ca. ' : '') + gangMin + ' min å gå' : '') + (gåKl ? ' <span class="at-gaa-kl">· ' + esc(gåKl) + '</span>' : '') + '</span>';
 }
 /**
  * @param rekk `{ stopp:{navn}, ms, gangMin, målt, fra }` fra `rekkLengerNed`

@@ -140,3 +140,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 54 | 1.218.541 | Sentrumspunktene sjekket mot Entur (76/77 innen 1 km; Os rettet i skriptet; 0 avvik). | Ingen brukerflate. |
 | 55 | 1.218.542 | Gangtiden i selve anbefalingskortet (Reisekort-iterasjon 1). | `v-auto` ✔; ingen ny friksjon (uprøvd på telefon). |
 | 56 | 1.218.543 | Margintallet i den lukkede folden (Reisekort-iterasjon 2). | `v-auto` ✔; ingen ny friksjon (uprøvd på telefon). |
+| 57 | 1.218.544 | Klokkeslettet du må gå i anbefalingskortet (Reisekort-iterasjon 3). | `v-auto` ✔; friksjon: første plassering (under MIN) overlappet tekst, rettet; uprøvd på telefon. |

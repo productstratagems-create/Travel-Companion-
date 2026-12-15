@@ -114,3 +114,6 @@ export function gangRuterForKart({ ankerRute, altRute, anbefalt, gåHitRute } = 
   if (har(gåHitRute)) ut.push(gåHitRute);
   return ut;
 }
+
+/** Minuttet som tall: kartnøkkelen endres hvert minutt (brikketekster «N min» følger klokka), aldri hvert sekund. Ren (Reisekort iterasjon 14). */
+export function minuttNøkkel(nå) { return Math.floor(nå / 60000); }

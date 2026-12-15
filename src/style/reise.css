@@ -257,6 +257,9 @@
 .rs-ank-merke{margin:.4rem 0 .2rem;font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
 .rs-mark{flex-wrap:nowrap}
 .rs-mark-tekst{cursor:pointer}
+/* Trykkflate (v1.218.555): brikken er ~19 px høy; en usynlig utvidelse gjør den ~40 px. Sidene bare 2 px (naboen står 4 px unna). */
+.rs-mark-tekst{position:relative}
+.rs-mark-tekst::after{content:'';position:absolute;inset:-11px -2px}
 .rs-mark-anbefalt{background:var(--accent);color:#fff}
 .rs-mark-ikke{opacity:.55}
 .rs-mark-dempet{opacity:.6;font-weight:600}

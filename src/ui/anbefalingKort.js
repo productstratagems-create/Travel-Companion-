@@ -12,16 +12,16 @@ export function margeTone(tone) {
 }
 
 /**
- * @param {object} o { a: velgAnbefalt-resultat, i: data-i for raden, margin: marginTekst, nå, annetStopp: {navn, mins, målt}|null }
+ * @param {object} o { a: velgAnbefalt-resultat, i: data-i for raden, margin: marginTekst, nå, gang: {mins, målt}|null (gangen til stoppet raden går fra) }
  */
-export function anbefalingKortHtml({ a, i, margin, nå, meld }) {
+export function anbefalingKortHtml({ a, i, margin, nå, meld, gang = null }) {
   if (!a || !a.rad) return '';
   const x = a.rad, ank = x.ank && Number.isFinite(x.ank.ms) ? x.ank.ms : null;
   const grunn = a.grunn === 'mest-margin' ? 'Mest tid før du må gå av avgangene du rekker.' : a.grunn === 'tidligst-framme' && ank != null ? 'Tidligst framme (' + clk(ank) + ') av avgangene du rekker.' : 'Første avgang du rekker' + (ank != null ? ', framme ' + clk(ank) : '') + '.';
   return '<section class="anb-kort" aria-label="Anbefalt avgang">'
     + '<div class="anb-topp"><span class="anb-tittel">Anbefalt akkurat nå</span><span class="anb-merke">★ anbefalt</span></div>'
     // ÉN FELLES AVGANGSVISNING (v1.218.425): samme rad som resten av lista (tavleRadHtml), ikke et eget oppsett: gå om · linje · retning · fra stopp · framme/går/reisetid · spor.
-    + tavleRadHtml({ ...x, best: false }, nå, i, meld)
+    + tavleRadHtml(gang && Number.isFinite(gang.mins) ? { ...x, best: false, gang: gang.mins, gangVises: true, gangCa: gang.målt === false } : { ...x, best: false }, nå, i, meld)   // gangtiden i selve kortet (v1.218.542): «fra Bøler · 2 min å gå», «ca.» når den er anslått
     // MARGIN OG BEGRUNNELSE FOLDET (v1.218.537, bestilt): lukket som standard og husket (`foldAttr`). Tonen (✓ / ! / ?) står i summary, så en stram eller usikker margin ikke skjules.
     + '<details class="anb-mer"' + foldAttr('anbefaling') + '><summary>'
     + (margin ? (() => { const t = margeTone(margin.tone); return '<span class="anb-ikon anb-' + esc(margin.tone) + '" aria-hidden="true">' + t.ikon + '</span><span class="anb-mer-tekst">' + t.tekst + '</span>'; })() : '<span class="anb-mer-tekst">Hvorfor anbefalt?</span>')

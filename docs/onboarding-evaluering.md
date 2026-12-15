@@ -138,3 +138,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 52 | 1.218.539 | 77 sentra: nye byer/tettsteder, lokale satellitt-sentra, Oslo som område. | `v-auto`, `v-reise` ✔; ingen ny friksjon (koordinater uverifisert mot Entur). |
 | 53 | 1.218.540 | Satellitter og nabobyer får storby: Oslo-retningen bevares for pendlere. | `v-auto`, `v-reise` ✔; ingen ny friksjon (koblinger uverifisert mot ekte data). |
 | 54 | 1.218.541 | Sentrumspunktene sjekket mot Entur (76/77 innen 1 km; Os rettet i skriptet; 0 avvik). | Ingen brukerflate. |
+| 55 | 1.218.542 | Gangtiden i selve anbefalingskortet (Reisekort-iterasjon 1). | `v-auto` ✔; ingen ny friksjon (uprøvd på telefon). |

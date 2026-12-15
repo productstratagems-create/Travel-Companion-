@@ -70,3 +70,8 @@ export function gangForskjellTekst(rad, anbefalt) {
 
 /** Så mye tidligere framme en reise med bytte må være enn beste direkte for å vises som alternativ og for å bli «anbefalt» (v1.218.285/489). Én definisjon: reiseTil.js og Reise leser den herfra. */
 export const KOMBI_MIN_GEVINST_MIN = 3;
+
+/** Gangtiden står i anbefalt-kortet, så topplinja utelater den: kortet vises og gjelder samme stopp som overskriften (Reisekort iterasjon 6). Ren. */
+export function gangStårIKortet({ anbefaltStoppId, hodeStoppId } = {}) {
+  return !!anbefaltStoppId && !!hodeStoppId && anbefaltStoppId === hodeStoppId;
+}

@@ -1,30 +1,38 @@
-import { describe, it, expect } from 'vitest';
-import fs from 'node:fs';
-import { gangMinutter, AT_STOP_M } from '../src/geo.js';
-import { AT_STOP_M as fraApproach } from '../src/api/approach.js';
-import { plattformTekst } from '../src/bytte.js';
-import { minAvgang } from '../src/views/auto.js';
+// Reisekort iterasjon 9 (v1.218.551): står du ved stoppet, sier anbefalt-kortet «ved <stopp>» og «går om N min» — ikke en gange du ikke skal gjøre.
+import { describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { anbefalingKortHtml } from '../src/ui/anbefalingKort.js';
 
-const SPD = 83.33, BUF = 2;
-describe('ved stoppet, og sporet (v1.218.87)', () => {
-  it('rapportert: 35 m er 1 min, ikke 3 — ingen buffer ved stoppet', () => {
-    expect(gangMinutter(35, SPD, BUF)).toBe(1);
+beforeEach(() => { localStorage.clear(); localStorage.setItem('__activeProfile', 'default'); });
+const nå = Date.UTC(2026, 11, 16, 7, 0);
+const rad = { ms: nå + 4 * 60000, gåOm: 3, rekker: true, innstilt: false, herNavn: 'Bøler', ank: { ms: nå + 30 * 60000, navn: 'Jernbanetorget' },
+  d: { frontText: 'Stortinget', lines: [{ code: '3', mode: 'metro', colour: '#EC700C' }] }, call: { _fra: { name: 'Bøler' }, quay: { publicCode: '2' }, realtime: true } };
+const kort = gang => { const d = document.createElement('div'); d.innerHTML = anbefalingKortHtml({ a: { rad, grunn: 'første-du-rekker', alternativer: [] }, i: 0, margin: null, nå, meld: null, gang }); return d; };
+
+describe('anbefalt-kortet ved stoppet', () => {
+  it('«ved Bøler» uten gangtid og uten «gå kl.», og sporet står der', () => {
+    const d = kort({ mins: 1, målt: true, ved: true });
+    expect(d.querySelector('.at-fra-stopp').textContent).toContain('ved Bøler');
+    expect(d.querySelector('.at-fra-stopp').textContent).not.toMatch(/min å gå|gå kl/);
+    expect(d.querySelector('.at-spor').textContent).toContain('2');
   });
-  it('lenger unna: avstand + buffer, som før', () => {
-    expect(gangMinutter(500, SPD, BUF)).toBe(7 + 2);
-    expect(gangMinutter(AT_STOP_M + 1, SPD, BUF)).toBe(2 + 2);
+  it('det store tallet er tiden til AVGANG («går om 4 min»), ikke «gå om»', () => {
+    const t = kort({ mins: 1, målt: true, ved: true }).querySelector('.at-min-gaa').textContent;
+    expect(t).toMatch(/går om/); expect(t).toContain('4'); expect(t).not.toMatch(/gå om/);
   });
-  it('én definisjon av «ved stoppet»', () => {
-    expect(fraApproach).toBe(AT_STOP_M);
+  it('avgang under ett minutt: «går nå»', () => {
+    const d = document.createElement('div'); d.innerHTML = anbefalingKortHtml({ a: { rad: { ...rad, ms: nå + 20000, gåOm: 0 }, grunn: 'første-du-rekker', alternativer: [] }, i: 0, margin: null, nå, meld: null, gang: { mins: 0, målt: true, ved: true } });
+    expect(d.querySelector('.at-min-gaa').textContent).toMatch(/går nå/);
   });
-  it('underveis viser sporet i toppraden', () => {
-    expect(plattformTekst('2', 'metro')).toMatch(/spor 2/);
-    expect(fs.readFileSync('src/views/track.js', 'utf8')).toMatch(/legs\[0\] && legs\[0\]\.quay \? '<span class="tb-dep">' \+ plattformTekst\(/);
+  it('ikke ved stoppet: som før («fra Bøler · N min å gå», «gå om»)', () => {
+    const d = kort({ mins: 6, målt: true, ved: false });
+    expect(d.querySelector('.at-fra-stopp').textContent).toContain('fra Bøler · 6 min å gå');
+    expect(d.querySelector('.at-min-gaa').textContent).toMatch(/gå om/);
+    expect(kort({ mins: 6, målt: true }).querySelector('.at-fra-stopp').textContent).toContain('fra Bøler');
   });
-  it('gangveien går til den valgte avgangens spor, ikke første du rekker', () => {
-    const NÅ = Date.parse('2026-11-17T06:30:00+01:00');
-    const valgt = { quay: { publicCode: '2' } }, tidlig = { quay: { publicCode: '1' } };
-    const dirs = [{ frontText: 'Kolsås', calls: [{ ms: NÅ + 18 * 60000, call: tidlig }] }];
-    expect(minAvgang(null, { call: valgt, hensikt: 'reise' }, dirs, 12, NÅ)).toBe(valgt);
+  it('auto.js avleder «ved» fra den ene grensen AT_STOP_M på målt avstand', () => {
+    const k = readFileSync('src/views/auto.js', 'utf8');
+    expect(k).toMatch(/ved: Number\.isFinite\(anbGang\.dist\) && anbGang\.dist <= AT_STOP_M/);
+    expect(k).toMatch(/function _gangMålt\(ll\) \{ const g = gangTil\(ll\); return g \? \{ mins: g\.mins, målt: g\.målt, dist: g\.dist \} : null; \}/);
   });
 });

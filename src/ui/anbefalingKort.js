@@ -4,6 +4,12 @@
  */
 import { esc, clk } from './fmt.js';
 import { tavleRadHtml } from './tavleRad.js';
+import { foldAttr } from './fold.js';
+
+/** Ikon og korttekst for marginens tone: én definisjon (summary i lukket fold og ikonet i den åpne raden). Ren. */
+export function margeTone(tone) {
+  return tone === 'ok' ? { ikon: '✓', tekst: 'God margin' } : tone === 'stram' ? { ikon: '!', tekst: 'Stram margin' } : { ikon: '?', tekst: 'Usikker margin' };
+}
 
 /**
  * @param {object} o { a: velgAnbefalt-resultat, i: data-i for raden, margin: marginTekst, nå, annetStopp: {navn, mins, målt}|null }
@@ -16,8 +22,13 @@ export function anbefalingKortHtml({ a, i, margin, nå, meld }) {
     + '<div class="anb-topp"><span class="anb-tittel">Anbefalt akkurat nå</span><span class="anb-merke">★ anbefalt</span></div>'
     // ÉN FELLES AVGANGSVISNING (v1.218.425): samme rad som resten av lista (tavleRadHtml), ikke et eget oppsett: gå om · linje · retning · fra stopp · framme/går/reisetid · spor.
     + tavleRadHtml({ ...x, best: false }, nå, i, meld)
-    + (margin ? '<div class="anb-margin anb-' + margin.tone + '"><span class="anb-ikon" aria-hidden="true">' + (margin.tone === 'ok' ? '✓' : margin.tone === 'stram' ? '!' : '?') + '</span>' + esc(margin.tekst) + '</div>' : '')
+    // MARGIN OG BEGRUNNELSE FOLDET (v1.218.537, bestilt): lukket som standard og husket (`foldAttr`). Tonen (✓ / ! / ?) står i summary, så en stram eller usikker margin ikke skjules.
+    + '<details class="anb-mer"' + foldAttr('anbefaling') + '><summary>'
+    + (margin ? (() => { const t = margeTone(margin.tone); return '<span class="anb-ikon anb-' + esc(margin.tone) + '" aria-hidden="true">' + t.ikon + '</span><span class="anb-mer-tekst">' + t.tekst + '</span>'; })() : '<span class="anb-mer-tekst">Hvorfor anbefalt?</span>')
+    + '</summary>'
+    + (margin ? '<div class="anb-margin anb-' + esc(margin.tone) + '"><span class="anb-ikon" aria-hidden="true">' + margeTone(margin.tone).ikon + '</span>' + esc(margin.tekst) + '</div>' : '')
     + '<div class="anb-hvorfor"><b>Hvorfor anbefalt?</b> ' + esc(grunn) + '</div>'
+    + '</details>'
     + '</section>';
 }
 /** Overskriften over resten av lista, når en anbefaling står øverst. */

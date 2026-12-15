@@ -546,3 +546,11 @@ Onboarding: finner ✔ · forstår ✔ («åpnet nylig») · verdi ✔ (Mest bru
 - Mutasjoner (`mandatory`; overskriften uten snapp) feller testene.
 - Forbehold: iOS-Safari bestemmer selv hvor stor «nær» er; Chromiums `proximity` er ikke det samme. Snapper det for sjelden på iPhone, legger jeg til en liten rulle-ferdig-snapp i JS (nærmeste av toppen og overskriften). Ikke prøvd på telefon.
 Onboarding: ingen ny brukerflate (rolig rulling; overskriften «Andre alternativer» er alltid synlig).
+
+## 115. Status (v1.218.537): margin og «Hvorfor anbefalt?» er kollapset som standard i anbefalt-kortet
+
+- Bestilt (skjermbilde med rød markering): de to nederste radene i «Anbefalt akkurat nå» («Gangtiden er anslått — marginen er usikker.» og «Hvorfor anbefalt?») skal være kollapset som standard.
+- Gjort: de to radene ligger i én `<details class="anb-mer">` med `foldAttr('anbefaling')`: lukket som standard, åpen/lukket huskes (`t.folder`, tømmes av «slett alt appen husker»). Summary (én linje, 44 px) viser marginens tone som ikon (✓ / ! / ?) og korttekst («God margin», «Stram margin», «Usikker margin») — så en stram eller usikker margin ikke skjules (si hva du ikke vet) — og ▾/▴. Åpen fold viser de to radene som før. Uten margin (ingen gangtid) er summary «Hvorfor anbefalt?». Ikon og korttekst er én definisjon, `margeTone` i `ui/anbefalingKort.js`.
+- Test (`tests/anbefalingKortFold.test.js`): lukket som standard, ikon/tekst per tone, uten margin, husket åpen-tilstand, escaping, CSS. Alle seks røde mot dagens kode; tre mutasjoner (alltid åpen, byttet ikon, lang tekst i summary) feller dem. Skjermbilde (lukket og åpen, mørk) målt.
+- Forbehold: ikke prøvd på telefon. Vil du ha en helt tom linje («Mer ▾») i stedet for tonen i summary, er det én linje.
+Onboarding: finner ✔ (tonen er synlig uten å åpne) · forstår ✔ · verdi ✔ (rolig kort); ingen ny introduksjon.

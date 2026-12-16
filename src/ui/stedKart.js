@@ -33,6 +33,13 @@ export function målingTekst(ll, mål, linje) {
   return 'punkt ' + ll.lat.toFixed(5) + ',' + ll.lon.toFixed(5) + '\nvalg: ' + linje + '\n' + del('Kartverket', mål.kartverket) + '\n' + del('Entur', mål.entur);
 }
 
+/** Et valgt forslag (eller en chip) står i søkefeltet — ellers viser feltet bare det du skrev mens kartet har flyttet seg (v1.218.564). Tastaturet lukkes så kartet er synlig. Å sette verdien utløser ingen ny `input`-hendelse, altså ikke et nytt søk. Ren DOM. */
+export function fyllSøkefelt(inp, tekst) {
+  if (!inp) return;
+  inp.value = tekst || '';
+  if (typeof inp.blur === 'function') inp.blur();
+}
+
 export function åpneStedKart({ start, acc, gps, nære, manuell, navnFor, søk, onVelg, onGps, målingFor, målingLinje }) {
   const lag = document.createElement('div');
   lag.className = 'stedkart';
@@ -96,7 +103,8 @@ export function åpneStedKart({ start, acc, gps, nære, manuell, navnFor, søk, 
   });
   const g = lag.querySelector('.stedkart-gps');
   if (g) g.addEventListener('click', () => { if (manuell) { lukk(); onGps(); } else flytt(gps); });
-  lag.querySelectorAll('.stedkart-chip').forEach(b => b.addEventListener('click', () => { const s = nære[Number(b.dataset.i)]; if (s) flytt(s); }));
-  bindPlaceInput(lag.querySelector('.stedkart-sok'), lag.querySelector('.stedkart-sugg'), søk, r => flytt(r));
+  const sok = lag.querySelector('.stedkart-sok');
+  lag.querySelectorAll('.stedkart-chip').forEach(b => b.addEventListener('click', () => { const s = nære[Number(b.dataset.i)]; if (s) { fyllSøkefelt(sok, s.name); flytt(s); } }));
+  bindPlaceInput(sok, lag.querySelector('.stedkart-sugg'), søk, r => { fyllSøkefelt(sok, r.label); flytt(r); });
   return { lukk, kart };
 }

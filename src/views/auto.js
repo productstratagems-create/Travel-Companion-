@@ -71,6 +71,7 @@ import { retningDom, hjemoverDom, flyDom } from '../reiseoppgaver.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
 import { nærmesteFlyplass, flyTekst } from '../api/flyplasser.js';
+import { gangTilPerrong } from '../stasjon.js';
 import { levende, leggTilLogg, lærtRekkefølge } from '../retningsminne.js';
 import { visHjemForslag } from './hjemForslagArk.js';
 import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde, passerRekkevidde, stedMerke, områdeValg, iOmrådeValg, MINE } from '../rekkevidde.js';
@@ -107,7 +108,7 @@ import { fetchStoppLinjer, stoppLinjer, stoppInfoUtdatert, stoppInfo, nærViktig
 import { kontekstNå, kontekstLinje, stedType, profil, vaneMatrise, hypoteseNå, nesteSpørsmål, settSted, avvisSted, svarReise, lesSagt } from '../profil.js';
 import { depUses, usesOf, loadFreq, glemSted } from '../api/usage.js';
 import { normMode } from '../api/stopCats.js';
-import { loadAutoSort, saveAutoSort, loadForetrukketModus, NEAR_STOP_MAX_M, walkMinsTo, gangTil, minsToLeave, reachCls, posState, posNå, loadWalkBuffer, saveWalkFrom, loadWalkFrom, clearWalkFrom, findNearestStation } from '../geo.js';
+import { SPEED_MPN, loadWalkSpeed, loadAutoSort, saveAutoSort, loadForetrukketModus, NEAR_STOP_MAX_M, walkMinsTo, gangTil, minsToLeave, reachCls, posState, posNå, loadWalkBuffer, saveWalkFrom, loadWalkFrom, clearWalkFrom, findNearestStation } from '../geo.js';
 import { posBekreftelse, posGrå } from '../position.js';
 import { herLinjeHtml, stedPanelHtml, MANUELL_FLYTT_M, posForklaringHtml, velkommenHtml } from '../ui/stedVelger.js';
 import { plattform, stedstjenesteSteg, VELKOMMEN_KEY, erNyBruker } from '../onboarding.js';
@@ -4811,12 +4812,23 @@ function _knutepunktHer(stopp) {
  * Gangtiden for EN rad: til stoppet raden går fra (v1.218.171). Før brukte
  * alle radene gangtiden til hovedstoppet, også de fra et nabostopp. Ren.
  */
-export function radGang(call, hovedGang, gangTilStopp) {
+export function radGang(call, hovedGang, gangTilStopp, perrong = null) {
+  // INNE PÅ STASJONEN (v1.218.560): gangen til radens egen perrong går foran gangen til stoppestedets midtpunkt (src/stasjon.js).
+  const pg = perrong ? perrong(call) : null;
+  if (Number.isFinite(pg)) return pg;
   const fra = call && call._fra;
   if (!fra) return hovedGang;
   const g = gangTilStopp(fra);
   return Number.isFinite(g) ? g : hovedGang;
 }
+const _perrongBedt = new Set();   // stopp vi har bedt om perrongene for (v1.218.560)
+/** Perrongen (og gangen dit) for en rad, når du er inne på stasjonen; ellers null. Stoppestedet er radens `_fra` eller tavlas; perrongene er hentet (src/api/quays.js). */
+function _perrongFor(call) {
+  const stopp = (call && call._fra && medKoordFor(call._fra)) || (_tavle() && _tavle().lat != null ? _tavle() : null);
+  if (!stopp || !stopp.id) return null;
+  return gangTilPerrong({ pos: hvorErDu().ll, stopp, plattformer: _plattformer(stopp.id), kode: call && call.quay && call.quay.publicCode, spd: SPEED_MPN[loadWalkSpeed()] || SPEED_MPN.middels });
+}
+const medKoordFor = f => (f && Number.isFinite(f.lat)) ? f : (f && _stops().find(s => s.id === f.id)) || null;
 /** «ca.» på radens gangtid: bare for rader fra et annet stopp (de viser tallet), og bare når gangen dit er anslått, ikke målt (Reisekort iterasjon 8). Ren. */
 export function radGangCa(call, gangMålt) {
   const fra = call && call._fra;
@@ -6304,10 +6316,14 @@ function _tegnAutoTavle(body) {
   // så gangtiden ble regnet mot ingenting — «1 min å gå» der kartet sa 7.
   const medKoord = f => (f && Number.isFinite(f.lat)) ? f : (f && _stops().find(s => s.id === f.id)) || null;
   const gangTilStopp = s => { const k = medKoord(s); const g = k && gangTil(k); return g ? g.mins : null; };
-  const del = tavleDel(iRetning, nå, (ms, call) => canCatch(ms, radGang(call, gang, gangTilStopp), nå), _atGrense);
+  // Gangen til radens perrong når du er inne på stasjonen (v1.218.560); null ellers (utenfor, perrongene ikke hentet, ukjent spor).
+  const perrongGang = call => { const g = _perrongFor(call); return g ? g.mins : null; };
+  // Perrongene hentes for tavlas stopp (ett oppslag per stopp, mellomlagret) så gangen til radens spor kan regnes; lista tegnes på nytt når de er der.
+  { const tid = _tavle() && _tavle().id; if (tid && _plattformer(tid) === undefined && !_perrongBedt.has(tid)) { _perrongBedt.add(tid); _hentPlattformer(tid).then(() => _renderBody && _renderBody()).catch(() => {}); } }
+  const del = tavleDel(iRetning, nå, (ms, call) => canCatch(ms, radGang(call, gang, gangTilStopp, perrongGang), nå), _atGrense);
   // «Gå om N min» og rangering etter når du må gå — bare til fots.
   const tilFots = Number.isFinite(gang);
-  if (tilFots) [...del.ikke, ...del.rekker].forEach(x => { x.gang = radGang(x.call, gang, gangTilStopp); x.gangCa = radGangCa(x.call, s => { const k = medKoord(s); return k ? _gangMålt(k) : null; }); x.gåOm = gåOm(x.ms, x.gang, nå); });
+  if (tilFots) [...del.ikke, ...del.rekker].forEach(x => { x.gang = radGang(x.call, gang, gangTilStopp, perrongGang); x.gangCa = radGangCa(x.call, s => { const k = medKoord(s); return k ? _gangMålt(k) : null; }); x.gåOm = gåOm(x.ms, x.gang, nå); });
   // REKK DEN LENGER NED (v1.218.185), samme regel som Rute (src/rekkLengerNed.js):
   // en avgang du ikke rekker her, men lenger ned på samme tur, er en du rekker.
   if (tilFots) {
@@ -6467,7 +6483,8 @@ function _tegnAutoTavle(body) {
   // FILTERLINJA OG «IKKE REKKER» står i den faste toppen, UTENFOR rullefeltet (v1.218.532): ingen sticky som kan henge etter, ingen gummibånd som trekker dem med, ingen glipe.
   const _foldHtml = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : ''), _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) : '');
   // GANGTIDEN TIL ANBEFALT STOPP (v1.218.542): ÉN regning (`_gangMålt`), brukt både av marginen og av raden i kortet («fra Bøler · 2 min å gå»), så «gå om N» og «N min å gå» står sammen.
-  const anbGang = anb ? _gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) : null;
+  const _anbPerr = anb ? _perrongFor(anb.rad.call) : null;   // inne på stasjonen: gangen til radens perrong (v1.218.560)
+  const anbGang = _anbPerr ? { mins: _anbPerr.mins, målt: true, dist: _anbPerr.dist } : anb ? _gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) : null;
   const _bodyHtml = (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '')) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket

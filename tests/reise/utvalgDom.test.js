@@ -26,7 +26,7 @@ const åpne = async () => { const r = monter(); r.start(); await vent(); return 
 
 describe('retningsknapper i DISCOVER', () => {
   it('står med linjene bak (mot sentrum: 3, andre: 77), «alle» er valgt; radene har spor og framme', async () => {
-    await åpne(); const k = [...document.querySelectorAll('#rs-alt .rs-chip')]; expect(k.map(x => x.dataset.retning)).toEqual(['alle', 'mot', 'hjem', 'andre']); expect(k.find(x => x.dataset.retning === 'mot').textContent).toMatch(/mot sentrum\s+3/); expect(k.find(x => x.dataset.retning === 'andre').textContent).toMatch(/andre retninger\s+77/);
+    await åpne(); const k = [...document.querySelectorAll('#rs-alt .rs-chip')]; expect(k.map(x => x.dataset.retning)).toEqual(['alle', 'mot', 'hjem', 'fly', 'andre']); expect(k.find(x => x.dataset.retning === 'mot').textContent).toMatch(/mot sentrum\s+3/); expect(k.find(x => x.dataset.retning === 'andre').textContent).toMatch(/andre retninger\s+77/);
     expect(k.filter(x => x.getAttribute('aria-pressed') === 'true').map(x => x.dataset.retning)).toEqual(['alle']); expect(document.querySelector('#rs-alt .rs-rad .at-spor').textContent).toBe('spor1');   // ENDRET MED VILJE: sporet er et eget, tydelig merke ved tiden
   });
   it('trykk lagrer valget i Auto-tavlas nøkkel og filtrerer lista; «alle» tilbake', async () => {

@@ -46,6 +46,6 @@ describe('koblingen (v1.218.213)', () => {
   it('knappene får områdene når «andre» kan deles', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
     expect(readFileSync('src/retningsvalg.js', 'utf8')).toMatch(/\['alle', 'mot', 'hjem', \.\.\.omrIder\]/); expect(a).toMatch(/omrIder|_atOmr\.map\(o => o\.id\)/);   // v1.218.516: modellen eier listen (valg uten linjer står ikke, bortsett fra alle/mot/hjem)
-    expect(a).toMatch(/d => _atOmrAv\.get\(_omrNøkkel\(d\)\) \|\| null\);/);
+    expect(a).toMatch(/d => _atOmrAv\.get\(_omrNøkkel\(d\)\) \|\| null, d => flyDom\(/);   // v1.218.557: flyplass-dommen er siste argument
   });
 });

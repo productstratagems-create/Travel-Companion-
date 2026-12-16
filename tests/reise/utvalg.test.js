@@ -20,11 +20,11 @@ beforeEach(() => { for (const k of ['t.autoTavleRetning', 't.autoSort', 't.autoK
 
 describe('retningsknapper (som i Auto-tavle)', () => {
   it('står når noe går mot sentrum og noe annet gjør det ikke: alle · mot sentrum · hjemover · andre, med LINJENE bak (ikke antall)', () => {
-    const u = bygg(rader(metro3, metro3b, buss77)); expect(u.vis).toBe(true); expect(u.knapper.map(k => k.id)).toEqual(['alle', 'mot', 'hjem', 'andre']);
+    const u = bygg(rader(metro3, metro3b, buss77)); expect(u.vis).toBe(true); expect(u.knapper.map(k => k.id)).toEqual(['alle', 'mot', 'hjem', 'fly', 'andre']);   // fiksturen står i Oslo: Gardermoen er innen radius (v1.218.557)
     expect(u.knapper.find(k => k.id === 'mot')).toMatchObject({ tekst: 'mot sentrum', linjer: '3' }); expect(u.knapper.find(k => k.id === 'andre').linjer).toBe('77'); expect(u.knapper.find(k => k.id === 'alle').linjer).toBe('');
   });
   it('en knapp uten linjer herfra står ikke («andre» uten andre retninger), men «alle» og «hjemover» står alltid', () => {
-    const u = bygg(rader(metro3), { hjemListe: [{ id: 'NSR:StopPlace:H', name: 'Helsfyr' }] }); expect(u.vis).toBe(true); expect(u.knapper.map(k => k.id)).toEqual(['alle', 'mot', 'hjem']);
+    const u = bygg(rader(metro3), { hjemListe: [{ id: 'NSR:StopPlace:H', name: 'Helsfyr' }] }); expect(u.vis).toBe(true); expect(u.knapper.map(k => k.id)).toEqual(['alle', 'mot', 'hjem', 'fly']);   // «fly» står dempet når en flyplass er innen radius
   });
   it('står ikke når alt går samme vei (valget betyr ikke noe) og aktiv er da «alle», selv om en annen retning er lagret', () => {
     const u = bygg(rader(metro3, metro3b), { retning: 'andre' }); expect(u.vis).toBe(false); expect(u.aktiv).toBe('alle'); expect(u.valgte.size).toBe(rader(metro3, metro3b).length);

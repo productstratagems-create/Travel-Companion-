@@ -153,3 +153,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 67 | 1.218.554 | Kartets gangrute følger kortets anbefalte stopp, ikke ankeret/«øverste alternativ» (Reisekort-iterasjon 12). | `v-auto` ✔; friksjon: rutene kan ikke prøves mot ekte kart herfra; uprøvd på telefon. |
 | 68 | 1.218.555 | Større trykkflate og minuttledd på kartbrikkene (Reisekort-iterasjon 13–14). | `v-auto` ✔; lukker friksjon fra rad 66 og 62; uprøvd på telefon. |
 | 69 | 1.218.556 | Flyplass som reisemål, steg 1: data (47 flyplasser, kontrollert mot Entur) og felles «mot et punkt»-regel; ingen skjerm. | Ingen brukerflate. |
+| 70 | 1.218.557 | Chipen «mot flyplassen» i Reisekort og Reise (står bare med flyplass innen 150 km; dempet og forklart uten linjer). | `v-auto`, `v-reise` ✔; friksjon: chiprada kan bli trang på smal skjerm (ikke sett); uprøvd på telefon. |

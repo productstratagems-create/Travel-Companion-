@@ -44,7 +44,8 @@ import { lesSagt } from '../../profil.js';
 import { loadSmartHist } from '../../api/smart.js';
 import { reisetidMin, reisetidTekst } from '../../ui/reisetid.js';
 import { radAnkomst, } from '../../ui/stoppVelger.js';
-import { motSentrum, hjemover, gårMotSentrum, retningDom, hjemoverDom } from '../../reiseoppgaver.js';
+import { motSentrum, hjemover, gårMotSentrum, retningDom, hjemoverDom, flyDom } from '../../reiseoppgaver.js';
+import { nærmesteFlyplass, flyTekst } from '../../api/flyplasser.js';
 import { filtrerRetning, retningsvalg } from '../../retningsvalg.js';
 import { lærtRekkefølge } from '../../retningsminne.js';
 import { hjemStopp } from '../../hjemover.js';
@@ -574,10 +575,11 @@ const unik = l => [...new Set(l.filter(Boolean))];
  * @returns { vis, knapper:[{id,tekst,linjer}], aktiv, rekkefølge:[raw], valgte:Set<raw>, merknad, hjemMangler, sortering:{desc,tekst,meningsfull} }
  */
 export function byggUtvalg({ stopp, retning = 'alle', desc = false, skjulteModi = new Set(), skjulteLinjer = new Set(), hjemListe = [], nå, lært = [] }) {
+  const flyplass = stopp.length ? nærmesteFlyplass(stopp[0]) : null;   // ÉN flyplass for hele knutepunktet (v1.218.557)
   const per = stopp.map(s => {
     const alle = s.raw || [], etterModus = filtrerRetninger(alle, skjulteModi), synlige = utenSkjulteLinjerRetninger(etterModus, skjulteLinjer);
-    const ktx = { her: { lat: s.lat, lon: s.lon }, fraNavn: s.navn, gang: s.gangMin ?? null, nå, hjemListe, senter: reserveFor({ lat: s.lat, lon: s.lon }) };
-    return { s, alle, etterModus, synlige, ktx, gruppe: d => retningDom(d, ktx), hjem: d => !!hjemoverDom(d, ktx).hjem };
+    const ktx = { her: { lat: s.lat, lon: s.lon }, fraNavn: s.navn, gang: s.gangMin ?? null, nå, hjemListe, senter: reserveFor({ lat: s.lat, lon: s.lon }), flyplass };
+    return { s, alle, etterModus, synlige, ktx, gruppe: d => retningDom(d, ktx), hjem: d => !!hjemoverDom(d, ktx).hjem, fly: d => flyDom(d, ktx) };
   });
   // «skjult i kartets filter»: modus først, så linjer (som i Tavla)
   const navn = [];
@@ -588,15 +590,15 @@ export function byggUtvalg({ stopp, retning = 'alle', desc = false, skjulteModi 
   const alleSynlige = per.flatMap(p => p.synlige), harRader = per.some(p => p.alle.length);
   const merknad = !harRader ? null : !alleSynlige.length ? 'alt herfra er skjult i kartets filter' : navn.length ? 'skjult i kartets filter: ' + navn.join(', ') : null;
   // ÉN MODELL (src/retningsvalg.js, v1.218.516): samme regler som Auto-tavle (alltid-synlig «mot sentrum»/«hjemover», ukjent retning filtreres ikke bort, dempede tomme chips).
-  const rv = retningsvalg({ per, hjemListe, rekkefølge: lært, senterKjent: per.some(p => !!senterFor(p.ktx.her, p.ktx.senter)) });
+  const rv = retningsvalg({ per, hjemListe, rekkefølge: lært, flyNavn: flyplass ? flyTekst(flyplass) : null, senterKjent: per.some(p => !!senterFor(p.ktx.her, p.ktx.senter)) });
   const harBegge = rv.vis, linjerI = rv.linjerI, knappValg = rv.knappValg;
   const aktiv = harBegge && knappValg.includes(retning) ? retning : 'alle';
-  const valgte = new Set(per.flatMap(p => filtrerRetning(p.synlige, aktiv, p.gruppe, p.hjem)));
+  const valgte = new Set(per.flatMap(p => filtrerRetning(p.synlige, aktiv, p.gruppe, p.hjem, () => null, p.fly)));
   const lokal = localCodespace(alleSynlige), ender = sortEndLabels(alleSynlige, lokal);
   const rekkefølge = sortDirs(alleSynlige.filter(d => valgte.has(d)), desc, lokal);
   return {
     vis: harBegge, aktiv, valgte, rekkefølge, merknad,
-    knapper: rv.chips.map(c => ({ id: c.id, tekst: AT_RETNING_TEKST[c.id], linjer: c.id === 'alle' ? '' : knappLinjer(c.linjer), tom: c.tom, forklaring: c.forklaring })),
+    knapper: rv.chips.map(c => ({ id: c.id, tekst: c.tekst || AT_RETNING_TEKST[c.id], linjer: c.id === 'alle' ? '' : knappLinjer(c.linjer), tom: c.tom, forklaring: c.forklaring })),
     ukjent: rv.ukjent, ukjentTekst: rv.ukjentTekst,
     hjemMangler: aktiv === 'hjem' && !hjemListe.length,
     sortering: { desc: !!desc, meningsfull: !!ender.meaningful, tekst: sorterKnappTekst(ender, !!desc) },

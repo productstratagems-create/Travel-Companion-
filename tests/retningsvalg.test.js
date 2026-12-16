@@ -3,7 +3,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 vi.mock('leaflet', () => ({ default: {} })); vi.mock('leaflet-rotate', () => ({}));
 import { retningsvalg, filtrerRetning, AT_RETNINGER, tomForklaring, ukjentRetningTekst } from '../src/retningsvalg.js';
-import { retningDom, hjemoverDom } from '../src/reiseoppgaver.js';
+import { retningDom, hjemoverDom, flyDom } from '../src/reiseoppgaver.js';
+import { nærmesteFlyplass, flyTekst } from '../src/api/flyplasser.js';
 import { byggUtvalg } from '../src/views/reise/inngang.js';
 
 const NÅ = Date.parse('2026-12-14T00:28:00+01:00');
@@ -49,7 +50,9 @@ describe('paritet: Reise og Auto-tavle leser SAMME modell', () => {
   it('byggUtvalg (Reise) gir de samme chips som modellen for samme fikstur — inkludert ukjent og tom «mot»', () => {
     const dirs = [uten('3'), dir([OSLO.MRUD, OSLO.HOLM], 5, '73', 'bus'), dir([OSLO.MRUD, OSLO.SKI], 9, '71', 'bus')];
     const u = byggUtvalg({ stopp: [{ id: OSLO.MRUD.id, navn: OSLO.MRUD.name, lat: OSLO.MRUD.lat, lon: OSLO.MRUD.lon, gangMin: 8, raw: dirs }], nå: NÅ });
-    const m = retningsvalg({ per: per(OSLO.MRUD, dirs) });
+    // Mortensrud har Gardermoen innen radius: Reise sender «mot Gardermoen» med, så modellen i testen får samme flyplass (v1.218.557).
+    const fp = nærmesteFlyplass(OSLO.MRUD), pr = per(OSLO.MRUD, dirs).map(p => ({ ...p, fly: d => flyDom(d, { her: OSLO.MRUD, fraNavn: OSLO.MRUD.name, gang: 8, nå: NÅ, flyplass: fp }) }));
+    const m = retningsvalg({ per: pr, flyNavn: flyTekst(fp) });
     expect(u.knapper.map(k => k.id + (k.tom ? ':tom' : ''))).toEqual(id(m)); expect(u.vis).toBe(m.vis); expect(u.ukjent).toBe(m.ukjent);
     expect(u.knapper.find(k => k.id === 'mot').tom).toBe(false);   // den ukjente T3 gir «mot sentrum» innhold
   });
@@ -61,6 +64,6 @@ describe('paritet: Reise og Auto-tavle leser SAMME modell', () => {
   it('ingen duplisert regel: auto.js og Reise bruker retningsvalg(), og eier verken harBegge-formelen eller knappValg-filteret selv', () => {
     const a = readFileSync('src/views/auto.js', 'utf8'), r = readFileSync('src/views/reise/inngang.js', 'utf8');
     for (const kilde of [a, r]) { expect(kilde).toMatch(/retningsvalg\(/); expect(kilde).not.toMatch(/linjerI\(k\)\.length > 0/); expect(kilde).not.toMatch(/const harBegge = per\.some/); }
-    expect(AT_RETNINGER).toEqual(['alle', 'mot', 'hjem', 'andre']);
+    expect(AT_RETNINGER).toEqual(['alle', 'mot', 'hjem', 'fly', 'andre']);   // «fly» står bare når en flyplass er innen radius (v1.218.557)
   });
 });

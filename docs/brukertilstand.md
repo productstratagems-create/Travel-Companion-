@@ -830,3 +830,11 @@ Onboarding: valget går å fullføre; finner ✔ forstår ✔ verdi ✔ (reisene
 Test: `tests/flyBytteReiser.test.js` (kildebinding; 3 mutasjoner faller).
 Onboarding: finner ✔ (samme chip) forstår ✔ (bytter vises som linjekjede) verdi ✔ (reiser du faktisk kan ta til flyplassen).
 **Forbehold:** ikke prøvd med ekte Entur-svar fra din posisjon; 90 min og 10 reiser er hypoteser; maks antall rader (`KOMBI_MAKS`) begrenser fortsatt hvor mange som vises.
+
+## 148. Status (v1.218.570): flyfristen har dato
+
+**Bestilt:** «Tidplukkeren for reiser til flyplass bør også ha dato.»
+**Endring:** fristfeltet er `datetime-local` (min = nå, max = 14 dager fram) med fristen skrevet ut under («tir. 22. des. kl. 06:30»). `flyFristMs` tar «YYYY-MM-DDTHH:MM» (fortid/ugyldig → ingen frist) og beholder «HH:MM» (neste forekomst). Søkevinduene var alt relative til fristen, så en frist dager fram virker uten ny søkelogikk. Svar-tekstene («Reis senest …», «Fant ingen reise … innen …») får dato foran klokka når den ikke er i dag (`fristDato`, én definisjon).
+Test: `tests/flyFristDato.test.js` (3 mutasjoner faller).
+Onboarding: finner ✔ forstår ✔ (datoen står skrevet ut) verdi ✔ (kan planlegge flyturen dager fram).
+**Forbehold:** ikke prøvd på iPhone (datetime-local-hjul + blur-løsningen fra v1.218.568); Entur har ofte ikke ruter mer enn uker fram, og «ingen reise» sier ikke at ingen finnes; 14 dager er en hypotese.

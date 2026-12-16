@@ -29,6 +29,13 @@ describe('flyDom', () => {
     expect(flyDom(uten(), { her: S.OSLO, fraNavn: 'Oslo S', nå: NÅ, flyplass: null })).toBeNull();   // ukjent stoppliste er heller ikke «ukjent» uten flyplass
   });
 });
+describe('«mot flyplassen» betyr at linja går dit (målt i ekte app)', () => {
+  it('en linje som bare kommer nærmere (Lillestrøm, 18 km unna) er ikke mot flyplassen; toget til flyplassen er', () => {
+    const ktx = { her: S.OSLO, fraNavn: S.OSLO.name, gang: 8, nå: NÅ, flyplass: fly };
+    expect(flyDom(dir([S.OSLO, S.LST], 6, 'R', 'rail'), ktx)).toBeNull();
+    expect(flyDom(dir([S.OSLO, S.LST, S.OSL], 6), ktx)).toBe('mot');
+  });
+});
 describe('navn og tekst', () => {
   it('kortnavn: Gardermoen, Flesland, «Bodø lufthavn» (ingen eget tilnavn)', () => {
     const f = k => FLYPLASSER.find(x => x.kode === k);

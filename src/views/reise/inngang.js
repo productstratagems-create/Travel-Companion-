@@ -45,7 +45,7 @@ import { loadSmartHist } from '../../api/smart.js';
 import { reisetidMin, reisetidTekst } from '../../ui/reisetid.js';
 import { radAnkomst, } from '../../ui/stoppVelger.js';
 import { motSentrum, hjemover, gårMotSentrum, retningDom, hjemoverDom, flyDom } from '../../reiseoppgaver.js';
-import { nærmesteFlyplass, flyTekst } from '../../api/flyplasser.js';
+import { nærmesteFlyplass, flyTekst, flyMål } from '../../api/flyplasser.js';
 import { filtrerRetning, retningsvalg } from '../../retningsvalg.js';
 import { lærtRekkefølge } from '../../retningsminne.js';
 import { hjemStopp } from '../../hjemover.js';
@@ -152,6 +152,7 @@ export function _nullstillBytter() { B.nøkkel = null; B.t = 0; B.tps = null; B.
 export function byttemål(retning, her, fraStoppId = null) {
   if (retning === 'mot') { const c = senterFor(her, reserveFor(her)); return c ? { lat: c.lat, lon: c.lon, name: 'sentrum' } : null; }
   if (retning === 'hjem') { const h = hjemStopp().find(x => x && x.id && x.id !== fraStoppId); return h ? { id: h.id, name: h.name } : null; }
+  if (retning === 'fly') return flyMål(nærmesteFlyplass(her));   // FLYPLASS (v1.218.561)
   if (retning === 'alle' || !retning) return vaneMål();
   return null;
 }
@@ -166,7 +167,7 @@ export function byttRader(tps, nå, { besteAnk = null, mål = null, retning = nu
   return kombiRader(reiseRader(tps, nå, null), { besteAnk: Number.isFinite(besteAnk) ? besteAnk : null, slakkMin: KOMBI_SLAKK_MIN })
     .filter(r => r.gåOm >= 0).sort((a, b) => a.gåOm - b.gåOm)
     .map((r, i) => ({ id: 'bytte:' + i, linjer: r.linjer.map(l => ({ kode: l.kode, farge: farge(l.farge), tekst: l.tekst, modus: l.modus })), bytter: r.bytter, via: r.via || null, gåOm: r.gåOm, avgangMs: avgangAv(r.tp), ankMs: r.ank, fra: r.fra || null, gangMin: r.gangMin,
-      fakta: [...r.fakta.filter(f => f !== 'ingen bytte'), ...(retning === 'alle' && mål && mål.name ? ['til ' + mål.name] : [])], tp: r.tp }));
+      fakta: [...r.fakta.filter(f => f !== 'ingen bytte'), ...((retning === 'alle' || retning === 'fly') && mål && mål.name ? ['til ' + mål.name] : [])], tp: r.tp }));
 }
 /** Henter reisesøket for valgt retning (husket 3 min per stopp og retning). Aldri per posisjonsfiks. */
 export async function oppdaterBytter(nå, retning = lesRetning()) {

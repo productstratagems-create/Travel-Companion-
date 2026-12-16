@@ -20,6 +20,19 @@ const hent = async f => {
   const j = await r.json();
   return (j.features || []).map(x => ({ navn: x.properties && x.properties.label, id: x.properties && x.properties.id, lat: x.geometry.coordinates[1], lon: x.geometry.coordinates[0] }));
 };
+// --id: foreslå `stoppId` (NSR-stoppested med kategorien «airport» innen 3 km), som JSON. Navnesøk alene ga feil treff (BGO: helikopterterminalen).
+if (process.argv.includes('--id')) {
+  const ut = {};
+  for (const f of FLYPLASSER) {
+    const u = new URL_(`${GEOKODER}?text=${encodeURIComponent(søketekst(f))}&size=8&lang=no&boundary.country=NOR&layers=venue&focus.point.lat=${f.lat}&focus.point.lon=${f.lon}`);
+    const j = await (await fetch(u, { headers: { 'ET-Client-Name': 'flyplass-sjekk' } })).json();
+    const t = (j.features || []).map(x => ({ id: x.properties.id, cat: x.properties.category || [], lat: x.geometry.coordinates[1], lon: x.geometry.coordinates[0] }))
+      .filter(x => /^NSR:StopPlace:/.test(x.id) && x.cat.includes('airport')).map(x => ({ ...x, km: kmTo(f, x) })).sort((a, b) => a.km - b.km)[0];
+    ut[f.kode] = t && t.km < 3 ? t.id : null;
+  }
+  console.log(JSON.stringify(ut, null, 1));
+  process.exit(0);
+}
 let avvik = 0;
 for (const f of FLYPLASSER) {
   try {

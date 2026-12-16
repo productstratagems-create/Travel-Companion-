@@ -1,7 +1,7 @@
 // Flyplass som reisemål, steg 1 (v1.218.556): flyplassdata og ÉN felles «mot et punkt»-regel (centreward bruker den også).
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { FLYPLASSER, nærmesteFlyplass, FLY_MAKS_KM, AT_FLY_KM, FLY_MIN_GEVINST_KM } from '../src/api/flyplasser.js';
+import { FLYPLASSER, nærmesteFlyplass, FLY_MAKS_KM, AT_FLY_KM, FLY_MIN_GEVINST_KM, FLY_NÆR_KM, retningMotFlyplass } from '../src/api/flyplasser.js';
 import { retningMotPunkt, centreward, kmTo, CENTRE_MAX_KM, AT_CENTRE_KM, MIN_GAIN_KM } from '../src/api/centre.js';
 
 describe('FLYPLASSER (hele landet)', () => {
@@ -25,8 +25,9 @@ describe('stoppId', () => {
     const ider = FLYPLASSER.map(f => f.stoppId).filter(Boolean);
     for (const i of ider) expect(i).toMatch(/^NSR:StopPlace:\d+$/);
     expect(new Set(ider).size).toBe(ider.length);
-    expect(ider.length).toBeGreaterThanOrEqual(30);
-    expect(FLYPLASSER.find(f => f.kode === 'BGO').stoppId).toBeNull();   // treffet var helikopterterminalen
+    expect(ider.length).toBe(FLYPLASSER.length);   // 47 av 47: stoppested med kategorien airport (v1.218.561)
+    expect(FLYPLASSER.find(f => f.kode === 'BGO').stoppId).toBe('NSR:StopPlace:58536');   // ikke helikopterterminalen (60553)
+    expect(FLYPLASSER.find(f => f.kode === 'OSL').stoppId).toBe('NSR:StopPlace:58211');
   });
   it('Honningsvåg og Farsund ligger ved Enturs stoppested (kontrollert mot Entur)', () => {
     expect(kmTo(FLYPLASSER.find(f => f.kode === 'HVG'), { lat: 71.008737, lon: 25.977296 })).toBeLessThan(0.1);
@@ -80,4 +81,16 @@ describe('sjekkskriptet', () => {
   it('lister avvik > 1 km og manglende treff, og gir exit-kode 1', () => {
     expect(skript).toContain('nær.km > 1'); expect(skript).toContain('if (avvik) process.exitCode = 1;'); expect(skript).toContain("import { FLYPLASSER } from '../src/api/flyplasser.js'");
   });
+});
+
+describe('retningMotFlyplass: går dit, ikke bare nærmere', () => {
+  const osl = FLYPLASSER.find(f => f.kode === 'OSL'), her = { lat: 59.8494, lon: 10.8296 };   // Mortensrud
+  it('mot Oslo S (nærmere, men 35 km igjen): null; helt til flyplassen: mot; stopper 4 km før: mot; stopper 8 km før: null', () => {
+    expect(FLY_NÆR_KM).toBe(5);
+    expect(retningMotFlyplass(her, [{ lat: 59.9110, lon: 10.7500 }], osl)).toBeNull();
+    expect(retningMotFlyplass(her, [{ lat: 59.9110, lon: 10.7500 }, { lat: osl.lat, lon: osl.lon }], osl)).toBe('mot');
+    expect(retningMotFlyplass(her, [{ lat: osl.lat - 0.036, lon: osl.lon }], osl)).toBe('mot');   // ca. 4 km
+    expect(retningMotFlyplass(her, [{ lat: osl.lat - 0.072, lon: osl.lon }], osl)).toBeNull();     // ca. 8 km
+  });
+  it('bort fra flyplassen er fortsatt «fra»', () => { expect(retningMotFlyplass(her, [{ lat: 59.7, lon: 10.8 }], osl)).toBe('fra'); });
 });

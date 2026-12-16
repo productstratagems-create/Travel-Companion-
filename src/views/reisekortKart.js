@@ -8,6 +8,7 @@
 import { tilbudPerModus } from './reise/tilbud.js';
 import { rekker } from './reise/situasjon.js';
 import { tilRad, NØYTRALE_MAKS } from './reise/inngang.js';
+import { erInnstilt } from '../innstilt.js';
 
 const tall = x => (Number.isFinite(x) ? x : null);
 
@@ -31,7 +32,7 @@ export function reisekortStopp({ stopper, dirs, tavleStopp, gangMinFor, posisjon
   for (const d of dirs || []) {
     const sett = new Set();
     for (const c of (d && d.calls) || []) {
-      if (!c || c.innstilt || !Number.isFinite(c.ms)) continue;
+      if (!c || c.innstilt || erInnstilt(c.call) || !Number.isFinite(c.ms)) continue;   // v1.218.559: innstilt slik resten av appen leser den (serviceJourney.cancellation)
       const sid = (c.call && c.call._fra && c.call._fra.id) || (tavleStopp && tavleStopp.id);
       if (!sid || sett.has(sid) || !stopp.has(sid)) continue;
       sett.add(sid);   // første (tidligste) avgang per retning og stopp, som Reise

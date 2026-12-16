@@ -803,3 +803,12 @@ Onboarding: raden sier hvor du går av for flyplassen — finner ✔ (på raden,
 Test: `tests/flyDetaljerKart.test.js` (5 mutasjoner faller).
 Onboarding: samme opplysning på raden, i detaljene og på kartet — finner ✔ forstår ✔ verdi ✔; ingen introduksjon.
 **Forbehold:** ikke prøvd på iPhone; flyplassen ligger vanligvis utenfor det lokale utsnittet (12 km-regelen; kan justeres); luftlinje; ikke i Reise-skjermen; «av her» står på anbefalt/første rad, ikke på alle linjer samtidig.
+
+## 145. Status (v1.218.567): anbefalt-kortet — «anbefalt» står én gang, folden bare når den sier noe
+
+**Bestilt (skjermbilde 20:45):** «Dobbelt opp med info om at denne avgangen anbefales.» og «Nederst: liten verdi i dette feltet. Bør det kuttes?»
+**Dobbel:** kortet sa «Anbefalt akkurat nå» i tittelen og «★ anbefalt» som merke i samme topplinje. Merket er fjernet (og `.anb-merke`-stilen); tittelen sier det én gang.
+**Folden («Rekker akkurat ▾»):** vises nå bare når den har noe å si: stram/usikker margin, eller når anbefalingen ikke er «første du rekker» (tidligst framme / mest margin — da forklarer «Hvorfor anbefalt?» valget). Ved ok-margin på første avgang du rekker står ingen fold: «gå om N min» og «gå kl.» sier det allerede. Margin- og ved-stoppet-teksten står uendret inni folden når den vises (`visFold` i `src/ui/anbefalingKort.js`). Ingen avgang og ingen informasjon er slettet; tonen (stram/usikker) er fortsatt synlig uten å trykke.
+Test: `tests/anbefalingKortFold.test.js` («anbefalt står én gang», «folden står bare når den sier noe»); 3 mutasjoner faller (alltid fold, merket tilbake, ok-grenen fjernet). Før/etter sett i 390 px mørk (jsdom-HTML i Chromium).
+Onboarding: kortet leses på to linjer i stedet for fire — finner ✔ (handling og klokkeslett øverst) forstår ✔ (grunnen vises når den avviker) verdi ✔; ingen introduksjon.
+**Forbehold:** ikke prøvd på iPhone; lys modus ikke sett; hvem som ser «mest margin»/«tidligst framme» får fortsatt folden (valgt kriterium forklares).

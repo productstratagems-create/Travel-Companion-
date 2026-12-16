@@ -163,3 +163,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 77 | 1.218.564 | «Velg hvor du er»: valgt forslag/chip fyller søkefeltet og lukker tastaturet. | `v-auto` ✔ (stedkart); uprøvd på iPhone. |
 | 78 | 1.218.565 | Flyplass: raden viser stoppet på linja som ligger nærmest flyplassen («av ved … · N m fra flyplassen»). | `v-auto` ✔; friksjon: ikke i avgangsdetaljer/kart/Reise; uprøvd på telefon. |
 | 79 | 1.218.566 | Flyplass: stoppet nærmest flyplassen i avgangsdetaljene og som ✈/«av her» på kartet. | `v-auto`, `v-selected` ✔; friksjon: flyplassen utenfor lokalt utsnitt; uprøvd på iPhone. |
+| 80 | 1.218.567 | Anbefalt-kort: «anbefalt» én gang; folden bare ved stram/usikker margin eller annen grunn enn «første du rekker». | `v-auto` ✔; uprøvd på iPhone, lys modus ikke sett. |

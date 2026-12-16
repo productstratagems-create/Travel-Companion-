@@ -30,7 +30,7 @@ describe('korttekst og kort', () => {
   const rad = { ms: nå + 4 * 60000, gåOm: 3, rekker: true, innstilt: false, herNavn: 'Bøler', d: { frontText: 'Stortinget', lines: [{ code: '3', mode: 'metro', colour: '#EC700C' }] }, call: { _fra: { name: 'Bøler' }, realtime: true } };
   it('kortet viser summary «Ved stoppet» og den åpne teksten', () => {
     const d = document.createElement('div');
-    d.innerHTML = anbefalingKortHtml({ a: { rad, grunn: 'første-du-rekker', alternativer: [] }, i: 0, margin: marginTekst({ gåOm: 3, buf: 2, målt: true, ved: true, minTilAvgang: 4 }), nå, meld: null, gang: { mins: 1, målt: true, ved: true } });
+    d.innerHTML = anbefalingKortHtml({ a: { rad, grunn: 'tidligst-framme', alternativer: [] }, i: 0, margin: marginTekst({ gåOm: 3, buf: 2, målt: true, ved: true, minTilAvgang: 4 }), nå, meld: null, gang: { mins: 1, målt: true, ved: true } });
     expect(d.querySelector('.anb-mer summary').textContent).toContain('Ved stoppet');
     expect(d.querySelector('.anb-margin').textContent).toContain('avgangen går om 4 min');
   });

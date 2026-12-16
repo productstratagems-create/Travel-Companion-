@@ -4,7 +4,7 @@ vi.mock('../src/ui/tavleRad.js', () => ({ tavleRadHtml: () => '<div class="at-ra
 import { marginTekst } from '../src/anbefaling.js';
 import { anbefalingKortHtml, margeTone } from '../src/ui/anbefalingKort.js';
 
-const a = { rad: { ms: 1, gåOm: 3, rekker: true, d: { lines: [] }, call: {} }, grunn: 'første-du-rekker', alternativer: [] };
+const a = { rad: { ms: 1, gåOm: 3, rekker: true, d: { lines: [] }, call: {} }, grunn: 'tidligst-framme', alternativer: [] };
 const summary = (margin) => { const d = document.createElement('div'); d.innerHTML = anbefalingKortHtml({ a, i: 0, margin, nå: 0, meld: null, gang: null }); return d.querySelector('details.anb-mer > summary'); };
 beforeEach(() => { localStorage.clear(); localStorage.setItem('__activeProfile', 'default'); });
 

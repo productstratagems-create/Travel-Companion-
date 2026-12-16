@@ -1396,7 +1396,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .anb-kort{margin:.2rem 0 .7rem;border:1px solid rgba(var(--accent-rgb),.45);border-radius:14px;background:rgba(var(--accent-rgb),.06);overflow:hidden}
 .anb-topp{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.55rem .8rem 0}
 .anb-tittel{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-soft)}
-.anb-merke{font-size:11px;padding:.15rem .5rem;border-radius:999px;background:rgba(74,222,128,.18);color:#4ade80;white-space:nowrap}
+
 .anb-mer{border-top:1px solid rgba(var(--border-rgb),.4)}
 .anb-mer > summary{list-style:none;display:flex;align-items:center;gap:.5rem;min-height:44px;padding:.2rem .8rem;cursor:pointer;font-size:13px;color:var(--text-soft)}
 .anb-mer > summary::-webkit-details-marker{display:none}

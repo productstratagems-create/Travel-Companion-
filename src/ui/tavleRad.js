@@ -1,5 +1,6 @@
 import { reisetidMin, reisetidTekst } from './reisetid.js';
 import { rekkTekst, rekkLinje } from '../rekkLengerNed.js';
+import { flyAvTekst } from '../api/flyplasser.js';
 import { endretFraRekk, endretMerkeHtml, fraMerke, vedMerke } from './endretSted.js';
 export { endretMerkeHtml, fraMerke, vedMerke };
 /** Wrapper (v1.218.491): raden → endret avgangssted, eller null. */
@@ -113,6 +114,8 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     // på raden bare når den går fra et annet stopp — og i anbefalt-kortet (`gangVises`, v1.218.542), som må kunne leses alene.
     + (e ? endretMerkeHtml(e, x0.rekk, ((x0.call && x0.call.serviceJourney && x0.call.serviceJourney.id) || x0.d.frontText || '') + '|' + e.navn, clk)
     : (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = fra || x.herNavn; if (n && x.gangVises && x.gangVed) return vedMerke(n); return n ? fraMerke(n, (fra && fra !== x.herNavn) || x.gangVises ? x.gang : null, !!x.gangCa, x.gangVises && x.gåOm > 0 ? gåKlokkeTekst(x.ms, x.gang, !!x.gangCa) : '') : ''; })())
+    // FLYPLASS (v1.218.565): stoppet på turen som ligger nærmest flyplassen, når «mot flyplassen» er valgt.
+    + (x.flyAv ? '<span class="at-fly-av">' + esc(flyAvTekst(x.flyAv)) + '</span>' : '')
     // NÅR DU MÅ GÅ (v1.218.171), til fots.
     + (!gåStort(x) && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) ? '<span class="at-gaa-om">' + (x.gåOm <= 0 ? 'gå nå' : 'gå om ' + x.gåOm + ' min') + '</span>' : '')
     // «bak deg» står ikke lenger (v1.218.219): rapportert «hjelper ikke bruker».

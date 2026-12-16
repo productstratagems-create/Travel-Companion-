@@ -99,3 +99,27 @@ export function flyMål(f) {
   if (!f) return null;
   return f.stoppId ? { id: f.stoppId, name: flyKortnavn(f) } : { lat: f.lat, lon: f.lon, name: flyKortnavn(f) };
 }
+
+/**
+ * Stoppet på turen (stoppene videre, `stopsAhead`) som ligger NÆRMEST flyplassen, med avstanden i meter: `{ navn, id, m }`, ellers null (ingen stopp med koordinat / ingen flyplass).
+ * Bruker: «appen må sjekke hvilket stopp på valgt linje eller rute som er del av flyplassfilteret og som ligger nærmest flyplassen». Luftlinje, ikke gangavstand. Ren.
+ */
+export function stoppNærmestFlyplass(stopper, fly) {
+  if (!fly || !Array.isArray(stopper)) return null;
+  let best = null;
+  for (const s of stopper) {
+    if (!s || !Number.isFinite(s.lat) || !Number.isFinite(s.lon)) continue;
+    const d = kmTo(s, fly) * 1000;
+    if (best == null || d < best.m) best = { navn: s.name || s.navn || '', id: s.id || null, m: Math.round(d) };
+  }
+  return best;
+}
+
+/** Så nær flyplassens punkt regnes et stopp som «ved flyplassen» (stasjonen/terminalen ligger sjelden på selve punktet: Oslo lufthavn stasjon 227 m, målt mot Entur). */
+export const FLY_VED_M = 400;
+/** Radens linje om det: «av ved Gardermoen · ved flyplassen» (innen FLY_VED_M), «av ved Ski · 850 m fra flyplassen», «… · 3,3 km fra flyplassen». Ren. */
+export function flyAvTekst(a) {
+  if (!a || !a.navn) return '';
+  const avst = a.m <= FLY_VED_M ? 'ved flyplassen' : a.m < 1000 ? a.m + ' m fra flyplassen' : (a.m / 1000).toFixed(1).replace('.', ',') + ' km fra flyplassen';
+  return 'av ved ' + a.navn + ' · ' + avst;
+}

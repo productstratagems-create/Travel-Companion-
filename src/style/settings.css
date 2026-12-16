@@ -1443,6 +1443,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 /* Flyplass-frist (v1.218.561): «Være ved Gardermoen kl. [HH:MM]» og de seneste reisene. */
 .fly-frist{margin:.5rem 0 .7rem}
 .fly-frist-felt{display:flex;align-items:center;gap:.5rem;min-height:44px;font-size:14px;color:var(--text)}
+.fly-frist-uttrykt{font-size:12px;color:var(--text-dim,var(--muted));margin:-.1rem 0 .3rem}
 .fly-frist-inn{min-height:44px;min-width:7rem;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0 .6rem}
 .fly-svar{margin-top:.3rem;font-size:13px;color:var(--text-soft)}
 .fly-ukjent{color:var(--text-muted)}

@@ -13,8 +13,15 @@ export const FLY_VINDU_TIMER = [4, 2.5, 1.5, 1];
 export const FLY_MAKS = 3;
 const H = 3600000, M = 60000;
 
-/** «07:30» → ms for neste forekomst (i dag, ellers i morgen); ugyldig → null. */
+/** Lengst fram fristen kan settes (dager). Hypotese: ruteplaner er sjelden publisert lenger fram. */
+export const FLY_FRIST_MAKS_DAGER = 14;
+/** «YYYY-MM-DDTHH:MM» (lokal tid, fra datetime-local) → ms; fortid/ugyldig → null. «07:30» → neste forekomst (i dag, ellers i morgen). Én definisjon (v1.218.570). */
 export function flyFristMs(hhmm, nå) {
+  const dm = typeof hhmm === 'string' ? hhmm.match(/^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d)$/) : null;
+  if (dm && Number.isFinite(nå)) {
+    const t = new Date(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]), Number(dm[4]), Number(dm[5]), 0, 0).getTime();
+    return Number.isFinite(t) && t > nå ? t : null;
+  }
   const m = typeof hhmm === 'string' ? hhmm.match(/^([01]\d|2[0-3]):([0-5]\d)$/) : null;
   if (!m || !Number.isFinite(nå)) return null;
   const d = new Date(nå); d.setHours(Number(m[1]), Number(m[2]), 0, 0);
@@ -44,8 +51,14 @@ export function senesteReiser(tps, senestMs, nå) {
     });
 }
 
-/** «Reis senest kl. 07:00 — framme 07:35 · 25 min før». Ren. */
-export function senestTekst(r) {
+/** «tir. 22. des. » når ms ikke er i dag, ellers ''. Ren. */
+export function fristDato(ms, nå = Date.now()) {
+  const a = new Date(ms), b = new Date(nå);
+  if (!Number.isFinite(a.getTime()) || a.toDateString() === b.toDateString()) return '';
+  return a.toLocaleDateString('nb-NO', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ';
+}
+/** «Reis senest kl. 07:00 — framme 07:35 · 25 min før» (med dato foran klokka når den ikke er i dag). Ren. */
+export function senestTekst(r, nå = Date.now()) {
   if (!r || !Number.isFinite(r.avgangMs) || !Number.isFinite(r.ankMs)) return '';
-  return 'Reis senest kl. ' + clk(r.avgangMs) + ' — framme ' + clk(r.ankMs) + (Number.isFinite(r.margMin) ? ' · ' + r.margMin + ' min før' : '');
+  return 'Reis senest ' + fristDato(r.avgangMs, nå) + 'kl. ' + clk(r.avgangMs) + ' — framme ' + clk(r.ankMs) + (Number.isFinite(r.margMin) ? ' · ' + r.margMin + ' min før' : '');
 }

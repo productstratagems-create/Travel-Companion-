@@ -9,8 +9,8 @@ const rad = (kode, avg, ank, marg) => ({ linjer: [{ kode, farge: 'E60000', modus
 const d = h => { const e = document.createElement('div'); e.innerHTML = h; return e; };
 describe('flyFristHtml', () => {
   it('feltet står alltid, med verdien og en tilgjengelig etikett', () => {
-    const e = d(flyFristHtml({ navn: 'Gardermoen', frist: '07:30' }));
-    expect(e.querySelector('[data-fly-frist]').value).toBe('07:30'); expect(e.textContent).toContain('Være ved Gardermoen kl.'); expect(e.querySelector('[data-fly-frist]').getAttribute('aria-label')).toBeTruthy();
+    const e = d(flyFristHtml({ navn: 'Gardermoen', frist: '2099-01-02T07:30' }));
+    expect(e.querySelector('[data-fly-frist]').value).toBe('2099-01-02T07:30'); expect(e.textContent).toContain('Være ved Gardermoen'); expect(e.querySelector('[data-fly-frist]').getAttribute('aria-label')).toBeTruthy();
     expect(e.querySelector('.fly-svar')).toBeNull();
   });
   it('reiser: «Reis senest kl. … — framme … · N min før», trykkbare med indeks', () => {

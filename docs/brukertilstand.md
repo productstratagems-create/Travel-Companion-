@@ -812,3 +812,12 @@ Onboarding: samme opplysning på raden, i detaljene og på kartet — finner ✔
 Test: `tests/anbefalingKortFold.test.js` («anbefalt står én gang», «folden står bare når den sier noe»); 3 mutasjoner faller (alltid fold, merket tilbake, ok-grenen fjernet). Før/etter sett i 390 px mørk (jsdom-HTML i Chromium).
 Onboarding: kortet leses på to linjer i stedet for fire — finner ✔ (handling og klokkeslett øverst) forstår ✔ (grunnen vises når den avviker) verdi ✔; ingen introduksjon.
 **Forbehold:** ikke prøvd på iPhone; lys modus ikke sett; hvem som ser «mest margin»/«tidligst framme» får fortsatt folden (valgt kriterium forklares).
+
+## 146. Status (v1.218.568): fristfeltet «Være ved flyplassen kl.» — tidsvelgeren lukket seg
+
+**Rapportert (iPhone-skjermbilde 20:57):** tidsvelgeren (hjulene) lukket seg før brukeren rakk å velge.
+**Årsak (lest, ikke målt på telefon):** iOS sender `change` for hvert hjulsteg, og `change` kalte `_renderBody()`, som tegner feltet på nytt (nytt element) — velgeren forsvant midt i valget. Også tikket hvert sekund kunne bytte ut feltet.
+**Rettelse:** `change` lagrer bare verdien; lista tegnes først når feltet mister fokus (`blur`, altså ✓/utenfor), og `_renderBody` hopper over tegning mens fristfeltet har fokus.
+Test: `tests/flyFristFokus.test.js` (kildebinding; 2 mutasjoner faller).
+Onboarding: valget går å fullføre; finner ✔ forstår ✔ verdi ✔ (reisene til flyplassen kommer når velgeren lukkes).
+**Forbehold:** ikke prøvd på iPhone (Chromium kan ikke gjengi iOS-hjulet); på skrivebord tegnes lista først når feltet forlates.

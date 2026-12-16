@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../src/storage.js', () => { let s = {}; return { storage: { get: k => s[k] ?? null, set: (k, v) => { s[k] = v; }, remove: k => { delete s[k]; } } }; });
 
-import { rankStops, pickStop, stopBand } from '../src/views/auto.js';
+import { rankStops, pickStop, stopBand, PICK_BEDRE_MS } from '../src/views/auto.js';
 import { depUses } from '../src/api/usage.js';
 import { approach, closingRate } from '../src/trail.js';
 import { ombord } from '../src/api/ombord.js';
@@ -44,8 +44,11 @@ describe('baseline: dagens rangering, valg og ombord — per forløp', () => {
     it(n, () => {
       const { f, r } = rang(n);
       expect(topp(n)).toEqual(FORVENTET[n]);
-      const cur = r.find(s => s.name === 'Stenbråten');
-      const pk = pickStop(r, cur, false, s => stopBand(s, depUses(), f.spor));
+      const cur = r.find(s => s.name === 'Stenbråten'), bandOf = s => stopBand(s, depUses(), f.spor);
+      // ENDRET MED VILJE (v1.218.562, «Kartet hopper frem og tilbake»): et bytte på «bedre band» (retning) må ha ligget først i PICK_BEDRE_MS. Utfordrer-tilstanden nullstilles først; vi leser valget etter dvelen.
+      pickStop([cur], cur, false, bandOf, 1);
+      pickStop(r, cur, false, bandOf, 7_000_000);
+      const pk = pickStop(r, cur, false, bandOf, 7_000_000 + PICK_BEDRE_MS);
       expect([pk.stop.name, pk.changed]).toEqual(VALG[n]);
     });
   }
@@ -87,5 +90,14 @@ describe('baseline: fiksturen selv', () => {
     expect(Object.keys(FORLØP)).toHaveLength(7);
     expect(FORLØP['står stille ved et stopp'].spor[0].at).toBe(T0);
     expect(stoppFra(0).map(s => s.name)).toEqual(['Granebakken', 'Stenbråten', 'Maikollen', 'Olasrudveien', 'Mortensrud']);
+  });
+});
+
+describe('ro: bedre band bytter ikke umiddelbart (v1.218.562)', () => {
+  it('«går bort fra Stenbråten, 180 m» bytter til Maikollen først etter PICK_BEDRE_MS, ikke i første tikk', () => {
+    const n = 'går bort fra Stenbråten, 180 m unna (utenfor båndet)', { f, r } = rang(n), cur = r.find(s => s.name === 'Stenbråten'), bandOf = s => stopBand(s, depUses(), f.spor);
+    pickStop([cur], cur, false, bandOf, 1);
+    expect(pickStop(r, cur, false, bandOf, 9_000_000).stop.name).toBe('Stenbråten');
+    expect(pickStop(r, cur, false, bandOf, 9_000_000 + PICK_BEDRE_MS).stop.name).toBe('Maikollen');
   });
 });

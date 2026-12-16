@@ -190,6 +190,13 @@ export function pickStop(list, current, pinned, bandOf, nå = Date.now()) {
   // MARGINEN GJELDER BARE METER (v1.218.495). `top` er rangert FØRST: er den lenger unna enn det gamle stoppet, vant den på tilbud/retning/vane, ikke på meter — og «held.distM − top.distM < 40»
   // var da alltid sant (negativ differanse), så et bedre, lenger unna stopp kunne aldri overta det nærmeste som ble valgt før tilbudet var hentet (Stenbråten fast mens Mortensrud — T-bane — var best).
   // Nærmere utfordrer innen margin: hold (flimmervern for to like stopp). Lenger unna / samme avstand: bytt først når samme utfordrer har ligget først i PICK_HYSTERESE_MS.
+  // BEDRE BAND ER OGSÅ BARE EN PÅSTAND OM RETNING, OG RETNING SVINGER MED GPS-STØY (MÅLT I EKTE APP (v1.218.562), «Kartet hopper frem og tilbake»): står du mellom to stopp, veksler hvem du «går mot» fra tikk til tikk;
+  // med umiddelbart bytte ved «bedre band» byttet overskrift, kart og innramming 14 ganger på 40 s mellom Ljabru og Kantarellen. En utfordrer med bedre band må ligge først i PICK_BEDRE_MS i strekk (nullstilles
+  // så snart den sittende er først igjen). Unntatt: du står ved det nye stoppet (band 0) — da er det ingenting å vente på. Det sittende stoppet ute av lista: som før, ingen dvelen.
+  if (better && held && bandOf(top) !== 0) {
+    if (!_utfordrer || _utfordrer.id !== top.id) _utfordrer = { id: top.id, siden: nå };
+    if (nå - _utfordrer.siden < PICK_BEDRE_MS) return { stop: held, changed: false };
+  }
   if (!better && held && held.distM != null && top.distM != null) {
     if (top.distM < held.distM) {
       if (held.distM - top.distM < PICK_MARGIN_M) { _utfordrer = null; return { stop: held, changed: false }; }
@@ -204,6 +211,8 @@ export function pickStop(list, current, pinned, bandOf, nå = Date.now()) {
 let _utfordrer = null;   // { id, siden }: stoppet som har ligget først i rangeringen uten å være nærmere enn det vi holder
 /** Så lenge en lenger-unna utfordrer må ligge først i rangeringen før overskriften bytter (ro; viktighet endrer seg minutt for minutt). Hypotese, ikke målt på ekte turer. */
 export const PICK_HYSTERESE_MS = 20_000;
+/** Så lenge en utfordrer med BEDRE BAND (retning) må ligge først før overskriften bytter. Kortere enn PICK_HYSTERESE_MS: «du går mot den» er sterkere evidens enn viktighet; lengre enn støyen (1–3 s). Hypotese, målt mot emulert GPS-støy, ikke ekte turer. */
+export const PICK_BEDRE_MS = 8_000;
 
 /**
  * How much better a challenger must be before the heading changes, in metres.

@@ -23,7 +23,7 @@ vi.mock('../src/storage.js', () => {
   } };
 });
 
-import { stopHeadHtml, stopsOpen, pickStop, resetAuto, _setStopsOpen, stopBand, PICK_MARGIN_M }
+import { stopHeadHtml, stopsOpen, pickStop, resetAuto, _setStopsOpen, stopBand, PICK_MARGIN_M, PICK_BEDRE_MS }
   from '../src/views/auto.js';
 import { storage } from '../src/storage.js';
 
@@ -318,9 +318,12 @@ describe('marginen og båndet', () => {
   // Et bånd-oppslag som etterlikner «du går mot Nordstopp».
   const bandOf = (x) => (x.id === 'Nordstopp' ? 1 : 2);
 
-  it('bytter til den du går mot, selv om den bak er nærmere', () => {
-    const { stop, changed } = pickStop(
-      [s('Nordstopp', 272), s('Sørstopp', 228)], s('Sørstopp', 228), false, bandOf);
+  // ENDRET MED VILJE (v1.218.562, «Kartet hopper frem og tilbake»): «går mot» er retning, og retning svinger med GPS-støy — bedre band må ha ligget først i PICK_BEDRE_MS i strekk før overskriften bytter.
+  it('bytter til den du går mot, selv om den bak er nærmere — når den har ligget først i PICK_BEDRE_MS', () => {
+    const t0 = 5_000_000, liste = [s('Nordstopp', 272), s('Sørstopp', 228)];
+    pickStop([s('Sørstopp', 228)], s('Sørstopp', 228), false, bandOf, t0 - 1);   // nullstill utfordrer-tilstanden
+    expect(pickStop(liste, s('Sørstopp', 228), false, bandOf, t0).stop.id).toBe('Sørstopp');
+    const { stop, changed } = pickStop(liste, s('Sørstopp', 228), false, bandOf, t0 + PICK_BEDRE_MS);
     expect(stop.id).toBe('Nordstopp');
     expect(changed).toBe(true);
   });

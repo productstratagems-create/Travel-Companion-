@@ -1,9 +1,10 @@
 // Flyplass steg 3 (v1.218.561): frist-linja — HTML og bindingen i Auto-tavle/Reisekort.
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { flyFristHtml } from '../src/ui/flyFrist.js';
 
-beforeEach(() => { localStorage.clear(); localStorage.setItem('__activeProfile', 'default'); });
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 16, 6, 0, 0)); localStorage.clear(); localStorage.setItem('__activeProfile', 'default'); });
+afterEach(() => vi.useRealTimers());
 const lokal = (h, m) => new Date(2026, 11, 16, h, m, 0).getTime();
 const rad = (kode, avg, ank, marg) => ({ linjer: [{ kode, farge: 'E60000', modus: 'rail' }], avgangMs: lokal(...avg), ankMs: lokal(...ank), margMin: marg });
 const d = h => { const e = document.createElement('div'); e.innerHTML = h; return e; };

@@ -41,6 +41,6 @@ describe('kartet følger kortets anbefaling', () => {
   it('auto.js gir kartet kortets anbefaling (én definisjon)', () => {
     const k = readFileSync('src/views/auto.js', 'utf8');
     expect(k).toMatch(/reisekortStopp\(\{[^}]*anbefalt: _anbKart/);
-    expect(k).toMatch(/_anbKart = _reisekort && r \?/);
+    expect(k).toMatch(/_anbKart = _roAnbV \? _roAnbV.k : null;/);   // v1.218.558: med ro
   });
 });

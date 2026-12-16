@@ -757,3 +757,13 @@ Onboarding: appen skjønner at du er inne på stasjonen og regner mot sporet du 
 Test: `tests/flyAnkomst.test.js`, `tests/flyFrist.test.js`, utvidet `flyChip`/`flyplasser` (6+1 mutasjoner; M5 «alle søk feilet» overlevde først og fikk egen binding).
 Onboarding: ett felt, ett svar: «Hva må jeg reise senest for å være ved flyplassen kl. X?» — finner ✔ (chipen står bare nær en flyplass, feltet bare når den er valgt) forstår ✔ («Reis senest kl. …») verdi ✔; ingen introduksjon.
 **Forbehold:** ikke prøvd på telefon; flytider, innsjekk og sikkerhet er ikke med og antas ikke; søket er ikke uttømmende (sies i teksten); frist-feltet ligger i rullefeltet under filterfolden (ved åpen fold må du rulle); Reise har ikke frist-feltet; 5 km og vinduene er hypoteser.
+
+## 140. Status (v1.218.562): «Kartet hopper frem og tilbake» (video 2, 18:47)
+
+**Observert (videoen):** kartet veksler i en regelmessig firkantbølge (≈ 1 s i hver tilstand) mellom to innrammninger — en PAN, ikke symbolflimring (video 1 var noe annet og er rettet i §136).
+**Reprodusert i den ekte appen** (Chromium, ekte Entur, klokka ≈ 18:48 som i videoen, emulert posisjon ca. 800 m NV for Mortensrud T, GPS-støy ±30 m): **30 endringer på 40 s**. Midlertidig instrumentering av kartnøkkelen (fjernet) viste at segment 0 — selve stoppet (`_stop`) — veksler: `Ljabru ↔ Kantarellen ↔ Munkerud ↔ Granebakken` 14 ganger på 40 s, hver gang med full omtegning og ny innramming. Årsak: `stopBand` gir «bedre band» til stoppet du «går mot», og retningen (`stopWay`, fra posisjonsspor) veksler med støy; `pickStop` lot «bedre band» overstyre både metermarginen og dvelen og byttet umiddelbart.
+**Rettelse:** bedre band må ligge først i `PICK_BEDRE_MS` (8 s) i strekk (nullstilles når det sittende er først igjen); unntak ved band 0 (du står ved det nye stoppet) og når det sittende er ute av lista. Regel i `docs/kartregler.md`.
+**Etter rettelsen (samme måling):** 3 endringer på 40 s ved ±30 m støy (oppstarten) og 1 ved ±60 m — før: 30.
+Test: `tests/pickStopRetningsstoy.test.js` (4 mutasjoner faller); `tests/autoStops.test.js` oppdatert bevisst («går mot»-bytte tar nå PICK_BEDRE_MS).
+Onboarding: ro i kartet og overskriften (AGENTS.md «Ro: ingenting skal hoppe») — finner ✔ forstår ✔ verdi ✔; ingen ny flate.
+**Forbehold:** reprodusert med emulert GPS-støy i Chromium, ikke på iPhone; en reell retningsendring (du snur og går mot det andre stoppet) tar nå opptil 8 s før overskriften bytter; 8 s er en hypotese (lengre enn støyen 1–3 s, kortere enn viktighetsdvelen på 20 s); kan finnes flere stopp-flipper (lista-valget via `listeStoppRo` har egen ro fra før).

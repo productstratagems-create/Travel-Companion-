@@ -95,7 +95,7 @@ import { loadConsent } from '../api/consent.js';
 import { renderRouteShortcuts, relevanteSnarveier, routeShortcuts, loadFavs } from '../ui/favs.js';
 import { approach } from '../trail.js';
 import { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M, velgHodeStopp, rangeringKlar, AVKLAR_MAKS_MS } from '../besteStopp.js';
-export { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M, PICK_HYSTERESE_MS, velgHodeStopp } from '../besteStopp.js';   // flyttet (v1.218.482): én «beste stopp»-kjede, lest av alle flater
+export { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M, PICK_HYSTERESE_MS, PICK_BEDRE_MS, velgHodeStopp } from '../besteStopp.js';   // flyttet (v1.218.482): én «beste stopp»-kjede, lest av alle flater
 
 import { renderAlertsInto, situationTitle, situationBody, sevClass, sevRank,
   SEVERITY_RANK } from '../ui/alerts.js';

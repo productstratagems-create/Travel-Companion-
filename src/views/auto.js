@@ -6190,6 +6190,7 @@ export function vaneMål() {
 }
 // FLYPLASS-FRIST (v1.218.561): «være ved flyplassen kl. X». Ett framover-søk per vindu (tripGQL har ikke arriveBy), husket i 3 min per stopp og frist; faktisk ankomst filtreres i src/flyAnkomst.js.
 let _flyFrist = '';   // «HH:MM», bare økta
+let _flyFristVenter = false;   // tegning utsatt mens fristfeltet har fokus (v1.218.568)
 let _flyRader = [];   // radene som vises nå (for trykk → avgangsdetaljer)
 const _flySøk = new Map();   // stopp|frist → { t, tps | 'henter' | 'feil' }
 function _flyFristFor(fristMs, mål, nå) {
@@ -6583,7 +6584,12 @@ function _tegnAutoTavle(body) {
     try { storage.set(MINE_OMR_KEY, JSON.stringify(_mineOmr)); } catch (_) {}
     _renderBody();
   }));
-  rot.qa('[data-fly-frist]').forEach(i => i.addEventListener('change', () => { _flyFrist = i.value || ''; _renderBody(); }));   // frist (v1.218.561)
+  // Fristen: verdien lagres når hjulet beveger seg, men lista tegnes først når feltet slippes (v1.218.568).
+  // iOS sender «change» for hvert hjulsteg; å bytte ut feltet midt i valget lukket tidsvelgeren.
+  rot.qa('[data-fly-frist]').forEach(i => {
+    i.addEventListener('change', () => { _flyFrist = i.value || ''; });
+    i.addEventListener('blur', () => { _flyFrist = i.value || ''; _flyFristVenter = false; _renderBody(); });
+  });
   body.querySelectorAll('[data-fly-i]').forEach(b => b.addEventListener('click', () => {   // reisen åpnes som de andre bytte-radene
     const r = _flyRader[Number(b.dataset.flyI)], c = r && kombiKall(r);
     if (c) c._flyAv = flyAvFraBein(c._allLegs || c._legs, nærmesteFlyplass(here));
@@ -6680,6 +6686,8 @@ if (typeof window !== 'undefined') { window._settAutoTavle = settAutoTavle; wind
 
 function _renderBody() {
   _kortRute = null;
+  { const a = typeof document !== 'undefined' && document.activeElement;   // tidsvelgeren åpen: ikke bytt ut feltet under fingeren (v1.218.568)
+    if (a && a.matches && a.matches('[data-fly-frist]')) { _flyFristVenter = true; return; } }
   if (!(_autoTavle && _dirs.length)) settKortStripeSkjult(false);   // stripa i kortet er bare skjult når tavla viser reisen i en rad (v1.218.420)
   // Forklaringen venter på svar (v1.218.251): lista har ingenting å si ennå.
   if (state.posVenter) { const b = _el('auto-body'); if (b) b.innerHTML = ''; return; }

@@ -161,3 +161,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 75 | 1.218.562 | Kartet hopper frem og tilbake: `pickStop` byttet stopp på «bedre band» (retningsstøy) fra tikk til tikk; nå dvelen 8 s. Reprodusert i ekte app: 30 → 3 endringer på 40 s. | `v-auto` ✔ Ro; uprøvd på iPhone. |
 | 76 | 1.218.563 | Video 3 (kart hopper): reprodusert med gammel versjon (31 endringer/40 s), borte i v1.218.562+ (1). Måleskriptet utvidet. | Ingen brukerflate. |
 | 77 | 1.218.564 | «Velg hvor du er»: valgt forslag/chip fyller søkefeltet og lukker tastaturet. | `v-auto` ✔ (stedkart); uprøvd på iPhone. |
+| 78 | 1.218.565 | Flyplass: raden viser stoppet på linja som ligger nærmest flyplassen («av ved … · N m fra flyplassen»). | `v-auto` ✔; friksjon: ikke i avgangsdetaljer/kart/Reise; uprøvd på telefon. |

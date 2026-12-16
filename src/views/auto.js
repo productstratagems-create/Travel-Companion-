@@ -70,7 +70,7 @@ import { canCatch, catchable } from '../reiseberegning.js';
 import { retningDom, hjemoverDom, flyDom } from '../reiseoppgaver.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
-import { nærmesteFlyplass, flyTekst, flyMål } from '../api/flyplasser.js';
+import { nærmesteFlyplass, flyTekst, flyMål, stoppNærmestFlyplass } from '../api/flyplasser.js';
 import { gangTilPerrong } from '../stasjon.js';
 import { søkevinduer, senesteReiser, flyFristMs } from '../flyAnkomst.js';
 import { flyFristHtml } from '../ui/flyFrist.js';
@@ -6358,6 +6358,8 @@ function _tegnAutoTavle(body) {
   // «Gå om N min» og rangering etter når du må gå — bare til fots.
   const tilFots = Number.isFinite(gang);
   if (tilFots) [...del.ikke, ...del.rekker].forEach(x => { x.gang = radGang(x.call, gang, gangTilStopp, perrongGang); x.gangCa = radGangCa(x.call, s => { const k = medKoord(s); return k ? _gangMålt(k) : null; }); x.gåOm = gåOm(x.ms, x.gang, nå); });
+  // FLYPLASS (v1.218.565): på hver rad stoppet på turen som ligger nærmest flyplassen («av ved Gardermoen · ved flyplassen»), bare når «mot flyplassen» er valgt.
+  if (_atRetning === 'fly') [...del.ikke, ...del.rekker].forEach(x => { x.flyAv = stoppNærmestFlyplass(stopsAhead(x.call, _tavle() && _tavle().name, nå), nærmesteFlyplass(here)); });
   // REKK DEN LENGER NED (v1.218.185), samme regel som Rute (src/rekkLengerNed.js):
   // en avgang du ikke rekker her, men lenger ned på samme tur, er en du rekker.
   if (tilFots) {

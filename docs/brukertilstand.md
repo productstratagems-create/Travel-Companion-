@@ -784,3 +784,12 @@ Onboarding: ingen brukerflate (måleskript og dokumentasjon).
 Test: `tests/stedkartSokefelt.test.js` (4 mutasjoner faller).
 Onboarding: svaret du velger står der du valgte det — finner ✔ forstår ✔ verdi ✔; ingen ny flate, ingen ny tekst.
 **Forbehold:** ikke prøvd på iPhone (tastaturlukking med `blur()` er standard, men oppførselen i PWA/Safari er ikke sett); hvis brukeren drar kartet etter valget, står den gamle teksten igjen i feltet (adressen under nåla viser det nye).
+
+## 143. Status (v1.218.565): flyplass — stoppet på linja som ligger nærmest flyplassen
+
+**Bestilt (brukerens presisering):** «Appen må sjekke hvilket stopp på valgt linje eller rute som er del av flyplassfilteret og som ligger nærmest flyplassen.»
+**Endring:** når «mot flyplassen» er valgt, får hver rad en linje med stoppet på turen (`stopsAhead`) som ligger nærmest flyplassen: «av ved Oslo lufthavn stasjon · ved flyplassen» (`stoppNærmestFlyplass`, `flyAvTekst`, `src/api/flyplasser.js`; `x.flyAv` i `_tegnAutoTavle`, `.at-fly-av` i `tavleRad.js`). «Ved flyplassen» = innen `FLY_VED_M` (400 m; Oslo lufthavn stasjon ligger 227 m fra flyplassens punkt, målt mot Entur); ellers «850 m / 3,3 km fra flyplassen». Luftlinje, ikke gangavstand.
+**Målt i den ekte appen** (ekte Entur, posisjon Oslo S): FLY2, FLY1 og RE11 viser «av ved Oslo lufthavn stasjon · 227 m fra flyplassen» (før grensen ble flyttet til 400 m).
+Test: `tests/flyAvStopp.test.js` (3 mutasjoner faller).
+Onboarding: raden sier hvor du går av for flyplassen — finner ✔ (på raden, ikke en boks) forstår ✔ verdi ✔; ingen introduksjon.
+**Forbehold:** ikke prøvd på telefon; luftlinje til flyplassens terminalpunkt (kontrollert mot Entur ≤ 1 km), ikke gangavstand; vises på radene i flyplass-chipen, ikke i avgangsdetaljene eller som markering på kartet (neste steg hvis ønsket); bare Auto-tavle/Reisekort, ikke Reise.

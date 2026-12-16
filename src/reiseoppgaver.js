@@ -28,6 +28,7 @@ import { centreward } from './api/centre.js';
 import { hjemDom } from './hjemover.js';
 import { stoppVidere } from './reiseberegning.js';
 import { besteFraReiser } from './reiseTil.js';
+import { retningMotFlyplass } from './api/flyplasser.js';
 
 export const MOT_SENTRUM = 'mot';
 export const HJEMOVER = 'hjem';
@@ -58,6 +59,22 @@ export function retningDom(d, ktx = {}) {
   const fram = stoppVidere(d, ktx.fraNavn, ktx.gang ?? null, ktx.nå);
   if (!fram || !fram.length) return 'ukjent';
   return centreward(ktx.her || null, fram, ktx.senter || null) === 'mot' ? 'mot' : null;
+}
+
+/**
+ * FLYPLASS (v1.218.557): dommen over en retning mot den nærmeste flyplassen (`ktx.flyplass`, fra `nærmesteFlyplass(her)`): 'mot' | 'ukjent' (stoppliste mangler) | null.
+ * Samme regel som mot sentrum (`retningMotPunkt`), flyplassens grenser. Uten flyplass i nærheten: null (ingen påstand, ingen chip).
+ */
+export function flyDom(d, ktx = {}) {
+  if (!ktx.flyplass) return null;
+  const fram = stoppVidere(d, ktx.fraNavn, ktx.gang ?? null, ktx.nå);
+  if (!fram || !fram.length) return 'ukjent';
+  return retningMotFlyplass(ktx.her || null, fram, ktx.flyplass) === 'mot' ? 'mot' : null;
+}
+
+/** Retningene som går mot flyplassen — og de vi ikke vet retningen på (ukjent filtreres aldri bort). `fly` = dommen per retning (flyDom). Ren. */
+export function iFlyplass(retninger, fly) {
+  return (retninger || []).filter(d => { const f = fly(d); return f === 'mot' || f === 'ukjent'; });
 }
 
 /** Går retningen hjemover, og eventuelt med bytte? { hjem, bytte } */

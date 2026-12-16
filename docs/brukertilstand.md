@@ -713,3 +713,10 @@ Onboarding: brikken er enklere å treffe og viser riktig tid — finner ✔ fors
 Test: `tests/flyplasser.test.js` (4 mutasjoner faller; M2 «radius» overlevde først og fikk egen test).
 Onboarding: ingen brukerflate.
 **Forbehold:** radius 150 km og grensene 2,0/1,2 km er hypoteser; Entur-treffene er nærhet, ikke bevis for terminalpunktet; ingenting er prøvd mot ekte avganger.
+
+## 135. Status (v1.218.557): Flyplass som reisemål, steg 2 — chipen «mot flyplassen»
+
+**Endring:** `fly` er et nytt valg i retningsmodellen (`AT_RETNINGER`, `filtrerRetning`, `retningsvalg({ flyNavn })`); `flyDom` i `reiseoppgaver.js`; `flyKortnavn`/`flyTekst` i `flyplasser.js`; koblet i Auto-tavle/Reisekort (`_tegnAutoTavle`, `_iValg`, `_retningTekst`) og Reise (`byggUtvalg`). Står bare med flyplass innen 150 km; dempet og forklart uten linjer; `ukjent` retning filtreres ikke bort. Regler i `docs/retningschips.md`.
+Test: `tests/flyChip.test.js` (6 mutasjoner faller; én overlevde først og fikk egen test); to paritetstester i `tests/retningsvalg.test.js` oppdatert bevisst (Oslo-fiksturen har nå en flyplass innen radius).
+Onboarding: «mot flyplassen» står der det kan brukes (innen 150 km) og er dempet og forklart når ingenting går dit — finner ✔ forstår ✔ («mot Gardermoen» sier hvor) verdi ✔ (flyplassreisen er ett trykk, ikke et søk); ingen introduksjon.
+**Forbehold:** ikke prøvd på telefon; ikke sett med ekte avganger (om Flytoget/Gardermoen-tog klassifiseres «mot» fra ekte stopplister er ikke målt); chipen er en ekstra knapp i en rad som allerede er trang på 390 px — ikke fotografert; skjermbilde mangler fordi chiprada tegnes inne i `_tegnAutoTavle` og ikke kan bygges isolert uten å duplisere markup. Steg 3 (hele reiser, «være der kl.») er ikke gjort.

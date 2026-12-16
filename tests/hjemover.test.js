@@ -31,7 +31,7 @@ describe('filteret', () => {
     expect(filtrerRetning([A, B, C], 'mot', g, h)).toEqual([A]);
   });
   it('knappen heter «hjemover», ved siden av «mot sentrum»', () => {
-    expect(AT_RETNINGER.map(k => AT_RETNING_TEKST[k])).toEqual(['alle', 'mot sentrum', 'hjemover', 'andre retninger']);
+    expect(AT_RETNINGER.map(k => AT_RETNING_TEKST[k])).toEqual(['alle', 'mot sentrum', 'hjemover', 'mot flyplassen', 'andre retninger']);
   });
   // v1.218.147: knappen står alltid; uten stopp tar et trykk deg til innstillingen.
   it('uten stopp valgt spør appen først (forslag fra vanene, v1.218.519), ellers sender et trykk på hjemover deg til innstillingen', () => {

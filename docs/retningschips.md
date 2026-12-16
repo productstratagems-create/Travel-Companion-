@@ -96,3 +96,10 @@ Satellitter og nabobyer i skyggen av en større by har en `storby` (24 koblinger
 - **Kontrollert mot Entur** med `scripts/sjekk-flyplasser.mjs` (47 av 47 innen 1 km etter at Honningsvåg og Farsund ble flyttet til Enturs stoppested). Kontrollen viser at et sted med navnet ligger nær punktet, ikke at punktet er terminalen. `stoppId` er fylt ut for 36 flyplasser (NSR-stoppested med «lufthavn»/«lufthamn»); BGO står uten fordi treffet var helikopterterminalen.
 - Hypoteser: 150 km, 2,0 km og 1,2 km er ikke kalibrert mot ekte bruk; radius skalerer ikke med flyplassens størrelse.
 Steg 2 er chipen «mot flyplassen»; steg 3 hele reiser og «være der kl. …».
+
+## Flyplasser som reisemål (steg 2, v1.218.557): chipen «mot flyplassen»
+- Chipen `fly` står i den ene modellen (`src/retningsvalg.js`), som Auto-tavle/Reisekort og Reise begge leser: rekkefølge «alle · mot sentrum · hjemover · **mot Gardermoen** · (områder) · andre retninger».
+- **Står bare når en flyplass er innen radius** (`nærmesteFlyplass`, 150 km fra tavlas/stoppets posisjon). Uten flyplass i nærheten finnes ingen chip (ingen rad å forklare). Med flyplass står den alltid, dempet med forklaringen «ingen herfra går mot flyplassen nå» når ingenting går dit.
+- Dommen er `flyDom` (`src/reiseoppgaver.js`): 'mot' | 'ukjent' (turens stoppliste mangler; filtreres aldri bort, som for sentrum) | null — regnet av den felles `retningMotPunkt` med flyplassens grenser (2,0 km «framme», 1,2 km gevinst). Teksten kommer fra `flyTekst` («mot Gardermoen», «mot Bodø lufthavn»).
+- Overlapp (en linje kan være både mot sentrum og mot flyplassen) avgjøres i presentasjonen: ingen relasjon fjernes i datagrunnlaget. «Andre retninger» er uendret (verken mot sentrum eller hjemover).
+- Valget lagres og er kortlevd som de andre (12 t). Hypoteser som i steg 1; chipen er ikke prøvd på telefon.

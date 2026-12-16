@@ -67,9 +67,10 @@ import { predictDest, autoJumpDest, destRanking, vanestyrke, ferskhet, vaneMerke
 import { sistReist } from '../api/eventLog.js';
 import { erInnstilt } from '../innstilt.js';
 import { canCatch, catchable } from '../reiseberegning.js';
-import { retningDom, hjemoverDom } from '../reiseoppgaver.js';
+import { retningDom, hjemoverDom, flyDom } from '../reiseoppgaver.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
+import { nærmesteFlyplass, flyTekst } from '../api/flyplasser.js';
 import { levende, leggTilLogg, lærtRekkefølge } from '../retningsminne.js';
 import { visHjemForslag } from './hjemForslagArk.js';
 import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde, passerRekkevidde, stedMerke, områdeValg, iOmrådeValg, MINE } from '../rekkevidde.js';
@@ -6191,7 +6192,8 @@ function _kombiRadHtml(r, i) {
       + (går ? gårKlokkeHtml(_klokke(går)) : '') + '</span>')(kombiAvgang(r)))
     + '</button>';
 }
-const _retningTekst = k => (k === ETT_BYTTE_VALG ? ETT_BYTTE_TEKST /* ETT BYTTE (eksperiment) */ : k === 'mot' ? motSentrumTekst((p => senterFor(p, reserveFor(p)))(_stop && Number.isFinite(_stop.lat) ? { lat: _stop.lat, lon: _stop.lon } : null))
+let _atFlyTekst = null;   // «mot Gardermoen» når en flyplass er innen radius fra tavlas stopp (v1.218.557)
+const _retningTekst = k => (k === ETT_BYTTE_VALG ? ETT_BYTTE_TEKST /* ETT BYTTE (eksperiment) */ : k === 'fly' ? (_atFlyTekst || AT_RETNING_TEKST.fly) : k === 'mot' ? motSentrumTekst((p => senterFor(p, reserveFor(p)))(_stop && Number.isFinite(_stop.lat) ? { lat: _stop.lat, lon: _stop.lon } : null))
   : AT_RETNING_TEKST[k] || ((_atOmr.find(o => o.id === k) || {}).tekst) || 'dit');
 let _atRetning = lagretRetning();
 let _atRekke = [];      // forrige rekkefølge, for ro (v1.218.172)
@@ -6254,7 +6256,8 @@ function _iValg(dirs, valg, nå = Date.now()) {
   const here = (t && t.lat != null) ? { lat: t.lat, lon: t.lon } : null;
   const g = t ? gangTil(t) : null, gang = g ? g.mins : null;
   const liste = hjemStopp();
-  return filtrerRetning(dirs, valg, d => retningGruppe(d, here, gang, nå), d => retningHjem(d, gang, nå, liste), d => _atOmrAv.get(_omrNøkkel(d)) || null);
+  const flyplass = nærmesteFlyplass(here);
+  return filtrerRetning(dirs, valg, d => retningGruppe(d, here, gang, nå), d => retningHjem(d, gang, nå, liste), d => _atOmrAv.get(_omrNøkkel(d)) || null, d => flyDom(d, { her: here, gang, nå, fraNavn: t && t.name, flyplass }));
 }
 function _tegnAutoTavle(body) {
   const nå = Date.now();
@@ -6278,8 +6281,10 @@ function _tegnAutoTavle(body) {
   const hjemListe = hjemStopp();
   // ÉN MODELL for hurtigvalgene (src/retningsvalg.js, v1.218.516): samme regler som Reise. Raden står når valget skiller noe; «mot sentrum» og «hjemover» står alltid (dempet uten linjer).
   const _senterKjent = !!senterFor(here, reserveFor(here));
+  const _fly = nærmesteFlyplass(here), _flyNavn = _fly ? flyTekst(_fly) : null;   // «mot Gardermoen» (v1.218.557)
+  _atFlyTekst = _flyNavn;
   const _rekkefølge = lærtRekkefølge(lesLogg(), nå);
-  const _per = omrIder => ({ senterKjent: _senterKjent, rekkefølge: _rekkefølge, per: [{ synlige, gruppe: d => grp.get(d), hjem: d => retningHjem(d, gang, nå, hjemListe), område: d => _atOmrAv.get(_omrNøkkel(d)) || null }], hjemListe, omrIder });
+  const _per = omrIder => ({ senterKjent: _senterKjent, rekkefølge: _rekkefølge, per: [{ synlige, gruppe: d => grp.get(d), hjem: d => retningHjem(d, gang, nå, hjemListe), område: d => _atOmrAv.get(_omrNøkkel(d)) || null, fly: d => flyDom(d, { her: here, gang, nå, fraNavn: _tavle() && _tavle().name, flyplass: _fly }) }], hjemListe, omrIder, flyNavn: _flyNavn });
   const harBegge = retningsvalg(_per([])).vis;
   if (!harBegge) _atRetning = 'alle';
   // «Andre retninger» delt i målområder når linjene herfra går flere veier.

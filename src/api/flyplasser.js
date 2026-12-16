@@ -75,3 +75,12 @@ export function nærmesteFlyplass(p, maksKm = FLY_MAKS_KM) {
 export function retningMotFlyplass(from, stops, fly) {
   return fly ? retningMotPunkt(from, stops, fly, { maks: FLY_MAKS_KM, framme: AT_FLY_KM, gevinst: FLY_MIN_GEVINST_KM }) : null;
 }
+
+/** Kortnavnet: det som står etter «lufthavn» («Gardermoen»), ellers «<sted> lufthavn» («Bodø lufthavn»). Ren. */
+export function flyKortnavn(f) {
+  if (!f || !f.navn) return '';
+  const m = f.navn.match(/ lufthavn (.+)$/);
+  return m ? m[1] : f.navn;
+}
+/** Chipteksten: «mot Gardermoen» når flyplassen er kjent, ellers «mot flyplassen». Én funksjon for alle skjermer. */
+export function flyTekst(f) { return f ? 'mot ' + flyKortnavn(f) : 'mot flyplassen'; }

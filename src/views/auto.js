@@ -19,7 +19,7 @@
  * out and one that helps.
  */
 import { metresBetween } from '../haversine.js';
-import { POS_HYST_M, snapPos, snapMin } from '../ui/kartHysterese.js';
+import { POS_HYST_M, snapPos, snapMin, roligVerdi, KART_RO_NULL_MS, KART_RO_BYTT_MS } from '../ui/kartHysterese.js';
 import { aktiverReisekort, reisekortBunn } from '../ui/reisekort.js';
 import { nivåTak, symbolNivå, ledigFlate } from '../ui/kartNivå.js';
 import { linjemerke, modusOrd } from '../ui/linjemerke.js';
@@ -1827,6 +1827,7 @@ export function ikkeNærmest(stopp, alle) {
   return (alle || []).some(s => s && s.id !== stopp.id && Number.isFinite(s.distM) && s.distM < stopp.distM - 30);
 }
 let _listeRo = null, _listeValgt = null, _hurtigStraks = false;
+const _roAnb = {}, _roGangG = {}, _roGangA = {};   // ro-tilstand for det som flimret (v1.218.558)
 let _anbKart = null;   // kortets anbefalte avgang {stoppId, ms}: kartet støtter den (v1.218.545)
 let _hodeStoppId = null;   // stoppet overskriften navngir (anbefalt avgangs stopp), satt i _renderBody (v1.218.495)
 /* TAVLA STÅR NÅR OVERSKRIFTEN FLYTTES (v1.218.283). Rapportert med opptak:
@@ -4211,7 +4212,10 @@ function _renderMap() {
   // the zoom it was drawn at for the rest of the screen's life.
   const _kp = snapPos(userPos, _keyPos); const _kpEndret = _kp !== _keyPos; _keyPos = _kp;
   const _gs = _stop ? gangTil(_stop) : null, _alt0 = _altStopp();
-  _gangSist = { g: snapMin(_gangSist.g, _gs && _gs.mins, _kpEndret), a: snapMin(_gangSist.a, _alt0 && _alt0.gangMin, _kpEndret) };
+  // Gangtiden i kartnøkkelen med ro (v1.218.558): verdi→null→verdi hvert sekund (GPS-støy) er ikke en endring. Null gjelder først når den har holdt.
+  const _gsRo = roligVerdi(_roGangG, _gs ? _gs.mins : null, String, Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: 0 });
+  const _gaRo = roligVerdi(_roGangA, _alt0 && Number.isFinite(_alt0.gangMin) ? _alt0.gangMin : null, String, Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: 0 });
+  _gangSist = { g: snapMin(_gangSist.g, _gsRo, _kpEndret), a: snapMin(_gangSist.a, _gaRo, _kpEndret) };
   const key = mapKey(_stop, _kp, others, walkPts, openKey(_open, line))
     // GANGMINUTTENE I NØKKELEN (v1.218.232). Rapportert: «gangtid til
     // Mortensrud er nevnt to ganger og med ulik gangtid — 12 og 11 min.»
@@ -6399,10 +6403,18 @@ function _tegnAutoTavle(body) {
     // Overskriften endres først når grunnlaget er avklart (v1.218.525): før det står forrige (eller ankeret, merket «nærmeste stopp · finner beste …»).
     if (_avklar.ferdig) _hodeStoppId = velgHodeStopp({ ankerId: _stop.id, anbefalt: anbS, forrige: _hodeStoppId ? { stoppId: _hodeStoppId, ankMs: ankFra(_hodeStoppId) } : null });
   } else _hodeStoppId = null;
-  { const r = anb && anb.rad, rk = r && r.rekk && r.rekk.stopp && r.rekk.stopp.id ? r.rekk : null;   // «rekk den lenger ned»: avgangen går fra det neste stoppet
-    _anbKart = _reisekort && r ? { stoppId: rk ? rk.stopp.id : ((r.call && r.call._fra && r.call._fra.id) || (_stop && _stop.id)), ms: rk && Number.isFinite(rk.ms) ? rk.ms : r.ms } : null; }
+  // KORTETS ANBEFALING TIL KARTET, MED RO (v1.218.558, «Kartet er urolig»). Reprodusert i ekte app med GPS-støy: anbefalingen (og gangtiden den hviler på) svingte mellom verdi og null og mellom to stopp fra sekund til sekund; hver svingning endret kartnøkkelen og alternativstoppet, så symbolene byttet og innrammingen hoppet.
+  // Kartet får anbefalingen først når den har holdt (`KART_RO_BYTT_MS` ved bytte, `KART_RO_NULL_MS` når den forsvinner); kortet selv tegnes som før.
+  const _råAnb = (() => {
+    const r = _reisekort && anb && anb.rad, rk = r && r.rekk && r.rekk.stopp && r.rekk.stopp.id ? r.rekk : null;   // «rekk den lenger ned»: avgangen går fra det neste stoppet
+    if (!r || !_stop) return null;
+    return { k: { stoppId: rk ? rk.stopp.id : ((r.call && r.call._fra && r.call._fra.id) || _stop.id), ms: rk && Number.isFinite(rk.ms) ? rk.ms : r.ms },
+      as: anbefaltStoppForKart(anb.rad, _stop.id, medKoord, k => (gangTil(k) || {}).målt) };
+  })();
+  const _roAnbV = roligVerdi(_roAnb, _råAnb, o => anbefalingKartNøkkel(o.k) + '|' + (o.as ? o.as.id : '-'), Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: KART_RO_BYTT_MS });
+  _anbKart = _roAnbV ? _roAnbV.k : null;
   // KARTETS GANGRUTE FØLGER ANBEFALINGEN (v1.218.554): er det anbefalte stoppet et annet enn ankeret, er det alternativstoppet kartet tegner (rute, markør, lapp) — ikke «øverste alternativ».
-  { const as = _reisekort && anb && _stop ? anbefaltStoppForKart(anb.rad, _stop.id, medKoord, k => (gangTil(k) || {}).målt) : null;
+  { const as = _roAnbV ? _roAnbV.as : null;
     const før = _atAlt && (_atAlt.id || _atAlt.name);
     if (as) {
       as.avganger = avgangerFra(del.rekker, as.id || as.name);
@@ -7752,7 +7764,7 @@ export function renderAuto() {
 export function hasStop() { return !!_stop; }
 
 export function resetAuto() {
-  _altErAnbefalt = false; _atAltVelg = null; _anbKart = null;
+  _altErAnbefalt = false; _atAltVelg = null; _anbKart = null; for (const o of [_roAnb, _roGangG, _roGangA]) for (const k of Object.keys(o)) delete o[k];
   _askedFor = null; _tavleStopp = null; _stop = null; _stopPinned = false; _listeValgt = null; _listeRo = null; _dirs = []; _open = null; _alerts = [];
   _truncated = false; _asked = false; _nextMs = undefined;
   _resetAutoMap();

@@ -110,7 +110,7 @@ export function stoppNærmestFlyplass(stopper, fly) {
   for (const s of stopper) {
     if (!s || !Number.isFinite(s.lat) || !Number.isFinite(s.lon)) continue;
     const d = kmTo(s, fly) * 1000;
-    if (best == null || d < best.m) best = { navn: s.name || s.navn || '', id: s.id || null, m: Math.round(d) };
+    if (best == null || d < best.m) best = { navn: s.name || s.navn || '', id: s.id || null, m: Math.round(d), lat: s.lat, lon: s.lon };
   }
   return best;
 }
@@ -122,4 +122,16 @@ export function flyAvTekst(a) {
   if (!a || !a.navn) return '';
   const avst = a.m <= FLY_VED_M ? 'ved flyplassen' : a.m < 1000 ? a.m + ' m fra flyplassen' : (a.m / 1000).toFixed(1).replace('.', ',') + ' km fra flyplassen';
   return 'av ved ' + a.navn + ' · ' + avst;
+}
+
+/** Så nær deg må flyplassen/«av her»-stoppet ligge for å tas med i kartets innramming (lenger unna ville lokalkartet zoomet ut til regionnivå). */
+export const FLY_RAMME_KM = 12;
+/** Punktene (lat, lon) flyplass-temaet legger til i kartets innramming: flyplassen og «av her»-stoppet, bare når flyplassen ligger innen FLY_RAMME_KM fra deg; ellers []. Ren. */
+export function flyRammePunkter(bruker, fly, avStopp, maksKm = FLY_RAMME_KM) {
+  if (!bruker || !fly || !Number.isFinite(bruker.lat)) return [];
+  const d = kmTo(bruker, fly);
+  if (d == null || d > maksKm) return [];
+  const ut = [[fly.lat, fly.lon]];
+  if (avStopp && Number.isFinite(avStopp.lat) && Number.isFinite(avStopp.lon)) ut.push([avStopp.lat, avStopp.lon]);
+  return ut;
 }

@@ -28,6 +28,7 @@ import { logMsg } from '../ui/log.js';
 import { esc } from '../ui/fmt.js';
 import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { reiselop, kartPunkter, kartUtsnitt } from '../ui/reiselop.js';
+import { flyAvDetaljHtml } from '../ui/flyFrist.js';
 import { visStopp } from '../stopId.js';
 import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
 import { show } from '../ui/nav.js';
@@ -1125,8 +1126,8 @@ export function renderSelected() {
     // alltid foldet (v1.218.35) — ikke sagt to ganger, og ikke slettet.
     + (focus || !isTransfer
       ? '<details class="itin-fold"' + (_foldÅpen ? ' open' : '') + '><summary>reiseplan · ' + esc(dest) + '</summary>'
-        + journeyDetail + '</details>'
-      : journeyDetail);
+        + journeyDetail + flyAvDetaljHtml(c._flyAv) + '</details>'   // FLYPLASS (v1.218.566): stoppet nærmest flyplassen, når reisen åpnes fra flyplass-chipen
+      : journeyDetail + flyAvDetaljHtml(c._flyAv));
 
   // Rebuild CTAs
   const existingCtas = document.getElementById('s-ctas');

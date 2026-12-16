@@ -19,7 +19,7 @@ describe('forslag med bytte kan velges (v1.218.272)', () => {
   it('før-bildet: trykk på bytteraden åpnet ingenting; nå avgangsdetaljene', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
     const i = a.indexOf("body.querySelectorAll('.at-kombi')");
-    expect(a.slice(i, i + 900)).toMatch(/const c = kombiKall\(r\);\s*if \(c && typeof window !== 'undefined' && window\.tap\) window\.tap\(c\);/);
+    expect(a.slice(i, i + 900)).toMatch(/const c = kombiKall\(r\);\s*if \(c\) c\._flyAv = [^\n]*\n\s*if \(c && typeof window !== 'undefined' && window\.tap\) window\.tap\(c\);/);
   });
   it('raden bærer reisen, og kallet har begge etappene', () => {
     const r = kombiRader(reiseRader([TP], nå, null))[0];

@@ -44,7 +44,7 @@ describe('tavleDetaljDir', () => {
 describe('koblingen', () => {
   const auto = readFileSync('src/views/auto.js', 'utf8'), sel = readFileSync('src/views/selected.js', 'utf8');
   it('før-bildet: raden åpnet stopplista (_open); nå åpner den avgangsdetaljene for kallet', () => {
-    expect(auto).toMatch(/c\._dir = tavleDetaljDir\(c, _stop, medKoord, loadFreq\('arr'\), Date\.now\(\)\);\s*window\.tap\(c\);/);
+    expect(auto).toMatch(/c\._dir = tavleDetaljDir\(c, _stop, medKoord, loadFreq\('arr'\), Date\.now\(\)\);\s*c\._flyAv = [^\n]*\n\s*window\.tap\(c\);/);
   });
   it('samme stoppvelger begge steder, og valget blir ikke en Rute', () => {
     expect(auto).toMatch(/from '\.\.\/ui\/stoppVelger\.js'/);

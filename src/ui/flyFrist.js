@@ -5,6 +5,7 @@
 import { esc, clk } from './fmt.js';
 import { linjemerke } from './linjemerke.js';
 import { senestTekst } from '../flyAnkomst.js';
+import { flyAvTekst } from '../api/flyplasser.js';
 
 /** @param tilstand 'ingen' (ingen frist) | 'henter' | 'feil' | 'ok'; @param rader senesteReiser(...) når 'ok' */
 export function flyFristHtml({ navn, frist = '', fristMs = null, tilstand = 'ingen', rader = [] } = {}) {
@@ -17,4 +18,10 @@ export function flyFristHtml({ navn, frist = '', fristMs = null, tilstand = 'ing
     + '<span class="fly-linjer">' + r.linjer.map(l => linjemerke({ kode: l.kode, farge: l.farge, tekst: l.tekst, modus: l.modus })).join('<span class="hva-pil">→</span>') + '</span>'
     + '<span class="fly-tekst">' + esc(senestTekst(r)) + '</span></button>').join('') + '</div>';
   return '<div class="fly-frist">' + felt + svar + '</div>';
+}
+
+/** Linja i avgangsdetaljene: «✈ Gå av ved Oslo lufthavn stasjon · ved flyplassen». Samme tekst som på raden (`flyAvTekst`); tom uten opplysning. Ren. */
+export function flyAvDetaljHtml(av) {
+  const t = flyAvTekst(av);
+  return t ? '<div class="jd-fly">✈ Gå ' + esc(t) + '</div>' : '';
 }

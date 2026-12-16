@@ -247,3 +247,6 @@ Kartet tegnes bare når nøkkelen endres (`_aKey`). Alt som kan flimre mellom to
 
 ## Ro: «beste stopp» veksler ikke på retningsstøy (v1.218.562, «Kartet hopper frem og tilbake»)
 Overskriften, kartets innramming og gangruten følger det valgte stoppet (`_stop`). `pickStop` (`src/besteStopp.js`) bytter ikke lenger umiddelbart når en utfordrer har «bedre band» (= du «går mot» den): retningen mot to stopp du står mellom veksler fra tikk til tikk med GPS-støy. En utfordrer med bedre band må ligge først i `PICK_BEDRE_MS` (8 s) i strekk; den nullstilles når det sittende stoppet er først igjen. Unntak: du står ved det nye stoppet (band 0, innen `CLOSE_M`), eller det sittende stoppet er ute av lista. Lenger-unna-utfordrere har fra før `PICK_HYSTERESE_MS` (20 s), nærmere utfordrere en margin på `PICK_MARGIN_M` (40 m).
+
+## Flyplass-temaet på kartet (v1.218.566)
+Når «mot flyplassen» er valgt tegner Reisekort-kartet flyplassen (✈ og kortnavn) og «av her»-markøren ved stoppet på anbefalt (ellers første) rad som ligger nærmest flyplassen. Innrammingen tar dem med BARE når flyplassen ligger innen `FLY_RAMME_KM` (12 km) fra deg — ellers ville lokalkartet zoomet ut til regionnivå (ett tema, lesbart kart); lenger unna står markørene utenfor utsnittet, og raden/detaljene sier avstanden. Markøren går gjennom `roligVerdi` og har eget ledd (`|f`) i kartnøkkelen.

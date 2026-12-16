@@ -159,3 +159,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 73 | 1.218.560 | Inne på stasjonen: gangen til radens egen perrong og stasjonens størrelse som radius (Reisekort-iterasjon 17). | `v-auto` ✔; friksjon: perrongkoordinater uprøvd på stor stasjon; «stramt» venter på produktbeslutning. |
 | 74 | 1.218.561 | Flyplass steg 3: hele reiser til flyplassen og «være ved flyplassen kl. …» (Reis senest …); «mot flyplassen» betyr at linja går dit. | `v-auto` ✔ (`v-reise`: reiser, ikke frist); friksjon: frist-feltet under en åpen filterfold; uprøvd på telefon. |
 | 75 | 1.218.562 | Kartet hopper frem og tilbake: `pickStop` byttet stopp på «bedre band» (retningsstøy) fra tikk til tikk; nå dvelen 8 s. Reprodusert i ekte app: 30 → 3 endringer på 40 s. | `v-auto` ✔ Ro; uprøvd på iPhone. |
+| 76 | 1.218.563 | Video 3 (kart hopper): reprodusert med gammel versjon (31 endringer/40 s), borte i v1.218.562+ (1). Måleskriptet utvidet. | Ingen brukerflate. |

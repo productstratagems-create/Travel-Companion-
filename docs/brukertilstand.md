@@ -729,3 +729,13 @@ Onboarding: «mot flyplassen» står der det kan brukes (innen 150 km) og er dem
 Test: `tests/roligVerdi.test.js` (5 mutasjoner faller), bindinger i `kartStøtterAnbefaling`/`gangruteAnbefalt`.
 Onboarding: ingen ny flate; ro i kartet (AGENTS.md «Ro: ingenting skal hoppe, blafre eller kreve skrolling») — finner ✔ forstår ✔ verdi ✔.
 **Forbehold:** reprodusert med emulert støy i Chromium, ikke på iPhone med ekte GPS; om videoens uro hadde nøyaktig denne årsaken kan jeg ikke bevise, men samme symptom (symbolet og innrammingen alternerer) og samme kilde (flimrende inngang i kartnøkkelen) er målt og borte; det kan finnes andre flimrende inndata; anbefalingen når kartet nå inntil 3 s senere enn kortet (bytte) og 10 s senere når den forsvinner (bevisst, ro).
+
+## 137. Status (v1.218.559): Reisekort iterasjon 16 — du står ved stoppet, og du rekker det som går nå
+
+**Brukerproblem (skjermbilde 08:08):** «Du er ved Mortensrud», blå prikk ca. 30 m fra stoppet — og T3 som gikk 08:09 sto som «NÅ · rekker ikke», gjennomstreket. Dessuten var «74 · gå om 1 min» fremhevet som anbefalt på kartet mens lista sa at 74 var innstilt.
+**Årsak 1:** ved-stoppet-regelen (`AT_STOP_M` = 120 m: uten buffer og uten minimum) rundet fortsatt OPP til hele minutter: 30 m ≈ 22 s ble 1 min, og `minsToLeave` (hele minutter) ga −1 for en avgang om 50 s. **Årsak 2:** `reisekortStopp` sjekket bare `c.innstilt`, ikke `erInnstilt(call)` som resten av appen.
+**Rettelse:** (1) `gangMinutter` ved stoppet avrunder (ikke opp): ≤ 41 m = 0 min, 42–120 m = 1 min; utenfor grensen er alt som før. «0 min å gå» vises ikke (toppen viser avstanden i meter, fra-merket nevner den ikke). (2) Kartet leser `erInnstilt(call)` — brikker og anbefaling hopper over innstilte avganger.
+Test: `tests/vedStoppetRekker.test.js` (4 mutasjoner faller).
+Onboarding: appen skjønner at du står ved stoppet og at du rekker det som går nå; kartet viser aldri en innstilt avgang som anbefalt — finner ✔ forstår ✔ verdi ✔; ingen ny flate.
+**Ikke gjort (neste i forslaget):** gangtid til radens egen perrong og dynamisk «inne på stasjonen»-radius (store stasjoner), «stramt» i stedet for «rekker ikke» under ca. 15 s, og «ved stoppet» som varer når posisjonen blir grå (undergrunn).
+**Forbehold:** ikke prøvd på telefon; avrundingen (±30 s) er bevisst «ærlig» og ikke konservativ: en avgang som går om 35 s og et stopp 50 m unna (36 s) regnes som rekkbar og kan i praksis bli nær; GPS-usikkerhet (20–50 m) er større enn forskjellen mellom 0 og 1 min.

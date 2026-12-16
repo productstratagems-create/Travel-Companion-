@@ -330,9 +330,12 @@ export { haver, metresBetween, EARTH_R_M } from './haversine.js';
  */
 export const AT_STOP_M = 120;   // bundet til STOPP_VED_M av tests/kontekst.test.js
 
-/** Gangminutter for en avstand. Ved stoppet: uten buffer og uten minimum. Ren. */
+/**
+ * Gangminutter for en avstand. Ved stoppet: uten buffer, uten minimum og AVRUNDET (ikke opp): 30 m er ca. 22 s = 0 min, ikke 1 min (v1.218.559).
+ * Rapportert med skjermbilde 08:08: T3 om under ett minutt sto som «rekker ikke» med brukeren 30 m fra stoppet, fordi 30 m ble 1 min og 1 min mot 50 s er negativt. Ren.
+ */
 export function gangMinutter(d, spd, buf) {
-  if (d <= AT_STOP_M) return Math.ceil(d / spd);
+  if (d <= AT_STOP_M) return Math.round(d / spd);
   return Math.max(1, Math.ceil(d / spd)) + buf;
 }
 

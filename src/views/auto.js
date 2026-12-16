@@ -1198,7 +1198,7 @@ export function stopHeadHtml(stop, count, open, extra) {
   if (ombordAt != null) bits.push(extra.ombordHer ? 'toget står her' : 'toget er der ' + clk(ombordAt));
   // ÉN GANGTID (v1.218.244): «12 min å gå», ikke «ca. 802 m å gå · ca. 12 min
   // gange». Metrene står når gangtiden ikke gjelder (i fart) eller mangler.
-  else if (!fart && extra && extra.walkMins != null) { if (!extra.gangIKortet) bits.push(ca + extra.walkMins + ' min å gå'); }   // står i anbefalt-kortet (iterasjon 6)
+  else if (!fart && extra && extra.walkMins > 0) { if (!extra.gangIKortet) bits.push(ca + extra.walkMins + ' min å gå'); }   // 0 min = ved stoppet: avstanden står i stedet (v1.218.559)   // står i anbefalt-kortet (iterasjon 6)
   else if (extra && extra.walkDist != null) bits.push(ca + extra.walkDist + ' m');
   else if (stop && stop.distM != null) bits.push(stop.distM + ' m');
   // RETNINGEN (v1.218.439, visjonens «romlig, ikke bare tekstlig»): «12 min å gå · mot nordøst». Fra hvorErDu().til(), samme regning som pila i Detaljer.

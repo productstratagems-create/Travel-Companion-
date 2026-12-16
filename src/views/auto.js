@@ -70,8 +70,10 @@ import { canCatch, catchable } from '../reiseberegning.js';
 import { retningDom, hjemoverDom, flyDom } from '../reiseoppgaver.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
-import { nærmesteFlyplass, flyTekst } from '../api/flyplasser.js';
+import { nærmesteFlyplass, flyTekst, flyMål } from '../api/flyplasser.js';
 import { gangTilPerrong } from '../stasjon.js';
+import { søkevinduer, senesteReiser, flyFristMs } from '../flyAnkomst.js';
+import { flyFristHtml } from '../ui/flyFrist.js';
 import { levende, leggTilLogg, lærtRekkefølge } from '../retningsminne.js';
 import { visHjemForslag } from './hjemForslagArk.js';
 import { REKKEVIDDER, REKKEVIDDE_TEKST, rekkeviddeFor, tellRekkevidde, passerRekkevidde, stedMerke, områdeValg, iOmrådeValg, MINE } from '../rekkevidde.js';
@@ -6157,6 +6159,7 @@ function _kombiMål(valg, here) {
   if (valg === 'hjem') { const h = hjemStopp().find(x => x && x.id && (!_stop || x.id !== _stop.id)); return h ? { id: h.id, name: h.name } : null; }
   // «ALLE» (v1.218.487): uten valgt retning foreslås reiser til det du oftest reiser til (samme `routeShortcuts` som Hjem og Rute), første mål med kjent sted.
   if (valg === 'alle') return vaneMål();
+  if (valg === 'fly') return flyMål(nærmesteFlyplass(here));   // FLYPLASS (v1.218.561): hele reiser til nærmeste flyplass
   const o = _atOmr.find(x => x.id === valg);
   return o && o.fjern && Number.isFinite(o.fjern.lat) ? { lat: o.fjern.lat, lon: o.fjern.lon, name: o.fjern.name } : null;
 }
@@ -6170,6 +6173,37 @@ export function vaneMål() {
     if (Number.isFinite(d._toLat) && Number.isFinite(d._toLon)) return { lat: d._toLat, lon: d._toLon, name: x.to };
   }
   return null;
+}
+// FLYPLASS-FRIST (v1.218.561): «være ved flyplassen kl. X». Ett framover-søk per vindu (tripGQL har ikke arriveBy), husket i 3 min per stopp og frist; faktisk ankomst filtreres i src/flyAnkomst.js.
+let _flyFrist = '';   // «HH:MM», bare økta
+let _flyRader = [];   // radene som vises nå (for trykk → avgangsdetaljer)
+const _flySøk = new Map();   // stopp|frist → { t, tps | 'henter' | 'feil' }
+function _flyFristFor(fristMs, mål, nå) {
+  if (!_stop || !mål) return null;
+  const k = _tavle().id + '|' + fristMs, v = _flySøk.get(k);
+  if (v && (v.tps === 'henter' || nå - v.t < KOMBI_GYLDIG_MS)) return v;
+  const fra = _gangFra(), vinduer = søkevinduer(fristMs, nå);
+  if (!fra || !vinduer.length) return null;
+  if (!budsjettTillater(_søkLogg, nå, vinduer.length)) return v || null;
+  const post = { t: nå, tps: 'henter' };
+  _flySøk.set(k, post);
+  Promise.all(vinduer.map(t => fetchTripFraPos(fra, mål.id ? mål.id : { lat: mål.lat, lon: mål.lon }, t, 6).catch(() => null)))
+    .then(svar => { post.tps = svar.every(x => x === null) ? 'feil' : svar.flatMap(x => x || []); post.t = Date.now(); })   // alle søk feilet = ukjent (ikke «ingen reise»)
+    .finally(() => _renderBody());
+  return post;
+}
+function _flyHtml(here, nå) {
+  if (_atRetning !== 'fly') return '';
+  const f = nærmesteFlyplass(here);
+  if (!f) return '';
+  const fristMs = flyFristMs(_flyFrist, nå), navn = flyTekst(f).replace(/^mot /, '');
+  const post = fristMs ? _flyFristFor(fristMs, flyMål(f), nå) : null;
+  _flyRader = [];
+  if (!fristMs) return flyFristHtml({ navn, frist: _flyFrist });
+  if (!post || post.tps === 'henter') return flyFristHtml({ navn, frist: _flyFrist, fristMs, tilstand: 'henter' });
+  if (post.tps === 'feil') return flyFristHtml({ navn, frist: _flyFrist, fristMs, tilstand: 'feil' });
+  _flyRader = senesteReiser(post.tps, fristMs, nå);
+  return flyFristHtml({ navn, frist: _flyFrist, fristMs, tilstand: 'ok', rader: _flyRader });
 }
 function _kombiFor(valg, here, nå) {
   if (!_stop) return null;
@@ -6188,7 +6222,7 @@ function _kombiFor(valg, here, nå) {
 }
 /** «til Majorstuen» på bytte-raden når målet ikke er gitt av valget (bare «alle»: vanemålet). Ren. */
 export function kombiMerkMål(r, kv, valg) {
-  return valg === 'alle' && kv && kv.mål && kv.mål.name ? { ...r, fakta: [...r.fakta, 'til ' + kv.mål.name] } : r;
+  return (valg === 'alle' || valg === 'fly') && kv && kv.mål && kv.mål.name ? { ...r, fakta: [...r.fakta, 'til ' + kv.mål.name] } : r;
 }
 /** Når første kollektivetappe på en bytterad går (ms), eller null. Ren. */
 export function kombiAvgang(r) {
@@ -6492,7 +6526,7 @@ function _tegnAutoTavle(body) {
     // er sen. Lukket er den én linje, så første kort er fortsatt over kanten.
     // Overskriften står når den sier noe: et valgt tidspunkt.
     ? (Number.isFinite(_fraMs) ? '<div class="set-label">avganger ' + esc(fraTidTekst(_fraMs, nå)) + '</div>' : '') + merknad + hjemMerk
-      + kombiMerk + (_reisekort ? '' : ikkeHtml) + anbefalingAndreHtml(anb) + '<div class="at-liste">' + (() => {
+      + _flyHtml(here, nå) + kombiMerk + (_reisekort ? '' : ikkeHtml) + anbefalingAndreHtml(anb) + '<div class="at-liste">' + (() => {
         // Flettet inn etter «gå om» blant de direkte radene — en rad i lista, ikke en boks.
         const ut = [], k = kombi.slice();
         del.rekker.forEach((x, i) => {
@@ -6529,6 +6563,11 @@ function _tegnAutoTavle(body) {
     _mineOmr = _mineOmr.includes(id) ? _mineOmr.filter(x => x !== id) : [..._mineOmr, id];
     try { storage.set(MINE_OMR_KEY, JSON.stringify(_mineOmr)); } catch (_) {}
     _renderBody();
+  }));
+  rot.qa('[data-fly-frist]').forEach(i => i.addEventListener('change', () => { _flyFrist = i.value || ''; _renderBody(); }));   // frist (v1.218.561)
+  body.querySelectorAll('[data-fly-i]').forEach(b => b.addEventListener('click', () => {   // reisen åpnes som de andre bytte-radene
+    const r = _flyRader[Number(b.dataset.flyI)], c = r && kombiKall(r);
+    if (c && typeof window !== 'undefined' && window.tap) window.tap(c);
   }));
   rot.qa('[data-husk-valg]').forEach(b => b.addEventListener('click', () => { try { storage.set(HUSK_KEY, storage.get(HUSK_KEY) === '1' ? '0' : '1'); } catch { /* */ } _renderBody(); }));
   rot.qa('[data-nullstill-valg]').forEach(b => b.addEventListener('click', () => {

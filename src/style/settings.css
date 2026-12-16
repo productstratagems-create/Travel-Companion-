@@ -1439,3 +1439,13 @@ html.view-kortflyt #onboard-chip{display:none!important}
 
 /* Kart ↔ rad (v1.218.553): raden brikken på kartet gjelder, uthevet en stund. */
 .at-rad.rad-markert{box-shadow:0 0 0 2px var(--accent);transition:box-shadow .2s}
+
+/* Flyplass-frist (v1.218.561): «Være ved Gardermoen kl. [HH:MM]» og de seneste reisene. */
+.fly-frist{margin:.5rem 0 .7rem}
+.fly-frist-felt{display:flex;align-items:center;gap:.5rem;min-height:44px;font-size:14px;color:var(--text)}
+.fly-frist-inn{min-height:44px;min-width:7rem;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:0 .6rem}
+.fly-svar{margin-top:.3rem;font-size:13px;color:var(--text-soft)}
+.fly-ukjent{color:var(--text-muted)}
+.fly-rad{display:flex;flex-direction:column;align-items:flex-start;gap:.2rem;width:100%;min-height:44px;margin:.25rem 0;padding:.4rem .6rem;text-align:left;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px}
+.fly-linjer{display:inline-flex;align-items:center;gap:.25rem}
+.fly-tekst{font-size:13px;font-weight:600}

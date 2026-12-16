@@ -165,3 +165,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 79 | 1.218.566 | Flyplass: stoppet nærmest flyplassen i avgangsdetaljene og som ✈/«av her» på kartet. | `v-auto`, `v-selected` ✔; friksjon: flyplassen utenfor lokalt utsnitt; uprøvd på iPhone. |
 | 80 | 1.218.567 | Anbefalt-kort: «anbefalt» én gang; folden bare ved stram/usikker margin eller annen grunn enn «første du rekker». | `v-auto` ✔; uprøvd på iPhone, lys modus ikke sett. |
 | 81 | 1.218.568 | Flyfrist: tidsvelgeren lukkes ikke lenger midt i valget (tegning utsettes til blur). | `v-auto` ✔; uprøvd på iPhone. |
+| 82 | 1.218.569 | Flyplass: reiser med bytte vises (ikke filtrert mot avgangslista). | `v-auto`, `v-reise` ✔; uprøvd mot ekte Entur på telefon. |

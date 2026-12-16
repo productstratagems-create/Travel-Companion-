@@ -163,8 +163,10 @@ export function avgangAv(tp) {
   return t ? Date.parse(t) : null;
 }
 /** Reisene med bytte som rader i Reises form. Samme regler som Auto (`kombiRader`, slakk 10 min, høyst 3); ren. */
+// Flyplass: listas ankomster gjelder andre steder; målestokk er bare direkte reiser til flyplassen (v1.218.569).
+export const KOMBI_FLY_SLAKK_MIN = 90;
 export function byttRader(tps, nå, { besteAnk = null, mål = null, retning = null } = {}) {
-  return kombiRader(reiseRader(tps, nå, null), { besteAnk: Number.isFinite(besteAnk) ? besteAnk : null, slakkMin: KOMBI_SLAKK_MIN })
+  return kombiRader(reiseRader(tps, nå, null), { besteAnk: Number.isFinite(besteAnk) ? besteAnk : null, slakkMin: retning === 'fly' ? KOMBI_FLY_SLAKK_MIN : KOMBI_SLAKK_MIN })
     .filter(r => r.gåOm >= 0).sort((a, b) => a.gåOm - b.gåOm)
     .map((r, i) => ({ id: 'bytte:' + i, linjer: r.linjer.map(l => ({ kode: l.kode, farge: farge(l.farge), tekst: l.tekst, modus: l.modus })), bytter: r.bytter, via: r.via || null, gåOm: r.gåOm, avgangMs: avgangAv(r.tp), ankMs: r.ank, fra: r.fra || null, gangMin: r.gangMin,
       fakta: [...r.fakta.filter(f => f !== 'ingen bytte'), ...((retning === 'alle' || retning === 'fly') && mål && mål.name ? ['til ' + mål.name] : [])], tp: r.tp }));
@@ -177,7 +179,7 @@ export async function oppdaterBytter(nå, retning = lesRetning()) {
   if (!mål) { _nullstillBytter(); return B; }
   if (B.nøkkel === nøkkel && (B.tps === 'henter' || nå - B.t < BYTTE_GYLDIG_MS)) return B;
   B.nøkkel = nøkkel; B.t = nå; B.tps = 'henter'; B.mål = mål;
-  try { const tps = await fetchTripFraPos({ lat: her.lat, lon: her.lon }, mål.id ? mål.id : { lat: mål.lat, lon: mål.lon }, nå, 6); if (B.nøkkel === nøkkel) { B.tps = tps; B.t = Date.now(); } }
+  try { const tps = await fetchTripFraPos({ lat: her.lat, lon: her.lon }, mål.id ? mål.id : { lat: mål.lat, lon: mål.lon }, nå, retning === 'fly' ? 10 : 6); if (B.nøkkel === nøkkel) { B.tps = tps; B.t = Date.now(); } }
   catch { if (B.nøkkel === nøkkel) { B.tps = 'feil'; B.t = Date.now(); } }
   return B;
 }
@@ -255,7 +257,7 @@ export function discoverFakta(nå, valg = {}) {
     rekkevidde = { valgt: valg.rekkevidde || null, tall: tellRekkevidde(rader.map(r => r.rekkevidde)) };
     rader = filtrerRekkevidde(rader, valg.rekkevidde);
   } catch { utvalg = null; rader = null; pleier = []; /* utvalget er et tillegg: feiler det, vises avgangene som før */ }
-  const bytter = Array.isArray(B.tps) ? byttRader(B.tps, nå, { besteAnk: Math.min(...(rader || []).map(r => r.framme && r.framme.ms).filter(Number.isFinite), Infinity), mål: B.mål, retning: valg.retning || lesRetning() }) : [], byttStatus = (B.rader = bytter, B.tps === 'henter' ? 'henter' : B.tps === 'feil' ? 'feil' : null);   // B.rader: akkurat de radene som vises, så trykk finner riktig reise
+  const bytter = Array.isArray(B.tps) ? byttRader(B.tps, nå, { besteAnk: (valg.retning || lesRetning()) === 'fly' ? null : Math.min(...(rader || []).map(r => r.framme && r.framme.ms).filter(Number.isFinite), Infinity), mål: B.mål, retning: valg.retning || lesRetning() }) : [], byttStatus = (B.rader = bytter, B.tps === 'henter' ? 'henter' : B.tps === 'feil' ? 'feil' : null);   // B.rader: akkurat de radene som vises, så trykk finner riktig reise
   const sr = søkReiseFakta(valg.søk, nå);
   return { søkReiser: sr.rader, søkStatus: sr.status, søkSted: sr.mål && sr.mål.name || null, bytter, byttStatus, status: D.status, rekkevidde, hentet: D.hentet || null, påNett: typeof navigator === 'undefined' || navigator.onLine !== false, foretrukket: loadForetrukketModus(), stopp, mot, hjem, utvalg: utvalg && { vis: utvalg.vis, aktiv: utvalg.aktiv, knapper: utvalg.knapper, merknad: utvalg.merknad, hjemMangler: utvalg.hjemMangler, sortering: utvalg.sortering }, rader, pleier, overskrift: listeOverskrift(pleier.length > 0), her: s0 ? { navn: s0.navn, gangMin: s0.gangMin } : null, ingenHoldeplass: !!D.ingenStopp };
 }

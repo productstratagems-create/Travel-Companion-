@@ -821,3 +821,12 @@ Onboarding: kortet leses på to linjer i stedet for fire — finner ✔ (handlin
 Test: `tests/flyFristFokus.test.js` (kildebinding; 2 mutasjoner faller).
 Onboarding: valget går å fullføre; finner ✔ forstår ✔ verdi ✔ (reisene til flyplassen kommer når velgeren lukkes).
 **Forbehold:** ikke prøvd på iPhone (Chromium kan ikke gjengi iOS-hjulet); på skrivebord tegnes lista først når feltet forlates.
+
+## 147. Status (v1.218.569): flyplass — reiser med bytte vises
+
+**Rapportert:** «Reisemuligheter mot flyplasser ser ikke ut til å hente annet enn direkte forbindelser.»
+**Årsak (lest i koden; ikke målt mot ekte Entur):** reisesøket til flyplassen ble hentet, men bytte-radene ble filtrert mot «tidligste ankomst i avgangslista» (`besteAnk`). For flyplass-chipen gjelder listas ankomster andre steder enn flyplassen, så nesten alle bytte-reiser falt bort (krav: slå lista med ≥ 3 min). Bare 6 reiser ble hentet, som oftest direkte.
+**Rettelse:** for `fly` måles bytte-reiser bare mot direkte reiser til flyplassen i selve svaret, med slakk 90 min (`KOMBI_FLY_SLAKK_MIN`, hypotese); 10 reiser hentes i stedet for 6. Gjelder både Reisekort/Auto-tavle og Reise. Frist-søket («Være ved … kl.») var ikke berørt.
+Test: `tests/flyBytteReiser.test.js` (kildebinding; 3 mutasjoner faller).
+Onboarding: finner ✔ (samme chip) forstår ✔ (bytter vises som linjekjede) verdi ✔ (reiser du faktisk kan ta til flyplassen).
+**Forbehold:** ikke prøvd med ekte Entur-svar fra din posisjon; 90 min og 10 reiser er hypoteser; maks antall rader (`KOMBI_MAKS`) begrenser fortsatt hvor mange som vises.

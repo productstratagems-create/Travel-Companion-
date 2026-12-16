@@ -6189,6 +6189,8 @@ export function vaneMål() {
   return null;
 }
 // FLYPLASS-FRIST (v1.218.561): «være ved flyplassen kl. X». Ett framover-søk per vindu (tripGQL har ikke arriveBy), husket i 3 min per stopp og frist; faktisk ankomst filtreres i src/flyAnkomst.js.
+// Flyplass: listas ankomster gjelder andre steder enn flyplassen, så bytte-reiser måles bare mot direkte reiser til flyplassen (v1.218.569).
+const KOMBI_FLY_SLAKK_MIN = 90;
 let _flyFrist = '';   // «HH:MM», bare økta
 let _flyFristVenter = false;   // tegning utsatt mens fristfeltet har fokus (v1.218.568)
 let _flyRader = [];   // radene som vises nå (for trykk → avgangsdetaljer)
@@ -6229,7 +6231,7 @@ function _kombiFor(valg, here, nå) {
   if (!budsjettTillater(_søkLogg, nå, 1)) return v || null;
   const post = { t: nå, tps: 'henter', mål };
   _kombi.set(k, post);
-  fetchTripFraPos(fra, mål.id ? mål.id : { lat: mål.lat, lon: mål.lon }, nå, 6)
+  fetchTripFraPos(fra, mål.id ? mål.id : { lat: mål.lat, lon: mål.lon }, nå, valg === 'fly' ? 10 : 6)
     .then(tps => { post.tps = tps; post.t = Date.now(); logMsg('kombi ' + _retningTekst(valg) + ': ' + tps.length + ' reiser, ' + kombiRader(reiseRader(tps, Date.now(), null)).length + ' med bytte vist'); })
     .catch(e => { post.tps = 'feil'; post.t = Date.now(); logMsg('✗ kombi ' + _retningTekst(valg) + ': ' + (e && e.message), 'err'); })
     .finally(() => _renderBody());
@@ -6511,7 +6513,7 @@ function _tegnAutoTavle(body) {
   const kv = _autoTavle ? _kombiFor(_atRetning, here, nå) : null;
   // Målestokken er lista selv (v1.218.285): tidligste ankomst blant direkte rader du rekker.
   const listaAnk = del.rekker.map(x => x.ank && x.ank.ms).filter(Number.isFinite);
-  const kombi = kv && Array.isArray(kv.tps) ? (GANG_ALTERNATIV ? r => medGangAlternativ(r, reiseRader(kv.tps, nå, null), lastGangTak()) : r => r)(kombiRader(reiseRader(kv.tps, nå, null), { besteAnk: listaAnk.length ? Math.min(...listaAnk) : null, slakkMin: KOMBI_SLAKK_MIN })) /* GÅ LENGER (eksperiment) */.filter(r => r.gåOm >= 0).sort((a, b) => a.gåOm - b.gåOm).map(r => kombiMerkMål(r, kv, _atRetning)) : [];
+  const kombi = kv && Array.isArray(kv.tps) ? (GANG_ALTERNATIV ? r => medGangAlternativ(r, reiseRader(kv.tps, nå, null), lastGangTak()) : r => r)(kombiRader(reiseRader(kv.tps, nå, null), { besteAnk: _atRetning !== 'fly' && listaAnk.length ? Math.min(...listaAnk) : null, slakkMin: _atRetning === 'fly' ? KOMBI_FLY_SLAKK_MIN : KOMBI_SLAKK_MIN })) /* GÅ LENGER (eksperiment) */.filter(r => r.gåOm >= 0).sort((a, b) => a.gåOm - b.gåOm).map(r => kombiMerkMål(r, kv, _atRetning)) : [];
   // Si hva du ikke vet: leter, feilet — ikke stillhet.
   const kombiMerk = !kv ? '' : kv.tps === 'henter' ? '<div class="at-filter">ser etter reiser med bytte …</div>'
     : kv.tps === 'feil' ? '<div class="at-filter">fant ikke reiser med bytte nå</div>' : '';

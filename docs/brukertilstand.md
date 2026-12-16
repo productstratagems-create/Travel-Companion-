@@ -775,3 +775,12 @@ Onboarding: ro i kartet og overskriften (AGENTS.md «Ro: ingenting skal hoppe»)
 **Ingen kodeendring i appen.** `scripts/maal-kartro.cjs` er utvidet (lagret rekkevidde, gange mot stoppet, varighet) så målingen kan gjentas med dine omstendigheter.
 Onboarding: ingen brukerflate (måleskript og dokumentasjon).
 **Forbehold:** jeg kan ikke vite hvilken versjon telefonen kjørte (bevis mangler); er kartet fortsatt urolig etter at appen er lukket helt og åpnet på nytt, trenger jeg en ny video og appversjonen fra «mer»-menyen. Chromium-emulering er ikke iPhone.
+
+## 142. Status (v1.218.564): «Velg hvor du er» — valgt forslag står i søkefeltet
+
+**Brukerproblem (skjermbilde 19:43):** i «Velg hvor du er» (stedkartet) flyttet kartet seg og adressen ble vist når brukeren trykket et forslag i autofullføringen («Trondheim lufthavn, Stjørdal»), men søkefeltet viste bare det som var skrevet («Trond»). Tastaturet sto dessuten over kartet.
+**Årsak:** `bindPlaceInput` (`src/ui/suggest.js`) kaller bare `onPick(r)`; stedkartets `flytt(r)` flyttet kartet men satte aldri feltets verdi (og chipene for stopp i nærheten likeså).
+**Endring:** `fyllSøkefelt` (`src/ui/stedKart.js`): forslaget (og en trykket chip) settes i feltet og feltet mister fokus (tastaturet lukkes så kartet er synlig); å sette verdien utløser ingen ny `input`-hendelse og dermed ikke et nytt søk. De andre `bindPlaceInput`-brukerne tegner feltet på nytt eller bytter skjerm ved valg og er ikke berørt.
+Test: `tests/stedkartSokefelt.test.js` (4 mutasjoner faller).
+Onboarding: svaret du velger står der du valgte det — finner ✔ forstår ✔ verdi ✔; ingen ny flate, ingen ny tekst.
+**Forbehold:** ikke prøvd på iPhone (tastaturlukking med `blur()` er standard, men oppførselen i PWA/Safari er ikke sett); hvis brukeren drar kartet etter valget, står den gamle teksten igjen i feltet (adressen under nåla viser det nye).

@@ -70,7 +70,8 @@ import { canCatch, catchable } from '../reiseberegning.js';
 import { retningDom, hjemoverDom, flyDom } from '../reiseoppgaver.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
-import { nærmesteFlyplass, flyTekst, flyMål, stoppNærmestFlyplass } from '../api/flyplasser.js';
+import { nærmesteFlyplass, flyTekst, flyMål, stoppNærmestFlyplass, flyRammePunkter, flyAvTekst } from '../api/flyplasser.js';
+import { flyAvFraBein } from '../flyAvReise.js';
 import { gangTilPerrong } from '../stasjon.js';
 import { søkevinduer, senesteReiser, flyFristMs } from '../flyAnkomst.js';
 import { flyFristHtml } from '../ui/flyFrist.js';
@@ -1830,7 +1831,8 @@ export function ikkeNærmest(stopp, alle) {
   return (alle || []).some(s => s && s.id !== stopp.id && Number.isFinite(s.distM) && s.distM < stopp.distM - 30);
 }
 let _listeRo = null, _listeValgt = null, _hurtigStraks = false;
-const _roAnb = {}, _roGangG = {}, _roGangA = {};   // ro-tilstand for det som flimret (v1.218.558)
+const _roAnb = {}, _roGangG = {}, _roGangA = {}, _roFly = {};
+let _flyKart = null;   // { fly, av }: flyplassen og stoppet på anbefalt/første rad som ligger nærmest den — til kartet, med ro (v1.218.566)   // ro-tilstand for det som flimret (v1.218.558)
 let _anbKart = null;   // kortets anbefalte avgang {stoppId, ms}: kartet støtter den (v1.218.545)
 let _hodeStoppId = null;   // stoppet overskriften navngir (anbefalt avgangs stopp), satt i _renderBody (v1.218.495)
 /* TAVLA STÅR NÅR OVERSKRIFTEN FLYTTES (v1.218.283). Rapportert med opptak:
@@ -4226,7 +4228,8 @@ function _renderMap() {
     // endres, og den kjente ikke minuttene. Nå: nytt minutt, nye lapper.
     + kartGangNøkkel({ mins: _gangSist.g }, { gangMin: _gangSist.a })
     + (_reisekort && kortLinje ? '|m' + minuttNøkkel(Date.now()) : '')   // brikketeksten følger klokka også med valgt reise (v1.218.555)
-    + '|a' + anbefalingKartNøkkel(_anbKart)   // kortets anbefaling er med i nøkkelen (v1.218.549): markeringen følger kortet
+    + '|a' + anbefalingKartNøkkel(_anbKart)
+    + '|f' + (_flyKart ? _flyKart.fly.kode + ':' + (_flyKart.av ? (_flyKart.av.id || _flyKart.av.navn) : '-') : '-')   // flyplass-temaet (v1.218.566)   // kortets anbefaling er med i nøkkelen (v1.218.549): markeringen følger kortet
     + '|g' + (_gåHitVis || '-') + ((_gåHitVis && _gåHit.get(_gåHitVis) && _gåHit.get(_gåHitVis).at) || '')
     // Turen også (v1.218.136): et nytt kort med like mange stopp (en annen
     // avgang, «fremme før») sto ellers med den gamle tiden på kartet.
@@ -4254,7 +4257,7 @@ function _renderMap() {
   }
   // Rammen følger det du har bedt om, ikke klokka (v1.218.150).
   const _gvF = _gåHitVis && _gåHit.get(_gåHitVis);
-  const rKey = rammeNøkkel({ stoppId: _stop && _stop.id, åpen: (openKey(_open, line) || {}).id, kort: kortLinje ? (_kortRute.id || _kortRute.navn) : null,
+  const rKey = (_atRetning === 'fly' && _flyKart ? 'fly|' : '') + rammeNøkkel({ stoppId: _stop && _stop.id, åpen: (openKey(_open, line) || {}).id, kort: kortLinje ? (_kortRute.id || _kortRute.navn) : null,
     gåHit: _gvF && _gvF.råd ? _gåHitVis + ':' + _gvF.at : null, fokus: fokusSignatur(_kartFokus, _fokusData()), størrelse: sizeKey, gangTil: _altStopp() ? (_altStopp().id || _altStopp().name) + (gangRuteTil(_altStopp()) ? ':r' : '') : null });
   // Ute av rammen: går du ut av utsnittet (og ikke har rørt kartet), rammes det inn igjen.
   const ute = !!(userPos && _aFitKey && !_aMap.getBounds().pad(-0.05).contains([userPos.lat, userPos.lon]));
@@ -4339,6 +4342,7 @@ function _renderMap() {
     ? [userPos, _stop, ...others].filter(s => s && s.lat != null).map(s => [s.lat, s.lon])
       .concat(utgangBeinPunkter(bein))
       .concat(walkPts || [])
+      .concat(_atRetning === 'fly' && _flyKart ? flyRammePunkter(userPos, _flyKart.fly, _flyKart.av) : [])   // flyplassen i rammen bare når den er nær (≤ 12 km)
     : pts;
   const _fr = _kartFokus !== 'oversikt' ? fokusRamme(_kartFokus, _fokusData()) : null;
   if (_fr && fitStale) { _aFitKey = rKey; _rammFokus(_fr); }
@@ -4695,6 +4699,16 @@ function _renderMap() {
       .addTo(_aLayer);
   }
   // Trykk på prikken: rett stedet — døra når «du er her»-linja er skjult (v1.218.221).
+  // FLYPLASS PÅ KARTET (v1.218.566): ✈ ved flyplassen og «av her» ved stoppet på linja som ligger nærmest den. Flyplassen ligger ofte utenfor det lokale utsnittet (rammen tar den bare med innen 12 km).
+  if (_atRetning === 'fly' && _flyKart) {
+    const f = _flyKart.fly, av = _flyKart.av;
+    L.marker([f.lat, f.lon], { icon: L.divIcon({ className: 'fly-mark', html: '<span class="fly-mark-i">✈</span>', iconSize: [30, 30], iconAnchor: [15, 15] }), keyboard: false, interactive: false })
+      .bindTooltip(esc(flyTekst(f).replace(/^mot /, '')), { permanent: true, direction: 'top', offset: [0, -14], className: 'map-label lapp-stopp' }).addTo(_aLayer);
+    if (av && Number.isFinite(av.lat) && Number.isFinite(av.lon)) {
+      L.marker([av.lat, av.lon], { icon: L.divIcon({ className: 'fly-av', html: '<span class="fly-av-i"></span>', iconSize: [22, 22], iconAnchor: [11, 11] }), keyboard: false, interactive: false })
+        .bindTooltip(esc('av her · ' + (flyAvTekst(av).replace(/^av ved [^·]*· /, '') || av.navn)), { permanent: true, direction: 'bottom', offset: [0, 12], className: 'map-label lapp-stopp' }).addTo(_aLayer);
+    }
+  }
   if (userPos) userDot(_aLayer, userPos, { påTrykk: () => _åpneStedPanel() });
   // MERKELAPPER SOM KRASJER: den som kommer sist (lavere prioritet), blir et
   // vanlig verktøytips. Stoppet du er ved tegnes først og beholdes. Målt i
@@ -6465,6 +6479,9 @@ function _tegnAutoTavle(body) {
   })();
   const _roAnbV = roligVerdi(_roAnb, _råAnb, o => anbefalingKartNøkkel(o.k) + '|' + (o.as ? o.as.id : '-'), Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: KART_RO_BYTT_MS });
   _anbKart = _roAnbV ? _roAnbV.k : null;
+  // FLYPLASS PÅ KARTET (v1.218.566): flyplassen og stoppet nærmest den på anbefalt rad (ellers første rad som har det), med ro så markøren ikke flipper med anbefalingen.
+  _flyKart = roligVerdi(_roFly, (() => { if (_atRetning !== 'fly') return null; const f = nærmesteFlyplass(here); if (!f) return null; const r = anb && anb.rad.flyAv ? anb.rad : del.rekker.find(x => x.flyAv); return { fly: f, av: r ? r.flyAv : null }; })(),
+    o => o.fly.kode + ':' + (o.av ? (o.av.id || o.av.navn) : '-'), Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: KART_RO_BYTT_MS });
   // KARTETS GANGRUTE FØLGER ANBEFALINGEN (v1.218.554): er det anbefalte stoppet et annet enn ankeret, er det alternativstoppet kartet tegner (rute, markør, lapp) — ikke «øverste alternativ».
   { const as = _roAnbV ? _roAnbV.as : null;
     const før = _atAlt && (_atAlt.id || _atAlt.name);
@@ -6569,6 +6586,7 @@ function _tegnAutoTavle(body) {
   rot.qa('[data-fly-frist]').forEach(i => i.addEventListener('change', () => { _flyFrist = i.value || ''; _renderBody(); }));   // frist (v1.218.561)
   body.querySelectorAll('[data-fly-i]').forEach(b => b.addEventListener('click', () => {   // reisen åpnes som de andre bytte-radene
     const r = _flyRader[Number(b.dataset.flyI)], c = r && kombiKall(r);
+    if (c) c._flyAv = flyAvFraBein(c._allLegs || c._legs, nærmesteFlyplass(here));
     if (c && typeof window !== 'undefined' && window.tap) window.tap(c);
   }));
   rot.qa('[data-husk-valg]').forEach(b => b.addEventListener('click', () => { try { storage.set(HUSK_KEY, storage.get(HUSK_KEY) === '1' ? '0' : '1'); } catch { /* */ } _renderBody(); }));
@@ -6594,6 +6612,7 @@ function _tegnAutoTavle(body) {
     if (r && r.fraLL) { _atGangTil = { id: 'kombi:' + r.fraLL.name, name: r.fraLL.name, lat: r.fraLL.lat, lon: r.fraLL.lon }; _aKey = ''; _renderMap(); }
     // ETT TRYKK → AVGANGSDETALJER, som de andre radene (v1.218.272).
     const c = kombiKall(r);
+    if (c) c._flyAv = _atRetning === 'fly' ? flyAvFraBein(c._allLegs || c._legs, nærmesteFlyplass(here)) : null;
     if (c && typeof window !== 'undefined' && window.tap) window.tap(c);
   }));
   body.querySelectorAll('.at-rad').forEach(b => b.addEventListener('click', () => {
@@ -6621,6 +6640,7 @@ function _tegnAutoTavle(body) {
     const c = x.rekk ? rekkKall(x.call, x.rekk) : x.call;
     if (c && typeof window !== 'undefined' && window.tap) {
       c._dir = tavleDetaljDir(c, _stop, medKoord, loadFreq('arr'), Date.now());
+      c._flyAv = _atRetning === 'fly' && x.flyAv ? { ...x.flyAv } : null;   // FLYPLASS (v1.218.566): stoppet nærmest flyplassen følger med til avgangsdetaljene
       window.tap(c);
       return;
     }
@@ -7822,7 +7842,7 @@ export function renderAuto() {
 export function hasStop() { return !!_stop; }
 
 export function resetAuto() {
-  _altErAnbefalt = false; _atAltVelg = null; _anbKart = null; for (const o of [_roAnb, _roGangG, _roGangA]) for (const k of Object.keys(o)) delete o[k];
+  _altErAnbefalt = false; _atAltVelg = null; _anbKart = null; _flyKart = null; for (const o of [_roAnb, _roGangG, _roGangA, _roFly]) for (const k of Object.keys(o)) delete o[k];
   _askedFor = null; _tavleStopp = null; _stop = null; _stopPinned = false; _listeValgt = null; _listeRo = null; _dirs = []; _open = null; _alerts = [];
   _truncated = false; _asked = false; _nextMs = undefined;
   _resetAutoMap();

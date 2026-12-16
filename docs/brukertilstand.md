@@ -793,3 +793,13 @@ Onboarding: svaret du velger står der du valgte det — finner ✔ forstår ✔
 Test: `tests/flyAvStopp.test.js` (3 mutasjoner faller).
 Onboarding: raden sier hvor du går av for flyplassen — finner ✔ (på raden, ikke en boks) forstår ✔ verdi ✔; ingen introduksjon.
 **Forbehold:** ikke prøvd på telefon; luftlinje til flyplassens terminalpunkt (kontrollert mot Entur ≤ 1 km), ikke gangavstand; vises på radene i flyplass-chipen, ikke i avgangsdetaljene eller som markering på kartet (neste steg hvis ønsket); bare Auto-tavle/Reisekort, ikke Reise.
+
+## 144. Status (v1.218.566): flyplass — stoppet nærmest flyplassen i avgangsdetaljene og på kartet
+
+**Bestilt:** «Ja, ta avgangsdetaljene og kartmarkeringen» (oppfølging av §143).
+**Avgangsdetaljene:** åpnes en rad/reise fra flyplass-chipen, følger `_flyAv` med (`_åpneRad`, `.at-kombi`, `.fly-rad`); `selected.js` viser «✈ Gå av ved Oslo lufthavn stasjon · ved flyplassen» (`flyAvDetaljHtml`, samme tekst som raden). For reiser med bytte regnes alle kollektivetapper (`flyAvFraBein`, `src/flyAvReise.js`), ikke bare første. Åpnes detaljene uten chip: ingen linje.
+**Kartet:** flyplassen (✈ + kortnavn) og «av her · ved flyplassen» tegnes når `fly` er valgt; med ro (`roligVerdi`) og eget ledd i nøkkelen; innrammingen tar dem med bare innen 12 km (`flyRammePunkter`, `docs/kartregler.md`).
+**Målt i den ekte appen** (ekte Entur): Oslo S + «mot Gardermoen»: markører og lapper «Gardermoen» / «av her · ved flyplassen» i kartlaget, åpnet rad ga «✈ Gå av ved Oslo lufthavn stasjon · ved flyplassen»; 60.185, 11.085 (nær flyplassen): ✈-brikken «Gardermoen» synlig i utsnittet (skjermbilde).
+Test: `tests/flyDetaljerKart.test.js` (5 mutasjoner faller).
+Onboarding: samme opplysning på raden, i detaljene og på kartet — finner ✔ forstår ✔ verdi ✔; ingen introduksjon.
+**Forbehold:** ikke prøvd på iPhone; flyplassen ligger vanligvis utenfor det lokale utsnittet (12 km-regelen; kan justeres); luftlinje; ikke i Reise-skjermen; «av her» står på anbefalt/første rad, ikke på alle linjer samtidig.

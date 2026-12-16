@@ -767,3 +767,11 @@ Onboarding: ett felt, ett svar: «Hva må jeg reise senest for å være ved flyp
 Test: `tests/pickStopRetningsstoy.test.js` (4 mutasjoner faller); `tests/autoStops.test.js` oppdatert bevisst («går mot»-bytte tar nå PICK_BEDRE_MS).
 Onboarding: ro i kartet og overskriften (AGENTS.md «Ro: ingenting skal hoppe») — finner ✔ forstår ✔ verdi ✔; ingen ny flate.
 **Forbehold:** reprodusert med emulert GPS-støy i Chromium, ikke på iPhone; en reell retningsendring (du snur og går mot det andre stoppet) tar nå opptil 8 s før overskriften bytter; 8 s er en hypotese (lengre enn støyen 1–3 s, kortere enn viktighetsdvelen på 20 s); kan finnes flere stopp-flipper (lista-valget via `listeStoppRo` har egen ro fra før).
+
+## 141. Status (v1.218.563): video 3 (19:34) — samme symptom, forklart av gammel versjon; måleskriptet utvidet
+
+**Observert (video 3, 4 s):** kartet veksler i en 2-sekunders syklus mellom tre tilstander (bred innramming uten Mortensrud-symbol, innzoomet med symbolet, og et bilde midt i en animert panorering/zoom med tomme fliser). Kortet og overskriften «Mortensrud» er helt stille; filteret står på «alle · regionalt».
+**Målt (ekte app, ekte Entur, klokka ≈ 19:5x Oslo, samme situasjon: posisjon der Mortensrud er «beste stopp herfra» ≈ 10 min å gå (59.8525, 10.8215), «hvor langt» = regionalt, ±30 m GPS-støy, 40 s):** **v1.218.561 (før rettelsen): 31 endringer** (overskriften viser Mortensrud — dens `hodeStopp` — mens ankerstoppet `_stop` flipper mellom nabostopp; det forklarer en stille overskrift og et kart som hopper). **v1.218.562 og nyere: 1 endring** (også gående ved 1,4 m/s: 2). Videoen er altså konsistent med eldre kode: en hjemskjerm-PWA laster ny kode først når den lukkes helt og åpnes på nytt. Versjonen vises nederst i «mer»-menyen (`#board-version`).
+**Ingen kodeendring i appen.** `scripts/maal-kartro.cjs` er utvidet (lagret rekkevidde, gange mot stoppet, varighet) så målingen kan gjentas med dine omstendigheter.
+Onboarding: ingen brukerflate (måleskript og dokumentasjon).
+**Forbehold:** jeg kan ikke vite hvilken versjon telefonen kjørte (bevis mangler); er kartet fortsatt urolig etter at appen er lukket helt og åpnet på nytt, trenger jeg en ny video og appversjonen fra «mer»-menyen. Chromium-emulering er ikke iPhone.

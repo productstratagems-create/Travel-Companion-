@@ -979,3 +979,8 @@ Onboarding: finner ✔ (aktive valg øverst) forstår ✔ verdi ✔ (alle linjer
 Panelet får mer innvendig luft (1 rem sidepadding) så chippene ikke klippes mot kanten, og «Ferdig» er byttet med en enkel ✕ (44 px trykkflate, `aria-label` «Lukk»). Test: `tests/panelLukk.test.js`, `tests/filterrad.test.js`.
 Onboarding: finner ✔ (✕ er standard lukk) forstår ✔ verdi ✔; ingen introduksjon.
 **Forbehold:** «skyggen» er tolket som chipenes ramme/glød som klippes mot panelkanten; ikke prøvd på iPhone.
+
+## 166. Chip-raden kan rulles sideveis (v1.218.588)
+Samme årsak som panelet (§164): dra-håndtereren for kortet fanget fingeren på chip-raden. `draIgnorert` omfatter nå `.rk-chiprad`, som også har `touch-action:pan-x pan-y`. Test: `tests/panelRulling.test.js`.
+Onboarding: finner ✔ (alle chips kan nås) forstår ✔ verdi ✔; ingen introduksjon.
+**Forbehold:** ikke prøvd på iPhone; et loddrett drag som starter på chip-raden flytter ikke lenger kortet (håndtaket og topplinja gjør det).

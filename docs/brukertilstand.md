@@ -926,3 +926,11 @@ Test: `tests/stoppModi.test.js` (røde mot gammel kode; 4 mutasjoner faller; 200
 Onboarding: finner ✔ forstår ✔ (glyfene stemmer med virkeligheten) verdi ✔; ingen ny visuell komponent.
 **Opptakene** (`tests/fixtures/entur/*.json.gz`): brettspørringens tekst er endret (`quay{… stopPlace{… parent{id}}}`), så de lagrede FORESPØRSLENE er oppdatert tilsvarende (22+29+19+17+21 forekomster); svarene er uendret (de mangler de nye feltene, som koden tåler). Ta opp på nytt ved neste anledning.
 **Forbehold:** ikke prøvd på iPhone; radene i lista (ikke bare kartsymbolet) viser fortsatt «fra …» bare for nabostopp-rader; modusen til et stopp er fortsatt utledet fra avgangene som er hentet (ikke Enturs `StopPlace.transportMode`), så et stopp uten avganger i vinduet får ingen glyf; Enturs data kan selv være feil for enkelte stopp (da er Entur kilden).
+
+## 159. Status (v1.218.581): «fra <stopp> · N min å gå» på alle rader fra et annet stopp
+
+**Bestilt (etter mock-up):** lista skal vise hvilket stopp avgangen går fra, når det ikke er stoppet du står ved. **Før:** bare rader merket av nabohenteren (`_fra`) hadde linja; en rad uten `_fra` (hentet da et annet stopp var anker, eller uten stoppinfo) sto uten «fra» og regnet gangtid til ankeret — T3 fra Mortensrud T kunne stå som «gå om 2 min» ved Olasrudveien.
+**Nå:** `merkFraAndreStopp` (`src/stoppModi.js`) setter `_fra` (med gangtid og «ca.») på hver avgang hvis eier (Enturs eget stopp, foreldre-id eller posisjon) er et annet kjent stopp enn ankeret — én gang per tegning, FØR gangtid, rekker/ikke og anbefalt regnes. Rader fra stoppet du står ved får ingen «fra»-linje; rader uten kjent eier røres ikke. Samme `fraMerke`/«fra Mortensrud T · 7 min å gå» som nabo-radene har i dag.
+Test: `tests/stoppModi.test.js` (4 mutasjoner faller).
+Onboarding: finner ✔ forstår ✔ (raden sier hvor du må gå) verdi ✔; ingen ny komponent.
+**Forbehold:** ikke prøvd på iPhone; gangtid til eierstoppet er målt eller anslått (merket «ca.»); rader der Entur ikke oppgir stoppinfo forblir uten «fra».

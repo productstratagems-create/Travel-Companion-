@@ -193,6 +193,9 @@ const _ms = c => { const v = _tid(c); return v ? new Date(v).getTime() : NaN; };
  */
 export function nesteStopp(k, nå) { return stoppFram(k, nå, 0); }
 
+/** Alle stoppene turen har igjen etter `nå` (neste først), i appens stoppform (v1.218.578). */
+export function stopperFram(k, nå) { return _kall(k).filter(x => _ms(x) > nå).map(_stoppAv).filter(Boolean); }
+
 /** Stopp nr. `n` framover (0 = neste), eller null. */
 export function stoppFram(k, nå, n) {
   return _stoppAv(_kall(k).filter(x => _ms(x) > nå)[n || 0]);

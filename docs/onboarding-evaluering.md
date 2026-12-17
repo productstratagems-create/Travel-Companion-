@@ -174,3 +174,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 88 | 1.218.575 | Reisekort: overganger ved neste stopp øverst når du sitter på en tur. | `v-auto` ✔ (skjermbilde med konstruert brett); uprøvd på ekte tur/iPhone. |
 | 89 | 1.218.576 | Steder-laget S1: fold med gruppechips og markører rundt stoppet (Overpass, zoom 16). | `v-auto` ✔ (konstruert); uprøvd mot ekte Overpass/iPhone. |
 | 90 | 1.218.577 | Steder: velgeren kan skjules i Innstillinger (laget av når skjult, valg huskes). | `v-settings` ✔; uprøvd på iPhone. |
+| 91 | 1.218.578 | «Underveis» A: neste stopp og avstigning (mål/klokkeslett) under turmerket i Reisekort. | `v-auto` ✔; uprøvd på ekte tur/iPhone. |

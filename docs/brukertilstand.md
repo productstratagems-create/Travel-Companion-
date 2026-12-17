@@ -896,3 +896,13 @@ Onboarding: finner ✔ (egen fold, dempet «Steder · av») forstår ✔ (gruppe
 Test: `tests/steder.test.js` (3 mutasjoner faller: gjeldende grupper, fold uten skjuling, auto.js leser ikke den gjeldende).
 Onboarding: finner ✔ (Innstillinger, ved «hvor er du?» og utseende) forstår ✔ (hintet sier at laget er av når den skjules) verdi ✔; ingen introduksjon.
 **Forbehold:** ikke prøvd på iPhone; endringen vises ved neste tegning av Reisekort (innen et sekund).
+
+## 156. Status (v1.218.578): «du er underveis» — neste stopp og avstigning i Reisekort (A)
+
+**Bakgrunn:** «Appen er for dårlig til å skjønne brukers tilstand» — og på spørsmål: det er en manglende helhetlig opplevelse, ikke én deteksjonsfeil. **Valgt retning:** en egen «underveis»-tilstand i Reisekort; rangering av behov: 1) når jeg går av (mål og klokkeslett), 2) bytter videre, 3) avvik og forsinkelser, 4) hva som er ved avstigningen. Hvert snitt gir verdi for seg.
+**Snitt A (denne):** merket «du sitter på / ser ut som du er på 3 mot Stortinget» får to linjer under: «Neste stopp: Tøyen · om 2 min» og «Av ved Jernbanetorget 09:58 · 3 stopp igjen» (stedet du pleier å reise til på denne turen; uten kjent mål: «Siste stopp Stortinget …»). Ordene er `ui/stoppOrd.js`. Ren modul `src/ombordStatus.js`; byttes bare når teksten er en annen (minuttvis).
+Allerede levert: turen du sitter på er ikke en avgang i lista (§152), overganger ved neste stopp (§153).
+Neste snitt (rekkefølge etter din rangering): B) avvik/forsinkelse på turen og effekten på byttet; C) hva som er ved avstigningen (Steder-laget ved avstigningsstoppet, gangtid); D) tuning av automatisk bekreftelse.
+Test: `tests/ombordStatus.test.js` (4 mutasjoner faller).
+Onboarding: finner ✔ forstår ✔ (to linjer, samme ord som Underveis) verdi ✔ (når og hvor du går av); ingen introduksjon.
+**Forbehold:** ikke prøvd på ekte tur/iPhone; «Av ved» bygger på stedene du pleier å reise til (ikke et valgt reisemål — appen vet ikke hvor DU skal av uten det), ellers turens siste stopp; vises bare når appen har en tur (sannsynlig/bekreftet).

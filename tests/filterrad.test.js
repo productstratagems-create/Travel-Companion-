@@ -36,7 +36,7 @@ describe('filterRad.js: chip-rad, panel og «ikke rekker»-rad (v1.218.585)', ()
   });
   it('panelet: overskrift og «Ferdig»; tomt innhold gir ingenting; venstre/høyre settes', () => {
     const p = filterPanelHtml({ id: 'retning', tittel: 'Retning', innhold: '<b>x</b>', hånd: 'venstre' });
-    expect(p).toContain('data-filterpanel-lukk="1"'); expect(p).toContain('Ferdig'); expect(p).toContain('data-hand="venstre"'); expect(p).toContain('<b>x</b>');
+    expect(p).toContain('data-filterpanel-lukk="1"'); expect(p).toContain('✕'); expect(p).not.toContain('Ferdig'); expect(p).toContain('data-hand="venstre"'); expect(p).toContain('<b>x</b>');
     expect(filterPanelHtml({ id: 'retning', innhold: '' })).toBe(''); expect(filterPanelHtml({ id: 'retning', innhold: 'x', hånd: 'noe' })).toContain('data-hand="høyre"');
   });
   it('«ikke rekker»: seksjonsrad uten pille; én pil (▸ lukket, ▾ åpen); hånd styrer siden', () => {

@@ -256,3 +256,10 @@ Spørsmålet laget svarer på: «hva ligger ved stoppet jeg står ved (eller ska
 - **Anker, ikke utsnitt:** steder hentes bare rundt stoppet tavla viser (radius 250 m, tak 40), ÉN henting per stopp og gruppesett, cachet i et døgn (`api/stederVedStopp.js`). Overpass (OpenStreetMap), samme spørring som `api/places.js`.
 - **Tegnes fra zoom 16:** emoji i sirkel + navn (skiltet). Lappene har laveste prioritet (`LAPP_PRIO.sted` = 7) og taper alltid for stopp, symboler og gangpiller. Laget har egen del i kartnøkkelen (`|st…`) og styrer aldri innramming eller zoom.
 - **Kontroll:** seks gruppechips i en egen fold i kortet (`stederFoldHtml`), global og lagret (`t.stederGrupper`); ingen valgt = laget er av (summary «Steder · av»). Tom/feil sies: «ingen funnet i OpenStreetMap» / «kunne ikke hente».
+
+## Stopp og transportmiddel: én objektiv sannhet (v1.218.580)
+Rapportert: Olasrudveien (bare bussstopp i Entur) ble tegnet med T-bane-glyf og «3 · nå». Reglene (`src/stoppModi.js`), uavhengig av sted:
+1. En avgang hører til stoppet dens EGET kall sier: `quay.stopPlace.id`, eller foreldre-id (`parent{id}`) for flerstopps-stopp (Mortensrud 58228 = T-bane 5687 + buss 5690), ellers nærmeste viste stopp innen 250 m fra kallets egen posisjon. Hører den ikke til noe viste stopp, tegnes den ikke — aldri hengt på ankeret «for sikkerhets skyld».
+2. Bare avganger uten egen stoppinfo faller tilbake til `_fra`, og som siste utvei ankeret (uverifisert).
+3. Et stopps transportmidler = modiene til avgangene som faktisk går fra det (aldri naboer eller linjer som passerer). Brettspørringen ber nå om `quay{stopPlace{id parent{id}}}`.
+Verifisering: `tests/stoppModi.test.js` (reproduksjon + egenskapstest over 200 tilfeldige fiksturer) og `scripts/sjekk-stoppmodi.mjs` (probe mot ekte Entur).

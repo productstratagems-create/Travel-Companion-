@@ -915,3 +915,14 @@ Onboarding: finner ✔ forstår ✔ (to linjer, samme ord som Underveis) verdi �
 Test: `tests/steder.test.js` (4 nye mutasjoner faller: reserveserver, én spørring per gruppe, grunn, frist 25 s).
 Onboarding: finner ✔ (hint i folden) forstår ✔ (grunnen sies) verdi ✔.
 **Forbehold:** **ikke prøvd mot ekte Overpass** (sandkassen når ikke verten); lengre frist, mindre spørringer og speil treffer de tre sannsynligste årsakene, men det er ikke bevist; kumi-speilet er en tredjepart uten garanti; kjør `node scripts/sjekk-steder.mjs` med nett og send tabellen.
+
+## 158. Status (v1.218.580): stopp ↔ transportmiddel — avgangen hører til sitt eget stopp
+
+**Rapportert (skjermbilde 17:56):** Olasrudveien vist med T-bane- og bussglyf og «3 · nå», «74 · nå». **Fakta fra ekte Entur (17.12.):** Olasrudveien (NSR:StopPlace:6705) er bare buss; T3 går fra Mortensrud T (flerstopps-stopp 58228, 323 m unna), 74 fra Mortensrudkrysset/Dalsåsen.
+**Årsak (lest i koden + Entur-målinger):** brettets avganger bar ingen opplysning om hvilket stopp de går fra (`quay{id publicCode name}` uten `stopPlace`); en rad uten `_fra` ble derfor hengt på ankeret (`tavleStopp`) — også når ankeret hadde byttet siden avgangene ble hentet. Reproduksjonen i ekte app ga riktig bilde akkurat da (ingen anker-flipp), så feilen er tidsavhengig; reglene under fjerner hele feilklassen i stedet for å jage tidspunktet.
+**Rettelse (universell):** `src/stoppModi.js`: avgangen hører til stoppet dens eget kall sier (`quay.stopPlace.id`/`parent{id}`/posisjon ≤ 250 m), ikke ankeret; brettspørringen henter nå `quay{… stopPlace{id name latitude longitude parent{id}}}`. Flerstopps-stopp (T + buss, «Mortensrud», «Majorstuen», «Jernbanetorget») håndteres via foreldre-id.
+**Målt:** probe `scripts/sjekk-stoppmodi.mjs` mot 8 steder (storby/småby/bygd) bekrefter at flerstopps-stopp har barn-id på avgangene (derfor foreldre-/posisjonsregelen); ekte app ved Olasrudveien viser bare buss (nye spørringen godtatt av Entur).
+Test: `tests/stoppModi.test.js` (røde mot gammel kode; 4 mutasjoner faller; 200 tilfeldige fiksturer).
+Onboarding: finner ✔ forstår ✔ (glyfene stemmer med virkeligheten) verdi ✔; ingen ny visuell komponent.
+**Opptakene** (`tests/fixtures/entur/*.json.gz`): brettspørringens tekst er endret (`quay{… stopPlace{… parent{id}}}`), så de lagrede FORESPØRSLENE er oppdatert tilsvarende (22+29+19+17+21 forekomster); svarene er uendret (de mangler de nye feltene, som koden tåler). Ta opp på nytt ved neste anledning.
+**Forbehold:** ikke prøvd på iPhone; radene i lista (ikke bare kartsymbolet) viser fortsatt «fra …» bare for nabostopp-rader; modusen til et stopp er fortsatt utledet fra avgangene som er hentet (ikke Enturs `StopPlace.transportMode`), så et stopp uten avganger i vinduet får ingen glyf; Enturs data kan selv være feil for enkelte stopp (da er Entur kilden).

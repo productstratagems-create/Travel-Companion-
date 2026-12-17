@@ -381,7 +381,8 @@ export function boardGQL(id, n, now, basic, fwdMins, modes, perLine, innstilte) 
     + ',whiteListedModes:[' + modeList + ']){'
     + 'realtime aimedDepartureTime expectedDepartureTime cancellation occupancyStatus '
     + sits + ' '
-    + 'destinationDisplay{frontText} quay{id publicCode name} '
+    // quay.stopPlace (v1.218.580): avgangens EGET stopp (og foreldrestopp for flerstopps-stopp) — grunnlaget for «hvilket stopp hører avgangen til» (src/stoppModi.js).
+    + 'destinationDisplay{frontText} quay{id publicCode name latitude longitude stopPlace{id name latitude longitude parent{id}}} '
     + 'serviceJourney{id line{id publicCode transportMode presentation{colour textColour}} '
     + sits + ' '
     + 'estimatedCalls{quay{id latitude longitude stopPlace{id name latitude longitude}} '

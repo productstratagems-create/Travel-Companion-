@@ -1868,7 +1868,8 @@ export function bestFor(merkelapp, retning, tekst) {
   return merkelapp === 'beste stopp herfra' && retning && retning !== 'alle' && tekst
     ? 'beste stopp ' + (/^(mot |hjemover)/.test(tekst) ? tekst : 'for ' + tekst) : merkelapp;
 }
-function beste_for(m) { return bestFor(m, _autoTavle ? _atRetning : 'alle', _retningTekst(_atRetning)); }
+// I kortformen står retningen i filterlinja rett under; da sier etiketten bare «beste stopp herfra» (ikke «mot Oslo sentrum» to ganger, v1.218.583).
+function beste_for(m) { return bestFor(m, _autoTavle && !_reisekort ? _atRetning : 'alle', _retningTekst(_atRetning)); }
 export function merkelappMedRo(forrige, ny, avstandM, fart) {
   if (!fart && forrige === 'du er ved' && ny !== 'du er ved' && ny !== forrige
     && Number.isFinite(avstandM) && avstandM <= AT_STOP_M + MERKE_UT_M) return 'du er ved';

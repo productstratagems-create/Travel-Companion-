@@ -944,3 +944,11 @@ Onboarding: finner ✔ forstår ✔ (raden sier hvor du må gå) verdi ✔; inge
 Test: `tests/brettFriskhet.test.js` (5 mutasjoner faller).
 Onboarding: finner ✔ forstår ✔ (sier at den prøver igjen) verdi ✔ (ingen manuell refresh); ingen ny komponent.
 **Forbehold:** ikke prøvd på iPhone (PWA-suspendering, 5G-skifter); 60 s/30 s/10 s og backoff-tall er hypoteser; hyppigere henting øker Entur-trafikken (ett kall per stopp og nabostopp per minutt); Reise-skjermen er ikke endret; en tom liste kan også skyldes filteret «uten buss» (egen «vis alle»).
+
+## 161. Status (v1.218.583): Reisekort — kompakt overskrift (A)
+
+**Bestilt:** redusere høyden på toppen av kortet (≈ 260 px / 30 % av skjermen). **Valgt:** A + B (kompakt overskrift, så én filterlinje). **Snitt A:** «REISEKORT»-tittelen er skjult i kortformen (menyen viser skjermen), stoppnavnet er mindre (`clamp(1.5rem,6.2vw,1.95rem)`), luftene er strammet inn, og etiketten sier bare «beste stopp herfra» i kortformen (retningen står i filterlinja rett under, så «mot Oslo sentrum» sto to ganger).
+**Målt** (Playwright 390 px, ekte app, geolokasjon Mortensrud): toppen 260 → 221 px (−39). Resten (filterfoldene, 151 px) tas i snitt B (én rad med chips).
+Test: `tests/kompaktTopp.test.js` (2 mutasjoner faller).
+Onboarding: finner ✔ forstår ✔ (etiketten og filterlinja sier ikke det samme to ganger) verdi ✔ (mer plass til anbefalingen); ingen introduksjon.
+**Forbehold:** ikke prøvd på iPhone; navnet er mindre (lange navn krymper fortsatt via `tilpassNavn`).

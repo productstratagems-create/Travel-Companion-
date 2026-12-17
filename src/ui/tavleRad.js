@@ -168,6 +168,15 @@ export function tavleDel(dirs, nå, kanRekke, grense) {
     tomForLokale: rekker.length <= grense, sisteMs: alle.length ? alle[alle.length - 1].ms : null };
 }
 
+/** Kort form til chip-raden i Reisekort (v1.218.584): «1 ikke rekker», «2 ikke rekker · 1 innstilt», «3 innstilt». Samme tall som `ikkeTekst`. Ren. */
+export function ikkeKort(ikke) {
+  const l = ikke || [], inn = l.filter(x => x && x.innstilt).length, ikkeRekker = l.filter(x => x && !x.innstilt).length;
+  if (!inn && !ikkeRekker) return '';
+  if (!inn) return ikkeRekker + ' ikke rekker';
+  if (!ikkeRekker) return inn + ' innstilt';
+  return ikkeRekker + ' ikke rekker · ' + inn + ' innstilt';
+}
+
 /**
  * Overskriften på den sammenfoldede gruppen (v1.218.399): «N avganger du ikke rekker», «N innstilte avganger», eller begge («2 avganger du ikke rekker · 1 innstilt»).
  * En innstilt avgang telles som innstilt, ikke også som «ikke rekker». Ren.

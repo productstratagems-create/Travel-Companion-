@@ -1494,3 +1494,15 @@ html.view-kortflyt #onboard-chip{display:none!important}
 #v-auto.reisekort #auto-where.set-section{margin-bottom:.2rem;padding-bottom:0}
 #v-auto.reisekort .auto-stop-under{margin:-.3rem 0 .35rem}
 #v-auto.reisekort .rk-topp #auto-topp{padding-bottom:.2rem}
+/* REISEKORT: ÉN FILTERRAD (v1.218.584). Retning, transport, steder og «ikke rekker» står som chips på én rad (to ved lange tekster) i stedet for stablede folder. Åpen fold bryter til egen linje under raden. */
+#v-auto.reisekort #auto-fast{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;padding:.2rem 0 .3rem}
+#v-auto.reisekort #auto-fast > details{flex:0 1 auto;min-width:0;max-width:100%;margin:0;border:1px solid rgba(var(--border-rgb),.35);border-radius:999px;background:var(--bg)}
+#v-auto.reisekort #auto-fast > details > summary{min-height:36px;padding:.1rem .75rem;gap:.35rem;font-size:13px;line-height:1.2}
+#v-auto.reisekort #auto-fast > details > summary small{display:none}
+#v-auto.reisekort #auto-fast > details > summary .auto-filterfold-valgt{flex:0 1 auto}
+#v-auto.reisekort #auto-fast > details > summary::after{content:'▾';font-size:10px;color:var(--text-soft)}
+#v-auto.reisekort #auto-fast > details[open] > summary::after{content:'▴'}
+#v-auto.reisekort #auto-fast > details[open]{flex:1 0 100%;border-radius:14px;padding:0 .5rem .3rem}
+#v-auto.reisekort #auto-fast > details.auto-filterfold--transport:not(.auto-filterfold--aktiv) > summary,#v-auto.reisekort #auto-fast > details.auto-filterfold--steder:not(.auto-filterfold--aktiv) > summary{color:var(--text-soft)}
+#v-auto.reisekort #auto-fast > .dest-prev-empty{flex:1 0 100%}
+#v-auto.reisekort #auto-fast > details > summary::after{margin-left:.2rem}

@@ -22,7 +22,7 @@ export const RK_LAV_MIN_PX = 340;
 
 /** Ren: høyden klemt mellom laveste og høyeste. `vindu` er høyden kortet kan fylle (skjermen minus menylinjen). */
 /** Rullbare paneler i toppen skal rulle, ikke dra arket. Ren. */
-export function draIgnorert(t) { return !!(t && t.closest && t.closest('.rk-panel')); }
+export function draIgnorert(t) { return !!(t && t.closest && t.closest('.rk-panel, .rk-chiprad')); }
 
 export function klemKortHøyde(h, vindu, min = RK_MIN_PX, maksAndel = RK_MAKS_ANDEL) {
   min = Math.max(RK_MIN_PX, Number.isFinite(min) ? min : RK_MIN_PX);

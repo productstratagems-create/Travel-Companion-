@@ -17,3 +17,10 @@ describe('panel ruller', () => {
     expect(r.map(x => x.nøkkel)).toEqual(['b', 'a']);
   });
 });
+describe('chip-rad ruller sideveis', () => {
+  it('drag ignoreres på chip-raden og CSS tillater pan', () => {
+    const d = document.createElement('div'); d.innerHTML = '<div class="rk-chiprad"><b></b></div>';
+    expect(draIgnorert(d.querySelector('b'))).toBe(true);
+    expect(readFileSync('src/style/settings.css', 'utf8')).toMatch(/touch-action:pan-x pan-y/);
+  });
+});

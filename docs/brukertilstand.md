@@ -865,3 +865,11 @@ Onboarding: finner ✔ (knappene er synlige eller ser rullbare ut) forstår ✔ 
 Test: `tests/kartfilter.test.js` (4 mutasjoner faller: alltid aktiv, delt fold-nøkkel, uten oppsummering, filterdel tilbake i retningsfolden via kildepinnen).
 Onboarding: finner ✔ (egen navngitt fold, tilstanden synlig lukket) forstår ✔ (retning og transportmidler er to ulike valg) verdi ✔; ingen introduksjon.
 **Forbehold:** ikke prøvd på iPhone; én ekstra linje (36–48 px) i den faste toppen; to åpne folder på lavt kort krever rulling i toppen; åpning av den ene lukker ikke den andre.
+
+## 152. Status (v1.218.574): turen du sitter på er ikke en avgang i Reisekort
+
+**Bestilt (skjermbilde 09:40):** appen må forstå at brukeren er ombord en spesifikk avgang, så kortene i lista blir relevante. **Tynn første leveranse:** appen vet alt «ser ut som du er på 3 mot Stortinget», men lista viste den samme turen som «NÅ · rekker ikke» (og den kunne bli anbefalt). Nå fjernes akkurat den turen (serviceJourney-id) fra «rekker» og «du ikke rekker» når turen er låst eller én kandidat i fart (`turSjId`, `utenEgenTur`); neste avgang på samme linje blir stående. Turen står i merket øverst («du sitter på/ser ut som du er på …»), og × bringer den tilbake. Gjelder ikke når en reise er startet (egen flyt).
+Neste snitt (planlagt, hver for seg gir verdi): overganger ved neste stopp som egne rader; deretter streng automatisk bekreftelse (tidspasning, påstigning, varighet) og full ombord-modus.
+Test: `tests/egenTur.test.js` (4 mutasjoner faller).
+Onboarding: finner ✔ forstår ✔ (lista sier ikke lenger noe usant om turen du sitter på) verdi ✔; ingen ny visuell komponent.
+**Forbehold:** ikke prøvd på iPhone/ekte tur; er hypotesen feil (du går i fart langs en trasé), skjules én avgang til du trykker ×; endrer tidligere valg «bare et merke, ingen rader skjules» (v1.218.453) etter ditt nye ønske.

@@ -150,6 +150,15 @@ export const TAVLE_SIDE = 12;
  * sortert på tid som tavla (ingen grense per retning); de du rekker kuttes
  * ved `grense`, og `tomForLokale` sier at neste side må hentes. Ren.
  */
+/**
+ * Radene uten turen du sitter på (v1.218.574). Den er ikke en avgang du skal rekke: den sto som «rekker ikke» og kunne bli anbefalt. Bare akkurat DEN turen (id) — de andre
+ * avgangene på samme linje blir stående. Ren; `egenId` tom = uendret. Ingenting kastes ut av appen: turen står i merket øverst («du sitter på …») og kommer tilbake når × trykkes.
+ */
+export function utenEgenTur(del, egenId) {
+  if (!egenId || !del) return del;
+  const egen = x => !!(x && x.call && x.call.serviceJourney && x.call.serviceJourney.id === egenId);
+  return { ...del, ikke: del.ikke.filter(x => !egen(x)), rekker: del.rekker.filter(x => !egen(x)) };
+}
 export function tavleDel(dirs, nå, kanRekke, grense) {
   const alle = tavleUtvalg(dirs, nå, kanRekke, Infinity, Infinity);
   // INNSTILTE HØRER TIL GRUPPEN DU IKKE KAN TA (v1.218.399). Rapportert (skjermbilde): en innstilt avgang du rekker TIDSMESSIG sto som første rad i hovedlista, med «første du rekker»-streken.

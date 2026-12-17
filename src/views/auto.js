@@ -87,10 +87,10 @@ import { ombord, reiseMeta, I_FART_NOTIS, stoppPåLinja, stoppFram, vedOgNeste, 
 import { oppdaterLås } from '../api/ombordLaas.js';
 import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.js';
 import { sporVindu } from '../trail.js';
-import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD } from '../ombordTilstand.js';
+import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId } from '../ombordTilstand.js';
 import { journeyShapeCached, fetchJourneyShape } from '../api/entur.js';
 import { turForm } from '../ui/turForm.js';
-import { tavleUtvalg, tavleRadHtml, tavleDel, ikkeTekst, TAVLE_SIDE, gårKlokkeHtml } from '../ui/tavleRad.js';
+import { tavleUtvalg, tavleRadHtml, tavleDel, utenEgenTur, ikkeTekst, TAVLE_SIDE, gårKlokkeHtml } from '../ui/tavleRad.js';
 import { joinJourney, velgMålIdx } from '../journey.js';
 import { logEvent, recentEvents } from '../api/eventLog.js';
 import { loadConsent } from '../api/consent.js';
@@ -6362,7 +6362,7 @@ function _tegnAutoTavle(body) {
   const perrongGang = call => { const g = _perrongFor(call); return g ? g.mins : null; };
   // Perrongene hentes for tavlas stopp (ett oppslag per stopp, mellomlagret) så gangen til radens spor kan regnes; lista tegnes på nytt når de er der.
   { const tid = _tavle() && _tavle().id; if (tid && _plattformer(tid) === undefined && !_perrongBedt.has(tid)) { _perrongBedt.add(tid); _hentPlattformer(tid).then(() => _renderBody && _renderBody()).catch(() => {}); } }
-  const del = tavleDel(iRetning, nå, (ms, call) => canCatch(ms, radGang(call, gang, gangTilStopp, perrongGang), nå), _atGrense);
+  const del = utenEgenTur(tavleDel(iRetning, nå, (ms, call) => canCatch(ms, radGang(call, gang, gangTilStopp, perrongGang), nå), _atGrense), state.jny ? null : turSjId(hentOmbord()));   // turen du sitter på er ikke en avgang (v1.218.574)
   // «Gå om N min» og rangering etter når du må gå — bare til fots.
   const tilFots = Number.isFinite(gang);
   if (tilFots) [...del.ikke, ...del.rekker].forEach(x => { x.gang = radGang(x.call, gang, gangTilStopp, perrongGang); x.gangCa = radGangCa(x.call, s => { const k = medKoord(s); return k ? _gangMålt(k) : null; }); x.gåOm = gåOm(x.ms, x.gang, nå); });

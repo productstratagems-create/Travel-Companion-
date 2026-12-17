@@ -340,6 +340,15 @@ export function parseOverpassElements(elements, lat, lon) {
     .filter(Boolean);
 }
 
+/** Overpass-QL for en kategoristreng rundt et punkt (v1.218.579). `kunNavngitte`: bare steder med navn (skilt). Ren. */
+export function byggOverpassQL(lat, lon, catStr, radius, { timeout = 20, maks = 60, kunNavngitte = false } = {}) {
+  const cats = String(catStr || '').split(',').map(s => s.trim()).filter(Boolean), klausuler = [];
+  cats.forEach(cat => (_OSM_TAGS[cat] || []).forEach(([k, v]) => {
+    klausuler.push('nwr["' + k + '"="' + v + '"]' + (kunNavngitte ? '["name"]' : '') + '(around:' + radius + ',' + lat.toFixed(6) + ',' + lon.toFixed(6) + ');');
+  }));
+  return klausuler.length ? '[out:json][timeout:' + timeout + '];(' + klausuler.join('') + ');out center tags ' + maks + ';' : '';
+}
+
 function _fetchOverpass(lat, lon, catStr, radius) {
   const cats = catStr.split(',').map(s => s.trim()).filter(Boolean);
   const clauses = [];

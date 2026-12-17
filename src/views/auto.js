@@ -6107,9 +6107,23 @@ export function rekkeviddeRadHtml(valgt, t) {
 export function merkRullbar(fold) {
   if (fold) fold.classList.toggle('rullbar', fold.scrollHeight > fold.clientHeight + 2);
 }
-export function filterFoldHtml(innhold, valgtTekst, filterTekst = '') {
+function _foldDel({ klasse = '', navn, ikon, tekst, liten, innhold }) {
+  return '<details class="auto-filterfold' + klasse + '"' + foldAttr(navn) + '><summary class="auto-filterfold-sum"><span class="auto-filterfold-ikon" aria-hidden="true">' + ikon + '</span><span class="auto-filterfold-valgt">' + esc(tekst || '') + '</span><small>' + esc(liten) + '</small></summary>' + innhold + '</details>';
+}
+/** Retningsfolden: «⇄ mot Oslo sentrum · velg retning» (v1.218.573: filterdelen har egen fold, `transportFoldHtml`). */
+export function filterFoldHtml(innhold, valgtTekst) {
   if (!innhold) return '';
-  return '<details class="auto-filterfold"' + foldAttr('retning') + '><summary class="auto-filterfold-sum"><span class="auto-filterfold-ikon" aria-hidden="true">⇄</span><span class="auto-filterfold-valgt">' + esc(valgtTekst || '') + '</span><small>velg retning</small>' + (filterTekst ? '<span class="auto-filterfold-filter">' + esc(filterTekst) + '</span>' : '') + '</summary>' + innhold + '</details>';
+  return _foldDel({ navn: 'retning', ikon: '⇄', tekst: valgtTekst, liten: 'velg retning', innhold });
+}
+/**
+ * TRANSPORTMIDLER OG LINJER I EGEN FOLD (v1.218.573). Summary sier alltid tilstanden: dempet «alle transportmidler» når ingenting er skjult,
+ * accent-farge med oppsummeringen («uten båt, buss · linjene 30, 31 skjult») når filteret er aktivt. Tom når det ikke er noe å velge.
+ */
+export function transportFoldHtml(dirs) {
+  const del = filterDelHtml(dirs);
+  if (!del) return '';
+  const tekst = filterTekstFor(dirs);
+  return _foldDel({ klasse: ' auto-filterfold--transport' + (tekst ? ' auto-filterfold--aktiv' : ''), navn: 'transport', ikon: '⛭', tekst: tekst || 'alle transportmidler', liten: 'velg', innhold: del });
 }
 /** «Husk valget» og «nullstill» (v1.218.518): vises bare når et valg ER aktivt. Et valg gjelder 12 timer, med mindre det huskes. Ren bortsett fra lagringen den leser. */
 export function valgMinneHtml(retning = _atRetning, rekkevidde = _rekkevidde) {
@@ -6514,11 +6528,11 @@ function _tegnAutoTavle(body) {
   settRekkevidde(_rekkevidde); const ebHtml = _atRetning === ETT_BYTTE_VALG ? ettBytteHtml(here, { esc, rerender: () => _renderBody(), radHtml: _kombiRadHtml }) : ''; if (_atRetning === ETT_BYTTE_VALG) rekkeTall = ettBytteRekkevidde(); // ETT BYTTE (eksperiment)
 // RETNINGEN FØRST (v1.218.493): valget («⇄ mot Oslo sentrum · velg retning») styrer anbefalt kort, «du ikke rekker», andre alternativer og bytteforslag — så det står FØR kortet.
   // FILTERLINJA OG «IKKE REKKER» står i den faste toppen, UTENFOR rullefeltet (v1.218.532): ingen sticky som kan henge etter, ingen gummibånd som trekker dem med, ingen glipe.
-  const _foldHtml = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + filterDelHtml(alleDirs), _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : ''), filterTekstFor(alleDirs)) : '');
+  const _foldHtml = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') , _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) + transportFoldHtml(alleDirs) : '');
   // GANGTIDEN TIL ANBEFALT STOPP (v1.218.542): ÉN regning (`_gangMålt`), brukt både av marginen og av raden i kortet («fra Bøler · 2 min å gå»), så «gå om N» og «N min å gå» står sammen.
   const _anbPerr = anb ? _perrongFor(anb.rad.call) : null;   // inne på stasjonen: gangen til radens perrong (v1.218.560)
   const anbGang = _anbPerr ? { mins: _anbPerr.mins, målt: true, dist: _anbPerr.dist } : anb ? _gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) : null;
-  const _bodyHtml = (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + filterDelHtml(alleDirs)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  const _bodyHtml = (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen

@@ -856,3 +856,12 @@ Onboarding: finner ✔ (filteret står i kortet der virkningen vises) forstår �
 Test: `tests/kartfilter.test.js` (CSS-kontrakt, id-fallback, ordlyd, `merkRullbar`; 3 mutasjoner faller); ordlyd i Reise-testene oppdatert.
 Onboarding: finner ✔ (knappene er synlige eller ser rullbare ut) forstår ✔ (linjenummer, «skjult av filteret») verdi ✔.
 **Forbehold:** ikke prøvd på iPhone (dvh/safe-area og rulling i fast topp er iOS-følsomt); `--rk-h`-taket er en hypotese; på lavt kort med mange linjer må du fortsatt rulle i folden. Neste steg om det er for lite: flytt filterdelen ut av den faste toppen og inn i rullefeltet.
+
+## 151. Status (v1.218.573): transportmidler og linjer har egen fold
+
+**Spørsmål/bestilling:** «Burde transportmidler ha sin egen seksjonering med navn etc. som «velg retning» har?» → «Ja».
+**Endring:** filterdelen er flyttet ut av retningsfolden til en egen fold rett under (`transportFoldHtml`, `data-fold="transport"`, egen husket åpen/lukket). Summary sier alltid tilstanden: dempet «alle transportmidler · velg» (36 px) når ingenting er skjult, accent-farge med oppsummeringen («uten båt, buss · linjene 30, 31, 150 skjult») når filteret er aktivt. Retningsfolden har bare retning, «hvor langt» og husk/nullstill (som hører til retningen). Auto-tavle uten kortform har de samme to foldene inline. Hele den faste toppen har tak (kortets høyde − 8 rem) og ruller hvis begge er åpne på et lavt kort.
+**Målt i ekte layout** (Playwright 390 px, fikstur i fast topp, 12 linjer): begge lukket uten filter — topp 82 px (45 + 37); med filter 94 px; transportfold åpen på 520 px kort — alle knapper synlige uten rulling; begge åpne på 420 px kort — toppen er 405 px av 420 uten taket, så taket (nytt) begrenser den og lar toppen rulle.
+Test: `tests/kartfilter.test.js` (4 mutasjoner faller: alltid aktiv, delt fold-nøkkel, uten oppsummering, filterdel tilbake i retningsfolden via kildepinnen).
+Onboarding: finner ✔ (egen navngitt fold, tilstanden synlig lukket) forstår ✔ (retning og transportmidler er to ulike valg) verdi ✔; ingen introduksjon.
+**Forbehold:** ikke prøvd på iPhone; én ekstra linje (36–48 px) i den faste toppen; to åpne folder på lavt kort krever rulling i toppen; åpning av den ene lukker ikke den andre.

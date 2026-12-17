@@ -22,6 +22,13 @@ export const gruppeAv = cat => (STEDSGRUPPER.find(g => g.kat.includes(cat)) || {
 export const kategorierFor = ider => STEDSGRUPPER.filter(g => (ider || []).includes(g.id)).flatMap(g => g.kat).join(',');
 export const emojiFor = id => (STEDSGRUPPER.find(g => g.id === id) || {}).emoji || '🛍';
 
+/** Stedsvelgeren i grensesnittet (Innstillinger → «steder ved stoppet»): standard synlig; skjult = ingen fold og ingen lag, men gruppevalget huskes. */
+export const STEDER_VELGER_NØKKEL = 't.stederVelger';
+export function stederVelgerSynlig() { try { return storage.get(STEDER_VELGER_NØKKEL) !== 'av'; } catch { return true; } }
+export function settStederVelger(synlig) { try { storage.set(STEDER_VELGER_NØKKEL, synlig ? 'på' : 'av'); } catch { /* */ } }
+/** Gruppene som faktisk gjelder: ingen når velgeren er skjult (ellers ville laget stå på uten at noe i grensesnittet viser det). */
+export const gjeldendeGrupper = () => (stederVelgerSynlig() ? lesValgteGrupper() : []);
+
 export function lesValgteGrupper() {
   try { const v = JSON.parse(storage.get(STEDER_NØKKEL) || '[]'); return Array.isArray(v) ? v.filter(x => IDER.has(x)) : []; } catch { return []; }
 }

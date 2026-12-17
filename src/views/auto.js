@@ -89,7 +89,7 @@ import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.j
 import { sporVindu } from '../trail.js';
 import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
-import { STEDSGRUPPER, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
+import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
 import { lesSkjulteModi, lesSkjulteLinjer } from '../kartfilter.js';
 import { journeyShapeCached, fetchJourneyShape } from '../api/entur.js';
@@ -6162,6 +6162,7 @@ function _stederOppdater(valgte, nå) {
  * («ingen funnet i OpenStreetMap», «kunne ikke hente»). Ren; `status` er siste svar for ankerstoppet (null = ikke hentet/ikke spurt).
  */
 export function stederFoldHtml(valgte, status = null) {
+  if (!stederVelgerSynlig()) return '';   // skjult i Innstillinger (v1.218.577)
   const v = valgte || [];
   const merk = v.length && status === 'tom' ? ' · ingen funnet i OpenStreetMap' : v.length && status === 'feil' ? ' · kunne ikke hente' : '';
   const chips = '<div class="auto-steder-chips" role="group" aria-label="Steder ved stoppet">' + STEDSGRUPPER.map(g => '<button type="button" class="mode-pill' + (v.includes(g.id) ? ' active' : '')
@@ -6590,7 +6591,7 @@ function _tegnAutoTavle(body) {
   settRekkevidde(_rekkevidde); const ebHtml = _atRetning === ETT_BYTTE_VALG ? ettBytteHtml(here, { esc, rerender: () => _renderBody(), radHtml: _kombiRadHtml }) : ''; if (_atRetning === ETT_BYTTE_VALG) rekkeTall = ettBytteRekkevidde(); // ETT BYTTE (eksperiment)
 // RETNINGEN FØRST (v1.218.493): valget («⇄ mot Oslo sentrum · velg retning») styrer anbefalt kort, «du ikke rekker», andre alternativer og bytteforslag — så det står FØR kortet.
   // FILTERLINJA OG «IKKE REKKER» står i den faste toppen, UTENFOR rullefeltet (v1.218.532): ingen sticky som kan henge etter, ingen gummibånd som trekker dem med, ingen glipe.
-  const _stederValgt = lesValgteGrupper(); _stederOppdater(_stederValgt, nå);   // steder ved stoppet (v1.218.576)
+  const _stederValgt = gjeldendeGrupper(); _stederOppdater(_stederValgt, nå);   // steder ved stoppet (v1.218.576)
   const _foldHtml = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') , _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus) : '');
   // GANGTIDEN TIL ANBEFALT STOPP (v1.218.542): ÉN regning (`_gangMålt`), brukt både av marginen og av raden i kortet («fra Bøler · 2 min å gå»), så «gå om N» og «N min å gå» står sammen.
   const _anbPerr = anb ? _perrongFor(anb.rad.call) : null;   // inne på stasjonen: gangen til radens perrong (v1.218.560)

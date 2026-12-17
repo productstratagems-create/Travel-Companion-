@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'fs';
-import { STEDSGRUPPER, gruppeAv, kategorierFor, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering } from '../src/stedsgrupper.js';
+import { STEDSGRUPPER, stederVelgerSynlig, settStederVelger, gjeldendeGrupper, gruppeAv, kategorierFor, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering } from '../src/stedsgrupper.js';
 import { stederTilListe, hentStederVedStopp, stederCache, _tømStederCache, STEDER_MAKS } from '../src/api/stederVedStopp.js';
 import { stederFoldHtml } from '../src/views/auto.js';
 import { LAPP_PRIO, lappType } from '../src/ui/lappPlass.js';
@@ -67,5 +67,23 @@ describe('folden og kartet', () => {
     expect(s).toMatch(/'\|st' \+ \(_stederKart \?/);
     expect(s.slice(s.indexOf('const rKey ='), s.indexOf('const rKey =') + 700)).not.toContain('_stederKart');
     expect(s).toMatch(/skrivValgteGrupper\(veksleGruppe\(lesValgteGrupper\(\), b\.dataset\.stederGruppe\)\)/);
+  });
+});
+
+describe('skjul stedsvelgeren i Innstillinger (v1.218.577)', () => {
+  it('standard synlig; skjult = ingen fold og ingen aktive grupper, men valget huskes', () => {
+    expect(stederVelgerSynlig()).toBe(true);
+    skrivValgteGrupper(['kaffe', 'mat']);
+    expect(gjeldendeGrupper()).toEqual(['kaffe', 'mat']); expect(stederFoldHtml(['kaffe'], 'ok')).toContain('data-fold="steder"');
+    settStederVelger(false);
+    expect(stederVelgerSynlig()).toBe(false); expect(gjeldendeGrupper()).toEqual([]); expect(stederFoldHtml(['kaffe'], 'ok')).toBe('');
+    expect(lesValgteGrupper()).toEqual(['kaffe', 'mat']);   // huskes
+    settStederVelger(true); expect(gjeldendeGrupper()).toEqual(['kaffe', 'mat']);
+  });
+  it('Innstillinger har valget, og auto.js leser det (laget er av når velgeren er skjult)', () => {
+    expect(readFileSync('index.html', 'utf8')).toMatch(/id="pref-steder"[\s\S]*data-val="på"[\s\S]*data-val="av"/);
+    const s = readFileSync('src/views/settings.js', 'utf8');
+    expect(s).toMatch(/settStederVelger\(btn\.dataset\.val === 'på'\)/); expect(s).toMatch(/\('#pref-steder \.pref-btn'\)/);
+    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/const _stederValgt = gjeldendeGrupper\(\);/);
   });
 });

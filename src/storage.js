@@ -51,6 +51,7 @@ const ALL_KEYS = [
   't.retningValgTid',
   't.retningHusk',
   't.retningLogg',
+  't.stederVelger',    // v1.218.577: 'av' = stedsvelgeren er skjult fra grensesnittet (og laget er av); gruppevalget beholdes
   't.stederGrupper',   // v1.218.576: gruppene i stederlaget (kaffe, mat, …); ingen valgt = laget er av
   // Ruter du har åpnet (v1.218.534): lokalt, slettes med «slett alt appen husker». Nivå 1.
   't.ruteValg',

@@ -889,3 +889,10 @@ Neste snitt: trykk på sted → ark med åpningstid (S2), samme lag i Valgt avga
 Test: `tests/steder.test.js` (4 mutasjoner faller: gruppefilter, cache, zoom, kartnøkkel); `scripts/sjekk-steder.mjs` = probe mot ekte Overpass (kjøres med nett). Skjermbilde 390 px av foldens tilstander og markørene (konstruert).
 Onboarding: finner ✔ (egen fold, dempet «Steder · av») forstår ✔ (gruppene har navn og emoji; tom/feil sies) verdi ✔ (skiltene du ser i virkeligheten); ingen introduksjon.
 **Forbehold:** **ikke prøvd mot ekte Overpass** (sandkassen når ikke verten) — dekning i distrikt, svartid og fair-use ukjent; kjør `node scripts/sjekk-steder.mjs` med nett; ikke prøvd på iPhone; anker er stoppet tavla viser (ikke alltid anbefalt stopp); bare Reisekort/Auto-tavle.
+
+## 155. Status (v1.218.577): stedsvelgeren kan skjules i Innstillinger
+
+**Bestilt:** kunne skjule stedsvelgeren fra grensesnittet via Innstillinger. **Endring:** ny innstilling «steder ved stoppet» (Vis velgeren / Skjul velgeren, `t.stederVelger`, standard synlig). Skjult = foldlinja «Steder · …» vises ikke, og **laget er av** (ellers ville det stå på uten at noe i grensesnittet viste det); gruppevalget huskes og gjelder igjen når velgeren vises.
+Test: `tests/steder.test.js` (3 mutasjoner faller: gjeldende grupper, fold uten skjuling, auto.js leser ikke den gjeldende).
+Onboarding: finner ✔ (Innstillinger, ved «hvor er du?» og utseende) forstår ✔ (hintet sier at laget er av når den skjules) verdi ✔; ingen introduksjon.
+**Forbehold:** ikke prøvd på iPhone; endringen vises ved neste tegning av Reisekort (innen et sekund).

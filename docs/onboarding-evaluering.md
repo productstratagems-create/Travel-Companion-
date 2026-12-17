@@ -183,3 +183,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 97 | 1.218.584 | Reisekort: én filterrad med chips (retning, transport, steder, ikke rekker) i stedet for stablede folder. | `v-auto` ✔ (målt 151 → 90 px); uprøvd på iPhone. |
 | 98 | 1.218.585 | Filterraden v2: én chip-rad, panel som flyter over, «ikke rekker» som seksjonsrad, titler på tommelsiden etter hånd. | `v-auto` ✔ (målt begge hender); uprøvd på iPhone. |
 | 99 | 1.218.586 | Filterpanelet kan rulles; aktive linjer først. | `v-auto` ✔; uprøvd på iPhone. |
+| 100 | 1.218.587 | Filterpanel: mer luft mot kanten, ✕ i stedet for «Ferdig». | `v-auto` ✔; uprøvd på iPhone. |

@@ -34,7 +34,7 @@ export function filterRadHtml({ chips = [], åpen = null, hånd = 'høyre' } = {
 export function filterPanelHtml({ id, tittel = '', innhold = '', hånd = 'høyre' } = {}) {
   if (!id || !innhold) return '';
   return '<section class="rk-panel" id="rk-panel" role="group" aria-label="' + esc(tittel) + '" data-panel="' + id + '" data-hand="' + hand(hånd) + '">'
-    + '<div class="rk-panel-topp"><strong class="rk-panel-tittel">' + esc(tittel) + '</strong><button type="button" class="rk-panel-lukk" data-filterpanel-lukk="1">Ferdig</button></div>'
+    + '<div class="rk-panel-topp"><strong class="rk-panel-tittel">' + esc(tittel) + '</strong><button type="button" class="rk-panel-lukk" data-filterpanel-lukk="1" aria-label="Lukk" title="Lukk">✕</button></div>'
     + '<div class="rk-panel-innhold">' + innhold + '</div></section>';
 }
 /** «N ikke rekker» som seksjonsrad i lista: tittel og pil på tommelsiden, åpen = radene innrykket under (ingen ramme, én pil). */

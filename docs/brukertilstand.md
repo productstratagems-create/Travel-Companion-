@@ -974,3 +974,8 @@ Onboarding: finner ✔ (tilstanden står i chipen) forstår ✔ (ett panel, «Fe
 Panelet i den faste toppen fikk aldri rulle: dra-håndtereren for kortet fanget fingeren. `draIgnorert` (`src/ui/reisekort.js`) lar `.rk-panel` være i fred, og aktive (synlige) linjer står først (`aktiveFørst`, `src/views/auto.js`). Test: `tests/panelRulling.test.js` (mutasjon: uten unntaket faller testen).
 Onboarding: finner ✔ (aktive valg øverst) forstår ✔ verdi ✔ (alle linjer kan nås); ingen introduksjon.
 **Forbehold:** årsaken er en hypotese fra koden og skjermbildet; ikke målt med touch-emulering og ikke prøvd på iPhone.
+
+## 165. Filterpanel: luft mot kanten og ✕ (v1.218.587)
+Panelet får mer innvendig luft (1 rem sidepadding) så chippene ikke klippes mot kanten, og «Ferdig» er byttet med en enkel ✕ (44 px trykkflate, `aria-label` «Lukk»). Test: `tests/panelLukk.test.js`, `tests/filterrad.test.js`.
+Onboarding: finner ✔ (✕ er standard lukk) forstår ✔ verdi ✔; ingen introduksjon.
+**Forbehold:** «skyggen» er tolket som chipenes ramme/glød som klippes mot panelkanten; ikke prøvd på iPhone.

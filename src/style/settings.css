@@ -1498,7 +1498,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 /* ===== FILTERRADEN V2 (v1.218.585, src/ui/filterRad.js) ===== */
 #v-auto.reisekort .rk-filterdel{position:relative}
 #v-auto.reisekort .rk-filterrad{position:relative}
-.rk-chiprad{display:flex;flex-wrap:nowrap;touch-action:pan-x pan-y;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:.35rem 1px .4rem;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
+.rk-chiprad{display:flex;flex-wrap:nowrap;touch-action:pan-x pan-y;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:.35rem 16px .4rem;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
 .rk-chiprad::-webkit-scrollbar{display:none}
 .rk-filterdel[data-hand="høyre"] .rk-chiprad > :first-child{margin-left:auto}
 .rk-filterdel[data-hand="venstre"] .rk-chiprad > :last-child{margin-right:auto}

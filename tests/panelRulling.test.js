@@ -24,3 +24,8 @@ describe('chip-rad ruller sideveis', () => {
     expect(readFileSync('src/style/settings.css', 'utf8')).toMatch(/touch-action:pan-x pan-y/);
   });
 });
+describe('chip-raden: ingen fade over første/siste chip i hvile', () => {
+  it('sidepadding ≥ fadebredden (14px)', () => {
+    expect(readFileSync('src/style/settings.css', 'utf8')).toMatch(/\.rk-chiprad\{[^}]*padding:\.35rem 16px \.4rem;/);
+  });
+});

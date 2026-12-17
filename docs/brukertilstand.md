@@ -838,3 +838,11 @@ Onboarding: finner ✔ (samme chip) forstår ✔ (bytter vises som linjekjede) v
 Test: `tests/flyFristDato.test.js` (3 mutasjoner faller).
 Onboarding: finner ✔ forstår ✔ (datoen står skrevet ut) verdi ✔ (kan planlegge flyturen dager fram).
 **Forbehold:** ikke prøvd på iPhone (datetime-local-hjul + blur-løsningen fra v1.218.568); Entur har ofte ikke ruter mer enn uker fram, og «ingen reise» sier ikke at ingen finnes; 14 dager er en hypotese.
+
+## 149. Status (v1.218.571): transport- og linjefilteret bor i kortet og er globalt
+
+**Bestilt (skjermbilde 07:17):** flytt filteret for transportmidler og linjer fra kartet til kortet, og gjør det globalt (også enkeltlinjer).
+**Endring:** ny `src/kartfilter.js` (én definisjon: lagring i de gamle nøklene `t.autoKartSkjult`/`t.autoKartSkjulteLinjer`, `reiseSkjult`, `utenSkjulteReiser`, `filterOppsummering`). Filterfolden i Reisekort/Auto-tavle har en egen del «Transportmidler og linjer» (piller bygget av retningene, ikke kartets bein) med «vis alle»; summary viser «uten trikk · linje 81 skjult» på egen linje når filteret er aktivt. Lag-panelet på kartet er fjernet; kartet leser filteret som før. **Globalt:** bytte-/kombirader og flyplassreiser i Auto-tavle og Reise (bytte- og søkerader) hopper over reiser der noen etappe er et skjult transportmiddel/linje (retningslista og anbefalt var alt filtrert).
+Test: `tests/kartfilter.test.js` (5 mutasjoner faller); eldre kildepinner (lagTomt, edderkopp, kompassPlass, autoTavle, reiseTil, bytteForslag) oppdatert bevisst; `flyAnkomst`-testen fikk låst klokke (datoavhengig siden v1.218.570).
+Onboarding: finner ✔ (filteret står i kortet der virkningen vises) forstår ✔ (oppsummering + «vis alle») verdi ✔; ingen introduksjon.
+**Forbehold:** ikke prøvd på iPhone; Reise har ingen egen filterdel (leser bare samme lagring; endres i Reisekort/Auto-tavle); Rute, avgangsdetaljer og Hjem følger ikke filteret; linjelista kommer fra stoppets retninger (linjer som bare tegnes på kartet kan ikke velges); ingen utløp for filteret (glemt filter vises i summary, «vis alle» nullstiller); retningschipenes tomtekst nevner ikke filteret ennå.

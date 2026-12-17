@@ -36,5 +36,5 @@ describe('Auto-kort/Reisekort søker bytter også for hjemover og «alle»', () 
     expect(a).toMatch(/valg === 'hjem'[\s\S]{0,200}hjemStopp\(\)/);
     expect(a).toMatch(/valg === 'alle'[\s\S]{0,300}(routeShortcuts|vaneMål)/);
   });
-  it('slakken sendes til kombiRader', () => { expect(a).toMatch(/kombiRader\(reiseRader\(kv\.tps, nå, null\), \{[^}]*slakkMin: [^}]*KOMBI_SLAKK_MIN/); });
+  it('slakken sendes til kombiRader', () => { expect(a).toMatch(/kombiRader\(reiseRader\(utenSkjulteReiser\(kv\.tps\), nå, null\), \{[^}]*slakkMin: [^}]*KOMBI_SLAKK_MIN/); });
 });

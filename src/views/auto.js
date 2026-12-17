@@ -73,6 +73,7 @@ import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '..
 import { nærmesteFlyplass, flyTekst, flyMål, stoppNærmestFlyplass, flyRammePunkter, flyAvTekst } from '../api/flyplasser.js';
 import { flyAvFraBein } from '../flyAvReise.js';
 import { gangTilPerrong } from '../stasjon.js';
+import { SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL, skrivFilter, nullstillFilter, filterAktivt, utenSkjulteReiser, filterOppsummering } from '../kartfilter.js';
 import { søkevinduer, senesteReiser, flyFristMs } from '../flyAnkomst.js';
 import { flyFristHtml } from '../ui/flyFrist.js';
 import { levende, leggTilLogg, lærtRekkefølge } from '../retningsminne.js';
@@ -3013,7 +3014,7 @@ let _aOpenKey = null;
 /** Test seam: module state, and a test must be able to clear it. */
 export function _resetAutoMap() {
   if (_aMap) { try { _aMap.remove(); } catch (_) {} }
-  _aMap = null; _aLayer = null; _fokusKontroll = null; _kartFokus = 'oversikt'; _modiKontroll = null; _modiNøkkel = null; _aKey = ''; _aFitKey = ''; _aUserMoved = false;
+  _aMap = null; _aLayer = null; _fokusKontroll = null; _kartFokus = 'oversikt'; _aKey = ''; _aFitKey = ''; _aUserMoved = false;
   _aOpenKey = null; _linePicked = null;
 }
 export function _autoMap() { return _aMap; }
@@ -3393,7 +3394,7 @@ export function lappForskyv(side, avstand) {
  */
 export const MODI_REKKEFØLGE = ['metro', 'tram', 'rail', 'bus', 'water'];
 export const MODI_NAVN = { metro: 'T-bane', tram: 'Trikk', rail: 'Tog', bus: 'Buss', water: 'Båt' };
-export const SKJULT_NØKKEL = 't.autoKartSkjult';
+export { SKJULT_NØKKEL, LINJE_SKJULT_NØKKEL } from '../kartfilter.js';
 
 /** Står lag-knappen? Bare når det er noe å velge. Ren. */
 export function lagSynlig(modi) { return Array.isArray(modi) && modi.length > 0; }
@@ -3428,7 +3429,6 @@ export function filtrerRetninger(dirs, skjult) {
  * kartet.» Én nøkkel for en linje, for beina og for lista: linjens id, ellers
  * nummeret. Ren.
  */
-export const LINJE_SKJULT_NØKKEL = 't.autoKartSkjulteLinjer';
 export function linjeNøkkel(id, kode) { return id || (kode != null ? 'kode:' + kode : null); }
 /** Retningene som «bein»-form for filteret: transportmiddel og linje. Ren. */
 export function filterValg(dirs) {
@@ -3483,54 +3483,30 @@ function _skjulteModi() {
   try { return new Set(JSON.parse(storage.get(SKJULT_NØKKEL) || '[]')); } catch { return new Set(); }
 }
 
-// null, ikke '' (v1.218.92): en tom liste ga også '', og første tegning returnerte før knappen ble skjult.
-let _modiKontroll = null, _modiNøkkel = null;
-function _tegnModiKnapper(modi, linjer = []) {
-  if (!_aMap) return;
-  // BAK «LAG»-KNAPPEN I VERKTØYSØYLEN (v1.218.72): pillene var en egen søyle
-  // oppe til venstre. Samme piller, samme lagring; panelet åpnes ved søylen.
-  if (!_modiKontroll) {
-    const panel = leggTilLag(_aMap, 'Vis og skjul transportmidler');
-    const d = document.createElement('div'); d.className = 'auto-map-modi'; d.id = 'auto-map-modi';
-    panel.appendChild(d);
-    _modiKontroll = { getContainer: () => d };
-  }
-  const el = _modiKontroll.getContainer();
-  const skjult = _skjulteModi(), skjulteL = _skjulteLinjer();
-  const nøkkel = modi.map(m => m.modus + m.antall + (skjult.has(m.modus) ? '-' : '+')).join(',')
-    + '|' + linjer.map(l => l.nøkkel + (skjulteL.has(l.nøkkel) ? '-' : '+')).join(',');
-  const noe = lagSynlig(modi) || linjer.length > 0;
-  // Ingenting å velge: knappen bort og panelet lukket, før vakten — alltid.
-  if (!noe) {
-    if (el.parentElement) el.parentElement.hidden = true;
-    settVerktøy(_aMap, 'lag', { skjult: true, aktiv: false });
-  }
-  if (nøkkel === _modiNøkkel) return;
-  _modiNøkkel = nøkkel;
-  el.hidden = !noe;
-  // Ingenting å velge: panelet lukkes, aldri åpent og tomt (v1.218.83).
-  if (!noe && el.parentElement) { el.parentElement.hidden = true; settVerktøy(_aMap, 'lag', { aktiv: false }); }
-  settVerktøy(_aMap, 'lag', { skjult: !noe, merket: modi.some(m => skjult.has(m.modus)) || linjer.some(l => skjulteL.has(l.nøkkel)) });
-  el.innerHTML = modi.map(m => '<button type="button" class="mode-pill' + (skjult.has(m.modus) ? '' : ' active')
-    + '" data-modus="' + m.modus + '" aria-pressed="' + !skjult.has(m.modus) + '">'
+// FILTERET BOR I KORTET (v1.218.571): lag-panelet på kartet er fjernet; kartet leser bare filteret.
+/** Piller for transportmidler og linjer (samme markup som lag-panelet hadde). Ren. */
+export function filterPillerHtml(modi, linjer, skjult, skjulteL) {
+  return modi.map(m => '<button type="button" class="mode-pill' + (skjult.has(m.modus) ? '' : ' active')
+    + '" data-fmodus="' + m.modus + '" aria-pressed="' + !skjult.has(m.modus) + '">'
     + esc(MODI_NAVN[m.modus] || m.modus) + ' ' + m.antall + '</button>').join('')
     + (linjer.length ? '<div class="auto-map-linjer" role="group" aria-label="Linjer">' + linjer.map(l => '<button type="button" class="linje-pill'
-      + (linjeSynlig(l, skjult, skjulteL) ? ' active' : '') + '" data-linje="' + esc(l.nøkkel) + '" aria-pressed="' + linjeSynlig(l, skjult, skjulteL) + '"'
+      + (linjeSynlig(l, skjult, skjulteL) ? ' active' : '') + '" data-flinje="' + esc(l.nøkkel) + '" aria-pressed="' + linjeSynlig(l, skjult, skjulteL) + '"'
       + ' aria-label="linje ' + esc(l.kode || '') + '">' + linjemerke({ kode: l.kode, farge: l.farge, tekst: l.tekst, linjeId: l.linjeId, modus: l.modus }) + '</button>').join('') + '</div>' : '');
-  el.querySelectorAll('.linje-pill').forEach(b => b.addEventListener('click', () => {
-    const { modi: m2, linjer: l2 } = trykkLinje(b.dataset.linje, linjer, _skjulteModi(), _skjulteLinjer());
-    try { storage.set(SKJULT_NØKKEL, JSON.stringify([...m2])); storage.set(LINJE_SKJULT_NØKKEL, JSON.stringify([...l2])); } catch (_) {}
-    _modiNøkkel = ''; _aKey = ''; _renderMap();
-    if (_autoTavle) _renderBody();
-  }));
-  el.querySelectorAll('button.mode-pill').forEach(b => b.addEventListener('click', () => {
-    const s = _skjulteModi();
-    if (s.has(b.dataset.modus)) s.delete(b.dataset.modus); else s.add(b.dataset.modus);
-    try { storage.set(SKJULT_NØKKEL, JSON.stringify([...s])); } catch (_) {}
-    _modiNøkkel = ''; _aKey = ''; _renderMap();
-    if (_autoTavle) _renderBody();   // lista følger kartets filter (v1.218.108)
-  }));
 }
+/** Delen i filterfolden: tittel, piller og «vis alle» når noe er skjult. Tom når det ikke er noe å velge. */
+export function filterDelHtml(dirs) {
+  const valg = filterValg(dirs), modi = kartModi(valg), linjer = kartLinjer(valg);
+  if (!lagSynlig(modi) && !linjer.length) return '';
+  const skjult = _skjulteModi(), skjulteL = _skjulteLinjer();
+  return '<div class="auto-filter-del"><div class="auto-filter-tittel">Transportmidler og linjer</div><div class="auto-map-modi">' + filterPillerHtml(modi, linjer, skjult, skjulteL) + '</div>'
+    + (filterAktivt(skjult, skjulteL) ? '<button type="button" class="auto-fra-knapp" data-fvis-alle="1">vis alle</button>' : '') + '</div>';
+}
+/** Linjenummer for en filternøkkel, fra retningene (til oppsummeringen). */
+function _kodeForNøkkel(dirs) {
+  const m = new Map(filterValg(dirs).map(b => [linjeNøkkel(b.linjeId, b.kode), b.kode]));
+  return k => m.get(k) || null;
+}
+export function filterTekstFor(dirs) { return filterOppsummering(_skjulteModi(), _skjulteLinjer(), _kodeForNøkkel(dirs)); }
 
 /**
  * SI DET (v1.218.68): lista har retninger, kartet ingen bein. Stillhet leses
@@ -4325,9 +4301,6 @@ function _renderMap() {
   // Rapportert fra Jernbanetorget: T-bane manglet i filteret, fordi ingen
   // T-banestrek ble tegnet — mens lista hadde T-bane 1. Lista og panelet
   // leser nå samme kilde.
-  const filterKilde = filterValg(_dirs);
-  const _modi = kartModi(filterKilde);
-  _tegnModiKnapper(_modi, kartLinjer(filterKilde));
   bein = utenSkjulteLinjerBein(filtrerBein(bein, _skjulteModi()), _skjulteLinjer());
   // UTGANGSRAMMEN (v1.218.80). Bestilt med skjermbilde: «la dette bli
   // default zoom og kartdetaljnivå» — deg, stoppet, gangruta og den nære
@@ -6130,9 +6103,9 @@ export function rekkeviddeRadHtml(valgt, t) {
     + (merk ? '<div class="at-filter">' + esc(merk) + '</div>' : '');
 }
 /** FILTER I EN FOLD (v1.218.413, Reisekort): hurtigvalgene og «hvor langt» er skjult bak én linje som viser valget; brukeren åpner dem, og det huskes (ui/fold.js). Ren. */
-export function filterFoldHtml(innhold, valgtTekst) {
+export function filterFoldHtml(innhold, valgtTekst, filterTekst = '') {
   if (!innhold) return '';
-  return '<details class="auto-filterfold"' + foldAttr('retning') + '><summary class="auto-filterfold-sum"><span class="auto-filterfold-ikon" aria-hidden="true">⇄</span><span class="auto-filterfold-valgt">' + esc(valgtTekst || '') + '</span><small>velg retning</small></summary>' + innhold + '</details>';
+  return '<details class="auto-filterfold"' + foldAttr('retning') + '><summary class="auto-filterfold-sum"><span class="auto-filterfold-ikon" aria-hidden="true">⇄</span><span class="auto-filterfold-valgt">' + esc(valgtTekst || '') + '</span><small>velg retning</small>' + (filterTekst ? '<span class="auto-filterfold-filter">' + esc(filterTekst) + '</span>' : '') + '</summary>' + innhold + '</details>';
 }
 /** «Husk valget» og «nullstill» (v1.218.518): vises bare når et valg ER aktivt. Et valg gjelder 12 timer, med mindre det huskes. Ren bortsett fra lagringen den leser. */
 export function valgMinneHtml(retning = _atRetning, rekkevidde = _rekkevidde) {
@@ -6219,7 +6192,7 @@ function _flyHtml(here, nå) {
   if (!fristMs) return flyFristHtml({ navn, frist: _flyFrist });
   if (!post || post.tps === 'henter') return flyFristHtml({ navn, frist: _flyFrist, fristMs, tilstand: 'henter' });
   if (post.tps === 'feil') return flyFristHtml({ navn, frist: _flyFrist, fristMs, tilstand: 'feil' });
-  _flyRader = senesteReiser(post.tps, fristMs, nå);
+  _flyRader = senesteReiser(utenSkjulteReiser(post.tps), fristMs, nå);
   return flyFristHtml({ navn, frist: _flyFrist, fristMs, tilstand: 'ok', rader: _flyRader });
 }
 function _kombiFor(valg, here, nå) {
@@ -6513,7 +6486,7 @@ function _tegnAutoTavle(body) {
   const kv = _autoTavle ? _kombiFor(_atRetning, here, nå) : null;
   // Målestokken er lista selv (v1.218.285): tidligste ankomst blant direkte rader du rekker.
   const listaAnk = del.rekker.map(x => x.ank && x.ank.ms).filter(Number.isFinite);
-  const kombi = kv && Array.isArray(kv.tps) ? (GANG_ALTERNATIV ? r => medGangAlternativ(r, reiseRader(kv.tps, nå, null), lastGangTak()) : r => r)(kombiRader(reiseRader(kv.tps, nå, null), { besteAnk: _atRetning !== 'fly' && listaAnk.length ? Math.min(...listaAnk) : null, slakkMin: _atRetning === 'fly' ? KOMBI_FLY_SLAKK_MIN : KOMBI_SLAKK_MIN })) /* GÅ LENGER (eksperiment) */.filter(r => r.gåOm >= 0).sort((a, b) => a.gåOm - b.gåOm).map(r => kombiMerkMål(r, kv, _atRetning)) : [];
+  const kombi = kv && Array.isArray(kv.tps) ? (GANG_ALTERNATIV ? r => medGangAlternativ(r, reiseRader(utenSkjulteReiser(kv.tps), nå, null), lastGangTak()) : r => r)(kombiRader(reiseRader(utenSkjulteReiser(kv.tps), nå, null), { besteAnk: _atRetning !== 'fly' && listaAnk.length ? Math.min(...listaAnk) : null, slakkMin: _atRetning === 'fly' ? KOMBI_FLY_SLAKK_MIN : KOMBI_SLAKK_MIN })) /* GÅ LENGER (eksperiment) */.filter(r => r.gåOm >= 0).sort((a, b) => a.gåOm - b.gåOm).map(r => kombiMerkMål(r, kv, _atRetning)) : [];
   // Si hva du ikke vet: leter, feilet — ikke stillhet.
   const kombiMerk = !kv ? '' : kv.tps === 'henter' ? '<div class="at-filter">ser etter reiser med bytte …</div>'
     : kv.tps === 'feil' ? '<div class="at-filter">fant ikke reiser med bytte nå</div>' : '';
@@ -6537,11 +6510,11 @@ function _tegnAutoTavle(body) {
   settRekkevidde(_rekkevidde); const ebHtml = _atRetning === ETT_BYTTE_VALG ? ettBytteHtml(here, { esc, rerender: () => _renderBody(), radHtml: _kombiRadHtml }) : ''; if (_atRetning === ETT_BYTTE_VALG) rekkeTall = ettBytteRekkevidde(); // ETT BYTTE (eksperiment)
 // RETNINGEN FØRST (v1.218.493): valget («⇄ mot Oslo sentrum · velg retning») styrer anbefalt kort, «du ikke rekker», andre alternativer og bytteforslag — så det står FØR kortet.
   // FILTERLINJA OG «IKKE REKKER» står i den faste toppen, UTENFOR rullefeltet (v1.218.532): ingen sticky som kan henge etter, ingen gummibånd som trekker dem med, ingen glipe.
-  const _foldHtml = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : ''), _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) : '');
+  const _foldHtml = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + filterDelHtml(alleDirs), _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : ''), filterTekstFor(alleDirs)) : '');
   // GANGTIDEN TIL ANBEFALT STOPP (v1.218.542): ÉN regning (`_gangMålt`), brukt både av marginen og av raden i kortet («fra Bøler · 2 min å gå»), så «gå om N» og «N min å gå» står sammen.
   const _anbPerr = anb ? _perrongFor(anb.rad.call) : null;   // inne på stasjonen: gangen til radens perrong (v1.218.560)
   const anbGang = _anbPerr ? { mins: _anbPerr.mins, målt: true, dist: _anbPerr.dist } : anb ? _gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) : null;
-  const _bodyHtml = (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '')) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  const _bodyHtml = (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + filterDelHtml(alleDirs)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen
@@ -6580,6 +6553,17 @@ function _tegnAutoTavle(body) {
     _område = _område === b.dataset.omr ? null : b.dataset.omr;
     _atRull = { vist: -1, tomme: 0 }; _renderBody();
   }));
+  // FILTER I KORTET (v1.218.571): samme lagring som kartet leste; kartet og lista tegnes på nytt.
+  const _filterNy = () => { _aKey = ''; _renderMap(); _renderBody(); };
+  rot.qa('[data-fmodus]').forEach(b => b.addEventListener('click', () => {
+    const m = _skjulteModi(); if (m.has(b.dataset.fmodus)) m.delete(b.dataset.fmodus); else m.add(b.dataset.fmodus);
+    skrivFilter(m, _skjulteLinjer()); _filterNy();
+  }));
+  rot.qa('[data-flinje]').forEach(b => b.addEventListener('click', () => {
+    const v = filterValg(_atEkstra.length ? [..._dirs, ...groupDirections(_atEkstra, Date.now())] : _dirs), r = trykkLinje(b.dataset.flinje, kartLinjer(v), _skjulteModi(), _skjulteLinjer());
+    skrivFilter(r.modi, r.linjer); _filterNy();
+  }));
+  rot.qa('[data-fvis-alle]').forEach(b => b.addEventListener('click', () => { nullstillFilter(); _filterNy(); }));
   rot.qa('[data-omr-husk]').forEach(b => b.addEventListener('click', () => {   // husk / glem området (v1.218.448)
     const id = b.dataset.omrHusk;
     _mineOmr = _mineOmr.includes(id) ? _mineOmr.filter(x => x !== id) : [..._mineOmr, id];

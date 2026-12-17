@@ -43,7 +43,7 @@ describe('senesteReiser', () => {
 });
 describe('senestTekst', () => {
   it('«Reis senest kl. 07:00 — framme 07:35 · 25 min før»; ingen innsjekk antatt', () => {
-    const t = senestTekst({ avgangMs: tid('07:00'), ankMs: tid('07:35'), margMin: 25 });
+    const t = senestTekst({ avgangMs: tid('07:00'), ankMs: tid('07:35'), margMin: 25 }, tid('06:00'));
     expect(t).toBe('Reis senest kl. 07:00 — framme 07:35 · 25 min før'); expect(t).not.toMatch(/innsjekk|sikkerhet/i);
   });
 });

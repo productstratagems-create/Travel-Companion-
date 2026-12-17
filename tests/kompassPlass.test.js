@@ -88,6 +88,6 @@ describe('filteret fra alle retningene (v1.218.117)', () => {
     expect(a.kartModi(a.filterValg(dirs)).map(m => m.modus).sort()).toEqual(['bus', 'metro', 'tram']);
     expect(a.kartLinjer(a.filterValg(dirs)).map(l => l.kode)).toEqual(['1', '12', '30']);
     const { readFileSync } = await import('node:fs');
-    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/const _modi = kartModi\(filterKilde\);/);
+    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/const valg = filterValg\(dirs\), modi = kartModi\(valg\)/);   // filterdelen i kortet leser alle retningene (v1.218.571)
   });
 });

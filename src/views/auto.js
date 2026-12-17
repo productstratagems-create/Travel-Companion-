@@ -3519,12 +3519,18 @@ function _skjulteModi() {
 }
 
 // FILTERET BOR I KORTET (v1.218.571): lag-panelet på kartet er fjernet; kartet leser bare filteret.
+/** Aktive (synlige) linjer først, ellers uendret rekkefølge — de du bruker skal ikke ligge nederst. Ren. */
+export function aktiveFørst(linjer, skjult, skjulteL) {
+  const a = [], b = [];
+  linjer.forEach(l => (linjeSynlig(l, skjult, skjulteL) ? a : b).push(l));
+  return a.concat(b);
+}
 /** Piller for transportmidler og linjer (samme markup som lag-panelet hadde). Ren. */
 export function filterPillerHtml(modi, linjer, skjult, skjulteL) {
   return modi.map(m => '<button type="button" class="mode-pill' + (skjult.has(m.modus) ? '' : ' active')
     + '" data-fmodus="' + m.modus + '" aria-pressed="' + !skjult.has(m.modus) + '">'
     + esc(MODI_NAVN[m.modus] || m.modus) + ' ' + m.antall + '</button>').join('')
-    + (linjer.length ? '<div class="auto-map-linjer" role="group" aria-label="Linjer">' + linjer.map(l => '<button type="button" class="linje-pill'
+    + (linjer.length ? '<div class="auto-map-linjer" role="group" aria-label="Linjer">' + aktiveFørst(linjer, skjult, skjulteL).map(l => '<button type="button" class="linje-pill'
       + (linjeSynlig(l, skjult, skjulteL) ? ' active' : '') + '" data-flinje="' + esc(l.nøkkel) + '" aria-pressed="' + linjeSynlig(l, skjult, skjulteL) + '"'
       + ' aria-label="linje ' + esc(l.kode || '') + '">' + linjemerke({ kode: l.kode, farge: l.farge, tekst: l.tekst, linjeId: l.linjeId, modus: l.modus }) + '</button>').join('') + '</div>' : '');
 }

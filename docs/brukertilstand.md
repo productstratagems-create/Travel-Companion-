@@ -969,3 +969,8 @@ Onboarding: finner ✔ (tilstanden står i selve chipen) forstår ✔ verdi ✔ 
 Test: `tests/filterrad.test.js` (4 mutasjoner faller: bryting, panel i flyt, hånd, to åpne paneler); eldre fold-pinner oppdatert bevisst.
 Onboarding: finner ✔ (tilstanden står i chipen) forstår ✔ (ett panel, «Ferdig», én pil) verdi ✔ (mer plass til anbefalingen); ingen introduksjon.
 **Forbehold:** ikke prøvd på iPhone (overlegg i fast topp, horisontal rulling og tommelavstand må bekreftes av deg); panelet legger seg over de øverste radene i lista mens det er åpent; en chip med svært lang tilstandstekst avkortes (full tekst i tooltip); Auto-tavle uten kortform har fortsatt foldene inline.
+
+## 164. Filterpanelet kan rulles (v1.218.586)
+Panelet i den faste toppen fikk aldri rulle: dra-håndtereren for kortet fanget fingeren. `draIgnorert` (`src/ui/reisekort.js`) lar `.rk-panel` være i fred, og aktive (synlige) linjer står først (`aktiveFørst`, `src/views/auto.js`). Test: `tests/panelRulling.test.js` (mutasjon: uten unntaket faller testen).
+Onboarding: finner ✔ (aktive valg øverst) forstår ✔ verdi ✔ (alle linjer kan nås); ingen introduksjon.
+**Forbehold:** årsaken er en hypotese fra koden og skjermbildet; ikke målt med touch-emulering og ikke prøvd på iPhone.

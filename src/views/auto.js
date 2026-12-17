@@ -3498,7 +3498,7 @@ export function filterDelHtml(dirs) {
   const valg = filterValg(dirs), modi = kartModi(valg), linjer = kartLinjer(valg);
   if (!lagSynlig(modi) && !linjer.length) return '';
   const skjult = _skjulteModi(), skjulteL = _skjulteLinjer();
-  return '<div class="auto-filter-del"><div class="auto-filter-tittel">Transportmidler og linjer</div><div class="auto-map-modi">' + filterPillerHtml(modi, linjer, skjult, skjulteL) + '</div>'
+  return '<div class="auto-filter-del"><div class="auto-map-modi" role="group" aria-label="Transportmidler og linjer">' + filterPillerHtml(modi, linjer, skjult, skjulteL) + '</div>'
     + (filterAktivt(skjult, skjulteL) ? '<button type="button" class="auto-fra-knapp" data-fvis-alle="1">vis alle</button>' : '') + '</div>';
 }
 /** Linjenummer for en filternøkkel, fra retningene (til oppsummeringen). */
@@ -6103,6 +6103,10 @@ export function rekkeviddeRadHtml(valgt, t) {
     + (merk ? '<div class="at-filter">' + esc(merk) + '</div>' : '');
 }
 /** FILTER I EN FOLD (v1.218.413, Reisekort): hurtigvalgene og «hvor langt» er skjult bak én linje som viser valget; brukeren åpner dem, og det huskes (ui/fold.js). Ren. */
+/** Merker en åpen fold som rullbar (bunn-fade), så skjult innhold ikke ser ut som borte. Ren bortsett fra klassen. */
+export function merkRullbar(fold) {
+  if (fold) fold.classList.toggle('rullbar', fold.scrollHeight > fold.clientHeight + 2);
+}
 export function filterFoldHtml(innhold, valgtTekst, filterTekst = '') {
   if (!innhold) return '';
   return '<details class="auto-filterfold"' + foldAttr('retning') + '><summary class="auto-filterfold-sum"><span class="auto-filterfold-ikon" aria-hidden="true">⇄</span><span class="auto-filterfold-valgt">' + esc(valgtTekst || '') + '</span><small>velg retning</small>' + (filterTekst ? '<span class="auto-filterfold-filter">' + esc(filterTekst) + '</span>' : '') + '</summary>' + innhold + '</details>';
@@ -6113,7 +6117,7 @@ export function valgMinneHtml(retning = _atRetning, rekkevidde = _rekkevidde) {
   let husk = false; try { husk = storage.get(HUSK_KEY) === '1'; } catch { /* */ }
   return '<div class="at-filter at-valgminne"><button type="button" class="auto-fra-knapp at-husk-valg' + (husk ? ' valgt' : '') + '" data-husk-valg="1" aria-pressed="' + husk + '">' + (husk ? '★ valget huskes' : '☆ husk valget') + '</button>'
     + '<button type="button" class="auto-fra-knapp at-nullstill" data-nullstill-valg="1">nullstill</button>'
-    + '<small>' + (husk ? 'Valget står til du nullstiller.' : 'Valget gjelder i 12 timer, så nullstilles det.') + '</small></div>';
+    + '<small title="' + (husk ? 'Valget står til du nullstiller.' : 'Valget gjelder i 12 timer, så nullstilles det.') + '">' + (husk ? 'står til nullstilt' : 'gjelder 12 t') + '</small></div>';
 }
 export const AT_RETNING_KEY = 't.autoTavleRetning';
 export function lagretRetning() {
@@ -6500,7 +6504,7 @@ function _tegnAutoTavle(body) {
   const raskestHtml = _atRetning === 'hjem' ? raskestHjemHtml(hs, nærHjem, linjerHer) : '';
   const hjemMerk = _atRetning !== 'hjem' || !hs ? '' : hs.henter ? '<div class="at-filter">leter etter reiser hjem med bytte …</div>'
     : hs.feil ? '<div class="at-filter">fant ikke reiser hjem med bytte herfra — viser bare direkte</div>' : (gåHjemHtml(hs, gang) || raskestHtml);
-  const merknad = skjulteNavn.length ? '<div class="at-filter">skjult i kartets filter: ' + esc(skjulteNavn.join(', ')) + '</div>' : '';
+  const merknad = skjulteNavn.length ? '<div class="at-filter">skjult av filteret: ' + esc(skjulteNavn.join(', ')) + '</div>' : '';
   const ikkeHtml = del.ikke.length
     ? (del.rekker.length ? '' : '<div class="dest-prev-empty">ingen avganger du kan ta nå</div>')   // bare ikke-rekkbare og innstilte igjen (v1.218.399)
       + '<details class="at-ikke"' + (_atIkkeÅpen ? ' open' : '') + '><summary>' + esc(ikkeTekst(del.ikke)) + '</summary><div class="at-liste">'
@@ -6532,7 +6536,7 @@ function _tegnAutoTavle(body) {
         k.forEach(r => ut.push(_kombiRadHtml(r, kombi.indexOf(r))));
         return ut.join('');
       })() + '</div>' + bunn
-    : merknad + hjemMerk + '<div class="dest-prev-empty">' + (skjulteNavn.length && _dirs.length ? 'alt herfra er skjult i kartets filter' : rekkeTall && _rekkevidde ? 'ingen avganger herfra går ' + (_rekkevidde === 'lokalt' ? 'bare nært' : _rekkevidde) + ' nå — trykk «' + REKKEVIDDE_TEKST[_rekkevidde] + '» igjen for alle' : (_atRetning !== 'alle' ? 'ingen avganger ' + _retningTekst(_atRetning) + ' herfra nå' : 'ingen avganger herfra den nærmeste timen')) + '</div>');
+    : merknad + hjemMerk + '<div class="dest-prev-empty">' + (skjulteNavn.length && _dirs.length ? 'alt herfra er skjult av filteret' : rekkeTall && _rekkevidde ? 'ingen avganger herfra går ' + (_rekkevidde === 'lokalt' ? 'bare nært' : _rekkevidde) + ' nå — trykk «' + REKKEVIDDE_TEKST[_rekkevidde] + '» igjen for alle' : (_atRetning !== 'alle' ? 'ingen avganger ' + _retningTekst(_atRetning) + ' herfra nå' : 'ingen avganger herfra den nærmeste timen')) + '</div>');
   const fast = _el('auto-fast');
   const _fastHtml = _reisekort ? _foldHtml + (rader.length ? ikkeHtml : '') : '';
   // UENDRET TEGNING RØRES IKKE (v1.218.548, Reisekort iterasjon 7): tikken (1 s) skrev hele lista på nytt og bandt alle lyttere på nytt — et trykk som varte over et tikk mistet klikket (knappen var byttet ut mellom ned og opp), og tekstmarkering/fokus gikk tapt. Sist skrevne HTML + `_dirs` + selve DOM-noden avgjør (andre skrivere av #auto-body bytter noden).
@@ -6594,6 +6598,7 @@ function _tegnAutoTavle(body) {
     _atRetning = b.dataset.retning; _lagreRetning(_atRetning); _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _hurtigStraks = true; _listeValgt = null; _renderBody(); _renderWhere();
   }));
   _hjemLangtTrykk(body); if (fast) _hjemLangtTrykk(fast);
+  rot.qa('details.auto-filterfold, details.at-ikke').forEach(d => { merkRullbar(d); d.addEventListener('toggle', () => merkRullbar(d)); });   // bunn-fade når det er mer å rulle til (v1.218.572)
   const det = rot.q('.at-ikke');
   if (det) det.addEventListener('toggle', () => { _atIkkeÅpen = det.open; });
   // Trykk på en kombinasjon: kartet viser gangen til påstigningen.

@@ -39,7 +39,8 @@ export const utenSkjulteReiser = (liste, modi, linjer) => (liste || []).filter(r
 /** «uten trikk · linje 71 skjult» — tom når ingenting er skjult. Ren. `kodeFor(nøkkel)` gir linjenummer hvis kjent. */
 export function filterOppsummering(modi, linjer, kodeFor = () => null) {
   const m = [...(modi || [])].map(x => (MODI_NAVN_FILTER[x] || x).toLowerCase());
-  const l = [...(linjer || [])].map(k => kodeFor(k) || String(k).replace(/^kode:/, '')).filter(Boolean);
+  // Ukjent kode (linja finnes ikke i dagens retninger, f.eks. skjult et annet sted): siste del av id-en, «RUT:Line:30» → «30».
+  const l = [...(linjer || [])].map(k => kodeFor(k) || String(k).replace(/^kode:/, '').split(':').pop()).filter(Boolean);
   const deler = [];
   if (m.length) deler.push('uten ' + m.join(', '));
   if (l.length) deler.push((l.length === 1 ? 'linje ' : 'linjene ') + l.join(', ') + ' skjult');

@@ -1356,7 +1356,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 #v-auto.reisekort .rk-topp #auto-fast .auto-filterfold,#v-auto.reisekort .rk-topp #auto-fast .at-ikke{margin:0;background:var(--bg)}
 #v-auto.reisekort .rk-topp #auto-fast .auto-filterfold{border-top:1px solid rgba(var(--border-rgb),.3)}
 #v-auto.reisekort .rk-topp #auto-fast .at-ikke{border-top:1px solid rgba(var(--border-rgb),.3);border-bottom:1px solid rgba(var(--border-rgb),.3)}
-#v-auto.reisekort .rk-topp #auto-fast .auto-filterfold[open],#v-auto.reisekort .rk-topp #auto-fast .at-ikke[open]{max-height:min(40dvh,16rem);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#v-auto.reisekort .rk-topp #auto-fast .auto-filterfold[open],#v-auto.reisekort .rk-topp #auto-fast .at-ikke[open]{max-height:min(60dvh,calc(var(--rk-h,60dvh) - 8rem),28rem);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 #v-auto.reisekort .rk-topp #auto-fast .dest-prev-empty{padding:.3rem 0}
 /* Tomme blokker over lista tar ingen plass (v1.218.526). */
 #v-auto.reisekort .rk-innhold > :empty,#v-auto.reisekort .rk-innhold > [hidden]{display:none}
@@ -1466,3 +1466,8 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .auto-filter-del [data-fvis-alle]{margin-top:.4rem}
 .auto-filterfold > summary{flex-wrap:wrap}
 .auto-filterfold-filter{flex-basis:100%;font-size:12px;color:var(--accent);padding-left:1.5rem;margin-top:-.3rem}
+#v-auto.reisekort .rk-topp #auto-fast details.rullbar[open]{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 1.5rem),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 1.5rem),transparent)}
+.auto-filter-del{margin:.4rem 0 .1rem;padding-top:.4rem}
+.at-valgminne small{font-size:11px;color:var(--text-soft)}
+.auto-filter-del .auto-map-linjer{border-top:0;margin-top:2px;padding-top:0;gap:0 4px}
+.auto-filter-del .linje-pill{padding:4px 6px;min-height:40px;display:inline-flex;align-items:center}

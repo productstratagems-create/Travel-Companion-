@@ -846,3 +846,13 @@ Onboarding: finner ✔ forstår ✔ (datoen står skrevet ut) verdi ✔ (kan pla
 Test: `tests/kartfilter.test.js` (5 mutasjoner faller); eldre kildepinner (lagTomt, edderkopp, kompassPlass, autoTavle, reiseTil, bytteForslag) oppdatert bevisst; `flyAnkomst`-testen fikk låst klokke (datoavhengig siden v1.218.570).
 Onboarding: finner ✔ (filteret står i kortet der virkningen vises) forstår ✔ (oppsummering + «vis alle») verdi ✔; ingen introduksjon.
 **Forbehold:** ikke prøvd på iPhone; Reise har ingen egen filterdel (leser bare samme lagring; endres i Reisekort/Auto-tavle); Rute, avgangsdetaljer og Hjem følger ikke filteret; linjelista kommer fra stoppets retninger (linjer som bare tegnes på kartet kan ikke velges); ingen utløp for filteret (glemt filter vises i summary, «vis alle» nullstiller); retningschipenes tomtekst nevner ikke filteret ennå.
+
+## 150. Status (v1.218.572): filterdelen klippes ikke av den åpne folden
+
+**Rapportert (skjermbilde 09:22):** pillene «T-bane» og «Buss» i filterdelen ble kuttet i halvparten av kortet under.
+**Årsak (lest i CSS):** den åpne folden ligger i den faste toppen med `max-height:min(40dvh,16rem)` og intern rulling; retningsknapper + husk/nullstill + filterdel ble høyere, så filterdelen havnet under kanten i en rull-boks som ikke så rullbar ut.
+**Rettelse:** taket er `min(60dvh, kortets høyde − 8 rem, 28 rem)`; en åpen fold som likevel er for høy får bunn-fade (`merkRullbar`, klassen `rullbar`) så det ser rullbart ut; innholdet er kompaktere (husk/nullstill-forklaringen er «gjelder 12 t» med full tekst i `title`, ingen egen tittel-linje over pillene, tettere linjerad). Oppsummeringen viser linjenummer også for linjer som ikke finnes her («linjene 30, 31, 150 skjult», ikke «RUT:Line:30»), og merknadene sier «skjult av filteret» i stedet for «kartets filter» (Auto-tavle og Reise).
+**Målt i ekte layout** (Playwright 390 px, appens CSS, fikstur i fast topp): kort på 520 px med 12 linjer — alle knapper synlige uten å rulle; kort på 420 px med 12 linjer — foldens innhold er 359 px mot tak 292 px, så den ruller med fade (alle knapper nås ved rulling); 5 linjer — alt synlig.
+Test: `tests/kartfilter.test.js` (CSS-kontrakt, id-fallback, ordlyd, `merkRullbar`; 3 mutasjoner faller); ordlyd i Reise-testene oppdatert.
+Onboarding: finner ✔ (knappene er synlige eller ser rullbare ut) forstår ✔ (linjenummer, «skjult av filteret») verdi ✔.
+**Forbehold:** ikke prøvd på iPhone (dvh/safe-area og rulling i fast topp er iOS-følsomt); `--rk-h`-taket er en hypotese; på lavt kort med mange linjer må du fortsatt rulle i folden. Neste steg om det er for lite: flytt filterdelen ut av den faste toppen og inn i rullefeltet.

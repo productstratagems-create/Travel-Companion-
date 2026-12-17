@@ -45,8 +45,8 @@ describe('retningsknapper (som i Auto-tavle)', () => {
 
 describe('kartets filter gjelder lista og sier det', () => {
   it('skjulte transportmidler og linjer: radene fjernes og merknaden nevner dem, modus først', () => {
-    const r = rader(metro3, buss77); const u = bygg(r, { skjulteModi: new Set(['bus']) }); expect([...u.valgte].map(d => d.lines[0].code)).toEqual(['3']); expect(u.merknad).toBe('skjult i kartets filter: Buss');
-    const u2 = bygg(r, { skjulteLinjer: new Set(['RUT:Line:3']) }); expect(u2.merknad).toBe('skjult i kartets filter: linje 3'); const u3 = bygg(r, { skjulteModi: new Set(['bus']), skjulteLinjer: new Set(['RUT:Line:3']) }); expect(u3.merknad).toBe('alt herfra er skjult i kartets filter');
+    const r = rader(metro3, buss77); const u = bygg(r, { skjulteModi: new Set(['bus']) }); expect([...u.valgte].map(d => d.lines[0].code)).toEqual(['3']); expect(u.merknad).toBe('skjult av filteret: Buss');
+    const u2 = bygg(r, { skjulteLinjer: new Set(['RUT:Line:3']) }); expect(u2.merknad).toBe('skjult av filteret: linje 3'); const u3 = bygg(r, { skjulteModi: new Set(['bus']), skjulteLinjer: new Set(['RUT:Line:3']) }); expect(u3.merknad).toBe('alt herfra er skjult av filteret');
   });
   it('uten skjulte filtre og uten rader: ingen merknad', () => { expect(bygg(rader(metro3, buss77)).merknad).toBeNull(); expect(bygg([]).merknad).toBeNull(); });
 });

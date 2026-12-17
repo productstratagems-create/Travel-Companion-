@@ -49,8 +49,8 @@ describe('stoppListe: Autos kilde (state.nearestStations), reserve ellers', () =
 describe('meldingene når utvalget er tomt', () => {
   const m0 = (d, o = {}) => { const inn = { nå, posisjon: { kind: 'ok', usable: true, grå: false, acc: 10 }, discover: d, ...o }; return bygg(inn, avgjør(null, { nå, valgt: false, aktiv: false }, nå)); };
   const utv = merknad => ({ vis: false, aktiv: 'alle', knapper: [], merknad, hjemMangler: false, sortering: null });
-  it('alt skjult av kartets filter: toppkortet sier det (ikke «Ingen avganger like ved») og veileder', () => {
-    const m = m0({ status: 'ok', stopp: [], mot: [], hjem: [], rader: [], utvalg: utv('alt herfra er skjult i kartets filter') }); expect(m.neste.tittel).toBe('Alt herfra er skjult i kartets filter'); expect(m.neste.under).toMatch(/Slå på transportmiddel eller linjer/); expect(m.neste.tittel).not.toMatch(/Ingen avganger/);
+  it('alt skjult av filteret: toppkortet sier det (ikke «Ingen avganger like ved») og veileder', () => {
+    const m = m0({ status: 'ok', stopp: [], mot: [], hjem: [], rader: [], utvalg: utv('alt herfra er skjult av filteret') }); expect(m.neste.tittel).toBe('Alt herfra er skjult av filteret'); expect(m.neste.under).toMatch(/Slå på transportmiddel eller linjer/); expect(m.neste.tittel).not.toMatch(/Ingen avganger/);
   });
   it('ingen holdeplass innen rekkevidde skilles fra «holdeplassen har ingen avganger»', () => {
     expect(m0({ status: 'tom', stopp: [], mot: [], hjem: [], rader: [], ingenHoldeplass: true }).neste.tittel).toBe('Ingen holdeplass i nærheten'); expect(m0({ status: 'tom', stopp: [], mot: [], hjem: [] }).neste.tittel).toBe('Ingen avganger like ved');

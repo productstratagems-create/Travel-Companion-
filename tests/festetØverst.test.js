@@ -28,7 +28,7 @@ describe('filterlinja og «ikke rekker» i den faste toppen (v1.218.532)', () =>
     expect(css).not.toMatch(/\.rk-innhold \.at-ikke\{position:sticky/);
     expect(css).not.toContain('rk-stikk');
     const o = regel('#v-auto.reisekort .rk-topp #auto-fast .auto-filterfold[open]');
-    expect(o).toContain('max-height:min(40dvh,16rem)');
+    expect(o).toContain('max-height:min(60dvh,calc(var(--rk-h,60dvh) - 8rem),28rem)');   // v1.218.572: taket følger kortets høyde
     expect(o).toContain('overflow-y:auto');
     expect(o).toContain('touch-action:pan-y');
   });

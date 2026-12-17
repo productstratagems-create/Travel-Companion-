@@ -74,3 +74,24 @@ describe('filteret er globalt: reiseforslag', () => {
     expect(s).toContain('senesteReiser(utenSkjulteReiser(post.tps), fristMs, nå)');
   });
 });
+
+describe('åpen fold: knappene klippes ikke (v1.218.572)', () => {
+  const css = readFileSync('src/style/settings.css', 'utf8');
+  it('åpen fold i den faste toppen har tak av kortets høyde, og rullbar-fade', () => {
+    expect(css).toMatch(/#auto-fast \.at-ikke\[open\]\{max-height:min\(60dvh,calc\(var\(--rk-h,60dvh\) - 8rem\),28rem\);/);
+    expect(css).toMatch(/details\.rullbar\[open\]\{[^}]*mask-image/);
+  });
+  it('linjenummer i oppsummeringen også for linjer som ikke finnes her', () => {
+    expect(filterOppsummering(new Set(['water', 'bus']), new Set(['RUT:Line:30', 'RUT:Line:150']))).toBe('uten båt, buss · linjene 30, 150 skjult');
+  });
+  it('ordlyden sier «filteret», ikke «kartets filter», og filterdelen har ingen egen tittel-linje', () => {
+    for (const f of ['src/views/auto.js', 'src/views/reise/inngang.js', 'src/views/reise/visningsmodell.js']) expect(readFileSync(f, 'utf8')).not.toMatch(/skjult (i|av) kartets filter/);
+    expect(filterDelHtml([dir('metro', '3', 'a'), dir('bus', '71', 'b')])).not.toContain('auto-filter-tittel');
+  });
+  it('merkRullbar setter klassen bare når innholdet er høyere enn folden', async () => {
+    const { merkRullbar } = await import('../src/views/auto.js');
+    const f = document.createElement('details'); Object.defineProperty(f, 'scrollHeight', { value: 300, configurable: true }); Object.defineProperty(f, 'clientHeight', { value: 200, configurable: true });
+    merkRullbar(f); expect(f.classList.contains('rullbar')).toBe(true);
+    Object.defineProperty(f, 'scrollHeight', { value: 200, configurable: true }); merkRullbar(f); expect(f.classList.contains('rullbar')).toBe(false);
+  });
+});

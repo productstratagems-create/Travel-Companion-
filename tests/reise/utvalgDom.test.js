@@ -48,8 +48,8 @@ describe('sortering og kartfilter', () => {
     expect([...før].sort()).toEqual([...koder()].sort());   // ingenting forsvant; rekkefølgen på de øvrige radene er dekket i visningsmodell.test.js («adapterens rekkefølge»)
   });
   it('kartets filter skjuler bussen og sier det; alt skjult sier det også', async () => {
-    storage.set('t.autoKartSkjult', JSON.stringify(['bus'])); await åpne(); expect(koder()).toEqual(['3']); expect(document.getElementById('rs-merknad').textContent).toBe('skjult i kartets filter: Buss');
-    storage.set('t.autoKartSkjult', JSON.stringify(['bus', 'metro'])); const r = monter(); r.start(); await vent(); expect(document.getElementById('rs-merknad').textContent).toBe('alt herfra er skjult i kartets filter');
+    storage.set('t.autoKartSkjult', JSON.stringify(['bus'])); await åpne(); expect(koder()).toEqual(['3']); expect(document.getElementById('rs-merknad').textContent).toBe('skjult av filteret: Buss');
+    storage.set('t.autoKartSkjult', JSON.stringify(['bus', 'metro'])); const r = monter(); r.start(); await vent(); expect(document.getElementById('rs-merknad').textContent).toBe('alt herfra er skjult av filteret');
   });
 });
 
@@ -91,7 +91,7 @@ describe('beste stopp herfra: samme kilde og rangering som Auto', () => {
     for (let i = 0; i < 60; i++) { state.nearestStations = i % 2 ? [{ ...b, distM: 195 }, { ...a, distM: 205 }] : [{ ...a, distM: 198 }, { ...b, distM: 202 }]; r.start(); await vent(); expect(tekst()).toBe(første); }
   });
   it('kartets filter skjuler alt: toppkortet sier det i stedet for «Ingen avganger like ved»', async () => {
-    storage.set('t.autoKartSkjult', JSON.stringify(['bus', 'metro'])); await åpne(); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Alt herfra er skjult i kartets filter'); expect(document.getElementById('rs-merknad').textContent).toBe('alt herfra er skjult i kartets filter');
+    storage.set('t.autoKartSkjult', JSON.stringify(['bus', 'metro'])); await åpne(); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Alt herfra er skjult av filteret'); expect(document.getElementById('rs-merknad').textContent).toBe('alt herfra er skjult av filteret');
   });
   it('ingen holdeplass i nærheten (geokoder og geo.js tomme): egen melding', async () => {
     fetchNearbyStops.mockResolvedValueOnce([]); await åpne(); expect(document.querySelector('#rs-neste .rs-neste-tittel').textContent).toBe('Ingen holdeplass i nærheten');

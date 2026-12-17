@@ -585,14 +585,14 @@ export function byggUtvalg({ stopp, retning = 'alle', desc = false, skjulteModi 
     const ktx = { her: { lat: s.lat, lon: s.lon }, fraNavn: s.navn, gang: s.gangMin ?? null, nå, hjemListe, senter: reserveFor({ lat: s.lat, lon: s.lon }), flyplass };
     return { s, alle, etterModus, synlige, ktx, gruppe: d => retningDom(d, ktx), hjem: d => !!hjemoverDom(d, ktx).hjem, fly: d => flyDom(d, ktx) };
   });
-  // «skjult i kartets filter»: modus først, så linjer (som i Tavla)
+  // «skjult av filteret»: modus først, så linjer (som i Tavla)
   const navn = [];
   for (const p of per) {
     for (const m of new Set(p.alle.filter(d => !p.etterModus.includes(d)).map(d => filterModus(d.lines && d.lines[0] && d.lines[0].mode)))) { const t = MODI_NAVN[m] || m; if (!navn.includes(t)) navn.push(t); }
     for (const d of p.alle.filter(d => !p.synlige.includes(d) && p.etterModus.includes(d))) { const l = (d.lines && d.lines[0]) || {}; if (skjulteLinjer.has(linjeNøkkel(l.id, l.code))) { const t = 'linje ' + l.code; if (!navn.includes(t)) navn.push(t); } }
   }
   const alleSynlige = per.flatMap(p => p.synlige), harRader = per.some(p => p.alle.length);
-  const merknad = !harRader ? null : !alleSynlige.length ? 'alt herfra er skjult i kartets filter' : navn.length ? 'skjult i kartets filter: ' + navn.join(', ') : null;
+  const merknad = !harRader ? null : !alleSynlige.length ? 'alt herfra er skjult av filteret' : navn.length ? 'skjult av filteret: ' + navn.join(', ') : null;
   // ÉN MODELL (src/retningsvalg.js, v1.218.516): samme regler som Auto-tavle (alltid-synlig «mot sentrum»/«hjemover», ukjent retning filtreres ikke bort, dempede tomme chips).
   const rv = retningsvalg({ per, hjemListe, rekkefølge: lært, flyNavn: flyplass ? flyTekst(flyplass) : null, senterKjent: per.some(p => !!senterFor(p.ktx.her, p.ktx.senter)) });
   const harBegge = rv.vis, linjerI = rv.linjerI, knappValg = rv.knappValg;

@@ -6144,29 +6144,29 @@ export function merkRullbar(fold) {
 }
 let _stederKart = null;   // { anker, steder, valgte }: stedene rundt stoppet tavla viser, til kartet (v1.218.576)
 const _stederBedt = new Map();   // nøkkel → når vi spurte (ÉN henting per stopp og gruppesett; feil prøves igjen etter 60 s)
-let _stederStatus = null;
+let _stederStatus = null, _stederGrunn = null, _stederDelvis = false;
 /** Henter (høyst én gang) og gir siste svar for stoppet tavla viser. Aldri per tikk: svaret kommer fra cachen, og kartet tegnes på nytt først når det er der. */
 function _stederOppdater(valgte, nå) {
   const t = _tavle(), anker = t && Number.isFinite(t.lat) && Number.isFinite(t.lon) ? { id: t.id, lat: t.lat, lon: t.lon, name: t.name } : null;
-  if (!anker || !valgte.length) { _stederKart = null; _stederStatus = null; return; }
+  if (!anker || !valgte.length) { _stederKart = null; _stederStatus = null; _stederGrunn = null; _stederDelvis = false; return; }
   const c = stederCache(anker, valgte, nå);
-  if (c) { _stederKart = { anker, steder: c.steder, valgte, status: c.status }; _stederStatus = c.status; return; }
-  _stederKart = null; _stederStatus = null;
+  if (c) { _stederKart = { anker, steder: c.steder, valgte, status: c.status }; _stederStatus = c.status; _stederGrunn = c.grunn || null; _stederDelvis = !!c.delvis; return; }
+  _stederKart = null; _stederStatus = null; _stederGrunn = null; _stederDelvis = false;
   const k = stederNøkkel(anker, valgte);
   if (_stederBedt.has(k) && nå - _stederBedt.get(k) < 60000) return;
   _stederBedt.set(k, nå);
-  hentStederVedStopp(anker, valgte).then(() => { _aKey = ''; _renderMap(); _renderBody(); }).catch(() => { /* feil står i cachen som «feil» */ });
+  hentStederVedStopp(anker, valgte).then(v => { if (v.status === 'feil' || v.delvis) logMsg('steder: ' + v.status + (v.delvis ? ' (delvis)' : '') + ' · ' + (v.grunn || ''), 'warn'); _aKey = ''; _renderMap(); _renderBody(); }).catch(() => { /* feil står i cachen som «feil» */ });
 }
 /**
  * STEDER VED STOPPET (v1.218.576): gruppechips i en egen fold. Ingen valgt = laget er av. Summary sier tilstanden: dempet «Steder · av», accent «kaffe, mat», og hva som gikk galt
  * («ingen funnet i OpenStreetMap», «kunne ikke hente»). Ren; `status` er siste svar for ankerstoppet (null = ikke hentet/ikke spurt).
  */
-export function stederFoldHtml(valgte, status = null) {
+export function stederFoldHtml(valgte, status = null, grunn = null, delvis = false) {
   if (!stederVelgerSynlig()) return '';   // skjult i Innstillinger (v1.218.577)
   const v = valgte || [];
-  const merk = v.length && status === 'tom' ? ' · ingen funnet i OpenStreetMap' : v.length && status === 'feil' ? ' · kunne ikke hente' : '';
+  const merk = !v.length ? '' : status === 'tom' ? ' · ingen funnet i OpenStreetMap' : status === 'feil' ? ' · kunne ikke hente' + (grunn ? ' (' + grunn + ')' : '') : delvis ? ' · noen grupper kunne ikke hentes' : '';
   const chips = '<div class="auto-steder-chips" role="group" aria-label="Steder ved stoppet">' + STEDSGRUPPER.map(g => '<button type="button" class="mode-pill' + (v.includes(g.id) ? ' active' : '')
-    + '" data-steder-gruppe="' + g.id + '" aria-pressed="' + v.includes(g.id) + '">' + g.emoji + ' ' + esc(g.label) + '</button>').join('') + '</div>';
+    + '" data-steder-gruppe="' + g.id + '" aria-pressed="' + v.includes(g.id) + '">' + g.emoji + ' ' + esc(g.label) + '</button>').join('') + '</div><small class="auto-steder-hint">Skjul denne velgeren: Innstillinger → Posisjon og sted → steder ved stoppet.</small>';
   return _foldDel({ klasse: ' auto-filterfold--transport auto-filterfold--steder' + (v.length ? ' auto-filterfold--aktiv' : ''), navn: 'steder', ikon: '🏪',
     tekst: v.length ? 'Steder · ' + stederOppsummering(v) + merk : 'Steder · av', liten: 'velg', innhold: chips });
 }
@@ -6592,12 +6592,12 @@ function _tegnAutoTavle(body) {
 // RETNINGEN FØRST (v1.218.493): valget («⇄ mot Oslo sentrum · velg retning») styrer anbefalt kort, «du ikke rekker», andre alternativer og bytteforslag — så det står FØR kortet.
   // FILTERLINJA OG «IKKE REKKER» står i den faste toppen, UTENFOR rullefeltet (v1.218.532): ingen sticky som kan henge etter, ingen gummibånd som trekker dem med, ingen glipe.
   const _stederValgt = gjeldendeGrupper(); _stederOppdater(_stederValgt, nå);   // steder ved stoppet (v1.218.576)
-  const _foldHtml = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') , _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus) : '');
+  const _foldHtml = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') , _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis) : '');
   // GANGTIDEN TIL ANBEFALT STOPP (v1.218.542): ÉN regning (`_gangMålt`), brukt både av marginen og av raden i kortet («fra Bøler · 2 min å gå»), så «gå om N» og «N min å gå» står sammen.
   const _anbPerr = anb ? _perrongFor(anb.rad.call) : null;   // inne på stasjonen: gangen til radens perrong (v1.218.560)
   const anbGang = _anbPerr ? { mins: _anbPerr.mins, målt: true, dist: _anbPerr.dist } : anb ? _gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) : null;
   const _ovRkHtml = _reisekort ? _ovTurSeksjon(nå) : (_ovRk = { key: null, board: null }, '');   // turen du sitter på: overganger ved neste stopp (v1.218.575)
-  const _bodyHtml = _ovRkHtml + (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  const _bodyHtml = _ovRkHtml + (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen

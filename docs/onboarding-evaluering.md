@@ -175,3 +175,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 89 | 1.218.576 | Steder-laget S1: fold med gruppechips og markører rundt stoppet (Overpass, zoom 16). | `v-auto` ✔ (konstruert); uprøvd mot ekte Overpass/iPhone. |
 | 90 | 1.218.577 | Steder: velgeren kan skjules i Innstillinger (laget av når skjult, valg huskes). | `v-settings` ✔; uprøvd på iPhone. |
 | 91 | 1.218.578 | «Underveis» A: neste stopp og avstigning (mål/klokkeslett) under turmerket i Reisekort. | `v-auto` ✔; uprøvd på ekte tur/iPhone. |
+| 92 | 1.218.579 | Steder: robust henting (per gruppe, 25 s, speil, årsak sies) og hint om skjul-valget i folden. | `v-auto`, `v-prefs` ✔ (målt valget i Playwright); uprøvd mot ekte Overpass/iPhone. |

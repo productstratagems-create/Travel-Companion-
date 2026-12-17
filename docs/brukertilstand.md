@@ -906,3 +906,12 @@ Neste snitt (rekkefølge etter din rangering): B) avvik/forsinkelse på turen og
 Test: `tests/ombordStatus.test.js` (4 mutasjoner faller).
 Onboarding: finner ✔ forstår ✔ (to linjer, samme ord som Underveis) verdi ✔ (når og hvor du går av); ingen introduksjon.
 **Forbehold:** ikke prøvd på ekte tur/iPhone; «Av ved» bygger på stedene du pleier å reise til (ikke et valgt reisemål — appen vet ikke hvor DU skal av uten det), ellers turens siste stopp; vises bare når appen har en tur (sannsynlig/bekreftet).
+
+## 157. Status (v1.218.579): Steder-laget — «kunne ikke hente» og skjul-valget var vanskelig å finne
+
+**Rapportert (versjon ≥ 577):** ingen butikker på kartet, foldlinja sa «kunne ikke hente»; skjul-valget i Innstillinger ble ikke funnet.
+**Henting (årsak ukjent — ikke målbart herfra):** hele gruppesettet gikk i ÉN tung Overpass-spørring med 10 s frist mot én server; tidsavbrudd, 429 og 5xx ga bare «kunne ikke hente». Nå: én liten spørring per gruppe (maks 3 samtidig), 25 s frist, reserveserver (`overpass.kumi.systems`) bare ved tidsavbrudd/429/5xx/nettverk, bare navngitte steder, delvis resultat vises («noen grupper kunne ikke hentes»), og **årsaken sies**: «kunne ikke hente (tidsavbrudd / for mange forespørsler / serverfeil (HTTP 5xx) / nettverk)» og skrives til loggen. Send et skjermbilde av foldlinja hvis det fortsatt feiler — da ser vi hvorfor.
+**Skjul-valget:** fantes (målt i Playwright: «steder ved stoppet» med Vis/Skjul under «Posisjon og sted», klikk lagrer `t.stederVelger=av`), men ligger langt ned i Innstillinger. Foldlinja forteller nå hvor det er: «Skjul denne velgeren: Innstillinger → Posisjon og sted → steder ved stoppet».
+Test: `tests/steder.test.js` (4 nye mutasjoner faller: reserveserver, én spørring per gruppe, grunn, frist 25 s).
+Onboarding: finner ✔ (hint i folden) forstår ✔ (grunnen sies) verdi ✔.
+**Forbehold:** **ikke prøvd mot ekte Overpass** (sandkassen når ikke verten); lengre frist, mindre spørringer og speil treffer de tre sannsynligste årsakene, men det er ikke bevist; kumi-speilet er en tredjepart uten garanti; kjør `node scripts/sjekk-steder.mjs` med nett og send tabellen.

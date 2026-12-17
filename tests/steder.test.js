@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'fs';
-import { STEDSGRUPPER, stederVelgerSynlig, settStederVelger, gjeldendeGrupper, gruppeAv, kategorierFor, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering } from '../src/stedsgrupper.js';
-import { stederTilListe, hentStederVedStopp, stederCache, _tømStederCache, STEDER_MAKS } from '../src/api/stederVedStopp.js';
+import { STEDSGRUPPER, kategorierFor, stederVelgerSynlig, settStederVelger, gjeldendeGrupper, gruppeAv, kategorierFor, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering } from '../src/stedsgrupper.js';
+import { stederTilListe, hentStederVedStopp, hentOverpassGruppe, feilGrunn, erForbigående, stederCache, _tømStederCache, STEDER_MAKS, STEDER_FRIST_MS, OVERPASS_SERVERE } from '../src/api/stederVedStopp.js';
 import { stederFoldHtml } from '../src/views/auto.js';
 import { LAPP_PRIO, lappType } from '../src/ui/lappPlass.js';
 
@@ -85,5 +85,41 @@ describe('skjul stedsvelgeren i Innstillinger (v1.218.577)', () => {
     const s = readFileSync('src/views/settings.js', 'utf8');
     expect(s).toMatch(/settStederVelger\(btn\.dataset\.val === 'på'\)/); expect(s).toMatch(/\('#pref-steder \.pref-btn'\)/);
     expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/const _stederValgt = gjeldendeGrupper\(\);/);
+  });
+});
+
+describe('robust henting (v1.218.579)', () => {
+  const err = (o) => Object.assign(new Error('x'), o);
+  it('årsaken sies i ord, og bare forbigående feil prøves på reserveserver', () => {
+    expect(feilGrunn(err({ name: 'TimeoutError' }))).toBe('tidsavbrudd'); expect(feilGrunn(err({ status: 429 }))).toBe('for mange forespørsler');
+    expect(feilGrunn(err({ status: 504 }))).toBe('serverfeil (HTTP 504)'); expect(feilGrunn(new TypeError('Failed to fetch'))).toBe('nettverk'); expect(feilGrunn(err({ status: 400 }))).toBe('avvist (HTTP 400)');
+    expect(erForbigående(err({ status: 429 }))).toBe(true); expect(erForbigående(err({ status: 502 }))).toBe(true); expect(erForbigående(err({ name: 'TimeoutError' }))).toBe(true); expect(erForbigående(err({ status: 400 }))).toBe(false);
+  });
+  it('ÉN spørring per valgt gruppe, og delvis resultat vises med grunn', async () => {
+    const hent = vi.fn(async (lat, lon, kat) => { if (kat.includes('bar') || kat.includes('pub')) throw err({ name: 'TimeoutError' }); return [sted('Kaffe A', 'catering.cafe', 40)]; });
+    const v = await hentStederVedStopp(stopp, ['kaffe', 'bar', 'mat'], { hent });
+    expect(hent).toHaveBeenCalledTimes(3); expect(hent.mock.calls.map(c => c[2])).toEqual([kategorierFor(['kaffe']), kategorierFor(['bar']), kategorierFor(['mat'])]);
+    expect(v.status).toBe('ok'); expect(v.delvis).toBe(true); expect(v.grunn).toBe('tidsavbrudd'); expect(v.steder).toHaveLength(1);
+    expect(stederCache(stopp, ['kaffe', 'bar', 'mat'], v.t + 61000)).toBeNull();   // delvis prøves igjen etter 60 s
+  });
+  it('alle feiler: status feil med grunn', async () => {
+    const v = await hentStederVedStopp(stopp, ['kaffe', 'mat'], { hent: async () => { throw err({ status: 429 }); } });
+    expect(v.status).toBe('feil'); expect(v.grunn).toBe('for mange forespørsler');
+  });
+  it('reserveserver: prøves ved 429/timeout, ikke ved 400; frist 25 s', async () => {
+    const ok = { ok: true, json: async () => ({ elements: [{ type: 'node', id: 1, lat: 59.91, lon: 10.8, tags: { name: 'Kaffeverket', amenity: 'cafe' } }] }) };
+    const f1 = vi.fn().mockResolvedValueOnce({ ok: false, status: 429 }).mockResolvedValueOnce(ok);
+    const r = await hentOverpassGruppe(59.91, 10.8, 'catering.cafe', 250, { fetchFn: f1 });
+    expect(f1.mock.calls.map(c => c[0])).toEqual([...OVERPASS_SERVERE]); expect(r[0].name).toBe('Kaffeverket');
+    const f2 = vi.fn().mockResolvedValue({ ok: false, status: 400 });
+    await expect(hentOverpassGruppe(59.91, 10.8, 'catering.cafe', 250, { fetchFn: f2 })).rejects.toMatchObject({ status: 400 }); expect(f2).toHaveBeenCalledTimes(1);
+    expect(STEDER_FRIST_MS).toBe(25000);
+    expect(f1.mock.calls[0][1].body).toContain(encodeURIComponent('["name"]'));   // bare navngitte steder
+  });
+  it('foldlinja sier grunnen og «noen grupper»', () => {
+    expect(stederFoldHtml(['mat'], 'feil', 'tidsavbrudd')).toContain('kunne ikke hente (tidsavbrudd)');
+    expect(stederFoldHtml(['mat', 'bar'], 'ok', 'tidsavbrudd', true)).toContain('noen grupper kunne ikke hentes');
+    expect(stederFoldHtml(['mat'], 'ok', null, false)).not.toContain('kunne ikke');
+    expect(stederFoldHtml([], null)).toContain('Skjul denne velgeren: Innstillinger → Posisjon og sted → steder ved stoppet');   // valget er lett å finne
   });
 });

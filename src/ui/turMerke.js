@@ -5,14 +5,17 @@
  * og byttes bare når teksten er en annen (ro).
  */
 import { state } from '../state.js';
-import { hent, avvis, turAv } from '../ombordTilstand.js';
+import { hent, avvis, turAv, turK } from '../ombordTilstand.js';
+import { underveisStatus, underveisTekst } from '../ombordStatus.js';
+import { loadFreq } from '../api/usage.js';
+import { clk } from './fmt.js';
 import { esc } from './fmt.js';
 
 /** Elementene merket tegnes i: Rute og Reisekort/Auto-kort. */
 export const TUR_MERKE_IDER = Object.freeze(['board-tur', 'rk-tur']);
 
 /** Ren: HTML-en for en tur, eller '' (ukjent bekreftelse gir ingenting). */
-export function turMerkeHtml(tur) {
+export function turMerkeHtml(tur, status = null) {
   if (!tur || (tur.bekreftelse !== 'bekreftet' && tur.bekreftelse !== 'sannsynlig')) return '';
   const ord = (tur.bekreftelse === 'bekreftet' ? 'du sitter på ' : 'ser ut som du er på ') + [tur.linje, tur.front ? 'mot ' + tur.front : ''].filter(Boolean).join(' ');
   return '<span class="tur-merke tur-' + tur.bekreftelse + '" role="status"><span class="tur-tekst">' + esc(ord) + '</span>'
@@ -23,7 +26,9 @@ export function turMerkeHtml(tur) {
 export function oppdaterTurMerker() {
   if (typeof document === 'undefined') return;
   const tur = state.jny ? null : turAv(hent());
-  const html = turMerkeHtml(tur);
+  const snap = hent(), k = tur ? turK(snap) : null;
+  const st = k ? underveisTekst(underveisStatus({ k, nå: Date.now(), ofte: loadFreq('arr').map(p => p.name) }), clk) : null;   // neste stopp og avstigning (v1.218.578)
+  const html = turMerkeHtml(tur) + (turMerkeHtml(tur) && st ? '<span class="tur-status" role="status"><span>' + esc(st.neste) + '</span><span>' + esc(st.av) + '</span></span>' : '');
   for (const id of TUR_MERKE_IDER) {
     const el = document.getElementById(id);
     if (!el) continue;

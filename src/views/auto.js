@@ -87,7 +87,9 @@ import { ombord, reiseMeta, I_FART_NOTIS, stoppPåLinja, stoppFram, vedOgNeste, 
 import { oppdaterLås } from '../api/ombordLaas.js';
 import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.js';
 import { sporVindu } from '../trail.js';
-import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId } from '../ombordTilstand.js';
+import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
+import { overgangVisning } from '../ombordOverganger.js';
+import { lesSkjulteModi, lesSkjulteLinjer } from '../kartfilter.js';
 import { journeyShapeCached, fetchJourneyShape } from '../api/entur.js';
 import { turForm } from '../ui/turForm.js';
 import { tavleUtvalg, tavleRadHtml, tavleDel, utenEgenTur, ikkeTekst, TAVLE_SIDE, gårKlokkeHtml } from '../ui/tavleRad.js';
@@ -1969,6 +1971,31 @@ export function overgangerHtml(ov, stoppNavn, åpen) {
     + ov.rader.map(rad).join('')
     + (n > ov.rader.length ? '<div class="ov-mer">+ ' + (n - ov.rader.length) + ' til innen 30 min</div>' : '')
     + '</details>';
+}
+
+/**
+ * OVERGANGER FOR TUREN DU SITTER PÅ, I REISEKORT (v1.218.575). Egen cache (ikke Auto-reisens `_ov`): ÉN henting per neste stopp og tur, aldri per tikk. Gir seksjonen øverst i lista, eller ''.
+ * Mens brettet hentes står ingenting (ingen flimring); feilet sies; hentet uten treff = ingenting å bytte til (stillhet, som i Auto-reise).
+ */
+let _ovRk = { key: null, board: null };
+function _ovTurSeksjon(nå) {
+  const k = state.jny ? null : turK(hentOmbord());
+  const sp = k ? sporVindu(state.posTrail, state.posTrailLang, nå) : [];
+  const fiks = sp.length ? sp[sp.length - 1] : null;
+  const førsteSvar = k ? overgangVisning({ k, nå, fiks }) : null;
+  if (!førsteSvar) { _ovRk = { key: null, board: null }; return ''; }
+  const st = førsteSvar.stopp, key = st.id + '|' + k.nøkkel;
+  if (_ovRk.key !== key) {
+    _ovRk = { key, board: null };
+    fetchArrBoard(st.id, ARR_BOARD_ASK, arrBoardSpørsmål(st.at))
+      .then(res => { if (_ovRk.key === key) { _ovRk.board = res.departures || []; _renderBody(); } })
+      .catch(() => { if (_ovRk.key === key) { _ovRk.board = 'feil'; _renderBody(); } });
+  }
+  if (!_ovRk.board) return '';
+  if (_ovRk.board === 'feil') return '<div class="at-filter ov-rk-feil">fant ikke overganger ved ' + esc(st.name) + ' nå</div>';
+  const v = overgangVisning({ k, nå, fiks, board: _ovRk.board, ofte: loadFreq('arr').map(p => p.name), ekstraMin: loadWalkBuffer(), skjulteModi: lesSkjulteModi(), skjulteLinjer: lesSkjulteLinjer() });
+  if (!v || !v.ov || !v.ov.rader.length) return '';
+  return '<div class="ov-rk"><div class="ov-rk-tittel">Bytte ved ' + esc(st.name) + ' · om ' + v.minTil + ' min</div>' + overgangerHtml(v.ov, st.name, true) + '</div>';
 }
 
 /* «RASKERE HVIS DU GÅR AV HER» (src/raskere.js). Hentet én gang per neste
@@ -6532,7 +6559,8 @@ function _tegnAutoTavle(body) {
   // GANGTIDEN TIL ANBEFALT STOPP (v1.218.542): ÉN regning (`_gangMålt`), brukt både av marginen og av raden i kortet («fra Bøler · 2 min å gå»), så «gå om N» og «N min å gå» står sammen.
   const _anbPerr = anb ? _perrongFor(anb.rad.call) : null;   // inne på stasjonen: gangen til radens perrong (v1.218.560)
   const anbGang = _anbPerr ? { mins: _anbPerr.mins, målt: true, dist: _anbPerr.dist } : anb ? _gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) : null;
-  const _bodyHtml = (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  const _ovRkHtml = _reisekort ? _ovTurSeksjon(nå) : (_ovRk = { key: null, board: null }, '');   // turen du sitter på: overganger ved neste stopp (v1.218.575)
+  const _bodyHtml = _ovRkHtml + (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen

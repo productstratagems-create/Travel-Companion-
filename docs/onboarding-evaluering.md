@@ -171,3 +171,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 85 | 1.218.572 | Filterdelen klippes ikke: høyere tak, bunn-fade, kompaktere innhold, linjenummer og «skjult av filteret». | `v-auto` ✔ (målt i Chromium); uprøvd på iPhone. |
 | 86 | 1.218.573 | Transportmidler og linjer i egen fold med dempet/accent-summary; retningsfolden uten filter. | `v-auto` ✔ (målt i Chromium); uprøvd på iPhone. |
 | 87 | 1.218.574 | Turen du sitter på fjernes fra «rekker/ikke rekker»-lista i Reisekort (merket øverst beholdes). | `v-auto` ✔; uprøvd på iPhone/ekte tur. |
+| 88 | 1.218.575 | Reisekort: overganger ved neste stopp øverst når du sitter på en tur. | `v-auto` ✔ (skjermbilde med konstruert brett); uprøvd på ekte tur/iPhone. |

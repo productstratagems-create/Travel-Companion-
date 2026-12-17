@@ -75,10 +75,14 @@ export function turAv(s) {
  * TURENS ID (v1.218.574): `serviceJourney.id` for turen du sitter på (låst eller én kandidat i fart), eller null. Ren, over et snapshot.
  * Lista bruker den til å la være å tilby turen du allerede sitter på som en avgang («du rekker ikke» var feil ord).
  */
-export function turSjId(s) {
+/** Kandidaten (turen med sine stopp) bak `turSjId`, eller null (v1.218.575). */
+export function turK(s) {
   const t = turAv(s);
   if (!t || (t.bekreftelse !== 'bekreftet' && t.bekreftelse !== 'sannsynlig')) return null;
-  const k = s.lås && s.lås.k && s.lås.k.nøkkel === t.nøkkel ? s.lås.k : (s.dom && s.dom.kandidater || []).find(x => x && x.nøkkel === t.nøkkel);
+  return (s.lås && s.lås.k && s.lås.k.nøkkel === t.nøkkel ? s.lås.k : (s.dom && s.dom.kandidater || []).find(x => x && x.nøkkel === t.nøkkel)) || null;
+}
+export function turSjId(s) {
+  const k = turK(s);
   const id = k && k.call && k.call.serviceJourney && k.call.serviceJourney.id;
   return id || null;
 }

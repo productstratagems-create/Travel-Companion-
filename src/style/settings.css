@@ -1478,3 +1478,5 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .auto-filterfold--transport .auto-filter-del{border-top:0;margin-top:0}
 /* Begge foldene åpne på lavt kort: hele den faste toppen får tak (kortets høyde − 8 rem) og ruller, så lista aldri presses til null (v1.218.573) */
 #v-auto.reisekort .rk-topp #auto-fast{max-height:calc(var(--rk-h,60dvh) - 8rem);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.ov-rk{margin:.2rem 0 .6rem}
+.ov-rk-tittel{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-soft);margin:.2rem 0 .3rem}

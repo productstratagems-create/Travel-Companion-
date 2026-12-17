@@ -51,7 +51,8 @@ describe('Reisekort: filter og «hvor langt» er foldet', () => {
   it('auto.js legger hurtigvalgene i en fold med navn når kortformen er på, og viser valget i oppsummeringen', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
     expect(s).toMatch(/export function filterFoldHtml\(/);
-    expect(s).toMatch(/<details class="auto-filterfold"' \+ foldAttr\('retning'\)/);
+    expect(s).toMatch(/<details class="auto-filterfold' \+ klasse \+ '"' \+ foldAttr\(navn\)/);   // v1.218.573: én funksjon bygger begge foldene
+    expect(s).toMatch(/navn: 'retning', ikon: '⇄'/);
     expect(s).toMatch(/const _foldHtml = \(_reisekort \? filterFoldHtml\(/);   // v1.218.493: retningsvalget står FØR anbefalingskortet (det styrer det)
   });
 });

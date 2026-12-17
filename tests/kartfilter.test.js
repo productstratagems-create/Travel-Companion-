@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'fs';
 import { reiseSkjult, utenSkjulteReiser, filterOppsummering, filterAktivt, skrivFilter, nullstillFilter, lesSkjulteModi, lesSkjulteLinjer, SKJULT_NØKKEL } from '../src/kartfilter.js';
-import { filterDelHtml, filterTekstFor, filterPillerHtml, filterFoldHtml } from '../src/views/auto.js';
+import { filterDelHtml, filterTekstFor, filterPillerHtml, filterFoldHtml, transportFoldHtml, valgMinneHtml } from '../src/views/auto.js';
 import { byttRader, søkRader } from '../src/views/reise/inngang.js';
 
 beforeEach(() => { localStorage.clear(); localStorage.setItem('__activeProfile', 'default'); });
@@ -39,17 +39,37 @@ describe('filteret bor i kortet', () => {
     expect(filterDelHtml(dirs)).toContain('data-fvis-alle');
     expect(filterTekstFor(dirs)).toBe('uten t-bane · linje 81 skjult');
   });
-  it('summary-linja viser oppsummeringen på egen linje, bare når filteret er aktivt', () => {
-    expect(filterFoldHtml('x', 'mot Oslo sentrum', 'uten trikk')).toContain('<span class="auto-filterfold-filter">uten trikk</span>');
-    expect(filterFoldHtml('x', 'mot Oslo sentrum', '')).not.toContain('auto-filterfold-filter');
+  it('transport har egen fold: dempet «alle transportmidler» uten filter, accent + oppsummering med filter', () => {
+    const h0 = transportFoldHtml(dirs);
+    expect(h0).toContain('data-fold="transport"'); expect(h0).toContain('auto-filterfold--transport'); expect(h0).not.toContain('auto-filterfold--aktiv');
+    expect(h0).toContain('alle transportmidler'); expect(h0).toContain('data-fmodus="metro"'); expect(h0).toContain('data-flinje="RUT:Line:71"');
+    skrivFilter(new Set(['tram']), new Set(['RUT:Line:81']));
+    const h1 = transportFoldHtml(dirs);
+    expect(h1).toContain('auto-filterfold--aktiv'); expect(h1).toContain('uten trikk · linje 81 skjult'); expect(h1).not.toContain('alle transportmidler');
+  });
+  it('retningsfolden har ikke lenger filter: verken piller eller oppsummering, og egen fold-nøkkel', () => {
+    skrivFilter(new Set(['metro']), new Set());
+    const r = filterFoldHtml('<div>knapper</div>', 'mot Oslo sentrum');
+    expect(r).toContain('data-fold="retning"'); expect(r).not.toContain('data-fmodus'); expect(r).not.toContain('uten t-bane');
+    expect(transportFoldHtml(dirs)).not.toContain('data-fold="retning"');
+  });
+  it('transportfolden tegnes ikke når det ikke er noe å velge; husk/nullstill hører til retningen', () => {
+    expect(transportFoldHtml([dir('bus', '71', 'a')])).toBe('');
+    expect(valgMinneHtml('mot', null)).toContain('data-husk-valg');
+  });
+  it('åpen/lukket for transportfolden huskes og er adskilt fra retningsfoldens', async () => {
+    const { settFold } = await import('../src/ui/fold.js');
+    settFold('transport', true);
+    expect(transportFoldHtml(dirs)).toMatch(/<details[^>]*data-fold="transport"[^>]* open/);
+    expect(filterFoldHtml('x', 'y')).not.toMatch(/data-fold="retning"[^>]* open/);
   });
   it('under to valg er det ingenting å velge: ingen filterdel', () => { expect(filterDelHtml([dir('bus', '71', 'a')])).toBe(''); });
   it('lag-panelet på kartet er borte; kartet leser fortsatt filteret', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
     expect(s).not.toContain('leggTilLag(_aMap');
     expect(s).toMatch(/bein = utenSkjulteLinjerBein\(filtrerBein\(bein, _skjulteModi\(\)\), _skjulteLinjer\(\)\)/);
-    expect(s).toMatch(/, filterTekstFor\(alleDirs\)\)/);   // oppsummeringen står i summary-linja
-    expect(s).toMatch(/filterFoldHtml\(retningKnapper[^\n]*filterDelHtml\(alleDirs\)/);
+    expect(s).toMatch(/const _foldHtml = \(_reisekort \? filterFoldHtml\(retningKnapper[^\n]*\) \+ transportFoldHtml\(alleDirs\) : ''\);/);   // begge foldene i den faste toppen
+    expect(s).toMatch(/retningKnapper \+ \(harRekkevidde\(_atRetning\) \? rekkeviddeRadHtml\(_rekkevidde, rekkeTall\) : ''\) \+ transportFoldHtml\(alleDirs\)\)/);   // Auto-tavle: inline
   });
 });
 
@@ -93,5 +113,16 @@ describe('åpen fold: knappene klippes ikke (v1.218.572)', () => {
     const f = document.createElement('details'); Object.defineProperty(f, 'scrollHeight', { value: 300, configurable: true }); Object.defineProperty(f, 'clientHeight', { value: 200, configurable: true });
     merkRullbar(f); expect(f.classList.contains('rullbar')).toBe(true);
     Object.defineProperty(f, 'scrollHeight', { value: 200, configurable: true }); merkRullbar(f); expect(f.classList.contains('rullbar')).toBe(false);
+  });
+});
+
+describe('to folder i den faste toppen (v1.218.573)', () => {
+  const css = readFileSync('src/style/settings.css', 'utf8');
+  it('hele #auto-fast har tak etter kortets høyde, slik at to åpne folder ikke fjerner lista', () => {
+    expect(css).toMatch(/#v-auto\.reisekort \.rk-topp #auto-fast\{max-height:calc\(var\(--rk-h,60dvh\) - 8rem\);overflow-y:auto;/);
+  });
+  it('lukket transportfold uten filter er lav og dempet; aktiv er accent', () => {
+    expect(css).toMatch(/\.auto-filterfold--transport > summary\{min-height:36px\}/);
+    expect(css).toMatch(/\.auto-filterfold--aktiv > summary \.auto-filterfold-valgt\{color:var\(--accent\)/);
   });
 });

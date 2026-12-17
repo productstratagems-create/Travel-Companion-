@@ -1471,3 +1471,10 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .at-valgminne small{font-size:11px;color:var(--text-soft)}
 .auto-filter-del .auto-map-linjer{border-top:0;margin-top:2px;padding-top:0;gap:0 4px}
 .auto-filter-del .linje-pill{padding:4px 6px;min-height:40px;display:inline-flex;align-items:center}
+.auto-filterfold--transport > summary{min-height:36px}
+.auto-filterfold--transport:not(.auto-filterfold--aktiv) > summary{color:var(--text-soft)}
+.auto-filterfold--transport:not(.auto-filterfold--aktiv) .auto-filterfold-ikon{color:var(--text-soft)}
+.auto-filterfold--aktiv > summary .auto-filterfold-valgt{color:var(--accent);white-space:normal}
+.auto-filterfold--transport .auto-filter-del{border-top:0;margin-top:0}
+/* Begge foldene åpne på lavt kort: hele den faste toppen får tak (kortets høyde − 8 rem) og ruller, så lista aldri presses til null (v1.218.573) */
+#v-auto.reisekort .rk-topp #auto-fast{max-height:calc(var(--rk-h,60dvh) - 8rem);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}

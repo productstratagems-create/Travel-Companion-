@@ -32,7 +32,7 @@ Hver eksporterte `*Html`-funksjon i `auto.js` står i tabellen (låst av `tests/
 | «Husk valget» / «nullstill» og 12-timers levetid på retnings-/rekkeviddevalg (`valgMinneHtml`) | mangler | v1.218.518: levetiden og loggen gjelder også Reise (samme lagring, `src/retningsminne.js`), men «husk»/«nullstill»-knappene står bare i Reisekort/Auto-tavle |
 | Kommune og landsdel som andre trinn, «mine områder» (`områdeRadHtml`) | mangler | |
 | Kommune/fylke-merke på raden (`stedMerke`) | har | v1.218.465: merket kommer fra delt `radRekkevidde` |
-| Transportmiddel- og linjefilteret i foldens filterdel (`filterPillerHtml`, `filterDelHtml`; v1.218.571, globalt, `src/kartfilter.js`) | vurderes | Reise leser samme lagring og filtrerer sine reiseforslag; egen filterdel i Reise er ikke bygd |
+| Transportmiddel- og linjefilteret i foldens filterdel (`filterPillerHtml`, `filterDelHtml`, `transportFoldHtml` — egen fold fra v1.218.573; v1.218.571, globalt, `src/kartfilter.js`) | vurderes | Reise leser samme lagring og filtrerer sine reiseforslag; egen filterdel i Reise er ikke bygd |
 | Filtervalgene bak én foldlinje (`filterFoldHtml`) | vurderes | huskes åpen/lukket (`ui/fold.js`); Reise har egne seksjoner |
 | «Ett bytte unna» | vurderes | eksperiment i Auto |
 | Reiser med bytte (`kombiRadHtml`) | mangler | |

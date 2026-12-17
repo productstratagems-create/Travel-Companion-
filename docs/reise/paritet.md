@@ -33,6 +33,7 @@ Hver eksporterte `*Html`-funksjon i `auto.js` står i tabellen (låst av `tests/
 | Kommune og landsdel som andre trinn, «mine områder» (`områdeRadHtml`) | mangler | |
 | Kommune/fylke-merke på raden (`stedMerke`) | har | v1.218.465: merket kommer fra delt `radRekkevidde` |
 | Transportmiddel- og linjefilteret i foldens filterdel (`filterPillerHtml`, `filterDelHtml`, `transportFoldHtml` — egen fold fra v1.218.573; v1.218.571, globalt, `src/kartfilter.js`) | vurderes | Reise leser samme lagring og filtrerer sine reiseforslag; egen filterdel i Reise er ikke bygd |
+| Steder ved stoppet: gruppechips i egen fold (`stederFoldHtml`, v1.218.576) og markører rundt stoppet | mangler | bevisst bare i Reisekort/Auto-tavle i første snitt; Reise senere (S4) |
 | Filtervalgene bak én foldlinje (`filterFoldHtml`) | vurderes | huskes åpen/lukket (`ui/fold.js`); Reise har egne seksjoner |
 | «Ett bytte unna» | vurderes | eksperiment i Auto |
 | Reiser med bytte (`kombiRadHtml`) | mangler | |

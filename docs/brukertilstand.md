@@ -880,3 +880,12 @@ Onboarding: finner ✔ forstår ✔ (lista sier ikke lenger noe usant om turen d
 Test: `tests/ombordOverganger.test.js` (4 mutasjoner faller: ignorer filter, regn fra nå, ta med turen selv, hent hvert tikk). Skjermbilde sett i 390 px mørk (konstruert brett, ekte `overgangerHtml`).
 Onboarding: finner ✔ (øverst i lista) forstår ✔ (overskriften sier hvor og når) verdi ✔ (relevante byttemuligheter mens du sitter på); ingen introduksjon.
 **Forbehold:** ikke prøvd på ekte tur/iPhone; feil hypotese gir overganger ved feil stopp til × trykkes (lista under er uendret); under bakken kan GPS hindre at tur identifiseres (da vises ingenting); overgangene filtreres ikke på «mot sentrum»-chip ennå; ingen anbefalt-kort for overgangene; neste snitt (valgfritt): flere stopp fram og automatisk streng bekreftelse.
+
+## 154. Status (v1.218.576): Steder-laget — butikker, kafeer og restauranter rundt stoppet (S1)
+
+**Bestilt:** et kartlag med næringsdrift (butikker, kafeer, restauranter …) som enkelt og raskt kan skrus av og på. **Valg etter diskusjon:** primært det som er ved avgangsstedet/stoppet/målet (orientering etter skilt, og bruk), kontroll bare med gruppechips i kortet, Overpass med strenge grenser.
+**S1:** egen fold «Steder · av/kaffe, mat» i Reisekort/Auto-tavle med seks gruppechips (kaffe & bakst, mat, bar & pub, dagligvare & apotek, butikker, kultur; `src/stedsgrupper.js`, én definisjon mot kategoriene i `api/places.js`). Valgte grupper tegnes som markører (emoji + navn) rundt stoppet fra zoom 16, med laveste lapp-prioritet. Overpass-henting (`api/stederVedStopp.js`): radius 250 m, tak 40, ÉN henting per stopp og gruppesett, døgncache, feil prøves igjen etter 60 s; tom og feil sies hver for seg.
+Neste snitt: trykk på sted → ark med åpningstid (S2), samme lag i Valgt avgang/Underveis ved avstigningsstoppet (S3), Reise/Geoapify/smilefjes (S4).
+Test: `tests/steder.test.js` (4 mutasjoner faller: gruppefilter, cache, zoom, kartnøkkel); `scripts/sjekk-steder.mjs` = probe mot ekte Overpass (kjøres med nett). Skjermbilde 390 px av foldens tilstander og markørene (konstruert).
+Onboarding: finner ✔ (egen fold, dempet «Steder · av») forstår ✔ (gruppene har navn og emoji; tom/feil sies) verdi ✔ (skiltene du ser i virkeligheten); ingen introduksjon.
+**Forbehold:** **ikke prøvd mot ekte Overpass** (sandkassen når ikke verten) — dekning i distrikt, svartid og fair-use ukjent; kjør `node scripts/sjekk-steder.mjs` med nett; ikke prøvd på iPhone; anker er stoppet tavla viser (ikke alltid anbefalt stopp); bare Reisekort/Auto-tavle.

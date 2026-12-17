@@ -250,3 +250,9 @@ Overskriften, kartets innramming og gangruten følger det valgte stoppet (`_stop
 
 ## Flyplass-temaet på kartet (v1.218.566)
 Når «mot flyplassen» er valgt tegner Reisekort-kartet flyplassen (✈ og kortnavn) og «av her»-markøren ved stoppet på anbefalt (ellers første) rad som ligger nærmest flyplassen. Innrammingen tar dem med BARE når flyplassen ligger innen `FLY_RAMME_KM` (12 km) fra deg — ellers ville lokalkartet zoomet ut til regionnivå (ett tema, lesbart kart); lenger unna står markørene utenfor utsnittet, og raden/detaljene sier avstanden. Markøren går gjennom `roligVerdi` og har eget ledd (`|f`) i kartnøkkelen.
+
+## Steder ved stoppet (v1.218.576)
+Spørsmålet laget svarer på: «hva ligger ved stoppet jeg står ved (eller skal til)?» — orientering (kjente butikkskilt) og bruk (stedet kan være målet). Ikke generell POI-utforsking.
+- **Anker, ikke utsnitt:** steder hentes bare rundt stoppet tavla viser (radius 250 m, tak 40), ÉN henting per stopp og gruppesett, cachet i et døgn (`api/stederVedStopp.js`). Overpass (OpenStreetMap), samme spørring som `api/places.js`.
+- **Tegnes fra zoom 16:** emoji i sirkel + navn (skiltet). Lappene har laveste prioritet (`LAPP_PRIO.sted` = 7) og taper alltid for stopp, symboler og gangpiller. Laget har egen del i kartnøkkelen (`|st…`) og styrer aldri innramming eller zoom.
+- **Kontroll:** seks gruppechips i en egen fold i kortet (`stederFoldHtml`), global og lagret (`t.stederGrupper`); ingen valgt = laget er av (summary «Steder · av»). Tom/feil sies: «ingen funnet i OpenStreetMap» / «kunne ikke hente».

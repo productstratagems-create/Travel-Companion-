@@ -11,7 +11,7 @@
  */
 
 /** Prioriteten per lapptype — én tabell for kartet. Lavere tall = viktigere. */
-export const LAPP_PRIO = { stopp: 1, symbol: 1.5, gang: 2, plattformDin: 3, annet: 4, linje: 5, plattform: 6 };
+export const LAPP_PRIO = { stopp: 1, symbol: 1.5, gang: 2, plattformDin: 3, annet: 4, linje: 5, plattform: 6, sted: 7 };   // sted (v1.218.576): butikker/kafeer taper alltid for kollektivlappene
 
 const kolliderer = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
@@ -48,6 +48,7 @@ export function lappType(klasser) {
   if (k.has('gang-pille')) return 'gang';
   if (k.has('quay-pin')) return k.has('aktiv') ? 'plattformDin' : 'plattform';
   if (k.has('edd-ende-merke')) return 'linje';
+  if (k.has('lapp-sted')) return 'sted';
   return 'annet';
 }
 

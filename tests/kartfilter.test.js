@@ -68,8 +68,8 @@ describe('filteret bor i kortet', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
     expect(s).not.toContain('leggTilLag(_aMap');
     expect(s).toMatch(/bein = utenSkjulteLinjerBein\(filtrerBein\(bein, _skjulteModi\(\)\), _skjulteLinjer\(\)\)/);
-    expect(s).toMatch(/const _foldHtml = \(_reisekort \? filterFoldHtml\(retningKnapper[^\n]*\) \+ transportFoldHtml\(alleDirs\) : ''\);/);   // begge foldene i den faste toppen
-    expect(s).toMatch(/retningKnapper \+ \(harRekkevidde\(_atRetning\) \? rekkeviddeRadHtml\(_rekkevidde, rekkeTall\) : ''\) \+ transportFoldHtml\(alleDirs\)\)/);   // Auto-tavle: inline
+    expect(s).toMatch(/const _foldHtml = \(_reisekort \? filterFoldHtml\(retningKnapper[^\n]*\) \+ transportFoldHtml\(alleDirs\) \+ stederFoldHtml\(_stederValgt, _stederStatus\) : ''\);/);   // begge foldene i den faste toppen
+    expect(s).toMatch(/retningKnapper \+ \(harRekkevidde\(_atRetning\) \? rekkeviddeRadHtml\(_rekkevidde, rekkeTall\) : ''\) \+ transportFoldHtml\(alleDirs\) \+ stederFoldHtml\(_stederValgt, _stederStatus\)\)/);   // Auto-tavle: inline
   });
 });
 

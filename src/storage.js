@@ -51,6 +51,7 @@ const ALL_KEYS = [
   't.retningValgTid',
   't.retningHusk',
   't.retningLogg',
+  't.stederGrupper',   // v1.218.576: gruppene i stederlaget (kaffe, mat, …); ingen valgt = laget er av
   // Ruter du har åpnet (v1.218.534): lokalt, slettes med «slett alt appen husker». Nivå 1.
   't.ruteValg',
   // Stopp du har sagt nei til som forslag på hjem (v1.218.519). Nivå 1.

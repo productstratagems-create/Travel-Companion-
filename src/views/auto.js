@@ -89,6 +89,7 @@ import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.j
 import { sporVindu } from '../trail.js';
 import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
+import { trengerHenting } from '../brettFriskhet.js';
 import { merkFraAndreStopp } from '../stoppModi.js';
 import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
@@ -795,6 +796,8 @@ export function boardState(o) {
 
   // NOT ASKED IS NOT EMPTY. This is the bug, not the wording: the screen said
   // «ingen avganger» about something it had not looked at.
+  // FEILET ER IKKE «HENTER» OG IKKE «TOM» (v1.218.582): appen prøver selv på nytt (src/brettFriskhet.js).
+  if (c.feilet && !(c.dirs || []).length) return { kind: 'feil', label: 'Fikk ikke avganger \u2014 pr\u00f8ver igjen \u2026' };
   if (!c.asked) return { kind: 'henter', label: 'Henter avganger \u2026' };
 
   const dirs = c.dirs || [];
@@ -804,7 +807,7 @@ export function boardState(o) {
   // fact from «the stop gave us nothing», and the reader can act on it: a
   // refresh will help here and will not help there.
   if (dirs.length && !live.length) {
-    return { kind: 'passert', label: 'Avgangene herfra har g\u00e5tt. Hent p\u00e5 nytt.' };
+    return { kind: 'passert', label: 'Avgangene herfra har g\u00e5tt \u2014 henter nye \u2026' };
   }
 
   if (!dirs.length) {
@@ -5071,12 +5074,14 @@ function _tegnFraValg() {
   el.innerHTML = knapp('nå', _fraModus) + FRA_REKKEFØLGE.map(v => knapp(v, fraKnappTekst(_fraModus, fraTid(v, nå), nå))).join('');
 }
 
-function _load() {
+function _load({ stille = false } = {}) {
   if (!_stop) return;
   // Tavla hentes for dette stoppet; hurtigvalgene regnes herfra til neste henting (v1.218.283).
   _tavleStopp = _stop; _avklar.dirsFor = _stop.id;
+  const seq = ++_loadSeq; _henter = true; _sistForsøk = Date.now();   // v1.218.582: en STILLE oppfriskning beholder lista (ingen «henter …»-blink)
+  const feilet = () => { if (seq !== _loadSeq) return; _henter = false; _feilTeller++; _renderBody(); };
   const body = _el('auto-body');
-  if (body) body.innerHTML = '<div class="dest-prev-loading">henter avganger…</div>';
+  if (body && !stille) body.innerHTML = '<div class="dest-prev-loading">henter avganger…</div>';
   // ETTER ET TIDSPUNKT (v1.218.130): hele knutepunktet hentes fra det.
   if (Number.isFinite(_fraMs)) {
     const her = _stop, fra = _fraMs, modus = _fraModus;
@@ -5086,11 +5091,11 @@ function _load() {
     const innen = c => modus !== 'ankomst' || Date.parse(c.expectedDepartureTime || c.aimedDepartureTime) <= fra;
     Promise.all(steder.map(s => hentStoppAvganger(s.id, modus === 'ankomst' ? 60 : 30, start, vindu).then(sp => ({ stopp: s, sp }))))
       .then(svar => {
-        if (!_stop || _stop.id !== her.id || _fraMs !== fra || _fraModus !== modus) return;
+        if (seq !== _loadSeq || !_stop || _stop.id !== her.id || _fraMs !== fra || _fraModus !== modus) return;
         const hoved = (svar[0] && svar[0].sp) || { estimatedCalls: [], situations: [] };
         const kall = slåSammenKall(svar.filter(x => x.sp).map((x, i) => ({ stopp: x.stopp.id === her.id ? null : x.stopp, kall: (x.sp.estimatedCalls || []).filter(innen) })));
         _lastAvganger(hoved, kall, svar.slice(1).filter(x => x.sp).map(x => x.sp));
-      });
+      }).catch(feilet);
     return;
   }
   // 30 rather than the default 12. numberOfDepartures caps the WHOLE board,
@@ -5107,15 +5112,15 @@ function _load() {
       Promise.all(naboer.map(n => Promise.race([hentStoppAvganger(n.id, 20), vent(KNUTEPUNKT_VENT_MS)])
         .then(sp => ({ stopp: n, sp }))))
         .then(svar => {
-          if (!_stop || !her || _stop.id !== her.id) return;
+          if (seq !== _loadSeq || !_stop || !her || _stop.id !== her.id) return;
           const kall = slåSammenKall([{ stopp: null, kall: stop.estimatedCalls || [] },
             ...svar.filter(x => x.sp).map(x => ({ stopp: x.stopp, kall: x.sp.estimatedCalls || [] }))]);
           _lastAvganger(stop, kall, svar.filter(x => x.sp).map(x => x.sp));
         });
     },
     (err) => {
-      logMsg('auto-reise: ' + err, 'err');
-      if (body) body.innerHTML = '<div class="dest-prev-empty">Fikk ikke avganger herfra.</div>';
+      logMsg('auto-reise: ' + err + (_feilTeller ? ' (forsøk ' + (_feilTeller + 1) + ')' : ''), 'err');
+      feilet();   // v1.218.582: prøves igjen av seg selv (backoff), ikke bare ved ↻
     },
     AUTO_BOARD_DEPARTURES, AUTO_PER_LINE);
 }
@@ -5208,7 +5213,9 @@ function _åpneFraVelger(el, v) {
 const KNUTEPUNKT_VENT_MS = 2500;
 function _lastAvganger(stop, kall, naboSvar) {
     {
+      _henter = false; _feilTeller = 0;   // v1.218.582
       _dirs = groupDirections(kall);
+      if (_dirs.length) _tomtFor = null;
       _rå = kall;
       bassengInn(_kandidatBasseng, kall, Date.now());   // v1.218.142
       _hentetMs = Date.now();
@@ -5406,6 +5413,13 @@ export function nattFerdigeHtml(dirs, natt) {
  * AGENTS.md: «Si hva du ikke vet». Ferskt: en stille linje. Gammelt eller
  * frakoblet: et varsel, fordi tidene under da kan være feil. */
 let _hentetMs = null;
+// BRETTET HOLDER SEG FERSKT (v1.218.582, src/brettFriskhet.js): henting i gang, siste forsøk, feil på rad, gjenopptakelse (synlig/online/pageshow) og én ekstra prøve på tomt svar.
+let _henter = false, _sistForsøk = 0, _feilTeller = 0, _loadSeq = 0, _tving = false, _tomtFor = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) _tving = true; });
+  window.addEventListener('online', () => { _tving = true; });
+  window.addEventListener('pageshow', () => { _tving = true; });
+}
 export { OPPDATERT_GAMMEL_MIN };
 export function oppdatertHtml(hentetMs, nå, påNett = true) {
   const o = oppdatertTekst(hentetMs, nå, påNett);
@@ -6618,7 +6632,7 @@ function _tegnAutoTavle(body) {
         k.forEach(r => ut.push(_kombiRadHtml(r, kombi.indexOf(r))));
         return ut.join('');
       })() + '</div>' + bunn
-    : merknad + hjemMerk + '<div class="dest-prev-empty">' + (skjulteNavn.length && _dirs.length ? 'alt herfra er skjult av filteret' : rekkeTall && _rekkevidde ? 'ingen avganger herfra går ' + (_rekkevidde === 'lokalt' ? 'bare nært' : _rekkevidde) + ' nå — trykk «' + REKKEVIDDE_TEKST[_rekkevidde] + '» igjen for alle' : (_atRetning !== 'alle' ? 'ingen avganger ' + _retningTekst(_atRetning) + ' herfra nå' : 'ingen avganger herfra den nærmeste timen')) + '</div>');
+    : merknad + hjemMerk + '<div class="dest-prev-empty">' + (skjulteNavn.length && _dirs.length ? 'alt herfra er skjult av filteret <button type="button" class="auto-fra-knapp" data-fvis-alle="1">vis alle</button>' : rekkeTall && _rekkevidde ? 'ingen avganger herfra går ' + (_rekkevidde === 'lokalt' ? 'bare nært' : _rekkevidde) + ' nå — trykk «' + REKKEVIDDE_TEKST[_rekkevidde] + '» igjen for alle' : (_atRetning !== 'alle' ? 'ingen avganger ' + _retningTekst(_atRetning) + ' herfra nå' : 'ingen avganger herfra den nærmeste timen')) + '</div>');
   const fast = _el('auto-fast');
   const _fastHtml = _reisekort ? _foldHtml + (rader.length ? ikkeHtml : '') : '';
   // UENDRET TEGNING RØRES IKKE (v1.218.548, Reisekort iterasjon 7): tikken (1 s) skrev hele lista på nytt og bandt alle lyttere på nytt — et trykk som varte over et tikk mistet klikket (knappen var byttet ut mellom ned og opp), og tekstmarkering/fokus gikk tapt. Sist skrevne HTML + `_dirs` + selve DOM-noden avgjør (andre skrivere av #auto-body bytter noden).
@@ -6800,7 +6814,7 @@ function _renderBody() {
       // herfra» — an error message for a stop that had answered perfectly.
       // Caught by the probe; no test could see it, because the throw is in
       // the renderer.
-      + esc(boardState({ asked: _asked, dirs: _dirs, live: [], nextMs: _nextMs,
+      + esc(boardState({ asked: _asked, feilet: _feilTeller > 0, dirs: _dirs, live: [], nextMs: _nextMs,
         now: Date.now(), horizonMins: NEXT_DEPARTURE_HORIZON_MINS }).label) + '</div>';
     return;
   }
@@ -7910,7 +7924,15 @@ export function renderAuto() {
   // draws the stop the heading names, never the one it named last second.
   _renderMap();
   const need = _stop && !_dirs.length && _askedFor !== _stop.id;
-  if (need) { _askedFor = _stop.id; _load(); } else _renderBody();
+  if (need) { _askedFor = _stop.id; _load(); }
+  else {
+    // BRETTET HOLDER SEG FERSKT OG PRØVER SELV PÅ NYTT (v1.218.582): feil → backoff, gammelt → stille oppfriskning, gjenopptatt → ny henting, tomt → én ekstra prøve.
+    const nåF = Date.now(), fr = _stop ? trengerHenting({ nå: nåF, hentetMs: _hentetMs, forsøkMs: _sistForsøk, feilTeller: _feilTeller, henter: _henter && nåF - _sistForsøk < 20000, tomt: !_dirs.length,
+      tomtPrøvd: _tomtFor === _stop.id, synlig: typeof document === 'undefined' || !document.hidden, påNett: typeof navigator === 'undefined' || navigator.onLine !== false, tving: _tving }) : null;
+    _tving = false;
+    if (fr && fr.henting) { if (fr.grunn === 'tom') _tomtFor = _stop.id; _load({ stille: fr.stille }); }
+    _renderBody();
+  }
 }
 
 /** Fresh screen when the mode is entered, so it never opens on a stale stop. */

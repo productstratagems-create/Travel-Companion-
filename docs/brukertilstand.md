@@ -934,3 +934,13 @@ Onboarding: finner ✔ forstår ✔ (glyfene stemmer med virkeligheten) verdi �
 Test: `tests/stoppModi.test.js` (4 mutasjoner faller).
 Onboarding: finner ✔ forstår ✔ (raden sier hvor du må gå) verdi ✔; ingen ny komponent.
 **Forbehold:** ikke prøvd på iPhone; gangtid til eierstoppet er målt eller anslått (merket «ca.»); rader der Entur ikke oppgir stoppinfo forblir uten «fra».
+
+## 160. Status (v1.218.582): appen henter avgangene på nytt av seg selv
+
+**Rapportert (skjermbilde 19:31):** «Det skjer ofte at bruker må refreshe for å få opp avganger. Det må appen sørge for selv.»
+**Årsak (lest i `auto.js`):** avgangene ble hentet ÉN gang per stopp (`_askedFor`): feilet første henting eller var svaret tomt, sto det til ↻ ble trykket. Ingen periodisk oppfriskning (`_hentetMs` ble bare vist som «oppdatert for N min siden»), ingen gjenopptakelse når appen ble synlig eller nettet kom tilbake, og «Avgangene herfra har gått. Hent på nytt.» ba brukeren gjøre jobben selv.
+**Nå** (`src/brettFriskhet.js`, ren; kalles i render-tikken, ingen ny timer): (1) **feil → backoff** 2/5/15/30 s (deretter hvert 30. s) mens skjermen er synlig og nettet er på; (2) **brett eldre enn 60 s oppfriskes stille** (lista beholdes, ingen «henter …»-blink); (3) **gjenopptakelse**: `visibilitychange`→synlig, `online` og `pageshow` henter på nytt når brettet er eldre enn 30 s; (4) **tomt svar** får én ekstra prøve etter 10 s; (5) tilstanden sies: «Fikk ikke avganger — prøver igjen …» og «Avgangene herfra har gått — henter nye …»; stale svar (annet stopp/ny henting) forkastes (`_loadSeq`); (6) filter-tomtilstanden «alt herfra er skjult av filteret» har en «vis alle»-knapp (skjermbildet viste nettopp den).
+**Målt i ekte app** (Playwright, geolokasjon Mortensrud, ekte Entur med route-mock): Entur nede → «Fikk ikke avganger — prøver igjen …» og 4 forsøk med backoff; Entur tilbake → 17 rader uten ↻.
+Test: `tests/brettFriskhet.test.js` (5 mutasjoner faller).
+Onboarding: finner ✔ forstår ✔ (sier at den prøver igjen) verdi ✔ (ingen manuell refresh); ingen ny komponent.
+**Forbehold:** ikke prøvd på iPhone (PWA-suspendering, 5G-skifter); 60 s/30 s/10 s og backoff-tall er hypoteser; hyppigere henting øker Entur-trafikken (ett kall per stopp og nabostopp per minutt); Reise-skjermen er ikke endret; en tom liste kan også skyldes filteret «uten buss» (egen «vis alle»).

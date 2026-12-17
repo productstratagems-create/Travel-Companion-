@@ -68,7 +68,7 @@ describe('filteret bor i kortet', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
     expect(s).not.toContain('leggTilLag(_aMap');
     expect(s).toMatch(/bein = utenSkjulteLinjerBein\(filtrerBein\(bein, _skjulteModi\(\)\), _skjulteLinjer\(\)\)/);
-    expect(s).toMatch(/const _foldHtml = \(_reisekort \? filterFoldHtml\(retningKnapper[^\n]*\) \+ transportFoldHtml\(alleDirs\) \+ stederFoldHtml\(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis\) : ''\);/);   // begge foldene i den faste toppen
+    expect(s).toMatch(/_transportDel \? \{ id: 'transport', ikon: '⛭', kort: filterTekstFor\(alleDirs\) \|\| 'transport'/);   // v1.218.585: chip i filterraden   // begge foldene i den faste toppen
     expect(s).toMatch(/retningKnapper \+ \(harRekkevidde\(_atRetning\) \? rekkeviddeRadHtml\(_rekkevidde, rekkeTall\) : ''\) \+ transportFoldHtml\(alleDirs\) \+ stederFoldHtml\(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis\)\)/);   // Auto-tavle: inline
   });
 });
@@ -119,7 +119,7 @@ describe('åpen fold: knappene klippes ikke (v1.218.572)', () => {
 describe('to folder i den faste toppen (v1.218.573)', () => {
   const css = readFileSync('src/style/settings.css', 'utf8');
   it('hele #auto-fast har tak etter kortets høyde, slik at to åpne folder ikke fjerner lista', () => {
-    expect(css).toMatch(/#v-auto\.reisekort \.rk-topp #auto-fast\{max-height:calc\(var\(--rk-h,60dvh\) - 8rem\);overflow-y:auto;/);
+    expect(css).toMatch(/#v-auto\.reisekort \.rk-topp #auto-fast\{position:relative;overflow:visible\}/);   // v1.218.585: panelet flyter over lista og har eget tak
   });
   it('lukket transportfold uten filter er lav og dempet; aktiv er accent', () => {
     expect(css).toMatch(/\.auto-filterfold--transport > summary\{min-height:36px\}/);

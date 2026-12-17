@@ -1477,7 +1477,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .auto-filterfold--aktiv > summary .auto-filterfold-valgt{color:var(--accent);white-space:normal}
 .auto-filterfold--transport .auto-filter-del{border-top:0;margin-top:0}
 /* Begge foldene åpne på lavt kort: hele den faste toppen får tak (kortets høyde − 8 rem) og ruller, så lista aldri presses til null (v1.218.573) */
-#v-auto.reisekort .rk-topp #auto-fast{max-height:calc(var(--rk-h,60dvh) - 8rem);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#v-auto.reisekort .rk-topp #auto-fast{position:relative;overflow:visible}
 .ov-rk{margin:.2rem 0 .6rem}
 .ov-rk-tittel{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-soft);margin:.2rem 0 .3rem}
 /* Stederlaget (v1.218.576) */
@@ -1494,15 +1494,30 @@ html.view-kortflyt #onboard-chip{display:none!important}
 #v-auto.reisekort #auto-where.set-section{margin-bottom:.2rem;padding-bottom:0}
 #v-auto.reisekort .auto-stop-under{margin:-.3rem 0 .35rem}
 #v-auto.reisekort .rk-topp #auto-topp{padding-bottom:.2rem}
-/* REISEKORT: ÉN FILTERRAD (v1.218.584). Retning, transport, steder og «ikke rekker» står som chips på én rad (to ved lange tekster) i stedet for stablede folder. Åpen fold bryter til egen linje under raden. */
-#v-auto.reisekort #auto-fast{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start;padding:.2rem 0 .3rem}
-#v-auto.reisekort #auto-fast > details{flex:0 1 auto;min-width:0;max-width:100%;margin:0;border:1px solid rgba(var(--border-rgb),.35);border-radius:999px;background:var(--bg)}
-#v-auto.reisekort #auto-fast > details > summary{min-height:36px;padding:.1rem .75rem;gap:.35rem;font-size:13px;line-height:1.2}
-#v-auto.reisekort #auto-fast > details > summary small{display:none}
-#v-auto.reisekort #auto-fast > details > summary .auto-filterfold-valgt{flex:0 1 auto}
-#v-auto.reisekort #auto-fast > details > summary::after{content:'▾';font-size:10px;color:var(--text-soft)}
-#v-auto.reisekort #auto-fast > details[open] > summary::after{content:'▴'}
-#v-auto.reisekort #auto-fast > details[open]{flex:1 0 100%;border-radius:14px;padding:0 .5rem .3rem}
-#v-auto.reisekort #auto-fast > details.auto-filterfold--transport:not(.auto-filterfold--aktiv) > summary,#v-auto.reisekort #auto-fast > details.auto-filterfold--steder:not(.auto-filterfold--aktiv) > summary{color:var(--text-soft)}
-#v-auto.reisekort #auto-fast > .dest-prev-empty{flex:1 0 100%}
-#v-auto.reisekort #auto-fast > details > summary::after{margin-left:.2rem}
+
+/* ===== FILTERRADEN V2 (v1.218.585, src/ui/filterRad.js) ===== */
+#v-auto.reisekort .rk-filterdel{position:relative}
+#v-auto.reisekort .rk-filterrad{position:relative}
+.rk-chiprad{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:.35rem 1px .4rem;-webkit-mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
+.rk-chiprad::-webkit-scrollbar{display:none}
+.rk-filterdel[data-hand="høyre"] .rk-chiprad > :first-child{margin-left:auto}
+.rk-filterdel[data-hand="venstre"] .rk-chiprad > :last-child{margin-right:auto}
+.rk-fchip{flex:0 0 auto;display:inline-flex;align-items:center;gap:.35rem;min-height:36px;padding:0 .75rem;border-radius:999px;border:1px solid rgba(var(--border-rgb),.45);background:transparent;color:var(--text-soft);font:inherit;font-size:13px;line-height:1;white-space:nowrap;cursor:pointer;position:relative}
+.rk-fchip::before{content:"";position:absolute;inset:-4px 0}   /* trykkflate 44 px */
+.rk-fchip.aktiv{background:rgba(var(--accent-rgb),.18);border-color:rgba(var(--accent-rgb),.65);color:var(--accent)}
+.rk-fchip.åpen{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.rk-fchip-ikon{font-size:14px}
+.rk-fchip-tekst{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.rk-fchip-antall{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--bg);font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+.rk-fchip-pil{font-size:10px;opacity:.8}
+.rk-panel{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:2px;padding:.4rem .75rem .7rem;border-radius:14px;border:1px solid rgba(var(--border-rgb),.5);background:var(--bg);box-shadow:0 10px 28px rgba(0,0,0,.45);max-height:min(60dvh,calc(var(--rk-h,60dvh) - 9rem),26rem);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.rk-panel-topp{display:flex;align-items:center;justify-content:space-between;gap:.5rem;position:sticky;top:-.4rem;background:var(--bg);padding:.2rem 0 .35rem;z-index:1}
+.rk-panel[data-hand="venstre"] .rk-panel-topp{flex-direction:row-reverse}
+.rk-panel-tittel{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-soft);font-weight:500}
+.rk-panel-lukk{min-height:36px;padding:0 .9rem;border-radius:999px;border:1px solid var(--accent);background:rgba(var(--accent-rgb),.16);color:var(--accent);font:inherit;font-size:13px;cursor:pointer}
+.rk-ikke{border-top:1px solid rgba(var(--border-rgb),.25)}
+.rk-ikke-tittel{display:flex;align-items:center;gap:.5rem;width:100%;min-height:40px;padding:0;background:none;border:0;color:var(--text-soft);font:inherit;font-size:13px;cursor:pointer}
+.rk-ikke[data-hand="høyre"] .rk-ikke-tittel{justify-content:flex-end;text-align:right}
+.rk-ikke[data-hand="venstre"] .rk-ikke-tittel{justify-content:flex-end;flex-direction:row-reverse}
+.rk-ikke-pil{font-size:11px}
+.rk-ikke-liste{max-height:min(45dvh,calc(var(--rk-h,60dvh) - 11rem),22rem);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-left:.5rem;border-left:2px solid rgba(var(--border-rgb),.35);margin:0 0 .3rem}

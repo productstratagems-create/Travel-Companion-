@@ -12,7 +12,7 @@ describe('filterlinja og «ikke rekker» i den faste toppen (v1.218.532)', () =>
     expect(rkKilde).toMatch(/topp: n => n\.id === 'auto-topp' \|\| n\.id === 'auto-fast'/);
   });
   it('auto.js tegner filterlinja og ikke-folden i #auto-fast i kortform, ikke i lista', () => {
-    expect(auto).toMatch(/const _fastHtml = _reisekort \? _foldHtml \+ \(rader\.length \? ikkeHtml : ''\) : '';/);
+    expect(auto).toMatch(/const _fastHtml = _reisekort \? filterDelKortHtml\(\{ hånd: _hånd, åpen: _filterPanel, ikke: _ikkeRad,/);   // v1.218.585: chip-rad + panel + «ikke rekker»-rad
     expect(auto).toMatch(/fast\.innerHTML = _fastHtml;/);   // v1.218.548: skrives bare ved endring (uendretTegning)
     expect(auto).toContain("(_reisekort ? '' : ikkeHtml) + anbefalingAndreHtml(anb)");
     // filterlinja står ikke lenger først i body.innerHTML

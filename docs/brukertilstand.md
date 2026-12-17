@@ -984,3 +984,8 @@ Onboarding: finner ✔ (✕ er standard lukk) forstår ✔ verdi ✔; ingen intr
 Samme årsak som panelet (§164): dra-håndtereren for kortet fanget fingeren på chip-raden. `draIgnorert` omfatter nå `.rk-chiprad`, som også har `touch-action:pan-x pan-y`. Test: `tests/panelRulling.test.js`.
 Onboarding: finner ✔ (alle chips kan nås) forstår ✔ verdi ✔; ingen introduksjon.
 **Forbehold:** ikke prøvd på iPhone; et loddrett drag som starter på chip-raden flytter ikke lenger kortet (håndtaket og topplinja gjør det).
+
+## 167. Chip-raden: ingen «skygge» over første/siste chip (v1.218.589)
+Kantfaden (14 px maske) lå over første chip i hvile. Raden har nå 16 px sidepadding, så chippene står klare av faden, som bare dekker innhold som rulles under. Test: `tests/panelRulling.test.js`.
+Onboarding: finner ✔ forstår ✔ verdi ✔ (første chip er leselig); ingen introduksjon.
+**Forbehold:** «skygge» er tolket som kantfaden; ikke prøvd på iPhone.

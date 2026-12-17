@@ -873,3 +873,10 @@ Neste snitt (planlagt, hver for seg gir verdi): overganger ved neste stopp som e
 Test: `tests/egenTur.test.js` (4 mutasjoner faller).
 Onboarding: finner ✔ forstår ✔ (lista sier ikke lenger noe usant om turen du sitter på) verdi ✔; ingen ny visuell komponent.
 **Forbehold:** ikke prøvd på iPhone/ekte tur; er hypotesen feil (du går i fart langs en trasé), skjules én avgang til du trykker ×; endrer tidligere valg «bare et merke, ingen rader skjules» (v1.218.453) etter ditt nye ønske.
+
+## 153. Status (v1.218.575): overganger ved neste stopp når du sitter på en tur (Reisekort)
+
+**Bestilt:** relevante kort i lista når brukeren er ombord — overganger til andre linjer/ruter og retninger. **Snitt 2 (additivt):** når appen ser ut til at du sitter på en tur (låst, eller én kandidat i fart; ikke ved tvil og ikke når en reise er startet), står en åpen seksjon øverst i lista: «Bytte ved Tøyen · om 3 min» med overgangene (samme `overganger`-logikk og `overgangerHtml` som Auto-reise: regnet fra ANKOMSTEN til stoppet, turen/linja du sitter på er utelatt, «ikke rekker» og innstilt utelatt, relevante først, høyst 3). Det globale filteret (transportmidler/linjer) gjelder overgangene. Lista under er uendret. Ren modul `src/ombordOverganger.js`; én henting per neste stopp og tur (egen cache), ingen flimring mens brettet hentes, «fant ikke overganger ved X nå» ved feil (ukjent ≠ ingen), ingenting når det ikke finnes overganger.
+Test: `tests/ombordOverganger.test.js` (4 mutasjoner faller: ignorer filter, regn fra nå, ta med turen selv, hent hvert tikk). Skjermbilde sett i 390 px mørk (konstruert brett, ekte `overgangerHtml`).
+Onboarding: finner ✔ (øverst i lista) forstår ✔ (overskriften sier hvor og når) verdi ✔ (relevante byttemuligheter mens du sitter på); ingen introduksjon.
+**Forbehold:** ikke prøvd på ekte tur/iPhone; feil hypotese gir overganger ved feil stopp til × trykkes (lista under er uendret); under bakken kan GPS hindre at tur identifiseres (da vises ingenting); overgangene filtreres ikke på «mot sentrum»-chip ennå; ingen anbefalt-kort for overgangene; neste snitt (valgfritt): flere stopp fram og automatisk streng bekreftelse.

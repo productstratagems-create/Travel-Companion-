@@ -90,6 +90,7 @@ import { sporVindu } from '../trail.js';
 import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
+import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel } from '../ui/filterRad.js';
 import { merkFraAndreStopp } from '../stoppModi.js';
 import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
@@ -5415,9 +5416,13 @@ export function nattFerdigeHtml(dirs, natt) {
  * frakoblet: et varsel, fordi tidene under da kan være feil. */
 let _hentetMs = null;
 // BRETTET HOLDER SEG FERSKT (v1.218.582, src/brettFriskhet.js): henting i gang, siste forsøk, feil på rad, gjenopptakelse (synlig/online/pageshow) og én ekstra prøve på tomt svar.
+let _filterPanel = null;   // hvilket filterpanel som er åpent i kortformen (ikke lagret: lukket ved ny åpning av appen, v1.218.585)
 let _henter = false, _sistForsøk = 0, _feilTeller = 0, _loadSeq = 0, _tving = false, _tomtFor = null;
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) _tving = true; });
+  // Trykk utenfor filterraden lukker panelet (v1.218.585).
+  document.addEventListener('click', e => { if (_filterPanel && e.target && e.target.closest && !e.target.closest('.rk-filterrad')) { _filterPanel = null; _renderBody(); } });
+  document.addEventListener('keydown', e => { if (_filterPanel && e.key === 'Escape') { _filterPanel = null; _renderBody(); } });
   window.addEventListener('online', () => { _tving = true; });
   window.addEventListener('pageshow', () => { _tving = true; });
 }
@@ -6177,10 +6182,20 @@ function _stederOppdater(valgte, nå) {
  * STEDER VED STOPPET (v1.218.576): gruppechips i en egen fold. Ingen valgt = laget er av. Summary sier tilstanden: dempet «Steder · av», accent «kaffe, mat», og hva som gikk galt
  * («ingen funnet i OpenStreetMap», «kunne ikke hente»). Ren; `status` er siste svar for ankerstoppet (null = ikke hentet/ikke spurt).
  */
+/** Merknaden bak valget når hentingen ikke ga steder («ingen funnet i OpenStreetMap», «kunne ikke hente (tidsavbrudd)»). Ren. */
+export function stederMerk(v, status, grunn, delvis) {
+  return !(v || []).length ? '' : status === 'tom' ? ' · ingen funnet i OpenStreetMap' : status === 'feil' ? ' · kunne ikke hente' + (grunn ? ' (' + grunn + ')' : '') : delvis ? ' · noen grupper kunne ikke hentes' : '';
+}
+/** Gruppechipsene og hintet — innholdet i foldens/panelets steder-del (v1.218.585). */
+export function stederInnholdHtml(valgte) {
+  const v = valgte || [];
+  return '<div class="auto-steder-chips" role="group" aria-label="Steder ved stoppet">' + STEDSGRUPPER.map(g => '<button type="button" class="mode-pill' + (v.includes(g.id) ? ' active' : '')
+    + '" data-steder-gruppe="' + g.id + '" aria-pressed="' + v.includes(g.id) + '">' + g.emoji + ' ' + esc(g.label) + '</button>').join('') + '</div><small class="auto-steder-hint">Skjul denne velgeren: Innstillinger → Posisjon og sted → steder ved stoppet.</small>';
+}
 export function stederFoldHtml(valgte, status = null, grunn = null, delvis = false) {
   if (!stederVelgerSynlig()) return '';   // skjult i Innstillinger (v1.218.577)
   const v = valgte || [];
-  const merk = !v.length ? '' : status === 'tom' ? ' · ingen funnet i OpenStreetMap' : status === 'feil' ? ' · kunne ikke hente' + (grunn ? ' (' + grunn + ')' : '') : delvis ? ' · noen grupper kunne ikke hentes' : '';
+  const merk = stederMerk(v, status, grunn, delvis);
   const chips = '<div class="auto-steder-chips" role="group" aria-label="Steder ved stoppet">' + STEDSGRUPPER.map(g => '<button type="button" class="mode-pill' + (v.includes(g.id) ? ' active' : '')
     + '" data-steder-gruppe="' + g.id + '" aria-pressed="' + v.includes(g.id) + '">' + g.emoji + ' ' + esc(g.label) + '</button>').join('') + '</div><small class="auto-steder-hint">Skjul denne velgeren: Innstillinger → Posisjon og sted → steder ved stoppet.</small>';
   return _foldDel({ klasse: ' auto-filterfold--transport auto-filterfold--steder' + (v.length ? ' auto-filterfold--aktiv' : ''), navn: 'steder', ikon: '🏪',
@@ -6610,7 +6625,7 @@ function _tegnAutoTavle(body) {
 // RETNINGEN FØRST (v1.218.493): valget («⇄ mot Oslo sentrum · velg retning») styrer anbefalt kort, «du ikke rekker», andre alternativer og bytteforslag — så det står FØR kortet.
   // FILTERLINJA OG «IKKE REKKER» står i den faste toppen, UTENFOR rullefeltet (v1.218.532): ingen sticky som kan henge etter, ingen gummibånd som trekker dem med, ingen glipe.
   const _stederValgt = gjeldendeGrupper(); _stederOppdater(_stederValgt, nå);   // steder ved stoppet (v1.218.576)
-  const _foldHtml = (_reisekort ? filterFoldHtml(retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') , _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '')) + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis) : '');
+  // (v1.218.585: foldene er erstattet av chip-rad + panel i kortformen, se `_fastHtml`; Auto-tavle uten kortform har dem inline.)
   // GANGTIDEN TIL ANBEFALT STOPP (v1.218.542): ÉN regning (`_gangMålt`), brukt både av marginen og av raden i kortet («fra Bøler · 2 min å gå»), så «gå om N» og «N min å gå» står sammen.
   const _anbPerr = anb ? _perrongFor(anb.rad.call) : null;   // inne på stasjonen: gangen til radens perrong (v1.218.560)
   const anbGang = _anbPerr ? { mins: _anbPerr.mins, målt: true, dist: _anbPerr.dist } : anb ? _gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) : null;
@@ -6635,7 +6650,22 @@ function _tegnAutoTavle(body) {
       })() + '</div>' + bunn
     : merknad + hjemMerk + '<div class="dest-prev-empty">' + (skjulteNavn.length && _dirs.length ? 'alt herfra er skjult av filteret <button type="button" class="auto-fra-knapp" data-fvis-alle="1">vis alle</button>' : rekkeTall && _rekkevidde ? 'ingen avganger herfra går ' + (_rekkevidde === 'lokalt' ? 'bare nært' : _rekkevidde) + ' nå — trykk «' + REKKEVIDDE_TEKST[_rekkevidde] + '» igjen for alle' : (_atRetning !== 'alle' ? 'ingen avganger ' + _retningTekst(_atRetning) + ' herfra nå' : 'ingen avganger herfra den nærmeste timen')) + '</div>');
   const fast = _el('auto-fast');
-  const _fastHtml = _reisekort ? _foldHtml + (rader.length ? ikkeHtml : '') : '';
+  // FILTERRADEN V2 (v1.218.585, src/ui/filterRad.js): én chip-rad (retning · transport · steder), ETT panel som flyter over lista, og «N ikke rekker» som seksjonsrad; tittel/pil/«Ferdig» på tommelsiden (t.hånd).
+  const _hånd = lastHånd(), _transportDel = filterDelHtml(alleDirs), _stSynlig = stederVelgerSynlig();
+  const _retningInnhold = retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '');
+  const _retTekst = _retningTekst(_atRetning) + (_rekkevidde && harRekkevidde(_atRetning) ? ' · ' + (REKKEVIDDE_TEKST[_rekkevidde] || '') : '');
+  const _ikkeRad = rader.length && del.ikke.length
+    ? ikkeRadHtml({ kort: ikkeKort(del.ikke), full: ikkeTekst(del.ikke), åpen: _atIkkeÅpen, hånd: _hånd, innhold: '<div class="at-liste">' + del.ikke.map((x, i) => tavleRadHtml(x, nå, i, meld)).join('') + '</div>' })
+    : (rader.length ? '' : '');
+  const _fastHtml = _reisekort ? filterDelKortHtml({ hånd: _hånd, åpen: _filterPanel, ikke: _ikkeRad,
+    chips: [
+      _retningInnhold ? { id: 'retning', ikon: '⇄', kort: _retTekst, full: 'Retning: ' + _retTekst, aktiv: _atRetning !== 'alle' || !!_rekkevidde } : null,
+      _transportDel ? { id: 'transport', ikon: '⛭', kort: filterTekstFor(alleDirs) || 'transport', full: 'Transportmidler og linjer', aktiv: filterAktivt() } : null,
+      _stSynlig ? { id: 'steder', ikon: '🏪', kort: _stederValgt.length ? stederOppsummering(_stederValgt) + stederMerk(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis) : 'steder', full: 'Steder ved stoppet', aktiv: _stederValgt.length > 0 } : null,
+    ].filter(Boolean),
+    panel: _filterPanel === 'retning' ? { id: 'retning', tittel: 'Retning', innhold: _retningInnhold }
+      : _filterPanel === 'transport' ? { id: 'transport', tittel: 'Transportmidler og linjer', innhold: _transportDel }
+      : _filterPanel === 'steder' && _stSynlig ? { id: 'steder', tittel: 'Steder ved stoppet', innhold: stederInnholdHtml(_stederValgt) } : null }) : '';
   // UENDRET TEGNING RØRES IKKE (v1.218.548, Reisekort iterasjon 7): tikken (1 s) skrev hele lista på nytt og bandt alle lyttere på nytt — et trykk som varte over et tikk mistet klikket (knappen var byttet ut mellom ned og opp), og tekstmarkering/fokus gikk tapt. Sist skrevne HTML + `_dirs` + selve DOM-noden avgjør (andre skrivere av #auto-body bytter noden).
   if (uendretTegning({ sist: body._sistHtml, ny: _bodyHtml, sistNode: body._sistNode, node: body.firstChild, sistData: body._sistDirs, data: _dirs })
     && (!fast || (_fastHtml === '' ? fast.innerHTML === '' : uendretTegning({ sist: fast._sistHtml, ny: _fastHtml, sistNode: fast._sistNode, node: fast.firstChild })))) return;
@@ -6696,6 +6726,9 @@ function _tegnAutoTavle(body) {
     _atRetning = b.dataset.retning; _lagreRetning(_atRetning); _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _hurtigStraks = true; _listeValgt = null; _renderBody(); _renderWhere();
   }));
   _hjemLangtTrykk(body); if (fast) _hjemLangtTrykk(fast);
+  rot.qa('[data-filterpanel]').forEach(b => b.addEventListener('click', () => { _filterPanel = veksleFilterPanel(_filterPanel, b.dataset.filterpanel); _renderBody(); }));
+  rot.qa('[data-filterpanel-lukk]').forEach(b => b.addEventListener('click', () => { _filterPanel = null; _renderBody(); }));
+  rot.qa('[data-ikke-veksle]').forEach(b => b.addEventListener('click', () => { _atIkkeÅpen = !_atIkkeÅpen; _renderBody(); }));
   rot.qa('details.auto-filterfold, details.at-ikke').forEach(d => { merkRullbar(d); d.addEventListener('toggle', () => merkRullbar(d)); });   // bunn-fade når det er mer å rulle til (v1.218.572)
   const det = rot.q('.at-ikke');
   if (det) det.addEventListener('toggle', () => { _atIkkeÅpen = det.open; });

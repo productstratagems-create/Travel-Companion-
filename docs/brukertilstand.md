@@ -960,3 +960,12 @@ Onboarding: finner ✔ forstår ✔ (etiketten og filterlinja sier ikke det samm
 Test: `tests/filterrad.test.js` (3 mutasjoner faller); eldre tekstpinn («alle transportmidler») oppdatert.
 Onboarding: finner ✔ (tilstanden står i selve chipen) forstår ✔ verdi ✔ (mer plass til anbefalingen); ingen introduksjon.
 **Forbehold:** ikke prøvd på iPhone; fire chips rommer ikke på én rad på 390 px (to rader, ~90 px); lange tilstandstekster («uten buss, trikk · linje 81 skjult») brytes i chipen (kan bli høy ved mange skjulte linjer); retningsautomatikk (forhåndsvalg basert på posisjon) er neste leveranse.
+
+## 163. Status (v1.218.585): filterraden v2 — velprøvd mønster, tommelsiden følger hånden
+
+**Rapportert:** chip-raden (v1.218.584) var ikke pen — brutt i to ujevne rader, og utvidet form (særlig «ikke rekker») var en stor pille-ramme rundt lista med to piler. Ønsket: velprøvd UX/UI, og klikkbare titler høyre-/venstrestilt etter hånd-innstillingen.
+**Mønsteret** (Material/Baymard/eBay, se kildene i planen): én rad med chips som aldri bryter (rulles ved behov, fade i kantene), chip med ▾ åpner et panel, aktivt valg står i selve chipen (accent-fylt, antall ved flere). **Panelet** (`src/ui/filterRad.js`): ETT felles panel som **flyter over lista** (skyver ikke innhold → ro), overskrift og **«Ferdig» på tommelsiden**, eget tak og rulling; trykk utenfor/Esc lukker; bare ett åpent om gangen. **«N ikke rekker» er ikke en filterchip** men en seksjonsrad i lista: full bredde, ingen pille, én pil (▸/▾), åpen = radene innrykket under en tynn linje. **Hånd** (`t.hånd`): `data-hand` styrer chip-radens justering, «ikke rekker»-radens tittel/pil og panelets «Ferdig» (høyrehendt: høyre; venstrehendt: speilvendt).
+**Målt** (Playwright 390 px, ekte app, begge hender): toppen 124 px (260 før A+B), chip-rad 48 px uten bryting (`flex-wrap:nowrap`), åpent panel øker ikke topphøyden (flyter over), «ikke rekker» åpen uten ramme; skjermbilder høyre/venstre sett.
+Test: `tests/filterrad.test.js` (4 mutasjoner faller: bryting, panel i flyt, hånd, to åpne paneler); eldre fold-pinner oppdatert bevisst.
+Onboarding: finner ✔ (tilstanden står i chipen) forstår ✔ (ett panel, «Ferdig», én pil) verdi ✔ (mer plass til anbefalingen); ingen introduksjon.
+**Forbehold:** ikke prøvd på iPhone (overlegg i fast topp, horisontal rulling og tommelavstand må bekreftes av deg); panelet legger seg over de øverste radene i lista mens det er åpent; en chip med svært lang tilstandstekst avkortes (full tekst i tooltip); Auto-tavle uten kortform har fortsatt foldene inline.

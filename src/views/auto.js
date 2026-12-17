@@ -96,7 +96,7 @@ import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVed
 import { lesSkjulteModi, lesSkjulteLinjer } from '../kartfilter.js';
 import { journeyShapeCached, fetchJourneyShape } from '../api/entur.js';
 import { turForm } from '../ui/turForm.js';
-import { tavleUtvalg, tavleRadHtml, tavleDel, utenEgenTur, ikkeTekst, TAVLE_SIDE, gårKlokkeHtml } from '../ui/tavleRad.js';
+import { tavleUtvalg, tavleRadHtml, tavleDel, utenEgenTur, ikkeTekst, ikkeKort, TAVLE_SIDE, gårKlokkeHtml } from '../ui/tavleRad.js';
 import { joinJourney, velgMålIdx } from '../journey.js';
 import { logEvent, recentEvents } from '../api/eventLog.js';
 import { loadConsent } from '../api/consent.js';
@@ -6202,7 +6202,7 @@ export function transportFoldHtml(dirs) {
   const del = filterDelHtml(dirs);
   if (!del) return '';
   const tekst = filterTekstFor(dirs);
-  return _foldDel({ klasse: ' auto-filterfold--transport' + (tekst ? ' auto-filterfold--aktiv' : ''), navn: 'transport', ikon: '⛭', tekst: tekst || 'alle transportmidler', liten: 'velg', innhold: del });
+  return _foldDel({ klasse: ' auto-filterfold--transport' + (tekst ? ' auto-filterfold--aktiv' : ''), navn: 'transport', ikon: '⛭', tekst: tekst || 'transport', liten: 'velg', innhold: del });
 }
 /** «Husk valget» og «nullstill» (v1.218.518): vises bare når et valg ER aktivt. Et valg gjelder 12 timer, med mindre det huskes. Ren bortsett fra lagringen den leser. */
 export function valgMinneHtml(retning = _atRetning, rekkevidde = _rekkevidde) {
@@ -6602,7 +6602,7 @@ function _tegnAutoTavle(body) {
   const merknad = skjulteNavn.length ? '<div class="at-filter">skjult av filteret: ' + esc(skjulteNavn.join(', ')) + '</div>' : '';
   const ikkeHtml = del.ikke.length
     ? (del.rekker.length ? '' : '<div class="dest-prev-empty">ingen avganger du kan ta nå</div>')   // bare ikke-rekkbare og innstilte igjen (v1.218.399)
-      + '<details class="at-ikke"' + (_atIkkeÅpen ? ' open' : '') + '><summary>' + esc(ikkeTekst(del.ikke)) + '</summary><div class="at-liste">'
+      + '<details class="at-ikke"' + (_atIkkeÅpen ? ' open' : '') + '><summary title="' + esc(ikkeTekst(del.ikke)) + '">' + esc(_reisekort ? ikkeKort(del.ikke) : ikkeTekst(del.ikke)) + '</summary><div class="at-liste">'
       + del.ikke.map((x, i) => tavleRadHtml(x, nå, i, meld)).join('') + '</div></details>'
     : '';
   const bunn = '<div class="at-bunn">' + (_atSlutt ? 'ikke flere avganger herfra' : _atHenter ? 'henter flere …' : '') + '</div>';

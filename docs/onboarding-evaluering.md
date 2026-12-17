@@ -180,3 +180,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 94 | 1.218.581 | Reisekort-lista: «fra <stopp> · N min å gå» på alle rader fra et annet stopp enn ankeret. | `v-auto` ✔; uprøvd på iPhone. |
 | 95 | 1.218.582 | Brettet henter selv på nytt: backoff ved feil, stille oppfriskning ≥ 60 s, gjenopptakelse (synlig/online), én ekstra prøve på tomt; «vis alle» i filter-tomtilstand. | `v-auto` ✔ (målt mot ekte Entur med mock); uprøvd på iPhone. |
 | 96 | 1.218.583 | Reisekort: kompakt overskrift (tittel skjult, mindre navn, etikett uten retning). | `v-auto` ✔ (målt −39 px); uprøvd på iPhone. |
+| 97 | 1.218.584 | Reisekort: én filterrad med chips (retning, transport, steder, ikke rekker) i stedet for stablede folder. | `v-auto` ✔ (målt 151 → 90 px); uprøvd på iPhone. |

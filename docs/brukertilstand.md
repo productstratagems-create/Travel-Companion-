@@ -952,3 +952,11 @@ Onboarding: finner ✔ forstår ✔ (sier at den prøver igjen) verdi ✔ (ingen
 Test: `tests/kompaktTopp.test.js` (2 mutasjoner faller).
 Onboarding: finner ✔ forstår ✔ (etiketten og filterlinja sier ikke det samme to ganger) verdi ✔ (mer plass til anbefalingen); ingen introduksjon.
 **Forbehold:** ikke prøvd på iPhone; navnet er mindre (lange navn krymper fortsatt via `tilpassNavn`).
+
+## 162. Status (v1.218.584): Reisekort — én filterrad med chips (B)
+
+**Bestilt:** redusere høyden på toppen (A + B). **Snitt B:** retning, transport, steder og «ikke rekker» står som chips på én rad (to ved lange tekster) i stedet for fire stablede folder; åpen fold bryter til egen linje under raden (`flex:1 0 100%`) med samme innhold, tak og bunn-fade som før. Ren CSS pluss kortere summary-tekster: «transport» (dempet uten filter, accent «uten buss» med), «N ikke rekker» (`ikkeKort`; den lange teksten står som tooltip og i Auto-tavle). «velg»-teksten er skjult (chipen er trykkflaten, ▾/▴ viser tilstanden).
+**Målt** (Playwright 390 px, ekte app, Mortensrud): filterdelen 151 → 90 px (to chip-rader); toppen totalt 260 (før A) → 221 (A) → 160 px (B) — anbefalt-kortet starter 99 px høyere.
+Test: `tests/filterrad.test.js` (3 mutasjoner faller); eldre tekstpinn («alle transportmidler») oppdatert.
+Onboarding: finner ✔ (tilstanden står i selve chipen) forstår ✔ verdi ✔ (mer plass til anbefalingen); ingen introduksjon.
+**Forbehold:** ikke prøvd på iPhone; fire chips rommer ikke på én rad på 390 px (to rader, ~90 px); lange tilstandstekster («uten buss, trikk · linje 81 skjult») brytes i chipen (kan bli høy ved mange skjulte linjer); retningsautomatikk (forhåndsvalg basert på posisjon) er neste leveranse.

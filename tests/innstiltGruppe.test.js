@@ -59,7 +59,7 @@ describe('ikkeTekst', () => {
 describe('tegningen', () => {
   it('summary bruker ikkeTekst, og alt-innstilt har en forklaring i stedet for en tom liste', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
-    expect(a).toMatch(/<summary>' \+ esc\(ikkeTekst\(del\.ikke\)\) \+ '<\/summary>/);
+    expect(a).toMatch(/<summary title="' \+ esc\(ikkeTekst\(del\.ikke\)\) \+ '">' \+ esc\(_reisekort \? ikkeKort\(del\.ikke\) : ikkeTekst\(del\.ikke\)\)/);   // v1.218.584: kort form i chip-raden, den lange som tooltip/Auto-tavle
     expect(a).toMatch(/ingen avganger du kan ta nå/);
   });
 });

@@ -39,13 +39,13 @@ describe('filteret bor i kortet', () => {
     expect(filterDelHtml(dirs)).toContain('data-fvis-alle');
     expect(filterTekstFor(dirs)).toBe('uten t-bane · linje 81 skjult');
   });
-  it('transport har egen fold: dempet «alle transportmidler» uten filter, accent + oppsummering med filter', () => {
+  it('transport har egen fold: dempet «transport» uten filter, accent + oppsummering med filter', () => {
     const h0 = transportFoldHtml(dirs);
     expect(h0).toContain('data-fold="transport"'); expect(h0).toContain('auto-filterfold--transport'); expect(h0).not.toContain('auto-filterfold--aktiv');
-    expect(h0).toContain('alle transportmidler'); expect(h0).toContain('data-fmodus="metro"'); expect(h0).toContain('data-flinje="RUT:Line:71"');
+    expect(h0).toContain('>transport<'); expect(h0).toContain('data-fmodus="metro"'); expect(h0).toContain('data-flinje="RUT:Line:71"');
     skrivFilter(new Set(['tram']), new Set(['RUT:Line:81']));
     const h1 = transportFoldHtml(dirs);
-    expect(h1).toContain('auto-filterfold--aktiv'); expect(h1).toContain('uten trikk · linje 81 skjult'); expect(h1).not.toContain('alle transportmidler');
+    expect(h1).toContain('auto-filterfold--aktiv'); expect(h1).toContain('uten trikk · linje 81 skjult'); expect(h1).not.toContain('>transport<');
   });
   it('retningsfolden har ikke lenger filter: verken piller eller oppsummering, og egen fold-nøkkel', () => {
     skrivFilter(new Set(['metro']), new Set());

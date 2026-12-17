@@ -30,6 +30,7 @@ import { haver, walkMinsTo, loadWalkSpeed, saveWalkSpeed, loadWalkBuffer, saveWa
 import { lesOptimalisering, lagreOptimalisering } from '../anbefalingValg.js';
 import { loadTheme, setTheme, loadPalette, setPalette } from '../theme.js';
 import { lastGangTak, lagreGangTak } from '../gangAlternativ.js';
+import { stederVelgerSynlig, settStederVelger } from '../stedsgrupper.js';
 import { geocodePlace, geocodeDest, TRANSIT_CAT } from '../api/entur.js';
 import { hentTestPos, TEST_STEDER } from '../api/testPos.js';
 import { brukTestPos } from '../geo.js';
@@ -218,6 +219,7 @@ function _highlightPrefs() {
   document.querySelectorAll('#pref-palette .pref-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.val === palette);
   });
+  document.querySelectorAll('#pref-steder .pref-btn').forEach(b => b.classList.toggle('active', (b.dataset.val === 'på') === stederVelgerSynlig()));   // steder ved stoppet (v1.218.577)
   // Gå lenger for færre bytter (v1.218.302): brukerens grense for gangtid.
   const gangTak = String(lastGangTak());
   document.querySelectorAll('#pref-gangalt .pref-btn').forEach(b => { b.classList.toggle('active', b.dataset.val === gangTak); });
@@ -264,6 +266,9 @@ function initPrefs() {
       if (btn.dataset.val === 'gps') { if (window._brukGps) window._brukGps(); else clearWalkFrom(); if (window.__startPos) window.__startPos(); _highlightPrefs(); }
       else if (window._åpneSted) window._åpneSted();
     });
+  });
+  document.querySelectorAll('#pref-steder .pref-btn').forEach(btn => {
+    btn.addEventListener('click', () => { settStederVelger(btn.dataset.val === 'på'); _highlightPrefs(); });
   });
   document.querySelectorAll('#pref-gangalt .pref-btn').forEach(btn => {
     btn.addEventListener('click', () => { lagreGangTak(Number(btn.dataset.val)); _highlightPrefs(); });

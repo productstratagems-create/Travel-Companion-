@@ -75,3 +75,36 @@ describe('invarianter over tilfeldige fiksturer (universelt, uavhengig av sted)'
     }
   });
 });
+
+describe('«fra <stopp> · N min å gå» på rader fra et annet stopp (v1.218.581)', async () => {
+  const { merkFraAndreStopp } = await import('../src/stoppModi.js');
+  const { naboTekst } = await import('../src/naboRader.js');
+  const { radGang } = await import('../src/views/auto.js');
+  const { readFileSync } = await import('node:fs');
+  const kjente = new Map([[OLAS.id, OLAS], [MORT.id, MORT]]);
+  const gangTil = s => ({ mins: s.id === MORT.id ? 7 : 1, målt: s.id === MORT.id });
+  const t3 = () => dir('3', 'metro', 'Kolsås', NÅ + 2 * MIN, kall(MORT, 't3', { barn: 'NSR:StopPlace:5687' }));
+  const b73 = () => dir('73X', 'bus', 'Mortensrud', NÅ + 4 * MIN, kall(OLAS, 'b73x'));
+  it('T3 fra Mortensrud får _fra og «fra Mortensrud · 7 min å gå»; gangtiden regnes dit (ikke til Olasrudveien)', () => {
+    const dirs = [t3(), b73()];
+    expect(merkFraAndreStopp(dirs, kjente, OLAS.id, gangTil)).toBe(1);
+    const c = dirs[0].calls[0].call;
+    expect(c._fra).toMatchObject({ id: MORT.id, name: 'Mortensrud', gangMin: 7 });
+    expect(naboTekst(c)).toBe('fra Mortensrud · 7 min å gå');
+    expect(radGang(c, 1, s => gangTil(s).mins)).toBe(7);          // «gå om» regnes mot 7 min, ikke 1
+    expect(dirs[1].calls[0].call._fra).toBeUndefined();            // rad fra stoppet du står ved: ingen «fra»-linje
+  });
+  it('idempotent; eksisterende _fra overstyres ikke; ukjent eier og anker-fallback merkes ikke', () => {
+    const dirs = [t3()]; merkFraAndreStopp(dirs, kjente, OLAS.id, gangTil);
+    const f = dirs[0].calls[0].call._fra; expect(merkFraAndreStopp(dirs, kjente, OLAS.id, gangTil)).toBe(0); expect(dirs[0].calls[0].call._fra).toBe(f);
+    const eks = dir('3', 'metro', 'K', NÅ, { ...kall(MORT, 'x'), _fra: { id: 'ANNET', name: 'Annet' } });
+    merkFraAndreStopp([eks], kjente, OLAS.id, gangTil); expect(eks.calls[0].call._fra.id).toBe('ANNET');
+    const ukjent = dir('9', 'bus', 'X', NÅ, kall({ id: 'U', name: 'U', lat: 70, lon: 20 }, 'u')), uten = dir('9', 'bus', 'X', NÅ, { quay: { id: 'q' }, serviceJourney: { id: 's' } });
+    expect(merkFraAndreStopp([ukjent, uten], kjente, OLAS.id, gangTil)).toBe(0);
+  });
+  it('kildebinding: stemplingen skjer før tavleDel (gangtid, rekker og anbefalt regnes etter den)', () => {
+    const s = readFileSync('src/views/auto.js', 'utf8');
+    const a = s.indexOf('merkFraAndreStopp(iRetning,'), b = s.indexOf('const del = utenEgenTur(tavleDel(iRetning,');
+    expect(a).toBeGreaterThan(0); expect(a).toBeLessThan(b);
+  });
+});

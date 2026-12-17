@@ -177,3 +177,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 91 | 1.218.578 | «Underveis» A: neste stopp og avstigning (mål/klokkeslett) under turmerket i Reisekort. | `v-auto` ✔; uprøvd på ekte tur/iPhone. |
 | 92 | 1.218.579 | Steder: robust henting (per gruppe, 25 s, speil, årsak sies) og hint om skjul-valget i folden. | `v-auto`, `v-prefs` ✔ (målt valget i Playwright); uprøvd mot ekte Overpass/iPhone. |
 | 93 | 1.218.580 | Stopp↔transportmiddel: avgangen hører til stoppet sitt eget kall sier (aldri ankeret); flerstopps-stopp via foreldre-id/posisjon. | `v-auto` ✔ (målt mot ekte Entur); uprøvd på iPhone. |
+| 94 | 1.218.581 | Reisekort-lista: «fra <stopp> · N min å gå» på alle rader fra et annet stopp enn ankeret. | `v-auto` ✔; uprøvd på iPhone. |

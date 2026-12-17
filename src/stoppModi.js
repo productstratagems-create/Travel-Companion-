@@ -48,6 +48,28 @@ export function stoppForKall(call, kjente, ankerId = null) {
   return ankerId && har(ankerId) ? { id: ankerId, kilde: 'anker' } : null;
 }
 
+/**
+ * RADER FRA ET ANNET STOPP FÅR `_fra` (v1.218.581): «fra Mortensrud T · 7 min å gå». Rader uten `_fra` hører til ankeret i lista, så en T3 fra Mortensrud sto som «gå om 2 min» ved Olasrudveien.
+ * For hver avgang uten `_fra`: er eieren (`stoppForKall`) et ANNET kjent stopp enn ankeret, settes `_fra` med gangtid (`gangTil(stopp)` → {mins, målt}). Anker-rader og rader uten kjent eier røres ikke;
+ * rader som alt har `_fra` røres ikke (idempotent, samme form som `naboRaderFra`). Muterer kallene (som nabohenteren). Gir antallet merkede. Ren bortsett fra mutasjonen.
+ * @param kjente Map id → {id, name, lat, lon}
+ */
+export function merkFraAndreStopp(dirs, kjente, ankerId, gangTil = () => null) {
+  let n = 0;
+  for (const d of dirs || []) for (const c of (d && d.calls) || []) {
+    const call = c && c.call;
+    if (!call || call._fra) continue;
+    const hit = stoppForKall(call, kjente, ankerId);
+    if (!hit || hit.kilde === 'anker' || hit.id === ankerId) continue;
+    const s = kjente.get(hit.id);
+    if (!s) continue;
+    const g = gangTil(s), o = g && typeof g === 'object';
+    call._fra = { id: s.id, name: s.name, lat: s.lat, lon: s.lon, gangMin: o ? g.mins : g, målt: o ? g.målt !== false : true };
+    n++;
+  }
+  return n;
+}
+
 /** Transportmiddelsettet til et stopp: modiene til radene som går fra det, pluss Enturs `transportMode` hvis kjent. Ren. */
 export function modiVedStopp(modiFraRader, stopPlaceModes = []) {
   return new Set([...(modiFraRader || []), ...(stopPlaceModes || [])].map(m => normMode(m)).filter(Boolean));

@@ -89,6 +89,7 @@ import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.j
 import { sporVindu } from '../trail.js';
 import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
+import { merkFraAndreStopp } from '../stoppModi.js';
 import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
 import { lesSkjulteModi, lesSkjulteLinjer } from '../kartfilter.js';
@@ -6425,6 +6426,8 @@ function _tegnAutoTavle(body) {
   const perrongGang = call => { const g = _perrongFor(call); return g ? g.mins : null; };
   // Perrongene hentes for tavlas stopp (ett oppslag per stopp, mellomlagret) så gangen til radens spor kan regnes; lista tegnes på nytt når de er der.
   { const tid = _tavle() && _tavle().id; if (tid && _plattformer(tid) === undefined && !_perrongBedt.has(tid)) { _perrongBedt.add(tid); _hentPlattformer(tid).then(() => _renderBody && _renderBody()).catch(() => {}); } }
+  // Rader fra et ANNET stopp enn ankeret får «fra X · N min å gå» og gangtid dit (v1.218.581, src/stoppModi.js) — FØR gangtid, rekker/ikke og anbefalt regnes.
+  merkFraAndreStopp(iRetning, new Map(_stops().map(s => [s.id, s])), _tavle() && _tavle().id, s => gangTil(medKoord(s) || s));
   const del = utenEgenTur(tavleDel(iRetning, nå, (ms, call) => canCatch(ms, radGang(call, gang, gangTilStopp, perrongGang), nå), _atGrense), state.jny ? null : turSjId(hentOmbord()));   // turen du sitter på er ikke en avgang (v1.218.574)
   // «Gå om N min» og rangering etter når du må gå — bare til fots.
   const tilFots = Number.isFinite(gang);

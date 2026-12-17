@@ -360,6 +360,9 @@ function _fetchOverpass(lat, lon, catStr, radius) {
     .then(json => parseOverpassElements(json.elements, lat, lon));
 }
 
+/** Overpass rundt et punkt for en kategoristreng (kommaseparert), eksportert for stederlaget (v1.218.576). */
+export const fetchOverpassAround = (lat, lon, catStr, radius) => _fetchOverpass(lat, lon, catStr, radius);
+
 export function fetchNearbyPlaces(lat, lon, amenities, limit = 8, radius = 600) {
   // amenities is a Geoapify category string (comma-separated) or legacy array (ignored gracefully)
   const catStr = Array.isArray(amenities) ? amenities.join(',') : amenities;

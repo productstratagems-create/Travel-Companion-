@@ -44,6 +44,7 @@ import { lesSagt } from '../../profil.js';
 import { loadSmartHist } from '../../api/smart.js';
 import { reisetidMin, reisetidTekst } from '../../ui/reisetid.js';
 import { radAnkomst, } from '../../ui/stoppVelger.js';
+import { utenSkjulteReiser } from '../../kartfilter.js';
 import { motSentrum, hjemover, gårMotSentrum, retningDom, hjemoverDom, flyDom } from '../../reiseoppgaver.js';
 import { nærmesteFlyplass, flyTekst, flyMål } from '../../api/flyplasser.js';
 import { filtrerRetning, retningsvalg } from '../../retningsvalg.js';
@@ -166,7 +167,7 @@ export function avgangAv(tp) {
 // Flyplass: listas ankomster gjelder andre steder; målestokk er bare direkte reiser til flyplassen (v1.218.569).
 export const KOMBI_FLY_SLAKK_MIN = 90;
 export function byttRader(tps, nå, { besteAnk = null, mål = null, retning = null } = {}) {
-  return kombiRader(reiseRader(tps, nå, null), { besteAnk: Number.isFinite(besteAnk) ? besteAnk : null, slakkMin: retning === 'fly' ? KOMBI_FLY_SLAKK_MIN : KOMBI_SLAKK_MIN })
+  return kombiRader(reiseRader(utenSkjulteReiser(tps), nå, null), { besteAnk: Number.isFinite(besteAnk) ? besteAnk : null, slakkMin: retning === 'fly' ? KOMBI_FLY_SLAKK_MIN : KOMBI_SLAKK_MIN })
     .filter(r => r.gåOm >= 0).sort((a, b) => a.gåOm - b.gåOm)
     .map((r, i) => ({ id: 'bytte:' + i, linjer: r.linjer.map(l => ({ kode: l.kode, farge: farge(l.farge), tekst: l.tekst, modus: l.modus })), bytter: r.bytter, via: r.via || null, gåOm: r.gåOm, avgangMs: avgangAv(r.tp), ankMs: r.ank, fra: r.fra || null, gangMin: r.gangMin,
       fakta: [...r.fakta.filter(f => f !== 'ingen bytte'), ...((retning === 'alle' || retning === 'fly') && mål && mål.name ? ['til ' + mål.name] : [])], tp: r.tp }));
@@ -190,7 +191,7 @@ export const SØK_MIN_TEGN = 3, SØK_MAKS = 4;
 export function _nullstillSøkReiser() { S.q = ''; S.mål = null; S.tps = null; S.t = 0; S.rader = []; }
 /** Reiser til søkestedet som rader: alle alternativene (uttrykkelig ønske), tidligst framme først, høyst SØK_MAKS. Ren. */
 export function søkRader(tps, nå, mål) {
-  return reiseRader(tps, nå, null).filter(r => r.type === 'kollektiv' && r.gåOm >= 0).sort((a, b) => a.ank - b.ank).slice(0, SØK_MAKS)
+  return reiseRader(utenSkjulteReiser(tps), nå, null).filter(r => r.type === 'kollektiv' && r.gåOm >= 0).sort((a, b) => a.ank - b.ank).slice(0, SØK_MAKS)
     .map((r, i) => ({ id: 'søk:' + i, linjer: r.linjer.map(l => ({ kode: l.kode, farge: farge(l.farge), tekst: l.tekst, modus: l.modus })), bytter: r.bytter, via: r.via || null, gåOm: r.gåOm, avgangMs: avgangAv(r.tp), ankMs: r.ank, fra: r.fra || null, gangMin: r.gangMin,
       fakta: [...r.fakta.filter(f => f !== 'minst gange'), ...(mål && mål.name ? ['til ' + mål.name] : [])], tp: r.tp }));
 }

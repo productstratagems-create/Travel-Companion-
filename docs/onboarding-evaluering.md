@@ -191,3 +191,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 105 | 1.218.592 | Plattform på bussrader fra registeret (privateCode). | `v-auto` ✔ (ekte Entur); uprøvd på iPhone. |
 | 106 | 1.218.593 | ✓ Ja / ✕ Nei på «ser ut som du er på» (brukerens svar slår antakelsen). | `v-auto`/`v-board` ✔ (test); uprøvd på ekte tur. |
 | 107 | 1.218.594 | Kartet følger bekreftet «jeg er ombord»: trasé, neste, avstigning. | `v-auto` ✔ (konstruert tur i ekte app); uprøvd på ekte tur. |
+| 108 | 1.218.595 | Kortet løfter overganger når turen er bekreftet; toppen og stopplista skjules. | `v-auto` ✔ (konstruert tur); uprøvd på ekte tur. |

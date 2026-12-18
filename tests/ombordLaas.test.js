@@ -66,7 +66,7 @@ describe('en busstur med stopp ved holdeplassen', () => {
 describe('låsen slippes når den skal', () => {
   const låst = () => ({ k: B76([fiks(0)]), stilleFra: null });
   it('du går av: sporet går bort fra bussen i over et minutt', () => {
-    const spor = Array.from({ length: 14 }, (_, i) => side(60 + i * 5, 0.008 + i * 0.0002));   // ~450 m til siden
+    const spor = Array.from({ length: 14 }, (_, i) => side(60 + i * 5, 0.003 + i * 0.00001));   // ~450 m til siden
     const nå = spor[spor.length - 1].at;
     expect(oppdaterLås(låst(), { låstK: B76(spor), fartMS: 1.2, spor, nå }).hendelse).toBe('sluppet:brudd');
   });
@@ -76,7 +76,19 @@ describe('låsen slippes når den skal', () => {
   });
   it('stille lenger enn tre minutter: sluppet', () => {
     const l1 = oppdaterLås(låst(), { fartMS: 0, spor: [], nå: T0 + 10 * S }).lås;
-    expect(oppdaterLås(l1, { fartMS: 0, spor: [], nå: T0 + 10 * S + LÅS_STOPP_MS + 1 }).hendelse).toBe('sluppet:stille');
+    expect(oppdaterLås(l1, { fartMS: 0, spor: [fiks(100)], nå: T0 + 10 * S + LÅS_STOPP_MS + 1 }).hendelse).toBe('sluppet:stille');
+  });
+  it('stille lenger enn tre minutter LANGT FRA et stopp (kø, tunnel): holdes — avstigning skjer ved holdeplass', () => {
+    const langt = [{ lat: 59.853, lon: 10.83, at: T0 + 10 * S, acc: 10 }];   // midt mellom A og B
+    const l1 = oppdaterLås(låst(), { fartMS: 0, spor: langt, nå: T0 + 10 * S }).lås;
+    expect(oppdaterLås(l1, { fartMS: 0, spor: langt, nå: T0 + 10 * S + LÅS_STOPP_MS + 1 }).lås).not.toBeNull();
+    const lang = { k: { nøkkel: 'x', linje: '76', call: { serviceJourney: { estimatedCalls: [kall('A', 59.850, 0), kall('B', 59.856, 2), kall('C', 59.866, 40)] } } }, stilleFra: T0 + 10 * S, kilde: 'sikker' };
+    expect(oppdaterLås(lang, { fartMS: 0, spor: langt, nå: T0 + 10 * S + 15 * 60 * S + 1 }).hendelse).toBe('sluppet:stille');   // hard grense: ikke ombord for alltid
+  });
+  it('brudd langt fra et stopp (omkjøring): holdes til den harde grensen', () => {
+    const omkjøring = Array.from({ length: 14 }, (_, i) => ({ lat: 59.853, lon: 10.83 + 0.008 + i * 0.0002, at: T0 + (60 + i * 5) * S, acc: 10 }));
+    const nå = omkjøring.at(-1).at;
+    expect(oppdaterLås(låst(), { låstK: B76(omkjøring), fartMS: 1.2, spor: omkjøring, nå }).lås).not.toBeNull();
   });
   it('stille kortere: holdes', () => {
     const l1 = oppdaterLås(låst(), { fartMS: 0, spor: [], nå: T0 + 10 * S }).lås;
@@ -154,7 +166,7 @@ describe('en annen linje fra samme stasjon', () => {
 });
 
 describe('å gå av', () => {
-  const bort = Array.from({ length: 14 }, (_, i) => side(60 + i * 5, 0.008 + i * 0.0002));
+  const bort = Array.from({ length: 14 }, (_, i) => side(60 + i * 5, 0.003 + i * 0.00001));
   it('med det korte sporet alene (12 s) kunne bruddet aldri skje; med det lange skjer det', () => {
     const kort = bort.slice(-3);
     expect(oppdaterLås({ k: B76(kort), kilde: 'sikker', stilleFra: null }, { låstK: B76(kort), fartMS: 1.3, spor: kort, nå: kort.at(-1).at }).lås).not.toBeNull();
@@ -186,12 +198,12 @@ describe('ukjent fart er ikke stillstand (v1.218.452)', () => {
   it('kjent stillstand slipper den som før; ukjent fart etterpå nullstiller klokka (ingen kjent stillstand nå)', () => {
     const l1 = oppdaterLås(låst(), { fartMS: 0, spor: [], nå: T0 + 10 * S }).lås;
     expect(l1.stilleFra).toBe(T0 + 10 * S);
-    expect(oppdaterLås(l1, { fartMS: 0, spor: [], nå: T0 + 10 * S + LÅS_STOPP_MS + 1 }).hendelse).toBe('sluppet:stille');
+    expect(oppdaterLås(l1, { fartMS: 0, spor: [fiks(100)], nå: T0 + 10 * S + LÅS_STOPP_MS + 1 }).hendelse).toBe('sluppet:stille');
     const l2 = oppdaterLås(l1, { fartMS: null, spor: [], nå: T0 + 20 * S }).lås;
     expect(l2.stilleFra).toBeNull();
   });
   it('bruddet (du gikk av) krever kjent, lav fart — ukjent fart slipper ikke', () => {
-    const spor = Array.from({ length: 14 }, (_, i) => side(60 + i * 5, 0.008 + i * 0.0002));
+    const spor = Array.from({ length: 14 }, (_, i) => side(60 + i * 5, 0.003 + i * 0.00001));
     const nå = spor[spor.length - 1].at;
     expect(oppdaterLås(låst(), { låstK: B76(spor), fartMS: 1.2, spor, nå }).hendelse).toBe('sluppet:brudd');
     const ukjent = oppdaterLås(låst(), { låstK: B76(spor), fartMS: null, spor, nå });

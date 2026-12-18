@@ -22,8 +22,9 @@ describe('låsen fra en startet reise trenger ikke GPS (v1.218.91)', () => {
     const r = oppdaterLås({ k, kilde: 'reise', stilleFra: null }, { nå: NÅ + 30 * 60000, fartMS: null, spor: [] });
     expect(r.lås).toBeNull();
   });
-  it('en GPS-lås slippes fortsatt når du står stille (kjent, lav fart)', () => {
-    const r = oppdaterLås({ k, kilde: 'sikker', stilleFra: NÅ - LÅS_STOPP_MS - 60000 }, { nå: NÅ, fartMS: 0, spor: [] });
+  it('en GPS-lås slippes fortsatt når du står stille VED et stopp (kjent, lav fart; v1.218.601: ikke langt fra stopp)', () => {
+    const vedTøyen = [{ lat: 59.90, lon: 10.76, at: NÅ - 1000, acc: 10 }];
+    const r = oppdaterLås({ k, kilde: 'sikker', stilleFra: NÅ - LÅS_STOPP_MS - 60000 }, { nå: NÅ, fartMS: 0, spor: vedTøyen });
     expect(r.lås).toBeNull();
   });
   it('men ukjent fart (ingen fersk fiks) er ikke «står stille» — da holdes den (v1.218.452)', () => {

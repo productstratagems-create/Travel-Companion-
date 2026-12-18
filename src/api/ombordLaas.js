@@ -39,8 +39,20 @@ export const LÅS_BRUDD_FIKSER = 3;
  */
 export const AVSTIGNING_MS = 30_000;
 export const AVSTIGNING_VED_M = 100;
+/** Avstigning skjer ved holdeplass/stasjon (v1.218.601): «stille» og «brudd» slipper bare ved et stopp på turen, ellers først etter en høy grense (en buss kan stå i kø/tunnel langt fra et stopp). */
+export const LÅS_STILLE_HARD_MS = 15 * 60_000;
+export const LÅS_BRUDD_VED_M = 250;
+export const LÅS_BRUDD_HARD_MS = 3 * 60_000;
 export const GANGFART_MIN_MS = 0.8;
 const _tid = c => Date.parse((c && (c.expectedDepartureTime || c.aimedDepartureTime || c.expectedArrivalTime || c.aimedArrivalTime)) || '');
+/** Ren: ligger posisjonen innen `radius` m av NOE stopp på turen (alle stopp, også passerte)? */
+export function vedStoppIdag(k, f, radius = AVSTIGNING_VED_M) {
+  const kall = (k && k.call && k.call.serviceJourney && k.call.serviceJourney.estimatedCalls) || [];
+  if (!f || !Number.isFinite(f.lat) || !Number.isFinite(f.lon)) return false;
+  const r = radius + (Number.isFinite(f.acc) ? Math.min(f.acc, 50) : 0);
+  return kall.some(c => { const q = c && c.quay, sp = q && q.stopPlace, lat = sp && Number.isFinite(sp.latitude) ? sp.latitude : q && q.latitude, lon = sp && Number.isFinite(sp.longitude) ? sp.longitude : q && q.longitude;
+    return Number.isFinite(lat) && Number.isFinite(lon) && metresBetween({ lat, lon }, f) <= r; });
+}
 /** Ren: er posisjonen innen AVSTIGNING_VED_M av et stopp på turen som turen forlot for ≥ AVSTIGNING_MS siden (høyst 3 min)? */
 export function gikkAvVedStopp(k, f, nå) {
   const kall = (k && k.call && k.call.serviceJourney && k.call.serviceJourney.estimatedCalls) || [];
@@ -180,12 +192,13 @@ export function oppdaterLås(lås, o) {
     const gangfart = Number.isFinite(fartMS) && fartMS >= GANGFART_MIN_MS && !iFart(fartMS);
     const sist = (spor || []).filter(_ok).slice(-1)[0];
     if (gangfart && gikkAvVedStopp(k, sist, nå)) return { lås: null, hendelse: 'sluppet:avstigning' };
-    if (rekke.length >= LÅS_BRUDD_FIKSER && rekke[rekke.length - 1].at - rekke[0].at >= LÅS_BRUDD_MS
-      && kjentLav) {
+    const spennBort = rekke.length ? rekke[rekke.length - 1].at - rekke[0].at : 0;
+    if (rekke.length >= LÅS_BRUDD_FIKSER && spennBort >= LÅS_BRUDD_MS && kjentLav
+      && (vedStoppIdag(k, sist, LÅS_BRUDD_VED_M) || spennBort >= LÅS_BRUDD_HARD_MS)) {
       return { lås: null, hendelse: 'sluppet:brudd' };
     }
     const stilleFra = kjentLav ? (lås.stilleFra != null ? lås.stilleFra : nå) : null;   // ukjent eller rask fart: ingen kjent stillstand nå
-    if (stilleFra != null && nå - stilleFra > LÅS_STOPP_MS) return { lås: null, hendelse: 'sluppet:stille' };
+    if (stilleFra != null && nå - stilleFra > LÅS_STOPP_MS && (vedStoppIdag(k, sist) || nå - stilleFra > LÅS_STILLE_HARD_MS)) return { lås: null, hendelse: 'sluppet:stille' };
     const holdt = { k, kilde: lås.kilde || 'sikker', stilleFra, gjettetFra: lås.gjettetFra };
     if (tolketAvTid(holdt, { nå, fartMS })) return { lås: { k, kilde: 'tolket', stilleFra, gjettetFra: lås.gjettetFra }, hendelse: 'tolket' };
     return { lås: holdt, hendelse: null };

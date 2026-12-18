@@ -194,3 +194,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 108 | 1.218.595 | Kortet løfter overganger når turen er bekreftet; toppen og stopplista skjules. | `v-auto` ✔ (konstruert tur); uprøvd på ekte tur. |
 | 109 | 1.218.596 | «fra X» brytes ikke; «rekk den på samme stopp» fjernet. | `v-auto` ✔ (målt); uprøvd på iPhone. |
 | 110 | 1.218.597 | Anbefalt-kortet sier rolig «på vei»/«venter» fra konteksten (ingen spørsmål). | `v-auto` ✔ (emulert gange); uprøvd på ekte tur. |
+| 111 | 1.218.598 | Gjett som har holdt over tid blir «tolket» (færre ✓/✕). | `v-auto` ✔ (tester); uprøvd på ekte tur. |

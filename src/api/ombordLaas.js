@@ -32,6 +32,17 @@ export const LÅS_STOPP_MS = 3 * 60_000;
 export const LÅS_BRUDD_MS = 60_000;
 /** … og med minst så mange fikser. Én dårlig fiks er ikke at du gikk av. */
 export const LÅS_BRUDD_FIKSER = 3;
+/** Et gjett som har holdt så lenge, i fart, og turen har passert minst så mange stopp siden, regnes som tolket (bekreftet uten spørsmål). Hypoteser, ikke målt (v1.218.598). */
+export const TOLKET_MS = 90_000;
+export const TOLKET_STOPP = 1;
+const _tidK = c => Date.parse((c && (c.expectedDepartureTime || c.aimedDepartureTime || c.expectedArrivalTime || c.aimedArrivalTime)) || '');
+/** Ren: skal et gjett nå regnes som tolket? */
+export function tolketAvTid(lås, { nå, fartMS = null } = {}) {
+  if (!lås || lås.kilde !== 'gjettet' || !Number.isFinite(lås.gjettetFra) || !Number.isFinite(nå)) return false;
+  if (nå - lås.gjettetFra < TOLKET_MS || lås.stilleFra != null || !Number.isFinite(fartMS) || !iFart(fartMS)) return false;
+  const kall = (lås.k && lås.k.call && lås.k.call.serviceJourney && lås.k.call.serviceJourney.estimatedCalls) || [];
+  return kall.filter(c => { const t = _tidK(c); return t > lås.gjettetFra && t <= nå; }).length >= TOLKET_STOPP;
+}
 
 const _ok = f => f && Number.isFinite(f.lat) && Number.isFinite(f.lon) && Number.isFinite(f.at);
 
@@ -154,10 +165,12 @@ export function oppdaterLås(lås, o) {
     }
     const stilleFra = kjentLav ? (lås.stilleFra != null ? lås.stilleFra : nå) : null;   // ukjent eller rask fart: ingen kjent stillstand nå
     if (stilleFra != null && nå - stilleFra > LÅS_STOPP_MS) return { lås: null, hendelse: 'sluppet:stille' };
-    return { lås: { k, kilde: lås.kilde || 'sikker', stilleFra }, hendelse: null };
+    const holdt = { k, kilde: lås.kilde || 'sikker', stilleFra, gjettetFra: lås.gjettetFra };
+    if (tolketAvTid(holdt, { nå, fartMS })) return { lås: { k, kilde: 'tolket', stilleFra, gjettetFra: lås.gjettetFra }, hendelse: 'tolket' };
+    return { lås: holdt, hendelse: null };
   }
   if (vinner && nesteStopp(vinner, nå)) {
-    return { lås: { k: vinner, kilde: vinnerKilde, stilleFra: null }, hendelse: vinnerKilde === 'gjettet' ? 'gjettet' : 'låst' };
+    return { lås: { k: vinner, kilde: vinnerKilde, stilleFra: null, gjettetFra: vinnerKilde === 'gjettet' ? nå : null }, hendelse: vinnerKilde === 'gjettet' ? 'gjettet' : 'låst' };
   }
   return { lås: null, hendelse: null };
 }

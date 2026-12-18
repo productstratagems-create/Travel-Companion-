@@ -60,7 +60,7 @@ describe('Reise: DISCOVER → SELECTED → APPROACHING', () => {
 describe('Reise: fakta-rad, hodebrikke og kartet bak «Vis kart»', () => {
   const kartKall = []; const monterMedKart = () => { kartKall.length = 0; document.body.innerHTML = '<div id="v-reise"></div>'; return monterReise({ nå: () => NÅ, tving: true, lagKart: el => { kartKall.push(el); return { oppdater() {}, invalider() {}, sentrer() {} }; } }); };
   it('DISCOVER: den anbefalte raden har SPOR · GÅR · GÅ OM som egne felt, og bare én hodebrikke (stoppet) med god posisjon', async () => {
-    const r = monter(); r.start(); await vent(); const hero = document.querySelector('#rs-alt .rs-rad--anbefalt .at-rad'); expect(hero.textContent).toMatch(/\d\d:\d\d/); expect(hero.querySelector('.at-spor').textContent).toBe('sporB'); expect(hero.querySelector('.at-min').textContent).toMatch(/\d/);
+    const r = monter(); r.start(); await vent(); const hero = document.querySelector('#rs-alt .rs-rad--anbefalt .at-rad'); expect(hero.textContent).toMatch(/\d\d:\d\d/); expect(hero.querySelector('.at-spor').textContent).toBe('plattformB'); expect(hero.querySelector('.at-min').textContent).toMatch(/\d/);
     const brikker = [...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim()); expect(brikker.some(x => /^Du er her$/.test(x))).toBe(false); expect(brikker.some(x => /^Du er ved Bogerud/.test(x))).toBe(true);
   });
   it('dårlig posisjon: begge brikkene står', async () => { sett({ posAcc: 180 }); const r = monter(); r.start(); await vent(); const b = [...document.querySelectorAll('#rs-hode .rs-brikke')].map(x => x.textContent.trim()); expect(b.some(x => /Posisjonen er ca\./.test(x))).toBe(true); expect(b.some(x => /^Du er ved/.test(x))).toBe(true); });
@@ -94,7 +94,7 @@ describe('Reise: gjenoppretting midt i en reise (startet utenfra, f.eks. i Under
   it('felles komponenter: avgangsraden ER Auto-tavlas (.at-rad med .at-min, .at-midt, .at-spor); linjemerket er appens .lm', async () => {
     const r = monter(); r.start(); await vent(); const rader = [...document.querySelectorAll('#rs-alt .rs-rad')]; expect(rader.length).toBeGreaterThan(0);
     for (const x of rader) { expect(x.querySelector('.at-rad')).toBeTruthy(); expect(x.querySelector('.at-min')).toBeTruthy(); expect(x.querySelector('.at-midt .line-badge.lm')).toBeTruthy(); }
-    const første = rader[0]; expect(første.querySelector('.at-min').textContent).toMatch(/\d/); expect(første.querySelector('.at-spor').textContent).toBe('sporB');
+    const første = rader[0]; expect(første.querySelector('.at-min').textContent).toMatch(/\d/); expect(første.querySelector('.at-spor').textContent).toBe('plattformB');
   });
   it('radLi (= tavleRadHtml): rekker + gå om → stort «gå om N»; «rekker ikke» → dempet + merke; «gå nå»; ukjent: ingen gå-om/ikke-merke; 0 min = «nå»', () => {
     const r = (o) => radLi(document, { id: 'x', linje: { code: '300', bg: '#e60000', fg: '#fff', mode: 'bus' }, mot: 'Jernbanetorget', ms: NÅ + 8 * 60000, nå: NÅ, min: 8, gåOmMin: null, rekker: 'vet-ikke', spor: null, ...o });

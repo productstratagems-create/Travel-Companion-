@@ -4957,19 +4957,27 @@ export function tavleDetaljDir(c, stopp, medKoord, vanlige, nå) {
     to: mål ? mål.name : null, toStopId: mål ? mål.id : null, _målKjent: !!mål };
 }
 /** Kallene fra flere stoppesteder som ett: hver tur én gang, merket med stedet. Ren. */
-export function slåSammenKall(svar) {
+export function slåSammenKall(svar, pos = null) {
   const sett = new Set();
   // SAMME TUR FRA TO STOPP (v1.218.216). Rapportert fra Munkerud: 74 passerte
   // nabostoppet 18:10 og Munkerud 18:12 — ulik tid, så begge sto, og raden
   // fra nabostoppet sa «rekker ikke her — rekk den på Munkerud», der du stod.
   // Én avgang per tur på tvers av stoppene: den fra første gruppe (stoppet
   // ditt). Innen ett stopp: tur + tid, så en ringlinje står to ganger.
-  const turFra = new Map();   // turens id → gruppen den først kom fra
+  const turFra = new Map();   // turens id → gruppen som eier den
+  // Avstand fra DEG til nabostoppet (koordinater; `dist` fra geokoderen er ofte ikke med på knutepunktstoppene).
+  const avst = g => { const st = svar[g] && svar[g].stopp; if (!st) return -1;
+    if (pos && Number.isFinite(st.lat) && Number.isFinite(st.lon)) return metresBetween(pos, st);
+    return Number.isFinite(st.dist) ? st.dist : Infinity; };
+  (svar || []).forEach(({ kall }, gruppe) => (kall || []).forEach(c => {
+    const id = c && c.serviceJourney && c.serviceJourney.id;
+    if (!id) return;
+    if (!turFra.has(id) || avst(gruppe) < avst(turFra.get(id))) turFra.set(id, gruppe);
+  }));
   const ut = [];
   (svar || []).forEach(({ stopp, kall }, gruppe) => (kall || []).forEach(c => {
     const id = c && c.serviceJourney && c.serviceJourney.id;
-    if (id && turFra.has(id) && turFra.get(id) !== gruppe) return;
-    if (id && !turFra.has(id)) turFra.set(id, gruppe);
+    if (id && turFra.get(id) !== gruppe) return;
     const k = id ? id + '|' + (c.expectedDepartureTime || c.aimedDepartureTime) : null;
     if (k && sett.has(k)) return;
     if (k) sett.add(k);
@@ -5101,7 +5109,7 @@ function _load({ stille = false } = {}) {
       .then(svar => {
         if (seq !== _loadSeq || !_stop || _stop.id !== her.id || _fraMs !== fra || _fraModus !== modus) return;
         const hoved = (svar[0] && svar[0].sp) || { estimatedCalls: [], situations: [] };
-        const kall = slåSammenKall(svar.filter(x => x.sp).map((x, i) => ({ stopp: x.stopp.id === her.id ? null : x.stopp, kall: (x.sp.estimatedCalls || []).filter(innen) })));
+        const kall = slåSammenKall(svar.filter(x => x.sp).map((x, i) => ({ stopp: x.stopp.id === her.id ? null : x.stopp, kall: (x.sp.estimatedCalls || []).filter(innen) })), hvorErDu().ll);
         _lastAvganger(hoved, kall, svar.slice(1).filter(x => x.sp).map(x => x.sp));
       }).catch(feilet);
     return;
@@ -5117,14 +5125,24 @@ function _load({ stille = false } = {}) {
       const her = _stop;
       const naboer = _knutepunktHer(her).slice(1);
       const vent = ms => new Promise(r => setTimeout(() => r(null), ms));
-      Promise.all(naboer.map(n => Promise.race([hentStoppAvganger(n.id, 20), vent(KNUTEPUNKT_VENT_MS)])
-        .then(sp => ({ stopp: n, sp }))))
-        .then(svar => {
-          if (seq !== _loadSeq || !_stop || !her || _stop.id !== her.id) return;
-          const kall = slåSammenKall([{ stopp: null, kall: stop.estimatedCalls || [] },
-            ...svar.filter(x => x.sp).map(x => ({ stopp: x.stopp, kall: x.sp.estimatedCalls || [] }))]);
-          _lastAvganger(stop, kall, svar.filter(x => x.sp).map(x => x.sp));
-        });
+      // SEN NABO TELLER MED (v1.218.591): et nabostopp som svarer etter fristen ble kastet (Utsikten, 77 m unna, kom ofte for sent og stod aldri i lista).
+      // Nå tegnes lista etter fristen som før, og en sen nabo legges til og tegner lista på nytt.
+      const med = [];
+      const gyldig = () => seq === _loadSeq && _stop && her && _stop.id === her.id;
+      const tegn = () => {
+        const kall = slåSammenKall([{ stopp: null, kall: stop.estimatedCalls || [] }, ...med.map(x => ({ stopp: x.stopp, kall: x.sp.estimatedCalls || [] }))], hvorErDu().ll);
+        _lastAvganger(stop, kall, med.map(x => x.sp));
+      };
+      const ventet = new Set();
+      Promise.all(naboer.map(n => {
+        const hent = hentStoppAvganger(n.id, 20).then(sp => ({ stopp: n, sp }));
+        hent.then(r => { if (r && r.sp && ventet.has(n.id) && gyldig() && !med.includes(r)) { med.push(r); tegn(); } });
+        return Promise.race([hent, vent(KNUTEPUNKT_VENT_MS).then(() => { ventet.add(n.id); return null; })]);
+      })).then(svar => {
+        if (!gyldig()) return;
+        svar.forEach(r => { if (r && r.sp) { med.push(r); ventet.delete(r.stopp.id); } });
+        tegn();
+      });
     },
     (err) => {
       logMsg('auto-reise: ' + err + (_feilTeller ? ' (forsøk ' + (_feilTeller + 1) + ')' : ''), 'err');

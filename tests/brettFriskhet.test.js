@@ -48,7 +48,7 @@ describe('Reisekort bruker det', () => {
   it('kilde: feil telles og prøves igjen; stille henting beholder lista; stale svar forkastes; gjenopptakelse er bundet; «vis alle» i filter-tomtilstanden', () => {
     expect(s).toMatch(/const feilet = \(\) => \{ if \(seq !== _loadSeq\) return; _henter = false; _feilTeller\+\+; _renderBody\(\); \};/);
     expect(s).toMatch(/if \(body && !stille\) body\.innerHTML = '<div class="dest-prev-loading">/);
-    expect(s).toMatch(/if \(seq !== _loadSeq \|\| !_stop \|\| !her \|\| _stop\.id !== her\.id\) return;/);
+    expect(s).toMatch(/const gyldig = \(\) => seq === _loadSeq && _stop && her && _stop\.id === her\.id;/);   // v1.218.591: samme stale-vern, nå også for sene nabostopp
     for (const e of ["'visibilitychange'", "'online'", "'pageshow'"]) expect(s).toContain("addEventListener(" + e);
     expect(s).toMatch(/_load\(\{ stille: fr\.stille \}\)/);
     expect(s).toMatch(/alt herfra er skjult av filteret <button type="button" class="auto-fra-knapp" data-fvis-alle="1">vis alle<\/button>/);

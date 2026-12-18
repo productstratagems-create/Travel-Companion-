@@ -14,3 +14,17 @@ describe('samme tur fra flere stopp: kortest gange vinner', () => {
     expect(velgAnbefalt([rad('A', 12, 14, 20), rad('B', 1, 12, 21)]).rad.navn).toBe('B');
   });
 });
+import { slåSammenKall } from '../src/views/auto.js';
+describe('samme tur fra flere nabostopp: nærmeste stopp (etter koordinater) eier den', () => {
+  const k = (id, t) => ({ serviceJourney: { id }, expectedDepartureTime: t });
+  const pos = { lat: 59.900352, lon: 10.781292 };
+  const lodalen = { id: 'L', name: 'Lodalen', lat: 59.9065, lon: 10.7757 }, utsikten = { id: 'U', name: 'Utsikten', lat: 59.900386, lon: 10.779436 };
+  it('Utsikten vinner over Lodalen selv om Lodalen står først og dist mangler', () => {
+    const r = slåSammenKall([{ stopp: null, kall: [] }, { stopp: lodalen, kall: [k('t1', '2026-12-17T22:22:00+01:00')] }, { stopp: utsikten, kall: [k('t1', '2026-12-17T22:19:00+01:00')] }], pos);
+    expect(r).toHaveLength(1); expect(r[0]._fra.name).toBe('Utsikten');
+  });
+  it('stoppet ditt (anker) slår fortsatt nabostopp', () => {
+    const r = slåSammenKall([{ stopp: null, kall: [k('t1', '2026-12-17T22:20:00+01:00')] }, { stopp: utsikten, kall: [k('t1', '2026-12-17T22:19:00+01:00')] }], pos);
+    expect(r).toHaveLength(1); expect(r[0]._fra).toBeUndefined();
+  });
+});

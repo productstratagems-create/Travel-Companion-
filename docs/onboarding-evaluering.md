@@ -187,3 +187,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 101 | 1.218.588 | Chip-raden kan rulles sideveis. | `v-auto` ✔; uprøvd på iPhone. |
 | 102 | 1.218.589 | Chip-raden: sidepadding så kantfaden ikke ligger over chips i hvile. | `v-auto` ✔; uprøvd på iPhone. |
 | 103 | 1.218.590 | Anbefalt: lik framme-tid gir kortest gange. | ingen brukerflate; uprøvd på iPhone. |
+| 104 | 1.218.591 | Sene og nærmeste nabostopp teller i lista (Utsikten). | `v-auto` ✔ (ekte Entur, emulert posisjon); uprøvd på iPhone. |

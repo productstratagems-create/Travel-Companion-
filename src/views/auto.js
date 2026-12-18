@@ -88,6 +88,8 @@ import { ombord, reiseMeta, I_FART_NOTIS, stoppPåLinja, stoppFram, vedOgNeste, 
 import { oppdaterLås } from '../api/ombordLaas.js';
 import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.js';
 import { sporVindu } from '../trail.js';
+import { ombordModus } from '../ombordTilstand.js';
+import { ombordKart } from '../ombordKart.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
@@ -4240,6 +4242,9 @@ function _renderMap() {
   const _gsRo = roligVerdi(_roGangG, _gs ? _gs.mins : null, String, Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: 0 });
   const _gaRo = roligVerdi(_roGangA, _alt0 && Number.isFinite(_alt0.gangMin) ? _alt0.gangMin : null, String, Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: 0 });
   _gangSist = { g: snapMin(_gangSist.g, _gsRo, _kpEndret), a: snapMin(_gangSist.a, _gaRo, _kpEndret) };
+  // OMBORD (v1.218.594): bekreftet tur (sikker GPS eller ditt Ja) → kartet viser turen, ikke gangstien til et stopp.
+  const _ombKart = _reisekort && !state.jny && ombordModus(hentOmbord()) === 'ombord'
+    ? ombordKart({ k: turK(hentOmbord()), nå: Date.now(), pos: userPos, ofte: loadFreq('arr').map(p => p.name) }) : null;
   const key = mapKey(_stop, _kp, others, walkPts, openKey(_open, line))
     // GANGMINUTTENE I NØKKELEN (v1.218.232). Rapportert: «gangtid til
     // Mortensrud er nevnt to ganger og med ulik gangtid — 12 og 11 min.»
@@ -4247,6 +4252,7 @@ function _renderMap() {
     // endres, og den kjente ikke minuttene. Nå: nytt minutt, nye lapper.
     + kartGangNøkkel({ mins: _gangSist.g }, { gangMin: _gangSist.a })
     + (_reisekort && kortLinje ? '|m' + minuttNøkkel(Date.now()) : '')   // brikketeksten følger klokka også med valgt reise (v1.218.555)
+    + '|om' + (_ombKart ? _ombKart.nøkkel : '-')   // kartet ombord følger turen du sitter på (v1.218.594)
     + '|a' + anbefalingKartNøkkel(_anbKart)
     + '|st' + (_stederKart ? _stederKart.anker.id + ':' + _stederKart.valgte.join('') + ':' + _stederKart.steder.length : '-')   // stederlaget (v1.218.576)
     + '|f' + (_flyKart ? _flyKart.fly.kode + ':' + (_flyKart.av ? (_flyKart.av.id || _flyKart.av.navn) : '-') : '-')   // flyplass-temaet (v1.218.566)   // kortets anbefaling er med i nøkkelen (v1.218.549): markeringen følger kortet
@@ -4277,7 +4283,7 @@ function _renderMap() {
   }
   // Rammen følger det du har bedt om, ikke klokka (v1.218.150).
   const _gvF = _gåHitVis && _gåHit.get(_gåHitVis);
-  const rKey = (_atRetning === 'fly' && _flyKart ? 'fly|' : '') + rammeNøkkel({ stoppId: _stop && _stop.id, åpen: (openKey(_open, line) || {}).id, kort: kortLinje ? (_kortRute.id || _kortRute.navn) : null,
+  const rKey = (_ombKart ? 'om:' + _ombKart.nøkkel + '|' : '') + (_atRetning === 'fly' && _flyKart ? 'fly|' : '') + rammeNøkkel({ stoppId: _stop && _stop.id, åpen: (openKey(_open, line) || {}).id, kort: kortLinje ? (_kortRute.id || _kortRute.navn) : null,
     gåHit: _gvF && _gvF.råd ? _gåHitVis + ':' + _gvF.at : null, fokus: fokusSignatur(_kartFokus, _fokusData()), størrelse: sizeKey, gangTil: _altStopp() ? (_altStopp().id || _altStopp().name) + (gangRuteTil(_altStopp()) ? ':r' : '') : null });
   // Ute av rammen: går du ut av utsnittet (og ikke har rørt kartet), rammes det inn igjen.
   const ute = !!(userPos && _aFitKey && !_aMap.getBounds().pad(-0.05).contains([userPos.lat, userPos.lon]));
@@ -4286,6 +4292,23 @@ function _renderMap() {
   _aKey = key;
 
   tømLag(_aLayer);
+
+  // KARTET OMBORD: trasé fra deg til avstigning, neste stopp og avstigning som markører. Ingen gangsti, nabostopp eller avgangsbrikker. Innrammet bare ved ny tur/nytt neste stopp (rKey).
+  if (_ombKart) {
+    const pts2 = _ombKart.stopp.map(x => [x.lat, x.lon]);
+    drawStopLine(_aLayer, _ombKart.stopp.filter(x => x.id), { color: _ombKart.farge || '#2563eb', dots: false });
+    const merke = (st, tekst, klasse, dir) => L.marker([st.lat, st.lon], { icon: L.divIcon({ className: 'fly-av ' + klasse, html: '<span class="fly-av-i"></span>', iconSize: [22, 22], iconAnchor: [11, 11] }), keyboard: false, interactive: false })
+      .bindTooltip(esc(tekst), { permanent: true, direction: dir, offset: [0, dir === 'top' ? -12 : 12], className: 'map-label lapp-stopp' }).addTo(_aLayer);
+    merke(_ombKart.neste, 'neste · ' + _ombKart.neste.name, 'om-neste', 'top');
+    if (_ombKart.avstigning && _ombKart.avstigning.id !== _ombKart.neste.id) merke(_ombKart.avstigning, 'av · ' + _ombKart.avstigning.name, 'om-av', 'bottom');
+    if (fitStale && pts2.length) {
+      _aFitKey = rKey;
+      const rkB = reisekortBunn() || 0;
+      _rammer(() => _aMap.fitBounds(L.latLngBounds(pts2), { paddingTopLeft: [FIT_PAD, FIT_PAD], paddingBottomRight: [FIT_PAD, FIT_PAD + rkB], animate: false, maxZoom: FIT_MAKS_ZOOM }));
+    }
+    if (userPos) userDot(_aLayer, userPos, { påTrykk: () => _åpneStedPanel() });
+    return;
+  }
 
   // ── FRAME FIRST, THEN DRAW ───────────────────────────────────────────
   //

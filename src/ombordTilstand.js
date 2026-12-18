@@ -98,6 +98,15 @@ export function turSjId(s) {
   const id = k && k.call && k.call.serviceJourney && k.call.serviceJourney.id;
   return id || null;
 }
+/**
+ * MODUS FOR KORT OG KART (v1.218.594): `'ombord'` bare når turen er BEKREFTET (sikker GPS-lås eller brukerens Ja) og brukeren ikke har startet en egen reise; ellers `'stopp'`.
+ * «Ser ut som» (sannsynlig) endrer verken kort eller kart: da spørres det (✓/✕ på merket). Én definisjon for alle flater.
+ */
+export function ombordModus(s, harEgenReise = false) {
+  if (harEgenReise) return 'stopp';
+  const t = turAv(s);
+  return t && t.bekreftelse === 'bekreftet' ? 'ombord' : 'stopp';
+}
 /** Siste kjente svar (kan være null før første beregning). */
 export const hent = () => sist;
 export function abonner(fn) { abonnenter.add(fn); return () => abonnenter.delete(fn); }

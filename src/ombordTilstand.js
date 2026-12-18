@@ -77,7 +77,7 @@ export function turAv(s) {
   const ut = (k, bekreftelse) => ({ nøkkel: k.nøkkel, linje: k.linje || '', front: k.front || '', bekreftelse });
   if (s.lås && s.lås.k && s.lås.k.nøkkel) {
     const kilde = s.lås.kilde;
-    return ut(s.lås.k, kilde === 'gjettet' ? 'sannsynlig' : (kilde === 'sikker' || kilde === 'valgt' || kilde === 'reise') ? 'bekreftet' : 'ukjent');
+    return ut(s.lås.k, kilde === 'gjettet' ? 'sannsynlig' : (kilde === 'sikker' || kilde === 'tolket' || kilde === 'valgt' || kilde === 'reise') ? 'bekreftet' : 'ukjent');
   }
   const d = s.dom;
   if (d && d.kind === 'ombord' && Array.isArray(d.kandidater) && d.kandidater.length === 1 && d.kandidater[0].nøkkel) return ut(d.kandidater[0], 'sannsynlig');

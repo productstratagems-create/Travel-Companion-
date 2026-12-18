@@ -20,7 +20,7 @@ describe('raden', () => {
   const html = tavleRadHtml(rad({ rekk }), nå, 0, () => []);
   it('⚠ står FØR fra-merket (ikke-fylt blå sirkel) for det nye stedet, med «ca.» når gangtiden er anslått', () => {
     expect(html).toContain('data-endret'); expect(html.indexOf('data-endret')).toBeLessThan(html.indexOf('fra-ikon'));
-    expect(html).toMatch(/fra <b>P\. A\. Holms vei<\/b> · ca\. 15 min å gå/); expect(html).not.toMatch(/fra <b>Mortensrud<\/b>/);
+    expect(html).toMatch(/fra <b>P\. A\. Holms vei<\/b><\/span> <span class="fra-gang">· ca\. 15 min å gå/); expect(html).not.toMatch(/fra <b>Mortensrud<\/b>/);
   });
   it('tidene er for det nye stedet: går der, framme uendret, kortere reisetid, gå om regnet på nytt, spor ukjent og skjult', () => {
     { const d = document.createElement('div'); d.innerHTML = html; expect(d.querySelector('.at-klokke-gaar').textContent).toBe('går ' + kl(nå + 17 * MIN)); }   // v1.218.538: «går» og klokkeslettet i hvert sitt element; teksten er den samme expect(html).toContain(kl(nå + 43 * MIN)); expect(html).toContain('26 min'); expect(html).not.toContain('35 min'); expect(html).not.toMatch(/<small>spor<\/small>E/);
@@ -30,7 +30,7 @@ describe('raden', () => {
     expect(html.replace(/<span class="at-endret-tekst"[\s\S]*?<\/span>/, '')).not.toMatch(/rekker den ikke fra/);   // ellers står den ikke bare i folden
   });
   it('rad uten endret sted er uendret: ingen ⚠, vanlig fra-merke', () => { const h = tavleRadHtml(rad(), nå, 0, () => []); expect(h).not.toContain('data-endret'); expect(h).toContain('fra <b>Mortensrud</b>'); });
-  it('fraMerke: «ca.» bare når bedt om', () => { expect(fraMerke('X', 5)).toContain(' · 5 min å gå'); expect(fraMerke('X', 5, true)).toContain(' · ca. 5 min å gå'); });
+  it('fraMerke: «ca.» bare når bedt om', () => { expect(fraMerke('X', 5)).toContain('· 5 min å gå'); expect(fraMerke('X', 5, true)).toContain('· ca. 5 min å gå'); });
 });
 
 describe('trykk på ⚠ åpner forklaringen (uten å åpne raden) og huskes ved omtegning', () => {

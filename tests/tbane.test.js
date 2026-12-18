@@ -65,7 +65,7 @@ describe('T-bane gjennom det som er bygget', () => {
   it('raden: T-merke, «gå om», og «fra Mortensrud T · 13 min å gå» når overskriften er terminalen', () => {
     const h = tavleRadHtml({ d: { frontText: 'Kolsås', lines: [{ code: '3', mode: 'metro', colour: 'ec700c' }] }, ms: T + 15 * M, call: { _fra: { name: 'Mortensrud T' } }, rekker: true, herNavn: 'Mortensrud', gang: 13, gåOm: 2 }, T, 0);
     expect(h).toMatch(/gå om<\/small>2<small>min/);
-    expect(h).toMatch(/fra <b>Mortensrud T<\/b> · 13 min å gå/);
+    expect(h).toMatch(/fra <b>Mortensrud T<\/b><\/span> <span class="fra-gang">· 13 min å gå/);
   });
   it('samme T-avgang ved to stoppesteder står én gang', () => {
     const k = (j, t) => ({ serviceJourney: { id: j }, expectedDepartureTime: iso(t) });

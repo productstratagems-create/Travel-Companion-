@@ -89,6 +89,7 @@ import { oppdaterLås } from '../api/ombordLaas.js';
 import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.js';
 import { sporVindu } from '../trail.js';
 import { ombordModus } from '../ombordTilstand.js';
+import { kontekstFase } from '../kontekstFase.js';
 import { ombordKart } from '../ombordKart.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
@@ -1845,7 +1846,7 @@ export function ikkeNærmest(stopp, alle) {
   return (alle || []).some(s => s && s.id !== stopp.id && Number.isFinite(s.distM) && s.distM < stopp.distM - 30);
 }
 let _listeRo = null, _listeValgt = null, _hurtigStraks = false;
-const _roAnb = {}, _roGangG = {}, _roGangA = {}, _roFly = {};
+const _roAnb = {}, _roGangG = {}, _roGangA = {}, _roFly = {}, _roFase = {};   // _roFase: fasen i anbefalt-kortet (v1.218.597)
 let _flyKart = null;   // { fly, av }: flyplassen og stoppet på anbefalt/første rad som ligger nærmest den — til kartet, med ro (v1.218.566)   // ro-tilstand for det som flimret (v1.218.558)
 let _anbKart = null;   // kortets anbefalte avgang {stoppId, ms}: kartet støtter den (v1.218.545)
 let _hodeStoppId = null;   // stoppet overskriften navngir (anbefalt avgangs stopp), satt i _renderBody (v1.218.495)
@@ -6683,7 +6684,19 @@ function _tegnAutoTavle(body) {
   const _anbPerr = anb ? _perrongFor(anb.rad.call) : null;   // inne på stasjonen: gangen til radens perrong (v1.218.560)
   const anbGang = _anbPerr ? { mins: _anbPerr.mins, målt: true, dist: _anbPerr.dist } : anb ? _gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) : null;
   const _ovRkHtml = _reisekort ? _ovTurSeksjon(nå) : (_ovRk = { key: null, board: null }, '');   // turen du sitter på: overganger ved neste stopp (v1.218.575)
-  const _bodyHtml0 = _ovRkHtml + (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  // HVOR ER DU I REISEN? (v1.218.597): fasen fra konteksten (bevegelse mot stoppet, nærhet) — ingen spørsmål. Rolig: en ny fase må holde 8 s før kortet sier den; logges så tersklene kan kalibreres.
+  const _fasePå = (() => {
+    if (!anb || !_reisekort) return '';
+    const st = anb.rad.rekk ? { id: anb.rad.rekk.stopp.id, lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon }
+      : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop);
+    const råFase = kontekstFase({ ombord: !state.jny && ombordModus(hentOmbord()) === 'ombord', harAnbefalt: true, distM: anbGang && Number.isFinite(anbGang.dist) ? anbGang.dist : null, atStoppM: AT_STOP_M,
+      retning: st && Number.isFinite(st.lat) ? brukerKontekst.retningTil({ id: st.id, lat: st.lat, lon: st.lon }, nå) : null, posGrå: posGrå(_posState()),
+      minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000) });
+    const f = roligVerdi(_roFase, råFase.fase, String, nå, { nullMs: 8000, byttMs: 8000 });
+    if (_roFase.logget !== f) { _roFase.logget = f; logEvent('fase', { fase: f, tillit: råFase.tillit, bevis: råFase.bevis.join('; ') }, null); }
+    return f;
+  })();
+  const _bodyHtml0 = _ovRkHtml + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen

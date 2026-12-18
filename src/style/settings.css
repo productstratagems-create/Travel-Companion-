@@ -1532,3 +1532,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 /* OMBORD (v1.218.595): bekreftet tur → toppen «nærmeste stopp» skjules; merket og statuslinjene sier hvor du er. */
 #v-auto.reisekort.rk-ombord #auto-where,#v-auto.reisekort.rk-ombord .rk-ikke{display:none}   /* «N ikke rekker» gjelder stopplista, ikke turen */
 .ombord-liste-knapp{display:block;margin:.6rem 0;padding:0 .2rem;min-height:44px;background:none;border:0;color:var(--accent);font:inherit;font-size:13px;cursor:pointer}
+
+/* APPEN HAR SKJØNT HVOR DU ER (v1.218.597): dempet, ingen ny boks — tittelen sier det, og kortet får en rolig aksentkant. */
+.anb-kort.anb-fase{border-color:rgba(var(--accent-rgb),.65)}
+.anb-kort.anb-fase .anb-tittel{color:var(--accent)}

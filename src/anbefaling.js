@@ -14,6 +14,8 @@
  */
 export const OPTIMALISER = Object.freeze(['tidligst-framme', 'første-du-rekker', 'mest-margin']);
 
+/** To raders framme-tid regnes som lik innenfor ett minutt (tiebreak på gange). */
+export const LIK_FRAMME_MS = 60000;
 const _ok = x => x && x.rekker && !x.innstilt && Number.isFinite(x.ms);
 
 /** @returns {{rad:object, grunn:'tidligst-framme'|'første-du-rekker', alternativer:object[]}|null} */
@@ -28,7 +30,10 @@ export function velgAnbefalt(rekker, kriterium = 'tidligst-framme') {
   const medAnk = liste.filter(x => x.ank && Number.isFinite(x.ank.ms));
   let rad = liste[0], grunn = 'første-du-rekker';
   if (medAnk.length >= 2) {
-    const best = medAnk.reduce((a, b) => (b.ank.ms < a.ank.ms ? b : a));
+    const tidligst = medAnk.reduce((a, b) => (b.ank.ms < a.ank.ms ? b : a));
+    // SAMME FRAMME-TID (±1 min) = samme reise sett fra ulike stopp: kortest gange vinner (mest margin), ikke det som tilfeldigvis står først. Ren.
+    const likt = medAnk.filter(x => x.ank.ms - tidligst.ank.ms <= LIK_FRAMME_MS);
+    const best = likt.reduce((a, b) => (Number.isFinite(b.gang) && (!Number.isFinite(a.gang) || b.gang < a.gang) ? b : a), likt.includes(tidligst) ? tidligst : likt[0]);
     if (best !== liste[0] || medAnk.some(x => x.ank.ms !== best.ank.ms)) { rad = best; grunn = 'tidligst-framme'; }
   }
   return { rad, grunn, alternativer: liste.filter(x => x !== rad) };

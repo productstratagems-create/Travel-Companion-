@@ -2,6 +2,7 @@
  * ANBEFALINGSKORTET (v1.218.423): den anbefalte avgangen øverst i Reisekort, med forklart margin og en begrunnelse. Raden FLYTTES hit fra lista (står ikke to ganger) og er SAMME rad som resten
  * (`tavleRadHtml`, v1.218.425): én visning av en avgang i alle Reisekort-lister. Ren.
  */
+import { faseTittel } from '../kontekstFase.js';
 import { esc, clk } from './fmt.js';
 import { tavleRadHtml } from './tavleRad.js';
 import { foldAttr } from './fold.js';
@@ -20,13 +21,14 @@ export function margeTone(tone, min = null, ved = false) {
 /**
  * @param {object} o { a: velgAnbefalt-resultat, i: data-i for raden, margin: marginTekst, nå, gang: {mins, målt}|null (gangen til stoppet raden går fra) }
  */
-export function anbefalingKortHtml({ a, i, margin, nå, meld, gang = null }) {
+export function anbefalingKortHtml({ a, i, margin, nå, meld, gang = null, fase = '' }) {
   if (!a || !a.rad) return '';
   const x = a.rad, ank = x.ank && Number.isFinite(x.ank.ms) ? x.ank.ms : null;
   const grunn = a.grunn === 'mest-margin' ? 'Mest tid før du må gå av avgangene du rekker.' : a.grunn === 'tidligst-framme' && ank != null ? 'Tidligst framme (' + clk(ank) + ') av avgangene du rekker.' : 'Første avgang du rekker' + (ank != null ? ', framme ' + clk(ank) : '') + '.';
   const visFold = (!!margin && margin.tone !== 'ok') || a.grunn !== 'første-du-rekker';
-  return '<section class="anb-kort" aria-label="Anbefalt avgang">'
-    + '<div class="anb-topp"><span class="anb-tittel">Anbefalt akkurat nå</span></div>'   // ÉN gang (v1.218.567): «★ anbefalt»-merket sa det samme som tittelen
+  const fT = faseTittel(fase);   // appen har skjønt hvor du er (v1.218.597): tittelen sier det rolig, ingen ny boks
+  return '<section class="anb-kort' + (fT ? ' anb-fase anb-fase-' + (fase === 'venter' ? 'venter' : 'vei') : '') + '" aria-label="Anbefalt avgang">'
+    + '<div class="anb-topp"><span class="anb-tittel">' + (fT || 'Anbefalt akkurat nå') + '</span></div>'   // ÉN gang (v1.218.567): «★ anbefalt»-merket sa det samme som tittelen
     // ÉN FELLES AVGANGSVISNING (v1.218.425): samme rad som resten av lista (tavleRadHtml), ikke et eget oppsett: gå om · linje · retning · fra stopp · framme/går/reisetid · spor.
     + tavleRadHtml(gang && Number.isFinite(gang.mins) ? { ...x, best: false, gang: gang.mins, gangVises: true, gangCa: gang.målt === false, gangVed: gang.ved === true } : { ...x, best: false }, nå, i, meld)   // gangtiden i selve kortet (v1.218.542): «fra Bøler · 2 min å gå», «ca.» når den er anslått
     // MARGIN OG BEGRUNNELSE FOLDET (v1.218.537, bestilt): lukket som standard og husket (`foldAttr`). Tonen (✓ / ! / ?) står i summary, så en stram eller usikker margin ikke skjules.

@@ -104,11 +104,10 @@ describe('avspilling', () => {
     expect(h[0].hendelse).toBe('låst');
     const slipp = h.find(x => x.hendelse.startsWith('sluppet:'));
     expect(slipp).toBeTruthy();
-    // DAGENS OPPFØRSEL, målt her (v1.218.20): gått av ved 125 s, sluppet på
-    // «stille» ved 310 s — 3 min 5 s senere. Det er brukerens rapport om at appen
-    // er treg til å forstå at du har forlatt linja; rettes i del 2, mot ekte spor.
-    expect(slipp.hendelse).toBe('sluppet:stille');
-    expect((slipp.t - T0) / 1000).toBe(310);
+    // Ekte turopptak: gått av ved 125 s. Før v1.218.600 ble låsen sluppet på «stille» ved 310 s (3 min 5 s senere, brukerens rapport om at appen var treg). Nå: «gikk av ved stoppet» (gangfart ved et
+    // stopp turen har forlatt) slipper ved 150 s — 25 s etter avstigningen.
+    expect(slipp.hendelse).toBe('sluppet:avstigning');
+    expect((slipp.t - T0) / 1000).toBe(150);
   });
   it('avspillingen bruker farten — i kjørefart slipper ikke låsen på avvik alene', () => {
     const t = tur();

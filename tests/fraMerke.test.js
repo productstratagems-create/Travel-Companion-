@@ -8,13 +8,13 @@ describe('fra-stoppet på hver rad', () => {
     // v1.218.244: navnet står; gangtiden står i overskriften, ikke på raden.
     const h = rad({ call: {}, herNavn: 'Mortensrud', gang: 12 });
     expect(h).toMatch(/at-fra-stopp[\s\S]*fra <b>Mortensrud<\/b>/); expect(h).not.toMatch(/12 min å gå/);
-    expect(rad({ call: { _fra: { name: 'Stenbråten' } }, herNavn: 'Mortensrud', gang: 10 })).toMatch(/fra <b>Stenbråten<\/b> · 10 min å gå/);
+    expect(rad({ call: { _fra: { name: 'Stenbråten' } }, herNavn: 'Mortensrud', gang: 10 })).toMatch(/fra <b>Stenbråten<\/b><\/span> <span class="fra-gang">· 10 min å gå/);
   });
   it('nabostoppet vinner over stoppet ditt', () => {
     expect(rad({ call: { _fra: { name: 'Mortensrud T' } }, herNavn: 'Mortensrud' })).toMatch(/fra <b>Mortensrud T<\/b>/);
   });
   it('kombinasjonsraden bruker samme merke', () => {
-    expect(fraMerke('Mortensrud T', 14)).toMatch(/fra-ikon[\s\S]*fra <b>Mortensrud T<\/b> · 14 min å gå/);
+    expect(fraMerke('Mortensrud T', 14)).toMatch(/fra-ikon[\s\S]*fra <b>Mortensrud T<\/b><\/span> <span class="fra-gang">· 14 min å gå/);
     expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/\+ fraMerke\(r\.fra, r\.gangMin\)/);
   });
 });

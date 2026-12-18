@@ -38,6 +38,7 @@ export function rekkLengerNed(kall, fra, slutt, gangTil, egenGang, nå) {
   for (let j = i + 1; j < k.length; j++) {
     const c = k[j];
     if (slutt && lik(c, slutt.id, slutt.navn)) return null;
+    if (lik(c, fra && fra.id, fra && fra.navn)) continue;   // samme stopp (annen quay/plattform) er ikke «lenger ned» (v1.218.596: «rekker ikke fra Jernbanetorget — rekk den på Jernbanetorget»)
     const lat = c.quay && Number.isFinite(c.quay.latitude) ? c.quay.latitude : sted(c).latitude;
     const lon = c.quay && Number.isFinite(c.quay.longitude) ? c.quay.longitude : sted(c).longitude;
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;

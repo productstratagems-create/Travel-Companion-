@@ -12,8 +12,9 @@ export function vedMerke(navn) {
   return '<span class="at-fra at-fra-stopp"><span class="fra-ikon" aria-hidden="true"></span>ved <b>' + esc(navn) + '</b></span>';
 }
 export function fraMerke(navn, gangMin, ca = false, gåKl = '') {
-  return '<span class="at-fra at-fra-stopp"><span class="fra-ikon" aria-hidden="true"></span>fra <b>' + esc(navn) + '</b>'
-    + (gangMin > 0 ? ' · ' + (ca ? 'ca. ' : '') + gangMin + ' min å gå' : '') + (gåKl ? ' <span class="at-gaa-kl">· ' + esc(gåKl) + '</span>' : '') + '</span>';
+  // «fra X» og «· N min å gå» er hver sin udelelige gruppe (v1.218.596): flex-wrap kan bare bryte MELLOM gruppene, aldri mellom «fra» og navnet.
+  return '<span class="at-fra at-fra-stopp"><span class="fra-ikon" aria-hidden="true"></span><span class="fra-navn">fra <b>' + esc(navn) + '</b></span>'
+    + (gangMin > 0 ? ' <span class="fra-gang">· ' + (ca ? 'ca. ' : '') + gangMin + ' min å gå</span>' : '') + (gåKl ? ' <span class="at-gaa-kl">· ' + esc(gåKl) + '</span>' : '') + '</span>';
 }
 /**
  * @param rekk `{ stopp:{navn}, ms, gangMin, målt, fra }` fra `rekkLengerNed`

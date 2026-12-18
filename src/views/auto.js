@@ -84,11 +84,12 @@ import { ETT_BYTTE, ETT_BYTTE_VALG, ETT_BYTTE_TEKST, ettBytteHtml, ettBytteKart,
 import { GANG_ALTERNATIV, medGangAlternativ, lastGangTak } from '../gangAlternativ.js'; // GÅ LENGER (eksperiment)
 import { plattformTekst } from '../bytte.js';
 import { hentKaiKoder, kaiKode } from '../api/kaiKode.js';
-import { ombord, reiseMeta, I_FART_NOTIS, stoppPåLinja, stoppFram, vedOgNeste, stoppEtterId, rangerKandidater } from '../api/ombord.js';
+import { ombord, reiseMeta, I_FART_NOTIS, stoppPåLinja, stoppFram, stopperFram, vedOgNeste, stoppEtterId, rangerKandidater } from '../api/ombord.js';
 import { oppdaterLås } from '../api/ombordLaas.js';
 import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.js';
 import { sporVindu } from '../trail.js';
 import { ombordModus } from '../ombordTilstand.js';
+import { filterVekt } from '../ombordForvekt.js';
 import { kontekstFase } from '../kontekstFase.js';
 import { ombordKart } from '../ombordKart.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
@@ -1603,7 +1604,9 @@ function _påLinjaMedLåsRå(nå) {
   if (!vinner && dom.kind === 'ombord-tvil') {
     const rang = rangerKandidater(dom.kandidater, { spor: sp, lang: state.posTrailLang, nå,
       linjeBruk: _linjeBruk(nå), ofte: new Set(loadFreq('arr').map(p => stopKey(p.name)).filter(Boolean)), stopKey,
-      svar: svarFor(_svarKx(dom.kandidater[0], nå)) });
+      svar: svarFor(_svarKx(dom.kandidater[0], nå)),
+      filterVekt: k => filterVekt(k, { skjulteModi: lesSkjulteModi(), skjulteLinjer: lesSkjulteLinjer(), retning: _reisekort || _autoTavle ? _atRetning : null,
+        motSentrum: kk => centreward(hvorErDu().ll, stopperFram(kk, nå)) }) });
     if (rang[0]) { vinner = rang[0].k; _gjettGrunn = rang[0].grunn; }
     _sisteRang = rang;
   }

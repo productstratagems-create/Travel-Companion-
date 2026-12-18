@@ -195,3 +195,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 109 | 1.218.596 | «fra X» brytes ikke; «rekk den på samme stopp» fjernet. | `v-auto` ✔ (målt); uprøvd på iPhone. |
 | 110 | 1.218.597 | Anbefalt-kortet sier rolig «på vei»/«venter» fra konteksten (ingen spørsmål). | `v-auto` ✔ (emulert gange); uprøvd på ekte tur. |
 | 111 | 1.218.598 | Gjett som har holdt over tid blir «tolket» (færre ✓/✕). | `v-auto` ✔ (tester); uprøvd på ekte tur. |
+| 112 | 1.218.599 | Filter (skjult linje, valgt retning) som forhåndsvekt ved tvil om tur. | `v-auto` ✔ (tester); uprøvd på ekte tur. |

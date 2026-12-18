@@ -339,6 +339,7 @@ export function rangerKandidater(kandidater, o) {
     const framover = ((sj && sj.estimatedCalls) || []).filter(x => _ms(x) > c.nå);
     const motOfte = c.ofte && framover.some(x => x.quay && x.quay.stopPlace && c.ofte.has(nøkkel(x.quay.stopPlace.name))) ? 1 : 0;
     return { k, passert: Array.isArray(c.lang) ? passerteStopp(k, c.lang, c.nå) : 0,
+      filter: typeof c.filterVekt === 'function' ? (c.filterVekt(k) || 0) : 0,   // det du har stilt inn i filteret (v1.218.599)
       avvik: snittAvvik(k, c.spor),
       // Det du har SAGT (v1.218.19) går inn i samme felt, med dobbel vekt.
       sagt: (c.svar && c.svar.get(k.linje)) || 0,
@@ -347,12 +348,14 @@ export function rangerKandidater(kandidater, o) {
   const av = r => (r.avvik == null ? Infinity : r.avvik);
   rad.sort((a, b) => (b.passert - a.passert)
     || (Math.abs(av(a) - av(b)) > TETT_LIKT_M ? av(a) - av(b) : 0)
+    || (b.filter - a.filter)
     || (b.vane - a.vane) || (av(a) - av(b)));
   rad.forEach((r, i) => {
     const neste = rad[i + 1];
     r.grunn = !neste ? 'eneste'
       : r.passert > neste.passert ? 'passerte stopp'
       : Math.abs(av(r) - av(neste)) > TETT_LIKT_M ? 'følger tettest'
+      : r.filter > neste.filter ? 'passer filteret ditt'
       : r.vane > neste.vane ? (r.sagt > neste.sagt ? 'du har bekreftet denne før' : 'vanen din') : 'følger tettest';
   });
   return rad;

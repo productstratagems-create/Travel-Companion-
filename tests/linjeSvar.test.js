@@ -97,7 +97,7 @@ describe('knappene lærer', () => {
     expect(kropp('_ingenLinje')).toContain('lærSvar(_svarKx(_lås.k, Date.now()), { nei: [_lås.k.linje], navn: _svarNavn(_lås.k) });');
   });
   it('rangeringen får svarene for konteksten', () => {
-    expect(s).toContain('svar: svarFor(_svarKx(dom.kandidater[0], nå)) });');
+    expect(s).toContain('svar: svarFor(_svarKx(dom.kandidater[0], nå)),');
   });
 });
 

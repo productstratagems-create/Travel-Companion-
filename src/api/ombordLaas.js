@@ -33,6 +33,23 @@ export const LÅS_BRUDD_MS = 60_000;
 /** … og med minst så mange fikser. Én dårlig fiks er ikke at du gikk av. */
 export const LÅS_BRUDD_FIKSER = 3;
 /** Et gjett som har holdt så lenge, i fart, og turen har passert minst så mange stopp siden, regnes som tolket (bekreftet uten spørsmål). Hypoteser, ikke målt (v1.218.598). */
+/**
+ * AVSTIGNING (v1.218.600): du er i gangfart ved et stopp på turen, og turen har rutetidsmessig FORLATT dette stopplet for minst AVSTIGNING_MS siden, men du er fortsatt der → du gikk av (bussen kjørte videre uten deg).
+ * Å måle «borte fra ruta» virker ikke: noen få meter gange ligger langt innenfor OMBORD_MAKS_AVVIK_M. Raskere enn LÅS_BRUDD_MS; stillestående (< GANGFART_MIN_MS) og kjørefart slipper ikke.
+ */
+export const AVSTIGNING_MS = 30_000;
+export const AVSTIGNING_VED_M = 100;
+export const GANGFART_MIN_MS = 0.8;
+const _tid = c => Date.parse((c && (c.expectedDepartureTime || c.aimedDepartureTime || c.expectedArrivalTime || c.aimedArrivalTime)) || '');
+/** Ren: er posisjonen innen AVSTIGNING_VED_M av et stopp på turen som turen forlot for ≥ AVSTIGNING_MS siden (høyst 3 min)? */
+export function gikkAvVedStopp(k, f, nå) {
+  const kall = (k && k.call && k.call.serviceJourney && k.call.serviceJourney.estimatedCalls) || [];
+  return !!f && kall.some(c => {
+    const t = _tid(c); if (!Number.isFinite(t) || nå - t < AVSTIGNING_MS || nå - t > 3 * 60_000) return false;
+    const q = c.quay, sp = q && q.stopPlace, lat = sp && Number.isFinite(sp.latitude) ? sp.latitude : q && q.latitude, lon = sp && Number.isFinite(sp.longitude) ? sp.longitude : q && q.longitude;
+    return Number.isFinite(lat) && Number.isFinite(lon) && metresBetween({ lat, lon }, f) <= AVSTIGNING_VED_M;
+  });
+}
 export const TOLKET_MS = 90_000;
 export const TOLKET_STOPP = 1;
 const _tidK = c => Date.parse((c && (c.expectedDepartureTime || c.aimedDepartureTime || c.expectedArrivalTime || c.aimedArrivalTime)) || '');
@@ -159,6 +176,10 @@ export function oppdaterLås(lås, o) {
     const rekke = sisteAvviksrekke(k, bruddSpor);
     // UKJENT FART ER IKKE STILLSTAND (v1.218.452): «du gikk av» og «du står stille» krever en KJENT, lav fart. Er farten ukjent (ingen fersk fiks: tunnel, bakgrunn), er det ingen observasjon å slippe låsen på.
     const kjentLav = Number.isFinite(fartMS) && !iFart(fartMS);
+    // GIKK AV VED STOPPET: i gangfart, ved et stopp turen alt har forlatt (se `gikkAvVedStopp`).
+    const gangfart = Number.isFinite(fartMS) && fartMS >= GANGFART_MIN_MS && !iFart(fartMS);
+    const sist = (spor || []).filter(_ok).slice(-1)[0];
+    if (gangfart && gikkAvVedStopp(k, sist, nå)) return { lås: null, hendelse: 'sluppet:avstigning' };
     if (rekke.length >= LÅS_BRUDD_FIKSER && rekke[rekke.length - 1].at - rekke[0].at >= LÅS_BRUDD_MS
       && kjentLav) {
       return { lås: null, hendelse: 'sluppet:brudd' };

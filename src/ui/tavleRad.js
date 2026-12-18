@@ -16,6 +16,8 @@ export function endretSted(x, nå) { return endretFraRekk(x && x.rekk, nå, x &&
  * aldri sier hvert sitt. Ren.
  */
 import { esc, clk, NEDTELLING_MAKS_MIN } from './fmt.js';
+import { plattformTekst } from '../bytte.js';
+import { kaiKode } from '../api/kaiKode.js';
 import { bestillTekst } from '../api/bestilling.js';
 import { linjemerke } from './linjemerke.js';
 
@@ -68,7 +70,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
   const tittel = avvik.length ? avvik.map(m => (m && m.summary && m.summary[0] && m.summary[0].value) || 'melding').join(' · ') : '';
   const rutetid = x.call && x.call.realtime === false;
   const min = Math.floor((x.ms - nå) / 60_000);
-  const spor = !e && x.call && x.call.quay && x.call.quay.publicCode;
+  const spor = !e && x.call && x.call.quay && (x.call.quay.publicCode || kaiKode(x.call.quay.id));   // v1.218.592: Ruters plattformnummer fra registeret når Journey Planner mangler den
   const merke = linjemerke({ kode: l.code, farge: l.colour, tekst: l.tekst, linjeId: l.id, modus: l.mode });
   // ANKOMSTEN TIL HØYRE (v1.218.286). Bestilt: «valg av hvilken avgang denne
   // faktisk velger er … også avhengig av når ankomsten er. Det tallet kan være
@@ -136,7 +138,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
       // I en liste der andre rader viser «framme», sier denne «går» (v1.218.286).
       : '<span class="at-klokke">' + (x.klokkeOrd && min < NEDTELLING_MAKS_MIN ? '<small class="at-klokke-ord">går</small>' : '') + (min >= NEDTELLING_MAKS_MIN ? '' : esc(clk(x.ms)))
         + (rutetid ? '<small class="at-rutetid">rutetid</small>' : '') + '</span>')
-    + '<span class="at-spor">' + (spor ? '<small>spor</small>' + esc(spor) : '') + '</span>'
+    + '<span class="at-spor">' + (spor ? '<small>' + (plattformTekst('x', l.mode) || 'spor').split(' ')[0] + '</small>' + esc(spor) : '') + '</span>'
     + '</button>';
 }
 

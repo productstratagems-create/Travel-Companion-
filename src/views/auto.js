@@ -83,6 +83,7 @@ import { sikreStedsinfo, endestopp, radRekkevidde } from '../stedsinfo.js';
 import { ETT_BYTTE, ETT_BYTTE_VALG, ETT_BYTTE_TEKST, ettBytteHtml, ettBytteKart, sjekkReise, settRekkevidde, ettBytteRekkevidde } from './ettBytteVisning.js'; // ETT BYTTE (eksperiment)
 import { GANG_ALTERNATIV, medGangAlternativ, lastGangTak } from '../gangAlternativ.js'; // GÅ LENGER (eksperiment)
 import { plattformTekst } from '../bytte.js';
+import { hentKaiKoder, kaiKode } from '../api/kaiKode.js';
 import { ombord, reiseMeta, I_FART_NOTIS, stoppPåLinja, stoppFram, vedOgNeste, stoppEtterId, rangerKandidater } from '../api/ombord.js';
 import { oppdaterLås } from '../api/ombordLaas.js';
 import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.js';
@@ -6483,6 +6484,9 @@ function _tegnAutoTavle(body) {
   // Rader fra et ANNET stopp enn ankeret får «fra X · N min å gå» og gangtid dit (v1.218.581, src/stoppModi.js) — FØR gangtid, rekker/ikke og anbefalt regnes.
   merkFraAndreStopp(iRetning, new Map(_stops().map(s => [s.id, s])), _tavle() && _tavle().id, s => gangTil(medKoord(s) || s));
   const del = utenEgenTur(tavleDel(iRetning, nå, (ms, call) => canCatch(ms, radGang(call, gang, gangTilStopp, perrongGang), nå), _atGrense), state.jny ? null : turSjId(hentOmbord()));   // turen du sitter på er ikke en avgang (v1.218.574)
+  // PLATTFORM FRA REGISTERET (v1.218.592): quays uten publicCode i Journey Planner slås opp i NSR (ett oppslag per stopp), og lista tegnes på nytt når koden er der.
+  [...new Set([...del.rekker, ...del.ikke].slice(0, 24).map(x => x.call && x.call.quay && !x.call.quay.publicCode && !kaiKode(x.call.quay.id) && x.call.quay.stopPlace && x.call.quay.stopPlace.id).filter(Boolean))]
+    .slice(0, 6).forEach(id => hentKaiKoder(id, () => _renderBody && _renderBody()));
   // «Gå om N min» og rangering etter når du må gå — bare til fots.
   const tilFots = Number.isFinite(gang);
   if (tilFots) [...del.ikke, ...del.rekker].forEach(x => { x.gang = radGang(x.call, gang, gangTilStopp, perrongGang); x.gangCa = radGangCa(x.call, s => { const k = medKoord(s); return k ? _gangMålt(k) : null; }); x.gåOm = gåOm(x.ms, x.gang, nå); });

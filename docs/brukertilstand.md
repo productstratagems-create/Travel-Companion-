@@ -1004,3 +1004,8 @@ Onboarding: finner ✔ (nærmeste stopp med linja står i lista) forstår ✔ ve
 Journey Planner har tom `publicCode` på mange bussquays (Utsikten, Ulsrud); registeret (NSR REST, `privateCode`) har Ruters plattformnummer, som Ruter-appen viser. `src/api/kaiKode.js` henter det én gang per stopp og lista tegnes på nytt; raden sier «plattform 1/2» (ikke «spor» for buss). Målt i ekte app mot Entur ved Utsikten: 74 Jernbanetorget og 34 Tåsen = plattform 2, 74 Mortensrud og 34 Ekeberg hageby = plattform 1, som i Ruter-appen. Test: `tests/kaiKode.test.js`.
 Onboarding: finner ✔ forstår ✔ (riktig ord per transportmiddel) verdi ✔ (vet hvilken side av veien); ingen introduksjon.
 **Forbehold:** ikke prøvd på iPhone (CORS er sjekket mot Entur, ikke fra telefonens nettleser); stopp der registeret mangler privateCode står uten plattform; foreldre-stopp uten egne quays hentes ikke; perrongruting (`gangTilPerrong`) bruker fortsatt bare `publicCode`.
+
+## 171. Brukerens svar på «ser ut som du er på …» (v1.218.593, snitt 1 av 3)
+Merket får ✓ Ja og ✕ Nei når appen bare antar (`sannsynlig`); «du sitter på» har bare × (gikk av/feil). Ja setter turen som valgt (`bekreftTur` → `_bekreftLinje/_velgLinje`, `kilde:'valgt'` → bekreftet i alle visninger); Nei avviser turen (husket). Knappene følger hånd-innstillingen og har 44 px trykkflate. Test: `tests/turSvar.test.js` (mutasjon faller). Snitt 2 (kartet følger svaret) og 3 (kortet løfter) står i planen.
+Onboarding: finner ✔ (svaret står der antakelsen står) forstår ✔ (Ja/Nei) verdi ✔ (brukerens ord slår appens gjetning); ingen introduksjon.
+**Forbehold:** ikke prøvd på ekte tur/iPhone; kartet er ikke endret ennå, så dissonansen kart/kort står til snitt 2.

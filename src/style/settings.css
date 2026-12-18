@@ -1427,7 +1427,10 @@ html.view-kortflyt #onboard-chip{display:none!important}
 #v-auto:not(.reisekort) #rk-tur{display:none!important}
 .tur-merke{display:inline-flex;align-items:center;gap:.5rem;font-size:13px;color:var(--text-soft);border:1px solid var(--line,currentColor);border-radius:999px;padding:.15rem .3rem .15rem .7rem}
 .tur-merke.tur-bekreftet{color:var(--text)}
-.tur-nei{font:inherit;color:inherit;background:none;border:0;padding:.1rem .45rem;cursor:pointer}
+.tur-nei,.tur-ja{font:inherit;color:inherit;background:none;border:0;padding:.1rem .45rem;min-height:36px;cursor:pointer;position:relative}
+.tur-nei::before,.tur-ja::before{content:"";position:absolute;inset:-4px -2px}   /* trykkflate 44 px */
+.tur-ja{color:var(--accent)}
+.tur-merke[data-hand="venstre"]{flex-direction:row-reverse}
 
 /* AVGANGSSTED ENDRET (v1.218.491): ⚠ foran det nye stedet, forklaringen foldet under trekanten */
 .at-endret{display:inline-flex;align-items:center;gap:.3em;flex-wrap:wrap}

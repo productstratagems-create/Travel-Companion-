@@ -989,3 +989,8 @@ Onboarding: finner ✔ (alle chips kan nås) forstår ✔ verdi ✔; ingen intro
 Kantfaden (14 px maske) lå over første chip i hvile. Raden har nå 16 px sidepadding, så chippene står klare av faden, som bare dekker innhold som rulles under. Test: `tests/panelRulling.test.js`.
 Onboarding: finner ✔ forstår ✔ verdi ✔ (første chip er leselig); ingen introduksjon.
 **Forbehold:** «skygge» er tolket som kantfaden; ikke prøvd på iPhone.
+
+## 168. Anbefalt: lik framme-tid gir kortest gange (v1.218.590)
+`velgAnbefalt` regner framme-tid innenfor ett minutt som lik og velger da raden med kortest gange (mest margin), ikke den som står først. Test: `tests/anbefaltNærmest.test.js` (mutasjon faller).
+**Ikke løst:** at Utsikten (77 m, 74 mot Jernbanetorget) ikke vises i lista ved Valhallveien 69. Målt i ekte app mot Entur: kallene fra Utsikten ER hentet og slått sammen (de ligger i `_rå`), men ingen rad fra Utsikten når lista. Årsaken ligger nedstrøms (`groupDirections`/`tavleUtvalg`/`merkFraAndreStopp`) og er ikke funnet. Et forsøk på å la nærmeste nabostopp eie en tur i `slåSammenKall` er forkastet fordi radene da forsvant helt.
+Onboarding: ingen ny brukerflate (rangering av anbefalt).

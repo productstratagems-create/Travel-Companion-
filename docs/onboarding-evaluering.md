@@ -186,3 +186,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 100 | 1.218.587 | Filterpanel: mer luft mot kanten, ✕ i stedet for «Ferdig». | `v-auto` ✔; uprøvd på iPhone. |
 | 101 | 1.218.588 | Chip-raden kan rulles sideveis. | `v-auto` ✔; uprøvd på iPhone. |
 | 102 | 1.218.589 | Chip-raden: sidepadding så kantfaden ikke ligger over chips i hvile. | `v-auto` ✔; uprøvd på iPhone. |
+| 103 | 1.218.590 | Anbefalt: lik framme-tid gir kortest gange. | ingen brukerflate; uprøvd på iPhone. |

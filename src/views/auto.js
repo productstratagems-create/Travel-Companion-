@@ -1989,6 +1989,7 @@ export function overgangerHtml(ov, stoppNavn, åpen) {
  * OVERGANGER FOR TUREN DU SITTER PÅ, I REISEKORT (v1.218.575). Egen cache (ikke Auto-reisens `_ov`): ÉN henting per neste stopp og tur, aldri per tikk. Gir seksjonen øverst i lista, eller ''.
  * Mens brettet hentes står ingenting (ingen flimring); feilet sies; hentet uten treff = ingenting å bytte til (stillhet, som i Auto-reise).
  */
+let _ombordListe = false;   // «vis avganger herfra» ombord (v1.218.595)
 let _ovRk = { key: null, board: null };
 function _ovTurSeksjon(nå) {
   const k = state.jny ? null : turK(hentOmbord());
@@ -6682,7 +6683,7 @@ function _tegnAutoTavle(body) {
   const _anbPerr = anb ? _perrongFor(anb.rad.call) : null;   // inne på stasjonen: gangen til radens perrong (v1.218.560)
   const anbGang = _anbPerr ? { mins: _anbPerr.mins, målt: true, dist: _anbPerr.dist } : anb ? _gangMålt(anb.rad.rekk ? { lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon } : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop)) : null;
   const _ovRkHtml = _reisekort ? _ovTurSeksjon(nå) : (_ovRk = { key: null, board: null }, '');   // turen du sitter på: overganger ved neste stopp (v1.218.575)
-  const _bodyHtml = _ovRkHtml + (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  const _bodyHtml0 = _ovRkHtml + (anb ? anbefalingKortHtml({ a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen
@@ -6719,9 +6720,18 @@ function _tegnAutoTavle(body) {
       : _filterPanel === 'transport' ? { id: 'transport', tittel: 'Transportmidler og linjer', innhold: _transportDel }
       : _filterPanel === 'steder' && _stSynlig ? { id: 'steder', tittel: 'Steder ved stoppet', innhold: stederInnholdHtml(_stederValgt) } : null }) : '';
   // UENDRET TEGNING RØRES IKKE (v1.218.548, Reisekort iterasjon 7): tikken (1 s) skrev hele lista på nytt og bandt alle lyttere på nytt — et trykk som varte over et tikk mistet klikket (knappen var byttet ut mellom ned og opp), og tekstmarkering/fokus gikk tapt. Sist skrevne HTML + `_dirs` + selve DOM-noden avgjør (andre skrivere av #auto-body bytter noden).
+  // OMBORD (v1.218.595): bekreftet tur → kortet er overganger ved neste stopp (ikke anbefalt avgang og stopplista, som svarer på «hvor skal jeg gå?»). Toppen med nærmeste stopp skjules
+  // (merket og statuslinjene sier hvor du er); «vis avganger herfra» er veien tilbake. Ved «ser ut som» (ikke bekreftet) er alt som før.
+  const _ombordBekreftet = _reisekort && !state.jny && ombordModus(hentOmbord()) === 'ombord';
+  if (!_ombordBekreftet) _ombordListe = false;
+  const _ombordKort = _ombordBekreftet && !_ombordListe;
+  { const va = document.getElementById('v-auto'); if (va) va.classList.toggle('rk-ombord', _ombordKort); }
+  const _ombordKnapp = _ombordBekreftet ? '<button type="button" class="ombord-liste-knapp" data-ombord-liste="1">' + (_ombordListe ? 'skjul avganger herfra' : 'vis avganger herfra') + '</button>' : '';
+  const _bodyHtml = _ombordKort ? (_ovRkHtml || '<div class="dest-prev-empty">ser etter overganger …</div>') + _ombordKnapp : _bodyHtml0 + _ombordKnapp;
   if (uendretTegning({ sist: body._sistHtml, ny: _bodyHtml, sistNode: body._sistNode, node: body.firstChild, sistData: body._sistDirs, data: _dirs })
     && (!fast || (_fastHtml === '' ? fast.innerHTML === '' : uendretTegning({ sist: fast._sistHtml, ny: _fastHtml, sistNode: fast._sistNode, node: fast.firstChild })))) return;
   body.innerHTML = _bodyHtml; body._sistHtml = _bodyHtml; body._sistNode = body.firstChild; body._sistDirs = _dirs;
+  { const kn = body.querySelector('[data-ombord-liste]'); if (kn) kn.addEventListener('click', () => { _ombordListe = !_ombordListe; _renderBody(); }); }
   if (fast) { fast.innerHTML = _fastHtml; fast._sistHtml = _fastHtml; fast._sistNode = fast.firstChild; }
   const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast ? fast.querySelectorAll(sel) : [])], q: sel => body.querySelector(sel) || (fast && fast.querySelector(sel)) || null };   // handlere finner knappene både i listen og i den faste toppen
   body.querySelectorAll('.at-raskest[data-pin]').forEach(b => b.addEventListener('click', () => { if (pinStop(b.dataset.pin)) _renderBody(); }));

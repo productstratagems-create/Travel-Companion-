@@ -1525,3 +1525,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .rk-ikke[data-hand="venstre"] .rk-ikke-tittel{justify-content:flex-end;flex-direction:row-reverse}
 .rk-ikke-pil{font-size:11px}
 .rk-ikke-liste{max-height:min(45dvh,calc(var(--rk-h,60dvh) - 11rem),22rem);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding-left:.5rem;border-left:2px solid rgba(var(--border-rgb),.35);margin:0 0 .3rem}
+
+/* OMBORD (v1.218.595): bekreftet tur → toppen «nærmeste stopp» skjules; merket og statuslinjene sier hvor du er. */
+#v-auto.reisekort.rk-ombord #auto-where,#v-auto.reisekort.rk-ombord .rk-ikke{display:none}   /* «N ikke rekker» gjelder stopplista, ikke turen */
+.ombord-liste-knapp{display:block;margin:.6rem 0;padding:0 .2rem;min-height:44px;background:none;border:0;color:var(--accent);font:inherit;font-size:13px;cursor:pointer}

@@ -88,7 +88,7 @@ import { ombord, reiseMeta, I_FART_NOTIS, stoppPåLinja, stoppFram, vedOgNeste, 
 import { oppdaterLås } from '../api/ombordLaas.js';
 import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.js';
 import { sporVindu } from '../trail.js';
-import { registrerBeregner, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
+import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
 import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel } from '../ui/filterRad.js';
@@ -1558,6 +1558,7 @@ function _ombordSvar(nå) {
   return { nå, dom: _sisteDom, lås: _lås ? { nøkkel: _lås.k.nøkkel, linje: _lås.k.linje, front: _lås.k.front, kilde: _lås.kilde, k: _lås.k } : null, påLinja };
 }
 registrerBeregner(_ombordSvar);
+registrerBekreft(nøkkel => (_lås && _lås.k.nøkkel === nøkkel ? _bekreftLinje() : _velgLinje(nøkkel)));   // brukerens ✓ Ja på merket (v1.218.593)
 function _påLinjaMedLåsRå(nå) {
   const sp = sporVindu(state.posTrail, state.posTrailLang, nå);   // de siste minuttene (delt med dommen i _ombordDom)
   // OMLASTING (v1.218.25): låsen fra før omlastingen, hvis turen fortsatt går.

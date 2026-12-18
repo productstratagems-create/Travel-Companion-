@@ -5,7 +5,8 @@
  * og byttes bare når teksten er en annen (ro).
  */
 import { state } from '../state.js';
-import { hent, avvis, turAv, turK } from '../ombordTilstand.js';
+import { hent, avvis, bekreftTur, turAv, turK } from '../ombordTilstand.js';
+import { lastHånd } from '../haand.js';
 import { underveisStatus, underveisTekst } from '../ombordStatus.js';
 import { loadFreq } from '../api/usage.js';
 import { clk } from './fmt.js';
@@ -18,8 +19,10 @@ export const TUR_MERKE_IDER = Object.freeze(['board-tur', 'rk-tur']);
 export function turMerkeHtml(tur, status = null) {
   if (!tur || (tur.bekreftelse !== 'bekreftet' && tur.bekreftelse !== 'sannsynlig')) return '';
   const ord = (tur.bekreftelse === 'bekreftet' ? 'du sitter på ' : 'ser ut som du er på ') + [tur.linje, tur.front ? 'mot ' + tur.front : ''].filter(Boolean).join(' ');
-  return '<span class="tur-merke tur-' + tur.bekreftelse + '" role="status"><span class="tur-tekst">' + esc(ord) + '</span>'
-    + '<button type="button" class="tur-nei" data-tur-nei="' + esc(tur.nøkkel) + '" aria-label="Nei, ikke på denne">×</button></span>';
+  const nei = '<button type="button" class="tur-nei" data-tur-nei="' + esc(tur.nøkkel) + '" aria-label="Nei, ikke på denne">' + (tur.bekreftelse === 'sannsynlig' ? '✕ Nei' : '×') + '</button>';
+  const ja = tur.bekreftelse === 'sannsynlig' ? '<button type="button" class="tur-ja" data-tur-ja="' + esc(tur.nøkkel) + '" aria-label="Ja, jeg sitter på denne">✓ Ja</button>' : '';
+  // SVAR PÅ MERKET (v1.218.593): brukerens ord slår appens antakelse. Ved «ser ut som» spørres det (Ja/Nei); ved «du sitter på» står bare × (gikk av / feil).
+  return '<span class="tur-merke tur-' + tur.bekreftelse + '" role="status" data-hand="' + lastHånd() + '"><span class="tur-tekst">' + esc(ord) + '</span>' + ja + nei + '</span>';
 }
 
 /** Tegn merket i alle elementene (skjult uten tur, og når en reise er startet). Billig: byttes bare når html er en annen. */
@@ -37,5 +40,7 @@ export function oppdaterTurMerker() {
     el._tur = html; el.innerHTML = html;
     const b = el.querySelector('[data-tur-nei]');
     if (b) b.addEventListener('click', () => { avvis([b.dataset.turNei]); oppdaterTurMerker(); });
+    const j = el.querySelector('[data-tur-ja]');
+    if (j) j.addEventListener('click', () => { bekreftTur(j.dataset.turJa); oppdaterTurMerker(); });
   }
 }

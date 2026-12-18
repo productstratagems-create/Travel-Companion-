@@ -28,6 +28,18 @@ export function avvis(nøkler, nå = Date.now()) {
   return beregn(nå);
 }
 
+/**
+ * BRUKERENS «JA» (v1.218.593): turen holdes som valgt (`kilde:'valgt'` → bekreftet) i ALLE visninger. Selve låsen bor i views/auto.js, som registrerer funksjonen; modulen holder ingen lås selv.
+ * Brukerens svar slår appens antakelse: Ja = bekreftet, Nei = `avvis` (husket for turen).
+ */
+let bekrefter = null;
+export function registrerBekreft(fn) { bekrefter = typeof fn === 'function' ? fn : null; }
+export function bekreftTur(nøkkel, nå = Date.now()) {
+  if (!nøkkel || !bekrefter) return sist;
+  try { bekrefter(nøkkel); } catch { /* en feil her skal ikke stoppe tegningen */ }
+  return beregn(nå);
+}
+
 /** views/auto.js registrerer beregneren ved innlasting. */
 export function registrerBeregner(fn) { beregner = typeof fn === 'function' ? fn : null; }
 
@@ -90,4 +102,4 @@ export function turSjId(s) {
 export const hent = () => sist;
 export function abonner(fn) { abonnenter.add(fn); return () => abonnenter.delete(fn); }
 /** Bare for tester. */
-export function _tilbakestill() { AVVIST_OMBORD.clear(); beregner = null; sist = null; sistNå = -Infinity; sig = null; abonnenter.clear(); }
+export function _tilbakestill() { AVVIST_OMBORD.clear(); beregner = null; bekrefter = null; sist = null; sistNå = -Infinity; sig = null; abonnenter.clear(); }

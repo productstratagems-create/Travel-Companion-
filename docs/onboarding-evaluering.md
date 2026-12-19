@@ -201,3 +201,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 115 | 1.218.602 | Anbefalingsregnskap v1: måleinstrument (Innstillinger-linje + slett), ingen nye handlinger. | `v-settings` ✔; uprøvd på ekte tur. |
 | 116 | 1.218.603 | Anbefalingsregnskap: «ugjennomførbar» beskriver anbefalingen, ikke brukerens handling; beslutningsgrunnlag fullført. | `v-settings` ✔ (tekst); uprøvd på ekte tur. |
 | 117 | 1.218.604 | Kun docs: gjennomgangsdimensjoner for anbefalingsregnskapet. | ingen brukerflate. |
+| 118 | 1.218.605 | Kun docs: femdelt klassifisering for gjennomgangen. | ingen brukerflate. |

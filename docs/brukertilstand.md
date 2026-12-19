@@ -1063,3 +1063,7 @@ Onboarding: forstår ✔ (teksten i Innstillinger påstår ikke noe om hva bruke
 ## 182. Gjennomgangsdimensjonene for anbefalingsregnskapet ligger fast (v1.218.604, kun docs)
 `docs/anbefalingsregnskap.md` §6 har de fire dimensjonene for gjennomgangen etter noen ukers poster: treffsikkerhet, beslutningskvalitet, situasjonsforståelse og blinde flekker (stor andel `ukjent` ≠ dårlige anbefalinger, men for lite observasjonsgrunnlag). Beslutningsmotoren og regnskapet står urørt til da; ingen mer logging bygges nå; lagring av alternativene avgjøres først etter gjennomgangen. Ingen kodeendring.
 Onboarding: ingen brukerflate.
+
+## 183. Gjennomgangens femdelte klassifisering (v1.218.605, kun docs)
+`docs/anbefalingsregnskap.md` §6 har nå dimensjonene presisert (blinde flekker = relevante muligheter, forhold eller begrensninger appen oversaw) og fem skiller for hver gjennomgått anbefaling: riktig · riktig men ikke best · feil pga. mangelfull situasjonsforståelse · mangelfullt datagrunnlag (straffes ikke) · gode muligheter appen aldri presenterte. Merknad: punkt 2 og 5 krever kunnskap om alternativene som ikke lagres; punkt 5 kan kreve en annen kilde enn regnskapet. Ingen kode, ingen ny logging.
+Onboarding: ingen brukerflate.

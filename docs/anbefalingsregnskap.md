@@ -50,6 +50,18 @@ Beslutningsmotoren og regnskapet står urørt til da; ingen mer logging bygges �
 4. **Blinde flekker** — hvor ofte mangler vi grunnlag til å vite om anbefalingen var god? En stor andel `ukjent` er ikke i seg selv et tegn på dårlige anbefalinger; det kan like gjerne bety at instrumenteringen ennå gir for lite observasjonsgrunnlag.
 Overordnet mål: dokumentere at appen faktisk hjelper brukeren å ta bedre reisebeslutninger — ikke bare at den klarer å produsere anbefalinger.
 
+**Dimensjonene presisert:** treffsikkerhet = var reisemuligheten relevant og faktisk gjennomførbar; beslutningskvalitet = var dette et godt valg sammenlignet med alternativene; situasjonsforståelse = forstod appen hvor brukeren var, hva hen gjorde og hvilken reisesituasjon hen var i; **blinde flekker = hvilke relevante muligheter, forhold eller begrensninger appen oversaw** (ikke bare «manglende data»).
+
+**Klassifisering av hver gjennomgått anbefaling** (fem skiller, holdt adskilt):
+1. Anbefalingen var **riktig**.
+2. Anbefalingen var **riktig, men ikke den beste**.
+3. Anbefalingen var **feil på grunn av mangelfull situasjonsforståelse** (posisjon, bevegelse, modus, tilstand).
+4. **Appen hadde ikke tilstrekkelig datagrunnlag** (ukjent — straffes ikke som en feil).
+5. **Gode reisemuligheter appen aldri presenterte** (blind flekk) — kanskje det mest verdifulle å finne.
+Vi konkluderer ikke at appen er god fordi den sjelden anbefaler feil: vi må også undersøke om den oppdager gode muligheter brukeren ellers ikke ville funnet.
+
+**Merk — avhengighet:** punkt 2 og 5 kan ikke avgjøres med dagens regnskap, fordi alternativene ikke lagres, og punkt 5 kan kreve en annen kilde enn regnskapet (brukerens egne observasjoner fra turen, skjermbilder av reiseloggen, eller sammenligning mot et reisesøk i Entur i ettertid). Om alternativene skal lagres avgjøres først etter gjennomgangen. Ingen ny logging bygges nå.
+
 ## 7. Hva som kan og ikke kan utledes i dag
 - **Kan:** hvor ofte appen anbefaler, hvor stabil anbefalingen er (erstatninger, oppdateringer), hvor ofte vi har ombord-signal rundt avgang, hvor ofte anbefalingen sannsynligvis ble fulgt/annet blant de *kjente* utfallene.
 - **Kan ikke:** at brukeren valgte anbefalingen; at hen gjennomførte den; at den var bedre enn alternativene; at brukeren så den; at anbefalingen er «riktig». Simulerte scenarioer i testene dokumenterer logikken, ikke faktisk brukeradferd.

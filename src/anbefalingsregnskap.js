@@ -4,8 +4,9 @@
  *
  * TRE HENDELSER holdes adskilt: anbefalt (appen presenterte), valgt (ingen observerbar i dag — brukeren trykker ikke «velg»), gjennomført (utledet av ombord-tolkningen, aldri bevist av GPS).
  * Derfor fire utfall, hver med kilde, konfidens og begrunnelse (aldri «tok du»):
- *   fulgt-sannsynlig · annet-sannsynlig · ikke-gjennomført-sannsynlig · ukjent
- * «Ikke gjennomført» settes BARE når anbefalingen ble ugjennomførbar mens vi hadde god posisjon rundt avgangen. Manglende GPS/ombord-signal er `ukjent`, aldri en mislykket anbefaling.
+ *   fulgt-sannsynlig · annet-sannsynlig · anbefalingen-ugjennomførbar · ukjent
+ * «Anbefalingen ble ugjennomførbar» er en observasjon om ANBEFALINGEN (den ble umulig å rekke mens vi hadde god posisjon rundt avgangen og ingen ombord-signal) — den sier ikke at brukeren ikke gjennomførte reisen:
+ * brukeren kan ha rukket den, tatt et annet stopp eller kommet seg ombord uten at GPS fanget det. Manglende GPS/ombord-signal er `ukjent`, aldri en mislykket anbefaling.
  *
  * IDENTITET: én anbefaling = én tur (`turId`). Endrer sanntidsavgangen seg, er det en OPPDATERING av samme anbefaling (teller `oppdateringer`), ikke en ny. En annen tur som tar over = den forrige er `erstattet`.
  * Ren: ingen state/DOM/lagring. Ingen koordinater eller posisjonsspor lagres. Poster eldre enn LAGRING_DAGER slettes.
@@ -16,7 +17,14 @@ export const VIST_MIN_MS = 10_000;          // aktiv så lenge før den regnes s
 export const UTFALL_VENT_MS = 3 * 60_000;   // etter avgang: så lenge venter vi på ombord-signal før utfallet settes
 export const TOK_VINDU_MS = 10 * 60_000;    // en annen ombord-tur innen så lang tid etter avgang regnes som «valgte annet»
 export const GPS_VINDU_MS = 2 * 60_000;     // «god posisjon rundt avgang» = en fersk, brukbar fiks i [avgang − 2 min, avgang + 1 min]
-export const UTFALL = Object.freeze(['fulgt-sannsynlig', 'annet-sannsynlig', 'ikke-gjennomført-sannsynlig', 'ukjent']);
+export const UTFALL = Object.freeze(['fulgt-sannsynlig', 'annet-sannsynlig', 'anbefalingen-ugjennomførbar', 'ukjent']);
+/** Gammelt navn (v1.218.602) → nytt: utfallet beskriver ANBEFALINGEN («ble ugjennomførbar»), ikke hva brukeren gjorde. Brukes når lagrede poster leses. */
+export const GAMMELT_UTFALLSNAVN = Object.freeze({ 'ikke-gjennomført-sannsynlig': 'anbefalingen-ugjennomførbar' });
+export function normaliserLogg(logg) {
+  let endret = false;
+  const ut = (Array.isArray(logg) ? logg : []).map(p => { const n = p && p.utfall && GAMMELT_UTFALLSNAVN[p.utfall.kategori]; if (!n) return p; endret = true; return { ...p, utfall: { ...p.utfall, kategori: n } }; });
+  return endret ? ut : logg;
+}
 
 /** Ny aktiv anbefaling (ennå ikke lagret). Ren. */
 export function startAktiv({ turId, avgangMs, nå, info = {} }) {
@@ -68,7 +76,7 @@ export function avgjørUtfall(logg, { nå, ombordSett = [] }) {
     let utfall;
     if (egen) utfall = { kategori: 'fulgt-sannsynlig', kilde: 'ombord-tolkning:' + egen.kilde, konfidens: egen.kilde === 'tolket' ? 'middels' : 'høy', begrunnelse: 'Ombord-tolkningen så deg på denne turen.' };
     else if (annen) utfall = { kategori: 'annet-sannsynlig', kilde: 'ombord-tolkning:' + annen.kilde, konfidens: annen.kilde === 'tolket' ? 'lav' : 'middels', begrunnelse: 'Ombord-tolkningen så deg på en annen tur rundt avgangen.' };
-    else if (p.gpsVedAvgang && p.gjennomførbarSist === false) utfall = { kategori: 'ikke-gjennomført-sannsynlig', kilde: 'gjennomførbarhet+posisjon', konfidens: 'lav', begrunnelse: 'Anbefalingen ble ugjennomførbar (rakk ikke) mens posisjonen var god, og ingen ombord-signal.' };
+    else if (p.gpsVedAvgang && p.gjennomførbarSist === false) utfall = { kategori: 'anbefalingen-ugjennomførbar', kilde: 'gjennomførbarhet+posisjon', konfidens: 'lav', begrunnelse: 'Anbefalingen ble ugjennomførbar (rakk ikke) mens posisjonen var god, og det kom ingen ombord-signal. Sier ikke hva du gjorde.' };
     else utfall = { kategori: 'ukjent', kilde: p.gpsVedAvgang ? 'ingen-ombord-signal' : 'manglende-posisjon', konfidens: 'ingen', begrunnelse: p.gpsVedAvgang ? 'Ingen ombord-signal; vi kan ikke si om du tok den.' : 'Ingen brukbar posisjon rundt avgangen (GPS-bortfall, bakgrunn eller gammel posisjon).' };
     endret = true;
     return { ...p, utfall };
@@ -84,12 +92,12 @@ export function sammendrag(logg, nå, dager = 30) {
   const fra = nå - dager * 86_400_000;
   const l = (logg || []).filter(p => p.avgangMs >= fra && p.utfall);
   const tell = k => l.filter(p => p.utfall.kategori === k).length;
-  return { antall: l.length, fulgt: tell('fulgt-sannsynlig'), annet: tell('annet-sannsynlig'), ikke: tell('ikke-gjennomført-sannsynlig'), ukjent: tell('ukjent') };
+  return { antall: l.length, fulgt: tell('fulgt-sannsynlig'), annet: tell('annet-sannsynlig'), ikke: tell('anbefalingen-ugjennomførbar'), ukjent: tell('ukjent') };
 }
 
 /** Én dempet linje, eller null når det ikke finnes noe regnskap ennå (ingen tom påstand). */
 export function sammendragTekst(s, dager = 30) {
   if (!s || !s.antall) return null;
   return 'Siste ' + dager + ' dager: ' + s.antall + (s.antall === 1 ? ' anbefaling' : ' anbefalinger') + ' · ' + s.fulgt + ' sannsynligvis fulgt · ' + s.annet + (s.annet === 1 ? ' annet valg' : ' andre valg')
-    + (s.ikke ? ' · ' + s.ikke + ' sannsynligvis ikke gjennomført' : '') + ' · ' + s.ukjent + ' ukjent' + (s.ukjent === 1 ? '' : 'e') + '.';
+    + (s.ikke ? ' · ' + s.ikke + (s.ikke === 1 ? ' anbefaling ble ugjennomførbar' : ' anbefalinger ble ugjennomførbare') : '') + ' · ' + s.ukjent + ' ukjent' + (s.ukjent === 1 ? '' : 'e') + '.';
 }

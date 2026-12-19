@@ -91,7 +91,7 @@ import { sporVindu } from '../trail.js';
 import { ombordModus } from '../ombordTilstand.js';
 import { filterVekt } from '../ombordForvekt.js';
 import { kontekstFase } from '../kontekstFase.js';
-import { tikkAktiv, avgjørUtfall, rydd } from '../anbefalingsregnskap.js';
+import { tikkAktiv, avgjørUtfall, rydd, normaliserLogg } from '../anbefalingsregnskap.js';
 import { ombordKart } from '../ombordKart.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
@@ -6471,7 +6471,7 @@ const REGNSKAP_KEY = 't.anbefalingsregnskap';
 let _regnskap = null, _ombordSettRegn = [], _regnskapAktiv = null;
 export const REGNSKAP_SLETTET = 'tc:regnskap-slettet';
 if (typeof window !== 'undefined') window.addEventListener(REGNSKAP_SLETTET, () => { _regnskap = []; _regnskapAktiv = null; _ombordSettRegn = []; });
-function _lesRegnskap() { if (!_regnskap) { try { _regnskap = JSON.parse(storage.get(REGNSKAP_KEY) || '[]'); } catch { _regnskap = []; } if (!Array.isArray(_regnskap)) _regnskap = []; } return _regnskap; }
+function _lesRegnskap() { if (!_regnskap) { try { _regnskap = JSON.parse(storage.get(REGNSKAP_KEY) || '[]'); } catch { _regnskap = []; } if (!Array.isArray(_regnskap)) _regnskap = []; _regnskap = normaliserLogg(_regnskap); } return _regnskap; }
 function _lagreRegnskap(l) { _regnskap = l; try { storage.set(REGNSKAP_KEY, JSON.stringify(l)); } catch { /* fullt lager: regnskapet lever i minnet */ } }
 function _regnskapTikk(anb, nå, { gang = null, fase = '' } = {}) {
   try {

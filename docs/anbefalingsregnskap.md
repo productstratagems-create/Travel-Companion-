@@ -1,38 +1,50 @@
-# Anbefalingsregnskap v1 (v1.218.602) — måleinstrument
+# Anbefalingsregnskap — beslutningsgrunnlag (v1.218.602–603)
 
-Formål (produktstrategien): vite om Reisefølges anbefalinger faktisk er nyttige og gjennomførbare, før beslutningsmotoren optimaliseres. **Måleinstrument, ikke læringsmotor:** ingen terskel, vekt eller rangering leser regnskapet (bundet av `tests/anbefalingsregnskap.test.js`).
+**Status i én setning:** Regnskapet er et *måleinstrument* som viser hva appen anbefalte og hva brukeren sannsynligvis gjorde. Det sier **ikke** om anbefalingene er gode, og det skal ikke brukes til å justere terskler, vekter eller rangering.
 
-## 1. Eksisterende observasjonsgrunnlag (lest i koden)
-- Anbefalingen oppstår på ÉN plass: `velgAnbefalt(del.rekker, lesOptimalisering())` i `_tegnAutoTavle` (`src/views/auto.js`). Observasjonsgrensen er rett etter at den og gangtiden er regnet, før visning — uten å flytte beslutningslogikk.
-- Identitet: `anb.rad.call.serviceJourney.id` (turen) + avgangstid. Realtid endrer avgangstiden uten å endre turen → **samme anbefaling oppdatert**, ikke ny.
-- Signaler som finnes: ombord-tolkning (`ombordTilstand`: sikker/valgt/reise/tolket), posisjonskvalitet (`posGrå`), kontekstfase (`kontekstFase`). Lagring: `storage` (`t.anbefalingsregnskap`), reiselogg: `logEvent`.
+> **Tydelig forbehold (les før du bruker tallene):** De ~7 500 grønne testene viser at *implementasjonen oppfører seg som spesifisert i simulerte scenarioer*. Den ene posten fra en ekte appkjøring (i sandkassen, uten ekte tur) viser at *instrumenteringen virker teknisk*. Ingen av delene dokumenterer at anbefalingene er riktige eller at brukere får bedre reiser. Kalibrering av 90 s / 100 m / ±1-vekter / rangering er **ikke tillatt** før beslutningskvaliteten er evaluert (se §6).
 
-## 2. Hva som registreres (per anbefaling aktiv ≥ 10 s)
-Tur-id, avgangstid, linje, fra-stopp, retning, kriterium (`t.optimaliser`), begrunnelse, gangtid (målt/anslått), «gå om»-margin, gjennomførbarhet (siste), fase (på vei/venter), første visning, varighet aktiv, antall oppdateringer, om erstattet av en annen tur, om brukbar posisjon rundt avgangen. **Ingen koordinater eller posisjonsspor.** Poster eldre enn 90 dager slettes; maks 200; «Slett regnskapet» i Innstillinger (og «slett alt appen husker»).
+## 1. Fire lag vi holder adskilt
+| Lag | Hva det er | Hva det bygger på | Svakhet |
+|---|---|---|---|
+| **1. Presentert anbefaling** | Appen viste én avgang som «anbefalt» (≥ 10 s) | `velgAnbefalt` i `_tegnAutoTavle`; tur-id + avgangstid. Samme tur med endret realtid = *oppdatert*, ikke ny | Å ha stått på skjermen er ikke det samme som å ha blitt sett |
+| **2. Sannsynlig brukerhandling** | Fulgt / annet alternativ | Ombord-tolkning (GPS-fart + tidsplan, kilde sikker/valgt/reise/tolket) | GPS-tolkning, ikke bevis; en ubemerket påstigning ser ut som «ukjent» |
+| **3. Gjennomførbarhet** | Var anbefalingen mulig å rekke (`rekker`, gå-om-margin) | Gangtid (målt/anslått), avgang, posisjonskvalitet | Anslått gangtid og grå posisjon; sier noe om *anbefalingen*, ikke om brukeren |
+| **4. Ukjent** | Vi kan ikke si | Manglende posisjon/ombord-signal | Er et svar, ikke en feil. Holdes utenfor negative tall |
 
-## 3. Utfall (avledet, aldri spurt): kategori + kilde + konfidens + begrunnelse
-| Kategori | Når | Konfidens |
+«Valgt» (brukeren trykker/følger) er **ikke observerbart** i dag: det finnes ingen «velg»-handling.
+
+## 2. Utfallskategorier (etter vurderingen av v1)
+| Kategori | Betyr | Konfidens |
 |---|---|---|
-| sannsynligvis fulgt | ombord-tolkningen så deg på anbefalt tur | høy (sikker/valgt/reise), middels (tolket) |
-| sannsynligvis valgt annet | ombord på en annen tur −3…+10 min rundt avgang | middels, lav ved tolket |
-| sannsynligvis ikke gjennomført | anbefalingen ble ugjennomførbar mens posisjonen var god rundt avgang, og ingen ombord-signal | lav |
-| ukjent | alt annet — GPS-bortfall, bakgrunn, gammel posisjon, eller bare ingen ombord-signal | ingen |
-**Manglende data er aldri en mislykket anbefaling.** «Ukjent» holdes utenfor negative tall i oppsummeringen.
+| `fulgt-sannsynlig` | Ombord-tolkningen så brukeren på anbefalt tur | høy (sikker/valgt/reise) · middels (tolket) |
+| `annet-sannsynlig` | Ombord på en annen tur −3…+10 min rundt avgang | middels · lav (tolket) |
+| `anbefalingen-ugjennomførbar` | **Observasjon om anbefalingen:** den ble umulig å rekke mens posisjonen var god, uten ombord-signal. Sier *ikke* at brukeren ikke gjennomførte reisen (hen kan ha rukket den, tatt et annet stopp eller kommet seg om bord uten at GPS fanget det) | lav |
+| `ukjent` | Alt annet — GPS-bortfall, bakgrunn, gammel posisjon, ingen ombord-signal | ingen |
+(Før v1.218.603 het den tredje kategorien «ikke-gjennomført-sannsynlig»; lagrede poster leses med det nye navnet.)
 
-## 4. Hva som IKKE kan utledes
-- At brukeren *valgte* anbefalingen (ingen «velg»-handling finnes; «valgt» er ikke observerbar i dag).
-- At brukeren *gjennomførte* den (GPS-tolkning er en indikasjon, ikke et bevis; en ubemerket påstigning ser ut som «ukjent»).
-- Om anbefalingen var *bedre enn alternativene* — det krever å logge de tilgjengelige alternativene og sammenligne reisetid/margin (neste analytiske nivå; ikke i v1).
-- Om brukeren *så* anbefalingen (10 s synlig er ikke bevis; derfor logges varighet og erstatninger).
-Simulerte scenarioer i testene dokumenterer logikken, ikke faktisk brukeradferd.
+## 3. Hva som registreres
+Tur-id, avgangstid, linje, fra-stopp, retning, kriterium (`t.optimaliser`), begrunnelse, gangtid (målt/anslått), gå-om-margin, gjennomførbarhet (siste), fase, første visning, varighet aktiv, antall oppdateringer, om erstattet av annen tur, om brukbar posisjon rundt avgangen. **Ingen koordinater/spor.** Lokalt (`t.anbefalingsregnskap`), maks 200 poster, 90 dagers lagring, «Slett regnskapet» i Innstillinger. Utfall logges også som én linje per utfall i reiseloggen (`regnskap`, uten posisjon).
 
-## 5. Eksempel på oppsummering (Innstillinger → «hva appen har lært»; også én linje per utfall i reiseloggen som `regnskap`)
-«Siste 30 dager: 14 anbefalinger · 9 sannsynligvis fulgt · 2 andre valg · 3 ukjente.»
+## 4. Datakvalitet: hva vi har sett og hva som må kontrolleres
+- **Sett så langt:** én post fra en ekte appkjøring i sandkassen (emulert posisjon; ingen ekte tur): ~11 s aktiv, 2 oppdateringer, ingen koordinater. Det er **ikke nok til å si noe om kvalitet** — bare at instrumentet skriver.
+- **Sjekkliste for gjennomgang av de første reelle postene** (manuelt, mot brukerens egen hukommelse/skjermbilder): (1) duplisering — samme anbefaling som flere poster? (2) «oppdatert» vs «ny» riktig — endret realtid skapte ikke ny post? (3) utfall som konkluderer for sterkt (særlig `anbefalingen-ugjennomførbar` og `annet-sannsynlig`) mot det brukeren vet at hen gjorde; (4) andel `ukjent`; (5) erstattede anbefalinger — ble anbefalingen byttet like før avgang (ro)? (6) poster med `gpsVedAvgang=false` — hvor ofte?
 
-## 6. Målinger å undersøke før neste beslutning
-1. Andel ukjent (hvis > ~50 % er datagrunnlaget for svakt til å si noe).
-2. Fulgt / valgt annet — fordelt på kriterium (`tidligst-framme` vs. `første-du-rekker` vs. `mest-margin`), fase og målt/anslått gangtid.
-3. Hvor ofte anbefalingen byttes (erstattet) før avgang og hvor mange oppdateringer en anbefaling får (stabilitet/ro).
-4. Margin ved anbefaling vs. utfall (rakk/ikke).
-5. For «valgt annet»: hva var alternativet (krever å logge alternativene — neste versjon).
-Vurdering: **datagrunnlaget er ikke godt nok til å kalibrere beslutningsmotoren ennå** — utfallene er GPS-tolkninger uten fasit, og vi har ingen data på ekte turer. Først etter noen ukers bruk og en gjennomgang av andel ukjent og fordeling bør terskler og vekter vurderes, og da mot en uavhengig fasit (observerte turer).
+## 5. Alternativene: hva finnes allerede om de andre mulighetene (lest i koden)
+- Ved anbefalingstidspunktet finnes i minnet: `velgAnbefalt(...)` returnerer `{ rad, grunn, alternativer }` (øvrige avganger brukeren rekker: avgang, gå-om, framme, gangtid, fra-stopp); lista «du ikke rekker» (`del.ikke`); bytte-/kombi-reiser (`_kombiFor`); flyplass/områder; og *hvorfor* anbefalt vant (`grunn`: tidligst framme / første du rekker / mest margin).
+- **Hva som ikke bevares:** ingen av alternativene lagres. De forsvinner når lista tegnes på nytt (hvert sekund), og vi vet ikke hva de ble til etter hvert som brukeren beveget seg. Derfor er det **umulig å evaluere i ettertid** om anbefalingen var best. Ingenting bygges for dette nå (undersøkelse, ikke funksjon).
+
+## 6. Hva som kreves for å kunne si noe om *kvalitet* (ikke bare bruk)
+1. **Logg av alternativene:** rangert liste ved anbefaling og ved avgang (id, avgang, margin, estimert/faktisk framme) — nytt, ikke bygd.
+2. **Fasit-prinsipp:** «best i ettertid» = tidligst faktisk framme blant avgangene brukeren *kunne nådd* — krever faktisk ankomst/avstigning (finnes bare delvis, via ombord-lås og avstigning).
+3. **Volum og dekning:** minimum antall poster/uker og en akseptabel andel `ukjent` (hvis > ~50 % er grunnlaget for svakt); fordelt på kriterium, fase, målt/anslått gangtid.
+4. **Manuell stikkprøve:** et utvalg anbefalinger vurdert mot virkelig tur (brukerens egen gjennomgang).
+5. **Skille «fulgt» fra «best»:** å følge en anbefaling beviser ikke at den var best (kan ikke avgjøres uten punkt 1–2).
+6. **Relasjonell reiseforståelse (produktstrategien §7):** «gå nå, du rekker bussen» må kunne evalueres mot faktisk utfall (kjøretøyets faktiske ankomst) — krever validert kjøretøyposisjon (dekning er ufullstendig; ingen Ruter-kjøretøy i målingen 19.12.2026).
+
+## 7. Hva som kan og ikke kan utledes i dag
+- **Kan:** hvor ofte appen anbefaler, hvor stabil anbefalingen er (erstatninger, oppdateringer), hvor ofte vi har ombord-signal rundt avgang, hvor ofte anbefalingen sannsynligvis ble fulgt/annet blant de *kjente* utfallene.
+- **Kan ikke:** at brukeren valgte anbefalingen; at hen gjennomførte den; at den var bedre enn alternativene; at brukeren så den; at anbefalingen er «riktig». Simulerte scenarioer i testene dokumenterer logikken, ikke faktisk brukeradferd.
+
+## 8. Vurdering: kan vi begynne å kalibrere beslutningsmotoren?
+**Nei.** Utfallene er GPS-tolkninger uten fasit, alternativene lagres ikke, og vi har ingen data fra ekte turer. Neste arbeid er en *undersøkelse av beslutningskvalitet* (kontroller de første reelle postene, beskriv hva vi vet, kartlegg alternativene, definer evalueringskriteriene) — ikke en ny funksjon og ikke justering av terskler/vekter.

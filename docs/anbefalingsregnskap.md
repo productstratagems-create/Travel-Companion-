@@ -42,6 +42,14 @@ Tur-id, avgangstid, linje, fra-stopp, retning, kriterium (`t.optimaliser`), begr
 5. **Skille «fulgt» fra «best»:** å følge en anbefaling beviser ikke at den var best (kan ikke avgjøres uten punkt 1–2).
 6. **Relasjonell reiseforståelse (produktstrategien §7):** «gå nå, du rekker bussen» må kunne evalueres mot faktisk utfall (kjøretøyets faktiske ankomst) — krever validert kjøretøyposisjon (dekning er ufullstendig; ingen Ruter-kjøretøy i målingen 19.12.2026).
 
+### Gjennomgangen (etter noen ukers poster): fire dimensjoner som ligger fast
+Beslutningsmotoren og regnskapet står urørt til da; ingen mer logging bygges «fordi det er mulig». Først etter gjennomgangen avgjøres om alternativene skal lagres.
+1. **Treffsikkerhet** — hvor ofte fremstår anbefalingen som en reelt gjennomførbar reisemulighet?
+2. **Beslutningskvalitet** — var anbefalingen det beste alternativet, eller bare et som fungerte? (krever alternativene, jf. punkt 1–2 over)
+3. **Situasjonsforståelse** — hvor ofte misforstår appen brukerens posisjon, bevegelse, transportmodus eller tilstand?
+4. **Blinde flekker** — hvor ofte mangler vi grunnlag til å vite om anbefalingen var god? En stor andel `ukjent` er ikke i seg selv et tegn på dårlige anbefalinger; det kan like gjerne bety at instrumenteringen ennå gir for lite observasjonsgrunnlag.
+Overordnet mål: dokumentere at appen faktisk hjelper brukeren å ta bedre reisebeslutninger — ikke bare at den klarer å produsere anbefalinger.
+
 ## 7. Hva som kan og ikke kan utledes i dag
 - **Kan:** hvor ofte appen anbefaler, hvor stabil anbefalingen er (erstatninger, oppdateringer), hvor ofte vi har ombord-signal rundt avgang, hvor ofte anbefalingen sannsynligvis ble fulgt/annet blant de *kjente* utfallene.
 - **Kan ikke:** at brukeren valgte anbefalingen; at hen gjennomførte den; at den var bedre enn alternativene; at brukeren så den; at anbefalingen er «riktig». Simulerte scenarioer i testene dokumenterer logikken, ikke faktisk brukeradferd.

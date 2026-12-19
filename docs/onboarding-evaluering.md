@@ -202,3 +202,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 116 | 1.218.603 | Anbefalingsregnskap: «ugjennomførbar» beskriver anbefalingen, ikke brukerens handling; beslutningsgrunnlag fullført. | `v-settings` ✔ (tekst); uprøvd på ekte tur. |
 | 117 | 1.218.604 | Kun docs: gjennomgangsdimensjoner for anbefalingsregnskapet. | ingen brukerflate. |
 | 118 | 1.218.605 | Kun docs: femdelt klassifisering for gjennomgangen. | ingen brukerflate. |
+| 119 | 1.218.606 | Kun docs: gjennomgangen delt i del A (presenterte) og del B (mulighetsrommet). | ingen brukerflate. |

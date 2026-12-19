@@ -1,4 +1,4 @@
-import { sammendrag, sammendragTekst } from '../anbefalingsregnskap.js';
+import { sammendrag, sammendragTekst, normaliserLogg } from '../anbefalingsregnskap.js';
 import { linjeSvarOversikt, glemLinjeSvar, glemLinjeSvarEn } from '../api/linjeSvar.js';
 import { ZOOM, ramme } from '../ui/kartRamme.js';
 import { nesteSvarOversikt, glemNesteSvar, glemNesteSvarEn } from '../api/nesteSvar.js';
@@ -203,7 +203,7 @@ function _stedPrefs() {
   document.querySelectorAll('#pref-sted .pref-btn').forEach(b => b.classList.toggle('active', (b.dataset.val === 'velg') === !!wf));
 }
 function _highlightPrefs() {
-  { const el = document.getElementById('regnskap-linje'); if (el) { try { const t = sammendragTekst(sammendrag(JSON.parse(storage.get('t.anbefalingsregnskap') || '[]'), Date.now())); el.textContent = t || 'Ingen anbefalinger er fulgt opp ennå. Appen logger bare lokalt hva den anbefalte og hva du sannsynligvis gjorde (aldri posisjoner); ingenting forlater telefonen. Utfall er tolkninger, ikke fasit.'; } catch { /* beholder standardteksten */ } } }   // anbefalingsregnskapet (v1.218.602)
+  { const el = document.getElementById('regnskap-linje'); if (el) { try { const t = sammendragTekst(sammendrag(normaliserLogg(JSON.parse(storage.get('t.anbefalingsregnskap') || '[]')), Date.now())); el.textContent = t || 'Ingen anbefalinger er fulgt opp ennå. Appen logger bare lokalt hva den anbefalte og hva du sannsynligvis gjorde (aldri posisjoner); ingenting forlater telefonen. Utfall er tolkninger, ikke fasit.'; } catch { /* beholder standardteksten */ } } }   // anbefalingsregnskapet (v1.218.602)
   _stedPrefs();
   const spd = loadWalkSpeed();
   document.querySelectorAll('#pref-speed .pref-btn').forEach(b => {

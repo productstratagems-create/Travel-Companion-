@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { tikkAktiv, avgjørUtfall, rydd, sammendrag, sammendragTekst, MAKS_POSTER, UTFALL_VENT_MS, LAGRING_DAGER, VIST_MIN_MS } from '../src/anbefalingsregnskap.js';
+import { normaliserLogg, tikkAktiv, avgjørUtfall, rydd, sammendrag, sammendragTekst, MAKS_POSTER, UTFALL_VENT_MS, LAGRING_DAGER, VIST_MIN_MS } from '../src/anbefalingsregnskap.js';
 // SIMULERTE scenarioer (konstruerte forløp) — dokumenterer logikken, IKKE faktisk brukeradferd.
 const T = Date.parse('2026-12-19T15:00:00+01:00');
 const AVG = T + 5 * 60000;
@@ -48,8 +48,8 @@ describe('utfall: sannsynlig, med kilde/konfidens/begrunnelse — aldri «tok du
     expect(avgjørUtfall([post()], { nå: NÅ, ombordSett: [{ turId: 'B', tid: AVG + 60000, kilde: 'sikker' }] })[0].utfall).toMatchObject({ kategori: 'annet-sannsynlig', konfidens: 'middels' });
     expect(avgjørUtfall([post()], { nå: NÅ, ombordSett: [{ turId: 'B', tid: AVG + 60000, kilde: 'tolket' }] })[0].utfall.konfidens).toBe('lav');
   });
-  it('ugjennomførbar (rakk ikke) med god posisjon og uten ombord-signal → ikke-gjennomført-sannsynlig, lav konfidens', () => {
-    expect(avgjørUtfall([post({ gjennomførbarSist: false })], { nå: NÅ })[0].utfall).toMatchObject({ kategori: 'ikke-gjennomført-sannsynlig', konfidens: 'lav' });
+  it('ugjennomførbar (rakk ikke) med god posisjon og uten ombord-signal → anbefalingen-ugjennomførbar, lav konfidens', () => {
+    expect(avgjørUtfall([post({ gjennomførbarSist: false })], { nå: NÅ })[0].utfall).toMatchObject({ kategori: 'anbefalingen-ugjennomførbar', konfidens: 'lav' });
   });
   it('GPS-bortfall / bakgrunn rundt avgangen → ukjent, ALDRI mislykket (også når anbefalingen ble ugjennomførbar)', () => {
     expect(avgjørUtfall([post({ gpsVedAvgang: false })], { nå: NÅ })[0].utfall.kategori).toBe('ukjent');
@@ -64,6 +64,20 @@ describe('utfall: sannsynlig, med kilde/konfidens/begrunnelse — aldri «tok du
   it('ikke før avgang + ventetid; utfall settes én gang', () => {
     const l = [post()]; expect(avgjørUtfall(l, { nå: AVG + 60000 })).toBe(l);
     const r = avgjørUtfall(l, { nå: NÅ }); expect(avgjørUtfall(r, { nå: NÅ + 1e6, ombordSett: [{ turId: 'A', tid: AVG, kilde: 'sikker' }] })[0].utfall.kategori).toBe('ukjent');
+  });
+});
+
+describe('begrepet: «ugjennomførbar» beskriver anbefalingen, ikke brukerens handling (v1.218.603)', () => {
+  it('ingen utfallsnavn eller sammendragstekst påstår at brukeren «ikke gjennomførte»', () => {
+    const l = avgjørUtfall([post({ gjennomførbarSist: false })], { nå: NÅ });
+    expect(l[0].utfall.kategori).toBe('anbefalingen-ugjennomførbar'); expect(l[0].utfall.begrunnelse).toMatch(/Sier ikke hva du gjorde/);
+    const t = sammendragTekst(sammendrag(avgjørUtfall([post({ gjennomførbarSist: false })], { nå: NÅ }), NÅ));
+    expect(t).toContain('ugjennomførbar'); expect(t).not.toMatch(/ikke gjennomført/);
+  });
+  it('lagrede poster med gammelt navn leses som nytt', () => {
+    const gammel = [{ ...post(), utfall: { kategori: 'ikke-gjennomført-sannsynlig', kilde: 'x', konfidens: 'lav', begrunnelse: 'b' } }];
+    expect(normaliserLogg(gammel)[0].utfall.kategori).toBe('anbefalingen-ugjennomførbar');
+    const ny = [{ ...post(), utfall: { kategori: 'ukjent' } }]; expect(normaliserLogg(ny)).toBe(ny);
   });
 });
 

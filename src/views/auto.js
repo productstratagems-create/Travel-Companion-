@@ -91,6 +91,7 @@ import { sporVindu } from '../trail.js';
 import { ombordModus } from '../ombordTilstand.js';
 import { filterVekt } from '../ombordForvekt.js';
 import { kontekstFase } from '../kontekstFase.js';
+import { tikkAktiv, avgjørUtfall, rydd } from '../anbefalingsregnskap.js';
 import { ombordKart } from '../ombordKart.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
@@ -6465,6 +6466,35 @@ function _iValg(dirs, valg, nå = Date.now()) {
   const flyplass = nærmesteFlyplass(here);
   return filtrerRetning(dirs, valg, d => retningGruppe(d, here, gang, nå), d => retningHjem(d, gang, nå, liste), d => _atOmrAv.get(_omrNøkkel(d)) || null, d => flyDom(d, { her: here, gang, nå, fraNavn: t && t.name, flyplass }));
 }
+/* ANBEFALINGSREGNSKAP v1 (v1.218.602, src/anbefalingsregnskap.js): et måleinstrument — observerer hva appen anbefalte og hva du sannsynligvis gjorde. Påvirker aldri anbefalingen. Lokalt, ingen koordinater. */
+const REGNSKAP_KEY = 't.anbefalingsregnskap';
+let _regnskap = null, _ombordSettRegn = [], _regnskapAktiv = null;
+export const REGNSKAP_SLETTET = 'tc:regnskap-slettet';
+if (typeof window !== 'undefined') window.addEventListener(REGNSKAP_SLETTET, () => { _regnskap = []; _regnskapAktiv = null; _ombordSettRegn = []; });
+function _lesRegnskap() { if (!_regnskap) { try { _regnskap = JSON.parse(storage.get(REGNSKAP_KEY) || '[]'); } catch { _regnskap = []; } if (!Array.isArray(_regnskap)) _regnskap = []; } return _regnskap; }
+function _lagreRegnskap(l) { _regnskap = l; try { storage.set(REGNSKAP_KEY, JSON.stringify(l)); } catch { /* fullt lager: regnskapet lever i minnet */ } }
+function _regnskapTikk(anb, nå, { gang = null, fase = '' } = {}) {
+  try {
+    const snap = hentOmbord();
+    const sj = !state.jny && ombordModus(snap) === 'ombord' ? turSjId(snap) : null;
+    if (sj && !_ombordSettRegn.some(o => o.turId === sj)) _ombordSettRegn = [..._ombordSettRegn, { turId: sj, tid: nå, kilde: (snap && snap.lås && snap.lås.kilde) || 'sikker' }].slice(-20);
+    let l = rydd(_lesRegnskap(), nå), skriv = l !== _regnskap;
+    const turId = anb && anb.rad && anb.rad.call && anb.rad.call.serviceJourney && anb.rad.call.serviceJourney.id;
+    const x = anb && anb.rad;
+    const forslag = turId && Number.isFinite(x.ms) ? { turId, avgangMs: x.ms, info: { linje: (x.d && x.d.lines && x.d.lines[0] && x.d.lines[0].code) || '', fraStopp: (x.call._fra && x.call._fra.name) || (_stop && _stop.name) || '',
+      retning: (x.d && x.d.frontText) || '', kriterium: lesOptimalisering(), grunn: anb.grunn || '', gåOm: Number.isFinite(x.gåOm) ? x.gåOm : null, gangMin: gang && Number.isFinite(gang.mins) ? gang.mins : null,
+      målt: gang ? gang.målt !== false : null, gjennomførbar: x.rekker !== false && !x.innstilt, fase } } : null;
+    const r = tikkAktiv({ aktiv: _regnskapAktiv, logg: l, nå, anb: forslag, gpsOk: !posGrå(_posState()) });
+    _regnskapAktiv = r.aktiv; l = r.logg; skriv = skriv || r.endret;
+    const ut = avgjørUtfall(l, { nå, ombordSett: _ombordSettRegn });
+    if (ut !== l) {
+      ut.filter((p, i) => p.utfall && !l[i].utfall).forEach(p => logEvent('regnskap', { kategori: p.utfall.kategori, konfidens: p.utfall.konfidens, kilde: p.utfall.kilde, linje: p.info.linje }, null));   // reiseloggen (ingen posisjon)
+      l = ut; skriv = true;
+    }
+    if (skriv) _lagreRegnskap(l);
+  } catch { /* regnskapet skal aldri stoppe tegningen */ }
+}
+
 function _tegnAutoTavle(body) {
   const nå = Date.now();
   if (!_stop || _atStopp !== _tavle().id) { _atStopp = _tavle() && _tavle().id; _atGrense = TAVLE_SIDE; _atEkstra = []; _atSlutt = false; _atIkkeÅpen = false; _atRetning = lagretRetning(); _atRull = { vist: -1, tomme: 0 }; }
@@ -6699,6 +6729,7 @@ function _tegnAutoTavle(body) {
     if (_roFase.logget !== f) { _roFase.logget = f; logEvent('fase', { fase: f, tillit: råFase.tillit, bevis: råFase.bevis.join('; ') }, null); }
     return f;
   })();
+  _regnskapTikk(anb, nå, { gang: anbGang, fase: _fasePå });   // anbefalingsregnskapet (v1.218.602): lokalt, påvirker ikke visningen
   const _bodyHtml0 = _ovRkHtml + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket

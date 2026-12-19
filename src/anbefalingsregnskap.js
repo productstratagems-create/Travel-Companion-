@@ -1,0 +1,95 @@
+/**
+ * ANBEFALINGSREGNSKAP v1 (v1.218.602) — et MÅLEINSTRUMENT, ikke en læringsmotor. Produktstrategien: motoren er først et konkurransefortrinn når den gir merkbart bedre beslutninger i faktiske
+ * reisesituasjoner. Dette regnskapet observerer hva appen anbefalte og hva brukeren SANNSYNLIGVIS gjorde — det endrer, påvirker eller kalibrerer ingenting (ingen terskler, vekter eller rangering leser det).
+ *
+ * TRE HENDELSER holdes adskilt: anbefalt (appen presenterte), valgt (ingen observerbar i dag — brukeren trykker ikke «velg»), gjennomført (utledet av ombord-tolkningen, aldri bevist av GPS).
+ * Derfor fire utfall, hver med kilde, konfidens og begrunnelse (aldri «tok du»):
+ *   fulgt-sannsynlig · annet-sannsynlig · ikke-gjennomført-sannsynlig · ukjent
+ * «Ikke gjennomført» settes BARE når anbefalingen ble ugjennomførbar mens vi hadde god posisjon rundt avgangen. Manglende GPS/ombord-signal er `ukjent`, aldri en mislykket anbefaling.
+ *
+ * IDENTITET: én anbefaling = én tur (`turId`). Endrer sanntidsavgangen seg, er det en OPPDATERING av samme anbefaling (teller `oppdateringer`), ikke en ny. En annen tur som tar over = den forrige er `erstattet`.
+ * Ren: ingen state/DOM/lagring. Ingen koordinater eller posisjonsspor lagres. Poster eldre enn LAGRING_DAGER slettes.
+ */
+export const MAKS_POSTER = 200;
+export const LAGRING_DAGER = 90;
+export const VIST_MIN_MS = 10_000;          // aktiv så lenge før den regnes som en anbefaling brukeren kan ha sett (§2: 10 s alene er ikke bevis for at den er sett — derfor logges også varighet)
+export const UTFALL_VENT_MS = 3 * 60_000;   // etter avgang: så lenge venter vi på ombord-signal før utfallet settes
+export const TOK_VINDU_MS = 10 * 60_000;    // en annen ombord-tur innen så lang tid etter avgang regnes som «valgte annet»
+export const GPS_VINDU_MS = 2 * 60_000;     // «god posisjon rundt avgang» = en fersk, brukbar fiks i [avgang − 2 min, avgang + 1 min]
+export const UTFALL = Object.freeze(['fulgt-sannsynlig', 'annet-sannsynlig', 'ikke-gjennomført-sannsynlig', 'ukjent']);
+
+/** Ny aktiv anbefaling (ennå ikke lagret). Ren. */
+export function startAktiv({ turId, avgangMs, nå, info = {} }) {
+  if (!turId || !Number.isFinite(avgangMs)) return null;
+  return { turId, avgangMs, startMs: nå, sistMs: nå, oppdateringer: 0, gjennomførbarSist: info.gjennomførbar !== false, info, gpsVedAvgang: false, lagret: false };
+}
+
+/**
+ * Ett tikk. `aktiv` = forrige aktive (eller null), `nå` = klokke, `anb` = {turId, avgangMs, info} (eller null: ingen anbefaling nå), `gpsOk` = brukbar posisjon nå.
+ * Returnerer { aktiv, logg, endret }: ny aktiv, ny logg, og om loggen må lagres.
+ *  - samme turId → oppdatering (avgangMs/margin endret teller som oppdatering, ikke ny anbefaling)
+ *  - annen turId (eller ingen) → forrige stenges: lagres hvis den var aktiv ≥ VIST_MIN_MS, med `erstattetAv`
+ */
+export function tikkAktiv({ aktiv, logg, nå, anb, gpsOk = false }) {
+  let l = Array.isArray(logg) ? logg : [], endret = false;
+  const lagre = (a, avslutt = {}) => {
+    if (!a || nå - a.startMs < VIST_MIN_MS) return;   // en kortvarig anbefaling (< 10 s) telles ikke
+    const post = { id: a.turId + '|' + a.startMs, turId: a.turId, avgangMs: a.avgangMs, vistMs: a.startMs, aktivMs: a.sistMs - a.startMs, oppdateringer: a.oppdateringer,
+      info: a.info, gjennomførbarSist: a.gjennomførbarSist, gpsVedAvgang: a.gpsVedAvgang, erstattetAv: avslutt.erstattetAv || null, utfall: null };
+    const i = l.findIndex(p => p.id === post.id);
+    l = i >= 0 ? l.map((p, k) => (k === i ? { ...post, utfall: p.utfall } : p)) : [...l, post].slice(-MAKS_POSTER);
+    endret = true;
+  };
+  let a = aktiv;
+  if (a && anb && anb.turId === a.turId) {
+    const endr = anb.avgangMs !== a.avgangMs || (anb.info && a.info && (anb.info.gåOm !== a.info.gåOm || anb.info.gangMin !== a.info.gangMin));
+    a = { ...a, avgangMs: Number.isFinite(anb.avgangMs) ? anb.avgangMs : a.avgangMs, sistMs: nå, oppdateringer: a.oppdateringer + (endr ? 1 : 0), info: { ...a.info, ...(anb.info || {}) },
+      gjennomførbarSist: !(anb.info && anb.info.gjennomførbar === false) };
+    if (gpsOk && nå >= a.avgangMs - GPS_VINDU_MS && nå <= a.avgangMs + 60_000) a.gpsVedAvgang = true;
+    // Lagres første gang etter VIST_MIN_MS, så oppfriskes varigheten høyst hvert 30. sekund (ingen skriving per tikk).
+    if (nå - a.startMs >= VIST_MIN_MS && (!a.lagret || nå - (a.sistLagretMs || 0) >= 30_000)) { a.lagret = true; a.sistLagretMs = nå; lagre(a); }
+    return { aktiv: a, logg: l, endret };
+  }
+  if (a) { lagre(a, { erstattetAv: anb ? anb.turId : null }); }
+  a = anb ? startAktiv({ turId: anb.turId, avgangMs: anb.avgangMs, nå, info: anb.info || {} }) : null;
+  return { aktiv: a, logg: l, endret };
+}
+
+/**
+ * Setter utfall på åpne poster når avgang + UTFALL_VENT_MS er passert. Ren.
+ * @param {Array<{turId:string, tid:number, kilde:'sikker'|'valgt'|'reise'|'tolket'}>} ombordSett  turer brukeren sannsynligvis var ombord på
+ */
+export function avgjørUtfall(logg, { nå, ombordSett = [] }) {
+  let endret = false;
+  const ut = (logg || []).map(p => {
+    if (p.utfall || nå < p.avgangMs + UTFALL_VENT_MS) return p;
+    const egen = ombordSett.find(o => o.turId === p.turId);
+    const annen = ombordSett.find(o => o.turId !== p.turId && o.tid >= p.avgangMs - UTFALL_VENT_MS && o.tid <= p.avgangMs + TOK_VINDU_MS);
+    let utfall;
+    if (egen) utfall = { kategori: 'fulgt-sannsynlig', kilde: 'ombord-tolkning:' + egen.kilde, konfidens: egen.kilde === 'tolket' ? 'middels' : 'høy', begrunnelse: 'Ombord-tolkningen så deg på denne turen.' };
+    else if (annen) utfall = { kategori: 'annet-sannsynlig', kilde: 'ombord-tolkning:' + annen.kilde, konfidens: annen.kilde === 'tolket' ? 'lav' : 'middels', begrunnelse: 'Ombord-tolkningen så deg på en annen tur rundt avgangen.' };
+    else if (p.gpsVedAvgang && p.gjennomførbarSist === false) utfall = { kategori: 'ikke-gjennomført-sannsynlig', kilde: 'gjennomførbarhet+posisjon', konfidens: 'lav', begrunnelse: 'Anbefalingen ble ugjennomførbar (rakk ikke) mens posisjonen var god, og ingen ombord-signal.' };
+    else utfall = { kategori: 'ukjent', kilde: p.gpsVedAvgang ? 'ingen-ombord-signal' : 'manglende-posisjon', konfidens: 'ingen', begrunnelse: p.gpsVedAvgang ? 'Ingen ombord-signal; vi kan ikke si om du tok den.' : 'Ingen brukbar posisjon rundt avgangen (GPS-bortfall, bakgrunn eller gammel posisjon).' };
+    endret = true;
+    return { ...p, utfall };
+  });
+  return endret ? ut : logg;
+}
+
+/** Fjerner poster eldre enn LAGRING_DAGER. Ren. */
+export function rydd(logg, nå) { const fra = nå - LAGRING_DAGER * 86_400_000; const l = (logg || []).filter(p => p.avgangMs >= fra); return l.length === (logg || []).length ? logg : l; }
+
+/** Sammendrag for siste `dager` døgn; ukjent holdes utenfor «negative». Ren. */
+export function sammendrag(logg, nå, dager = 30) {
+  const fra = nå - dager * 86_400_000;
+  const l = (logg || []).filter(p => p.avgangMs >= fra && p.utfall);
+  const tell = k => l.filter(p => p.utfall.kategori === k).length;
+  return { antall: l.length, fulgt: tell('fulgt-sannsynlig'), annet: tell('annet-sannsynlig'), ikke: tell('ikke-gjennomført-sannsynlig'), ukjent: tell('ukjent') };
+}
+
+/** Én dempet linje, eller null når det ikke finnes noe regnskap ennå (ingen tom påstand). */
+export function sammendragTekst(s, dager = 30) {
+  if (!s || !s.antall) return null;
+  return 'Siste ' + dager + ' dager: ' + s.antall + (s.antall === 1 ? ' anbefaling' : ' anbefalinger') + ' · ' + s.fulgt + ' sannsynligvis fulgt · ' + s.annet + (s.annet === 1 ? ' annet valg' : ' andre valg')
+    + (s.ikke ? ' · ' + s.ikke + ' sannsynligvis ikke gjennomført' : '') + ' · ' + s.ukjent + ' ukjent' + (s.ukjent === 1 ? '' : 'e') + '.';
+}

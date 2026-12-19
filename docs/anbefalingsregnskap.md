@@ -52,15 +52,19 @@ Overordnet mål: dokumentere at appen faktisk hjelper brukeren å ta bedre reise
 
 **Dimensjonene presisert:** treffsikkerhet = var reisemuligheten relevant og faktisk gjennomførbar; beslutningskvalitet = var dette et godt valg sammenlignet med alternativene; situasjonsforståelse = forstod appen hvor brukeren var, hva hen gjorde og hvilken reisesituasjon hen var i; **blinde flekker = hvilke relevante muligheter, forhold eller begrensninger appen oversaw** (ikke bare «manglende data»).
 
-**Klassifisering av hver gjennomgått anbefaling** (fem skiller, holdt adskilt):
-1. Anbefalingen var **riktig**.
-2. Anbefalingen var **riktig, men ikke den beste**.
-3. Anbefalingen var **feil på grunn av mangelfull situasjonsforståelse** (posisjon, bevegelse, modus, tilstand).
-4. **Appen hadde ikke tilstrekkelig datagrunnlag** (ukjent — straffes ikke som en feil).
-5. **Gode reisemuligheter appen aldri presenterte** (blind flekk) — kanskje det mest verdifulle å finne.
-Vi konkluderer ikke at appen er god fordi den sjelden anbefaler feil: vi må også undersøke om den oppdager gode muligheter brukeren ellers ikke ville funnet.
+### To undersøkelsesobjekter — holdes adskilt (v1.218.606)
+**Del A — gjennomgang av anbefalingene appen faktisk presenterte** (objekt: de presenterte anbefalingene). Hver klassifiseres i ett av fire:
+1. **Riktig.**
+2. **Riktig, men ikke den beste** — appen fant en brukbar mulighet, men overså en bedre.
+3. **Feil på grunn av mangelfull situasjonsforståelse** (posisjon, bevegelse, modus, tilstand) — en *svakhet ved beslutningsmotoren*.
+4. **Mangelfullt datagrunnlag** — en *begrensning i hva appen kunne vite*; straffes ikke.
+Punkt 3 og 4 holdes strengt adskilt: ellers straffes motoren for forhold den ikke hadde forutsetninger for å forstå.
 
-**Merk — avhengighet:** punkt 2 og 5 kan ikke avgjøres med dagens regnskap, fordi alternativene ikke lagres, og punkt 5 kan kreve en annen kilde enn regnskapet (brukerens egne observasjoner fra turen, skjermbilder av reiseloggen, eller sammenligning mot et reisesøk i Entur i ettertid). Om alternativene skal lagres avgjøres først etter gjennomgangen. Ingen ny logging bygges nå.
+**Del B — separat undersøkelse av mulighetsrommet** (objekt: mulighetene appen *ikke* presenterte). Dette er **ikke** en femte klasse på en anbefaling, men en egen undersøkelse: fantes det gode reisemuligheter som aldri ble vist — og skyldes det en blind flekk i søk, utvalg eller filter, eller et bevisst valg? Metode (utkast): for utvalgte turer sammenlignes det appen viste med det som fantes (brukerens egne observasjoner fra turen, et reisesøk i Entur i ettertid). Del B kan kreve at alternativene lagres; det avgjøres først etter gjennomgangen. Ingen ny logging bygges nå, og del B kan ikke gjøres med dagens regnskap alene.
+
+**Tre styrende spørsmål:** (1) *Treffsikkerhet* — finner appen relevante muligheter ut fra brukerens faktiske situasjon? (2) *Beslutningskvalitet* — velger appen gode alternativer, eller bare alternativer som er lette å finne? (3) *Oppdagelsesevne* — finner appen muligheter brukeren sannsynligvis ikke ville oppdaget selv? Det tredje er kanskje det viktigste: en app som bare bekrefter det brukeren allerede vet har begrenset merverdi.
+
+**Ambisjon:** ikke å få flest mulig anbefalinger klassifisert som riktige, men å undersøke om appen over tid viser en *selvstendig evne til å finne gode reisemuligheter*. Brukertilfredshet og anbefalingskvalitet korrelerer ikke nødvendigvis (en bruker kan være fornøyd uten å vite at et bedre alternativ fantes) — og vi konkluderer ikke at appen er god fordi den sjelden anbefaler feil.
 
 ## 7. Hva som kan og ikke kan utledes i dag
 - **Kan:** hvor ofte appen anbefaler, hvor stabil anbefalingen er (erstatninger, oppdateringer), hvor ofte vi har ombord-signal rundt avgang, hvor ofte anbefalingen sannsynligvis ble fulgt/annet blant de *kjente* utfallene.

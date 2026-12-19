@@ -1067,3 +1067,7 @@ Onboarding: ingen brukerflate.
 ## 183. Gjennomgangens femdelte klassifisering (v1.218.605, kun docs)
 `docs/anbefalingsregnskap.md` §6 har nå dimensjonene presisert (blinde flekker = relevante muligheter, forhold eller begrensninger appen oversaw) og fem skiller for hver gjennomgått anbefaling: riktig · riktig men ikke best · feil pga. mangelfull situasjonsforståelse · mangelfullt datagrunnlag (straffes ikke) · gode muligheter appen aldri presenterte. Merknad: punkt 2 og 5 krever kunnskap om alternativene som ikke lagres; punkt 5 kan kreve en annen kilde enn regnskapet. Ingen kode, ingen ny logging.
 Onboarding: ingen brukerflate.
+
+## 184. Gjennomgangen deles i to undersøkelsesobjekter (v1.218.606, kun docs)
+Metodisk rettelse i `docs/anbefalingsregnskap.md` §6: «gode muligheter appen aldri presenterte» var listet som en femte klasse på hver anbefaling, men er et annet undersøkelsesobjekt. Del A vurderer de presenterte anbefalingene (riktig · riktig men ikke best · feil pga. situasjonsforståelse · mangelfullt datagrunnlag, med 3 og 4 holdt strengt adskilt). Del B er en separat undersøkelse av mulighetsrommet (hva appen ikke viste — blind flekk eller bevisst valg). Styrende spørsmål: treffsikkerhet, beslutningskvalitet og oppdagelsesevne; ambisjonen er å undersøke om appen over tid viser en selvstendig evne til å finne gode muligheter, ikke å maksimere andelen riktige. Ingen kode, ingen ny logging.
+Onboarding: ingen brukerflate.

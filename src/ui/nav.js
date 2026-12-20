@@ -4,7 +4,8 @@ import { state } from '../state.js';
 import { addFav } from './favs.js';
 import { storage } from '../storage.js';
 import { fraTider, settFraTid, KLOKKESLETT_VALG } from '../fraTider.js';
-import { hjemStopp, leggTilHjem, fjernHjem, søkHjemStopp } from '../hjemover.js';
+import { søkHjemStopp } from '../hjemover.js';
+import { kontekstStopp, leggTilStopp, fjernStopp, KONTEKSTER } from '../reisekontekst.js';
 import { lesSagt } from '../profil.js';
 import { lastHånd, HÅND_HENDELSE } from '../haand.js';
 import { fastSvar } from '../fasteStopp.js';
@@ -442,6 +443,7 @@ export function tegnSkjermerIInnstillinger(el) {
   // HJEMOVER (v1.218.146): stoppene som betyr «hjemover» i Auto-tavle,
   // valgt med Entur-geokoderens forslag.
   tegnHjemover(el);
+  tegnKontekst(el, 'jobb');   // JOBBOVER (v1.218.608): samme felt som hjemover
   // AVGANGER ETTER (v1.218.132): de to hurtigvalgene, justerbare.
   // Tatt bort med bryteren (v1.218.145).
   if (!KLOKKESLETT_VALG) return;
@@ -456,24 +458,28 @@ export function tegnSkjermerIInnstillinger(el) {
 }
 
 /** Innstillingen «hjemover»: valgte stopp som brikker med ×, og et søkefelt. */
-export function tegnHjemover(el) {
+export function tegnHjemover(el) { tegnKontekst(el, 'hjem'); }
+
+/** Innstillingen for en reisekontekst (hjemover/jobbover, src/reisekontekst.js): samme felt, samme søk. */
+export function tegnKontekst(el, id) {
+  const tekst = KONTEKSTER[id].tekst;
   const fs = document.createElement('fieldset');
-  fs.className = 'pref-meny pref-hjem';
-  fs.innerHTML = '<legend>hjemover</legend>'
+  fs.className = 'pref-meny pref-hjem' + (id === 'hjem' ? '' : ' pref-' + id);
+  fs.innerHTML = '<legend>' + tekst + '</legend>'
     + '<div class="pref-hjem-valgt"></div>'
-    + '<input type="search" class="pref-hjem-sok" placeholder="søk etter stoppested …" autocomplete="off" aria-label="Søk etter stoppested for hjemover">'
+    + '<input type="search" class="pref-hjem-sok" placeholder="søk etter stoppested …" autocomplete="off" aria-label="Søk etter stoppested for ' + tekst + '">'
     + '<div class="pref-hjem-forslag" role="listbox"></div>'
-    + '<div class="pref-meny-merk">Avganger som kjører videre til et av disse stoppene, står under «hjemover» i Auto-tavle.</div>';
+    + '<div class="pref-meny-merk">Avganger som kjører videre til et av disse stoppene, står under «' + tekst + '» i Auto-tavle.</div>';
   el.appendChild(fs);
   const valgt = fs.querySelector('.pref-hjem-valgt'), sok = fs.querySelector('.pref-hjem-sok'), forslag = fs.querySelector('.pref-hjem-forslag');
   const tegnValgt = () => {
-    const l = hjemStopp();
+    const l = kontekstStopp(id);
     valgt.innerHTML = l.length ? l.map(s => '<span class="pref-hjem-brikke">' + esc(s.name)
       + ' <button type="button" data-fjern="' + esc(s.id) + '" aria-label="Fjern ' + esc(s.name) + '">×</button></span>').join('')
       : '<span class="pref-meny-merk">ingen stopp valgt ennå</span>';
   };
   tegnValgt();
-  valgt.addEventListener('click', e => { const b = e.target.closest('[data-fjern]'); if (b) { fjernHjem(b.dataset.fjern); tegnValgt(); } });
+  valgt.addEventListener('click', e => { const b = e.target.closest('[data-fjern]'); if (b) { fjernStopp(id, b.dataset.fjern); tegnValgt(); } });
   let ab = null, t = null, sist = [];
   sok.addEventListener('input', () => {
     clearTimeout(t);
@@ -492,7 +498,7 @@ export function tegnHjemover(el) {
   });
   forslag.addEventListener('click', e => {
     const b = e.target.closest('[data-i]'); if (!b) return;
-    leggTilHjem(sist[Number(b.dataset.i)]); sok.value = ''; forslag.innerHTML = ''; tegnValgt();
+    leggTilStopp(id, sist[Number(b.dataset.i)]); sok.value = ''; forslag.innerHTML = ''; tegnValgt();
   });
 }
 

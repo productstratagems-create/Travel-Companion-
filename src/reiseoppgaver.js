@@ -26,6 +26,7 @@
  */
 import { centreward } from './api/centre.js';
 import { hjemDom } from './hjemover.js';
+import { gårMot } from './reisekontekst.js';
 import { stoppVidere } from './reiseberegning.js';
 import { besteFraReiser } from './reiseTil.js';
 import { retningMotFlyplass } from './api/flyplasser.js';
@@ -76,6 +77,19 @@ export function flyDom(d, ktx = {}) {
 export function iFlyplass(retninger, fly) {
   return (retninger || []).filter(d => { const f = fly(d); return f === 'mot' || f === 'ukjent'; });
 }
+
+/**
+ * JOBBOVER (v1.218.608): likeverdig personlig kontekst ved siden av hjemover (src/reisekontekst.js). Direkte treff: retningen kjører videre til et av jobbstoppene (`ktx.jobbListe`).
+ * Ingen bytteforslag ennå (reisesøk for jobb kommer i en senere skive) — da påstår vi ikke mer enn det vi vet. Ren.
+ */
+export const JOBBOVER = 'jobb';
+export function jobboverDom(d, ktx = {}) {
+  const liste = ktx.jobbListe;
+  if (!liste || !liste.length) return false;
+  return gårMot(stoppVidere(d, ktx.fraNavn, ktx.gang ?? null, ktx.nå), liste);
+}
+/** Retningene som kjører videre til et jobbstopp. `jobb` = dommen per retning (jobboverDom). */
+export function iJobbover(retninger, jobb) { return (retninger || []).filter(d => jobb(d)); }
 
 /** Går retningen hjemover, og eventuelt med bytte? { hjem, bytte } */
 export function hjemoverDom(d, ktx = {}) {

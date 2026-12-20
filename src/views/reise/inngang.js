@@ -558,7 +558,7 @@ const lesSett = nøkkel => { try { return new Set(JSON.parse(storage.get(nøkkel
 /** Retningen som er valgt (delt med Auto-tavle). Områdevalg («omr:…») hører til Auto-tavle og leses som «alle». */
 /** Har brukeren sagt hva hjemover er (innstillinger)? */
 export function harHjemStopp() { return hjemStopp().length > 0; }
-export function lesRetning() { const v = lagretRetning(); return AT_RETNINGER.includes(v) ? v : 'alle'; }
+export function lesRetning() { const v = lagretRetning(); return AT_RETNINGER.includes(v) && v !== 'jobb' ? v : 'alle'; }   // jobbover står foreløpig bare i Reisekort/Auto-tavle (v1.218.608)
 /** Lagre valgt retning (bare gyldige verdier; brukerens trykk). */
 export function lagreRetning(v) { if (AT_RETNINGER.includes(v)) { try { storage.set(AT_RETNING_KEY, v); noterValg(v, v !== 'alle'); return true; } catch { /* */ } } return false; }
 export function lesSortering() { return !!loadAutoSort().desc; }

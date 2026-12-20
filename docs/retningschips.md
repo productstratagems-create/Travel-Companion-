@@ -110,3 +110,10 @@ Steg 2 er chipen «mot flyplassen»; steg 3 hele reiser og «være der kl. …»
 - **Frist:** feltet «Være ved Gardermoen kl. [HH:MM]» under chiprada når `fly` er valgt (økta, ikke lagret). `tripGQL` har ikke `arriveBy`: søket går FRAMOVER i fire vinduer (4, 2,5, 1,5 og 1 time før fristen, aldri før nå; `søkevinduer`), reisene filtreres på FAKTISK ankomst ≤ fristen (`senesteReiser`) og vises «senest først», høyst tre: «Reis senest kl. 12:48 — framme 13:49 · 4 min før». Husket 3 min per stopp og frist, budsjett via `budsjettTillater`.
 - **Ukjent er ikke «nei»:** feiler alle søkene, står «Kunne ikke sjekke reisene nå»; ingen treff sier at søket ikke er uttømmende. **Ingen antakelser om innsjekk/sikkerhet/bagasje**: tiden brukeren skriver er tiden hun må være ved flyplassen; appen kjenner ikke flytiden.
 - Hypoteser: 5 km, 3 timers vinduer og antall vinduer er ikke kalibrert mot ekte bruk; Reise (`views/reise/`) har reisesøket til flyplassen men ikke frist-feltet (første versjon).
+
+## Jobbover (v1.218.608): likeverdig reisekontekst ved siden av hjemover
+- `src/reisekontekst.js` eier hjem og jobb som to like kontekster (produktstrategien kap. 8.3): lagring (`t.hjemoverStopp` uendret, ny `t.jobboverStopp`), profilreserve (profilens «hjem» og «jobb») og én regel `gårMot(fram, liste)`. `hjemover.js` er en tynn adapter.
+- Chipen `jobb` («jobbover») står i den ene modellen (`src/retningsvalg.js`) **bare når brukeren har sagt hva jobb er** (egen liste eller profilsvaret), rett etter «hjemover»: «alle · mot sentrum · hjemover · **jobbover** · mot Gardermoen · (områder) · andre retninger». Uten jobbstopp er utvalget uendret.
+- Ingen ny påstand om hva appen ikke vet: en retning uten kjent stoppliste regnes ikke som jobbover. Chipen er dempet med forklaring når ingen herfra når jobbstoppene.
+- Foreløpig bare i Reisekort/Auto-tavle (Reise låner ikke valget). Ingen bytteforslag og ingen hele reiser til jobb i dette steget. Et lagret valg «jobb» uten jobbstopp faller tilbake til «alle».
+

@@ -64,6 +64,6 @@ describe('paritet: Reise og Auto-tavle leser SAMME modell', () => {
   it('ingen duplisert regel: auto.js og Reise bruker retningsvalg(), og eier verken harBegge-formelen eller knappValg-filteret selv', () => {
     const a = readFileSync('src/views/auto.js', 'utf8'), r = readFileSync('src/views/reise/inngang.js', 'utf8');
     for (const kilde of [a, r]) { expect(kilde).toMatch(/retningsvalg\(/); expect(kilde).not.toMatch(/linjerI\(k\)\.length > 0/); expect(kilde).not.toMatch(/const harBegge = per\.some/); }
-    expect(AT_RETNINGER).toEqual(['alle', 'mot', 'hjem', 'fly', 'andre']);   // «fly» står bare når en flyplass er innen radius (v1.218.557)
+    expect(AT_RETNINGER).toEqual(['alle', 'mot', 'hjem', 'jobb', 'fly', 'andre']);   // «fly» står bare når en flyplass er innen radius (v1.218.557)
   });
 });

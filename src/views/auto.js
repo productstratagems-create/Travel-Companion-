@@ -67,7 +67,8 @@ import { predictDest, autoJumpDest, destRanking, vanestyrke, ferskhet, vaneMerke
 import { sistReist } from '../api/eventLog.js';
 import { erInnstilt } from '../innstilt.js';
 import { canCatch, catchable } from '../reiseberegning.js';
-import { retningDom, hjemoverDom, flyDom } from '../reiseoppgaver.js';
+import { retningDom, hjemoverDom, flyDom, jobboverDom } from '../reiseoppgaver.js';
+import { kontekstStopp } from '../reisekontekst.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
 import { nærmesteFlyplass, flyTekst, flyMål, stoppNærmestFlyplass, flyRammePunkter, flyAvTekst } from '../api/flyplasser.js';
@@ -6310,6 +6311,7 @@ const _kombi = new Map();   // stopp|område → { t, tps | 'henter' | 'feil' }
 function _kombiMål(valg, here) {
   if (valg === 'mot') { const c = senterFor(here, reserveFor(here)); return c ? { lat: c.lat, lon: c.lon, name: 'sentrum' } : null; }
   // HJEMOVER (v1.218.487): ett reisesøk til det første hjemover-stoppet (som ikke er der du står). Målet sendes som stopp-id.
+  if (valg === 'jobb') { const j = kontekstStopp('jobb').find(x => x && x.id && (!_stop || x.id !== _stop.id)); return j ? { id: j.id, name: j.name } : null; }
   if (valg === 'hjem') { const h = hjemStopp().find(x => x && x.id && (!_stop || x.id !== _stop.id)); return h ? { id: h.id, name: h.name } : null; }
   // «ALLE» (v1.218.487): uten valgt retning foreslås reiser til det du oftest reiser til (samme `routeShortcuts` som Hjem og Rute), første mål med kjent sted.
   if (valg === 'alle') return vaneMål();
@@ -6462,9 +6464,9 @@ function _iValg(dirs, valg, nå = Date.now()) {
   const t = _tavle();
   const here = (t && t.lat != null) ? { lat: t.lat, lon: t.lon } : null;
   const g = t ? gangTil(t) : null, gang = g ? g.mins : null;
-  const liste = hjemStopp();
+  const liste = hjemStopp(), jobbListe = kontekstStopp('jobb');
   const flyplass = nærmesteFlyplass(here);
-  return filtrerRetning(dirs, valg, d => retningGruppe(d, here, gang, nå), d => retningHjem(d, gang, nå, liste), d => _atOmrAv.get(_omrNøkkel(d)) || null, d => flyDom(d, { her: here, gang, nå, fraNavn: t && t.name, flyplass }));
+  return filtrerRetning(dirs, valg, d => retningGruppe(d, here, gang, nå), d => retningHjem(d, gang, nå, liste), d => _atOmrAv.get(_omrNøkkel(d)) || null, d => flyDom(d, { her: here, gang, nå, fraNavn: t && t.name, flyplass }), d => jobboverDom(d, { gang, nå, jobbListe, fraNavn: t && t.name }));
 }
 /* ANBEFALINGSREGNSKAP v1 (v1.218.602, src/anbefalingsregnskap.js): et måleinstrument — observerer hva appen anbefalte og hva du sannsynligvis gjorde. Påvirker aldri anbefalingen. Lokalt, ingen koordinater. */
 const REGNSKAP_KEY = 't.anbefalingsregnskap';
@@ -6514,15 +6516,16 @@ function _tegnAutoTavle(body) {
   const grp = new Map(synlige.map(d => [d, retningGruppe(d, here, gang, nå)]));
   // Knappene bare når valget betyr noe: noe går mot sentrum, og noe annet —
   // eller du har sagt hva hjemover er (v1.218.146).
-  const hjemListe = hjemStopp();
+  const hjemListe = hjemStopp(), jobbListe = kontekstStopp('jobb');
   // ÉN MODELL for hurtigvalgene (src/retningsvalg.js, v1.218.516): samme regler som Reise. Raden står når valget skiller noe; «mot sentrum» og «hjemover» står alltid (dempet uten linjer).
   const _senterKjent = !!senterFor(here, reserveFor(here));
   const _fly = nærmesteFlyplass(here), _flyNavn = _fly ? flyTekst(_fly) : null;   // «mot Gardermoen» (v1.218.557)
   _atFlyTekst = _flyNavn;
   const _rekkefølge = lærtRekkefølge(lesLogg(), nå);
-  const _per = omrIder => ({ senterKjent: _senterKjent, rekkefølge: _rekkefølge, per: [{ synlige, gruppe: d => grp.get(d), hjem: d => retningHjem(d, gang, nå, hjemListe), område: d => _atOmrAv.get(_omrNøkkel(d)) || null, fly: d => flyDom(d, { her: here, gang, nå, fraNavn: _tavle() && _tavle().name, flyplass: _fly }) }], hjemListe, omrIder, flyNavn: _flyNavn });
+  const _per = omrIder => ({ senterKjent: _senterKjent, rekkefølge: _rekkefølge, per: [{ synlige, gruppe: d => grp.get(d), hjem: d => retningHjem(d, gang, nå, hjemListe), område: d => _atOmrAv.get(_omrNøkkel(d)) || null, fly: d => flyDom(d, { her: here, gang, nå, fraNavn: _tavle() && _tavle().name, flyplass: _fly }), jobb: d => jobboverDom(d, { gang, nå, jobbListe, fraNavn: _tavle() && _tavle().name }) }], hjemListe, jobbListe, omrIder, flyNavn: _flyNavn });
   const harBegge = retningsvalg(_per([])).vis;
   if (!harBegge) _atRetning = 'alle';
+  if (_atRetning === 'jobb' && !jobbListe.length) _atRetning = 'alle';   // lagret valg uten jobbstopp: aldri en tom liste uten forklaring (v1.218.608)
   // «Andre retninger» delt i målområder når linjene herfra går flere veier.
   _oppdaterOmråder(synlige.filter(d => grp.get(d) !== 'mot' && !retningHjem(d, gang, nå, hjemListe)), here, nå);
   const rv = retningsvalg(_per(_atOmr.map(o => o.id)));

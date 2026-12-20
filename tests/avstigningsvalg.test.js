@@ -48,9 +48,9 @@ describe('rangerAvstigning', () => {
   });
 });
 describe('koblet inn', () => {
-  it('Auto-tavle søker også det foretrukne stoppet og viser vurderingen bare for hjemover', () => {
+  it('Auto-tavle søker også det foretrukne stoppet og viser vurderingen for hjemover og jobbover (v1.218.612: parametrisert, se jobbAvstigning.test.js)', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
-    expect(a).toMatch(/rangerAvstigning\(/); expect(a).toMatch(/avstigningTekst\(/); expect(a).toContain("rangerAvstigning(hs.perMål, foretrukket('hjem'))"); expect(a).toContain('post.perMål = mål.map('); expect(a).toMatch(/\[\.\.\.\(forh \? \[forh\] : \[\]\), \.\.\.liste\]/); expect(a).toMatch(/_atRetning !== 'hjem' \|\| !hs \? ''/);
+    expect(a).toMatch(/rangerAvstigning\(/); expect(a).toMatch(/avstigningTekst\(/); expect(a).toContain("rangerAvstigning(hs.perMål, foretrukket(id))"); expect(a).toContain('post.perMål = mål.map('); expect(a).toMatch(/\[\.\.\.\(forh \? \[forh\] : \[\]\), \.\.\.liste\]/); expect(a).toMatch(/_atRetning !== 'hjem' \|\| !hs \? ''/);
   });
 });
 

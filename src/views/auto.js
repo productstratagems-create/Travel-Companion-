@@ -6092,8 +6092,8 @@ export function retningHjemDom(d, walkMins, now, liste) {
     hjemSøk: (_stop && _hjemSøk.get(_stop.id)) || null });
 }
 /** AVSTIGNING (v1.218.610, src/avstigning.js): foretrukket avstigning mot det appen ser — en dempet linje, bare når du har valgt en preferanse. */
-function foretruketAvstigningHtml(hs) {
-  const t = hs && hs.perMål ? avstigningTekst(rangerAvstigning(hs.perMål, foretrukket('hjem')), _klokke) : '';
+function foretruketAvstigningHtml(hs, id) {
+  const t = hs && hs.perMål ? avstigningTekst(rangerAvstigning(hs.perMål, foretrukket(id)), _klokke) : '';
   return t ? '<div class="at-filter at-avstigning">' + esc(t) + '</div>' : '';
 }
 /** «Gå hjem» når det er raskest (v1.218.158) — tavla og Auto-reise. */
@@ -6124,7 +6124,9 @@ export const HJEM_SØK_MS = 10 * 60_000;
 export const HJEM_SØK_MÅL = 2;
 /** Gangtiden kan endre seg så mye før søket gjentas. */
 export const HJEM_GANG_SLAKK_MIN = 3;
-const _hjemSøk = new Map();   // stoppets id → { at, etapper, henter, feil }
+/** Søket per reisekontekst (hjem/jobb): stoppets id → { at, forhId, perMål, henter, feil, + for hjem etapper/reiser/raskest/gange }. */
+const _kontekstSøk = { hjem: new Map(), jobb: new Map() };
+const _hjemSøk = _kontekstSøk.hjem;   // hjem-stedene leser fortsatt dette navnet
 /** Ventetid på reisen ved trykk før raden åpnes som før (én etappe). */
 export const HJEM_TRYKK_MS = 4000;
 /**
@@ -6148,20 +6150,24 @@ function _hjemReiseVedTrykk(x, rader) {
     .then(svar => reiseForTur(svar.flat(), sjId));
   return Promise.race([søk, new Promise(r => setTimeout(() => r(null), HJEM_TRYKK_MS))]);
 }
-function _hjemSøkOppdater(nå) {
-  const liste = hjemStopp();
+/**
+ * Ett søk per reisekontekst (src/reisekontekst.js): stedene i konteksten + det foretrukne avstigningsstedet (først), begrenset av HJEM_SØK_MÅL.
+ * Hjem kjøres som før; jobb bare når «jobbover» er valgt (spørringen vokser ikke for dem som ikke ser den). Hjem-spesifikke avledninger (bytte, «gå hjem») lages bare for hjem.
+ */
+function _kontekstSøkOppdater(id, nå) {
+  const liste = kontekstStopp(id), søk = _kontekstSøk[id];
   if (!_stop || !_stop.id || !liste.length) return;
   // FRA NÅR DU ER VED STOPPET (v1.218.155): gangtiden med, så søket ikke
   // gir avganger lista sier du ikke rekker.
   const g = gangTil(_stop), gangMin = g && Number.isFinite(g.mins) ? Math.ceil(g.mins) : 0;
-  const f = _hjemSøk.get(_stop.id), forhId = (foretrukket('hjem') || {}).id || null;
+  const f = søk.get(_stop.id), forhId = (foretrukket(id) || {}).id || null;
   if (f && (f.henter || (nå - f.at < HJEM_SØK_MS && f.forhId === forhId && Math.abs((f.gangMin || 0) - gangMin) <= HJEM_GANG_SLAKK_MIN))) return;
   // Det foretrukne avstigningsstedet søkes alltid med (først), så appen kan vurdere det mot de andre (kap. 8.6); søket vokser ikke utover HJEM_SØK_MÅL.
-  const forh = foretrukket('hjem');
+  const forh = foretrukket(id);
   const mål = [...(forh ? [forh] : []), ...liste].filter((m, i, a) => a.findIndex(x => x.id === m.id) === i).slice(0, HJEM_SØK_MÅL).filter(m => m.id !== _stop.id);
   if (!mål.length || !budsjettTillater(_søkLogg, nå, mål.length)) return;
   const post = { at: nå, gangMin, forhId, etapper: f ? f.etapper : [], henter: true, feil: false };
-  _hjemSøk.set(_stop.id, post);
+  søk.set(_stop.id, post);
   const fra = nå + gangMin * 60_000;
   Promise.all(mål.map(m => fetchTripFra(_stop.id, m.id, fra, 5).catch(() => null)))
     .then(svar => {
@@ -6169,6 +6175,7 @@ function _hjemSøkOppdater(nå) {
       if (svar.every(x => x == null)) { post.feil = true; return; }
       const alle = svar.flatMap(x => x || []);
       post.perMål = mål.map((m, i) => ({ mål: m, mønstre: svar[i] || [] }));   // ett svar per kandidat, til avstigningsvurderingen
+      if (id !== 'hjem') return;
       post.etapper = hjemFørsteEtapper(alle);
       post.reiser = hjemReiser(alle);   // hele reisen per avgang (v1.218.303)
       post.raskest = hjemRaskest(alle);
@@ -6541,7 +6548,8 @@ function _tegnAutoTavle(body) {
   const linjerI = rv.linjerI, knappValg = rv.knappValg.slice();
   if (ETT_BYTTE && here) knappValg.push(ETT_BYTTE_VALG); // ETT BYTTE (eksperiment): modusen står i menylinjen (v1.218.321), ikke som knapp
   if (!knappValg.includes(_atRetning)) _atRetning = 'alle';
-  if (hjemListe.length) _hjemSøkOppdater(nå);
+  if (hjemListe.length) _kontekstSøkOppdater('hjem', nå);
+  if (_atRetning === 'jobb' && jobbListe.length && foretrukket('jobb')) _kontekstSøkOppdater('jobb', nå);   // jobbover (v1.218.612): bare når chipen er valgt OG du har en foretrukket avstigning — uten den er det ingenting å vurdere, og ingen spørring
   const iRetning = _iRetning(synlige, nå);
   // GANGTID PER RAD (v1.218.171): til radens eget stopp.
   // KOORDINATENE til nabostoppet (v1.218.172): `_fra` bærer bare id og navn,
@@ -6711,8 +6719,12 @@ function _tegnAutoTavle(body) {
   const nærHjem = _stop ? knutepunkt(_stop, _stops()) : [];
   const linjerHer = new Set(synlige.flatMap(d => (d.lines || []).map(l => l.id)).filter(Boolean));
   const raskestHtml = _atRetning === 'hjem' ? raskestHjemHtml(hs, nærHjem, linjerHer) : '';
-  const hjemMerk = _atRetning !== 'hjem' || !hs ? '' : hs.henter ? '<div class="at-filter">leter etter reiser hjem med bytte …</div>'
-    : hs.feil ? '<div class="at-filter">fant ikke reiser hjem med bytte herfra — viser bare direkte</div>' : (gåHjemHtml(hs, gang) || raskestHtml) + foretruketAvstigningHtml(hs);
+  // Avstigningslinjen for jobbover (v1.218.612): samme vurdering som for hjem, uten de hjem-spesifikke «gå hjem»/«raskest fra annet stopp».
+  const jobbSøk = _atRetning === 'jobb' && _stop && foretrukket('jobb') ? _kontekstSøk.jobb.get(_stop.id) : null;
+  const jobbMerk = !jobbSøk ? '' : jobbSøk.henter ? '<div class="at-filter">leter etter reiser til jobb …</div>'
+    : jobbSøk.feil ? '<div class="at-filter">fant ikke reiser til jobb herfra</div>' : foretruketAvstigningHtml(jobbSøk, 'jobb');
+  const hjemMerk = _atRetning === 'jobb' ? jobbMerk : _atRetning !== 'hjem' || !hs ? '' : hs.henter ? '<div class="at-filter">leter etter reiser hjem med bytte …</div>'
+    : hs.feil ? '<div class="at-filter">fant ikke reiser hjem med bytte herfra — viser bare direkte</div>' : (gåHjemHtml(hs, gang) || raskestHtml) + foretruketAvstigningHtml(hs, 'hjem');
   const merknad = skjulteNavn.length ? '<div class="at-filter">skjult av filteret: ' + esc(skjulteNavn.join(', ')) + '</div>' : '';
   const ikkeHtml = del.ikke.length
     ? (del.rekker.length ? '' : '<div class="dest-prev-empty">ingen avganger du kan ta nå</div>')   // bare ikke-rekkbare og innstilte igjen (v1.218.399)
@@ -7127,7 +7139,7 @@ function _renderBody() {
   // tid» — samme regel som tavlas hjemover-knapp (retningHjemDom), og
   // gruppen som passer tiden på døgnet står øverst.
   const hjemListeAR = hjemStopp();
-  if (hjemListeAR.length) _hjemSøkOppdater(now);
+  if (hjemListeAR.length) _kontekstSøkOppdater('hjem', now);
   const hjemAR = new Map(live.map(({ d, i }) => [i, hjemListeAR.length ? retningHjemDom(d, walkMins, now, hjemListeAR) : { hjem: false, bytte: null }]));
   const gruppeAR = i => (hjemAR.get(i) && hjemAR.get(i).hjem ? 'hjem' : gruppe(i));
   const rekke = seksjonRekkefølge(now);

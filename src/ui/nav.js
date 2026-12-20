@@ -5,7 +5,7 @@ import { addFav } from './favs.js';
 import { storage } from '../storage.js';
 import { fraTider, settFraTid, KLOKKESLETT_VALG } from '../fraTider.js';
 import { søkHjemStopp } from '../hjemover.js';
-import { kontekstStopp, leggTilStopp, fjernStopp, KONTEKSTER } from '../reisekontekst.js';
+import { kontekstStopp, leggTilStopp, fjernStopp, foretrukket, settForetrukket, fjernForetrukket, slettKontekst, KONTEKSTER } from '../reisekontekst.js';
 import { lesSagt } from '../profil.js';
 import { lastHånd, HÅND_HENDELSE } from '../haand.js';
 import { fastSvar } from '../fasteStopp.js';
@@ -442,6 +442,8 @@ export function tegnSkjermerIInnstillinger(el) {
   }, true);   // fangstfasen: virker også for en `change` som ikke bobler
   // HJEMOVER (v1.218.146): stoppene som betyr «hjemover» i Auto-tavle,
   // valgt med Entur-geokoderens forslag.
+  // MINE REISEMÅL (v1.218.609): hjemover og jobbover under én overskrift, likeverdige.
+  const maal = document.createElement('div'); maal.className = 'pref-maal-tittel'; maal.textContent = 'Mine reisemål'; el.appendChild(maal);
   tegnHjemover(el);
   tegnKontekst(el, 'jobb');   // JOBBOVER (v1.218.608): samme felt som hjemover
   // AVGANGER ETTER (v1.218.132): de to hurtigvalgene, justerbare.
@@ -460,45 +462,71 @@ export function tegnSkjermerIInnstillinger(el) {
 /** Innstillingen «hjemover»: valgte stopp som brikker med ×, og et søkefelt. */
 export function tegnHjemover(el) { tegnKontekst(el, 'hjem'); }
 
-/** Innstillingen for en reisekontekst (hjemover/jobbover, src/reisekontekst.js): samme felt, samme søk. */
+/** Stoppsøk med Entur-forslag: `felt` (input) og `liste` (forslagene); valget går til `ved(stopp)`. Ett sted, brukt av referansen og av preferansen. */
+function _stoppSøk(felt, liste, ved) {
+  let ab = null, t = null, sist = [];
+  felt.addEventListener('input', () => {
+    clearTimeout(t);
+    const q = felt.value.trim();
+    if (q.length < 2) { liste.innerHTML = ''; return; }
+    t = setTimeout(() => {
+      if (ab) ab.abort(); ab = new AbortController();
+      liste.innerHTML = '<div class="pref-meny-merk">søker …</div>';
+      søkHjemStopp(q, ab.signal).then(r => {
+        sist = r;
+        liste.innerHTML = r.length ? r.map((s, i) => '<button type="button" class="pref-hjem-valg" role="option" data-i="' + i + '">'
+          + esc(s.name) + (s.sted ? ' <span class="pref-meny-merk">' + esc(s.sted) + '</span>' : '') + '</button>').join('')
+          : '<div class="pref-meny-merk">fant ingen stoppesteder</div>';
+      }).catch(e => { if (!e || e.name !== 'AbortError') liste.innerHTML = '<div class="pref-meny-merk">søket feilet — prøv igjen</div>'; });
+    }, 250);
+  });
+  liste.addEventListener('click', e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    ved(sist[Number(b.dataset.i)]); felt.value = ''; liste.innerHTML = '';
+  });
+}
+
+/**
+ * «MINE REISEMÅL» (v1.218.609, produktstrategien kap. 8.5): innstillingen for en reisekontekst (hjemover/jobbover, src/reisekontekst.js).
+ * Tre ting holdes adskilt og kan endres hver for seg: stedene (referansen), foretrukket avstigning (en preferanse) og hele konteksten (slett).
+ */
 export function tegnKontekst(el, id) {
   const tekst = KONTEKSTER[id].tekst;
   const fs = document.createElement('fieldset');
   fs.className = 'pref-meny pref-hjem' + (id === 'hjem' ? '' : ' pref-' + id);
   fs.innerHTML = '<legend>' + tekst + '</legend>'
+    + '<div class="pref-maal-del">steder</div>'
     + '<div class="pref-hjem-valgt"></div>'
     + '<input type="search" class="pref-hjem-sok" placeholder="søk etter stoppested …" autocomplete="off" aria-label="Søk etter stoppested for ' + tekst + '">'
     + '<div class="pref-hjem-forslag" role="listbox"></div>'
-    + '<div class="pref-meny-merk">Avganger som kjører videre til et av disse stoppene, står under «' + tekst + '» i Auto-tavle.</div>';
+    + '<div class="pref-meny-merk">Avganger som kjører videre til et av disse stoppene, står under «' + tekst + '» i Auto-tavle.</div>'
+    + '<div class="pref-maal-del">foretrukket avstigning</div>'
+    + '<div class="pref-forh-valgt"></div>'
+    + '<input type="search" class="pref-forh-sok" placeholder="søk etter stoppested …" autocomplete="off" aria-label="Søk etter foretrukket avstigning for ' + tekst + '">'
+    + '<div class="pref-forh-forslag pref-hjem-forslag" role="listbox"></div>'
+    + '<div class="pref-meny-merk">Lagres uavhengig av stedene over. Styrer ennå ikke hva appen anbefaler.</div>'
+    + '<button type="button" class="pref-maal-slett">Slett hele «' + tekst + '»</button>';
   el.appendChild(fs);
   const valgt = fs.querySelector('.pref-hjem-valgt'), sok = fs.querySelector('.pref-hjem-sok'), forslag = fs.querySelector('.pref-hjem-forslag');
+  const forhV = fs.querySelector('.pref-forh-valgt');
   const tegnValgt = () => {
     const l = kontekstStopp(id);
     valgt.innerHTML = l.length ? l.map(s => '<span class="pref-hjem-brikke">' + esc(s.name)
       + ' <button type="button" data-fjern="' + esc(s.id) + '" aria-label="Fjern ' + esc(s.name) + '">×</button></span>').join('')
       : '<span class="pref-meny-merk">ingen stopp valgt ennå</span>';
+    const f = foretrukket(id);
+    forhV.innerHTML = f ? '<span class="pref-hjem-brikke">' + esc(f.name) + ' <button type="button" data-fjern-forh="1" aria-label="Fjern foretrukket avstigning ' + esc(f.name) + '">×</button></span>'
+      : '<span class="pref-meny-merk">ingen valgt — appen vurderer selv</span>';
   };
   tegnValgt();
   valgt.addEventListener('click', e => { const b = e.target.closest('[data-fjern]'); if (b) { fjernStopp(id, b.dataset.fjern); tegnValgt(); } });
-  let ab = null, t = null, sist = [];
-  sok.addEventListener('input', () => {
-    clearTimeout(t);
-    const q = sok.value.trim();
-    if (q.length < 2) { forslag.innerHTML = ''; return; }
-    t = setTimeout(() => {
-      if (ab) ab.abort(); ab = new AbortController();
-      forslag.innerHTML = '<div class="pref-meny-merk">søker …</div>';
-      søkHjemStopp(q, ab.signal).then(r => {
-        sist = r;
-        forslag.innerHTML = r.length ? r.map((s, i) => '<button type="button" class="pref-hjem-valg" role="option" data-i="' + i + '">'
-          + esc(s.name) + (s.sted ? ' <span class="pref-meny-merk">' + esc(s.sted) + '</span>' : '') + '</button>').join('')
-          : '<div class="pref-meny-merk">fant ingen stoppesteder</div>';
-      }).catch(e => { if (!e || e.name !== 'AbortError') forslag.innerHTML = '<div class="pref-meny-merk">søket feilet — prøv igjen</div>'; });
-    }, 250);
-  });
-  forslag.addEventListener('click', e => {
-    const b = e.target.closest('[data-i]'); if (!b) return;
-    leggTilStopp(id, sist[Number(b.dataset.i)]); sok.value = ''; forslag.innerHTML = ''; tegnValgt();
+  forhV.addEventListener('click', e => { if (e.target.closest('[data-fjern-forh]')) { fjernForetrukket(id); tegnValgt(); } });
+  _stoppSøk(sok, forslag, s => { leggTilStopp(id, s); tegnValgt(); });
+  _stoppSøk(fs.querySelector('.pref-forh-sok'), fs.querySelector('.pref-forh-forslag'), s => { settForetrukket(id, s); tegnValgt(); });
+  const slett = fs.querySelector('.pref-maal-slett');
+  slett.addEventListener('click', () => {
+    if (slett.dataset.sikker !== '1') { slett.dataset.sikker = '1'; slett.textContent = 'Trykk igjen for å slette «' + tekst + '»'; setTimeout(() => { slett.dataset.sikker = ''; slett.textContent = 'Slett hele «' + tekst + '»'; }, 4000); return; }
+    slettKontekst(id); slett.dataset.sikker = ''; slett.textContent = 'Slett hele «' + tekst + '»'; tegnValgt();
   });
 }
 

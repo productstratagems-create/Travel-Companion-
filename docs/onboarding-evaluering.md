@@ -205,3 +205,5 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 119 | 1.218.606 | Kun docs: gjennomgangen delt i del A (presenterte) og del B (mulighetsrommet). | ingen brukerflate. |
 | 120 | 1.218.607 | Kun docs: to vaktregler for gjennomgangen (kategori 4 dokumenteres; del B på beslutningstidspunktet). | ingen brukerflate. |
 | 121 | 1.218.608 | Jobbover: chip + Innstillinger-felt, likeverdig med hjemover; vises bare med jobbstopp. | `v-reisekort`, `v-settings`; uprøvd på ekte tur. |
+| 122 | 1.218.609 | Mine reisemål: foretrukket avstigning som egen preferanse, slett hele konteksten (to trykk), tom liste skjuler profilreserven. | `v-settings` ✔ (tekst/DOM i test); uprøvd på ekte telefon. |
+

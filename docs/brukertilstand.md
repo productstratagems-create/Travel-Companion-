@@ -1118,3 +1118,13 @@ Produktstrategien kap. 8.1/8.2: «mot sentrum» var et filter; turene til sentru
 Ikke med: kvalitet på avstigningsstedet (tilbud, knutepunkt), og linja påvirker ikke rangeringen. «Sentrum» er fortsatt ett punkt.
 Verifisert: 5 tester, 5 mutasjoner falt. Ikke verifisert på ekte telefon.
 Onboarding: linja vises av seg selv for den som har valgt «mot sentrum»; ingen innstilling eller introduksjon trengs.
+
+## 192. Running mode S2a — fasen er pålitelig før den brukes til mer (v1.218.614)
+Produktstrategien P2: før Reisekort prioriterer informasjon etter situasjonen må situasjonsforståelsen holde. Tre rettelser, ingen ny tekst, ingen endring i rangering, alternativer eller folder:
+A. **Fasen hører til stoppet.** Byttes anbefalt stopp, arves ingen «på vei/venter» fra det forrige; en ny påstand må holde 8 s (`roligFase`, samme 8 s som før, ingen ny terskel). En ny avgang fra samme stopp nullstiller ikke.
+B. **Nærhet alene er ikke «venter».** «Venter» krever at du står stille innenfor 120 m og ikke er i kjøretøy (`movement.mode` vehicle eller `transit` onboard). Et kjøretøy gir aldri «på vei» heller. `transit` «uncertain» alene er ikke en vakt (ved stoppet mens bussen kommer er «tvil» normalt). Innenfor 120 m kan retningen ikke avgjøres, så den som beveger seg der får ingen påstand («orienterer») til hen står stille.
+C. **Avstandssemantikk dokumentert, ikke slått sammen.** De tre 120-tallene var allerede testbundne; de måler ulikt (luftlinje i kontekst/whereAmI, gangdistanse i fase/rad) og er samme regel. Ny test: gangdistanse ≥ luftlinje, så fase-«venter» ⊆ kontekst-«ved».
+Én oppsettsfunksjon (`faseInput`) brukes av auto.js og kjedetestene (`tests/faseKjede.test.js`: spor → stopprelasjon → retning → fase).
+**Kjent begrensning (synlig i testen):** å stå stille nær stoppet er ikke det samme som å vente på avgangen — 100 m fra stoppet gir fortsatt «venter». W4 (forbi/bort/ukjent faller sammen) og W5 (ventetid ca. 16–20 s før «på vei») er undersøkt, ikke endret.
+**Forbehold:** konstruerte spor, ikke ekte GPS; ikke prøvd på en ekte tur (buss forbi stopp, stopp-og-gå, avstigning, dårlig GPS). Følgen av B: mindre «venter» og at siste biten fram til stoppet er nøytral til du står stille.
+Onboarding: ingen ny brukerflate; kortet sier færre påstander, ikke flere.

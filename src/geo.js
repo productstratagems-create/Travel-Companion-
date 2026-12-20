@@ -400,6 +400,9 @@ function routeHasOrigin() {
 /** Er prikken grå nå? (v1.218.180) Én dør for skjermene; regelen er posGrå. */
 export function posGråNå() { return posGrå(posState(posNå())); }
 
+/** Er posisjonen for grå til å felle en gjennomførbarhetsdom? (v1.218.615) Én definisjon for gangtid, perrongtid og overskrift: grå GPS — men aldri et valgt sted, som ikke er GPS. */
+export function posGråForDom() { return !state.walkFromLL && posGråNå(); }
+
 export function isWalkActive(dir) {
   if (dir.key === 'in') return false;
   // I fart gjelder ikke gangtid fra GPS-en din — med mindre «gå fra» er en
@@ -419,9 +422,18 @@ export function isWalkActive(dir) {
  * uten posisjon: ingen strek, ingen «rekker ikke». Det er riktig i fart.
  * Bruk denne der gangtid avgjør REKKEVIDDE; `walkMinsTo` der du trenger
  * avstanden uansett.
+ *
+ * GRÅ POSISJON (v1.218.615): fra en posisjon appen ikke kan stå inne for (gammel, borte,
+ * ukjent alder, avslått, utilgjengelig, tidsavbrudd) finnes det ingen gangtid som kan dømme —
+ * `null`, som uten posisjon. Gjennomførbarheten er da UKJENT, ikke «rekker» og ikke «rekker
+ * ikke»: ingen «gå om N», ingen anbefaling. Posisjonen kan fortsatt vises som orienteringspunkt
+ * (`walkMinsTo`). Et valgt sted (`walkFromLL`) er ikke GPS og er aldri grått. Samme regel som
+ * `isWalkActive`, fra samme navn (`posGråNå`).
  */
 export function gangTil(stop) {
-  return hvorErDu().gangGjelder ? walkMinsTo(stop) : null;
+  if (!hvorErDu().gangGjelder) return null;
+  if (posGråForDom()) return null;
+  return walkMinsTo(stop);
 }
 
 /**

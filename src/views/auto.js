@@ -127,7 +127,7 @@ import { fetchStoppLinjer, stoppLinjer, stoppInfoUtdatert, stoppInfo, nærViktig
 import { kontekstNå, kontekstLinje, stedType, profil, vaneMatrise, hypoteseNå, nesteSpørsmål, settSted, avvisSted, svarReise, lesSagt } from '../profil.js';
 import { depUses, usesOf, loadFreq, glemSted } from '../api/usage.js';
 import { normMode } from '../api/stopCats.js';
-import { SPEED_MPN, loadWalkSpeed, loadAutoSort, saveAutoSort, loadForetrukketModus, NEAR_STOP_MAX_M, walkMinsTo, gangTil, minsToLeave, reachCls, posState, posNå, loadWalkBuffer, saveWalkFrom, loadWalkFrom, clearWalkFrom, findNearestStation } from '../geo.js';
+import { SPEED_MPN, loadWalkSpeed, loadAutoSort, saveAutoSort, loadForetrukketModus, NEAR_STOP_MAX_M, walkMinsTo, gangTil, posGråForDom, minsToLeave, reachCls, posState, posNå, loadWalkBuffer, saveWalkFrom, loadWalkFrom, clearWalkFrom, findNearestStation } from '../geo.js';
 import { posBekreftelse, posGrå } from '../position.js';
 import { herLinjeHtml, stedPanelHtml, MANUELL_FLYTT_M, posForklaringHtml, velkommenHtml } from '../ui/stedVelger.js';
 import { plattform, stedstjenesteSteg, VELKOMMEN_KEY, erNyBruker } from '../onboarding.js';
@@ -1279,6 +1279,9 @@ export function stopHeadHtml(stop, count, open, extra) {
     ? '<span class="auto-pos-note ' + esc('pos-' + ps.kind) + '">'
       + esc(ps.label) + '</span>'
     : '';
+  // GRÅ POSISJON (v1.218.615): følgen, ikke målingen — «kan ikke si hva du rekker» (dempet, egen linje, ikke blant faktaene). Ingen «gå om», ingen anbefaling, ingen «rekker ikke» fra en posisjon appen ikke kan stå inne for (`gangTil`). Står det alt en merknad om hvorfor (avslått …), er den nok.
+  const følge = !note && !fart && ombordAt == null && ps && posGrå(ps) && !hvorErDu().valgt
+    ? '<span class="auto-pos-note pos-følge">kan ikke si hva du rekker</span>' : '';
 
   // THE NOTE ON ITS OWN ROW, not appended to the facts with a middot.
   //
@@ -1297,7 +1300,7 @@ export function stopHeadHtml(stop, count, open, extra) {
     ? '<span class="auto-stop-facts' + (ca ? ' auto-anslag' : '') + '">' + esc(bits.join(' \u00b7 ')) + '</span>' : '';
   // NESTE SVING (v1.218.192): bare ved beslutningspunkter, ikke på rette strekk.
   const svingNote = extra && extra.sving ? '<span class="auto-way-note auto-sving">' + esc(extra.sving) + '</span>' : '';
-  const facts = factsLine + wayNote + svingNote + note;
+  const facts = factsLine + wayNote + svingNote + note + følge;
   const name = esc((stop && stop.name) || '');
   // The name in its own element so it can be given an ellipsis. It used to be
   // a bare text node beside the caret, which is also why a browser probe that
@@ -1835,8 +1838,10 @@ function _renderOmbord() {
  * Overskriften over stoppet. «Du er ved» er usant fra en buss i 40 km/t.
  * På en kjent linje er det neste stopp på den; ellers bare nærmeste.
  */
-export function whereLabel(fart, linjer, avstandM, ikkeNærmest = false) {
+export function whereLabel(fart, linjer, avstandM, ikkeNærmest = false, grå = false) {
   if (fart && linjer && linjer.length) return 'neste stopp på ' + linjer.join(' / ');
+  // GRÅ POSISJON (v1.218.615): «du er ved» er en påstand om hvor du står nå. Fra en posisjon appen ikke kan stå inne for sies bare det som er sant: stoppet nærmest siste kjente sted.
+  if (grå) return 'nærmeste stopp';
   // BESTE, IKKE NÆRMESTE (v1.218.240): valgt for tilbudet nå (stops.js) mens et
   // annet stopp er nærmere — da sier ikke overskriften «nærmeste».
   if (!fart && ikkeNærmest && Number.isFinite(avstandM) && avstandM > AT_STOP_M) return 'beste stopp herfra';
@@ -2919,8 +2924,9 @@ function _renderWhere() {
   const jnyNeste = !vn && fart && !syn.lås && state.jny ? reiseNesteStopp(state.jny, nåW) : null;
   const vn2 = vn || reiseNesteHtml(jnyNeste, nåW);
   // Foreløpig: «nærmeste stopp» (en påstand appen kan stå for) og én dempet linje.
+  const gråPos = posGråForDom();   // grå posisjon: ingen «du er ved» (v1.218.615), heller ikke holdt av hysteresen
   const merkelapp = foreløpig && !fart ? 'nærmeste stopp'
-    : beste_for(merkelappMedRo(_sistMerkelapp, whereLabel(fart, picked.linjer, wH ? wH.dist : null, ikkeNærmest(hodeStopp, _stops())), wH ? wH.dist : null, fart));
+    : beste_for(merkelappMedRo(_sistMerkelapp, whereLabel(fart, picked.linjer, wH ? wH.dist : null, ikkeNærmest(hodeStopp, _stops()), gråPos), wH ? wH.dist : null, fart || gråPos));
   _sistMerkelapp = merkelapp;
   // På samme linje som merkelappen: når den forsvinner, flytter ingenting seg.
   const _html = (vn2 || '<div class="set-label">' + esc(merkelapp)
@@ -4895,6 +4901,7 @@ const _perrongBedt = new Set();   // stopp vi har bedt om perrongene for (v1.218
 function _perrongFor(call) {
   const stopp = (call && call._fra && medKoordFor(call._fra)) || (_tavle() && _tavle().lat != null ? _tavle() : null);
   if (!stopp || !stopp.id) return null;
+  if (posGråForDom()) return null;   // perrongtiden er også en gangtid fra posisjonen din: grå ⇒ ukjent (v1.218.615)
   return gangTilPerrong({ pos: hvorErDu().ll, stopp, plattformer: _plattformer(stopp.id), kode: call && call.quay && call.quay.publicCode, spd: SPEED_MPN[loadWalkSpeed()] || SPEED_MPN.middels });
 }
 const medKoordFor = f => (f && Number.isFinite(f.lat)) ? f : (f && _stops().find(s => s.id === f.id)) || null;

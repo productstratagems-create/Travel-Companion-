@@ -212,3 +212,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 
 | 126 | 1.218.613 | «Mot sentrum» viser avstigningssted og gange til sentrum. | `v-reisekort` (uprøvd på telefon). |
 | 127 | 1.218.614 | Fasen hører til stoppet; «venter» krever ro og ikke kjøretøy (ingen ny tekst). | ingen brukerflate (færre påstander; uprøvd på ekte tur). |
+| 128 | 1.218.615 | Grå posisjon: ingen «rekker»-dom, ingen anbefaling, «kan ikke si hva du rekker». | `v-reisekort` (uprøvd på telefon). |

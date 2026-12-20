@@ -1,20 +1,18 @@
 /**
- * AVSTIGNING (v1.218.610) — hvor er det best å gå av? Produktstrategien kap. 8.2 og 8.6.
+ * AVSTIGNINGSVALG (v1.218.610; omdøpt fra avstigning.js i v1.218.611 — `src/api/avstigning.js` er noe annet: hvor du FAKTISK gikk av, målt med GPS) — hvor BØR du gå av? Produktstrategien kap. 8.2 og 8.6.
  * Tre opplysninger holdes adskilt og overskriver aldri hverandre: referansen (stedene), preferansen (foretrukket avstigning) og appens vurdering (denne modulen).
  * Preferansen er et signal, ikke et fasit: et annet avstigningssted anbefales bare når det er VESENTLIG bedre — framme minst `AVVIK_MIN` minutter tidligere — og avviket får en begrunnelse.
  * `AVVIK_MIN` er en HYPOTESE (samme tall som `HJEM_SLAKK_MIN`: et forslag som er mer enn så mye senere framme regnes ikke som et godt forslag); ikke kalibrert mot ekte bruk.
  * Foreløpig bare «framme når»; gangtid videre, knutepunktsverdi og tilbud kommer når datagrunnlaget finnes (kap. 8.2). Rent: søkesvarene sendes inn.
  */
 import { HJEM_SLAKK_MIN } from './hjemover.js';
+import { framme } from './etappetid.js';
 
 export const AVVIK_MIN = HJEM_SLAKK_MIN;
 
-const _t = (o, f) => Date.parse((o && (o['expected' + f] || o['aimed' + f])) || '');
-/** Når reiseforslaget er framme (siste etappes slutt), eller NaN. */
-const _ende = p => { const l = (p && p.legs) || []; return l.length ? _t(l[l.length - 1], 'EndTime') : NaN; };
-/** Tidligste ankomst blant forslagene, eller null. */
+/** Tidligste ankomst blant forslagene, eller null. Tidsregelen er `framme` i src/etappetid.js — ikke en egen kopi. */
 export function tidligstFramme(mønstre) {
-  const t = (mønstre || []).map(_ende).filter(Number.isFinite);
+  const t = (mønstre || []).map(framme).filter(Number.isFinite);
   return t.length ? Math.min(...t) : null;
 }
 

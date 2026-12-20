@@ -15,6 +15,7 @@
  * Sognsvann (vann, badeplass, friluftsområde). Modellen skiller dem — se
  * `opplevelse()` og rapportens §8.
  */
+import { legStart, legSlutt } from './etappetid.js';
 import { metresBetween } from './haversine.js';
 import { scoreOpplevelse, trinnFor, erKirke } from './opplevelserScore.js';
 /** Hovedkategoriene (arbeidshypotesen fra oppdraget, prøvd i traceren). */
@@ -286,8 +287,6 @@ export function aktiviteter(o) {
 /** Transportmidlene reisesøket ber om (`transportModesGql`, src/api/queries.js) — og bestillingstransport. */
 export const TILLATTE_MODUSER = Object.freeze(['metro', 'bus', 'tram', 'rail', 'water', 'coach']);
 export const BESTILLING_MODUS = 'taxi';   // Enturs bestillingstransport (sett: linje 5031 ved Tretten)
-const _t = l => Date.parse(l && (l.expectedEndTime || l.aimedEndTime));
-const _s = l => Date.parse(l && (l.expectedStartTime || l.aimedStartTime));
 const _stoppId = p => (p && p.quay && p.quay.stopPlace && p.quay.stopPlace.id) || (p && p.stopPlace && p.stopPlace.id) || null;
 
 /**
@@ -300,7 +299,7 @@ export function reiseTilStoppet(tp) {
   const legs = (tp && tp.legs) || [];
   const kol = legs.filter(l => l && l.mode && l.mode !== 'foot');
   if (!kol.length) return null;
-  const går = _s(legs[0]), framme = _t(legs[legs.length - 1]);
+  const går = legStart(legs[0]), framme = legSlutt(legs[legs.length - 1]);
   if (!Number.isFinite(går) || !Number.isFinite(framme)) return null;
   const moduser = kol.map(l => l.mode);
   return { går, framme, min: Math.round((framme - går) / 60000), bytter: kol.length - 1,

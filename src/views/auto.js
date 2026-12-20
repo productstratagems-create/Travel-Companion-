@@ -69,7 +69,7 @@ import { erInnstilt } from '../innstilt.js';
 import { canCatch, catchable } from '../reiseberegning.js';
 import { retningDom, hjemoverDom, flyDom, jobboverDom } from '../reiseoppgaver.js';
 import { kontekstStopp, foretrukket } from '../reisekontekst.js';
-import { rangerAvstigning, avstigningTekst } from '../avstigning.js';
+import { rangerAvstigning, avstigningTekst } from '../avstigningsvalg.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
 import { nærmesteFlyplass, flyTekst, flyMål, stoppNærmestFlyplass, flyRammePunkter, flyAvTekst } from '../api/flyplasser.js';

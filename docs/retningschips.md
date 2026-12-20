@@ -120,3 +120,6 @@ Steg 2 er chipen «mot flyplassen»; steg 3 hele reiser og «være der kl. …»
 ## Mine reisemål (v1.218.609)
 Innstillinger: «Mine reisemål» med hjemover og jobbover. Stedene er referansen; **foretrukket avstigning** er en egen preferanse (`t.reisemaalForetrukket`, bare id og navn) som foreløpig ikke påvirker utvalget eller anbefalingen. En lagret tom stedsliste er et bevisst valg og skjuler profilreserven. «Slett hele …» fjerner stedene og preferansen for den ene konteksten.
 
+## Avstigningsvurdering (v1.218.610)
+`src/avstigning.js`: foretrukket avstigning (Mine reisemål) vurderes mot hjemstoppene i hjemsøket. Avvik fra preferansen bare når et annet stopp er framme minst `AVVIK_MIN` = 10 min tidligere (hypotese; = `HJEM_SLAKK_MIN`), alltid begrunnet. Bare hjemover; jobbover mangler reisesøk.
+

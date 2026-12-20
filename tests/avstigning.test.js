@@ -1,31 +1,55 @@
+// v1.218.610: avstigningsvurdering (produktstrategien kap. 8.2/8.6) — preferansen er et signal, avvik krever «vesentlig bedre» og begrunnes.
 import { describe, it, expect } from 'vitest';
-import { oppdaterLås, gikkAvVedStopp, AVSTIGNING_MS } from '../src/api/ombordLaas.js';
-const NÅ = Date.parse('2026-12-18T15:00:00+01:00');
-const stopp = (id, lat, lon, min) => ({ expectedDepartureTime: new Date(NÅ + min * 60000).toISOString(), quay: { latitude: lat, longitude: lon, stopPlace: { id, name: id, latitude: lat, longitude: lon } } });
-// Turen går langs lat 59.90, lon 10.70→10.76; avstigningsstopp B ved lon 10.73
-const k = { nøkkel: 'X', linje: '74', front: 'Y', call: { serviceJourney: { estimatedCalls: [stopp('A', 59.9, 10.70, -5), stopp('B', 59.9, 10.73, -1), stopp('C', 59.9, 10.76, 5)] } } };
-const fiks = (at, lat, lon) => ({ at: NÅ + at * 1000, lat, lon, acc: 8 });
-// Går bort fra linja (nord), ved stopp B, i 25 s
-const bort = [fiks(-25, 59.9005, 10.7300), fiks(-15, 59.9012, 10.7301), fiks(-5, 59.9020, 10.7302), fiks(0, 59.9027, 10.7303)];
-const lås = () => ({ k, kilde: 'sikker', stilleFra: null });
-const nær = [fiks(-10, 59.9003, 10.7301), fiks(-5, 59.9004, 10.7302), fiks(0, 59.9005, 10.7303)];
-describe('automatisk avstigning (v1.218.600)', () => {
-  it('gangfart ved stoppet bussen forlot for 60 s siden → sluppet:avstigning', () => {
-    const r = oppdaterLås(lås(), { låstK: k, fartMS: 1.3, spor: nær, lang: nær, nå: NÅ });
-    expect(r.hendelse).toBe('sluppet:avstigning'); expect(r.lås).toBeNull();
+import { readFileSync } from 'node:fs';
+import { rangerAvstigning, avstigningTekst, tidligstFramme, AVVIK_MIN } from '../src/avstigning.js';
+import { HJEM_SLAKK_MIN } from '../src/hjemover.js';
+
+const T0 = Date.parse('2026-12-14T17:00:00+01:00'), min = n => new Date(T0 + n * 60_000).toISOString();
+const tp = (endMin, mode = 'metro') => ({ legs: [{ mode, expectedStartTime: min(0), expectedEndTime: min(endMin) }] });
+const M = (id, name, ...ender) => ({ mål: { id, name }, mønstre: ender.map(e => tp(e)) });
+const A = { id: 'A', name: 'Skøyen' }, B = { id: 'B', name: 'Lysaker' };
+const klokke = ms => new Date(ms).toISOString().slice(11, 16);
+
+describe('rangerAvstigning', () => {
+  it('terskelen er én definisjon: samme tall som «bare gode forslag»', () => { expect(AVVIK_MIN).toBe(HJEM_SLAKK_MIN); });
+  it('ingen preferanse: raskeste anbefales, uten tekst', () => {
+    const v = rangerAvstigning([M('A', 'Skøyen', 30), M('B', 'Lysaker', 20)], null);
+    expect(v.status).toBe('ingen-preferanse'); expect(v.anbefalt.id).toBe('B'); expect(avstigningTekst(v, klokke)).toBe('');
   });
-  it('kjørefart slipper ikke', () => { expect(oppdaterLås(lås(), { låstK: k, fartMS: 9, spor: nær, lang: nær, nå: NÅ }).hendelse).not.toBe('sluppet:avstigning'); });
-  it('stillestående slipper ikke (åpne dører, rødt lys)', () => { expect(oppdaterLås(lås(), { låstK: k, fartMS: 0.2, spor: nær, lang: nær, nå: NÅ }).hendelse).not.toBe('sluppet:avstigning'); });
-  it('bussen har ikke forlatt stoppet ennå (< 30 s) → holder', () => {
-    const kNy = { ...k, call: { serviceJourney: { estimatedCalls: [stopp('A', 59.9, 10.70, -5), stopp('B', 59.9, 10.73, -0.2), stopp('C', 59.9, 10.76, 5)] } } };
-    expect(oppdaterLås({ k: kNy, kilde: 'sikker', stilleFra: null }, { låstK: kNy, fartMS: 1.3, spor: nær, lang: nær, nå: NÅ }).hendelse).not.toBe('sluppet:avstigning');
+  it('foretrukket som er litt senere (under terskelen) følges: preferansen er ikke bare et filter, men heller ikke overstyrt av småting', () => {
+    const v = rangerAvstigning([M('A', 'Skøyen', 20 + AVVIK_MIN - 1), M('B', 'Lysaker', 20)], A);
+    expect(v.status).toBe('foretrukket'); expect(v.anbefalt.id).toBe('A');
+    expect(avstigningTekst(v, klokke)).toMatch(/Går av ved Skøyen \(din foretrukne\)/);
   });
-  it('ikke ved et stopp turen har forlatt (midt mellom stoppene) → holder', () => {
-    const midt = nær.map(f => ({ ...f, lon: 10.715 }));
-    expect(oppdaterLås(lås(), { låstK: k, fartMS: 1.3, spor: midt, lang: midt, nå: NÅ }).hendelse).not.toBe('sluppet:avstigning');
+  it('vesentlig bedre (≥ terskelen) avviker fra preferansen — og avviket begrunnes med tid og navn på begge', () => {
+    const v = rangerAvstigning([M('A', 'Skøyen', 20 + AVVIK_MIN), M('B', 'Lysaker', 20)], A);
+    expect(v.status).toBe('avvik'); expect(v.anbefalt.id).toBe('B'); expect(v.forskjellMin).toBe(AVVIK_MIN);
+    const t = avstigningTekst(v, klokke);
+    expect(t).toContain('Gå av ved Lysaker'); expect(t).toContain(AVVIK_MIN + ' min tidligere'); expect(t).toContain('foretrukne Skøyen'); expect(t).toContain('16:20'); expect(t).toContain('16:30');
   });
-  it('gikkAvVedStopp: tabell, og aldri uten posisjon', () => {
-    expect(gikkAvVedStopp(k, { lat: 59.9004, lon: 10.7302 }, NÅ)).toBe(true);
-    expect(gikkAvVedStopp(k, null, NÅ)).toBe(false); expect(AVSTIGNING_MS).toBe(30000);
+  it('foretrukket er raskest eller likt: den følges', () => {
+    expect(rangerAvstigning([M('A', 'Skøyen', 20), M('B', 'Lysaker', 20)], A).anbefalt.id).toBe('A');
+    expect(rangerAvstigning([M('A', 'Skøyen', 15), M('B', 'Lysaker', 40)], A).status).toBe('foretrukket');
+  });
+  it('si hva vi ikke vet: ingen reise til foretrukket sies høyt; ingen data gir ingen påstand', () => {
+    const v = rangerAvstigning([M('A', 'Skøyen'), M('B', 'Lysaker', 20)], A);
+    expect(v.status).toBe('foretrukket-uten-reise'); expect(v.anbefalt.id).toBe('B'); expect(avstigningTekst(v, klokke)).toBe('Fant ingen reise til foretrukne Skøyen herfra nå.');
+    const n = rangerAvstigning([M('A', 'Skøyen'), M('B', 'Lysaker')], A);
+    expect(n.status).toBe('ingen-data'); expect(n.anbefalt).toBe(null); expect(avstigningTekst(n, klokke)).toBe('');
+    expect(rangerAvstigning([], null).status).toBe('ingen-data'); expect(rangerAvstigning(null, A).status).toBe('ingen-data');
+  });
+  it('tidligst framme leser siste etappes slutt, expected foran aimed, og tåler tomme forslag', () => {
+    expect(tidligstFramme([tp(40), tp(25)])).toBe(T0 + 25 * 60_000);
+    expect(tidligstFramme([{ legs: [{ aimedEndTime: min(9), expectedEndTime: min(12) }] }])).toBe(T0 + 12 * 60_000);
+    expect(tidligstFramme([{ legs: [] }, null])).toBe(null);
+  });
+  it('rører ikke referansen eller preferansen (rene funksjoner)', () => {
+    const f = Object.freeze({ ...A }); expect(() => rangerAvstigning([Object.freeze(M('A', 'Skøyen', 20))], f)).not.toThrow();
+  });
+});
+describe('koblet inn', () => {
+  it('Auto-tavle søker også det foretrukne stoppet og viser vurderingen bare for hjemover', () => {
+    const a = readFileSync('src/views/auto.js', 'utf8');
+    expect(a).toMatch(/rangerAvstigning\(/); expect(a).toMatch(/avstigningTekst\(/); expect(a).toContain("rangerAvstigning(hs.perMål, foretrukket('hjem'))"); expect(a).toContain('post.perMål = mål.map('); expect(a).toMatch(/\[\.\.\.\(forh \? \[forh\] : \[\]\), \.\.\.liste\]/); expect(a).toMatch(/_atRetning !== 'hjem' \|\| !hs \? ''/);
   });
 });

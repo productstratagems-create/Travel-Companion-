@@ -163,7 +163,7 @@ import { foldAttr } from '../ui/fold.js';
 import { velgAltRad } from '../altStopp.js';
 import { settKortStripeSkjult } from '../ui/chip.js';
 import { finnRadEl, visRadEl } from '../ui/radKart.js';
-import { velgAnbefalt, marginTekst, merTekst, gangStårIKortet, uendretTegning, anbefalingKartNøkkel, minuttNøkkel, anbefaltStoppForKart, gangRuterForKart } from '../anbefaling.js';
+import { velgAnbefalt, marginTekst, gjennomførbarhet, merTekst, gangStårIKortet, uendretTegning, anbefalingKartNøkkel, minuttNøkkel, anbefaltStoppForKart, gangRuterForKart } from '../anbefaling.js';
 import { lesOptimalisering } from '../anbefalingValg.js';
 import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
 import { lesPosisjon } from './reise/inngang.js';
@@ -6503,7 +6503,7 @@ export const REGNSKAP_SLETTET = 'tc:regnskap-slettet';
 if (typeof window !== 'undefined') window.addEventListener(REGNSKAP_SLETTET, () => { _regnskap = []; _regnskapAktiv = null; _ombordSettRegn = []; });
 function _lesRegnskap() { if (!_regnskap) { try { _regnskap = JSON.parse(storage.get(REGNSKAP_KEY) || '[]'); } catch { _regnskap = []; } if (!Array.isArray(_regnskap)) _regnskap = []; _regnskap = normaliserLogg(_regnskap); } return _regnskap; }
 function _lagreRegnskap(l) { _regnskap = l; try { storage.set(REGNSKAP_KEY, JSON.stringify(l)); } catch { /* fullt lager: regnskapet lever i minnet */ } }
-function _regnskapTikk(anb, nå, { gang = null, fase = '' } = {}) {
+function _regnskapTikk(anb, nå, { gang = null, fase = '', margInn = null, radStatus = null } = {}) {
   try {
     const snap = hentOmbord();
     const sj = !state.jny && ombordModus(snap) === 'ombord' ? turSjId(snap) : null;
@@ -6513,8 +6513,11 @@ function _regnskapTikk(anb, nå, { gang = null, fase = '' } = {}) {
     const x = anb && anb.rad;
     const forslag = turId && Number.isFinite(x.ms) ? { turId, avgangMs: x.ms, info: { linje: (x.d && x.d.lines && x.d.lines[0] && x.d.lines[0].code) || '', fraStopp: (x.call._fra && x.call._fra.name) || (_stop && _stop.name) || '',
       retning: (x.d && x.d.frontText) || '', kriterium: lesOptimalisering(), grunn: anb.grunn || '', gåOm: Number.isFinite(x.gåOm) ? x.gåOm : null, gangMin: gang && Number.isFinite(gang.mins) ? gang.mins : null,
-      målt: gang ? gang.målt !== false : null, gjennomførbar: x.rekker !== false && !x.innstilt, fase } } : null;
-    const r = tikkAktiv({ aktiv: _regnskapAktiv, logg: l, nå, anb: forslag, gpsOk: !posGrå(_posState()) });
+      målt: gang ? gang.målt !== false : null, gjennomførbar: x.rekker !== false && !x.innstilt, fase,
+      // S1 (v1.218.616): tre spørsmål holdt fra hverandre — grunnlag, gjennomførbarhet (fire verdier) og avgangsstatus (innstilt er ikke «rekker ikke»).
+      gjennomførbarhet: margInn ? gjennomførbarhet(margInn) : { verdi: 'ukjent', grunn: 'ingen-gangtid' }, avgangsstatus: x.innstilt ? 'innstilt' : 'går',
+      grunnlag: { kriterium: lesOptimalisering(), grunn: anb.grunn || '', alternativer: (anb.alternativer || []).length, gangKilde: gang ? (gang.målt === false ? 'anslått' : 'målt') : null, posisjon: margInn && margInn.posGrå ? 'grå' : (_posState() || {}).kind === 'unoyaktig' ? 'unøyaktig' : 'fersk', harAnkomst: !!(x.ank && Number.isFinite(x.ank.ms)) } } } : null;
+    const r = tikkAktiv({ aktiv: _regnskapAktiv, logg: l, nå, anb: forslag, gpsOk: !posGrå(_posState()), radStatus, grå: posGrå(_posState()) });
     _regnskapAktiv = r.aktiv; l = r.logg; skriv = skriv || r.endret;
     const ut = avgjørUtfall(l, { nå, ombordSett: _ombordSettRegn });
     if (ut !== l) {
@@ -6765,8 +6768,11 @@ function _tegnAutoTavle(body) {
     if (_roFase.logget !== f) { _roFase.logget = f; logEvent('fase', { fase: f, tillit: råFase.tillit, bevis: råFase.bevis.join('; ') }, null); }
     return f;
   })();
-  _regnskapTikk(anb, nå, { gang: anbGang, fase: _fasePå });   // anbefalingsregnskapet (v1.218.602): lokalt, påvirker ikke visningen
-  const _bodyHtml0 = _ovRkHtml + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst({ gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) }), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  // ÉN inndata for margin og gjennomførbarhet: kortet og regnskapet leser det samme (S1, v1.218.616).
+  const _margInn = anb ? { gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) } : null;
+  const _radStatus = id => { const r = [...del.ikke, ...del.rekker].find(x => x.call && x.call.serviceJourney && x.call.serviceJourney.id === id); return r ? { finnes: true, rekker: !!r.rekker, innstilt: !!r.innstilt } : { finnes: false, rekker: false, innstilt: false }; };
+  _regnskapTikk(anb, nå, { gang: anbGang, fase: _fasePå, margInn: _margInn, radStatus: _radStatus });   // anbefalingsregnskapet (v1.218.602): lokalt, påvirker ikke visningen
+  const _bodyHtml0 = _ovRkHtml + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen

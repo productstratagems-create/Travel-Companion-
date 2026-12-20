@@ -30,7 +30,7 @@ export const KONTEKST_UTLØP_MS = POS_STALE_MS;   // FORELØPIG, ikke målt
 /** `ombord().kind` → transit.state. `vet-ikke` er `unknown`, ikke «ikke ombord». */
 export const TRANSIT_AV_OMBORD = Object.freeze({ ombord: 'onboard', 'ombord-tvil': 'uncertain', 'vet-ikke': 'unknown' });
 
-/** «Ved stopp»: samme tall som geo.js AT_STOP_M (userContext kan ikke importere geo; bundet av en test). */
+/** «Ved stopp»: samme tall som geo.js AT_STOP_M (userContext kan ikke importere geo; bundet av en test). Måles som LUFTLINJE; fasen (kontekstFase) og kortets «Ved X» måler GANGDISTANSE mot samme tall — ulike mål, samme regel, bevisst ikke slått sammen (S2a). */
 export const STOPP_VED_M = 120;
 /**
  * Brukerens forhold til ETT stopp (kalleren velger stoppet): ved | nærmer | forlater | unknown.

@@ -140,6 +140,20 @@ describe('AT_STOP_M betyr én ting', () => {
     const w = await import('../src/api/whereAmI.js');
     expect(AT_STOP_M).toBe(120);
     expect(w.AT_STOP_M).toBe(AT_STOP_M);
+    const { STOPP_VED_M } = await import('../src/userContext.js');
+    expect(STOPP_VED_M).toBe(AT_STOP_M);   // S2a: tredje stedet står her også, ikke bare i kontekst.test.js
+  });
+
+  /* S2a (v1.218.614): samme regel («ved stoppet», 120 m), ULIKE mål — ikke slått sammen.
+   * `stoppRelasjon` og `whereAmI` måler luftlinje; fasen/raden måler GANGDISTANSE (`walkMinsTo().dist`, perrong på stasjon). Gangdistansen er aldri kortere
+   * enn luftlinjen, så «venter» (gangdistanse ≤ 120) er en delmengde av «ved» (luftlinje ≤ 120) — fasen kan ikke si «venter» der konteksten ikke sier «ved». */
+  it('gangdistanse er aldri kortere enn luftlinje (derfor er fase-venter en delmengde av kontekst-ved)', () => {
+    const fra = { lat: 59.9, lon: 10.7 };
+    for (const [dLat, dLon] of [[0.0003, 0], [0, 0.0006], [0.0005, 0.0005], [-0.0008, 0.0002]]) {
+      const til = { lat: fra.lat + dLat, lon: fra.lon + dLon };
+      const m = walkMinsTo(til, fra);
+      expect(m.dist).toBeGreaterThanOrEqual(Math.floor(haver(fra.lat, fra.lon, til.lat, til.lon)));
+    }
   });
 });
 

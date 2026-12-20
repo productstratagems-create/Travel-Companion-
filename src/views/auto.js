@@ -92,7 +92,7 @@ import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.j
 import { sporVindu } from '../trail.js';
 import { ombordModus } from '../ombordTilstand.js';
 import { filterVekt } from '../ombordForvekt.js';
-import { kontekstFase } from '../kontekstFase.js';
+import { kontekstFase, faseInput, roligFase } from '../kontekstFase.js';
 import { tikkAktiv, avgjørUtfall, rydd, normaliserLogg } from '../anbefalingsregnskap.js';
 import { ombordKart } from '../ombordKart.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
@@ -6751,10 +6751,10 @@ function _tegnAutoTavle(body) {
     if (!anb || !_reisekort) return '';
     const st = anb.rad.rekk ? { id: anb.rad.rekk.stopp.id, lat: anb.rad.rekk.stopp.lat, lon: anb.rad.rekk.stopp.lon }
       : (anb.rad.call && anb.rad.call._fra ? medKoord(anb.rad.call._fra) : _stop);
-    const råFase = kontekstFase({ ombord: !state.jny && ombordModus(hentOmbord()) === 'ombord', harAnbefalt: true, distM: anbGang && Number.isFinite(anbGang.dist) ? anbGang.dist : null, atStoppM: AT_STOP_M,
+    const råFase = kontekstFase(faseInput(brukerKontekst.hent(nå), { ombord: !state.jny && ombordModus(hentOmbord()) === 'ombord', distM: anbGang && Number.isFinite(anbGang.dist) ? anbGang.dist : null, atStoppM: AT_STOP_M,
       retning: st && Number.isFinite(st.lat) ? brukerKontekst.retningTil({ id: st.id, lat: st.lat, lon: st.lon }, nå) : null, posGrå: posGrå(_posState()),
-      minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000) });
-    const f = roligVerdi(_roFase, råFase.fase, String, nå, { nullMs: 8000, byttMs: 8000 });
+      minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000) }));
+    const f = roligFase(_roFase, st ? st.id : null, råFase.fase, nå);   // knyttet til STOPPET (S2a): ingen påstand arves fra et annet stopp
     if (_roFase.logget !== f) { _roFase.logget = f; logEvent('fase', { fase: f, tillit: råFase.tillit, bevis: råFase.bevis.join('; ') }, null); }
     return f;
   })();

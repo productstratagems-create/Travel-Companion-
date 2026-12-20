@@ -203,3 +203,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 117 | 1.218.604 | Kun docs: gjennomgangsdimensjoner for anbefalingsregnskapet. | ingen brukerflate. |
 | 118 | 1.218.605 | Kun docs: femdelt klassifisering for gjennomgangen. | ingen brukerflate. |
 | 119 | 1.218.606 | Kun docs: gjennomgangen delt i del A (presenterte) og del B (mulighetsrommet). | ingen brukerflate. |
+| 120 | 1.218.607 | Kun docs: to vaktregler for gjennomgangen (kategori 4 dokumenteres; del B på beslutningstidspunktet). | ingen brukerflate. |

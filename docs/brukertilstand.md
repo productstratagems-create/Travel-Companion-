@@ -1071,3 +1071,7 @@ Onboarding: ingen brukerflate.
 ## 184. Gjennomgangen deles i to undersøkelsesobjekter (v1.218.606, kun docs)
 Metodisk rettelse i `docs/anbefalingsregnskap.md` §6: «gode muligheter appen aldri presenterte» var listet som en femte klasse på hver anbefaling, men er et annet undersøkelsesobjekt. Del A vurderer de presenterte anbefalingene (riktig · riktig men ikke best · feil pga. situasjonsforståelse · mangelfullt datagrunnlag, med 3 og 4 holdt strengt adskilt). Del B er en separat undersøkelse av mulighetsrommet (hva appen ikke viste — blind flekk eller bevisst valg). Styrende spørsmål: treffsikkerhet, beslutningskvalitet og oppdagelsesevne; ambisjonen er å undersøke om appen over tid viser en selvstendig evne til å finne gode muligheter, ikke å maksimere andelen riktige. Ingen kode, ingen ny logging.
 Onboarding: ingen brukerflate.
+
+## 185. To vaktregler for gjennomgangen (v1.218.607, kun docs)
+`docs/anbefalingsregnskap.md` §6: kategori 4 (mangelfullt datagrunnlag) må dokumenteres og er ikke en restkategori; del B vurderes på informasjonen og situasjonen ved beslutningstidspunktet — en oversett mulighet er ikke en tapt mulighet med mindre den var relevant, gjennomførbar og bedre eller meningsfullt annerledes. Ingen kode, ingen ny logging; regnskapet samler erfaring videre.
+Onboarding: ingen brukerflate.

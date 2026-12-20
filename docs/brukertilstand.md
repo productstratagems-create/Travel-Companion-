@@ -1105,3 +1105,10 @@ Rettet etter påpekning (regel: ingen funksjoner som overlapper). «Når er reis
 Bevisst IKKE slått sammen: `HJEM_SLAKK_MIN` og `KOMBI_SLAKK_MIN` (begge 10 min, men svarer på ulike spørsmål: godt nok hjem-forslag / godt nok kombinasjon); `AVVIK_MIN` er et navngitt alias av den første. De slås ikke sammen uten egen beslutning.
 Onboarding: ingen brukerflate.
 
+## 190. Jobbover får avstigningsvurdering — likeverdig med hjemover (v1.218.612)
+Produktstrategien kap. 8.3 og 8.6: den tredje beslutningen («hvor går jeg av») fantes bare for hjemover; en foretrukket avstigning for jobb ble lagret uten virkning. Nå viser «jobbover» samme dempede linje som hjemover («Går av ved X (din foretrukne) — framme …», eller «Gå av ved Y — … min tidligere enn ved foretrukne X», eller «Fant ingen reise til foretrukne X herfra nå»). Terskelen er den samme hypotesen (10 min, ikke kalibrert).
+Ingen ny søkefunksjon: det eksisterende hjemsøket er gjort om til ÉN funksjon som tar kontekst som parameter (`_kontekstSøkOppdater(id, nå)`); hjem-spesifikke avledninger (bytte, «gå hjem», raskest fra annet stopp) lages fortsatt bare for hjem. Jobb søker bare når chipen «jobbover» er valgt og du har en foretrukket avstigning — uten den er det ingenting å vurdere, og ingen spørring.
+Ikke med: bytteforslag og hele reiser til jobb, forslag fra vaner for jobb (neste mulige skive), «Mot sentrum» som intensjon.
+Verifisert: 6 tester og 5 mutasjoner (én overlevde først og avdekket en svak test, skjerpet). Ikke verifisert på ekte jobbreiser eller telefon.
+Onboarding: linjen vises bare for den som har valgt jobbover-chipen og en foretrukket avstigning under «Mine reisemål»; andre ser ingen endring.
+

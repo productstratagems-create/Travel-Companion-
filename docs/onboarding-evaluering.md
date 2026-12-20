@@ -208,4 +208,5 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 122 | 1.218.609 | Mine reisemål: foretrukket avstigning som egen preferanse, slett hele konteksten (to trykk), tom liste skjuler profilreserven. | `v-settings` ✔ (tekst/DOM i test); uprøvd på ekte telefon. |
 | 123 | 1.218.610 | Avstigning: foretrukket stopp vurderes mot de andre (≥ 10 min tidligere = avvik, begrunnet); bare hjemover. | `v-reisekort` (uprøvd mot ekte hjemreiser). |
 | 124 | 1.218.611 | Kun opprydding: én definisjon av «framme» (reisetid.js), avstigningsvalg omdøpt. | ingen brukerflate. |
+| 125 | 1.218.612 | Jobbover får avstigningsvurdering (én søkefunksjon for hjem og jobb). | `v-reisekort` (uprøvd på ekte jobbreiser). |
 

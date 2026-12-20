@@ -123,3 +123,5 @@ Innstillinger: «Mine reisemål» med hjemover og jobbover. Stedene er referanse
 ## Avstigningsvurdering (v1.218.610)
 `src/avstigningsvalg.js`: foretrukket avstigning (Mine reisemål) vurderes mot hjemstoppene i hjemsøket. Avvik fra preferansen bare når et annet stopp er framme minst `AVVIK_MIN` = 10 min tidligere (hypotese; = `HJEM_SLAKK_MIN`), alltid begrunnet. Bare hjemover; jobbover mangler reisesøk.
 
+Jobbover har fra v1.218.612 samme avstigningsvurdering som hjemover (`src/avstigningsvalg.js`), men bare når chipen er valgt og du har en foretrukket avstigning. Ingen bytteforslag eller hele reiser til jobb.
+

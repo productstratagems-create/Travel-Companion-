@@ -6,9 +6,8 @@
  * «ingen dom» (docs/onboarding-forslag.md). Ren.
  */
 import { adaptTripPattern } from './api/adapt.js';
-const t = s => (s ? Date.parse(s) : NaN);
-const start = l => t(l.expectedStartTime || l.aimedStartTime);
-const slutt = l => t(l.expectedEndTime || l.aimedEndTime);
+import { legStart, legSlutt, framme } from './etappetid.js';
+const start = legStart, slutt = legSlutt;   // én definisjon: src/etappetid.js
 /** Gange hele veien vises bare opp til så mange minutter. */
 export const GÅ_MAKS_MIN = 45;
 
@@ -24,7 +23,7 @@ export function reiseRader(tps, nå, gangMin) {
     const legs = (tp && tp.legs) || [];
     const kol = legs.filter(l => l.mode && l.mode !== 'foot');
     if (!kol.length) continue;
-    const s0 = start(legs[0]), k0 = start(kol[0]), ank = slutt(legs[legs.length - 1]);
+    const s0 = start(legs[0]), k0 = start(kol[0]), ank = framme(tp);
     if (!Number.isFinite(s0) || !Number.isFinite(ank)) continue;
     const linjer = kol.map(l => {
       const ln = l.serviceJourney && l.serviceJourney.line;
@@ -133,7 +132,7 @@ export function besteFraReiser(tps, nå) {
     const legs = (tp && tp.legs) || [];
     const kol = legs.filter(l => l && l.mode && l.mode !== 'foot');
     if (!kol.length) continue;
-    const s0 = start(legs[0]), ank = slutt(legs[legs.length - 1]);
+    const s0 = start(legs[0]), ank = framme(tp);
     if (!Number.isFinite(s0) || !Number.isFinite(ank) || s0 < nå - 60000) continue;
     const gang = legs.filter(l => l.mode === 'foot').reduce((m, l) => m + Math.max(0, (slutt(l) - start(l)) || 0), 0);
     const f = kol[0].fromPlace || {};

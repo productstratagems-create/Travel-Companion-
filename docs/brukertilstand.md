@@ -1090,7 +1090,7 @@ Verifisert: tester og seks mutasjoner. Ikke verifisert på ekte telefon.
 Onboarding: «Mine reisemål» finner du i Innstillinger der hjemover alt bodde; ingenting nytt vises andre steder, og tomtilstanden sier «ingen valgt — appen vurderer selv».
 
 ## 188. Avstigning: foretrukket stopp er et signal, ikke en fasit (v1.218.610)
-Produktstrategien kap. 8.2 og 8.6, første skive, for **hjemover**. `src/avstigning.js` (ren) vurderer kandidatene mot preferansen fra «Mine reisemål». Hjemsøket tar nå alltid med det foretrukne stoppet (først; søket er fortsatt begrenset til `HJEM_SØK_MÅL`), og under «hjemover» står en dempet linje:
+Produktstrategien kap. 8.2 og 8.6, første skive, for **hjemover**. `src/avstigningsvalg.js` (ren) vurderer kandidatene mot preferansen fra «Mine reisemål». Hjemsøket tar nå alltid med det foretrukne stoppet (først; søket er fortsatt begrenset til `HJEM_SØK_MÅL`), og under «hjemover» står en dempet linje:
 - foretrukket følges (er raskest, eller mindre enn 10 min senere): «Går av ved X (din foretrukne) — framme 17:42.»
 - vesentlig bedre alternativ (framme **minst 10 min tidligere**): «Gå av ved Y — framme 17:30, 12 min tidligere enn ved foretrukne X (17:42).» Avviket er begrunnet med tid og navn på begge.
 - ingen reise funnet til foretrukket: «Fant ingen reise til foretrukne X herfra nå.» (sier hva vi ikke vet)
@@ -1099,4 +1099,9 @@ Produktstrategien kap. 8.2 og 8.6, første skive, for **hjemover**. `src/avstign
 Ikke med: jobbover (har ingen reisesøk ennå — krever eget søk per jobbstopp), «Mot sentrum» som intensjon, avvik som påvirker rangeringen av avgangene. Et foretrukket stopp utenfor hjemstoppene søkes med, men gjør ikke en retning «hjemover» på egen hånd i utvalget utover det søket alt gir.
 Verifisert: 9 tester og 6 mutasjoner. Ikke verifisert mot ekte hjemreiser eller på telefon.
 Onboarding: linjen dukker bare opp for den som selv har valgt en foretrukket avstigning under «Mine reisemål»; andre ser ingen endring, og teksten forklarer seg selv (tid og navn).
+
+## 189. Opprydding: ingen overlappende funksjoner (v1.218.611)
+Rettet etter påpekning (regel: ingen funksjoner som overlapper). «Når er reiseforslaget framme / når starter etappen» lå som fire private kopier (`hjemover.js`, `reiseTil.js`, `opplevelser.js` og avstigningsvurderingen jeg la til i v1.218.610). Nå ÉN definisjon, `src/etappetid.js` (`legStart`, `legSlutt`, `framme`; ikke å forveksle med `src/ui/reisetid.js`, som er varigheten avgang→ankomst), som alle fire bruker; en test feiler om en kopi kommer tilbake. Avstigningsvurderingen heter nå `src/avstigningsvalg.js` (hvor du BØR gå av), for å skille den fra `src/api/avstigning.js` (hvor du FAKTISK gikk av, GPS-målt). Ingen atferdsendring.
+Bevisst IKKE slått sammen: `HJEM_SLAKK_MIN` og `KOMBI_SLAKK_MIN` (begge 10 min, men svarer på ulike spørsmål: godt nok hjem-forslag / godt nok kombinasjon); `AVVIK_MIN` er et navngitt alias av den første. De slås ikke sammen uten egen beslutning.
+Onboarding: ingen brukerflate.
 

@@ -14,6 +14,7 @@ import { focusParam } from './geo.js';
 import { TRANSIT_CATS } from './api/stopCats.js';
 import { stopKey } from './stopId.js';
 import { lesSagt } from './profil.js';
+import { legStart, legSlutt, framme } from './etappetid.js';
 import { kontekstStopp, fraProfil, leggTilStopp, fjernStopp, gårMot, KONTEKSTER, KONTEKST_MAKS } from './reisekontekst.js';
 
 export const HJEM_KEY = KONTEKSTER.hjem.key;
@@ -59,8 +60,6 @@ export function søkHjemStopp(tekst, signal) {
  * HJEM_SLAKK_MIN etter det raskeste.
  */
 export const HJEM_SLAKK_MIN = 10;
-const _t = (o, f) => Date.parse((o && (o['expected' + f] || o['aimed' + f])) || '');
-const _ende = p => { const l = (p && p.legs) || []; return l.length ? _t(l[l.length - 1], 'EndTime') : NaN; };
 function _etappe(p) {
   const legs = (p && p.legs) || [];
   const kol = legs.filter(l => l && l.mode && l.mode !== 'foot');
@@ -69,7 +68,7 @@ function _etappe(p) {
   const linje = l.serviceJourney && l.serviceJourney.line;
   if (!linje || !linje.id) return null;
   const i = legs.indexOf(l);
-  const gangMs = legs.slice(0, i).reduce((s, x) => s + Math.max(0, (_t(x, 'EndTime') - _t(x, 'StartTime')) || 0), 0);
+  const gangMs = legs.slice(0, i).reduce((s, x) => s + Math.max(0, (legSlutt(x) - legStart(x)) || 0), 0);
   const fra = l.fromPlace || {};
   return {
     linjeId: linje.id, kode: linje.publicCode || '',
@@ -78,7 +77,7 @@ function _etappe(p) {
     // Etappen etter byttet (v1.218.303): hva du bytter TIL. Bare med nøyaktig ett bytte.
     videre: kol.length === 2 ? etappeLinje(kol[1]) : null,
     fraId: (fra.quay && fra.quay.stopPlace && fra.quay.stopPlace.id) || null, fraNavn: fra.name || '',
-    går: _t(l, 'StartTime'), gangMin: Math.round(gangMs / 60_000), framme: _ende(p),
+    går: legStart(l), gangMin: Math.round(gangMs / 60_000), framme: framme(p),
   };
 }
 /** En etappes linje slik radene skriver den: «T-bane 3», «tog L2», «trikk 12», «79». */
@@ -90,10 +89,10 @@ function etappeLinje(l) {
 /** De gode forslagene, raskest først. */
 function _gode(mønstre) {
   const m = (mønstre || []).filter(p => _etappe(p));
-  const ender = m.map(_ende).filter(Number.isFinite);
+  const ender = m.map(framme).filter(Number.isFinite);
   const best = ender.length ? Math.min(...ender) : NaN;
-  return m.filter(p => !Number.isFinite(best) || !Number.isFinite(_ende(p)) || _ende(p) <= best + HJEM_SLAKK_MIN * 60_000)
-    .sort((a, b) => (_ende(a) || 0) - (_ende(b) || 0));
+  return m.filter(p => !Number.isFinite(best) || !Number.isFinite(framme(p)) || framme(p) <= best + HJEM_SLAKK_MIN * 60_000)
+    .sort((a, b) => (framme(a) || 0) - (framme(b) || 0));
 }
 export function hjemFørsteEtapper(mønstre) {
   const sett = new Map();
@@ -126,7 +125,7 @@ export const GÅ_HJEM_FORSPRANG_MIN = 3;
 export function hjemGange(mønstre) {
   const g = (mønstre || []).filter(p => p && (p.legs || []).length && p.legs.every(l => l && l.mode === 'foot'));
   if (!g.length) return null;
-  const best = g.map(p => ({ ende: _ende(p), start: _t(p.legs[0], 'StartTime') })).filter(x => Number.isFinite(x.ende))
+  const best = g.map(p => ({ ende: framme(p), start: legStart(p.legs[0]) })).filter(x => Number.isFinite(x.ende))
     .sort((a, b) => a.ende - b.ende)[0];
   return best ? { ende: best.ende, gangMin: Math.max(1, Math.round((best.ende - best.start) / 60_000)) } : null;
 }

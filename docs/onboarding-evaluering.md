@@ -207,4 +207,5 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 121 | 1.218.608 | Jobbover: chip + Innstillinger-felt, likeverdig med hjemover; vises bare med jobbstopp. | `v-reisekort`, `v-settings`; uprøvd på ekte tur. |
 | 122 | 1.218.609 | Mine reisemål: foretrukket avstigning som egen preferanse, slett hele konteksten (to trykk), tom liste skjuler profilreserven. | `v-settings` ✔ (tekst/DOM i test); uprøvd på ekte telefon. |
 | 123 | 1.218.610 | Avstigning: foretrukket stopp vurderes mot de andre (≥ 10 min tidligere = avvik, begrunnet); bare hjemover. | `v-reisekort` (uprøvd mot ekte hjemreiser). |
+| 124 | 1.218.611 | Kun opprydding: én definisjon av «framme» (reisetid.js), avstigningsvalg omdøpt. | ingen brukerflate. |
 

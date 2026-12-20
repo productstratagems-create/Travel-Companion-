@@ -1,7 +1,7 @@
 // v1.218.610: avstigningsvurdering (produktstrategien kap. 8.2/8.6) — preferansen er et signal, avvik krever «vesentlig bedre» og begrunnes.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { rangerAvstigning, avstigningTekst, tidligstFramme, AVVIK_MIN } from '../src/avstigning.js';
+import { rangerAvstigning, avstigningTekst, tidligstFramme, AVVIK_MIN } from '../src/avstigningsvalg.js';
 import { HJEM_SLAKK_MIN } from '../src/hjemover.js';
 
 const T0 = Date.parse('2026-12-14T17:00:00+01:00'), min = n => new Date(T0 + n * 60_000).toISOString();
@@ -51,5 +51,21 @@ describe('koblet inn', () => {
   it('Auto-tavle søker også det foretrukne stoppet og viser vurderingen bare for hjemover', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
     expect(a).toMatch(/rangerAvstigning\(/); expect(a).toMatch(/avstigningTekst\(/); expect(a).toContain("rangerAvstigning(hs.perMål, foretrukket('hjem'))"); expect(a).toContain('post.perMål = mål.map('); expect(a).toMatch(/\[\.\.\.\(forh \? \[forh\] : \[\]\), \.\.\.liste\]/); expect(a).toMatch(/_atRetning !== 'hjem' \|\| !hs \? ''/);
+  });
+});
+
+describe('én definisjon (ingen overlappende funksjoner)', () => {
+  const les = f => readFileSync(f, 'utf8');
+  it('«framme» og etappens tider leses ÉTT sted (src/etappetid.js); de fire som lå som private kopier bruker den', () => {
+    for (const f of ['src/hjemover.js', 'src/reiseTil.js', 'src/opplevelser.js', 'src/avstigningsvalg.js']) {
+      const s = les(f);
+      expect(s, f).toContain("from './etappetid.js'");
+      expect(s, f).not.toMatch(/expectedEndTime|aimedEndTime|expectedStartTime|aimedStartTime|'expected' \+|'aimed' \+/);
+    }
+    expect(les('src/etappetid.js')).toMatch(/expectedEndTime \|\| l\.aimedEndTime/);
+  });
+  it('navnet er ikke lenger delt med api/avstigning.js (GPS-målt avgang)', () => {
+    expect(() => les('src/avstigning.js')).toThrow();
+    expect(les('src/api/avstigning.js')).toMatch(/GPS/);
   });
 });

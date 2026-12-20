@@ -107,9 +107,9 @@ describe('sammendrag, lagringstid og visning', () => {
 describe('koblinger (kilde): lokalt, kun måleinstrument', () => {
   it('auto.js leser, men endrer ikke anbefalingen; Innstillinger har linje + slett; reiseloggen får utfall uten posisjon', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
-    expect(a).toMatch(/_regnskapTikk\(anb, nå, \{ gang: anbGang, fase: _fasePå \}\)/);
+    expect(a).toMatch(/_regnskapTikk\(anb, nå, \{ gang: anbGang, fase: _fasePå, margInn: _margInn, radStatus: _radStatus \}\)/);
     expect(a).toMatch(/logEvent\('regnskap', \{ kategori[^}]*\}, null\)/);   // null = ingen posisjon
-    expect(a).toMatch(/tikkAktiv\(\{ aktiv: _regnskapAktiv, logg: l, nå, anb: forslag, gpsOk: !posGrå\(_posState\(\)\) \}\)/);
+    expect(a).toMatch(/tikkAktiv\(\{ aktiv: _regnskapAktiv, logg: l, nå, anb: forslag, gpsOk: !posGrå\(_posState\(\)\), radStatus, grå: posGrå\(_posState\(\)\) \}\)/);
     expect(readFileSync('src/storage.js', 'utf8')).toContain("'t.anbefalingsregnskap'");
     const h = readFileSync('index.html', 'utf8'); expect(h).toContain('id="regnskap-linje"'); expect(h).toContain('id="regnskap-slett"');
     expect(readFileSync('src/views/settings.js', 'utf8')).toContain("storage.remove('t.anbefalingsregnskap')");

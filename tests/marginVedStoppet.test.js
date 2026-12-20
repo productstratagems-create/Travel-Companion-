@@ -35,6 +35,9 @@ describe('korttekst og kort', () => {
     expect(d.querySelector('.anb-margin').textContent).toContain('avgangen går om 4 min');
   });
   it('auto.js sender ved og tid til avgang til marginTekst', () => {
-    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/margin: marginTekst\(\{ gåOm: anb\.rad\.gåOm, ved: !!anbGang && Number\.isFinite\(anbGang\.dist\) && anbGang\.dist <= AT_STOP_M, minTilAvgang: /);
+    // S1 (v1.218.616): kortet og regnskapet leser ÉN inndata, `_margInn`.
+    const a = readFileSync('src/views/auto.js', 'utf8');
+    expect(a).toMatch(/margin: marginTekst\(_margInn\)/);
+    expect(a).toMatch(/const _margInn = anb \? \{ gåOm: anb\.rad\.gåOm, ved: !!anbGang && Number\.isFinite\(anbGang\.dist\) && anbGang\.dist <= AT_STOP_M, minTilAvgang: /);
   });
 });

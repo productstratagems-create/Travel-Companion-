@@ -29,7 +29,7 @@ export function normaliserLogg(logg) {
 /** Ny aktiv anbefaling (ennå ikke lagret). Ren. */
 export function startAktiv({ turId, avgangMs, nå, info = {} }) {
   if (!turId || !Number.isFinite(avgangMs)) return null;
-  return { turId, avgangMs, startMs: nå, sistMs: nå, oppdateringer: 0, gjennomførbarSist: info.gjennomførbar !== false, info, gpsVedAvgang: false, lagret: false };
+  return { turId, avgangMs, startMs: nå, sistMs: nå, oppdateringer: 0, gjennomførbarSist: info.gjennomførbar !== false, info, grunnlag: info.grunnlag || null, gjennomførbarhet: { start: info.gjennomførbarhet || null, sist: info.gjennomførbarhet || null, avgangsstatus: info.avgangsstatus || null }, gpsVedAvgang: false, lagret: false };
 }
 
 /**
@@ -38,12 +38,27 @@ export function startAktiv({ turId, avgangMs, nå, info = {} }) {
  *  - samme turId → oppdatering (avgangMs/margin endret teller som oppdatering, ikke ny anbefaling)
  *  - annen turId (eller ingen) → forrige stenges: lagres hvis den var aktiv ≥ VIST_MIN_MS, med `erstattetAv`
  */
-export function tikkAktiv({ aktiv, logg, nå, anb, gpsOk = false }) {
+/** ERSTATNINGSÅRSAK (S1): bare det radene kan dokumentere ved tikket, gjensidig utelukkende i fast rekkefølge. Motivet for rangeringen er IKKE logget i dag og konstrueres ikke («bedre avgang» sies aldri). Ren. */
+export function erstatningFor(a, anb, nå, radStatus, grå) {
+  const annetStopp = !!(anb && anb.info && a.info && anb.info.fraStopp !== a.info.fraStopp);
+  const r = typeof radStatus === 'function' ? radStatus(a.turId) : null;
+  let årsak;
+  if (nå >= a.avgangMs) årsak = 'forrige-gikk';
+  else if (!r) årsak = 'ukjent-årsak';
+  else if (r.finnes && r.innstilt) årsak = 'forrige-innstilt';
+  else if (r.finnes && r.rekker === false && !grå) årsak = 'forrige-rekker-ikke';
+  else if (grå) årsak = 'posisjon-ble-grå';
+  else if (!r.finnes) årsak = 'forrige-ikke-i-lista';
+  else årsak = anb ? 'annen-først-forrige-rekker-fortsatt' : 'ingen-ny-anbefaling';
+  return { årsak, annetStopp };
+}
+
+export function tikkAktiv({ aktiv, logg, nå, anb, gpsOk = false, radStatus = null, grå = false }) {
   let l = Array.isArray(logg) ? logg : [], endret = false;
   const lagre = (a, avslutt = {}) => {
     if (!a || nå - a.startMs < VIST_MIN_MS) return;   // en kortvarig anbefaling (< 10 s) telles ikke
     const post = { id: a.turId + '|' + a.startMs, turId: a.turId, avgangMs: a.avgangMs, vistMs: a.startMs, aktivMs: a.sistMs - a.startMs, oppdateringer: a.oppdateringer,
-      info: a.info, gjennomførbarSist: a.gjennomførbarSist, gpsVedAvgang: a.gpsVedAvgang, erstattetAv: avslutt.erstattetAv || null, utfall: null };
+      info: a.info, gjennomførbarSist: a.gjennomførbarSist, grunnlag: a.grunnlag || null, gjennomførbarhet: a.gjennomførbarhet || null, gpsVedAvgang: a.gpsVedAvgang, erstattetAv: avslutt.erstattetAv || null, erstatning: avslutt.erstatning || null, utfall: null };
     const i = l.findIndex(p => p.id === post.id);
     l = i >= 0 ? l.map((p, k) => (k === i ? { ...post, utfall: p.utfall } : p)) : [...l, post].slice(-MAKS_POSTER);
     endret = true;
@@ -52,13 +67,14 @@ export function tikkAktiv({ aktiv, logg, nå, anb, gpsOk = false }) {
   if (a && anb && anb.turId === a.turId) {
     const endr = anb.avgangMs !== a.avgangMs || (anb.info && a.info && (anb.info.gåOm !== a.info.gåOm || anb.info.gangMin !== a.info.gangMin));
     a = { ...a, avgangMs: Number.isFinite(anb.avgangMs) ? anb.avgangMs : a.avgangMs, sistMs: nå, oppdateringer: a.oppdateringer + (endr ? 1 : 0), info: { ...a.info, ...(anb.info || {}) },
-      gjennomførbarSist: !(anb.info && anb.info.gjennomførbar === false) };
+      gjennomførbarSist: !(anb.info && anb.info.gjennomførbar === false),
+      gjennomførbarhet: { ...(a.gjennomførbarhet || {}), sist: (anb.info && anb.info.gjennomførbarhet) || (a.gjennomførbarhet || {}).sist || null, avgangsstatus: (anb.info && anb.info.avgangsstatus) || (a.gjennomførbarhet || {}).avgangsstatus || null } };
     if (gpsOk && nå >= a.avgangMs - GPS_VINDU_MS && nå <= a.avgangMs + 60_000) a.gpsVedAvgang = true;
     // Lagres første gang etter VIST_MIN_MS, så oppfriskes varigheten høyst hvert 30. sekund (ingen skriving per tikk).
     if (nå - a.startMs >= VIST_MIN_MS && (!a.lagret || nå - (a.sistLagretMs || 0) >= 30_000)) { a.lagret = true; a.sistLagretMs = nå; lagre(a); }
     return { aktiv: a, logg: l, endret };
   }
-  if (a) { lagre(a, { erstattetAv: anb ? anb.turId : null }); }
+  if (a) { lagre(a, { erstattetAv: anb ? anb.turId : null, erstatning: erstatningFor(a, anb, nå, radStatus, grå) }); }
   a = anb ? startAktiv({ turId: anb.turId, avgangMs: anb.avgangMs, nå, info: anb.info || {} }) : null;
   return { aktiv: a, logg: l, endret };
 }

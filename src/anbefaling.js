@@ -58,6 +58,26 @@ export function marginTekst({ gåOm, buf = 0, målt = true, posGrå = false, ved
     : { tone: 'ok', tekst: 'Går du om ' + gåOm + ' min, rekker du akkurat — ingen ekstra margin.', min: 0 };
 }
 
+/**
+ * GJENNOMFØRBARHET for regnskapet (S1, v1.218.616) — fire verdier, aldri en tone alene. Ren; måler, avgjør ingenting i visningen.
+ *   bekreftet    · nok grunnlag til å si at avgangen kan nås (målt gangtid, fersk posisjon, margin)
+ *   liten-margin · kan nås, men med liten margin (marginTekst-tonen «stram»)
+ *   ikke         · nok grunnlag til å si at du ikke rekker den (målt gangtid, fersk posisjon, gåOm < 0)
+ *   ukjent       · grunnlaget er for tynt: grå posisjon (ALLTID, også med en gammel gangtid å regne på), manglende eller anslått gangtid
+ * «Ikke avvist av reglene» er ikke «bekreftet». KOMPONERER `marginTekst` (margin-dimensjonen er tonen derfra, ikke en egen terskel).
+ * Innstilt avgang er avgangsstatus, ikke gjennomførbarhet — den holdes utenfor (egen verdi i posten).
+ * @returns {{verdi:'bekreftet'|'liten-margin'|'ikke'|'ukjent', grunn:string|null}}
+ */
+export function gjennomførbarhet(inn) {
+  const { gåOm, målt = true, posGrå = false, ved = false } = inn || {};
+  if (posGrå) return { verdi: 'ukjent', grunn: 'posisjon-grå' };
+  if (!ved && !Number.isFinite(gåOm)) return { verdi: 'ukjent', grunn: 'ingen-gangtid' };
+  if (!ved && målt === false) return { verdi: 'ukjent', grunn: 'anslått-gangtid' };
+  if (!ved && gåOm < 0) return { verdi: 'ikke', grunn: 'rekker-ikke' };
+  const m = marginTekst({ gåOm, buf: inn.buf, målt, posGrå, ved, minTilAvgang: inn.minTilAvgang });
+  return { verdi: m.tone === 'stram' ? 'liten-margin' : m.tone === 'ok' ? 'bekreftet' : 'ukjent', grunn: m.tone === 'usikker' ? 'usikker-margin' : null };
+}
+
 /** «10 min senere framme» / «6 min senere» (mot anbefalt) for en alternativ rad: kort nok til å stå på én linje under raden. Tom når forskjellen er under ett minutt. Ren. */
 export function merTekst(rad, anbefalt) {
   if (!rad || !anbefalt) return '';

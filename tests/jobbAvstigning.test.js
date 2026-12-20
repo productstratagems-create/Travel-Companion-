@@ -29,7 +29,7 @@ describe('én søkefunksjon for hjem og jobb', () => {
     expect(a).not.toMatch(/foretrukket\('hjem'\), _klokke/);
   });
   it('jobbover viser ikke de hjem-spesifikke linjene («gå hjem», raskest fra annet stopp)', () => {
-    expect(a).toMatch(/const hjemMerk = _atRetning === 'jobb' \? jobbMerk :/);
+    expect(a).toMatch(/const hjemMerk = _atRetning === 'mot' \? sentrumAvstigningHtml\(kv\) : _atRetning === 'jobb' \? jobbMerk :/);
     expect(a).toContain("const raskestHtml = _atRetning === 'hjem' ?");
   });
 });

@@ -125,3 +125,5 @@ Innstillinger: «Mine reisemål» med hjemover og jobbover. Stedene er referanse
 
 Jobbover har fra v1.218.612 samme avstigningsvurdering som hjemover (`src/avstigningsvalg.js`), men bare når chipen er valgt og du har en foretrukket avstigning. Ingen bytteforslag eller hele reiser til jobb.
 
+
+«Mot sentrum» viser fra v1.218.613 én dempet linje: «Går av ved X — N min gange til sentrum, framme HH:MM» (`sentrumAvstigning`, `src/avstigningsvalg.js`), avledet av turene til sentrumspunktet. Påvirker ikke rangeringen.

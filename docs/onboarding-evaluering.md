@@ -210,3 +210,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 124 | 1.218.611 | Kun opprydding: én definisjon av «framme» (reisetid.js), avstigningsvalg omdøpt. | ingen brukerflate. |
 | 125 | 1.218.612 | Jobbover får avstigningsvurdering (én søkefunksjon for hjem og jobb). | `v-reisekort` (uprøvd på ekte jobbreiser). |
 
+| 126 | 1.218.613 | «Mot sentrum» viser avstigningssted og gange til sentrum. | `v-reisekort` (uprøvd på telefon). |

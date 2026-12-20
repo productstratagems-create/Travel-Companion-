@@ -14,62 +14,24 @@ import { focusParam } from './geo.js';
 import { TRANSIT_CATS } from './api/stopCats.js';
 import { stopKey } from './stopId.js';
 import { lesSagt } from './profil.js';
-import { fastSvar } from './fasteStopp.js';
+import { kontekstStopp, fraProfil, leggTilStopp, fjernStopp, gårMot, KONTEKSTER, KONTEKST_MAKS } from './reisekontekst.js';
 
-export const HJEM_KEY = 't.hjemoverStopp';
-export const HJEM_MAKS = 12;
+export const HJEM_KEY = KONTEKSTER.hjem.key;
+export const HJEM_MAKS = KONTEKST_MAKS;
 
-/** Dine hjemover-stopp: [{ id, name }]. */
-export function hjemStopp() {
-  let v = null;
-  try { v = JSON.parse(storage.get(HJEM_KEY) || 'null'); } catch { v = null; }
-  const egen = Array.isArray(v) ? v.filter(s => s && s.id && s.name) : [];
-  // MORGENSTOPPET ER HJEMOVER (v1.218.266). Bestilt: «svaret på fra hvor
-  // bruker reiser om morgenen skal også brukes for Hjemover». Egen liste går
-  // alltid foran; uten den er morgenstoppet og stoppene rundt det hjemover.
-  if (egen.length) return egen;
-  let sagt = null;
-  try { sagt = lesSagt(); } catch { sagt = null; }
-  return hjemFraProfil(sagt);
-}
+/** Dine hjemover-stopp: [{ id, name }]. Lagring og profilreserve ligger i src/reisekontekst.js (felles med jobbover). */
+export function hjemStopp() { return kontekstStopp('hjem'); }
 
 /** Morgenstoppet (profilens hjem) + stoppene rundt det, som hjemover-liste. Ren. */
-export function hjemFraProfil(sagt) {
-  const h = fastSvar(sagt, 'hjem');
-  if (!h) return [];
-  const ut = [], sett = new Set();
-  [{ stopId: h.stopId, navn: h.navn }, ...(h.nær || [])].forEach(n => {
-    const id = n && n.stopId ? String(n.stopId).split('|')[0] : null;
-    if (id && n.navn && !sett.has(id) && ut.length < HJEM_MAKS) { sett.add(id); ut.push({ id, name: n.navn }); }
-  });
-  return ut;
-}
-function _lagre(liste) {
-  try { storage.set(HJEM_KEY, JSON.stringify(liste.slice(0, HJEM_MAKS))); } catch { /* privat modus */ }
-}
-export function leggTilHjem(s) {
-  if (!s || !s.id || !s.name) return hjemStopp();
-  const l = hjemStopp().filter(x => x.id !== s.id);
-  l.push({ id: s.id, name: s.name });
-  _lagre(l);
-  return hjemStopp();
-}
-export function fjernHjem(id) {
-  _lagre(hjemStopp().filter(x => x.id !== id));
-  return hjemStopp();
-}
+export function hjemFraProfil(sagt) { return fraProfil(sagt, 'hjem'); }
+export function leggTilHjem(s) { return leggTilStopp('hjem', s); }
+export function fjernHjem(id) { return fjernStopp('hjem', id); }
 
 /**
  * Går en retning hjemover? `fram` er stoppene den kjører videre til
- * (stopsAhead). På id først, så på navn (et stoppested kan hete litt
- * forskjellig i tavla og i geokoderen). Ren.
+ * (stopsAhead). Samme regel som jobbover (`gårMot`). Ren.
  */
-export function gårHjemover(fram, liste) {
-  if (!liste || !liste.length || !fram || !fram.length) return false;
-  const ider = new Set(liste.map(s => s.id));
-  const navn = new Set(liste.map(s => stopKey(s.name)).filter(Boolean));
-  return fram.some(st => (st.id && ider.has(st.id)) || navn.has(stopKey(st.name)));
-}
+export function gårHjemover(fram, liste) { return gårMot(fram, liste); }
 
 /** Entur-geokoderens forslag, bare stoppesteder: [{ id, name, sted }]. */
 export function hjemForslag(features) {

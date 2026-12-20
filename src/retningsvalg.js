@@ -11,15 +11,15 @@
  *
  * Presentasjonslaget: setter de to domenene (src/reiseoppgaver.js, src/mulighetsoppdagelse.js) sammen. Domenene importerer ikke hverandre.
  */
-import { iSnarvei, iFlyplass, SNARVEIER, MOT_SENTRUM } from './reiseoppgaver.js';
+import { iSnarvei, iFlyplass, iJobbover, SNARVEIER, MOT_SENTRUM } from './reiseoppgaver.js';
 import { andreRetninger, iOmråde, erOmrådeValg } from './mulighetsoppdagelse.js';
 
 /** Retningsfilteret i Auto-tavle: knappene i rekkefølge, med tekst. */
-export const AT_RETNINGER = ['alle', 'mot', 'hjem', 'fly', 'andre'];
-export const AT_RETNING_TEKST = { alle: 'alle', mot: 'mot sentrum', hjem: 'hjemover', fly: 'mot flyplassen', andre: 'andre retninger' };
+export const AT_RETNINGER = ['alle', 'mot', 'hjem', 'jobb', 'fly', 'andre'];
+export const AT_RETNING_TEKST = { alle: 'alle', mot: 'mot sentrum', hjem: 'hjemover', jobb: 'jobbover', fly: 'mot flyplassen', andre: 'andre retninger' };
 
 /** Retningene filteret slipper gjennom. «Andre» er verken mot sentrum eller hjemover; «ukjent» filtreres aldri bort. */
-export function filtrerRetning(dirs, valg, gruppe, hjem = () => false, område = () => null, fly = () => null) {
+export function filtrerRetning(dirs, valg, gruppe, hjem = () => false, område = () => null, fly = () => null, jobb = () => false) {
   // PRESENTASJONEN SETTER SAMMEN TO KILDER (v1.218.288, steg 1b): «dine snarveier» fra src/reiseoppgaver.js, «andre muligheter» fra src/mulighetsoppdagelse.js. Denne funksjonen eier ingen av domenene.
   const erMot = d => gruppe(d) === MOT_SENTRUM, erHjem = d => !!hjem(d);
   if (erOmrådeValg(valg)) return iOmråde(dirs, område, valg);
@@ -27,6 +27,8 @@ export function filtrerRetning(dirs, valg, gruppe, hjem = () => false, område =
   if (valg === MOT_SENTRUM) return iSnarvei(dirs, valg, d => erMot(d) || gruppe(d) === 'ukjent', erHjem);
   // FLYPLASS (v1.218.557): mot flyplassen — og retninger vi ikke vet retningen på (ukjent filtreres aldri bort).
   if (valg === 'fly') return iFlyplass(dirs, fly);
+  // JOBBOVER (v1.218.608): likeverdig med hjemover; chipen står bare når brukeren har sagt hva jobb er.
+  if (valg === 'jobb') return iJobbover(dirs, jobb);
   if (SNARVEIER.includes(valg)) return iSnarvei(dirs, valg, erMot, erHjem);
   if (valg === 'andre') return andreRetninger(dirs, d => erMot(d) || erHjem(d));
   return dirs;
@@ -39,6 +41,7 @@ const unik = l => [...new Set(l.filter(Boolean))];
 export function tomForklaring(id, senterKjent = true) {
   if (id === 'mot' && !senterKjent) return 'sentrum er ikke kjent her — se retningene (områdene) under';
   if (id === 'fly') return 'ingen herfra går mot flyplassen nå';
+  if (id === 'jobb') return 'ingen herfra når jobb-stoppene dine nå';
   return id === 'mot' ? 'ingen herfra går mot sentrum nå' : id === 'hjem' ? 'ingen herfra når hjem-stoppene dine nå' : 'ingen herfra nå';
 }
 /** Notatet om retninger vi ikke vet retningen på. Ren. */
@@ -49,23 +52,26 @@ export function ukjentRetningTekst(n) {
 /**
  * @param per         [{ synlige, gruppe(d)→'mot'|'ukjent'|null, hjem(d)→bool, område?(d)→id|null }] — ett element per stopp (Auto-tavle: ett; Reise: ett per stopp i knutepunktet)
  * @param hjemListe   hjem-stoppene brukeren har lagt inn
+ * @param jobbListe   jobb-stoppene (src/reisekontekst.js); tom = ingen jobbover-chip (v1.218.608)
  * @param omrIder     ider på målområdene herfra (tomt = bare de fire faste)
  * @param rekkefølge  lært rekkefølge (src/retningsminne.js `lærtRekkefølge`): ider som står først etter «alle»
  * @param flyNavn    chipteksten «mot Gardermoen» når en flyplass er innen radius; null = ingen flyplass-chip (v1.218.557)
  * @param senterKjent false når verken SENTRA eller et reservesentrum gjelder her (v1.218.517)
  * @returns {{ vis:boolean, knappValg:string[], chips:{id,linjer:string[],tom:boolean,forklaring:string}[], linjerI:(k)=>string[], ukjent:number, ukjentTekst:string }}
  */
-export function retningsvalg({ per = [], hjemListe = [], omrIder = [], senterKjent = true, rekkefølge = [], flyNavn = null } = {}) {
-  const linjerI = k => unik(per.flatMap(p => filtrerRetning(p.synlige, k, p.gruppe, p.hjem, p.område || (() => null), p.fly || (() => null)).map(kode)));
+export function retningsvalg({ per = [], hjemListe = [], jobbListe = [], omrIder = [], senterKjent = true, rekkefølge = [], flyNavn = null } = {}) {
+  const linjerI = k => unik(per.flatMap(p => filtrerRetning(p.synlige, k, p.gruppe, p.hjem, p.område || (() => null), p.fly || (() => null), p.jobb || (() => false)).map(kode)));
   const grupper = per.map(p => p.synlige.map(p.gruppe));
-  const vis = grupper.some(g => (g.some(v => v === 'mot') && g.some(v => v !== 'mot')) || g.some(v => v === 'ukjent')) || (hjemListe || []).length > 0
+  const vis = grupper.some(g => (g.some(v => v === 'mot') && g.some(v => v !== 'mot')) || g.some(v => v === 'ukjent')) || (hjemListe || []).length > 0 || (jobbListe || []).length > 0
     || (!!flyNavn && per.some(p => { const g = p.synlige.map(d => (p.fly || (() => null))(d)); return (g.some(v => v === 'mot') && g.some(v => v !== 'mot')) || g.some(v => v === 'ukjent'); }));   // raden står også når flyvalget skiller noe (v1.218.557)
   const ukjent = per.reduce((n, p) => n + p.synlige.filter(d => p.gruppe(d) === 'ukjent').length, 0);
   // Uten kjent sentrum (utenfor SENTRA og uten reservesentrum) er målområdene den nyttige inndelingen: de står FØR «mot sentrum» (som står dempet og forklart).
   // FLYPLASS (v1.218.557): «mot flyplassen» står bare når en flyplass er innen radius (`flyNavn`), etter «hjemover», og er dempet uten linjer.
-  const faste = omrIder.length ? (senterKjent ? ['alle', 'mot', 'hjem', ...omrIder] : ['alle', ...omrIder, 'mot', 'hjem']) : AT_RETNINGER.filter(k => k !== 'fly');
+  const faste = omrIder.length ? (senterKjent ? ['alle', 'mot', 'hjem', ...omrIder] : ['alle', ...omrIder, 'mot', 'hjem']) : AT_RETNINGER.filter(k => k !== 'fly' && k !== 'jobb');   // fly og jobb legges til under, bare når de gjelder
   const knappValg = faste.filter(k => k === 'alle' || k === 'hjem' || k === 'mot' || linjerI(k).length > 0);
-  if (flyNavn) knappValg.splice(knappValg.indexOf('hjem') + 1, 0, 'fly');   // etter «hjemover», før områdene/«andre»; alltid synlig, dempet uten linjer
+  // JOBBOVER: rett etter «hjemover», bare med jobbstopp; dempet uten linjer.
+  if ((jobbListe || []).length) knappValg.splice(knappValg.indexOf('hjem') + 1, 0, 'jobb');
+  if (flyNavn) knappValg.splice(knappValg.indexOf(knappValg.includes('jobb') ? 'jobb' : 'hjem') + 1, 0, 'fly');   // etter «hjemover», før områdene/«andre»; alltid synlig, dempet uten linjer
   // LÆRT REKKEFØLGE (v1.218.518): formålet brukeren pleier å velge nå står først etter «alle» (bare rekkefølge, aldri et forhåndsvalg).
   const pref = (rekkefølge || []).filter(k => knappValg.includes(k) && k !== 'alle');
   if (pref.length) { const rest = knappValg.filter(k => k !== 'alle' && !pref.includes(k)); knappValg.splice(0, knappValg.length, 'alle', ...pref, ...rest); }

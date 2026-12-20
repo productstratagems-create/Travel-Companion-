@@ -139,6 +139,7 @@ overskriften, og reisen vises som rad («fra Kantarellen · 15 min å gå»).
 - **Hurtigvalg** (`filtrerRetning`): «alle», «mot sentrum» (går turen
   nærmere byens sentrum, `sentrumFor`), «hjemover» (når turen et av
   hjemover-stoppene — eget valg, ellers morgenstoppet og stoppene rundt),
+  «jobbover» (v1.218.608, bare med jobbstopp — eget valg, ellers profilsvaret «på vei hjem reiser jeg fra»; samme regel `gårMot` som hjemover, `src/reisekontekst.js`),
   målområder (hvor linjene ender, `src/maalomrader.js`) og «andre
   retninger». Knappene vises bare når det finnes noe å skille. Hver knapp
   viser linjene den gjelder (høyst fire, ellers «+N»), «mot sentrum» sier

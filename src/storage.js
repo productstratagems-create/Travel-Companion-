@@ -86,6 +86,8 @@ const ALL_KEYS = [
   't.autoFraDato',
   // Dine hjemover-stopp for Auto-tavle (v1.218.146). Nivå 1.
   't.hjemoverStopp',
+  // Dine jobbover-stopp (v1.218.608, src/reisekontekst.js) — likeverdig med hjemover. Nivå 1.
+  't.jobboverStopp',
   // Rute-kartets form (v1.218.129). Nivå 1.
   't.ruteKartForm',
   // Underveis-kartets form (v1.218.154). Nivå 1.

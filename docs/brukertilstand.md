@@ -1075,3 +1075,9 @@ Onboarding: ingen brukerflate.
 ## 185. To vaktregler for gjennomgangen (v1.218.607, kun docs)
 `docs/anbefalingsregnskap.md` §6: kategori 4 (mangelfullt datagrunnlag) må dokumenteres og er ikke en restkategori; del B vurderes på informasjonen og situasjonen ved beslutningstidspunktet — en oversett mulighet er ikke en tapt mulighet med mindre den var relevant, gjennomførbar og bedre eller meningsfullt annerledes. Ingen kode, ingen ny logging; regnskapet samler erfaring videre.
 Onboarding: ingen brukerflate.
+
+## 186. Jobbover — likeverdig med hjemover (v1.218.608)
+Produktstrategien kap. 8: hjem og jobb er to like personlige reisekontekster. Ny `src/reisekontekst.js` (lagring, profilreserve, `gårMot`); `hjemover.js` er adapter, lagringsnøkkelen for hjem er uendret. Reisekort/Auto-tavle får chipen «jobbover» rett etter «hjemover» når du har sagt hva jobb er (profilsvaret «på vei hjem reiser jeg fra», eller stopp du velger i Innstillinger, der «jobbover» står under «hjemover» med samme søk). Dempet med forklaring når ingen herfra når jobb; uendret utvalg uten jobbstopp. Ikke med i dette steget: bytteforslag, hele reiser til jobb og forslag fra vaner, Reise-skjermen, foretrukket avstigning og «Mine reisemål».
+Verifisert: tester og mutasjoner. Ikke verifisert på ekte telefon, GPS eller mot ekte jobbreiser.
+Onboarding: Jobbover finnes når du har svart på «på vei hjem reiser jeg fra» (da står chipen der uten at du gjør noe) eller velger stopp under «jobbover» i Innstillinger; uten jobbstopp vises ingenting, så ingen ny introduksjon.
+

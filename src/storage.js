@@ -88,6 +88,8 @@ const ALL_KEYS = [
   't.hjemoverStopp',
   // Dine jobbover-stopp (v1.218.608, src/reisekontekst.js) — likeverdig med hjemover. Nivå 1.
   't.jobboverStopp',
+  // Foretrukket avstigning per reisekontekst (v1.218.609, src/reisekontekst.js): {hjem?, jobb?} = {id, name}. Nivå 1.
+  't.reisemaalForetrukket',
   // Rute-kartets form (v1.218.129). Nivå 1.
   't.ruteKartForm',
   // Underveis-kartets form (v1.218.154). Nivå 1.

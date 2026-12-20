@@ -1081,3 +1081,11 @@ Produktstrategien kap. 8: hjem og jobb er to like personlige reisekontekster. Ny
 Verifisert: tester og mutasjoner. Ikke verifisert på ekte telefon, GPS eller mot ekte jobbreiser.
 Onboarding: Jobbover finnes når du har svart på «på vei hjem reiser jeg fra» (da står chipen der uten at du gjør noe) eller velger stopp under «jobbover» i Innstillinger; uten jobbstopp vises ingenting, så ingen ny introduksjon.
 
+## 187. Mine reisemål — du eier hjemover og jobbover (v1.218.609)
+Produktstrategien kap. 8.5. Innstillinger har overskriften «Mine reisemål» over «hjemover» og «jobbover», som er likeverdige. Hver har tre ting som kan endres hver for seg: **steder** (referansen, som før), **foretrukket avstigning** (en egen preferanse, valgfri, eget søk og ×) og **Slett hele «…»** (to trykk). Preferansen lagres under egen nøkkel `t.reisemaalForetrukket` og overskriver aldri stedene; bare id og navn lagres, aldri koordinater.
+Rettet underveis: å fjerne siste stopp ga før profilsvaret tilbake (hjem dukket opp igjen). Nå er en lagret tom liste et bevisst valg og skjuler profilreserven; ingenting lagret = reserven gjelder.
+Si hva vi ikke vet: teksten under preferansen sier «Styrer ennå ikke hva appen anbefaler». Rangering etter foretrukket avstigning (kap. 8.6) er neste skive; da må avvik fra preferansen begrunnes.
+Ikke med: forslag fra vaner for jobb, endring av hva profilsvaret er (det ligger i profilen), foretrukket avstigning i Reisekort.
+Verifisert: tester og seks mutasjoner. Ikke verifisert på ekte telefon.
+Onboarding: «Mine reisemål» finner du i Innstillinger der hjemover alt bodde; ingenting nytt vises andre steder, og tomtilstanden sier «ingen valgt — appen vurderer selv».
+

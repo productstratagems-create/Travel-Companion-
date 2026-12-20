@@ -117,3 +117,6 @@ Steg 2 er chipen «mot flyplassen»; steg 3 hele reiser og «være der kl. …»
 - Ingen ny påstand om hva appen ikke vet: en retning uten kjent stoppliste regnes ikke som jobbover. Chipen er dempet med forklaring når ingen herfra når jobbstoppene.
 - Foreløpig bare i Reisekort/Auto-tavle (Reise låner ikke valget). Ingen bytteforslag og ingen hele reiser til jobb i dette steget. Et lagret valg «jobb» uten jobbstopp faller tilbake til «alle».
 
+## Mine reisemål (v1.218.609)
+Innstillinger: «Mine reisemål» med hjemover og jobbover. Stedene er referansen; **foretrukket avstigning** er en egen preferanse (`t.reisemaalForetrukket`, bare id og navn) som foreløpig ikke påvirker utvalget eller anbefalingen. En lagret tom stedsliste er et bevisst valg og skjuler profilreserven. «Slett hele …» fjerner stedene og preferansen for den ene konteksten.
+

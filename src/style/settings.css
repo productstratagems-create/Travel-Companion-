@@ -1536,3 +1536,8 @@ html.view-kortflyt #onboard-chip{display:none!important}
 /* APPEN HAR SKJØNT HVOR DU ER (v1.218.597): dempet, ingen ny boks — tittelen sier det, og kortet får en rolig aksentkant. */
 .anb-kort.anb-fase{border-color:rgba(var(--accent-rgb),.65)}
 .anb-kort.anb-fase .anb-tittel{color:var(--accent)}
+.pref-maal-tittel{font-weight:600;margin:1rem 0 .2rem}
+.pref-hjem .pref-maal-del{font-size:.78rem;opacity:.7;margin:.5rem 0 .1rem}
+.pref-hjem .pref-forh-valgt{display:flex;flex-wrap:wrap;gap:.35rem;margin:.3rem 0}
+.pref-hjem .pref-forh-sok{width:100%;font:inherit;padding:.45rem .6rem;border-radius:8px;border:1px solid rgba(var(--accent-rgb),.35);background:transparent;color:var(--text)}
+.pref-hjem .pref-maal-slett{margin-top:.7rem;font:inherit;background:none;border:1px solid rgba(var(--accent-rgb),.35);color:inherit;border-radius:8px;padding:.4rem .7rem;cursor:pointer}

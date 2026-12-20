@@ -69,7 +69,7 @@ import { erInnstilt } from '../innstilt.js';
 import { canCatch, catchable } from '../reiseberegning.js';
 import { retningDom, hjemoverDom, flyDom, jobboverDom } from '../reiseoppgaver.js';
 import { kontekstStopp, foretrukket } from '../reisekontekst.js';
-import { rangerAvstigning, avstigningTekst } from '../avstigningsvalg.js';
+import { rangerAvstigning, avstigningTekst, sentrumAvstigning, sentrumAvstigningTekst } from '../avstigningsvalg.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
 import { nærmesteFlyplass, flyTekst, flyMål, stoppNærmestFlyplass, flyRammePunkter, flyAvTekst } from '../api/flyplasser.js';
@@ -6096,6 +6096,11 @@ function foretruketAvstigningHtml(hs, id) {
   const t = hs && hs.perMål ? avstigningTekst(rangerAvstigning(hs.perMål, foretrukket(id)), _klokke) : '';
   return t ? '<div class="at-filter at-avstigning">' + esc(t) + '</div>' : '';
 }
+/** MOT SENTRUM (v1.218.613): hvor du går av og gangen videre, fra turene til sentrum appen alt har søkt. */
+function sentrumAvstigningHtml(kv) {
+  const t = kv && Array.isArray(kv.tps) ? sentrumAvstigningTekst(sentrumAvstigning(kv.tps), _klokke) : '';
+  return t ? '<div class="at-filter at-avstigning">' + esc(t) + '</div>' : '';
+}
 /** «Gå hjem» når det er raskest (v1.218.158) — tavla og Auto-reise. */
 export function gåHjemHtml(hs, gangTilStopp) {
   const g = hs && hs.gange;
@@ -6723,7 +6728,7 @@ function _tegnAutoTavle(body) {
   const jobbSøk = _atRetning === 'jobb' && _stop && foretrukket('jobb') ? _kontekstSøk.jobb.get(_stop.id) : null;
   const jobbMerk = !jobbSøk ? '' : jobbSøk.henter ? '<div class="at-filter">leter etter reiser til jobb …</div>'
     : jobbSøk.feil ? '<div class="at-filter">fant ikke reiser til jobb herfra</div>' : foretruketAvstigningHtml(jobbSøk, 'jobb');
-  const hjemMerk = _atRetning === 'jobb' ? jobbMerk : _atRetning !== 'hjem' || !hs ? '' : hs.henter ? '<div class="at-filter">leter etter reiser hjem med bytte …</div>'
+  const hjemMerk = _atRetning === 'mot' ? sentrumAvstigningHtml(kv) : _atRetning === 'jobb' ? jobbMerk : _atRetning !== 'hjem' || !hs ? '' : hs.henter ? '<div class="at-filter">leter etter reiser hjem med bytte …</div>'
     : hs.feil ? '<div class="at-filter">fant ikke reiser hjem med bytte herfra — viser bare direkte</div>' : (gåHjemHtml(hs, gang) || raskestHtml) + foretruketAvstigningHtml(hs, 'hjem');
   const merknad = skjulteNavn.length ? '<div class="at-filter">skjult av filteret: ' + esc(skjulteNavn.join(', ')) + '</div>' : '';
   const ikkeHtml = del.ikke.length

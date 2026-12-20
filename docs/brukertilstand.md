@@ -1112,3 +1112,9 @@ Ikke med: bytteforslag og hele reiser til jobb, forslag fra vaner for jobb (nest
 Verifisert: 6 tester og 5 mutasjoner (én overlevde først og avdekket en svak test, skjerpet). Ikke verifisert på ekte jobbreiser eller telefon.
 Onboarding: linjen vises bare for den som har valgt jobbover-chipen og en foretrukket avstigning under «Mine reisemål»; andre ser ingen endring.
 
+
+## 191. «Mot sentrum» sier hvor du går av og hvor langt du går (v1.218.613)
+Produktstrategien kap. 8.1/8.2: «mot sentrum» var et filter; turene til sentrumspunktet var allerede søkt, men ingen sa hvor man går av. Nå står én dempet linje under chipene når «mot sentrum» er valgt: «Går av ved X — N min gange til sentrum, framme HH:MM.» Raskeste tur, siste kollektivstopp og gangen etter (`sentrumAvstigning` i `src/avstigningsvalg.js`, ingen ny fil; tid via `etappetid.js`). Vet ikke turen noe, står det ingenting.
+Ikke med: kvalitet på avstigningsstedet (tilbud, knutepunkt), og linja påvirker ikke rangeringen. «Sentrum» er fortsatt ett punkt.
+Verifisert: 5 tester, 5 mutasjoner falt. Ikke verifisert på ekte telefon.
+Onboarding: linja vises av seg selv for den som har valgt «mot sentrum»; ingen innstilling eller introduksjon trengs.

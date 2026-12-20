@@ -6,7 +6,7 @@
  * Foreløpig bare «framme når»; gangtid videre, knutepunktsverdi og tilbud kommer når datagrunnlaget finnes (kap. 8.2). Rent: søkesvarene sendes inn.
  */
 import { HJEM_SLAKK_MIN } from './hjemover.js';
-import { framme } from './etappetid.js';
+import { framme, legStart, legSlutt } from './etappetid.js';
 
 export const AVVIK_MIN = HJEM_SLAKK_MIN;
 
@@ -44,4 +44,26 @@ export function avstigningTekst(v, klokke) {
   if (v.status === 'foretrukket') return 'Går av ved ' + f.name + ' (din foretrukne) — framme ' + klokke(f.framme) + '.';
   if (v.status === 'foretrukket-uten-reise') return 'Fant ingen reise til foretrukne ' + f.name + ' herfra nå.';
   return '';
+}
+
+/**
+ * MOT SENTRUM som intensjon (v1.218.613, kap. 8.1/8.2): hvor går du av, og hvor langt er det til sentrum? Raskeste tur (tidligst framme) blant turene til sentrumspunktet:
+ * siste kollektivetappes sluttstopp + gangen etter den. Ingen vurdering av kvalitet (tilbud/knutepunkt) — bare det turen alt sier. Ren.
+ * @returns {{ navn, gangMin, framme }} | null
+ */
+export function sentrumAvstigning(mønstre) {
+  const rad = (mønstre || []).map(tp => ({ tp, t: framme(tp) })).filter(x => Number.isFinite(x.t)).sort((a, b) => a.t - b.t)[0];
+  if (!rad) return null;
+  const legs = rad.tp.legs || [];
+  let i = legs.length - 1;
+  while (i >= 0 && legs[i].mode === 'foot') i--;
+  const av = legs[i];
+  const navn = av && av.toPlace && av.toPlace.name;
+  if (!navn) return null;
+  const gangMs = legs.slice(i + 1).reduce((a, l) => a + (legSlutt(l) - legStart(l) || 0), 0);
+  return { navn, gangMin: Math.round(gangMs / 60_000), framme: rad.t };
+}
+export function sentrumAvstigningTekst(v, klokke) {
+  if (!v) return '';
+  return 'Går av ved ' + v.navn + ' — ' + (v.gangMin > 0 ? v.gangMin + ' min gange til sentrum, ' : '') + 'framme ' + klokke(v.framme) + '.';
 }

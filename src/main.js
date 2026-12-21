@@ -48,6 +48,7 @@ import { besteStoppNå } from './besteStopp.js';
 import { nullstillVaneTelling } from './api/smart.js';
 import { tellTrykk } from './api/knappebruk.js';
 import { oppdaterTestStripe } from './ui/testStripe.js';
+import { observasjon } from './observasjon.js';
 
 /* KNAPPEBRUK. Ett trykk telles der det skjer, med capture så en knapp som
  * stopper hendelsen selv også telles. Uten samtykke skriver tellTrykk
@@ -297,6 +298,7 @@ const _startPos = () => locateUser(() => {
   // posisjonen din ennå" forever, which reads as still-looking.
   if (loadAutoMode()) renderAuto();
 });
+if (window.__probe) window.__obs = observasjon;   // AP3 (v1.218.617): kun når en harness har satt __probe FØR start — skrivebeskyttet utvalg av det appen alt har regnet
 window.__startPos = () => { try { storage.set(POS_FORKLART_KEY, '1'); storage.set('t.velkommenSett', '1'); } catch { /* */ } state.posVenter = false; state.velkomst = false; oppdaterNav(); oppdaterAutoTittel(); _startPos(); };
 (navigator.permissions && navigator.permissions.query
   ? navigator.permissions.query({ name: 'geolocation' }).then(r => r.state, () => undefined)

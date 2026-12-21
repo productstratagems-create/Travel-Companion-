@@ -214,3 +214,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 127 | 1.218.614 | Fasen hører til stoppet; «venter» krever ro og ikke kjøretøy (ingen ny tekst). | ingen brukerflate (færre påstander; uprøvd på ekte tur). |
 | 128 | 1.218.615 | Grå posisjon: ingen «rekker»-dom, ingen anbefaling, «kan ikke si hva du rekker». | `v-reisekort` (uprøvd på telefon). |
 | 129 | 1.218.616 | Anbefalingsregnskapet skiller grunnlag, gjennomførbarhet og erstatningsårsak (måling). | ingen brukerflate. |
+| 130 | 1.218.617 | Observasjonsflate (`window.__obs`, bare med `__probe`) for simulering/test. | ingen brukerflate. |

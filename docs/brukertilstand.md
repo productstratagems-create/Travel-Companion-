@@ -1314,3 +1314,10 @@ Med Fokusvisning på: Rute folder bare filtrene (modus, linje, linjestripe); sel
 Tester: 6 nye i `tests/fokus.test.js`; fem mutanter, alle felt.
 Ikke verifisert: Rute og Reise er ikke sett på skjermen (live data); fiksturen følger appens id-er, men ikke alle tilstander.
 Onboarding: samme bryter og «vis alt»-linje; ingen ny introduksjon. Verdi her og nå: Rute og Reise mister filtre og sammenligning når du allerede vet hva du skal gjøre.
+
+## 220. Fokusvisning, skive 4: vekkelinja (v1.218.642)
+Med Fokusvisning på og Reisekort/Auto-tavle: blir avgangen du gikk mot innstilt, kan du ikke lenger rekke den, eller skifter den plattform, står én rolig linje over «vis alt»: hva som skjedde og hva som gjelder nå («linje 3 kl. 23:48 er innstilt · ny anbefaling: linje 73 kl. 23:52», eller «ingen annen avgang du rekker akkurat nå»). Den står i 90 s og gjentas ikke. Uten Fokus ser du ingenting nytt.
+Underveis og Avgangsdetaljer trenger den ikke: innstilt-, bytte- og meldingsfeltene foldes aldri. «Bussen nærmer seg» er ikke koblet (data mangler).
+Tester: `tests/fokusVekk.test.js` (16; én mutant overlevde først og avslørte en manglende test); ti mutanter, alle felt til slutt.
+Ikke verifisert: ekte innstillinger/plattformbytter og om Entur oppdaterer plattform i sanntid; 90 s er en hypotese.
+Onboarding: ingen ny introduksjon; linja forklarer seg selv og forsvinner av seg selv. Verdi her og nå: en innstilt avgang forsvinner ikke lenger stille når lista er foldet.

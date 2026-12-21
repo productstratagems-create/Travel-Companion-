@@ -99,6 +99,7 @@ export function settFokus(på, doc = typeof document !== 'undefined' ? document 
   const r = _rot(doc);
   r.setAttribute('data-fokus', på ? 'på' : 'av');
   r.removeAttribute('data-fokus-alt');   // på/av nullstiller «vis alt»
+  if (!på) settVekk(null, doc);          // vekkelinja hører til Fokus
   _oppdaterUi(doc);
   try { doc.defaultView && doc.defaultView.dispatchEvent(new doc.defaultView.CustomEvent('fokus-endret', { detail: { på } })); } catch { /* */ }
 }
@@ -118,6 +119,16 @@ export function veksleAlt(doc = typeof document !== 'undefined' ? document : nul
   _oppdaterUi(doc);
 }
 
+/** Vekkelinja (v1.218.642): én rolig linje med hva som skjedde og hva som gjelder nå. `null` skjuler den. Innstilt er assertive, resten polite. */
+export function settVekk(m, doc = typeof document !== 'undefined' ? document : null) {
+  const v = doc && doc.getElementById('fokus-vekk');
+  if (!v) return;
+  if (!m) { v.hidden = true; v.textContent = ''; v.className = 'fokus-vekk'; return; }
+  v.textContent = m.tekst; v.className = 'fokus-vekk fokus-vekk-' + (m.tone || 'varsel');
+  v.setAttribute('aria-live', m.grunn === 'innstilt' ? 'assertive' : 'polite');
+  v.hidden = false;
+}
+
 /** Setter inn stilen, gjenoppretter valget og kobler menypunkt, innstilling og «vis alt»-linja. Trygt å kalle gjentatt. */
 export function initFokus(doc = typeof document !== 'undefined' ? document : null, { lukkMeny = () => {} } = {}) {
   if (!doc) return;
@@ -127,6 +138,10 @@ export function initFokus(doc = typeof document !== 'undefined' ? document : nul
     const s = doc.createElement('button'); s.type = 'button'; s.id = 'fokus-stripe'; s.className = 'fokus-stripe';
     s.addEventListener('click', () => veksleAlt(doc));
     doc.body.appendChild(s);
+  }
+  if (!doc.getElementById('fokus-vekk')) {
+    const v = doc.createElement('div'); v.id = 'fokus-vekk'; v.className = 'fokus-vekk'; v.hidden = true; v.setAttribute('role', 'status'); v.setAttribute('aria-live', 'polite');
+    doc.body.appendChild(v);
   }
   const knapp = doc.getElementById('fokus-btn');
   if (knapp && !knapp._bundet) { knapp._bundet = true; knapp.addEventListener('click', () => { settFokus(!fokusPå(), doc); lukkMeny(); }); }

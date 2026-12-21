@@ -172,7 +172,8 @@ import { velgAnbefalt, marginTekst, gjennomførbarhet, merTekst, gangStårIKorte
 import { lesOptimalisering } from '../anbefalingValg.js';
 import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
 import { fokusHandlingHtml } from '../ui/fokusHandling.js';
-import { fokusPå } from '../fokus.js';
+import { fokusPå, settVekk } from '../fokus.js';
+import { vekkTikk } from '../ui/fokusVekk.js';
 import { lesPosisjon } from './reise/inngang.js';
 import { rekker as _rkRekker } from './reise/situasjon.js';
 import * as brukerKontekst from '../kontekst.js';
@@ -6568,6 +6569,7 @@ function _lesRegnskap() { if (!_regnskap) { try { _regnskap = JSON.parse(storage
 function _lagreRegnskap(l) { _regnskap = l; try { storage.set(REGNSKAP_KEY, JSON.stringify(l)); } catch { /* fullt lager: regnskapet lever i minnet */ } }
 /* AVSTIGNINGSREGNSKAP (v1.218.637, src/avstigningsregnskap.js): hvor du sannsynligvis gikk av, lest av sporet en liten stund etter at turlåsen ble sluppet. Måleinstrument: endrer ingenting, lagrer ingen koordinater. Sporet lever bare i minnet; lukkes appen før vurderingen, blir det ingen post (ikke en feil). */
 const AVST_KEY = 't.avstigningsregnskap';
+let _fokusVekk = null;   // Fokusvisning, vekkelinja: forrige anbefaling og hva som alt er sagt (v1.218.642)
 let _avstVent = null;
 function _avstigningTikk(nå) {
   if (!_avstVent || nå < _avstVent.tid + AV_VENT_MS) return;
@@ -6859,7 +6861,9 @@ function _tegnAutoTavle(body) {
   // ÉN inndata for margin og gjennomførbarhet: kortet og regnskapet leser det samme (S1, v1.218.616).
   const _margInn = anb ? { gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) } : null;
   const _radStatus = id => { const r = [...del.ikke, ...del.rekker].find(x => x.call && x.call.serviceJourney && x.call.serviceJourney.id === id); return r ? { finnes: true, rekker: !!r.rekker, innstilt: !!r.innstilt } : { finnes: false, rekker: false, innstilt: false }; };
-  _regnskapTikk(anb, nå, { gang: anbGang, fase: _fasePå, margInn: _margInn, radStatus: _radStatus });   // anbefalingsregnskapet (v1.218.602): lokalt, påvirker ikke visningen
+  _regnskapTikk(anb, nå, { gang: anbGang, fase: _fasePå, margInn: _margInn, radStatus: _radStatus });
+  // FOKUSVISNING, vekkelinja (v1.218.642): lista er foldet i Fokus, så en innstilt/uoppnåelig anbefaling sier ifra her.
+  if (fokusPå()) { try { const _vr = vekkTikk(_fokusVekk, { anb, status: _radStatus, nå }); _fokusVekk = _vr.tilst; settVekk(_vr.melding); } catch { /* */ } } else if (_fokusVekk) { _fokusVekk = null; settVekk(null); }
   const _gangFokus = anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null;
   const _bodyHtml0 = _ovRkHtml + (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå }) : '') + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —

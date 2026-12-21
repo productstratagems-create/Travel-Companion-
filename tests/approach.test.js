@@ -55,6 +55,31 @@ describe('ensureApproach', () => {
     expect(routeCalls.length).toBe(1);
   });
 
+  // RO (v1.218.631): A→B→A (to kallere, skiftende mål) skal ikke tømme ruta eller spørre på nytt.
+  it('A→B→A: ruta til A vises straks igjen, uten ny forespørsel', async () => {
+    const STOP2 = { lat: 59.9100, lon: 10.8100 };
+    ensureApproach(HERE, STOP);
+    await Promise.resolve(); await Promise.resolve();
+    ensureApproach(HERE, STOP2);
+    expect(approachPoints()).toBe(null);   // B er ny: ingen gammel rute til feil mål
+    await Promise.resolve(); await Promise.resolve();
+    ensureApproach(HERE, STOP);
+    expect(approachPoints()).toEqual([[59.9, 10.8], [59.905, 10.805]]);   // A tilbake, uten blink
+    expect(routeCalls.length).toBe(2);
+  });
+  it('A→B→A etter mer enn to minutter: ny rute hentes (ingen gammel rute)', async () => {
+    const STOP2 = { lat: 59.9100, lon: 10.8100 };
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-01T10:00:00Z'));
+    try {
+      ensureApproach(HERE, STOP); await Promise.resolve(); await Promise.resolve();
+      ensureApproach(HERE, STOP2); await Promise.resolve(); await Promise.resolve();
+      vi.setSystemTime(new Date('2026-12-01T10:03:00Z'));
+      ensureApproach(HERE, STOP);
+      expect(approachPoints()).toBe(null);
+      expect(routeCalls.length).toBe(3);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('stores the points it was given', async () => {
     ensureApproach(HERE, STOP);
     await Promise.resolve(); await Promise.resolve();

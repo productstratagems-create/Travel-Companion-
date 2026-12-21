@@ -575,6 +575,8 @@ function _renderSelMap(dep, fromName, toName, now) {
   ensureApproach(gå && herfra && harPåstigning ? herfra : null,
     harPåstigning ? { lat: påstigning.lat, lon: påstigning.lon } : null, 'valgt');
   const gangrute = approachPoints();
+  // DIAGNOSE (v1.218.631, Mortensrud-sløyfa): «gå senest» regnes til tidsstoppet (_selStoppLL), kartruta tegnes til påstigningen. Er de to ulike steder, lyver ett av dem — logges én gang per par, uten å endre noe.
+  { const tl = _selStoppLL(dir); if (tl && harPåstigning) { const m = Math.round(haver(tl.lat, tl.lon, påstigning.lat, påstigning.lon)); const sig = m + '|' + (påstigning.name || ''); if (m > 150 && sig !== _gangMålAvvik) { _gangMålAvvik = sig; logMsg('gangmål avviker: tiden regnes til ett stopp, ruta tegnes til ' + (påstigning.name || '?') + ' · ' + m + ' m fra', 'warn'); } } }
   // Når avgangen har gått, er gangen ikke lenger det du skal gjøre. Kartet
   // bygges om én gang og viser da hele reisen.
   const avgått = new Date(dep.expectedDepartureTime).getTime() < now;
@@ -851,6 +853,7 @@ if (typeof document !== 'undefined') {
 /* GANGEN TIL STOPPET AVGANGEN GÅR FRA (v1.218.181). Fra Auto-tavle er det
    radens stopp, ikke Rute-stoppet: `walkInfo()` regner mot Rute, og sa
    «passert» om en avgang fra et helt annet sted. Rute og alt annet: som før. */
+let _gangMålAvvik = null;
 function _selStoppLL(dir) {
   // Nabostopp-rad (v1.218.183): stoppet raden går fra.
   const f = state.sel && state.sel._fra;

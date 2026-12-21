@@ -53,9 +53,12 @@ let _pts = null;
 // Diagnostikk (drift): forrige nøkkelbytte, i minnet, for å klassifisere ÅRSAKEN til neste. Aldri lagret, aldri eksportert; bare kategorien telles.
 let _sist = null, _forrigeNøkkel = null, _forrigeTid = 0;
 const TILBAKE_MS = 120_000;
+// RO (v1.218.631): nøkkelen veksler A→B→A når to kallere (eller et skiftende mål) deler ÉN tilstand, og hver veksling tømte `_pts` — gangruta forsvant og kom tilbake flere ganger i minuttet mens du sto stille. Ferdige ruter huskes per nøkkel i TILBAKE_MS og vises straks når nøkkelen kommer tilbake; ingen ny forespørsel.
+const _ferdige = new Map();   // key → { pts, at }
+const FERDIGE_MAKS = 8;
 
 /** Test seam: the guard is module state, and a test must be able to clear it. */
-export function resetApproach() { _key = null; _pts = null; _sist = null; _forrigeNøkkel = null; _forrigeTid = 0; }
+export function resetApproach() { _key = null; _pts = null; _sist = null; _forrigeNøkkel = null; _forrigeTid = 0; _ferdige.clear(); }
 export function approachPoints() { return _pts; }
 export function approachKey() { return _key; }
 
@@ -72,6 +75,8 @@ export function ensureApproach(fromLL, stopLL, kilde = 'ukjent') {
     _forrigeNøkkel = _key; _forrigeTid = nå; _sist = ny;
   } catch { /* diagnostikk (drift, #809) */ }
   _key = key;
+  const fer = _ferdige.get(key);
+  if (fer && Date.now() - fer.at <= TILBAKE_MS) { _pts = fer.pts; return; }
   _pts = null;
 
   approachRoute(fromLL, stopLL, crow, {
@@ -80,6 +85,8 @@ export function ensureApproach(fromLL, stopLL, kilde = 'ukjent') {
     // The reader may have moved, or the route changed, while we waited.
     if (_key !== key) return;
     _pts = latlngs;
+    _ferdige.set(key, { pts: latlngs, at: Date.now() });
+    if (_ferdige.size > FERDIGE_MAKS) _ferdige.delete(_ferdige.keys().next().value);
     logMsg('gangrute: ' + src + (metres != null ? ' · ' + metres + ' m' : ' · ikke målt'),
       metres != null ? 'ok' : null);
   });

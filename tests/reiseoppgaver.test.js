@@ -7,7 +7,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { motSentrum, hjemover, gårMotSentrum, hjemoverDom, MOT_SENTRUM, HJEMOVER } from '../src/reiseoppgaver.js';
+import { motSentrum, hjemover, besteHjem, gårMotSentrum, hjemoverDom, MOT_SENTRUM, HJEMOVER } from '../src/reiseoppgaver.js';
 import { filtrerRetning } from '../src/views/auto.js';
 
 const NÅ = Date.parse('2026-11-23T07:40:00Z');
@@ -79,7 +79,22 @@ describe('hjemover (steg 1)', () => {
     const r = hjemover([L73, T3], ktx(MRUD, 5, { hjemListe: HJEM }));
     expect(r.oppgave).toBe(HJEMOVER);
     expect(r.retninger).toEqual([L73]);
-    expect(r.beste).toBeNull();   // ingen reisesøk-basert påstigning for hjemover ennå (åpent spørsmål 3)
+    expect(r.beste).toBeNull();   // uten reisesøk hjem: ingen påstand
+  });
+  it('beste påstigning hjem fra reisesøket (v1.218.631): raskeste forslagets første etappe, på samme form som mot sentrum', () => {
+    const hjemSøk = { raskest: { fraId: HELSFYR.id, fraNavn: 'Helsfyr', framme: NÅ + 30 * 60000, lat: 59.9, lon: 10.8 } };
+    const r = hjemover([L73, T3], ktx(MRUD, 5, { hjemListe: HJEM, hjemSøk }));
+    expect(r.beste).toMatchObject({ id: HELSFYR.id, name: 'Helsfyr', ank: NÅ + 30 * 60000 });
+    expect(r.retninger).toEqual([L73]);   // retningene røres ikke
+  });
+  it('besteHjem: null uten søk, uten raskest (gange alene) og uten stopp-id', () => {
+    expect(besteHjem(null)).toBeNull();
+    expect(besteHjem({ raskest: null })).toBeNull();
+    expect(besteHjem({ raskest: { fraNavn: 'x' } })).toBeNull();
+  });
+  it('overskriften for hjemover leser besteHjem (ikke bare telleregelen)', () => {
+    const src = readFileSync('src/views/auto.js', 'utf8');
+    expect(src).toMatch(/_atRetning === 'hjem' \? besteHjem\(_hjemSøk\.get\(_stop\.id\)\)/);
   });
   it('uten hjemover-stopp: ingen retning er hjemover', () => {
     expect(hjemover([L73, T3], ktx(MRUD, 5, { hjemListe: [] })).retninger).toEqual([]);

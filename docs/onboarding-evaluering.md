@@ -228,3 +228,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 141 | 1.218.628 | Om bord-kartet i Reisekort: ekte spor delt ved deg, steg-basert ramme, mellomstopp. | Onboarding: finner, forstår, verdi uten ny introduksjon. |
 | 142 | 1.218.629 | Overgangsgrener: overgangene ved neste stopp tegnes som grener ut fra stoppet i retningen de kjører. | Onboarding: finner, forstår, verdi uten ny introduksjon. |
 | 143 | 1.218.630 | Fart-zoom og fokusknapp (følg meg ⇄ hele resten av turen) på om bord-kartet. | Onboarding: finner, forstår, verdi uten ny introduksjon. |
+| 144 | 1.218.631 | Hjemover-påstigning fra reisesøk, rolig gangrute (A→B→A-cache), diagnose av gangmål. | Onboarding: finner, forstår, verdi uten ny introduksjon. |

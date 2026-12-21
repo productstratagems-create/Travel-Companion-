@@ -224,3 +224,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 137 | 1.218.624 | Tog som starter fra stillestand slipper ikke låsen (avstigningsregel). | Onboarding: ingen brukerflate. |
 | 138 | 1.218.625 | Drift-måling v4: walkKey-bytte telles per skjerm, TILBAKE foran MÅL (diagnostikk). | Onboarding: ingen brukerflate. |
 | 139 | 1.218.626 | Anbefalinger til åpne spørsmål, pull-kriterium og leseverktøy for drift-måling (dokumenter). | Onboarding: ingen brukerflate. |
+| 140 | 1.218.627 | Nabostopp hentes med per-linje-tak og 60 avganger (flybussen fra Mortensrud T falt ut). | Onboarding: ingen ny brukerflate. |

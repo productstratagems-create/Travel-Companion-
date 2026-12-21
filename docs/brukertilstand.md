@@ -1249,3 +1249,8 @@ Bestilt: «Kjør A-D».
 Tester: `tests/reiseoppgaver.test.js` (+3), `tests/approach.test.js` (+2, røde mot gammel kode), `tests/gangMålAvvik.test.js`; fire mutanter felt for A3, fire for D1.
 Ikke verifisert: skjermen er ikke sett; ikke prøvd mot ekte Entur/Valhalla; D1 er bygd på v3-målet (nøkkelflipp ved målendring), v4-eksporten er ikke levert; D2 er bare diagnose.
 Onboarding: finner ✔ (samme overskrift og kart, ingen ny flate) forstår ✔ (ingen ny tekst; loggen er for oss) verdi ✔ (hjemover peker på riktig stopp, gangruta står stille).
+
+## 210. Kartlegging av beslutningsmotoren (v1.218.632)
+Bestilt: «Gå rett på P1: kartlegg beslutningsmotoren» (etter strategiartefakten). Bare dokumentasjon: `docs/beslutningsmotor.md` — seks spørsmål motoren svarer på, hvor hvert har sitt navn, alle terskler med verdi og status, mulige avvik (to «10 min»-slakk, tre «3 min»-terskler, to rader som leser ulike «best»-svar) og hull mot artefakten. Ingen kodeendring.
+Ikke verifisert: alt er lest fra koden, ikke kjørt; om tersklene er bundet av tester er ikke sjekket (bare `AT_STOP_M` er bekreftet).
+Onboarding: ingen brukerflate.

@@ -1219,3 +1219,10 @@ Brukeren viste at tavla anbefalte FB10 fra Mortensrudkrysset (14 min å gå) men
 Tester: `tests/naboAvganger.test.js` (røde mot gammel kode, sju mutanter felt).
 Ikke verifisert: at dette er årsaken mot ekte Entur, at per-linje-argumentet godtas, hvordan raden ser ut på skjermen. Bekreft ved å åpne Auto-tavla ved Stenbråten og se om FB10 fra Mortensrud T kommer med; loggen sier «kom på taket» hvis svaret fortsatt er kappet.
 Onboarding: ingen ny brukerflate (samme rad, riktigere stopp).
+
+## 206. Om bord-kartet i Reisekort følger sporet og steget (v1.218.628)
+
+Bestilt etter skjermbilde fra turen 3 mot Mortensrud: streken startet ved neste stopp, prikken sto langt utenfor, hele resten av turen lå i rammen og mellomstopp manglet. Nå deles det ekte sporet ved deg (bak dempet, foran i linjefargen til avstigningen), rammen er deg + neste stopp (deg + avstigning når det er ≤ 2 stopp eller ≤ 90 s igjen), og mellomstopp står som små punkter. Du kan telle stoppene og se hvor langt det er igjen; du mister bildet av hele resten av turen.
+Tester: `tests/ombordRamme.test.js` (rød mot gammel kode, ni mutanter felt). Ikke gjort: fart-zoom og fokusknapp for dette kartet; grener for overganger (skive 2, ikke begynt).
+Ikke verifisert: **skjermen er ikke sett**: en nettleserprøve mot dev-serveren (konstruert buss, mocket spor) ga bare en tom Reisekort-flate (kartet fikk aldri størrelse), så jeg har ingen skjermbilder i lys eller mørk. Heller ikke Enturs geometri for ekte turer, eller hvordan det ser ut i fart.
+Onboarding: finner ✔ (samme kart som før, ingen ny knapp) forstår ✔ (prikken sitter på linja, stoppene kan telles) verdi ✔ (hvor langt det er igjen, uten å lese listen); ingen ny introduksjon.

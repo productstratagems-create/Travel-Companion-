@@ -1288,3 +1288,9 @@ Funn under arbeidet: (1) sporet ligger bare i minnet (20 s mellom fikser, 60 min
 Tester: `tests/avstigningsregnskap.test.js` (15) og `tests/avstigningsUtfall.test.js` (22); åtte mutanter på regnskapet, alle felt etter to ekstra tester.
 Ikke verifisert: skjermen er ikke berørt; ekte turer har ikke gått gjennom koden (fiksturer er konstruerte); `AV_VENT_MS` (100 s) er en hypotese.
 Onboarding: ingen brukerflate.
+
+## 216. Fokusvisning: forslag (v1.218.638)
+Bestilt: studer Saabs Night Panel og hva som ville stått igjen i appen. Resultat: `docs/fokusvisning.md` — et forslag om en bryter som viser bare det brukeren trenger for neste handling, og som vekkes igjen av endringer som betyr noe. Ikke bygd.
+Du ser ingenting nytt: ingen skjerm, kode eller test er endret.
+Ikke verifisert: ingen skjerm sett i modusen; Saab-årstall og prosenttall mangler primærkilde; utløserne «plattform endres» og «bussen nærmer seg» har uavklart eller delvis datagrunnlag.
+Onboarding: ingen brukerflate.

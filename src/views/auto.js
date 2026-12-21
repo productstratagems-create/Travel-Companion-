@@ -96,6 +96,7 @@ import { filterVekt } from '../ombordForvekt.js';
 import { kontekstFase, faseInput, roligFase } from '../kontekstFase.js';
 import { tikkAktiv, avgjørUtfall, rydd, normaliserLogg } from '../anbefalingsregnskap.js';
 import { ombordKart } from '../ombordKart.js';
+import { grenerFra, grenLapp } from '../overgangsGrener.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK, turAv } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
@@ -2005,7 +2006,10 @@ export function overgangerHtml(ov, stoppNavn, åpen) {
  */
 let _ombordListe = false;   // «vis avganger herfra» ombord (v1.218.595)
 let _ovRk = { key: null, board: null };
+/** Overgangene lista viser (samme rader), for kartets grener (v1.218.629). Null når lista ikke har noen. */
+let _ovGrenerNå = null;
 function _ovTurSeksjon(nå) {
+  _ovGrenerNå = null;
   const k = state.jny ? null : turK(hentOmbord());
   const sp = k ? sporVindu(state.posTrail, state.posTrailLang, nå) : [];
   const fiks = sp.length ? sp[sp.length - 1] : null;
@@ -2022,6 +2026,9 @@ function _ovTurSeksjon(nå) {
   if (_ovRk.board === 'feil') return '<div class="at-filter ov-rk-feil">fant ikke overganger ved ' + esc(st.name) + ' nå</div>';
   const v = overgangVisning({ k, nå, fiks, board: _ovRk.board, ofte: loadFreq('arr').map(p => p.name), ekstraMin: loadWalkBuffer(), skjulteModi: lesSkjulteModi(), skjulteLinjer: lesSkjulteLinjer() });
   if (!v || !v.ov || !v.ov.rader.length) return '';
+  _ovGrenerNå = { stoppId: st.id, rader: v.ov.rader };
+  // Sporene til overgangene (hurtigbufret, én gang per tur) — kartet tegner grenene når de er der; nøkkelen får 's' da.
+  v.ov.rader.forEach(r => { if (r.c.journeyId && journeyShapeCached(r.c.journeyId) === undefined) fetchJourneyShape(r.c.journeyId).catch(() => {}); });
   return '<div class="ov-rk"><div class="ov-rk-tittel">Bytte ved ' + esc(st.name) + ' · om ' + v.minTil + ' min</div>' + overgangerHtml(v.ov, st.name, true) + '</div>';
 }
 
@@ -4272,6 +4279,7 @@ function _renderMap() {
     // endres, og den kjente ikke minuttene. Nå: nytt minutt, nye lapper.
     + kartGangNøkkel({ mins: _gangSist.g }, { gangMin: _gangSist.a })
     + (_reisekort && kortLinje ? '|m' + minuttNøkkel(Date.now()) : '')   // brikketeksten følger klokka også med valgt reise (v1.218.555)
+    + '|gr' + (_ombKart && _ovGrenerNå ? _ovGrenerNå.stoppId + ':' + _ovGrenerNå.rader.map(r => r.c.journeyId + (journeyShapeCached(r.c.journeyId) ? 's' : '-') + r.mins).join(',') : '-')   // grenene følger overgangslista og sporene (v1.218.629)
     + '|om' + (_ombKart ? _ombKart.nøkkel : '-')   // kartet ombord følger turen du sitter på (v1.218.594)
     + '|a' + anbefalingKartNøkkel(_anbKart)
     + '|st' + (_stederKart ? _stederKart.anker.id + ':' + _stederKart.valgte.join('') + ':' + _stederKart.steder.length : '-')   // stederlaget (v1.218.576)
@@ -4323,6 +4331,16 @@ function _renderMap() {
       if (pts2.length) _rammer(() => _aMap.fitBounds(L.latLngBounds(pts2), { paddingTopLeft: [FIT_PAD, FIT_PAD], paddingBottomRight: [FIT_PAD, FIT_PAD + rkB], animate: false, maxZoom: rr ? rr.maks : FIT_MAKS_ZOOM }));
     }
     const farge = _ombKart.farge || '#2563eb', stoppMedId = _ombKart.stopp.filter(x => x.id);
+    // OVERGANGSGRENER (v1.218.629): fra de samme radene som lista, tynnere og UNDER turen din; lapp med linjer, retning og tid.
+    const hub = _ovGrenerNå && _ombKart.stopp.find(x => x.id === _ovGrenerNå.stoppId);
+    if (hub) {
+      grenerFra({ stopp: hub, rader: _ovGrenerNå.rader, spor: jid => journeyShapeCached(jid) }).forEach(g => {
+        drawRoute(_aLayer, g.pts, { color: g.farge || '#94a3b8', weight: 3, opacity: 0.85 });
+        const l = grenLapp(g), slutt = g.pts[g.pts.length - 1], dir = g.vinkel < 45 || g.vinkel >= 315 ? 'top' : g.vinkel < 135 ? 'right' : g.vinkel < 225 ? 'bottom' : 'left';
+        L.marker(slutt, { icon: L.divIcon({ className: 'gren-ende', html: '<span class="gren-ende-i" style="background:' + esc(g.farge || '#94a3b8') + '"></span>', iconSize: [10, 10], iconAnchor: [5, 5] }), keyboard: false, interactive: false })
+          .bindTooltip(esc(l.tekst), { permanent: true, direction: dir, offset: [dir === 'right' ? 8 : dir === 'left' ? -8 : 0, dir === 'top' ? -8 : dir === 'bottom' ? 8 : 0], className: 'map-label lapp-gren ' + l.rcls }).addTo(_aLayer);
+      });
+    }
     if (_ombKart.spor) {
       // Det ekte sporet: bak deg dempet, foran deg i linjefargen til avstigningen. Prikken står der GPS sier.
       if (_ombKart.spor.bak.length > 1) drawRoute(_aLayer, _ombKart.spor.bak, { color: farge, weight: 3, opacity: 0.3 });
@@ -4335,6 +4353,7 @@ function _renderMap() {
     merke(_ombKart.neste, 'neste · ' + _ombKart.neste.name, 'om-neste', 'top');
     if (_ombKart.avstigning && _ombKart.avstigning.id !== _ombKart.neste.id) merke(_ombKart.avstigning, 'av · ' + _ombKart.avstigning.name, 'om-av', 'bottom');
     if (userPos) userDot(_aLayer, userPos, { påTrykk: () => _åpneStedPanel() });
+    festLappRydding(_aMap)();   // grenelappene taper for stoppet ditt og gangpilla (lappPlass.js: annet = prio 4)
     return;
   }
 

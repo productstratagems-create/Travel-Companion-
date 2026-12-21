@@ -1226,3 +1226,10 @@ Bestilt etter skjermbilde fra turen 3 mot Mortensrud: streken startet ved neste 
 Tester: `tests/ombordRamme.test.js` (rød mot gammel kode, ni mutanter felt). Ikke gjort: fart-zoom og fokusknapp for dette kartet; grener for overganger (skive 2, ikke begynt).
 Ikke verifisert: **skjermen er ikke sett**: en nettleserprøve mot dev-serveren (konstruert buss, mocket spor) ga bare en tom Reisekort-flate (kartet fikk aldri størrelse), så jeg har ingen skjermbilder i lys eller mørk. Heller ikke Enturs geometri for ekte turer, eller hvordan det ser ut i fart.
 Onboarding: finner ✔ (samme kart som før, ingen ny knapp) forstår ✔ (prikken sitter på linja, stoppene kan telles) verdi ✔ (hvor langt det er igjen, uten å lese listen); ingen ny introduksjon.
+
+## 207. Overgangene grener ut fra stoppet på om bord-kartet (v1.218.629)
+
+Bestilt: knutepunkt og stopp med overganger skal vise hvordan overgangene forgreiner seg i ulike retninger. Når du sitter på en tur og neste stopp har overganger, går det nå korte, tynnere streker ut fra stoppet i retningen hver overgang kjører (de neste 600 m av linjas spor), med lapp «72 · 74 · øst · om 4 min». Overganger som peker samme vei er én gren. Bare de samme overgangene som lista viser (de du rekker, maks tre). Du ser med ett blikk hvor du kan komme videre herfra.
+Tester: `tests/overgangsGrener.test.js` (ni mutanter felt etter at to først overlevde). Ikke gjort: Underveis' planlagte bytter og knutepunkt før valg.
+Ikke verifisert: **skjermen er ikke sett** (nettleserprøven ga en tom Reisekort-flate, som i §206); Enturs sporgeometri for ekte overganger; hvordan flere grener og lapper ser ut ved et stort knutepunkt (Jernbanetorget, Oppsal); at lappene rydder riktig mot stoppet og prikken.
+Onboarding: finner ✔ (samme sted som kartet om bord, ingen ny knapp) forstår ✔ (strek ut i retningen linja går, lapp med linje og tid) verdi ✔ (oversikt over hvor du kan komme videre uten å lese lista); ingen ny introduksjon.

@@ -226,3 +226,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 139 | 1.218.626 | Anbefalinger til åpne spørsmål, pull-kriterium og leseverktøy for drift-måling (dokumenter). | Onboarding: ingen brukerflate. |
 | 140 | 1.218.627 | Nabostopp hentes med per-linje-tak og 60 avganger (flybussen fra Mortensrud T falt ut). | Onboarding: ingen ny brukerflate. |
 | 141 | 1.218.628 | Om bord-kartet i Reisekort: ekte spor delt ved deg, steg-basert ramme, mellomstopp. | Onboarding: finner, forstår, verdi uten ny introduksjon. |
+| 142 | 1.218.629 | Overgangsgrener: overgangene ved neste stopp tegnes som grener ut fra stoppet i retningen de kjører. | Onboarding: finner, forstår, verdi uten ny introduksjon. |

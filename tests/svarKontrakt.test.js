@@ -1,7 +1,7 @@
 /** Felles svar-kontrakt (v1.218.634, docs/beslutningsmotor.md §5 steg 2): valg, begrunnelse, margin, sikkerhet. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { SIKKERHET, svar, anbefaltSvar, avstigningSvar } from '../src/svarKontrakt.js';
+import { SIKKERHET, svar, anbefaltSvar, avstigningSvar, sikkerhetFra } from '../src/svarKontrakt.js';
 import { velgAnbefalt, marginTekst, gjennomførbarhet } from '../src/anbefaling.js';
 import { rangerAvstigning } from '../src/avstigningsvalg.js';
 
@@ -64,6 +64,29 @@ describe('avstigningSvar', () => {
   });
   it('ingen preferanse: kjent, valg er raskeste', () => {
     expect(avstigningSvar(rangerAvstigning([mp('A', 'Aker', 20), mp('C', 'C', 30)], null))).toMatchObject({ valg: { id: 'A' }, sikkerhet: 'kjent' });
+  });
+});
+
+describe('sikkerhetFra og regnskapet (v1.218.635)', () => {
+  it('bekreftet, liten margin og «ikke» er kjent; anslått gangtid er anslått; resten ukjent; null er ukjent', () => {
+    expect(['bekreftet', 'liten-margin', 'ikke'].map(verdi => sikkerhetFra({ verdi, grunn: null }))).toEqual(['kjent', 'kjent', 'kjent']);
+    expect(sikkerhetFra({ verdi: 'ukjent', grunn: 'anslått-gangtid' })).toBe('anslått');
+    expect(sikkerhetFra({ verdi: 'ukjent', grunn: 'posisjon-grå' })).toBe('ukjent');
+    expect(sikkerhetFra(null)).toBe('ukjent');
+  });
+  it('anbefaltSvar og sikkerhetFra er samme regel (ingen egen kopi)', () => {
+    const a = velgAnbefalt([rad(1, 4, 100, 5)]);
+    for (const g of [{ verdi: 'bekreftet' }, { verdi: 'ukjent', grunn: 'anslått-gangtid' }, { verdi: 'ukjent', grunn: 'posisjon-grå' }]) expect(anbefaltSvar(a, null, g).sikkerhet).toBe(sikkerhetFra(g));
+  });
+  it('regnskapet skriver sikkerheten i posten (info.sikkerhet), uten å røre utfall eller sammendrag', async () => {
+    const kode = readFileSync('src/views/auto.js', 'utf8');
+    expect(kode).toMatch(/sikkerhet: sikkerhetFra\(margInn \? gjennomførbarhet\(margInn\) : null\)/);
+    const { tikkAktiv } = await import('../src/anbefalingsregnskap.js');
+    const T = 1_000_000;
+    let r = tikkAktiv({ aktiv: null, logg: [], nå: T, anb: { turId: 'A', avgangMs: T + 600000, info: { sikkerhet: 'anslått' } } });
+    r = tikkAktiv({ aktiv: r.aktiv, logg: r.logg, nå: T + 20000, anb: { turId: 'A', avgangMs: T + 600000, info: { sikkerhet: 'anslått' } } });
+    r = tikkAktiv({ aktiv: r.aktiv, logg: r.logg, nå: T + 21000, anb: null });
+    expect(r.logg[0].info.sikkerhet).toBe('anslått');
   });
 });
 

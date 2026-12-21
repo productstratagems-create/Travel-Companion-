@@ -1266,3 +1266,10 @@ Bestilt: «Ja» til steg 2 i `docs/beslutningsmotor.md` §5. Ny ren `src/svarKon
 Tester: `tests/svarKontrakt.test.js` (15; åtte mutanter, sju felt — den åttende er ekvivalent: `svar()` tvinger «ukjent» uten valg uansett).
 Ikke verifisert: kontrakten er ikke koblet til regnskapet (steg 3, eget ja); ingen skjerm berøres.
 Onboarding: ingen brukerflate.
+
+## 213. Sikkerhet i anbefalingsregnskapet (v1.218.635)
+Bestilt: «Ja» til steg 3 (koble kontrakten til regnskapet). Gjort delvis og additivt: hver post for anbefalt avgang får `info.sikkerhet` (`kjent`/`anslått`/`ukjent`) fra den felles `sikkerhetFra` (`src/svarKontrakt.js`, samme regel som `anbefaltSvar`). Ingen skjerm, tekst eller sammendragslinje endres; `avgjørUtfall` og `sammendrag` er urørt (tidligere avtale: ingen endring uten eget ja).
+**Ikke gjort:** måling av avstigning (fulgt/avvek) — det krever en beslutning om hvordan «gikk av der» leses fra GPS/`alight.js`, og et eget ja. Regnskapslinjen i innstillinger viser ikke sikkerhet ennå.
+Tester: `tests/svarKontrakt.test.js` (+3; fire mutanter felt, én ga syntaksfeil).
+Ikke verifisert: skjermen er ikke sett; ikke sett mot ekte bruk (poster oppstår først ved ekte turer).
+Onboarding: ingen brukerflate.

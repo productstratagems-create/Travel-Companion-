@@ -17,11 +17,17 @@ export function svar({ spørsmål, valg = null, begrunnelse = null, margin = nul
   return { spørsmål, valg: valg ?? null, begrunnelse, margin, sikkerhet: s, grunn };
 }
 
+/** Sikkerheten bak en gjennomførbarhet ({verdi, grunn} fra gjennomførbarhet()): ukjent med «anslått-gangtid» er «anslått», øvrig ukjent er «ukjent», alt annet «kjent». Én definisjon for kontrakten og regnskapet. Ren. */
+export function sikkerhetFra(g) {
+  const x = g || { verdi: 'ukjent', grunn: 'ingen-gangtid' };
+  return x.verdi === 'ukjent' ? (x.grunn === 'anslått-gangtid' ? 'anslått' : 'ukjent') : 'kjent';
+}
+
 /** Anbefalt avgang. `gjennomf` = { verdi, grunn } fra gjennomførbarhet(): ukjent med grunn «anslått-gangtid» er «anslått», øvrig ukjent er «ukjent». */
 export function anbefaltSvar(a, margin, gjennomf) {
   if (!a || !a.rad) return svar({ spørsmål: 'anbefalt-avgang', valg: null, sikkerhet: 'ukjent', grunn: 'ingen-avgang-du-rekker' });
   const g = gjennomf || { verdi: 'ukjent', grunn: 'ingen-gangtid' };
-  const sikkerhet = g.verdi === 'ukjent' ? (g.grunn === 'anslått-gangtid' ? 'anslått' : 'ukjent') : 'kjent';
+  const sikkerhet = sikkerhetFra(g);
   return svar({ spørsmål: 'anbefalt-avgang', valg: a.rad, begrunnelse: a.grunn || null, margin: margin || null, sikkerhet, grunn: g.grunn || null });
 }
 

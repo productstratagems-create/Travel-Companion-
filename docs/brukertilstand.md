@@ -1167,3 +1167,11 @@ Onboarding: ingen brukerflate.
 Ekte tur (PR #1118): tog som bremset inn på plattformen ved Hellerud ga `sluppet:avstigning` fire stopp før målet. Avstigning krever nå også et rolig spor: ingen kjørefart (avstand/tid mellom fikser ≥ 2,78 m/s) de siste 15 s, og minst to fikser som spenner ≥ 5 s (`gangetSiste`, `src/api/ombordLaas.js`). En ekte avstigning slippes noen sekunder senere enn før.
 Tester: `tests/ekteTurHellerud.test.js` (ekte spor fra loggen, gange som slippes fortsatt, hopp, for kort spor); mutanter på vilkåret, 15 s, hoppregelen og minste spenn felt. Verifisert bare mot én ekte tur og syntetiske spor; loggen har ~6 s oppløsning. Ikke rettet: låsen som holdt 128 s etter ankomst i tunnel.
 Onboarding: ingen brukerflate.
+
+## 199. Tunnel: «du er ved» leses ikke ut av en fiks som ikke kan bære det (v1.218.621)
+
+Ekte tur (linje 3, Brynseng → Jernbanetorget): i tunnelen kom bare nettverksfikser (640–3305 m, til slutt frosset). `vedOgNeste` brukte nøyaktigheten som radius og sa 10:03:24 «du er ved Tøyen» mens toget sto på Grønland (rutetid 10:03).
+Nå brukes fiksen til «ved» bare når nøyaktigheten er ≤ 250 m (`VED_MAKS_ACC_M`) og alderen ≤ 60 s (`VED_MAKS_ALDER_MS`). Ellers svarer rutetiden («mellom X og Y», «neste stasjon»), og raden sier «etter rutetid» (dempet, samme stil som «NESTE STASJON»). Fersk, nøyaktig fiks er uendret.
+Tester: `tests/ekteTurTunnel.test.js` (ekte fikser fra loggen; rød mot gammel kode; fire mutanter felt).
+Ikke gjort/ikke verifisert: skjermen er ikke sett (lys/mørk, telefonbredde; «etter rutetid» kan avkortes med ellipse på smal skjerm), og rutetiden i tunnelen er kall fra turstart, ikke oppfrisket. Låsen holder fortsatt til turen er slutt; at du gikk av på Jernbanetorget uten GPS kan ikke vites.
+Onboarding: «etter rutetid» står på raden der posisjonen ellers ville vært; ingen ny introduksjon, brukeren forstår at tiden, ikke GPS, svarer.

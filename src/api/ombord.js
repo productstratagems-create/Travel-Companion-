@@ -208,6 +208,9 @@ const _kall = k => {
 
 /** Står du så nær et stopp (eller innenfor fiksens nøyaktighet), er du VED det. */
 export const VED_STOPP_M = 80;
+/** «Ved» leses bare ut av en fiks som kan bære det (v1.218.621): nøyaktighet bedre enn dette og ikke eldre enn dette. Funnet på en ekte tur: i tunnel ga nettverksfikser på 640–3305 m «du er ved Tøyen» mens toget sto på Grønland. */
+export const VED_MAKS_ACC_M = 250;
+export const VED_MAKS_ALDER_MS = 60_000;
 
 /**
  * «DU ER VED» OG «NESTE STASJON», fra samme tur (v1.218.26).
@@ -225,7 +228,10 @@ export function vedOgNeste(k, nå, fiks) {
   const tom = { ved: null, forrige: null, neste: null };
   if (!alle.length) return tom;
   let vedI = -1;
-  if (fiks && Number.isFinite(fiks.lat) && Number.isFinite(fiks.lon)) {
+  const brukbar = !!fiks && Number.isFinite(fiks.lat) && Number.isFinite(fiks.lon)
+    && !(Number.isFinite(fiks.acc) && fiks.acc > VED_MAKS_ACC_M)
+    && !(Number.isFinite(fiks.at) && nå - fiks.at > VED_MAKS_ALDER_MS);
+  if (brukbar) {
     const radius = Math.max(VED_STOPP_M, Number.isFinite(fiks.acc) ? fiks.acc : 0);
     let best = Infinity;
     alle.forEach((c, i) => {
@@ -240,6 +246,7 @@ export function vedOgNeste(k, nå, fiks) {
   if (nesteI < 0 || nesteI >= alle.length) nesteI = -1;
   const forrigeI = vedI >= 0 ? -1 : (nesteI > 0 ? nesteI - 1 : -1);
   return {
+    fraRutetid: !!fiks && !brukbar,
     ved: vedI >= 0 ? _stoppAv(alle[vedI]) : null,
     forrige: forrigeI >= 0 ? _stoppAv(alle[forrigeI]) : null,
     neste: nesteI >= 0 ? _stoppAv(alle[nesteI]) : null,

@@ -1,0 +1,10 @@
+{
+  "tur": "Linje 3 Jernbanetorget → Mortensrud, mandag 2026-12-21",
+  "fil": "jernbanetorget-mortensrud-2026-12-21.json.gz",
+  "kilde": "appens egen opptaksfil, levert av brukeren",
+  "fasit": { "paaVed": "Jernbanetorget", "avVed": "Mortensrud", "linje": "3 mot Mortensrud",
+    "turId": "RUT:ServiceJourney:f7b1bec9fc4f9ca8874fc1ecffe8fea8" },
+  "ikkeIFila": ["påstigning 11:39 (loggen starter 11:41:37 i tunnelen)", "hva skjermen viste", "om kilde «valgt» var et trykk"],
+  "kjente": { "valgtMs": 1797850081848, "sluppetEndeMs": 1797851040786, "ankomstMortensrudPlanMs": 1797851040000,
+    "falskLaasMs": 1797851067929, "falskLaasTur": "RUT:ServiceJourney:8849fe2a7b56afda958c9c9629161fe5", "falskLaasSluppetMs": 1797851089062 }
+}

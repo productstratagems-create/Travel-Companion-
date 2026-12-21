@@ -1321,3 +1321,9 @@ Underveis og Avgangsdetaljer trenger den ikke: innstilt-, bytte- og meldingsfelt
 Tester: `tests/fokusVekk.test.js` (16; én mutant overlevde først og avslørte en manglende test); ti mutanter, alle felt til slutt.
 Ikke verifisert: ekte innstillinger/plattformbytter og om Entur oppdaterer plattform i sanntid; 90 s er en hypotese.
 Onboarding: ingen ny introduksjon; linja forklarer seg selv og forsvinner av seg selv. Verdi her og nå: en innstilt avgang forsvinner ikke lenger stille når lista er foldet.
+
+## 221. Fokusvisning: ferdig, sluttkontroll (v1.218.643)
+Fokusvisning (bryter i ⋮-menyen og Innstillinger, av som standard) er bygd i fem skiver: Reisekort/Auto-tavla med handlingsboksen «Din neste avgang», Underveis, Avgangsdetaljer, Rute, Reise og vekkelinja (innstilt, rekker ikke, plattform endret). Utflukt har med vilje ingen Fokusvisning (planlegging, ikke gjennomføring). Dette er sluttkontrollen: `docs/fokusvisning.md` er oppdatert fra forslag til beskrivelse av det som er bygd, med samlet liste over hva som ikke er verifisert.
+Ingen kode endret i denne skiven.
+Ikke verifisert: se «Ikke verifisert (samlet)» i `docs/fokusvisning.md` — ingen ekte tur, ikke Avgangsdetaljer/Rute/Reise på skjermen, ikke kartet bak kortet.
+Onboarding: ingen brukerflate (kun dokumentasjon); bryteren og «vis alt»-linja er evaluert i rad 152–155.

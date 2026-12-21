@@ -97,6 +97,7 @@ import { kontekstFase, faseInput, roligFase } from '../kontekstFase.js';
 import { tikkAktiv, avgjørUtfall, rydd, normaliserLogg } from '../anbefalingsregnskap.js';
 import { ombordKart } from '../ombordKart.js';
 import { grenerFra, grenLapp } from '../overgangsGrener.js';
+import { ombordFølg } from '../kartSteg.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK, turAv } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
@@ -2008,6 +2009,8 @@ let _ombordListe = false;   // «vis avganger herfra» ombord (v1.218.595)
 let _ovRk = { key: null, board: null };
 /** Overgangene lista viser (samme rader), for kartets grener (v1.218.629). Null når lista ikke har noen. */
 let _ovGrenerNå = null;
+/** Om bord-kartet (v1.218.630): fokus (steg = følg meg, oversikt = hele resten av turen), fartstilstand for fart-zoom, om kartet er om bord nå, og om knappen bærer om bord-etiketten. */
+let _ombFokus = 'steg', _ombFokusTur = null, _ombFart = null, _ombAktiv = false, _ombKnappSatt = false;
 function _ovTurSeksjon(nå) {
   _ovGrenerNå = null;
   const k = state.jny ? null : turK(hentOmbord());
@@ -3624,7 +3627,7 @@ function _minAvgang() {
 
 // Zoomnivåene og utsnittsregelen bor i ui/kartFokus.js (v1.218.129): Rute-kartet bruker dem også.
 export { KART_FOKUS, KART_FOKUS_TAVLE, HELE_RUTER_LAPP_PX, nesteFokus, fokusTekst, fokusRamme, FOKUS_IKON } from '../ui/kartFokus.js';
-import { KART_FOKUS, KART_FOKUS_TAVLE, HELE_RUTER_LAPP_PX, nesteFokus, fokusTekst, fokusRamme, FOKUS_IKON } from '../ui/kartFokus.js';
+import { KART_FOKUS, KART_FOKUS_TAVLE, KART_FOKUS_OMBORD, OMBORD_FOKUS_TEKST, HELE_RUTER_LAPP_PX, nesteFokus, fokusTekst, fokusRamme, FOKUS_IKON } from '../ui/kartFokus.js';
 import { retningTekst } from '../stoppFakta.js';
 import { hvorErDu, settValgtSted, beholdValgtSted } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
@@ -3705,6 +3708,7 @@ function _tegnFokusKnapp(ukjent) {
   // viser neste steg; teksten står i title og aria-label.
   if (!_fokusKontroll) {
     leggTilVerktøy(_aMap, 'fokus', { påTrykk: () => {
+      if (_ombAktiv) { _ombFokus = nesteFokus(_ombFokus, KART_FOKUS_OMBORD); _brukFokus(); return; }   // om bord (v1.218.630): følg meg ⇄ hele resten av turen
       _kartFokus = nesteFokus(_kartFokus, _autoTavle ? KART_FOKUS_TAVLE : KART_FOKUS);
       lagreFokus(_autoTavle ? 'autoTavle' : 'auto', _kartFokus);   // huskes (v1.218.187)
       // Spor: hent plattformene og inngangene om de mangler, og ramm inn når de kommer.
@@ -4095,6 +4099,21 @@ let _tegning = 0;
 
 let _keyPos = null, _gangSist = { g: null, a: null };
 const _kartSkjultRå = () => kartSkjult();
+/** FART-ZOOM OM BORD (v1.218.630): som Underveis (`ombordFølg`, kartSteg.js). Brukeren eier kartet når hun har rørt det (kartregler §5). */
+function _ombordFølg(kart, pos) {
+  if (!_aMap || _aUserMoved || !pos) { _ombFart = null; return; }
+  const nå = Date.now(), bunn = reisekortBunn() || 0, p = _aMap.latLngToContainerPoint([pos.lat, pos.lon]), sz = _aMap.getSize();
+  const duIKant = p.x < sz.x * 0.15 || p.x > sz.x * 0.85 || p.y < sz.y * 0.15 || p.y > sz.y - bunn - sz.y * 0.05;
+  const r = ombordFølg(_ombFart, { steg: kart.steg, fokus: _ombFokus, fartMS: hvorErDu(nå).fartMS, nå, zoomNå: _aMap.getZoom(), duIKant });
+  _ombFart = r.fart;
+  if (r.zoom != null) _rammer(() => { _aMap.setView([pos.lat, pos.lon], r.zoom, { animate: false }); if (bunn > 0) _aMap.panBy([0, Math.round(bunn / 2)], { animate: false }); });
+}
+/** Fokusknappen om bord: ikonet viser nivået du står på, teksten hva et trykk gjør. */
+function _tegnOmbFokusKnapp() {
+  if (!_aMap) return;
+  _ombKnappSatt = true;
+  settVerktøy(_aMap, 'fokus', { ikon: _ombFokus === 'steg' ? FOKUS_IKON.steg : FOKUS_IKON.spor, tekst: OMBORD_FOKUS_TEKST[_ombFokus].replace(/^\S+\s/, ''), merket: false, aktiv: _ombFokus !== 'steg' });
+}
 function _renderMap() {
   const kartSkjult = () => _kartSkjultRå() && !_reisekort;   // Reisekort: kartet ER bakgrunnen og kan ikke skjules (v1.218.396)
   const wrap = _el('auto-map-wrap');
@@ -4266,12 +4285,16 @@ function _renderMap() {
   const _gaRo = roligVerdi(_roGangA, _alt0 && Number.isFinite(_alt0.gangMin) ? _alt0.gangMin : null, String, Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: 0 });
   _gangSist = { g: snapMin(_gangSist.g, _gsRo, _kpEndret), a: snapMin(_gangSist.a, _gaRo, _kpEndret) };
   // OMBORD (v1.218.594): bekreftet tur (sikker GPS eller ditt Ja) → kartet viser turen, ikke gangstien til et stopp.
+  { const _t = _reisekort && !state.jny ? turK(hentOmbord()) : null, _n = _t ? _t.nøkkel : null; if (_n !== _ombFokusTur) { _ombFokusTur = _n; _ombFokus = 'steg'; _ombFart = null; } }   // ny tur = «følg meg» igjen
   const _ombKart = _reisekort && !state.jny && ombordModus(hentOmbord()) === 'ombord'
-    ? ombordKart({ k: turK(hentOmbord()), nå: Date.now(), pos: userPos, ofte: loadFreq('arr').map(p => p.name),
+    ? ombordKart({ k: turK(hentOmbord()), nå: Date.now(), pos: userPos, ofte: loadFreq('arr').map(p => p.name), fokus: _ombFokus,
       spor: journeyShapeCached((turK(hentOmbord()) || {}).nøkkel) || null }) : null;
   // Sporet hentes én gang per tur (hurtiglager i entur.js); nøkkelen får ':spor' når det er der, så kartet tegnes på nytt uten ny tikk-logikk.
   const _tk0 = _ombKart ? turK(hentOmbord()) : null;
   if (_tk0 && _tk0.nøkkel && journeyShapeCached(_tk0.nøkkel) === undefined) fetchJourneyShape(_tk0.nøkkel).catch(() => {});
+  _ombAktiv = !!_ombKart;
+  if (!_ombKart) { _ombFart = null; if (_ombKnappSatt) { _ombKnappSatt = false; _tegnFokusKnapp(); } }   // ut av om bord: knappen får sin vanlige etikett
+  else { _ombordFølg(_ombKart, userPos); _tegnOmbFokusKnapp(); }
   const key = mapKey(_stop, _kp, others, walkPts, openKey(_open, line))
     // GANGMINUTTENE I NØKKELEN (v1.218.232). Rapportert: «gangtid til
     // Mortensrud er nevnt to ganger og med ulik gangtid — 12 og 11 min.»

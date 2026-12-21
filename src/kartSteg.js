@@ -74,3 +74,16 @@ export function underveisFase(nå, avgangMs, avstandM) {
   if (Number.isFinite(avgangMs) && nå < avgangMs) return { fase: 'før', vedStoppet: Number.isFinite(avstandM) && avstandM <= VED_STOPPET_M };
   return { fase: 'riding', vedStoppet: false };
 }
+
+/**
+ * FART-ZOOM OM BORD I REISEKORT (v1.218.630) — samme regel som Underveis (`fartMedRo`, `zoomEtterFart`), som ren funksjon.
+ * Bare når du sitter om bord og følger reisen (steg «ombord», fokus «steg»): da følger kartet deg med zoom etter farten. Nær avstigning rammer steget (deg + avstigningen),
+ * og «oversikt» står stille — i begge nullstilles farten. Ukjent fart uten forhistorie er IKKE gangfart (tunnel): ingen zoom. Kanten: prikken nær kanten sentreres selv om trinnet er det samme.
+ * @returns {{fart:object|null, zoom:number|null}} `zoom` er nivået kartet skal settes til nå, ellers null
+ */
+export function ombordFølg(forrige, { steg, fokus, fartMS, nå, zoomNå, duIKant = false } = {}) {
+  if (steg !== 'ombord' || fokus !== 'steg') return { fart: null, zoom: null };
+  if (!Number.isFinite(fartMS) && !forrige) return { fart: null, zoom: null };
+  const fart = fartMedRo(forrige, fartMS, nå);
+  return { fart, zoom: fart.zoom !== zoomNå || duIKant ? fart.zoom : null };
+}

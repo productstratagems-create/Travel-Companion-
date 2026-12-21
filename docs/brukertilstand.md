@@ -1233,3 +1233,10 @@ Bestilt: knutepunkt og stopp med overganger skal vise hvordan overgangene forgre
 Tester: `tests/overgangsGrener.test.js` (ni mutanter felt etter at to først overlevde). Ikke gjort: Underveis' planlagte bytter og knutepunkt før valg.
 Ikke verifisert: **skjermen er ikke sett** (nettleserprøven ga en tom Reisekort-flate, som i §206); Enturs sporgeometri for ekte overganger; hvordan flere grener og lapper ser ut ved et stort knutepunkt (Jernbanetorget, Oppsal); at lappene rydder riktig mot stoppet og prikken.
 Onboarding: finner ✔ (samme sted som kartet om bord, ingen ny knapp) forstår ✔ (strek ut i retningen linja går, lapp med linje og tid) verdi ✔ (oversikt over hvor du kan komme videre uten å lese lista); ingen ny introduksjon.
+
+## 208. Fart-zoom og fokusknapp på om bord-kartet (v1.218.630)
+
+Bestilt som oppfølging av §206. Kartet om bord følger deg nå med zoom etter farten, som Underveis: sakte (< 2 m/s) 17, 2–6 m/s 16, 6–15 m/s 15, raskere 14; et nytt trinn gjelder først etter 8 s, og ukjent fart (tunnel) zoomer ikke. Fokusknappen nede til høyre har to nivåer: «følg meg» (standard) og «hele resten av turen» (deg + alle stopp til avstigningen, uten følging). Trykk bytter; ny tur gir «følg meg» igjen. Nær avstigning rammer kartet deg + avstigningen uansett, og rører du kartet selv, følger det ikke mer før du trykker knappen.
+Tester: `tests/ombordFolg.test.js` (ni mutanter felt).
+Ikke verifisert: **skjermen er ikke sett** (samme tomme Reisekort-flate i nettleserprøven som i §206/§207); fart-trinnene (2/6/15 m/s) og kantmarginen (15 %) er Underveis' hypoteser, ikke målt på ekte turer; at +/-knappene og dra/knip fortsatt føles rolige når kartet flytter seg av seg selv; at kortets høyde (`reisekortBunn`) sentrerer prikken over kortet.
+Onboarding: finner ✔ (samme fokusknapp som før, nå med en tekst som sier hva den gjør) forstår ✔ («følg meg» / «hele resten av turen») verdi ✔ (kartet følger deg uten at du må røre det, og du kan se hele turen med ett trykk); ingen ny introduksjon.

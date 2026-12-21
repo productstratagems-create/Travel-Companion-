@@ -95,6 +95,7 @@ import { registrerObservator } from '../observasjon.js';
 import { filterVekt } from '../ombordForvekt.js';
 import { kontekstFase, faseInput, roligFase } from '../kontekstFase.js';
 import { tikkAktiv, avgjørUtfall, rydd, normaliserLogg } from '../anbefalingsregnskap.js';
+import { sikkerhetFra } from '../svarKontrakt.js';
 import { ombordKart } from '../ombordKart.js';
 import { grenerFra, grenLapp } from '../overgangsGrener.js';
 import { ombordFølg } from '../kartSteg.js';
@@ -6580,6 +6581,7 @@ function _regnskapTikk(anb, nå, { gang = null, fase = '', margInn = null, radSt
       målt: gang ? gang.målt !== false : null, gjennomførbar: x.rekker !== false && !x.innstilt, fase,
       // S1 (v1.218.616): tre spørsmål holdt fra hverandre — grunnlag, gjennomførbarhet (fire verdier) og avgangsstatus (innstilt er ikke «rekker ikke»).
       gjennomførbarhet: margInn ? gjennomførbarhet(margInn) : { verdi: 'ukjent', grunn: 'ingen-gangtid' }, avgangsstatus: x.innstilt ? 'innstilt' : 'går',
+      sikkerhet: sikkerhetFra(margInn ? gjennomførbarhet(margInn) : null),   // svar-kontrakten (v1.218.635): kjent/anslått/ukjent ved siden av gjennomførbarheten, bare målt
       grunnlag: { kriterium: lesOptimalisering(), grunn: anb.grunn || '', alternativer: (anb.alternativer || []).length, gangKilde: gang ? (gang.målt === false ? 'anslått' : 'målt') : null, posisjon: margInn && margInn.posGrå ? 'grå' : (_posState() || {}).kind === 'unoyaktig' ? 'unøyaktig' : 'fersk', harAnkomst: !!(x.ank && Number.isFinite(x.ank.ms)) } } } : null;
     _obsForslag = forslag;
     const r = tikkAktiv({ aktiv: _regnskapAktiv, logg: l, nå, anb: forslag, gpsOk: !posGrå(_posState()), radStatus, grå: posGrå(_posState()) });

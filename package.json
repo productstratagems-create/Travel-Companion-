@@ -1,6 +1,6 @@
 {
   "name": "travel-companion",
-  "version": "1.218.617",
+  "version": "1.218.618",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -11,6 +11,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "sim": "node simulering/kjor.cjs",
+    "sim:opptak": "node simulering/opptak.cjs",
     "test:watch": "vitest",
     "icons": "node scripts/make-icons.mjs",
     "testruter": "TESTRUTER_LIVE=1 vitest run tests/testruter.test.js",

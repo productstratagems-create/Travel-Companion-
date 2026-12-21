@@ -1,0 +1,133 @@
+{
+  "_om": "Hvert scenario: opptak (simulering/opptak/*.json.gz), startposisjon/mål og en 'type'. Se docs/simulering.md.",
+  "mortensrud-gange": {
+    "beskrivelse": "Stå → gå mot Stenbråten → grå via stillhet → fersk. Oslo, T-bane+buss, mandag 07:00.",
+    "opptak": "mortensrud-mandag-0700",
+    "type": "gange",
+    "gråVei": "stillhet",
+    "sted": {
+      "HER": {
+        "lat": 59.8494,
+        "lon": 10.8296
+      },
+      "MÅL": {
+        "lat": 59.849582,
+        "lon": 10.824918
+      },
+      "stopp": {
+        "id": "NSR:StopPlace:58228",
+        "lat": 59.849385,
+        "lon": 10.829376
+      },
+      "mål": {
+        "id": "NSR:StopPlace:59633",
+        "lat": 59.849582,
+        "lon": 10.824918
+      }
+    }
+  },
+  "mortensrud-gange-feil": {
+    "beskrivelse": "Som over, grå via eksplisitt GPS-feil (code 2).",
+    "som": "mortensrud-gange",
+    "gråVei": "feil"
+  },
+  "hamar-gange": {
+    "beskrivelse": "Småby (buss, ferge, tog), mandag 07:38: Folkets hus → Kvartal 48.",
+    "opptak": "hamar-mandag-0738",
+    "type": "gange",
+    "gråVei": "stillhet",
+    "sted": {
+      "HER": {
+        "lat": 60.796,
+        "lon": 11.0675
+      },
+      "MÅL": {
+        "lat": 60.793637,
+        "lon": 11.071941
+      },
+      "stopp": {
+        "id": "NSR:StopPlace:9593",
+        "lat": 60.795857,
+        "lon": 11.067884
+      },
+      "mål": {
+        "id": "NSR:StopPlace:10567",
+        "lat": 60.793637,
+        "lon": 11.071941
+      }
+    }
+  },
+  "hamar-gange-feil": {
+    "beskrivelse": "Som over, grå via eksplisitt GPS-feil.",
+    "som": "hamar-gange",
+    "gråVei": "feil"
+  },
+  "mortensrud-natt-gange": {
+    "beskrivelse": "Stå (natt 00:19, 70 s opptak) — kort verden.",
+    "opptak": "mortensrud-natt-0019",
+    "type": "gange",
+    "gråVei": "stillhet",
+    "sted": "mortensrud-gange"
+  },
+  "mortensrud-ombord-tbane": {
+    "beskrivelse": "Stå → ombord T-bane 3 langs opptatt trasé (15 m/s) → avstigning ved ca. 1,6 km → gå vekk.",
+    "opptak": "mortensrud-mandag-0700",
+    "type": "ombord",
+    "sted": "mortensrud-gange",
+    "ombord": {
+      "sj": "RUT:ServiceJourney:7bdf46038bbc42c0ec149163c2cf449c",
+      "startS": 100,
+      "fart": 15,
+      "avstigAvstM": 1600
+    }
+  },
+  "mortensrud-ombord-kontroll": {
+    "beskrivelse": "NEGATIV KONTROLL: sporet er forskjøvet 1000 m øst, og verden er opptatt PÅ DEN POSISJONEN (ellers er kontrollen vakuøs: ingen data → trivielt «ikke ombord»). Gyldig bare når `kontroll.gyldig` er true (≥ 300 m til alle opptatte traséer).",
+    "som": "mortensrud-ombord-tbane",
+    "opptak": "mortensrud-kontroll-ost",
+    "ombord": {
+      "formFra": "mortensrud-mandag-0700",
+      "avstigAvstM": 0
+    },
+    "kontroll": {
+      "minM": 300,
+      "verset": {
+        "nordM": 0,
+        "østM": 1000
+      },
+      "mot": [
+        "mortensrud-mandag-0700"
+      ]
+    }
+  },
+  "mortensrud-ombord-gange": {
+    "beskrivelse": "Gange langs T-bane-sporet (1,3 m/s) — skal ikke gi «ombord».",
+    "som": "mortensrud-ombord-tbane",
+    "ombord": {
+      "sj": "RUT:ServiceJourney:7bdf46038bbc42c0ec149163c2cf449c",
+      "startS": 100,
+      "fart": 1.3,
+      "avstigAvstM": 0
+    }
+  },
+  "mortensrud-innstilt": {
+    "beskrivelse": "KONSTRUERT avlysning av anbefalt 73 mot Holmlia fra T+110 s.",
+    "som": "mortensrud-gange",
+    "variant": {
+      "type": "innstilt",
+      "sj": "RUT:ServiceJourney:8ccdc280dc7af42e3e69ac9a0f26f8f1",
+      "fraS": 110
+    },
+    "opptak": "mortensrud-natt-0019"
+  },
+  "mortensrud-forsinket": {
+    "beskrivelse": "KONSTRUERT 10 min forsinkelse av samme avgang fra T+110 s.",
+    "som": "mortensrud-innstilt",
+    "variant": {
+      "type": "forsinket",
+      "sj": "RUT:ServiceJourney:8ccdc280dc7af42e3e69ac9a0f26f8f1",
+      "fraS": 110,
+      "minutter": 10
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { tellVist } from '../api/knappebruk.js';
 import config from '../config.js';
 import { state } from '../state.js';
+import { fokusVisning } from '../fokus.js';
 import { addFav } from './favs.js';
 import { storage } from '../storage.js';
 import { fraTider, settFraTid, KLOKKESLETT_VALG } from '../fraTider.js';
@@ -786,6 +787,7 @@ export function show(id) {
   });
   const _forrigeSkjerm = state.view;
   state.view = id.replace('v-', '');
+  fokusVisning(id);   // Fokusvisning (v1.218.639): «vis alt» gjelder bare skjermen den ble trykket på
   // REISEKORT FOR HELE REISEN (v1.218.412, bestilt): valgt avgang og underveis bor i kortet når du kom fra Reisekort/Auto-kort, så kartet og kortet aldri forlates under en reise.
   // Flyten er sann til du forlater avgang/underveis; andre veier inn (Rute, favoritter …) får skjermene som før.
   {

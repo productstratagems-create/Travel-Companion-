@@ -84,6 +84,8 @@
          destination would open the app and do nothing. -->
     <button id="share-btn" class="board-more-item" type="button" role="menuitem"><span class="bmi-ic">↗</span>del denne ruta</button>
     <div class="board-more-msg" id="share-msg" role="status" aria-live="polite" style="display:none"></div>
+    <!-- Fokusvisning (v1.218.639): bare det du trenger nå; endringer som betyr noe dukker opp. Teksten settes av src/fokus.js. -->
+    <button id="fokus-btn" class="board-more-item" type="button" role="menuitem" aria-pressed="false"><span class="bmi-ic">◐</span>fokusvisning · av</button>
     <button id="prefs-btn" class="board-more-item" type="button" role="menuitem"><span class="bmi-ic">⚙</span>innstillinger</button>
     <div class="board-more-version" id="board-version"></div>
   </div>
@@ -435,6 +437,14 @@
       <button class="pref-btn" data-val="light">Lys</button>
       <button class="pref-btn" data-val="system">Auto</button>
       <button class="pref-btn" data-val="dark">Mørk</button>
+    </div>
+  </div>
+  <div class="set-section">
+    <div class="set-label">fokusvisning</div>
+    <div class="set-hint">Viser bare det du trenger nå. Endringer som betyr noe dukker opp av seg selv, og «vis alt» henter resten med ett trykk. Av som standard.</div>
+    <div class="pref-group" id="pref-fokus">
+      <button class="pref-btn" type="button" data-val="av">Av</button>
+      <button class="pref-btn" type="button" data-val="på">På</button>
     </div>
   </div>
   <div class="set-section">

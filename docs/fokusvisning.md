@@ -1,6 +1,6 @@
 # Fokusvisning — forslag (Saab Night Panel-prinsippet)
 
-Status: **forslag, ikke bygd.** Ingen skjerm, kode eller test er endret. Dette dokumentet er det felles grunnlaget for en senere, godkjent bygging.
+Status: **skive 1 bygd (v1.218.639): kjerne + Reisekort/Auto-tavla.** Resten (Underveis, Avgangsdetaljer, Rute/Utflukt/Reise, vekkelinja) står igjen — se «Bygging» nederst. Dokumentet er det felles grunnlaget.
 
 ## Hva det er, og hva det ikke er
 Fokusvisning handler om **oppmerksomhet, ikke lysstyrke**. Det er ikke mørk modus (den finnes, standard dark/bluegrey, `src/theme.js`) og ikke et nattmodus; det skal virke også på dagtid.
@@ -65,3 +65,20 @@ Gjenbruk: `src/ui/reisekort.js` (`KORT_VISNINGER`, `rk-lav`/`rk-trangt` på visn
 
 ## Ikke verifisert
 Ingen skjerm er sett i modusen (den finnes ikke); inventaret er lest fra kode og HTML, ikke fra render; utløserne er ikke prøvd mot ekte data (sandkassen når ikke api.entur.io).
+
+## Skive 1 — bygd (v1.218.639)
+- `src/fokus.js`: `FOKUS_FOLD` (hva som foldes, per visning) og `FOKUS_ALDRI` (det som sier hva appen ikke vet, og handlingen selv). CSS-en bygges fra `FOKUS_FOLD` (`fokusCss`) og settes inn som `<style id="fokus-css">`; ingen andre steder skriver ned det samme. Test mot ekte `index.html`: ingen fold-regel treffer, ligger i eller omslutter noe i `FOKUS_ALDRI`.
+- Bryter: menypunktet «fokusvisning · av/på» i ⋮-menyen og en rad i Innstillinger («fokusvisning: Av / På»). Av som standard; lagres lokalt som `t.fokus` (følger profilen, slettes med «slett alt appen husker»).
+- «Fokusvisning · vis alt»-linja nederst (over menylinja) står så lenge Fokus er på på en skjerm med fold; ett trykk viser alt på akkurat den skjermen, «skjul igjen» tilbake. Nullstilles ved skjermbytte og ved av/på.
+- `src/ui/fokusHandling.js`: handlingsboksen «DIN NESTE AVGANG» på Auto-tavle/Reisekort (linje, retning, gå om, avgang, gå til, plattform, ankomst, margin). Samme inndata og samme grener som anbefalingskortet; test binder tallet i åtte tilfeller. «Rekker» står bare når appen kan stå inne for det: usikker margin gir «Usikkert om du rekker», rekker ikke gir «Rekker ikke», innstilt gir «Innstilt».
+- Foldes i Reisekort/Auto-tavle: «andre reisealternativer» med sortering, spørsmål om deg, favorittruter, «neste reise», filterlinja med «N avganger du ikke rekker», «skriv hvor du skal», kartets ekstra brytere og verktøysøyle, og — bare når handlingsboksen står der — avgangslista, «andre alternativer», anbefalingskortet og «dit du skal»-kortene. Uten anbefaling er lista alt brukeren har, og den står.
+- Står alltid: stoppet du er ved og gangtiden, posisjonsmeldinger («gammel», «leter», «avslått»), meldinger om turen, «sitter du på noe?», Underveis-stripa, kartet, ↻ og ⋮.
+- Valgene fra åpne-valg-listen er tatt etter anbefalingen: knapp alene, kartet står, navnet er «Fokusvisning».
+
+## Bygging, status
+1. Kjerne + Reisekort/Auto-tavla — **bygd** (v1.218.639).
+2. Underveis + Avgangsdetaljer — ikke bygd.
+3. Rute, Utflukt, Reise — ikke bygd.
+4. Vekkelinja (innstilt, rekker ikke, bytte, GPS usikker, fremme) — ikke bygd; «plattform endres» og «bussen nærmer seg» venter på datagrunnlag.
+
+Sett på skjermen i skive 1: handlingsboksen og «vis alt»-linja i Chromium på 390 px, lys og mørk, mot fikstur-HTML (sandkassen når ikke Entur). Ikke verifisert: ekte turer og ekte data, kartet bak kortet, og dra-oppførselen til kortet med Fokus på.

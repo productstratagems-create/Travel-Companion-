@@ -217,3 +217,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 130 | 1.218.617 | Observasjonsflate (`window.__obs`, bare med `__probe`) for simulering/test. | ingen brukerflate. |
 | 131 | 1.218.618 | Simuleringen flyttet inn i repoet (`npm run sim`), gjentakbar, med gyldig negativ kontroll. | ingen brukerflate. |
 | 132 | 1.218.619 | Første ekte GPS-logg bevart, støy målt, falsk avstigning ved Hellerud dokumentert (karakteriseringstest). | ingen brukerflate. |
+| 133 | 1.218.620 | Falsk avstigning ved Hellerud rettet: avstigning krever rolig spor (ingen kjørefart siste 15 s). | ingen brukerflate. |

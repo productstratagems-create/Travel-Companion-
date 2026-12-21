@@ -44,6 +44,19 @@ export const LÅS_STILLE_HARD_MS = 15 * 60_000;
 export const LÅS_BRUDD_VED_M = 250;
 export const LÅS_BRUDD_HARD_MS = 3 * 60_000;
 export const GANGFART_MIN_MS = 0.8;
+/** AVSTIGNING KREVER ROLIG SPOR (v1.218.620): en som går av har ikke kjørt de siste AVSTIGNING_ROLIG_MS. Funnet på en ekte tur: et tog som bremset inn på plattformen ved Hellerud (93 s forsinket, så rutetabellen mente det alt hadde dratt) gikk i gangfart og ga falsk avstigning med fire stopp igjen. */
+export const AVSTIGNING_ROLIG_MS = 15_000;
+export const AVSTIGNING_ROLIG_MIN_SPENN_MS = 5_000;
+/** Ren: har sporet vært uten kjørefart de siste AVSTIGNING_ROLIG_MS, målt som avstand/tid mellom påfølgende fikser (ikke bare siste fartsmåling)? Krever ≥ 2 fikser som spenner minst AVSTIGNING_ROLIG_MIN_SPENN_MS. */
+export function gangetSiste(spor, nå) {
+  const f = (spor || []).filter(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && Number.isFinite(x.at) && x.at <= nå && nå - x.at <= AVSTIGNING_ROLIG_MS);
+  if (f.length < 2 || f[f.length - 1].at - f[0].at < AVSTIGNING_ROLIG_MIN_SPENN_MS) return false;
+  for (let i = 1; i < f.length; i++) {
+    const dt = (f[i].at - f[i - 1].at) / 1000;
+    if (dt > 0 && iFart(metresBetween(f[i - 1], f[i]) / dt)) return false;
+  }
+  return true;
+}
 const _tid = c => Date.parse((c && (c.expectedDepartureTime || c.aimedDepartureTime || c.expectedArrivalTime || c.aimedArrivalTime)) || '');
 /** Ren: ligger posisjonen innen `radius` m av NOE stopp på turen (alle stopp, også passerte)? */
 export function vedStoppIdag(k, f, radius = AVSTIGNING_VED_M) {
@@ -191,7 +204,7 @@ export function oppdaterLås(lås, o) {
     // GIKK AV VED STOPPET: i gangfart, ved et stopp turen alt har forlatt (se `gikkAvVedStopp`).
     const gangfart = Number.isFinite(fartMS) && fartMS >= GANGFART_MIN_MS && !iFart(fartMS);
     const sist = (spor || []).filter(_ok).slice(-1)[0];
-    if (gangfart && gikkAvVedStopp(k, sist, nå)) return { lås: null, hendelse: 'sluppet:avstigning' };
+    if (gangfart && gangetSiste(spor, nå) && gikkAvVedStopp(k, sist, nå)) return { lås: null, hendelse: 'sluppet:avstigning' };
     const spennBort = rekke.length ? rekke[rekke.length - 1].at - rekke[0].at : 0;
     if (rekke.length >= LÅS_BRUDD_FIKSER && spennBort >= LÅS_BRUDD_MS && kjentLav
       && (vedStoppIdag(k, sist, LÅS_BRUDD_VED_M) || spennBort >= LÅS_BRUDD_HARD_MS)) {

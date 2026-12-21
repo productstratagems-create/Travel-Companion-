@@ -1,6 +1,6 @@
 # Fokusvisning — forslag (Saab Night Panel-prinsippet)
 
-Status: **skive 1–3 bygd: kjerne + Reisekort/Auto-tavla (v1.218.639), Underveis og Avgangsdetaljer (v1.218.640), Rute og Reise (v1.218.641).** Utflukt får med vilje ingen Fokusvisning. Vekkelinja står igjen — se «Bygging» nederst. Dokumentet er det felles grunnlaget.
+Status: **skive 1–4 bygd (vekkelinja v1.218.642): kjerne + Reisekort/Auto-tavla (v1.218.639), Underveis og Avgangsdetaljer (v1.218.640), Rute og Reise (v1.218.641).** Utflukt får med vilje ingen Fokusvisning. Det som står igjen er koblinger som mangler datagrunnlag (se utløsertabellen under skive 4) — se «Bygging» nederst. Dokumentet er det felles grunnlaget.
 
 ## Hva det er, og hva det ikke er
 Fokusvisning handler om **oppmerksomhet, ikke lysstyrke**. Det er ikke mørk modus (den finnes, standard dark/bluegrey, `src/theme.js`) og ikke et nattmodus; det skal virke også på dagtid.
@@ -79,7 +79,7 @@ Ingen skjerm er sett i modusen (den finnes ikke); inventaret er lest fra kode og
 1. Kjerne + Reisekort/Auto-tavla — **bygd** (v1.218.639).
 2. Underveis + Avgangsdetaljer — **bygd** (v1.218.640): se under.
 3. Rute, Reise — **bygd** (v1.218.641); Utflukt — **bevisst ikke**: se under.
-4. Vekkelinja (innstilt, rekker ikke, bytte, GPS usikker, fremme) — ikke bygd; «plattform endres» og «bussen nærmer seg» venter på datagrunnlag.
+4. Vekkelinja — **bygd** (v1.218.642) for innstilt, rekker ikke og plattform endret; resten dekket av felt som aldri foldes, eller ikke koblet (se under).
 
 Sett på skjermen i skive 1: handlingsboksen og «vis alt»-linja i Chromium på 390 px, lys og mørk, mot fikstur-HTML (sandkassen når ikke Entur). Ikke verifisert: ekte turer og ekte data, kartet bak kortet, og dra-oppførselen til kortet med Fokus på.
 
@@ -94,3 +94,20 @@ Sett på skjermen i skive 1: handlingsboksen og «vis alt»-linja i Chromium på
 - **Reise** (`#v-reise`): foldes sammenligning av transportmiddel (`#rs-sammenlign`), «Eller utforsk videre» (`.rs-utforsk`) og alternativlista (`#rs-alt`) — den siste bare når «neste»-kortet har en klar handling (`.rs-knapp--hoved`); uten handling er lista alt brukeren har. Står: posisjonsbrikken, neste handling, «ser ut til å være om bord»-hypotesen, inngangene, stopp foran, kartet, «gå tilbake til posisjonen» og forløpet.
 - **Utflukt (rettelse av dette dokumentets første utkast):** tabellen over lovet «neste stopp, retning, avstand, fremdrift» på Utflukt. Skjermen finnes ikke i den formen: `v-pakker` er oppdag → detaljer → gjennomførbarhet (planlegging og sammenligning), og «Start utflukten» fører videre til Rute/Underveis, som har Fokusvisning. Å folde planlegging er det dokumentet selv kaller lite hensiktsmessig, så Utflukt får ingen fold-sett (testet: `FOKUS_FOLD['v-pakker']` er udefinert, og ingen «vis alt»-linje vises der).
 - Sett på skjermen: ikke Rute og ikke Reise (begge tegnes av appen fra live data som sandkassen ikke når); verifisert mot DOM-fikstur med appens egne id-er og klasser. Ikke verifisert: at fikstur-strukturen stemmer med alle tilstander som Reise tegner (ankommet, om bord, ingen anbefaling).
+
+## Skive 4 — bygd (v1.218.642): vekkelinja
+`src/ui/fokusVekk.js` (ren) + `settVekk` i `src/fokus.js` + `#fokus-vekk` (role=status, rett over «vis alt»-linja, bare mens Fokus er på). I Reisekort er lista foldet, så en innstilt anbefaling ville bare forsvunnet; nå står én linje: «linje 3 kl. 23:48 er innstilt · ny anbefaling: linje 73 kl. 23:52» (eller «· ingen annen avgang du rekker akkurat nå»). Den sammenligner forrige anbefaling med radstatusen nå (`finnes/rekker/innstilt`, samme `_radStatus` som regnskapet bruker); ingenting oppdiktes. En hendelse står i 90 s (`VEKK_VARER_MS`, hypotese) og gjentas ikke. Innstilt er `aria-live="assertive"`, resten `polite`.
+
+Status per utløser fra dokumentet:
+| Utløser | Status |
+|---|---|
+| Avgang innstilt | **vekkelinja** (Reisekort); på Underveis/Avgangsdetaljer står `#t-cancel`/`#s-alerts` aldri foldet |
+| Rekker ikke | **vekkelinja** («Du rekker ikke … lenger · ny anbefaling …»); handlingsboksen sier det også med «Rekker ikke» |
+| Plattform endres | **vekkelinja**, bare når begge plattformene er kjent og ulike for SAMME avgang. *Om Entur faktisk oppdaterer plattformen i sanntid er ikke verifisert (sandkassen når ikke api.entur.io).* |
+| Bytte nødvendig | dekket: `#t-conn-alert` og avstigningskortet foldes aldri (ALDRI) |
+| GPS usikker | dekket: `#auto-her`-meldingene foldes aldri, og handlingsboksen sier «Usikkert om du rekker» |
+| Fremme | dekket: Underveis' «ankommet»-kort og «hva nå?»-panel foldes aldri |
+| Nærmer seg holdeplassen | ikke koblet (egen linje ville dublert handlingsboksens «gå om»/«ved stoppet») |
+| Bussen nærmer seg | **ikke koblet:** kjøretøyposisjoner dekker ikke Ruter/T-bane/trikk, og er ikke prøvd mot ekte data |
+
+Ikke verifisert: ekte innstillinger og plattformbytter (kun fiksturer med to tikk); linja er sett på skjermen mot fikstur (lys og mørk), ikke i en ekte tur. Tidsgrensen og plasseringen (over «vis alt») er valg jeg tok, ikke målt.

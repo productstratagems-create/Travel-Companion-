@@ -1273,3 +1273,10 @@ Bestilt: «Ja» til steg 3 (koble kontrakten til regnskapet). Gjort delvis og ad
 Tester: `tests/svarKontrakt.test.js` (+3; fire mutanter felt, én ga syntaksfeil).
 Ikke verifisert: skjermen er ikke sett; ikke sett mot ekte bruk (poster oppstår først ved ekte turer).
 Onboarding: ingen brukerflate.
+
+## 214. avstigningsUtfall (v1.218.636)
+Bestilt: «Ja, bygg avstigningsUtfall» (etter spørsmålet om å kombinere GPS-posisjon og fart med andre signaler). Ny ren `src/avstigningsUtfall.js`: kombinerer fartsovergang (kjøre → gå), stopp nær overgangen, at sporet forlot rutelinja, tid mot turens anløp og at du går videre/byttet, til `fulgt-sannsynlig`, `annet-sannsynlig` eller `ukjent` (med grunn). Siste overgang teller, så opphold ved et mellomstopp ikke regnes som avstigning. Aldri fra ett signal alene; tunnel, for få fikser, dårlig nøyaktighet eller spriket signaler gir `ukjent`. Ingen koordinater i resultatet.
+Du ser ingenting nytt: ingen skjerm, tekst, regnskapslinje eller innstilling er endret; `avgjørUtfall` og `sammendrag` er urørt.
+Fart- og nøyaktighetstersklene står i modulen (ikke importert: ferdsel- og bevegelsesmodulene har bevisst ingen konsument) og er bundet til dem av test. Tester: `tests/avstigningsUtfall.test.js` (22, røde først); 12 mutanter, ti felt. To er ekvivalente (`signaler.length < 2` og `!bærer`), forklart i `docs/beslutningsmotor.md`.
+Ikke verifisert: terskler (4,5/2,6 m/s, ±3 min, 30 s, 10 min) er hypoteser, ikke målt på ekte turer; fiksturene er konstruerte spor, ikke ekte opptak; ikke koblet til regnskapet (eget ja).
+Onboarding: ingen brukerflate.

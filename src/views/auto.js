@@ -4196,7 +4196,7 @@ function _renderMap() {
     // fra når den er kjent — ikke midt i stoppet. Samme regel som tavla.
     const _akt = aktivFraAvgang(_minAvgang(), _stop.id);
     const _pl = _akt ? _plattformMedKode(_plattformer(_stop.id), _akt.kode) : null;
-    ensureApproach(!_lås && hvorErDu().gangGjelder ? userPos : null, _pl ? { lat: _pl.lat, lon: _pl.lon } : _stop);
+    ensureApproach(!_lås && hvorErDu().gangGjelder ? userPos : null, _pl ? { lat: _pl.lat, lon: _pl.lon } : _stop, 'auto');
   }
   const walkPts = approachPoints();
   // DIN PLATTFORM (v1.218.60): åpen retning vinner, så kortet — samme

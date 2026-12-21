@@ -573,7 +573,7 @@ function _renderSelMap(dep, fromName, toName, now) {
   const gå = hvorErDu().gangGjelder;
   const herfra = hvorErDu().ll;
   ensureApproach(gå && herfra && harPåstigning ? herfra : null,
-    harPåstigning ? { lat: påstigning.lat, lon: påstigning.lon } : null);
+    harPåstigning ? { lat: påstigning.lat, lon: påstigning.lon } : null, 'valgt');
   const gangrute = approachPoints();
   // Når avgangen har gått, er gangen ikke lenger det du skal gjøre. Kartet
   // bygges om én gang og viser da hele reisen.

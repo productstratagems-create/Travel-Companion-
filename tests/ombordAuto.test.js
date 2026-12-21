@@ -267,7 +267,7 @@ describe('ganglinja fra deg til stoppet', () => {
     expect(strip('src/views/auto.js'))
       // v1.218.48: og ikke om bord (låst), også når toget står stille.
       // v1.218.73: målet er plattformen når den er kjent, ellers stoppet.
-      .toMatch(/ensureApproach\(!_lås && hvorErDu\(\)\.gangGjelder \? userPos : null, _pl \? \{ lat: _pl\.lat, lon: _pl\.lon \} : _stop\)/);
+      .toMatch(/ensureApproach\(!_lås && hvorErDu\(\)\.gangGjelder \? userPos : null, _pl \? \{ lat: _pl\.lat, lon: _pl\.lon \} : _stop, 'auto'\)/);
   });
 
   it('og avgangsdetaljene tegner den ikke i fart', () => {

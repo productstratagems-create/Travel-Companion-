@@ -161,9 +161,9 @@ describe('walkKey-årsaker (tracer for hvorfor nøkkelen byttet)', () => {
     const r = hent()['under 5 m']; expect(r.antallMinutter).toBeGreaterThan(0); expect(r.walkKeyÅrsaker).toEqual({ FØRSTE: 0, MÅL: 0, TILBAKE: 1, FLIPP: 2, SMÅ_STEG: 0, BEVEGELSE: 0 });
     expect(r.histogrammer.walkKeyPerMinutt.reduce((a, b) => a + b, 0)).toBe(r.antallMinutter);   // alle fem endringene teller i walkKey-histogrammet
   });
-  it('lagres og vises: årsaksfeltet finnes i «alt som lagres vises», og eksporten er versjon 2 uten koordinater', () => {
+  it('lagres og vises: årsaksfeltet finnes i «alt som lagres vises», og eksporten er versjon 4 uten koordinater', () => {
     slå(true); minutt(NÅ, {}); minutt(NÅ + 60_000, {}); skrivDrift();
-    expect(Object.keys(DRIFT_BUCKET_FELT)).toContain('wkå'); expect(driftRader(NÅ + 3_600_000).some(r => r.felt === 'b.wkå')).toBe(true); expect(driftStatistikk(NÅ + 3_600_000).versjon).toBe(3);
+    expect(Object.keys(DRIFT_BUCKET_FELT)).toContain('wkå'); expect(driftRader(NÅ + 3_600_000).some(r => r.felt === 'b.wkå')).toBe(true); expect(driftStatistikk(NÅ + 3_600_000).versjon).toBe(4);
     const lagret = JSON.parse(lager.get('t.driftmaling')); for (const b of Object.values(lagret.dager[0].b)) expect(b.wkå).toHaveLength(6);
     expect(JSON.stringify(driftStatistikk(NÅ + 3_600_000))).not.toMatch(/59\.9|10\.75/);
   });
@@ -196,5 +196,22 @@ describe('rettlinjethet og fart-skifter per minutt (grunnlag for gange / kjøret
     kjør(i => 1.4 * i); expect(Object.keys(DRIFT_BUCKET_FELT)).toEqual(expect.arrayContaining(['rett', 'sg'])); expect(driftRader(NÅ + 3_600_000).filter(r => ['b.rett', 'b.sg'].includes(r.felt))).toHaveLength(2);
     lager.set('t.driftmaling', JSON.stringify({ v: 1, dager: [{ dag: '2026-11-29', plattform: 'ios', acc: [0, 0, 0, 0, 0, 0, 0, 0], minForkastet: 0, b: { 0: { n: 1, fiks: 60, wk: [1, 0, 0, 0, 0, 0], bane: [1, 0, 0, 0, 0, 0, 0], stopp: [1, 0, 0, 0], s5: 0, s11: 0, s25: 0, gated: 0, hopp: 0, rawN: 0, raw10: 0, raw25: 0, raw50: 0 } } }] }));
     _nullstillDriftMinne(); slå(true); expect(sum(tab()['under 5 m'].histogrammer.rettlinjethetPerMinutt)).toBe(0); expect(JSON.stringify(driftStatistikk(NÅ + 3_600_000))).not.toMatch(/59\.9|10\.75/);
+  });
+});
+
+describe('walkKey per skjerm (v1.218.625)', () => {
+  it('kilde telles per skjerm og årsak; ukjent/manglende kilde havner i «ukjent»; eksporten viser det og lagres/vises', () => {
+    slå(true); let t = NÅ;
+    for (let i = 0; i < 60; i++) { driftRå({ latitude: LAT, longitude: LON, accuracy: 6 }, t + i * 1000); driftAkseptert(LAT, LON, t + i * 1000);
+      if (i === 3) { driftHendelse('walkKey', t + i * 1000, 'TILBAKE', 'auto'); driftHendelse('walkKey', t + i * 1000, 'TILBAKE', 'tavle'); driftHendelse('walkKey', t + i * 1000, 'TILBAKE', 'tavle'); driftHendelse('walkKey', t + i * 1000, 'MÅL', 'valgt'); driftHendelse('walkKey', t + i * 1000, 'FLIPP', 'finnesIkke'); driftHendelse('walkKey', t + i * 1000, 'FLIPP'); } }
+    minutt(t + 60_000, {}); skrivDrift();
+    const r = tab()['under 5 m'].walkKeyÅrsakerPerSkjerm;
+    expect(r.auto.TILBAKE).toBe(1); expect(r.tavle.TILBAKE).toBe(2); expect(r.valgt.MÅL).toBe(1); expect(r.ukjent.FLIPP).toBe(2); expect(r.auto.MÅL).toBe(0);
+    expect(Object.keys(DRIFT_BUCKET_FELT)).toContain('wkk'); expect(driftRader(NÅ + 3_600_000).some(x => x.felt === 'b.wkk')).toBe(true);
+    for (const b of Object.values(JSON.parse(lager.get('t.driftmaling')).dager[0].b)) expect(b.wkk).toHaveLength(24);
+  });
+  it('eldre døgn uten wkk leses uten feil', () => {
+    lager.set('t.driftmaling', JSON.stringify({ v: 1, dager: [{ dag: '2026-12-15', plattform: 'ios', acc: [0, 0, 0, 0, 0, 0, 0, 0], minForkastet: 0, b: { 0: { n: 2, fiks: 120, wk: [2, 0, 0, 0, 0, 0], bane: [2, 0, 0, 0, 0, 0, 0], stopp: [2, 0, 0, 0], s5: 0, s11: 0, s25: 0, gated: 0, hopp: 0, rawN: 0, raw10: 0, raw25: 0, raw50: 0 } } }] }));
+    slå(true); _nullstillDriftMinne(); expect(tab()['under 5 m'].walkKeyÅrsakerPerSkjerm.auto.FØRSTE).toBe(0);
   });
 });

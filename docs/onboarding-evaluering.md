@@ -237,3 +237,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 150 | 1.218.637 | Avstigningsregnskapet: lokal måling av hvor du gikk av (ingen koordinater), ikke vist. | Onboarding: ingen brukerflate. |
 | 151 | 1.218.638 | Fokusvisning: forslag (Saab Night Panel-prinsippet) i docs/fokusvisning.md, ikke bygd. | Onboarding: ingen brukerflate. |
 | 152 | 1.218.639 | Fokusvisning, skive 1: bryter (⋮-meny + Innstillinger), handlingsboksen «Din neste avgang» på Reisekort, «vis alt»-linje. | Onboarding: menypunkt og innstillingsrad med mikrotekst; «vis alt»-linja gjør foldet innhold synlig som valg; verdi: handlingen står alene øverst. |
+| 153 | 1.218.640 | Fokusvisning, skive 2: Underveis og Avgangsdetaljer folder vær, planknapper og ekstra lister. | Onboarding: samme bryter og «vis alt»-linje som skive 1; ingen ny introduksjon; verdi: nedtellingen står alene. |

@@ -1301,3 +1301,10 @@ Det som sier hva appen ikke vet står alltid: gammel/avslått/leter-posisjon, tu
 Tester: `tests/fokus.test.js` (17 + 2) og `tests/fokusHandling.test.js` (20); ti mutanter, alle felt.
 Ikke verifisert: ekte turer og data; kartet bak kortet; dra-høyden med Fokus på. Underveis, Avgangsdetaljer, Rute/Utflukt/Reise og vekkelinja er ikke bygd.
 Onboarding: finner brukeren den? Ja — menypunktet i ⋮ og en rad i Innstillinger. Forstår hun den? Mikroteksten sier «Viser bare det du trenger nå. Endringer som betyr noe dukker opp av seg selv», og «vis alt»-linja viser at noe er foldet. Verdi her og nå: handlingen («gå om 3 min») står alene øverst.
+
+## 218. Fokusvisning, skive 2: Underveis og Avgangsdetaljer (v1.218.640)
+Fortsettelse av «bygg hele opplevelsen». Med Fokusvisning på står Underveis med nedtelling, klokkeslett, avstigning, byttevarsel, meldinger og kartet; vær, 🔗/📋 og senere etappers stopplister er foldet («vis alt» viser dem). Avgangsdetaljer beholder tog/retning, hvor fra, avgang/ankomst, nedtelling og REIS-knappene; vær og reiseplan-folden er foldet.
+Ingen ny regel eller beregning: bare det som vises. Innstilt, byttevarsel, meldinger og live-alder foldes aldri (`FOKUS_ALDRI`, bundet av test).
+Tester: 7 nye i `tests/fokus.test.js`; seks mutanter, alle felt.
+Ikke verifisert: ekte turer; Avgangsdetaljer er ikke sett på skjermen; Rute/Utflukt/Reise og vekkelinja er ikke bygd.
+Onboarding: finner/forstår/verdi som i skive 1 (menypunkt, innstilling, «vis alt»-linja); ingen ny introduksjon. Verdi her og nå: tallet du trenger underveis står uten vær og lister rundt.

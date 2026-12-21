@@ -28,6 +28,17 @@ export const FOKUS_FOLD = Object.freeze({
     '#auto-body:has(.fokus-handling) .anb-kort',      // erstattet av handlingsboksen (samme tall)
     '&:has(.fokus-handling) #auto-dest-body',         // «dit du skal»-kortene: andre muligheter når handlingen er klar
   ]),
+  // UNDERVEIS (v1.218.640): nedtelling, klokkeslett, avstigning, byttevarsel og meldinger står; vær, planknapper og senere etapper foldes.
+  'v-track': Object.freeze([
+    '#t-weather',
+    '#t-spec-btn', '#t-plan-btn',             // «finn reise» og reiseplan
+    '#t-cards .tog-card + .tog-card .tc-stops',   // stopplistene til LATER etapper; den første etappen beholder listen med neste stopp
+  ]),
+  // AVGANGSDETALJER (v1.218.640): tog/retning, hvor fra, avgang og ankomst, nedtelling og REIS-knappene står; vær og reiseplan-folden foldes.
+  'v-selected': Object.freeze([
+    '.sel-weather',
+    '.itin-fold',
+  ]),
 });
 
 export const FOKUS_ALDRI = Object.freeze([
@@ -39,6 +50,10 @@ export const FOKUS_ALDRI = Object.freeze([
   '#auto-map',          // kartet: hvor er jeg, hvor er stoppet
   '.auto-knapper',      // ↻ og ⋮ (menyen med Fokusvisning-bryteren)
   '.fokus-handling', '.fokus-stripe', '.fokus-vekk',
+  // Underveis
+  '#t-num', '#t-lbl', '#t-clock', '#t-label', '#t-cancel', '#t-conn-alert', '#t-alerts', '#t-live', '#j-strip', '#t-map', '#t-train-bar', '.alight-card', '.tc-head',
+  // Avgangsdetaljer
+  '.train-chip', '#s-live-status', '#s-alerts', '#s-ctas', '.leaveby-hero', '.departed-banner', '.sv-hvor', '#sel-map',
 ]);
 
 const PREFIKS = 'html[data-fokus="på"]';

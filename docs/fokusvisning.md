@@ -1,6 +1,6 @@
 # Fokusvisning — forslag (Saab Night Panel-prinsippet)
 
-Status: **skive 1 bygd (v1.218.639): kjerne + Reisekort/Auto-tavla.** Resten (Underveis, Avgangsdetaljer, Rute/Utflukt/Reise, vekkelinja) står igjen — se «Bygging» nederst. Dokumentet er det felles grunnlaget.
+Status: **skive 1–2 bygd: kjerne + Reisekort/Auto-tavla (v1.218.639), Underveis og Avgangsdetaljer (v1.218.640).** Resten (Rute/Utflukt/Reise, vekkelinja) står igjen — se «Bygging» nederst. Dokumentet er det felles grunnlaget.
 
 ## Hva det er, og hva det ikke er
 Fokusvisning handler om **oppmerksomhet, ikke lysstyrke**. Det er ikke mørk modus (den finnes, standard dark/bluegrey, `src/theme.js`) og ikke et nattmodus; det skal virke også på dagtid.
@@ -77,8 +77,14 @@ Ingen skjerm er sett i modusen (den finnes ikke); inventaret er lest fra kode og
 
 ## Bygging, status
 1. Kjerne + Reisekort/Auto-tavla — **bygd** (v1.218.639).
-2. Underveis + Avgangsdetaljer — ikke bygd.
+2. Underveis + Avgangsdetaljer — **bygd** (v1.218.640): se under.
 3. Rute, Utflukt, Reise — ikke bygd.
 4. Vekkelinja (innstilt, rekker ikke, bytte, GPS usikker, fremme) — ikke bygd; «plattform endres» og «bussen nærmer seg» venter på datagrunnlag.
 
 Sett på skjermen i skive 1: handlingsboksen og «vis alt»-linja i Chromium på 390 px, lys og mørk, mot fikstur-HTML (sandkassen når ikke Entur). Ikke verifisert: ekte turer og ekte data, kartet bak kortet, og dra-oppførselen til kortet med Fokus på.
+
+## Skive 2 — bygd (v1.218.640): Underveis og Avgangsdetaljer
+- **Underveis** (`#v-track`): foldes vær (`#t-weather`), 🔗 «finn reise» og 📋 reiseplan, og stopplistene til LATER etapper (`#t-cards .tog-card + .tog-card .tc-stops`). Står: nedtelling og klokkeslett, avstigningskortet, byttevarselet, innstilt, meldinger, «live»-alderen, framdriftsstripa, kartet, linjebrikkene, hver etappes overskrift, den første etappens stoppliste (den bærer neste stopp), og «hva nå?»-panelet ved ankomst (`#t-next`; appen skjuler det selv når det ikke er relevant).
+- **Avgangsdetaljer** (`#v-selected`): foldes vær (`.sel-weather`) og reiseplan-folden (`.itin-fold`). Står: tog/retning, live-status, hvor fra, avgang og ankomst, nedtelling til du må gå, «avgikk», meldinger om avgangen, REIS-knappene og kartet.
+- Avgjørelse under arbeidet: «neste-panelet» (`#t-next`) foldes IKKE, fordi dokumentet lover «bekreftelse og evt. neste mulighet» ved ankomst, og fordi appen selv bestemmer når det vises.
+- Sett på skjermen: Underveis med Fokus på og av (fikstur-HTML, 390 px, mørk). Avgangsdetaljer er testet mot DOM-fikstur, ikke sett på skjermen. Ikke verifisert: ekte turer, alle faser (på plattformen, ankommet) på skjermen.

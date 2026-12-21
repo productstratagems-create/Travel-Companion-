@@ -1153,3 +1153,11 @@ Målt: ti scenarier (gange Mortensrud/Hamar, grå via stillhet og via GPS-feil, 
 Funn som står (ikke endret i appen — produktspørsmål): lås og «Neste stopp» står igjen ≥ 90 s etter avstigning og 117 m gange; en kort «ser ut som du er på 3»-hypotese for en gående langs sporet.
 Tester: tests/simulering.test.js (rebase, replay, variantfilter, geometri, kontrollverset, scenariobiblioteket). Ikke verifisert: ekte telefon/GPS, støy utover σ ≈ 4 m, andre tidspunkt enn mandag morgen/natt.
 Onboarding: ingen brukerflate.
+
+## 197. Første ekte GPS-logg: Mortensrud → Jernbanetorget (v1.218.619)
+
+Brukerens egen opptaksfil fra en faktisk tur (linje 3, 22 min, 2026-12-21) er bevart i `simulering/ekte/` med `fasit.json`. Ingen endring i appen.
+Funn (fra fila; skjermen er ikke sett): (1) riktig tur gjettet 57 s inn og holdt hele veien; (2) **falsk avstigning ved Hellerud** (`sluppet:avstigning`, 4 stopp før Jernbanetorget): tog som ruller inn på plattformen går i gangfart og rutetabellen sa turen alt hadde forlatt stoppet (93 s forsinket; 85 s uten fiks); (3) Brynseng → Jernbanetorget i tunnel: bare nettverksfikser (640 → 3305 m), dommen «vet-ikke», låsen sluppet 128 s etter faktisk ankomst; (4) dommen svinger ved enkeltfikser på 15–70 m.
+Støy målt: av 108 distinkte fikser er 71 under 10 m, 18 på 10–50 m, 19 over 50 m (18 over 250 m, alle under bakken); hull over 15 s: 19 stk, lengste 120 s. Simuleringens σ ≈ 4 m uten hull dekker bare første kategori. Avgrensing: loggen har bilder à ~6 s, ikke råstrømmen; påstigning ved Mortensrud er ikke i fila.
+Test: `tests/ekteTurHellerud.test.js` (karakterisering: dokumenterer dagens oppførsel, fasit «skulle holdt»; mutant på tidsgrensen felt). Ikke gjort: avspilling av turen som scenario i harnessen, og rettelse (produktbeslutning, se rapport).
+Onboarding: ingen brukerflate.

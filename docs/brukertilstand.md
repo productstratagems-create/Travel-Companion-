@@ -1161,3 +1161,9 @@ Funn (fra fila; skjermen er ikke sett): (1) riktig tur gjettet 57 s inn og holdt
 Støy målt: av 108 distinkte fikser er 71 under 10 m, 18 på 10–50 m, 19 over 50 m (18 over 250 m, alle under bakken); hull over 15 s: 19 stk, lengste 120 s. Simuleringens σ ≈ 4 m uten hull dekker bare første kategori. Avgrensing: loggen har bilder à ~6 s, ikke råstrømmen; påstigning ved Mortensrud er ikke i fila.
 Test: `tests/ekteTurHellerud.test.js` (karakterisering: dokumenterer dagens oppførsel, fasit «skulle holdt»; mutant på tidsgrensen felt). Ikke gjort: avspilling av turen som scenario i harnessen, og rettelse (produktbeslutning, se rapport).
 Onboarding: ingen brukerflate.
+
+## 198. Falsk avstigning ved Hellerud rettet (v1.218.620)
+
+Ekte tur (PR #1118): tog som bremset inn på plattformen ved Hellerud ga `sluppet:avstigning` fire stopp før målet. Avstigning krever nå også et rolig spor: ingen kjørefart (avstand/tid mellom fikser ≥ 2,78 m/s) de siste 15 s, og minst to fikser som spenner ≥ 5 s (`gangetSiste`, `src/api/ombordLaas.js`). En ekte avstigning slippes noen sekunder senere enn før.
+Tester: `tests/ekteTurHellerud.test.js` (ekte spor fra loggen, gange som slippes fortsatt, hopp, for kort spor); mutanter på vilkåret, 15 s, hoppregelen og minste spenn felt. Verifisert bare mot én ekte tur og syntetiske spor; loggen har ~6 s oppløsning. Ikke rettet: låsen som holdt 128 s etter ankomst i tunnel.
+Onboarding: ingen brukerflate.

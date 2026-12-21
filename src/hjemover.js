@@ -10,6 +10,7 @@
 import config from './config.js';
 import { enturFetch } from './api/http.js';
 import { storage } from './storage.js';
+import { SLAKK_FORSLAG_MIN, GEVINST_SAGT_MIN } from './terskler.js';
 import { focusParam } from './geo.js';
 import { TRANSIT_CATS } from './api/stopCats.js';
 import { stopKey } from './stopId.js';
@@ -59,7 +60,7 @@ export function søkHjemStopp(tekst, signal) {
  * omvei via Nationaltheatret. Et forslag teller bare når det er framme innen
  * HJEM_SLAKK_MIN etter det raskeste.
  */
-export const HJEM_SLAKK_MIN = 10;
+export const HJEM_SLAKK_MIN = SLAKK_FORSLAG_MIN;
 function _etappe(p) {
   const legs = (p && p.legs) || [];
   const kol = legs.filter(l => l && l.mode && l.mode !== 'foot');
@@ -121,7 +122,7 @@ export function annetHjemStopp(rk, nær, linjerHer) {
  * og buss bare om den er framme minst GÅ_HJEM_FORSPRANG_MIN før. Rent:
  * forslaget som bare er gange → { gangMin, ende }, ellers null.
  */
-export const GÅ_HJEM_FORSPRANG_MIN = 3;
+export const GÅ_HJEM_FORSPRANG_MIN = GEVINST_SAGT_MIN;
 export function hjemGange(mønstre) {
   const g = (mønstre || []).filter(p => p && (p.legs || []).length && p.legs.every(l => l && l.mode === 'foot'));
   if (!g.length) return null;

@@ -1254,3 +1254,9 @@ Onboarding: finner ✔ (samme overskrift og kart, ingen ny flate) forstår ✔ (
 Bestilt: «Gå rett på P1: kartlegg beslutningsmotoren» (etter strategiartefakten). Bare dokumentasjon: `docs/beslutningsmotor.md` — seks spørsmål motoren svarer på, hvor hvert har sitt navn, alle terskler med verdi og status, mulige avvik (to «10 min»-slakk, tre «3 min»-terskler, to rader som leser ulike «best»-svar) og hull mot artefakten. Ingen kodeendring.
 Ikke verifisert: alt er lest fra koden, ikke kjørt; om tersklene er bundet av tester er ikke sjekket (bare `AT_STOP_M` er bekreftet).
 Onboarding: ingen brukerflate.
+
+## 211. Terskler samlet (v1.218.633)
+Bestilt: «Ja, samle terskler» (steg 1 fra `docs/beslutningsmotor.md` §5). Ny `src/terskler.js` med `SLAKK_FORSLAG_MIN` (10) og `GEVINST_SAGT_MIN` (3). `HJEM_SLAKK_MIN`, `KOMBI_SLAKK_MIN` (og `AVVIK_MIN`) og `KOMBI_MIN_GEVINST_MIN`, `RASKERE_MIN`, `GÅ_HJEM_FORSPRANG_MIN` er nå avledet derfra, ikke skrevet hver for seg. Tallene er uendret, så skjermene er likt. Konsekvens: de er bundet — avvik krever eget navn.
+Tester: `tests/terskler.test.js` (syv mutanter felt); `tests/autoTavleLogikk.test.js` leser nå avledningen i stedet for bokstaven.
+Ikke verifisert: skjermen er ikke sett (ingen visuell endring forventet).
+Onboarding: ingen brukerflate.

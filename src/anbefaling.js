@@ -12,6 +12,7 @@
  * HVA ANBEFALINGEN OPTIMALISERER FOR (v1.218.459, bestilt: «la bruker bestemme»). Én definisjon av «anbefalt» for avgangsrader; Reise og Auto-kort leser den samme.
  * tidligst-framme (standard, som før) · første-du-rekker · mest-margin (mest tid før du må gå). Ukjent verdi leses som standard. Lagringen ligger i anbefalingValg.js (denne er ren).
  */
+import { GEVINST_SAGT_MIN } from './terskler.js';
 export const OPTIMALISER = Object.freeze(['tidligst-framme', 'første-du-rekker', 'mest-margin']);
 
 /** To raders framme-tid regnes som lik innenfor ett minutt (tiebreak på gange). */
@@ -96,7 +97,7 @@ export function gangForskjellTekst(rad, anbefalt) {
 }
 
 /** Så mye tidligere framme en reise med bytte må være enn beste direkte for å vises som alternativ og for å bli «anbefalt» (v1.218.285/489). Én definisjon: reiseTil.js og Reise leser den herfra. */
-export const KOMBI_MIN_GEVINST_MIN = 3;
+export const KOMBI_MIN_GEVINST_MIN = GEVINST_SAGT_MIN;
 
 /** Gangtiden står i anbefalt-kortet, så topplinja utelater den: kortet vises og gjelder samme stopp som overskriften (Reisekort iterasjon 6). Ren. */
 export function gangStårIKortet({ anbefaltStoppId, hodeStoppId } = {}) {

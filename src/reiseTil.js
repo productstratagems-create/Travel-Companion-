@@ -7,6 +7,7 @@
  */
 import { adaptTripPattern } from './api/adapt.js';
 import { legStart, legSlutt, framme } from './etappetid.js';
+import { SLAKK_FORSLAG_MIN } from './terskler.js';
 const start = legStart, slutt = legSlutt;   // én definisjon: src/etappetid.js
 /** Gange hele veien vises bare opp til så mange minutter. */
 export const GÅ_MAKS_MIN = 45;
@@ -71,7 +72,7 @@ export { KOMBI_MIN_GEVINST_MIN };
  *   har en ankomst; ellers søkesvaret, som før.
  */
 /** Så mye SENERE framme enn beste direkte en bytte-reise kan være og likevel vises som alternativ (v1.218.487, bestilt: «slakere kriterium»). Merkes «N min senere» — aldri «raskere». */
-export const KOMBI_SLAKK_MIN = 10;
+export const KOMBI_SLAKK_MIN = SLAKK_FORSLAG_MIN;
 /** Høyst så mange bytte-rader i lista: forslag, ikke en ny tavle. */
 export const KOMBI_MAKS = 3;
 export function kombiRader(rader, o = {}) {

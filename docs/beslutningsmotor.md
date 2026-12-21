@@ -34,12 +34,12 @@ Alle tall er lest fra koden. «Hypotese» betyr at koden eller dokumentet selv s
 | `AT_STOP_M` | 120 m | `src/geo.js`, `src/api/whereAmI.js` | «du er ved stoppet»: ingen gangbuffer, ingen rute | to kopier, **bundet av test** |
 | `walkBuf` | 2 min (brukervalg) | `src/geo.js` | tillegg på gangtiden | brukerstyrt |
 | `reachCls` | >120 · >5 · >1 · ≥0 | `src/geo.js` | fargebøttene | fast |
-| `HJEM_SLAKK_MIN` | 10 min | `src/hjemover.js` | hva som regnes som «godt» hjemforslag | hypotese |
-| `KOMBI_SLAKK_MIN` | 10 min | `src/reiseTil.js` | kombinasjoner senere enn beste | hypotese, **samme tall skrevet to ganger** |
+| `HJEM_SLAKK_MIN` | 10 min (`SLAKK_FORSLAG_MIN`) | `src/hjemover.js` | hva som regnes som «godt» hjemforslag | hypotese, samlet v1.218.633 |
+| `KOMBI_SLAKK_MIN` | 10 min | `src/reiseTil.js` | kombinasjoner senere enn beste | hypotese, samlet v1.218.633 |
 | `AVVIK_MIN` | = `HJEM_SLAKK_MIN` | `src/avstigningsvalg.js` | «vesentlig bedre» avstigning | avledet (bra), hypotese |
 | `KOMBI_MIN_GEVINST_MIN` | 3 min | `src/anbefaling.js` | «X min raskere» sies først fra 3 | hypotese |
-| `RASKERE_MIN` | 3 min | `src/raskere.js` | «raskere hvis du går av her» | hypotese, **samme størrelse som over, uavhengig** |
-| `GÅ_HJEM_FORSPRANG_MIN` | 3 min | `src/hjemover.js` | gå hjem i stedet for buss | hypotese, **tredje «3»** |
+| `RASKERE_MIN` | 3 min | `src/raskere.js` | «raskere hvis du går av her» | hypotese, samlet v1.218.633 |
+| `GÅ_HJEM_FORSPRANG_MIN` | 3 min | `src/hjemover.js` | gå hjem i stedet for buss | hypotese, samlet v1.218.633 |
 | `SAMME_ANKOMST_MIN` | 5 min | `src/gangAlternativ.js` | «samme ankomst» for gå-lenger | hypotese |
 | `LIK_FRAMME_MS` | 60 s | `src/anbefaling.js` | to ankomster er «like» | hypotese |
 | `REKK_EKSTRA_MIN` / `REKK_MAKS_MIN` | 5 / 20 min | `src/rekkLengerNed.js` | «rekk den lenger ned» | hypotese |
@@ -69,7 +69,7 @@ Alle tall er lest fra koden. «Hypotese» betyr at koden eller dokumentet selv s
 
 ## 5. Anbefalt rekkefølge hvis P1 skal bygges (ingenting er bestilt)
 
-1. **Samle terskler** (ingen atferdsendring): én fil `src/terskler.js` som navngir de tre «3-minuttene» og de to «10-minuttene» og binder dem med test. Du merker ingenting.
+1. **Samle terskler — gjort (v1.218.633):** `src/terskler.js` har `SLAKK_FORSLAG_MIN` (10) og `GEVINST_SAGT_MIN` (3); `HJEM_SLAKK_MIN`, `KOMBI_SLAKK_MIN`, `AVVIK_MIN` og de tre «3-minuttene» er avledet derfra, bundet av `tests/terskler.test.js`. Tallene er uendret. Obs: de er nå bundet — vil du at én av dem skal avvike, må den få eget navn.
 2. **Felles kontrakt** for svaret (`{ valg, begrunnelse, margin, sikkerhet: 'kjent'|'anslått'|'ukjent' }`) — først i dokumentet, så i kode, bare for spørsmål 3 og 5 der begrunnelsen allerede finnes.
 3. **Utvid regnskapet** til spørsmål 4 og 5 (gir artefaktens måltall).
 4. Først deretter: Running mode oppå kontrakten.

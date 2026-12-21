@@ -11,7 +11,8 @@
  *
  * Ren: tar Enturs mønstre og tider, ingen DOM og intet nett.
  */
-export const RASKERE_MIN = 3;
+import { GEVINST_SAGT_MIN } from './terskler.js';
+export const RASKERE_MIN = GEVINST_SAGT_MIN;
 /** Første avgang herfra må gå minst så lenge etter at du er der. */
 export const AV_OG_PÅ_MIN = 1;
 

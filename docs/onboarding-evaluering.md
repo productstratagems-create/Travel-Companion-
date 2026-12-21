@@ -230,3 +230,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 143 | 1.218.630 | Fart-zoom og fokusknapp (følg meg ⇄ hele resten av turen) på om bord-kartet. | Onboarding: finner, forstår, verdi uten ny introduksjon. |
 | 144 | 1.218.631 | Hjemover-påstigning fra reisesøk, rolig gangrute (A→B→A-cache), diagnose av gangmål. | Onboarding: finner, forstår, verdi uten ny introduksjon. |
 | 145 | 1.218.632 | Kartlegging av beslutningsmotoren (docs/beslutningsmotor.md). | Onboarding: ingen brukerflate. |
+| 146 | 1.218.633 | Terskler samlet i src/terskler.js (SLAKK_FORSLAG_MIN, GEVINST_SAGT_MIN), uendrede tall. | Onboarding: ingen brukerflate. |

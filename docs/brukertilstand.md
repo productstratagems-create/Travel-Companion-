@@ -1146,3 +1146,10 @@ AP3 i simulatorsporet. Ny, smal og skrivebeskyttet flate `src/observasjon.js`: k
 Målt mot den ekte appen (replay, Mortensrud): obs og DOM er enige om 136 av 145 rader; de 9 øvrige er raden som er anbefalt (`best`), som står i anbefalingskortet og ikke i lista. 5–7 «rekker ikke»-rader per øyeblikk ligger i den lukkede gruppen og finnes ikke som `.at-rad` i DOM — det var usynlig for DOM-observasjon (AP2 forventet `at-rekker-ikke`/`at-best` og fikk aldri det).
 Tester: tests/observasjon.test.js (registeret, kopi, feilisolasjon, bindinger); 5 mutasjoner felte (kopi, feilisolasjon, probe-vakt, `_obsDel`, `_obsForslag`). Forbehold: bare lest i dev-server/replay; ingen ekte telefon.
 Onboarding: ingen brukerflate.
+
+## 196. Simuleringen er flyttet inn i repoet og gjort gjentakbar (v1.218.618)
+`simulering/` (harness, opptaker, rene hjelpere, scenariobibliotek med ti scenarier, tre opptak som `.json.gz`, ≈ 2 MB) kjøres med `npm run sim -- <scenario|alle> [--gjenta=N]`; `npm run sim:opptak -- <scenario>` tar opp en ny verden live. Ingen endring i appen, rangering eller skjerm (versjonen bærer bare verktøyet). Full beskrivelse, bruk, begrensninger og funn: docs/simulering.md.
+Målt: ti scenarier (gange Mortensrud/Hamar, grå via stillhet og via GPS-feil, avlysning og forsinkelse (konstruert), ombord T-bane, avstigning, to ombord-kontroller) × 2–3 kjøringer parallelt — identiske beslutningsdata og radliste. Mutant (S2-grinden fjernet) fanges. Negativ ombord-kontroll gyldig (≥ 359 m til 52 opptatte traséer, verden opptatt på stedet).
+Funn som står (ikke endret i appen — produktspørsmål): lås og «Neste stopp» står igjen ≥ 90 s etter avstigning og 117 m gange; en kort «ser ut som du er på 3»-hypotese for en gående langs sporet.
+Tester: tests/simulering.test.js (rebase, replay, variantfilter, geometri, kontrollverset, scenariobiblioteket). Ikke verifisert: ekte telefon/GPS, støy utover σ ≈ 4 m, andre tidspunkt enn mandag morgen/natt.
+Onboarding: ingen brukerflate.

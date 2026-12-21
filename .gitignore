@@ -8,3 +8,6 @@ scratchpad/shots/
 # som helst, så de hører ikke i historikken — v1.126.0–v1.127.0 dro med seg
 # 6,4 MB av dem inn i en PR før de ble luket ut igjen.
 scratchpad/*.png
+
+# Simuleringens utdata lages på nytt av `npm run sim`
+simulering/ut/

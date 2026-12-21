@@ -14,12 +14,14 @@ import './style/reise.css';
 import './style/hjem.css';
 import './style/favs.css';
 import './style/leisure.css';
+import './style/fokus.css';
 import './style/plan.css';
 import './style/theme-light.css';
 
 import { bindFold } from './ui/fold.js';
-import { attachEventListeners, updateHeader, show, initHistory, toggleBoardMenu, maybeSwitchToReturn, oppdaterNav, reisekortIMeny } from './ui/nav.js';
+import { attachEventListeners, updateHeader, show, initHistory, toggleBoardMenu, closeBoardMenu, maybeSwitchToReturn, oppdaterNav, reisekortIMeny } from './ui/nav.js';
 import { initTheme } from './theme.js';
+import { initFokus } from './fokus.js';
 import { registerServiceWorker, initOfflineBanner } from './pwa.js';
 import './views/favs.js';
 import './views/plan.js';
@@ -134,6 +136,7 @@ if (_vEl) _vEl.textContent = 'v' + __APP_VERSION__;
 nullstillVaneTelling();
 
 initTheme();
+initFokus(document, { lukkMeny: closeBoardMenu });
 registerServiceWorker();
 initOfflineBanner();
 attachEventListeners();

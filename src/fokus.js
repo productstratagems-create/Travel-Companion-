@@ -1,0 +1,105 @@
+/**
+ * FOKUSVISNING (v1.218.639) — Saab Night Panel-prinsippet, se docs/fokusvisning.md. Oppmerksomhet, ikke lysstyrke: bare det brukeren trenger for neste handling står igjen;
+ * resten er FOLDET (display:none, ikke slettet) og kommer tilbake med ett trykk («vis alt»). Av som standard, huskes lokalt (`t.fokus`, følger profilen).
+ *
+ * ÉN DEFINISJON: `FOKUS_FOLD` (hva som foldes, per visning) og `FOKUS_ALDRI` (det som sier hva appen ikke vet, og handlingen selv). CSS-en BYGGES fra `FOKUS_FOLD`
+ * (`fokusCss`) og settes inn som <style> — ingen andre steder skriver ned det samme. En test slår opp begge listene mot index.html og krever at ingen fold-regel treffer,
+ * ligger i eller omslutter noe i `FOKUS_ALDRI`. Foldet via CSS på rotattributtet, så det tåler at lista tegnes på nytt hvert sekund.
+ *
+ * `&` først i en selektor betyr visningsroten selv (`&:has(…) #x` → `#v-auto:has(…) #x`). `:has(.fokus-handling)` gjør at lista bare foldes når handlingsboksen faktisk står der:
+ * uten anbefaling er lista alt brukeren har, og skjermen blir aldri tom.
+ */
+import { storage } from './storage.js';
+
+export const FOKUS_KEY = 't.fokus';
+
+export const FOKUS_FOLD = Object.freeze({
+  'v-auto': Object.freeze([
+    '#auto-where-head',                       // «andre reisealternativer» + sortering
+    '#auto-profil',                           // spørsmål om deg
+    '#auto-fav-routes',
+    '#auto-neste',                            // «neste reise»: stemmer/nei
+    '#auto-fast',                             // filterlinje og «N avganger du ikke rekker»
+    '.set-section:has(> #auto-manual)',       // «skriv hvor du skal»
+    '#auto-map-flere', '#auto-map-skjul',     // kartets ekstra brytere
+    '.kart-verktøy',                          // kartlag og verktøysøyle
+    '#auto-body:has(.fokus-handling) .at-liste',
+    '#auto-body:has(.fokus-handling) .anb-andre',
+    '#auto-body:has(.fokus-handling) .anb-kort',      // erstattet av handlingsboksen (samme tall)
+    '&:has(.fokus-handling) #auto-dest-body',         // «dit du skal»-kortene: andre muligheter når handlingen er klar
+  ]),
+});
+
+export const FOKUS_ALDRI = Object.freeze([
+  '#auto-where',        // stoppet du er ved og gangtiden dit
+  '#auto-her',          // posisjonsmeldinger: gammel, leter, avslått
+  '#auto-alerts',       // meldinger om turen
+  '#auto-ombord',       // «sitter du på noe?»
+  '#rk-chip', '#rk-tur',
+  '#auto-map',          // kartet: hvor er jeg, hvor er stoppet
+  '.auto-knapper',      // ↻ og ⋮ (menyen med Fokusvisning-bryteren)
+  '.fokus-handling', '.fokus-stripe', '.fokus-vekk',
+]);
+
+const PREFIKS = 'html[data-fokus="på"]';
+/** Hele selektorene (med rot og «ikke åpnet»-vakt) for en visning. */
+export function fokusSelektorer(visning, fold = FOKUS_FOLD) {
+  return (fold[visning] || []).map(s => PREFIKS + ':not([data-fokus-alt="' + visning + '"]) ' + (s.startsWith('&') ? '#' + visning + s.slice(1) : '#' + visning + ' ' + s));
+}
+/** CSS-teksten, bygget fra FOKUS_FOLD. Ren. */
+export function fokusCss(fold = FOKUS_FOLD) {
+  return Object.keys(fold).flatMap(v => fokusSelektorer(v, fold)).map(s => s + '{display:none!important}').join('\n');
+}
+
+export function fokusPå() { try { return storage.get(FOKUS_KEY) === 'på'; } catch { return false; } }
+
+let _vis = null;   // visningen som vises nå
+function _rot(doc) { return (doc || document).documentElement; }
+function _oppdaterUi(doc = document) {
+  const på = fokusPå(), alt = _rot(doc).getAttribute('data-fokus-alt') === _vis && !!_vis;
+  const knapp = doc.getElementById && doc.getElementById('fokus-btn');
+  if (knapp) { knapp.innerHTML = '<span class="bmi-ic">◐</span>fokusvisning · ' + (på ? 'på' : 'av'); knapp.setAttribute('aria-pressed', String(på)); }
+  doc.querySelectorAll && doc.querySelectorAll('#pref-fokus .pref-btn').forEach(b => b.classList.toggle('active', b.dataset.val === (på ? 'på' : 'av')));
+  const s = doc.getElementById && doc.getElementById('fokus-stripe');
+  if (s) { s.textContent = 'Fokusvisning · ' + (alt ? 'skjul igjen' : 'vis alt'); s.setAttribute('aria-pressed', String(alt)); }
+}
+export function settFokus(på, doc = typeof document !== 'undefined' ? document : null) {
+  try { storage.set(FOKUS_KEY, på ? 'på' : 'av'); } catch { /* */ }
+  if (!doc) return;
+  const r = _rot(doc);
+  r.setAttribute('data-fokus', på ? 'på' : 'av');
+  r.removeAttribute('data-fokus-alt');   // på/av nullstiller «vis alt»
+  _oppdaterUi(doc);
+  try { doc.defaultView && doc.defaultView.dispatchEvent(new doc.defaultView.CustomEvent('fokus-endret', { detail: { på } })); } catch { /* */ }
+}
+/** Kalles når en skjerm vises: «vis alt» gjelder bare skjermen den ble trykket på. */
+export function fokusVisning(id, doc = typeof document !== 'undefined' ? document : null) {
+  _vis = id;
+  if (!doc) return;
+  const r = _rot(doc);
+  if (FOKUS_FOLD[id]) r.setAttribute('data-fokus-har', '1'); else r.removeAttribute('data-fokus-har');
+  if (r.getAttribute('data-fokus-alt') !== id) r.removeAttribute('data-fokus-alt');
+  _oppdaterUi(doc);
+}
+export function veksleAlt(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || !_vis || !FOKUS_FOLD[_vis]) return;
+  const r = _rot(doc);
+  if (r.getAttribute('data-fokus-alt') === _vis) r.removeAttribute('data-fokus-alt'); else r.setAttribute('data-fokus-alt', _vis);
+  _oppdaterUi(doc);
+}
+
+/** Setter inn stilen, gjenoppretter valget og kobler menypunkt, innstilling og «vis alt»-linja. Trygt å kalle gjentatt. */
+export function initFokus(doc = typeof document !== 'undefined' ? document : null, { lukkMeny = () => {} } = {}) {
+  if (!doc) return;
+  if (!doc.getElementById('fokus-css')) { const st = doc.createElement('style'); st.id = 'fokus-css'; st.textContent = fokusCss(); doc.head.appendChild(st); }
+  _rot(doc).setAttribute('data-fokus', fokusPå() ? 'på' : 'av');
+  if (!doc.getElementById('fokus-stripe')) {
+    const s = doc.createElement('button'); s.type = 'button'; s.id = 'fokus-stripe'; s.className = 'fokus-stripe';
+    s.addEventListener('click', () => veksleAlt(doc));
+    doc.body.appendChild(s);
+  }
+  const knapp = doc.getElementById('fokus-btn');
+  if (knapp && !knapp._bundet) { knapp._bundet = true; knapp.addEventListener('click', () => { settFokus(!fokusPå(), doc); lukkMeny(); }); }
+  doc.querySelectorAll('#pref-fokus .pref-btn').forEach(b => { if (!b._bundet) { b._bundet = true; b.addEventListener('click', () => settFokus(b.dataset.val === 'på', doc)); } });
+  _oppdaterUi(doc);
+}

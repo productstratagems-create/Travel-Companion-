@@ -1294,3 +1294,10 @@ Bestilt: studer Saabs Night Panel og hva som ville stått igjen i appen. Resulta
 Du ser ingenting nytt: ingen skjerm, kode eller test er endret.
 Ikke verifisert: ingen skjerm sett i modusen; Saab-årstall og prosenttall mangler primærkilde; utløserne «plattform endres» og «bussen nærmer seg» har uavklart eller delvis datagrunnlag.
 Onboarding: ingen brukerflate.
+
+## 217. Fokusvisning, skive 1: kjerne og Reisekort (v1.218.639)
+Bestilt: «Ja, bygg hele opplevelsen» (Fokusvisning, `docs/fokusvisning.md`). Dette er første skive av fem. Ny bryter «fokusvisning» i ⋮-menyen og i Innstillinger (av som standard, husket lokalt). På Auto-tavle/Reisekort står da bare handlingsboksen «Din neste avgang» (linje, retning, gå om, avgang, gå til, plattform, ankomst, margin) i stedet for kort og lister; sortering, spørsmål om deg, favorittruter, «skriv hvor du skal», kartverktøy og avgangslista er foldet. En linje «Fokusvisning · vis alt» viser alt med ett trykk på den skjermen.
+Det som sier hva appen ikke vet står alltid: gammel/avslått/leter-posisjon, turens meldinger, «rekker ikke», «usikkert om du rekker». Uten anbefaling foldes ikke lista.
+Tester: `tests/fokus.test.js` (17 + 2) og `tests/fokusHandling.test.js` (20); ti mutanter, alle felt.
+Ikke verifisert: ekte turer og data; kartet bak kortet; dra-høyden med Fokus på. Underveis, Avgangsdetaljer, Rute/Utflukt/Reise og vekkelinja er ikke bygd.
+Onboarding: finner brukeren den? Ja — menypunktet i ⋮ og en rad i Innstillinger. Forstår hun den? Mikroteksten sier «Viser bare det du trenger nå. Endringer som betyr noe dukker opp av seg selv», og «vis alt»-linja viser at noe er foldet. Verdi her og nå: handlingen («gå om 3 min») står alene øverst.

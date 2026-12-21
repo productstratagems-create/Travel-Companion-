@@ -55,6 +55,8 @@ const ALL_KEYS = [
   't.anbefalingsregnskap',
   // Avstigningsregnskapet (v1.218.637): hvor du sannsynligvis gikk av (stoppnavn, ingen koordinater), målt av appen; lokalt, slettes med «slett alt appen husker». Nivå 1.
   't.avstigningsregnskap',
+  // Fokusvisning (v1.218.639): av/på; lokalt, slettes med «slett alt appen husker». Nivå 1.
+  't.fokus',
   't.stederVelger',    // v1.218.577: 'av' = stedsvelgeren er skjult fra grensesnittet (og laget er av); gruppevalget beholdes
   't.stederGrupper',   // v1.218.576: gruppene i stederlaget (kaffe, mat, …); ingen valgt = laget er av
   // Ruter du har åpnet (v1.218.534): lokalt, slettes med «slett alt appen husker». Nivå 1.

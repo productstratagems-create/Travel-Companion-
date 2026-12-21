@@ -1714,7 +1714,7 @@ export function medVedOgNeste(påLinja, nå, fiks, fokusN = 0) {
   const base = vn.ved || vn.neste;
   let n = Math.max(0, fokusN | 0), fokus = base;
   while (n > 0) { const f = stoppEtterId(påLinja.k, base.id, n, nå); if (f) { fokus = f; break; } n--; }
-  return { ...påLinja, stop: fokus, neste: vn.neste, ved: vn.ved, forrige: vn.forrige, fokusN: n, base,
+  return { ...påLinja, fraRutetid: vn.fraRutetid, stop: fokus, neste: vn.neste, ved: vn.ved, forrige: vn.forrige, fokusN: n, base,
     fokusForrige: n > 0 ? (n === 1 ? base : stoppEtterId(påLinja.k, base.id, n - 1, nå)) : null,
     fokusEtter: stoppEtterId(påLinja.k, base.id, n + 1, nå) };
 }
@@ -1779,7 +1779,7 @@ export function vedNesteHtml(påLinja, nå) {
   // svar. Én tid; stopphodet sier den ikke lenger om bord.
   const nåNå = Number.isFinite(ns.at) && ns.at - nå <= 30000;
   return '<div class="ved-neste">'
-    + '<div class="ved-rad">' + her + '</div>'
+    + '<div class="ved-rad">' + her + (påLinja.fraRutetid ? ' <span class="ved-merke">etter rutetid</span>' : '') + '</div>'
     + '<div class="ved-rad"><span class="ved-merke">' + NESTE_STOPP + '</span> <b>' + esc(ns.name) + '</b>'
     + (Number.isFinite(ns.at) ? ' · ' + (nåNå ? 'nå' : clk(ns.at)) : '') + '</div>'
     + '</div>';

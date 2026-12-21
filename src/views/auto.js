@@ -91,11 +91,12 @@ import { oppdaterLås } from '../api/ombordLaas.js';
 import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.js';
 import { sporVindu } from '../trail.js';
 import { ombordModus } from '../ombordTilstand.js';
+import { registrerObservator } from '../observasjon.js';
 import { filterVekt } from '../ombordForvekt.js';
 import { kontekstFase, faseInput, roligFase } from '../kontekstFase.js';
 import { tikkAktiv, avgjørUtfall, rydd, normaliserLogg } from '../anbefalingsregnskap.js';
 import { ombordKart } from '../ombordKart.js';
-import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK } from '../ombordTilstand.js';
+import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK, turAv } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
 import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel } from '../ui/filterRad.js';
@@ -6503,6 +6504,13 @@ export const REGNSKAP_SLETTET = 'tc:regnskap-slettet';
 if (typeof window !== 'undefined') window.addEventListener(REGNSKAP_SLETTET, () => { _regnskap = []; _regnskapAktiv = null; _ombordSettRegn = []; });
 function _lesRegnskap() { if (!_regnskap) { try { _regnskap = JSON.parse(storage.get(REGNSKAP_KEY) || '[]'); } catch { _regnskap = []; } if (!Array.isArray(_regnskap)) _regnskap = []; _regnskap = normaliserLogg(_regnskap); } return _regnskap; }
 function _lagreRegnskap(l) { _regnskap = l; try { storage.set(REGNSKAP_KEY, JSON.stringify(l)); } catch { /* fullt lager: regnskapet lever i minnet */ } }
+// AP3 (v1.218.617): observasjonsflaten leser det som alt er regnet ut. Ingenting her regner eller endrer noe.
+let _obsDel = null, _obsForslag = null;
+registrerObservator('tavle', () => !_obsDel ? null : { stopp: _stop ? { id: _stop.id, navn: _stop.name } : null,
+  rader: [..._obsDel.rekker, ..._obsDel.ikke].map(x => ({ linje: (x.d && x.d.lines && x.d.lines[0] && x.d.lines[0].code) || null, front: (x.d && x.d.frontText) || null, ms: Number.isFinite(x.ms) ? x.ms : null,
+    gåOm: Number.isFinite(x.gåOm) ? x.gåOm : null, rekker: !!x.rekker, innstilt: !!x.innstilt, best: !!x.best, ankMs: x.ank && Number.isFinite(x.ank.ms) ? x.ank.ms : null, sjId: (x.call && x.call.serviceJourney && x.call.serviceJourney.id) || null })) });
+registrerObservator('anbefaling', () => _obsForslag);
+registrerObservator('ombord', () => { const s = hentOmbord(); const t = s ? turAv(s) : null; return s ? { dom: (s.dom && s.dom.kind) || null, modus: ombordModus(s) || null, lås: s.lås ? { nøkkel: s.lås.nøkkel || null, kilde: s.lås.kilde || null } : null, tur: t ? { nøkkel: t.nøkkel, linje: t.linje, front: t.front, bekreftelse: t.bekreftelse } : null } : null; });
 function _regnskapTikk(anb, nå, { gang = null, fase = '', margInn = null, radStatus = null } = {}) {
   try {
     const snap = hentOmbord();
@@ -6517,6 +6525,7 @@ function _regnskapTikk(anb, nå, { gang = null, fase = '', margInn = null, radSt
       // S1 (v1.218.616): tre spørsmål holdt fra hverandre — grunnlag, gjennomførbarhet (fire verdier) og avgangsstatus (innstilt er ikke «rekker ikke»).
       gjennomførbarhet: margInn ? gjennomførbarhet(margInn) : { verdi: 'ukjent', grunn: 'ingen-gangtid' }, avgangsstatus: x.innstilt ? 'innstilt' : 'går',
       grunnlag: { kriterium: lesOptimalisering(), grunn: anb.grunn || '', alternativer: (anb.alternativer || []).length, gangKilde: gang ? (gang.målt === false ? 'anslått' : 'målt') : null, posisjon: margInn && margInn.posGrå ? 'grå' : (_posState() || {}).kind === 'unoyaktig' ? 'unøyaktig' : 'fersk', harAnkomst: !!(x.ank && Number.isFinite(x.ank.ms)) } } } : null;
+    _obsForslag = forslag;
     const r = tikkAktiv({ aktiv: _regnskapAktiv, logg: l, nå, anb: forslag, gpsOk: !posGrå(_posState()), radStatus, grå: posGrå(_posState()) });
     _regnskapAktiv = r.aktiv; l = r.logg; skriv = skriv || r.endret;
     const ut = avgjørUtfall(l, { nå, ombordSett: _ombordSettRegn });
@@ -6578,6 +6587,7 @@ function _tegnAutoTavle(body) {
   // Rader fra et ANNET stopp enn ankeret får «fra X · N min å gå» og gangtid dit (v1.218.581, src/stoppModi.js) — FØR gangtid, rekker/ikke og anbefalt regnes.
   merkFraAndreStopp(iRetning, new Map(_stops().map(s => [s.id, s])), _tavle() && _tavle().id, s => gangTil(medKoord(s) || s));
   const del = utenEgenTur(tavleDel(iRetning, nå, (ms, call) => canCatch(ms, radGang(call, gang, gangTilStopp, perrongGang), nå), _atGrense), state.jny ? null : turSjId(hentOmbord()));   // turen du sitter på er ikke en avgang (v1.218.574)
+  _obsDel = del;
   // PLATTFORM FRA REGISTERET (v1.218.592): quays uten publicCode i Journey Planner slås opp i NSR (ett oppslag per stopp), og lista tegnes på nytt når koden er der.
   [...new Set([...del.rekker, ...del.ikke].slice(0, 24).map(x => x.call && x.call.quay && !x.call.quay.publicCode && !kaiKode(x.call.quay.id) && x.call.quay.stopPlace && x.call.quay.stopPlace.id).filter(Boolean))]
     .slice(0, 6).forEach(id => hentKaiKoder(id, () => _renderBody && _renderBody()));

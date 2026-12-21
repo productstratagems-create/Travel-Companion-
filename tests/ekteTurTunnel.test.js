@@ -39,7 +39,8 @@ describe('ekte tur: tunnel uten brukbar fiks', () => {
   });
   it('raden sier «etter rutetid» når posisjonen ikke brukes', () => {
     const p = { k, stop: { name: 'Jernbanetorget', at: 1 }, neste: { name: 'Jernbanetorget', at: 1 }, forrige: { name: 'Grønland' }, fraRutetid: true };
-    expect(vedNesteHtml(p, 0)).toContain('etter rutetid');
+    expect(vedNesteHtml(p, 0)).toContain('posisjon ukjent · etter rutetid');
+    expect(vedNesteHtml(p, 0)).not.toMatch(/<div class="ved-rad">[^<]*mellom[^]*?etter rutetid<\/span><\/div>.*<b>Jernbanetorget<\/b>.*etter/s);   // merket står på egen rad, ikke i raden som avkortes
     expect(vedNesteHtml({ ...p, fraRutetid: false }, 0)).not.toContain('etter rutetid');
   });
 });

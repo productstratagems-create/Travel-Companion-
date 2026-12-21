@@ -1779,9 +1779,10 @@ export function vedNesteHtml(påLinja, nå) {
   // svar. Én tid; stopphodet sier den ikke lenger om bord.
   const nåNå = Number.isFinite(ns.at) && ns.at - nå <= 30000;
   return '<div class="ved-neste">'
-    + '<div class="ved-rad">' + her + (påLinja.fraRutetid ? ' <span class="ved-merke">etter rutetid</span>' : '') + '</div>'
+    + '<div class="ved-rad">' + her + '</div>'
     + '<div class="ved-rad"><span class="ved-merke">' + NESTE_STOPP + '</span> <b>' + esc(ns.name) + '</b>'
     + (Number.isFinite(ns.at) ? ' · ' + (nåNå ? 'nå' : clk(ns.at)) : '') + '</div>'
+    + (påLinja.fraRutetid ? '<div class="ved-rad"><span class="ved-merke">posisjon ukjent · etter rutetid</span></div>' : '')
     + '</div>';
 }
 

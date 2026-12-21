@@ -1,0 +1,10 @@
+{
+  "tur": "Linje 3 Mortensrud → Jernbanetorget, mandag 2026-12-21",
+  "fil": "mortensrud-jernbanetorget-2026-12-21.json.gz",
+  "kilde": "appens egen opptaksfil, levert av brukeren",
+  "fasit": { "paaVed": "Mortensrud", "avVed": "Jernbanetorget", "linje": "3 mot Stortinget",
+    "turId": "RUT:ServiceJourney:de052883e1cfb4f12558a74a88e25bfe" },
+  "ikkeIFila": ["påstigning (loggen starter 09:44:25 mellom Bogerud og Bøler)", "hva skjermen viste", "om kilde «valgt» var et trykk"],
+  "kjente": { "falskAvstigningVed": "Hellerud", "tidMs": 1797843210289, "hendelse": "sluppet:avstigning",
+    "tunnelFraMs": 1797843472062, "ankomstJernbanetorgetOmtrentMs": 1797843835000, "laasSluppetEndeMs": 1797843962577 }
+}

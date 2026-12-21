@@ -323,3 +323,44 @@ fortsatt av snarveiene. Det er 1b.3.
    rader i lista («alternativet på raden»)?
 5. **Navn på opsjoner:** stoppnavn, byer eller retninger? (Delområdenavn fra
    SSB ble prøvd og forkastet 2026-11-23 — dårligere enn stoppnavn.)
+
+## Mens vi venter på bruksdata (2026-12-21, v1.218.626)
+
+Stansen fra «la regnskapet samle data fra reelle turer» står. Det som er gjort
+og foreslått her rører ikke skjermen, ombord-logikken eller rangeringen.
+
+### Anbefaling til de åpne spørsmålene (produkteiers å avgjøre — ingenting er besluttet)
+
+| # | Spørsmål | Anbefaling | Begrunnelse |
+|---|---|---|---|
+| 1 | Hvem drar i regionalt/nasjonalt? | Lokalt og regionalt (daglig pendling) først; nasjonalt bare som «hvor langt» der det alt står | P og U er oppfylt for pendlere hver dag; nasjonale reiser er sjeldne og planlegges i andre apper (L svak). Se pull-kriteriet under. |
+| 2 | 850 m-grensen for stasjoner | La stå ut; ta den opp igjen bare der regnskapet viser «ingen rekker» på stedet | v1.218.275 tok den ut av en grunn; ingen ny data tilsier å vende. |
+| 3 | Hjemover med reisesøk-basert påstigning | Ja, men som egen skive etter datastansen | Samme form som mot sentrum, ingen ny skjermflate; likevel en atferdsendring som trenger godkjenning. |
+| 4 | Hvor på skjermen | Rader i lista («alternativet på raden»), ikke egne seksjoner | Godkjent mønster 2026-11-20 (AGENTS.md); seksjoner ble opplevd som uforløste tillegg. |
+| 5 | Navn på opsjoner | Stoppnavn | SSB-delområder ble prøvd og forkastet 2026-11-23. |
+
+### Pull-kriterium for regional og nasjonal «hvor langt» — hva regnskapet må vise
+
+Uten et kriterium vet vi ikke når «nok data» er nådd. Forslag (HYPOTESER; terskler
+settes av produkteier før dataene leses, ikke etter):
+
+1. **Bruk:** hvor mange ulike dager (ikke visninger) har «hvor langt» vært synlig
+   mer enn 10 s på en skjerm der brukeren sto stille? Kriterium: ≥ 5 av 14 dager.
+2. **Handling:** i hvor mange av dem ble en regional/nasjonal opsjon fulgt av en
+   ombord-tolkning (`fulgt-sannsynlig`, kilde sikker/valgt/reise)? Kriterium: minst
+   én per uke, ellers er det en visning ingen drar i.
+3. **Dekning:** andelen `ukjent` under ~50 % (`docs/anbefalingsregnskap.md` §6), ellers
+   sier punkt 2 ingenting.
+4. **Avgjørelsen følger PULL:** oppfylles ikke 1–2, er tiltaket polering og
+   investeres det ikke mer i; oppfylles de, går det til steg 2 trinn 4
+   (`nettverksutforsker`).
+
+Regnskapet logger i dag anbefalte avganger, ikke «hvor langt»-opsjoner. Punkt 1–2
+kan derfor ikke måles før en logg av opsjonene bygges (`docs/anbefalingsregnskap.md`
+§6 punkt 1) — det er en egen skive som trenger godkjenning.
+
+### Verktøy klart for neste måling
+
+`scratchpad/driftlesing.mjs` leser en `gps-drift`-eksport (v4) og gir tallene og
+en dom per hypotese om gangrute-nøkkelen: `node scratchpad/driftlesing.mjs eksport.json`.
+Prøvd mot en syntetisk eksport og avvist for v3; ikke prøvd mot ekte v4-data (finnes ikke ennå).

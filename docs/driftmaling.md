@@ -55,3 +55,7 @@ Bakgrunn: tredje måling (ni minutter, null stoppoppslag) viste mange `walkKey`-
 
 ## Eksport versjon 4 (v1.218.625): hvem flytter gangruta?
 Eksport v3 (iOS, 15.–21.12.2026, 153 minutter) viste at posisjonen er stabil (stille: akseptert steg > 5 m i 0,09 av minuttene), men at gangrute-nøkkelen byttet 2,75 ganger per minutt for stille brukere, 184 av 223 med årsak MÅL. `walkKeyÅrsak` la MÅL foran TILBAKE og skjulte dermed A→B→A mellom to mål. Fra v4: TILBAKE foran MÅL, og hver bytte telles per skjerm som kalte (`auto`, `tavle`, `valgt`, `ukjent`) og årsak: `walkKeyÅrsakerPerSkjerm` (lagret som `wkk`, 4 × 6 tellere per bøtte, ingen koordinater). Kun diagnostikk; appens atferd er uendret (`tests/driftmalingNoytralitet.test.js`).
+
+## Leseverktøy og hurtigbuffer (v1.218.626)
+- **Leseverktøy:** `scratchpad/driftlesing.mjs` tar en v4-eksport og skriver stille-tallene, årsak × skjerm og en dom per hypotese (TILBAKE ≳ 40 % ⇒ to kallere veksler om én global nøkkel). Avviser v3 og advarer under 60 stille minutter.
+- **Hurtigbuffer (lest i koden, ikke målt):** `approachRoute` (`src/api/walkApproach.js`) har ingen hurtigbuffer per nøkkel; `saveWalkDist` lagrer bare lengden. `ensureApproach` har én `_key`/`_pts`, så hvert nøkkelbytte nuller ruta og gir nytt rutekall (Valhalla, så Entur) — A→B→A betaler altså to nettkall og to blafrende kartruter. Kostnaden er både nett og synlig flimmer.

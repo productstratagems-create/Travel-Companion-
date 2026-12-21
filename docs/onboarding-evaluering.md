@@ -223,3 +223,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 136 | 1.218.623 | Ingen ny lås på tur som alt har forlatt stoppet (falsk «ombord» etter ankomst Mortensrud). | Onboarding: ingen brukerflate. |
 | 137 | 1.218.624 | Tog som starter fra stillestand slipper ikke låsen (avstigningsregel). | Onboarding: ingen brukerflate. |
 | 138 | 1.218.625 | Drift-måling v4: walkKey-bytte telles per skjerm, TILBAKE foran MÅL (diagnostikk). | Onboarding: ingen brukerflate. |
+| 139 | 1.218.626 | Anbefalinger til åpne spørsmål, pull-kriterium og leseverktøy for drift-måling (dokumenter). | Onboarding: ingen brukerflate. |

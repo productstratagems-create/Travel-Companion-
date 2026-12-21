@@ -171,3 +171,44 @@ describe('koblingen i Auto-tavle/Reisekort', () => {
     expect(readFileSync('src/main.js', 'utf8')).toMatch(/initFokus\(document, \{ lukkMeny: closeBoardMenu \}\);/);
   });
 });
+
+describe('Underveis (v1.218.640): neste stopp, avstigning og varsler står; vær, planknapper og senere etapper foldes', () => {
+  const kort = (sist) => '<div class="tog-card"><div class="tc-head"><span class="tc-label">underveis</span></div><div class="tc-stops"><div class="stopp">neste stopp</div></div></div>'
+    + (sist ? '<div class="tog-card"><div class="tc-head"><span class="tc-label">så</span></div><div class="tc-stops"><div class="stopp">senere</div></div></div>' : '');
+  it('foldet: vær, «finn reise», reiseplan og stopplistene til LATER etapper', () => {
+    settFokus(true);
+    for (const id of ['t-weather', 't-spec-btn', 't-plan-btn']) expect(foldet(document.getElementById(id), 'v-track'), id).toBe(true);
+    document.getElementById('t-cards').innerHTML = kort(true);
+    const [k1, k2] = document.querySelectorAll('#t-cards .tog-card');
+    expect(foldet(k2.querySelector('.tc-stops'), 'v-track')).toBe(true);
+    expect(foldet(k1.querySelector('.tc-stops'), 'v-track')).toBe(false);   // den første etappen har neste stopp
+  });
+  it('står: nedtelling, klokkeslett, innstilt, byttevarsel, meldinger, kartet, stripa, «hva nå?»-panelet ved ankomst, avstigningskortet, etappenes overskrift', () => {
+    settFokus(true);
+    for (const id of ['t-num', 't-lbl', 't-clock', 't-label', 't-cancel', 't-conn-alert', 't-alerts', 't-live', 'j-strip', 't-map-wrap', 't-train-bar', 't-next']) expect(foldet(document.getElementById(id), 'v-track'), id).toBe(false);
+    document.getElementById('t-cards').innerHTML = kort(true) + '<div class="alight-card alight-card-dest"><div class="alight-card-stop">Jernbanetorget</div></div>';
+    expect(foldet(document.querySelector('.alight-card'), 'v-track')).toBe(false);
+    document.querySelectorAll('#t-cards .tc-head').forEach(h => expect(foldet(h, 'v-track')).toBe(false));
+  });
+  it('visningen har et fold-sett, og «vis alt» åpner den', () => {
+    settFokus(true); fokusVisning('v-track');
+    expect(document.documentElement.getAttribute('data-fokus-har')).toBe('1');
+    veksleAlt();
+    expect(foldet(document.getElementById('t-weather'), 'v-track')).toBe(false);
+  });
+});
+
+describe('Avgangsdetaljer (v1.218.640): når den går, hvor fra, når og hvor du ankommer står; vær og reiseplan foldes', () => {
+  const fyll = () => { document.getElementById('s-content').innerHTML = '<div class="train-chip"><span class="tc-dest">Kolsås</span></div><div id="s-live-status"></div><div class="sv-hvor">fra Mortensrud</div><div class="sel-weather" id="sel-weather-content">sol</div><div class="leaveby-hero">gå om 3</div><div class="departed-banner">avgikk</div><details class="itin-fold"><summary>reiseplan</summary></details>'; };
+  it('foldet: vær og reiseplan-folden', () => {
+    settFokus(true); fyll();
+    expect(foldet(document.querySelector('.sel-weather'), 'v-selected')).toBe(true);
+    expect(foldet(document.querySelector('.itin-fold'), 'v-selected')).toBe(true);
+  });
+  it('står: tog/retning, live-status, hvor fra, nedtelling, «avgikk», meldinger, REIS-knappene og kartet', () => {
+    settFokus(true); fyll();
+    const cta = document.createElement('div'); cta.id = 's-ctas'; document.getElementById('v-selected').appendChild(cta);
+    for (const s of ['.train-chip', '#s-live-status', '.sv-hvor', '.leaveby-hero', '.departed-banner']) expect(foldet(document.querySelector(s), 'v-selected'), s).toBe(false);
+    for (const id of ['s-alerts', 's-ctas', 'sel-map-wrap']) expect(foldet(document.getElementById(id), 'v-selected'), id).toBe(false);
+  });
+});

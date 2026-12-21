@@ -216,7 +216,11 @@ export function oppdaterLås(lås, o) {
     if (tolketAvTid(holdt, { nå, fartMS })) return { lås: { k, kilde: 'tolket', stilleFra, gjettetFra: lås.gjettetFra }, hendelse: 'tolket' };
     return { lås: holdt, hendelse: null };
   }
-  if (vinner && nesteStopp(vinner, nå)) {
+  /* INGEN NY LÅS PÅ EN TUR SOM ALT HAR FORLATT DETTE STOPPET (v1.218.623): rett etter at du gikk av på endestasjonen
+   * (ekte tur, Mortensrud) fulgte GPS-hopp en tur som gikk 66 s tidligere, og appen sa «ombord» i 22 s. Samme definisjon
+   * som avstigningen: `gikkAvVedStopp`. En tur du ikke rakk er ikke en tur du sitter på. */
+  const sistFiks = (spor || []).filter(_ok).slice(-1)[0];
+  if (vinner && nesteStopp(vinner, nå) && !gikkAvVedStopp(vinner, sistFiks, nå)) {
     return { lås: { k: vinner, kilde: vinnerKilde, stilleFra: null, gjettetFra: vinnerKilde === 'gjettet' ? nå : null }, hendelse: vinnerKilde === 'gjettet' ? 'gjettet' : 'låst' };
   }
   return { lås: null, hendelse: null };

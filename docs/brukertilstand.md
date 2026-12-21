@@ -1182,3 +1182,11 @@ Skjermen ble sett (Playwright, 360 og 390 px, lys og mørk, bare raden `.ved-nes
 Funn som står: «mellom Grønland og Jernbanetorget» er 1 px for bred på 360 px og får ellipse (var slik fra før, ikke endret). Appens bakgrunn var mørk i begge fargemodusene i denne målingen (raden ble satt inn på tom side, ikke i hele auto-reise-skjermen).
 Ikke verifisert: hele skjermen med ekte data i tunnel, ekte telefon.
 Onboarding: merket sier hvorfor posisjonen ikke brukes; ingen introduksjon.
+
+## 201. Ingen ny lås på en tur du ikke rakk (v1.218.623)
+
+Ny ekte tur (linje 3, Jernbanetorget → Mortensrud, 11:41–12:04): riktig tur gjettet 11:47:57, bekreftet av brukeren og holdt til planlagt ankomst (`sluppet:ende` 12:04:00,8); Hellerud, Godlia, Oppsal, Bøler, Bogerud og Skullerud ga ingen falsk avstigning. Feilen: 12:04:27, 27 s etter ankomst, ble Kolsås-turen fra Mortensrud (gikk 12:03:21) låst som «sikker» fordi GPS hoppet rett etter tunnelen; slapp 22 s senere (`sluppet:avstigning`).
+`oppdaterLås` låser nå ikke en `vinner` som `gikkAvVedStopp` sier har forlatt stoppet du står ved (samme definisjon som avstigningen; ≥ 30 s og ≤ 3 min siden).
+Tester: `tests/ekteTurMortensrud.test.js` (ekte fikser; rød før, fire mutanter felt). Fikstur og fasit i `simulering/ekte/`.
+Ikke verifisert: skjermen i de 22 sekundene (loggen har dom og lås, ikke det som ble tegnet). Replayet av hele turen slipper låsen ved Oppsal 12:56:41 (toget ~100 s etter rutetabellen, kallene er fra turstart, loggen har bilder hvert 6. s); den ekte appen gjorde det ikke. Står som navngitt avvik i testen, ikke rettet. Tidlig i turen ga tunnelen ingen kandidater i 170 s (stille «vet ikke»).
+Onboarding: ingen brukerflate.

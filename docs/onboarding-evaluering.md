@@ -220,3 +220,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 133 | 1.218.620 | Falsk avstigning ved Hellerud rettet: avstigning krever rolig spor (ingen kjørefart siste 15 s). | ingen brukerflate. |
 | 134 | 1.218.621 | Tunnel: «ved» fra dårlig/gammel fiks fjernet, rutetid svarer og merkes «etter rutetid». | finner: raden brukeren allerede ser · forstår: dempet merke · verdi: riktig neste stopp i tunnel. |
 | 135 | 1.218.622 | «Etter rutetid»-merket flyttet til egen rad etter skjermsjekk (avkortet på 360/390 px). | finner: raden brukeren ser · forstår: «posisjon ukjent · etter rutetid» · verdi: ærlig tunnelstatus. |
+| 136 | 1.218.623 | Ingen ny lås på tur som alt har forlatt stoppet (falsk «ombord» etter ankomst Mortensrud). | Onboarding: ingen brukerflate. |

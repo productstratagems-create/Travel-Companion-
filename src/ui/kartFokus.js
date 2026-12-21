@@ -15,6 +15,10 @@ export const KART_FOKUS = ['oversikt', 'vei', 'spor'];
 export const KART_FOKUS_TAVLE = ['oversikt', 'vei', 'spor', 'ruter'];
 /** Underveis (v1.218.228): «steg» først — kartet følger etappen (src/kartSteg.js). */
 export const KART_FOKUS_UNDERVEIS = ['steg', 'oversikt', 'vei', 'spor'];
+/** Om bord i Reisekort (v1.218.630): «steg» følger deg (deg + neste stopp, fart-zoom); «oversikt» viser hele resten av turen. Vei og spor handler om å gå til et stopp, ikke om å sitte på. */
+export const KART_FOKUS_OMBORD = ['steg', 'oversikt'];
+/** Teksten for hva et trykk gjør nå. */
+export const OMBORD_FOKUS_TEKST = { steg: '◱ hele resten av turen', oversikt: '➤ følg meg' };
 /** Så bred en endestasjonslapp om lag er, til marginen i «hele ruter». */
 export const HELE_RUTER_LAPP_PX = 25;
 export function nesteFokus(f, liste = KART_FOKUS) {

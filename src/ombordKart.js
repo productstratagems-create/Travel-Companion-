@@ -8,6 +8,7 @@ import { underveisStatus } from './ombordStatus.js';
 import { stopKey } from './stopId.js';
 import { projectOnPath } from './ui/path.js';
 import { stegNøkkel, stegRamme } from './kartSteg.js';
+import { ZOOM } from './ui/kartRamme.js';
 
 /** Lenger fra sporet enn dette tvinges ikke prikken på linja (tunnel, dårlig fiks): da ligger sporet foran fra neste stopp. */
 export const SPOR_AVVIK_M = 300;
@@ -33,7 +34,7 @@ export function delSpor(spor, pos, avstigning, neste = null) {
 /**
  * @returns {{stopp:Array<{id,name,lat,lon}>, neste:object, avstigning:object|null, farge:string|null, nøkkel:string}|null}
  */
-export function ombordKart({ k, nå, pos = null, ofte = [], spor = null } = {}) {
+export function ombordKart({ k, nå, pos = null, ofte = [], spor = null, fokus = 'steg' } = {}) {
   if (!k) return null;
   const igjen = stopperFram(k, nå).filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon));
   if (!igjen.length) return null;
@@ -52,6 +53,7 @@ export function ombordKart({ k, nå, pos = null, ofte = [], spor = null } = {}) 
   const kartSpor = delSpor(spor, du, avstigning, igjen[0]);
   return { stopp: harPos ? [{ id: null, name: '', lat: pos.lat, lon: pos.lon }, ...stopp] : stopp,
     neste: igjen[0], avstigning, farge: farge ? '#' + String(farge).replace('#', '') : null, spor: kartSpor, steg,
-    ramme: stegRamme(steg, { du, neste: igjen[0], av: avstigning }),
-    nøkkel: k.nøkkel + ':' + igjen[0].id + ':' + avstigning.id + ':' + steg + (kartSpor ? ':spor' : '') };
+    // Fokus «oversikt» (v1.218.630): hele resten av turen til avstigningen, deg med.
+    ramme: fokus === 'oversikt' ? { pts: [...(du ? [[du.lat, du.lon]] : []), ...stopp.map(x => [x.lat, x.lon])], maks: ZOOM.REISE } : stegRamme(steg, { du, neste: igjen[0], av: avstigning }),
+    nøkkel: k.nøkkel + ':' + igjen[0].id + ':' + avstigning.id + ':' + steg + (kartSpor ? ':spor' : '') + (fokus === 'oversikt' ? ':ov' : '') };
 }

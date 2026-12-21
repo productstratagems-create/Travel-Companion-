@@ -1280,3 +1280,11 @@ Du ser ingenting nytt: ingen skjerm, tekst, regnskapslinje eller innstilling er 
 Fart- og nøyaktighetstersklene står i modulen (ikke importert: ferdsel- og bevegelsesmodulene har bevisst ingen konsument) og er bundet til dem av test. Tester: `tests/avstigningsUtfall.test.js` (22, røde først); 12 mutanter, ti felt. To er ekvivalente (`signaler.length < 2` og `!bærer`), forklart i `docs/beslutningsmotor.md`.
 Ikke verifisert: terskler (4,5/2,6 m/s, ±3 min, 30 s, 10 min) er hypoteser, ikke målt på ekte turer; fiksturene er konstruerte spor, ikke ekte opptak; ikke koblet til regnskapet (eget ja).
 Onboarding: ingen brukerflate.
+
+## 215. Avstigningsregnskapet (v1.218.637)
+Bestilt: «Ja, koble den til» (avstigningsUtfall til regnskapet). Når turlåsen slippes (du gikk av), venter appen 100 s, leser sporet i minnet og lagrer en lokal post under `t.avstigningsregnskap`: turen, linjen, hvor du sannsynligvis gikk av (stoppnavn og avstand), konfidens, hvilke signaler som stemte, eller `ukjent` med grunn, og om resultatet er enig med den eksisterende `lærAvstigning`-metoden (to uavhengige målinger er det eneste vi kan sjekke uten fasit). Ingen koordinater eller spor lagres; posten slettes med «slett regnskapet» og «slett alt appen husker».
+Du ser ingenting nytt: ingen skjerm, tekst eller regnskapslinje; `avgjørUtfall` og `sammendrag` er urørt.
+Funn under arbeidet: (1) sporet ligger bare i minnet (20 s mellom fikser, 60 min), så vurderingen må skje kort etter slippet — lukkes appen først, blir det ingen post; (2) appen lagrer ikke hvilken avstigning som ble anbefalt for en tur, så «fulgt anbefalingen» kan ikke avgjøres ennå — bare «hvor gikk du av» og «enig med den eldre metoden».
+Tester: `tests/avstigningsregnskap.test.js` (15) og `tests/avstigningsUtfall.test.js` (22); åtte mutanter på regnskapet, alle felt etter to ekstra tester.
+Ikke verifisert: skjermen er ikke berørt; ekte turer har ikke gått gjennom koden (fiksturer er konstruerte); `AV_VENT_MS` (100 s) er en hypotese.
+Onboarding: ingen brukerflate.

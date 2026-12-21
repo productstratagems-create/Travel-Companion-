@@ -234,3 +234,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 147 | 1.218.634 | Felles svar-kontrakt for anbefaling og avstigning (src/svarKontrakt.js), ikke koblet til skjermene. | Onboarding: ingen brukerflate. |
 | 148 | 1.218.635 | Sikkerhet (kjent/anslått/ukjent) i anbefalingsregnskapets poster, ikke vist. | Onboarding: ingen brukerflate. |
 | 149 | 1.218.636 | avstigningsUtfall: ren modul for om du gikk av ved anbefalt stopp (fart, stopp, rute, tid, går videre), ikke koblet. | Onboarding: ingen brukerflate. |
+| 150 | 1.218.637 | Avstigningsregnskapet: lokal måling av hvor du gikk av (ingen koordinater), ikke vist. | Onboarding: ingen brukerflate. |

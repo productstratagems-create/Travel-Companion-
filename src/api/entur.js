@@ -931,16 +931,42 @@ export function fetchNextDeparture(dir, horizonMins) {
  * `fetchBoard` avbryter forrige kall og kan ikke kjøres i parallell.
  * Ett forsøk med innstilte-trinnet, ellers enkel tekst. Gir stopPlace eller null.
  */
-export function hentStoppAvganger(stopId, n = 20, fraMs = null, fwdMins = null) {
+/**
+ * NABOSTOPPENE I KNUTEPUNKTET (v1.218.627). Mortensrud T: 20 avganger totalt
+ * var 3 t-bane og 17 buss fra plattformene A–F, ca. 10–15 min trafikk. FB10 (49 min fram) kom
+ * aldri med, og tavla sendte brukeren 14 min til Mortensrudkrysset (samme buss, 2 min senere,
+ * lik ankomst) i stedet for den korte gangen til T. Hovedstoppet har hatt per-linje-tak siden
+ * stigen i fetchBoard; naboene fikk det aldri. Samme tre per linje og retning, flere totalt.
+ * Tallene er IKKE målt mot ekte Entur (sandkassen når ikke api.entur.io).
+ */
+export const NABO_AVGANGER = 60;
+export const NABO_PER_LINJE = 3;
+
+export function hentStoppAvganger(stopId, n = 20, fraMs = null, fwdMins = null, perLinje = 0) {
   if (!stopId) return Promise.resolve(null);
   // `fraMs` (v1.218.130): avgangene etter et valgt tidspunkt, ikke fra nå.
-  const spør = basic => _medInnstilte(innstilte => enturFetch(config.api.journeyPlanner, {
+  // `perLinje` (v1.218.627): N per linje og retning; avvist argument = ett nytt forsøk uten (samme regel som fetchBoard; `_perLineRejected` deles).
+  const spør = (basic, pl) => _medInnstilte(innstilte => enturFetch(config.api.journeyPlanner, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: boardGQL(stopId, n, Number.isFinite(fraMs) ? fraMs : null, basic, fwdMins, null, undefined, innstilte) }),
+    body: JSON.stringify({ query: boardGQL(stopId, n, Number.isFinite(fraMs) ? fraMs : null, basic, fwdMins, null, pl || undefined, innstilte) }),
   }).then(r => (r && r.ok ? r.json() : null)));
-  return spør(false)
-    .then(j => (j && !j.data && j.errors ? spør(true) : j))
-    .then(j => { const sp = (j && j.data && j.data.stopPlace) || null; if (sp) matBasseng(sp.estimatedCalls); return sp; })
+  const treffer = j => !!(j && !j.data && j.errors);
+  const nårPerLinje = j => treffer(j) && /PerLine|numberOfDeparturesPerLineAndDestinationDisplay/.test(j.errors.map(e => e && e.message).join(' '));
+  const pl0 = _perLineRejected ? 0 : perLinje;
+  return spør(false, pl0)
+    .then(j => {
+      if (pl0 && nårPerLinje(j)) { _perLineRejected = true; logMsg('nabostopp: per-linje-tak avvist, prøver uten', 'err'); return spør(false, 0); }
+      return j;
+    })
+    .then(j => (treffer(j) ? spør(true, _perLineRejected ? 0 : perLinje) : j))
+    .then(j => {
+      const sp = (j && j.data && j.data.stopPlace) || null;
+      if (sp) {
+        matBasseng(sp.estimatedCalls);
+        if (perLinje && boardTruncated((sp.estimatedCalls || []).length, n)) logMsg('nabostopp ' + (sp.name || stopId) + ': svaret kom på taket (' + n + ') — flere avganger kan finnes', 'err');
+      }
+      return sp;
+    })
     .catch(() => null);
 }
 

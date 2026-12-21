@@ -1212,3 +1212,10 @@ Bare dokumenter og et leseverktøy (`scratchpad/driftlesing.mjs`); appen er uend
 Observert i skjermbilde fra brukeren (Mortensrud, 07:35, avgangsdetaljer for 71 → 54): gangruta er en sløyfe på tvers av kartutsnittet, og skjermen sier «13 min til avgang» sammen med «gå senest 07:25 · passert for 11 min siden». Det betyr en gangtid på ca. 24 min for et stopp som i luftlinje ligger noen hundre meter unna. Ikke forklart: om ruta er Valhallas ekte omvei, en feilsnappet start eller en gammel/unøyaktig posisjon; loggen «gangrute: <kilde> · N m» for den visningen trengs. Ikke rettet.
 Ikke verifisert: årsaken til sløyfa, hva som sto i loggen, om dette er ett av flipp-tilfellene i drift-målingen.
 Onboarding: ingen brukerflate.
+
+## 205. Flybussen fra Mortensrud T kommer med i lista (v1.218.627)
+
+Brukeren viste at tavla anbefalte FB10 fra Mortensrudkrysset (14 min å gå) mens Entur har samme buss fra Mortensrud T to minutter tidligere og nærmere. Nabostoppene ble hentet med 20 avganger totalt uten per-linje-tak, og et knutepunkt fyller 20 avganger på ca. 10–15 min, så flybussen 49 min fram falt ut. Nå får naboene 60 avganger og tre per linje og retning, som hovedstoppet. Du ser: «fra Mortensrud T, ca. N min å gå» i stedet for den lange gangen; ingenting annet på skjermen er endret.
+Tester: `tests/naboAvganger.test.js` (røde mot gammel kode, sju mutanter felt).
+Ikke verifisert: at dette er årsaken mot ekte Entur, at per-linje-argumentet godtas, hvordan raden ser ut på skjermen. Bekreft ved å åpne Auto-tavla ved Stenbråten og se om FB10 fra Mortensrud T kommer med; loggen sier «kom på taket» hvis svaret fortsatt er kappet.
+Onboarding: ingen ny brukerflate (samme rad, riktigere stopp).

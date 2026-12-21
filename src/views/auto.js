@@ -54,7 +54,7 @@ export { stopsAhead, arriveText };
 import config from '../config.js';
 import { state } from '../state.js';
 import { geocodePlace } from '../api/entur.js';
-import { fetchNextDeparture, fetchBoard, fetchArrBoard, fetchTripFra, fetchTripFraPos, fetchTripMedLinjer, fetchBoardPage, hentStoppAvganger } from '../api/entur.js';
+import { fetchNextDeparture, fetchBoard, fetchArrBoard, fetchTripFra, fetchTripFraPos, fetchTripMedLinjer, fetchBoardPage, hentStoppAvganger, NABO_AVGANGER, NABO_PER_LINJE } from '../api/entur.js';
 import { annetStopp, gåHitMål, rådGjelder, startGåHitSøk, rådReiseTekst } from '../gaaHit.js';
 import { raskereHer } from '../raskere.js';
 import { rangerMål, foldetSide } from '../maalModell.js';
@@ -5177,7 +5177,7 @@ function _load({ stille = false } = {}) {
       };
       const ventet = new Set();
       Promise.all(naboer.map(n => {
-        const hent = hentStoppAvganger(n.id, 20).then(sp => ({ stopp: n, sp }));
+        const hent = hentStoppAvganger(n.id, NABO_AVGANGER, null, null, NABO_PER_LINJE).then(sp => ({ stopp: n, sp }));
         hent.then(r => { if (r && r.sp && ventet.has(n.id) && gyldig() && !med.includes(r)) { med.push(r); tegn(); } });
         return Promise.race([hent, vent(KNUTEPUNKT_VENT_MS).then(() => { ventet.add(n.id); return null; })]);
       })).then(svar => {

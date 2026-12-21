@@ -47,14 +47,22 @@ export const GANGFART_MIN_MS = 0.8;
 /** AVSTIGNING KREVER ROLIG SPOR (v1.218.620): en som går av har ikke kjørt de siste AVSTIGNING_ROLIG_MS. Funnet på en ekte tur: et tog som bremset inn på plattformen ved Hellerud (93 s forsinket, så rutetabellen mente det alt hadde dratt) gikk i gangfart og ga falsk avstigning med fire stopp igjen. */
 export const AVSTIGNING_ROLIG_MS = 15_000;
 export const AVSTIGNING_ROLIG_MIN_SPENN_MS = 5_000;
+/** Akselerasjon (v1.218.624): fikser nærmere enn dette teller som sammenhengende, og fartsøkningen over tre fikser må være minst dette (m/s) for å regnes som «tog som starter». */
+export const AVSTIGNING_AKSEL_MAKS_DT_S = 2.5;
+export const AVSTIGNING_AKSEL_MIN_MS = 0.8;
 /** Ren: har sporet vært uten kjørefart de siste AVSTIGNING_ROLIG_MS, målt som avstand/tid mellom påfølgende fikser (ikke bare siste fartsmåling)? Krever ≥ 2 fikser som spenner minst AVSTIGNING_ROLIG_MIN_SPENN_MS. */
 export function gangetSiste(spor, nå) {
   const f = (spor || []).filter(x => x && Number.isFinite(x.lat) && Number.isFinite(x.lon) && Number.isFinite(x.at) && x.at <= nå && nå - x.at <= AVSTIGNING_ROLIG_MS);
   if (f.length < 2 || f[f.length - 1].at - f[0].at < AVSTIGNING_ROLIG_MIN_SPENN_MS) return false;
+  const fart = [];
   for (let i = 1; i < f.length; i++) {
     const dt = (f[i].at - f[i - 1].at) / 1000;
     if (dt > 0 && iFart(metresBetween(f[i - 1], f[i]) / dt)) return false;
+    if (dt > 0 && dt <= AVSTIGNING_AKSEL_MAKS_DT_S) fart.push(metresBetween(f[i - 1], f[i]) / dt); else fart.length = 0;
   }
+  /* ET TOG SOM ER I FERD MED Å STARTE ER IKKE EN SOM GÅR (v1.218.624): fra stillestand til kjørefart passerer toget gangfart, og rutetabellen (kallene til låsen er et øyeblikksbilde fra låsetidspunktet) sier at det «alt har dratt» når det er sent. Tre fikser på rad med stigende fart, minst AVSTIGNING_AKSEL_MIN_MS opp, og over stillestand: venter til farten har lagt seg. */
+  const n = fart.length;
+  if (n >= 3 && fart[n - 3] < fart[n - 2] && fart[n - 2] < fart[n - 1] && fart[n - 1] >= GANGFART_MIN_MS + 0.2 && fart[n - 1] - fart[n - 3] >= AVSTIGNING_AKSEL_MIN_MS) return false;
   return true;
 }
 const _tid = c => Date.parse((c && (c.expectedDepartureTime || c.aimedDepartureTime || c.expectedArrivalTime || c.aimedArrivalTime)) || '');

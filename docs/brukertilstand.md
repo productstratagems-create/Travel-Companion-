@@ -1190,3 +1190,11 @@ Ny ekte tur (linje 3, Jernbanetorget → Mortensrud, 11:41–12:04): riktig tur 
 Tester: `tests/ekteTurMortensrud.test.js` (ekte fikser; rød før, fire mutanter felt). Fikstur og fasit i `simulering/ekte/`.
 Ikke verifisert: skjermen i de 22 sekundene (loggen har dom og lås, ikke det som ble tegnet). Replayet av hele turen slipper låsen ved Oppsal 12:56:41 (toget ~100 s etter rutetabellen, kallene er fra turstart, loggen har bilder hvert 6. s); den ekte appen gjorde det ikke. Står som navngitt avvik i testen, ikke rettet. Tidlig i turen ga tunnelen ingen kandidater i 170 s (stille «vet ikke»).
 Onboarding: ingen brukerflate.
+
+## 202. Tog som starter slipper ikke låsen (v1.218.624)
+
+Oppfølging av §201. Låsens kall (`_lås.k.call` i `views/auto.js`) er et øyeblikksbilde fra låsetidspunktet og oppfriskes aldri. Et tog ~100 s etter kallene er derfor «alt gått» i rutetabellen, og et tog som starter fra stillestand passerer gangfart: syntetisk 1 Hz-spor ved Oppsal ga `sluppet:avstigning` 2–3 s etter avgang. (Den ekte appen gjorde det ikke på den turen; hvorfor er ukjent.)
+`gangetSiste` regner nå tre fikser på rad (hver ≤ 2,5 s fra forrige) med stigende fart, ≥ 0,8 m/s opp og siste ≥ 1,0 m/s som «tog som starter», ikke gange. En som går av og så går jevnt slippes fortsatt. Oppfriskede kall er ikke gjort.
+Tester: `tests/ekteTurMortensrud.test.js` (syntetisk 1 Hz, rød mot gammel kode; seks mutanter felt, `n >= 2` er ekvivalent).
+Ikke verifisert: ekte 1 Hz-spor av en start (bare syntetisk), skjermen.
+Onboarding: ingen brukerflate.

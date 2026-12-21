@@ -1198,3 +1198,10 @@ Oppfølging av §201. Låsens kall (`_lås.k.call` i `views/auto.js`) er et øye
 Tester: `tests/ekteTurMortensrud.test.js` (syntetisk 1 Hz, rød mot gammel kode; seks mutanter felt, `n >= 2` er ekvivalent).
 Ikke verifisert: ekte 1 Hz-spor av en start (bare syntetisk), skjermen.
 Onboarding: ingen brukerflate.
+
+## 203. Drift-målingen sier hvem som flytter gangruta (v1.218.625)
+
+Eksport v3 frifant GPS-driften og pekte på mål-bytte (MÅL) som kilde til 2,75 nøkkelbytter/min for stille brukere; målingen kunne ikke skille A→B→A mellom to skjermer (TILBAKE sto bak MÅL) og logget ikke skjermen. Nå: TILBAKE foran MÅL, og telling per skjerm (auto/tavle/valgt/ukjent), eksport v4. Ingen endring i appens atferd.
+Tester: `tests/driftKildeKabling.test.js`, `tests/driftmaling.test.js`, `tests/walkKeyÅrsak.test.js` (sju mutanter felt).
+Ikke verifisert: årsaken i appen (hypotesen om to skjermer som veksler er ikke bevist), flimmer på kartet, Android. Neste: 3–5 dager ny måling, så rettelse på bevis.
+Onboarding: ingen brukerflate (målingen er av som standard og vises i innstillinger som før).

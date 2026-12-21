@@ -59,7 +59,7 @@ export function resetApproach() { _key = null; _pts = null; _sist = null; _forri
 export function approachPoints() { return _pts; }
 export function approachKey() { return _key; }
 
-export function ensureApproach(fromLL, stopLL) {
+export function ensureApproach(fromLL, stopLL, kilde = 'ukjent') {
   if (!fromLL || !stopLL) { _key = null; _pts = null; _sist = null; return; }
   const crow = haver(fromLL.lat, fromLL.lon, stopLL.lat, stopLL.lon);
   if (crow < AT_STOP_M) { _key = null; _pts = null; _sist = null; return; }
@@ -68,7 +68,7 @@ export function ensureApproach(fromLL, stopLL) {
   if (_key === key) return;
   try {
     const nå = Date.now(), ny = { fra: { lat: fromLL.lat, lon: fromLL.lon }, stopp: { lat: stopLL.lat, lon: stopLL.lon } };
-    driftHendelse('walkKey', nå, walkKeyÅrsak({ forrige: _sist, ny, tilbake: !!_sist && _forrigeNøkkel === key && nå - _forrigeTid <= TILBAKE_MS }));
+    driftHendelse('walkKey', nå, walkKeyÅrsak({ forrige: _sist, ny, tilbake: !!_sist && _forrigeNøkkel === key && nå - _forrigeTid <= TILBAKE_MS }), kilde);
     _forrigeNøkkel = _key; _forrigeTid = nå; _sist = ny;
   } catch { /* diagnostikk (drift, #809) */ }
   _key = key;

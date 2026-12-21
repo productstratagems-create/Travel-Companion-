@@ -974,7 +974,7 @@ export { AT_STOP_M as APPROACH_MIN_M } from '../api/approach.js';
 /** Test seams, kept at their old names so the board's tests are untouched. */
 export function _resetApproach() { resetApproach(); }
 export function _approachPoints() { return approachPoints(); }
-export function _ensureApproach(fromLL, stopLL) { return ensureApproach(fromLL, stopLL); }
+export function _ensureApproach(fromLL, stopLL) { return ensureApproach(fromLL, stopLL, 'tavle'); }
 
 /**
  * Put the walk on the map, in a layer of its own.

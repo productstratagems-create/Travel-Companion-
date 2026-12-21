@@ -1541,3 +1541,8 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .pref-hjem .pref-forh-valgt{display:flex;flex-wrap:wrap;gap:.35rem;margin:.3rem 0}
 .pref-hjem .pref-forh-sok{width:100%;font:inherit;padding:.45rem .6rem;border-radius:8px;border:1px solid rgba(var(--accent-rgb),.35);background:transparent;color:var(--text)}
 .pref-hjem .pref-maal-slett{margin-top:.7rem;font:inherit;background:none;border:1px solid rgba(var(--accent-rgb),.35);color:inherit;border-radius:8px;padding:.4rem .7rem;cursor:pointer}
+/* Overgangsgrener om bord (v1.218.629): liten ende-prikk og lapp; fargen på lappen følger hvor fort du må bytte (samme klasser som raden). */
+.gren-ende-i{display:block;width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-sizing:border-box}
+.lapp-gren{font-size:11px;padding:2px 6px;opacity:.95}
+.lapp-gren.r-soon{border-color:var(--warn,#d97706)}
+.lapp-gren.r-now{border-color:var(--bad,#dc2626)}

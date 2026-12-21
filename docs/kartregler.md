@@ -272,3 +272,12 @@ Skjermbilde fra turen «3 mot Mortensrud»: streken startet ved neste stopp (ikk
 - **Mellomstopp som små punkter** (`drawStopLine`, dempes når de ville ligget tett); navn bare på «neste» og «av».
 - **Ikke gjort (egen skive):** fart-zoom (`zoomEtterFart`/`fartMedRo`, som Underveis) og fokusknappens syklus for dette kartet. Kartet følger deg bare via «ute av rammen»-regelen (§4 punkt 5).
 - Bundet av `tests/ombordRamme.test.js`.
+
+## 12. Overgangsgrener om bord (v1.218.629)
+
+Når du sitter på en tur og neste stopp har overganger, viser kartet hvordan de forgreiner seg (`src/overgangsGrener.js`):
+- **Samme utvalg som lista** (`overganger()`: maks 3, relevante først, ikke innstilte, ikke de du ikke rekker). Ingen egen overgangsregel i kartet.
+- **Geometri:** turens spor (`fetchJourneyShape`, hurtigbufret) klippes ved nærmeste punkt til stoppet, og de neste `GREN_M = 600` m tegnes, tynnere enn turen din og under den, i linjens farge. Linja må passere innen `GREN_AVVIK_M = 150` m; ender den innen 30 m, er det ingen gren.
+- **Samme vei = én gren:** grener som peker mindre enn `GREN_VINKEL = 25°` fra hverandre (også over 0°/360°) slås sammen til én strek med én lapp: «74 · 72 · øst · om 3 min» (første du rekker først; fargeklassen følger den).
+- **Lappene** er lappPlass-type «annet» (prio 4): de taper for stoppet ditt og gangpilla og utelates heller enn å flyttes (§10). Uten spor for en rad tegnes ingen gren for den; lista er da eneste kilde.
+- **Ikke gjort:** grener for planlagte bytter i Underveis, og knutepunkt før valg (Auto-tavle). Samme modell kan brukes.

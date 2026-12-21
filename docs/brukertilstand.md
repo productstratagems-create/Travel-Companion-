@@ -1308,3 +1308,9 @@ Ingen ny regel eller beregning: bare det som vises. Innstilt, byttevarsel, meldi
 Tester: 7 nye i `tests/fokus.test.js`; seks mutanter, alle felt.
 Ikke verifisert: ekte turer; Avgangsdetaljer er ikke sett på skjermen; Rute/Utflukt/Reise og vekkelinja er ikke bygd.
 Onboarding: finner/forstår/verdi som i skive 1 (menypunkt, innstilling, «vis alt»-linja); ingen ny introduksjon. Verdi her og nå: tallet du trenger underveis står uten vær og lister rundt.
+
+## 219. Fokusvisning, skive 3: Rute og Reise (v1.218.641)
+Med Fokusvisning på: Rute folder bare filtrene (modus, linje, linjestripe); selve avgangslista og meldingene står. Reise folder sammenligning av transportmiddel, «utforsk videre» og (når neste handling er klar) alternativlista. Utflukt får bevisst ingen Fokusvisning: den er planlegging og gjennomførbarhet, ikke gjennomføring (en feil i første utkast av dokumentet, rettet).
+Tester: 6 nye i `tests/fokus.test.js`; fem mutanter, alle felt.
+Ikke verifisert: Rute og Reise er ikke sett på skjermen (live data); fiksturen følger appens id-er, men ikke alle tilstander.
+Onboarding: samme bryter og «vis alt»-linje; ingen ny introduksjon. Verdi her og nå: Rute og Reise mister filtre og sammenligning når du allerede vet hva du skal gjøre.

@@ -1260,3 +1260,9 @@ Bestilt: «Ja, samle terskler» (steg 1 fra `docs/beslutningsmotor.md` §5). Ny 
 Tester: `tests/terskler.test.js` (syv mutanter felt); `tests/autoTavleLogikk.test.js` leser nå avledningen i stedet for bokstaven.
 Ikke verifisert: skjermen er ikke sett (ingen visuell endring forventet).
 Onboarding: ingen brukerflate.
+
+## 212. Felles svar-kontrakt (v1.218.634)
+Bestilt: «Ja» til steg 2 i `docs/beslutningsmotor.md` §5. Ny ren `src/svarKontrakt.js`: ett svar = valg, begrunnelse, margin og sikkerhet (`kjent`/`anslått`/`ukjent`, standard `ukjent`) for anbefalt avgang (`anbefaltSvar`) og avstigning (`avstigningSvar`). Ingen skjerm leser den ennå og ingen eksisterende funksjon er endret, så du ser ingenting nytt.
+Tester: `tests/svarKontrakt.test.js` (15; åtte mutanter, sju felt — den åttende er ekvivalent: `svar()` tvinger «ukjent» uten valg uansett).
+Ikke verifisert: kontrakten er ikke koblet til regnskapet (steg 3, eget ja); ingen skjerm berøres.
+Onboarding: ingen brukerflate.

@@ -62,7 +62,7 @@ Alle tall er lest fra koden. «Hypotese» betyr at koden eller dokumentet selv s
 | **P1 Én beslutningsmotor** | seks spørsmål, ett navn hver | ingen felles kontrakt (inn: situasjon, ut: anbefaling + begrunnelse + «vet ikke») |
 | **Sikkerhetsmargin** («1 min») | `marginTekst` (Reisekort) | bare i anbefalingskortet; radene har bøttene, ikke margin |
 | **«Avvik fra preferanse må begrunnes»** | `avstigningTekst` | bare for hjem/jobb-avstigning |
-| **«Si vet ikke»** | `posGrå`, `ukjent`, `boardTruncated`-logg | spredt; ingen felles tilstand `ukjent` som alle spørsmål returnerer |
+| **«Si vet ikke»** | `posGrå`, `ukjent`, `boardTruncated`-logg | felles `sikkerhet` finnes nå for anbefalt avgang og avstigning (v1.218.634); de andre fire spørsmålene mangler den |
 | **Måltall** (hvor ofte anbefalingen følges) | `anbefalingsregnskap` (se `docs/anbefalingsregnskap.md`) | regnskapet måler anbefalte avganger; ikke andre spørsmål (avstigning, nabostopp, hvor langt) |
 | **Running mode** | ikke bygget | en «én handling»-visning finnes ikke; Underveis og Reisekort-kort er nærmest |
 | **Kjøretøyposisjon** | `trainPosition.js` for tog | Entur-dekning mangler for Ruter/T-bane (artefaktens notat); ikke validert |
@@ -70,7 +70,7 @@ Alle tall er lest fra koden. «Hypotese» betyr at koden eller dokumentet selv s
 ## 5. Anbefalt rekkefølge hvis P1 skal bygges (ingenting er bestilt)
 
 1. **Samle terskler — gjort (v1.218.633):** `src/terskler.js` har `SLAKK_FORSLAG_MIN` (10) og `GEVINST_SAGT_MIN` (3); `HJEM_SLAKK_MIN`, `KOMBI_SLAKK_MIN`, `AVVIK_MIN` og de tre «3-minuttene» er avledet derfra, bundet av `tests/terskler.test.js`. Tallene er uendret. Obs: de er nå bundet — vil du at én av dem skal avvike, må den få eget navn.
-2. **Felles kontrakt** for svaret (`{ valg, begrunnelse, margin, sikkerhet: 'kjent'|'anslått'|'ukjent' }`) — først i dokumentet, så i kode, bare for spørsmål 3 og 5 der begrunnelsen allerede finnes.
+2. **Felles kontrakt — gjort (v1.218.634, additiv):** `src/svarKontrakt.js` (`svar`, `anbefaltSvar`, `avstigningSvar`; sikkerhet `kjent`/`anslått`/`ukjent`, standard `ukjent`), bundet av `tests/svarKontrakt.test.js`. Ingen skjerm leser den ennå. Opprinnelig forslag: **Felles kontrakt** for svaret (`{ valg, begrunnelse, margin, sikkerhet: 'kjent'|'anslått'|'ukjent' }`) — først i dokumentet, så i kode, bare for spørsmål 3 og 5 der begrunnelsen allerede finnes.
 3. **Utvid regnskapet** til spørsmål 4 og 5 (gir artefaktens måltall).
 4. Først deretter: Running mode oppå kontrakten.
 

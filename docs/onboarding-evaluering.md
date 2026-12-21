@@ -240,3 +240,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 153 | 1.218.640 | Fokusvisning, skive 2: Underveis og Avgangsdetaljer folder vær, planknapper og ekstra lister. | Onboarding: samme bryter og «vis alt»-linje som skive 1; ingen ny introduksjon; verdi: nedtellingen står alene. |
 | 154 | 1.218.641 | Fokusvisning, skive 3: Rute og Reise folder filtre/sammenligning; Utflukt bevisst uten. | Onboarding: samme bryter og «vis alt»-linje; ingen ny introduksjon; verdi: færre valg når handlingen er klar. |
 | 155 | 1.218.642 | Fokusvisning, skive 4: vekkelinja sier fra om innstilt, rekker ikke og plattform endret. | Onboarding: ingen ny introduksjon; linja forklarer seg selv og forsvinner; verdi: innstilt forsvinner ikke stille når lista er foldet. |
+| 156 | 1.218.643 | Fokusvisning: sluttkontroll og samlet status i docs/fokusvisning.md. | Onboarding: ingen brukerflate. |

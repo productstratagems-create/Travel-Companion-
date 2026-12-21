@@ -1,6 +1,6 @@
 # Fokusvisning — forslag (Saab Night Panel-prinsippet)
 
-Status: **skive 1–4 bygd (vekkelinja v1.218.642): kjerne + Reisekort/Auto-tavla (v1.218.639), Underveis og Avgangsdetaljer (v1.218.640), Rute og Reise (v1.218.641).** Utflukt får med vilje ingen Fokusvisning. Det som står igjen er koblinger som mangler datagrunnlag (se utløsertabellen under skive 4) — se «Bygging» nederst. Dokumentet er det felles grunnlaget.
+Status: **ferdig bygd, skive 1–5 (v1.218.639–643).** Detaljer: skive 1–4 (vekkelinja v1.218.642): kjerne + Reisekort/Auto-tavla (v1.218.639), Underveis og Avgangsdetaljer (v1.218.640), Rute og Reise (v1.218.641).** Utflukt får med vilje ingen Fokusvisning. Det som står igjen er koblinger som mangler datagrunnlag (se utløsertabellen under skive 4) — se «Bygging» nederst. Dokumentet er det felles grunnlaget.
 
 ## Hva det er, og hva det ikke er
 Fokusvisning handler om **oppmerksomhet, ikke lysstyrke**. Det er ikke mørk modus (den finnes, standard dark/bluegrey, `src/theme.js`) og ikke et nattmodus; det skal virke også på dagtid.
@@ -54,17 +54,19 @@ Der data ikke finnes, kobles ikke utløseren; appen sier «ikke tilgjengelig» f
 2. **Skjult er foldet**, aldri slettet.
 3. **Av som standard.** Ny lagringsnøkkel må registreres i `src/storage.js` og slettes med «slett alt appen husker».
 
-## Åpne valg (brukerens)
-1. **Kartet.** AGENTS.md krever «romlig, ikke bare tekstlig». Anbefaling: liten kartstripe med deg + stoppet før påstigning, skjult ombord; detaljert kart foldet.
-2. **Aktivering.** Knapp alene (anbefalt), eller at fasen (`på vei`/`ombord`) *foreslår* modusen uten å slå den på.
-3. **Navn.** «Fokusvisning» (anbefalt) eller «Reisefølge – Fokus».
+## Valgene (avgjort ved «bygg hele opplevelsen»)
+1. **Kartet:** står. Bare kartets ekstra brytere og verktøysøyle foldes på Reisekort.
+2. **Aktivering:** knapp alene (menypunkt og innstilling). Fasen foreslår ikke og slår ikke på.
+3. **Navn:** «Fokusvisning».
 
-## Bygging (senere, hvert trinn med eget ja)
-1. Knapp + Reisekort, én reise fra «på vei til stoppet» til «ombord». 2. Underveis. 3. Auto-tavla. 4. Rute/Utflukt.
-Gjenbruk: `src/ui/reisekort.js` (`KORT_VISNINGER`, `rk-lav`/`rk-trangt` på visningsroten), `src/ui/anbefalingKort.js`, `src/ui/tavleRad.js`, `src/kontekstFase.js`, ett navngitt «viktigste»-sett per visning bundet av test.
+## Bygging
+Bygd i fem skiver, se under. Gjenbrukt: `src/ui/reisekort.js` (`KORT_VISNINGER`), `src/ui/anbefalingKort.js`, `src/ui/tavleRad.js`, `src/kontekstFase.js` (urørt), `src/storage.js`.
 
-## Ikke verifisert
-Ingen skjerm er sett i modusen (den finnes ikke); inventaret er lest fra kode og HTML, ikke fra render; utløserne er ikke prøvd mot ekte data (sandkassen når ikke api.entur.io).
+## Ikke verifisert (samlet, etter skive 5)
+- Sett på skjermen: Reisekort (handlingsboks, lys og mørk), Underveis og vekkelinja, alt mot fikstur-HTML på 390 px. **Ikke sett på skjermen:** Avgangsdetaljer, Rute og Reise (live data), dra-høyden på kortet med Fokus på, og kartet bak kortet.
+- Ingen ekte tur har gått gjennom modusen; utløserne er prøvd bare mot fiksturer med to tikk. Sandkassen når ikke api.entur.io, kart eller Valhalla.
+- Tidsgrensen på vekkelinja (90 s) og plasseringen over «vis alt» er valg, ikke målt.
+- Terskler og regler er de eksisterende; Fokusvisning har ikke innført noen.
 
 ## Skive 1 — bygd (v1.218.639)
 - `src/fokus.js`: `FOKUS_FOLD` (hva som foldes, per visning) og `FOKUS_ALDRI` (det som sier hva appen ikke vet, og handlingen selv). CSS-en bygges fra `FOKUS_FOLD` (`fokusCss`) og settes inn som `<style id="fokus-css">`; ingen andre steder skriver ned det samme. Test mot ekte `index.html`: ingen fold-regel treffer, ligger i eller omslutter noe i `FOKUS_ALDRI`.
@@ -75,7 +77,7 @@ Ingen skjerm er sett i modusen (den finnes ikke); inventaret er lest fra kode og
 - Står alltid: stoppet du er ved og gangtiden, posisjonsmeldinger («gammel», «leter», «avslått»), meldinger om turen, «sitter du på noe?», Underveis-stripa, kartet, ↻ og ⋮.
 - Valgene fra åpne-valg-listen er tatt etter anbefalingen: knapp alene, kartet står, navnet er «Fokusvisning».
 
-## Bygging, status
+## Bygging, status (skive 5: oppryddet)
 1. Kjerne + Reisekort/Auto-tavla — **bygd** (v1.218.639).
 2. Underveis + Avgangsdetaljer — **bygd** (v1.218.640): se under.
 3. Rute, Reise — **bygd** (v1.218.641); Utflukt — **bevisst ikke**: se under.

@@ -138,7 +138,7 @@ import { åpneStedKart } from '../ui/stedKart.js';
 import { bindPlaceInput } from '../ui/suggest.js';
 import { metresBetween as _avst } from '../haversine.js';
 import L from 'leaflet';
-import { SPOR_ZOOM as PLATTFORM_ZOOM_AUTO, createMap, drawWalk, userDot, drawStopLine, ryddMerkelapper, bindMapExpand, fitExpandedMap, tømLag } from '../ui/map.js';
+import { SPOR_ZOOM as PLATTFORM_ZOOM_AUTO, createMap, drawWalk, drawRoute, userDot, drawStopLine, ryddMerkelapper, bindMapExpand, fitExpandedMap, tømLag } from '../ui/map.js';
 import { uthevAvgang, aktivFraAvgang, settPlattformLinjer, plattformLinjer } from '../ui/stasjonslag.js';
 import { leggTil as leggTilVerktøy, sett as settVerktøy, leggTilLag, verktøyFlate } from '../ui/kartVerktoy.js';
 import { plattformer as _plattformer, hentPlattformer as _hentPlattformer, plattformMedKode as _plattformMedKode } from '../api/quays.js';
@@ -4260,7 +4260,11 @@ function _renderMap() {
   _gangSist = { g: snapMin(_gangSist.g, _gsRo, _kpEndret), a: snapMin(_gangSist.a, _gaRo, _kpEndret) };
   // OMBORD (v1.218.594): bekreftet tur (sikker GPS eller ditt Ja) → kartet viser turen, ikke gangstien til et stopp.
   const _ombKart = _reisekort && !state.jny && ombordModus(hentOmbord()) === 'ombord'
-    ? ombordKart({ k: turK(hentOmbord()), nå: Date.now(), pos: userPos, ofte: loadFreq('arr').map(p => p.name) }) : null;
+    ? ombordKart({ k: turK(hentOmbord()), nå: Date.now(), pos: userPos, ofte: loadFreq('arr').map(p => p.name),
+      spor: journeyShapeCached((turK(hentOmbord()) || {}).nøkkel) || null }) : null;
+  // Sporet hentes én gang per tur (hurtiglager i entur.js); nøkkelen får ':spor' når det er der, så kartet tegnes på nytt uten ny tikk-logikk.
+  const _tk0 = _ombKart ? turK(hentOmbord()) : null;
+  if (_tk0 && _tk0.nøkkel && journeyShapeCached(_tk0.nøkkel) === undefined) fetchJourneyShape(_tk0.nøkkel).catch(() => {});
   const key = mapKey(_stop, _kp, others, walkPts, openKey(_open, line))
     // GANGMINUTTENE I NØKKELEN (v1.218.232). Rapportert: «gangtid til
     // Mortensrud er nevnt to ganger og med ulik gangtid — 12 og 11 min.»
@@ -4311,17 +4315,25 @@ function _renderMap() {
 
   // KARTET OMBORD: trasé fra deg til avstigning, neste stopp og avstigning som markører. Ingen gangsti, nabostopp eller avgangsbrikker. Innrammet bare ved ny tur/nytt neste stopp (rKey).
   if (_ombKart) {
-    const pts2 = _ombKart.stopp.map(x => [x.lat, x.lon]);
-    drawStopLine(_aLayer, _ombKart.stopp.filter(x => x.id), { color: _ombKart.farge || '#2563eb', dots: false });
+    // RAMMEN FØRST, SÅ TEGNINGEN (v1.218.628): mellomstoppene vurderes mot rammen kartet ender i. Rammen er steget (deg + neste; deg + avstigning når det nærmer seg), ikke hele resten av turen.
+    if (fitStale) {
+      _aFitKey = rKey;
+      const rr = _ombKart.ramme, rkB = reisekortBunn() || 0;
+      const pts2 = rr ? rr.pts : _ombKart.stopp.map(x => [x.lat, x.lon]);
+      if (pts2.length) _rammer(() => _aMap.fitBounds(L.latLngBounds(pts2), { paddingTopLeft: [FIT_PAD, FIT_PAD], paddingBottomRight: [FIT_PAD, FIT_PAD + rkB], animate: false, maxZoom: rr ? rr.maks : FIT_MAKS_ZOOM }));
+    }
+    const farge = _ombKart.farge || '#2563eb', stoppMedId = _ombKart.stopp.filter(x => x.id);
+    if (_ombKart.spor) {
+      // Det ekte sporet: bak deg dempet, foran deg i linjefargen til avstigningen. Prikken står der GPS sier.
+      if (_ombKart.spor.bak.length > 1) drawRoute(_aLayer, _ombKart.spor.bak, { color: farge, weight: 3, opacity: 0.3 });
+      drawStopLine(_aLayer, stoppMedId, { color: farge, shape: _ombKart.spor.foran, dots: true, project: p => _aMap.latLngToContainerPoint(p) });
+    } else {
+      drawStopLine(_aLayer, stoppMedId, { color: farge, dots: true, project: p => _aMap.latLngToContainerPoint(p) });
+    }
     const merke = (st, tekst, klasse, dir) => L.marker([st.lat, st.lon], { icon: L.divIcon({ className: 'fly-av ' + klasse, html: '<span class="fly-av-i"></span>', iconSize: [22, 22], iconAnchor: [11, 11] }), keyboard: false, interactive: false })
       .bindTooltip(esc(tekst), { permanent: true, direction: dir, offset: [0, dir === 'top' ? -12 : 12], className: 'map-label lapp-stopp' }).addTo(_aLayer);
     merke(_ombKart.neste, 'neste · ' + _ombKart.neste.name, 'om-neste', 'top');
     if (_ombKart.avstigning && _ombKart.avstigning.id !== _ombKart.neste.id) merke(_ombKart.avstigning, 'av · ' + _ombKart.avstigning.name, 'om-av', 'bottom');
-    if (fitStale && pts2.length) {
-      _aFitKey = rKey;
-      const rkB = reisekortBunn() || 0;
-      _rammer(() => _aMap.fitBounds(L.latLngBounds(pts2), { paddingTopLeft: [FIT_PAD, FIT_PAD], paddingBottomRight: [FIT_PAD, FIT_PAD + rkB], animate: false, maxZoom: FIT_MAKS_ZOOM }));
-    }
     if (userPos) userDot(_aLayer, userPos, { påTrykk: () => _åpneStedPanel() });
     return;
   }

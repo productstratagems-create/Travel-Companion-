@@ -263,3 +263,12 @@ Rapportert: Olasrudveien (bare bussstopp i Entur) ble tegnet med T-bane-glyf og 
 2. Bare avganger uten egen stoppinfo faller tilbake til `_fra`, og som siste utvei ankeret (uverifisert).
 3. Et stopps transportmidler = modiene til avgangene som faktisk går fra det (aldri naboer eller linjer som passerer). Brettspørringen ber nå om `quay{stopPlace{id parent{id}}}`.
 Verifisering: `tests/stoppModi.test.js` (reproduksjon + egenskapstest over 200 tilfeldige fiksturer) og `scripts/sjekk-stoppmodi.mjs` (probe mot ekte Entur).
+
+## 11. Om bord i Reisekort/Auto-kort: samme steg som Underveis (v1.218.628)
+
+Skjermbilde fra turen «3 mot Mortensrud»: streken startet ved neste stopp (ikke ved deg), prikken sto 1,5 km utenfor den, hele resten av turen lå i rammen (prikken i hjørnet), og mellomstoppene manglet. Nå (`src/ombordKart.js`, `src/kartSteg.js`):
+- **Rammen er steget** (`stegNøkkel` + `stegRamme`, samme som Underveis §9): «ombord» = deg + neste stopp på zoom 15; «nær-av» (≤ 2 stopp eller ≤ 90 s) = deg + avstigningen på zoom 16. Nøkkelen har steget med, så rammen settes på nytt når steget skifter, aldri for hver fiks (§4), og ikke etter at du har rørt kartet (§5).
+- **Det ekte sporet** (`fetchJourneyShape`), delt ved nærmeste punkt til deg (`delSpor`): bak deg dempet, foran deg i linjefargen til avstigningen. Lenger enn `SPOR_AVVIK_M = 300` m fra sporet tvinges prikken ikke på linja; da går strekene fra neste stopp. Uten spor: stopp-for-stopp som før. Avstigningen før deg på sporet gir ingen deling (ingen snudd strek).
+- **Mellomstopp som små punkter** (`drawStopLine`, dempes når de ville ligget tett); navn bare på «neste» og «av».
+- **Ikke gjort (egen skive):** fart-zoom (`zoomEtterFart`/`fartMedRo`, som Underveis) og fokusknappens syklus for dette kartet. Kartet følger deg bare via «ute av rammen»-regelen (§4 punkt 5).
+- Bundet av `tests/ombordRamme.test.js`.

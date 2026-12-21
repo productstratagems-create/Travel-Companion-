@@ -1175,3 +1175,10 @@ Nå brukes fiksen til «ved» bare når nøyaktigheten er ≤ 250 m (`VED_MAKS_A
 Tester: `tests/ekteTurTunnel.test.js` (ekte fikser fra loggen; rød mot gammel kode; fire mutanter felt).
 Ikke gjort/ikke verifisert: skjermen er ikke sett (lys/mørk, telefonbredde; «etter rutetid» kan avkortes med ellipse på smal skjerm), og rutetiden i tunnelen er kall fra turstart, ikke oppfrisket. Låsen holder fortsatt til turen er slutt; at du gikk av på Jernbanetorget uten GPS kan ikke vites.
 Onboarding: «etter rutetid» står på raden der posisjonen ellers ville vært; ingen ny introduksjon, brukeren forstår at tiden, ikke GPS, svarer.
+
+## 200. «Etter rutetid» på egen rad (v1.218.622)
+
+Skjermen ble sett (Playwright, 360 og 390 px, lys og mørk, bare raden `.ved-neste` med appens CSS): merket «etter rutetid» inne i `.ved-rad` ble avkortet av ellipsen (innhold 400 px mot 296/326 px). Nå står «posisjon ukjent · etter rutetid» (dempet) på en egen rad under «neste stopp»; ingen rad avkortes av merket.
+Funn som står: «mellom Grønland og Jernbanetorget» er 1 px for bred på 360 px og får ellipse (var slik fra før, ikke endret). Appens bakgrunn var mørk i begge fargemodusene i denne målingen (raden ble satt inn på tom side, ikke i hele auto-reise-skjermen).
+Ikke verifisert: hele skjermen med ekte data i tunnel, ekte telefon.
+Onboarding: merket sier hvorfor posisjonen ikke brukes; ingen introduksjon.

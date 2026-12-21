@@ -212,3 +212,45 @@ describe('Avgangsdetaljer (v1.218.640): når den går, hvor fra, når og hvor du
     for (const id of ['s-alerts', 's-ctas', 'sel-map-wrap']) expect(foldet(document.getElementById(id), 'v-selected'), id).toBe(false);
   });
 });
+
+describe('Rute (v1.218.641): selve ruta og lista står; filtrene foldes', () => {
+  it('foldet: modus- og linjefilter og linjestripa; står: avgangslista, «vanlig»-meldingen, feil og merknad, kartet, retning/stopp', () => {
+    settFokus(true);
+    for (const id of ['mode-filter', 'line-filter', 'line-strip']) expect(foldet(document.getElementById(id), 'v-board'), id).toBe(true);
+    for (const id of ['dep-list', 'board-usual', 'board-error', 'board-notice', 'board-map', 'station-name-btn', 'board-updated', 'walk-summary', 'valgt-sted-spm']) expect(foldet(document.getElementById(id), 'v-board'), id).toBe(false);
+  });
+  it('«vis alt» åpner filtrene på Rute', () => {
+    settFokus(true); fokusVisning('v-board'); veksleAlt();
+    expect(foldet(document.getElementById('line-filter'), 'v-board')).toBe(false);
+  });
+});
+
+describe('Reise (v1.218.641): neste handling, posisjon og stopp foran står; sammenligning og «utforsk videre» foldes; lista bare når handlingen er klar', () => {
+  const bygg = (medHandling) => {
+    document.getElementById('v-reise').innerHTML = '<div id="rs-hode"><span class="rs-brikke rs-pos">posisjon</span></div><div id="rs-topp"><section id="rs-hypotese"></section><div id="rs-innganger"></div>'
+      + '<section id="rs-neste"><div class="rs-kort-boks">neste' + (medHandling ? '<div class="rs-knapper"><button class="rs-knapp cta-btn rs-knapp--hoved">Start</button></div>' : '') + '<div class="rs-utforsk">Eller utforsk videre</div></div></section></div>'
+      + '<div id="rs-innhold-grp"><section id="rs-sammenlign">sammenlign</section><section id="rs-foran">stopp foran</section></div><section id="rs-kart"></section><section id="rs-alt"><ul class="rs-rader"><li>73</li></ul></section><div id="rs-valgtsted"></div><section id="rs-forløp">forløp</section>';
+  };
+  it('foldet: sammenligning, «utforsk videre» og alternativlista (når handlingen er klar)', () => {
+    settFokus(true); bygg(true);
+    for (const s of ['#rs-sammenlign', '.rs-utforsk', '#rs-alt']) expect(foldet(document.querySelector(s), 'v-reise'), s).toBe(true);
+  });
+  it('står: posisjon, neste handling, hypotesen om om bord, inngangene, stopp foran, kartet, «gå tilbake til posisjonen», forløpet', () => {
+    settFokus(true); bygg(true);
+    for (const s of ['#rs-hode', '.rs-pos', '#rs-neste', '#rs-hypotese', '#rs-innganger', '#rs-foran', '#rs-kart', '#rs-valgtsted', '#rs-forløp']) expect(foldet(document.querySelector(s), 'v-reise'), s).toBe(false);
+  });
+  it('uten en klar handling står alternativlista — den er alt brukeren har', () => {
+    settFokus(true); bygg(false);
+    expect(foldet(document.querySelector('#rs-alt'), 'v-reise')).toBe(false);
+  });
+});
+
+describe('Utflukt får ingen Fokusvisning (v1.218.641): planlegging, ikke gjennomføring', () => {
+  it('v-pakker og v-leisure har ikke fold-sett — «Gjennomførbarhet» og «oppdag» er sammenligning; selve turen gjennomføres i Rute/Underveis, som har Fokus', () => {
+    expect(Object.keys(FOKUS_FOLD)).not.toEqual(expect.arrayContaining(['v-pakker']));
+    expect(FOKUS_FOLD['v-pakker']).toBeUndefined();
+    expect(FOKUS_FOLD['v-leisure']).toBeUndefined();
+    fokusVisning('v-pakker');
+    expect(document.documentElement.hasAttribute('data-fokus-har')).toBe(false);   // ingen «vis alt»-linje på en skjerm uten fold
+  });
+});

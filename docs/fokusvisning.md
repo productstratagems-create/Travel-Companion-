@@ -1,6 +1,6 @@
 # Fokusvisning — forslag (Saab Night Panel-prinsippet)
 
-Status: **skive 1–2 bygd: kjerne + Reisekort/Auto-tavla (v1.218.639), Underveis og Avgangsdetaljer (v1.218.640).** Resten (Rute/Utflukt/Reise, vekkelinja) står igjen — se «Bygging» nederst. Dokumentet er det felles grunnlaget.
+Status: **skive 1–3 bygd: kjerne + Reisekort/Auto-tavla (v1.218.639), Underveis og Avgangsdetaljer (v1.218.640), Rute og Reise (v1.218.641).** Utflukt får med vilje ingen Fokusvisning. Vekkelinja står igjen — se «Bygging» nederst. Dokumentet er det felles grunnlaget.
 
 ## Hva det er, og hva det ikke er
 Fokusvisning handler om **oppmerksomhet, ikke lysstyrke**. Det er ikke mørk modus (den finnes, standard dark/bluegrey, `src/theme.js`) og ikke et nattmodus; det skal virke også på dagtid.
@@ -27,7 +27,7 @@ Alt annet er **foldet sammen, ett trykk åpner** («ingenting kastes for å rydd
 | Auto-tavla | nærmeste relevante avganger: linje, retning, tid, plattform | lange lister, mindre relevante retninger, sekundære stopp |
 | Underveis | neste stopp, hvor man går av, evt. bytte, endringsvarsler | historikk, rutedetaljer, gjennomførte etapper |
 | Rute | valgt rute, neste etappe, tidspunkt, kritiske bytter | alternativsammenligning (modusen er mindre nyttig under aktiv planlegging) |
-| Utflukt | neste stopp, retning, avstand, fremdrift | inspirasjon, lange beskrivelser under gjennomføring |
+| Utflukt | *(rettet i v1.218.641: ingen Fokusvisning — se skive 3)* | — |
 | Innstillinger/redigering | uendret | — |
 
 ### Forhold til Running / Comfort / Planning
@@ -78,7 +78,7 @@ Ingen skjerm er sett i modusen (den finnes ikke); inventaret er lest fra kode og
 ## Bygging, status
 1. Kjerne + Reisekort/Auto-tavla — **bygd** (v1.218.639).
 2. Underveis + Avgangsdetaljer — **bygd** (v1.218.640): se under.
-3. Rute, Utflukt, Reise — ikke bygd.
+3. Rute, Reise — **bygd** (v1.218.641); Utflukt — **bevisst ikke**: se under.
 4. Vekkelinja (innstilt, rekker ikke, bytte, GPS usikker, fremme) — ikke bygd; «plattform endres» og «bussen nærmer seg» venter på datagrunnlag.
 
 Sett på skjermen i skive 1: handlingsboksen og «vis alt»-linja i Chromium på 390 px, lys og mørk, mot fikstur-HTML (sandkassen når ikke Entur). Ikke verifisert: ekte turer og ekte data, kartet bak kortet, og dra-oppførselen til kortet med Fokus på.
@@ -88,3 +88,9 @@ Sett på skjermen i skive 1: handlingsboksen og «vis alt»-linja i Chromium på
 - **Avgangsdetaljer** (`#v-selected`): foldes vær (`.sel-weather`) og reiseplan-folden (`.itin-fold`). Står: tog/retning, live-status, hvor fra, avgang og ankomst, nedtelling til du må gå, «avgikk», meldinger om avgangen, REIS-knappene og kartet.
 - Avgjørelse under arbeidet: «neste-panelet» (`#t-next`) foldes IKKE, fordi dokumentet lover «bekreftelse og evt. neste mulighet» ved ankomst, og fordi appen selv bestemmer når det vises.
 - Sett på skjermen: Underveis med Fokus på og av (fikstur-HTML, 390 px, mørk). Avgangsdetaljer er testet mot DOM-fikstur, ikke sett på skjermen. Ikke verifisert: ekte turer, alle faser (på plattformen, ankommet) på skjermen.
+
+## Skive 3 — bygd (v1.218.641): Rute og Reise; Utflukt bevisst uten
+- **Rute** (`#v-board`): bare filtrene foldes (`#mode-filter`, `#line-filter`, `#line-strip`). Avgangslista er selve ruta, ikke «alternativer», så den står; likeså «din vanlige avgang går ikke»-meldingen, feil, merknader, kartet og «gå tilbake til posisjonen».
+- **Reise** (`#v-reise`): foldes sammenligning av transportmiddel (`#rs-sammenlign`), «Eller utforsk videre» (`.rs-utforsk`) og alternativlista (`#rs-alt`) — den siste bare når «neste»-kortet har en klar handling (`.rs-knapp--hoved`); uten handling er lista alt brukeren har. Står: posisjonsbrikken, neste handling, «ser ut til å være om bord»-hypotesen, inngangene, stopp foran, kartet, «gå tilbake til posisjonen» og forløpet.
+- **Utflukt (rettelse av dette dokumentets første utkast):** tabellen over lovet «neste stopp, retning, avstand, fremdrift» på Utflukt. Skjermen finnes ikke i den formen: `v-pakker` er oppdag → detaljer → gjennomførbarhet (planlegging og sammenligning), og «Start utflukten» fører videre til Rute/Underveis, som har Fokusvisning. Å folde planlegging er det dokumentet selv kaller lite hensiktsmessig, så Utflukt får ingen fold-sett (testet: `FOKUS_FOLD['v-pakker']` er udefinert, og ingen «vis alt»-linje vises der).
+- Sett på skjermen: ikke Rute og ikke Reise (begge tegnes av appen fra live data som sandkassen ikke når); verifisert mot DOM-fikstur med appens egne id-er og klasser. Ikke verifisert: at fikstur-strukturen stemmer med alle tilstander som Reise tegner (ankommet, om bord, ingen anbefaling).

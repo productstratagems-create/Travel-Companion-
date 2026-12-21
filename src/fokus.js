@@ -39,6 +39,17 @@ export const FOKUS_FOLD = Object.freeze({
     '.sel-weather',
     '.itin-fold',
   ]),
+  // RUTE (v1.218.641): selve ruta og avgangslista ER det brukeren ser på (den er ikke «alternativer» her), så bare filtrene foldes. «Vanlig avgang går ikke»-meldingen, feil og merknader står.
+  'v-board': Object.freeze([
+    '#mode-filter', '#line-filter', '#line-strip',
+  ]),
+  // REISE (v1.218.641): neste handling, posisjon, stopp foran, kartet og forløpet står; sammenligning av transportmiddel og «utforsk videre» foldes, og alternativlista bare når en klar handling står i «neste»-kortet.
+  'v-reise': Object.freeze([
+    '#rs-sammenlign',
+    '.rs-utforsk',
+    '&:has(#rs-neste .rs-knapp--hoved) #rs-alt',
+  ]),
+  // UTFLUKT (v-pakker, v-leisure) har med vilje INGEN fold-sett: skjermene er planlegging og gjennomførbarhet (oppdag → detaljer → gjennomførbarhet), ikke gjennomføring. «Start utflukten» fører til Rute/Underveis, som har Fokusvisning.
 });
 
 export const FOKUS_ALDRI = Object.freeze([
@@ -54,6 +65,10 @@ export const FOKUS_ALDRI = Object.freeze([
   '#t-num', '#t-lbl', '#t-clock', '#t-label', '#t-cancel', '#t-conn-alert', '#t-alerts', '#t-live', '#j-strip', '#t-map', '#t-train-bar', '.alight-card', '.tc-head',
   // Avgangsdetaljer
   '.train-chip', '#s-live-status', '#s-alerts', '#s-ctas', '.leaveby-hero', '.departed-banner', '.sv-hvor', '#sel-map',
+  // Rute
+  '#dep-list', '#board-usual', '#board-error', '#board-notice', '#board-map', '#walk-summary', '#valgt-sted-spm', '#board-updated',
+  // Reise
+  '#rs-hode', '#rs-neste', '#rs-hypotese', '#rs-innganger', '#rs-foran', '#rs-kart', '#rs-valgtsted', '#rs-forløp',
 ]);
 
 const PREFIKS = 'html[data-fokus="på"]';

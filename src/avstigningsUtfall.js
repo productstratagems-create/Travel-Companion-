@@ -32,12 +32,12 @@ const ukjent = grunn => ({ kategori: 'ukjent', stopp: null, konfidens: 'ingen', 
 const samme = (a, b) => !!a && !!b && (a.id && b.id ? a.id === b.id : !!a.name && a.name === b.name);
 
 /**
- * @param {{stopp:Array<{id,name,lat,lon,tid?}>, spor:Array<{lat,lon,at,acc?}>, anbefalt:{id,name}|null, nyTurTid?:number|null}} inn  spor eldst først, `at`/`tid`/`nyTurTid` i ms
- * @returns {{kategori:'fulgt-sannsynlig'|'annet-sannsynlig'|'ukjent', stopp:{id,name,dist}|null, konfidens:'høy'|'middels'|'lav'|'ingen', signaler:string[], grunn?:string, begrunnelse:string}}
+ * OBSERVERT AVSTIGNING (v1.218.637): hvor gikk du av, uten å sammenligne med noen anbefaling? Samme fem signaler og samme regel som `avstigningsUtfall`; brukes til regnskapet når ingen avstigning var anbefalt.
+ * @returns {{kategori:'observert'|'ukjent', stopp:{id,name,dist}|null, konfidens:'høy'|'middels'|'ingen', signaler:string[], grunn?:string, _T?:object}}
  */
-export function avstigningsUtfall({ stopp, spor, anbefalt, nyTurTid = null } = {}) {
+export function observertAvstigning({ stopp, spor, nyTurTid = null } = {}) {
   const st = (stopp || []).filter(s => s && Number.isFinite(s.lat) && Number.isFinite(s.lon));
-  if (!anbefalt || !st.length) return ukjent('ingen-anbefaling-eller-stopp');
+  if (!st.length) return ukjent('ingen-stopp');
   const f = (spor || []).filter(ok).sort((a, b) => a.at - b.at);
   if (f.length < MIN_FIKSER_UTFALL) return ukjent('for-få-fikser');
 
@@ -70,12 +70,21 @@ export function avstigningsUtfall({ stopp, spor, anbefalt, nyTurTid = null } = {
 
   const bærer = signaler.includes('fartsovergang') || signaler.includes('forlot-ruta');
   if (signaler.length < 2 || !bærer) return ukjent('for-få-signaler');
-  const konfidens = signaler.length >= 3 ? 'høy' : 'middels';
-  const fulgt = samme(T, anbefalt);
+  return { kategori: 'observert', stopp: { id: T.id || null, name: T.name || null, dist: Math.round(T.dist) }, konfidens: signaler.length >= 3 ? 'høy' : 'middels', signaler, _T: T };
+}
+
+/**
+ * @param {{stopp:Array<{id,name,lat,lon,tid?}>, spor:Array<{lat,lon,at,acc?}>, anbefalt:{id,name}|null, nyTurTid?:number|null}} inn  spor eldst først, `at`/`tid`/`nyTurTid` i ms
+ * @returns {{kategori:'fulgt-sannsynlig'|'annet-sannsynlig'|'ukjent', stopp:{id,name,dist}|null, konfidens:'høy'|'middels'|'lav'|'ingen', signaler:string[], grunn?:string, begrunnelse:string}}
+ */
+export function avstigningsUtfall({ stopp, spor, anbefalt, nyTurTid = null } = {}) {
+  if (!anbefalt || !(stopp || []).length) return ukjent('ingen-anbefaling-eller-stopp');
+  const o = observertAvstigning({ stopp, spor, nyTurTid });
+  if (o.kategori !== 'observert') return o;
+  const fulgt = samme(o._T, anbefalt);
+  const { _T, ...rest } = o;
   return {
-    kategori: fulgt ? 'fulgt-sannsynlig' : 'annet-sannsynlig',
-    stopp: { id: T.id || null, name: T.name || null, dist: Math.round(T.dist) },
-    konfidens, signaler,
-    begrunnelse: 'Du gikk sannsynligvis av ved ' + (T.name || 'et stopp') + (fulgt ? '' : ', ikke ved ' + (anbefalt.name || 'anbefalt stopp')) + ' (' + signaler.join(', ') + ').',
+    ...rest, kategori: fulgt ? 'fulgt-sannsynlig' : 'annet-sannsynlig',
+    begrunnelse: 'Du gikk sannsynligvis av ved ' + (o.stopp.name || 'et stopp') + (fulgt ? '' : ', ikke ved ' + (anbefalt.name || 'anbefalt stopp')) + ' (' + o.signaler.join(', ') + ').',
   };
 }

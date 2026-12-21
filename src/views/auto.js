@@ -96,6 +96,7 @@ import { filterVekt } from '../ombordForvekt.js';
 import { kontekstFase, faseInput, roligFase } from '../kontekstFase.js';
 import { tikkAktiv, avgjørUtfall, rydd, normaliserLogg } from '../anbefalingsregnskap.js';
 import { sikkerhetFra } from '../svarKontrakt.js';
+import { vurderAvstigning, leggTilAv, ryddAv, AV_VENT_MS } from '../avstigningsregnskap.js';
 import { ombordKart } from '../ombordKart.js';
 import { grenerFra, grenLapp } from '../overgangsGrener.js';
 import { ombordFølg } from '../kartSteg.js';
@@ -1574,6 +1575,7 @@ function _ombordSvar(nå) {
 registrerBeregner(_ombordSvar);
 registrerBekreft(nøkkel => (_lås && _lås.k.nøkkel === nøkkel ? _bekreftLinje() : _velgLinje(nøkkel)));   // brukerens ✓ Ja på merket (v1.218.593)
 function _påLinjaMedLåsRå(nå) {
+  _avstigningTikk(nå);
   const sp = sporVindu(state.posTrail, state.posTrailLang, nå);   // de siste minuttene (delt med dommen i _ombordDom)
   // OMLASTING (v1.218.25): låsen fra før omlastingen, hvis turen fortsatt går.
   if (!_lås && !_låsHentet) {
@@ -1637,6 +1639,7 @@ function _påLinjaMedLåsRå(nå) {
   // startet reise (`kilde 'reise'`): den ble talt da du trykket «på».
   if (!r.lås && _lås && _lås.kilde !== 'reise' && String(r.hendelse || '').startsWith('sluppet')) {
     lærAvstigning(_lås.k, state.posTrailLang && state.posTrailLang.length ? state.posTrailLang : (sp), r.hendelse);
+    _avstVent = { k: _lås.k, hendelse: r.hendelse, tid: nå };   // avstigningsregnskapet (v1.218.637): leses AV_VENT_MS etterpå, når sporet har en gange-hale
   }
   _lås = r.lås;
   // Lagret når den endres — tur eller kilde — ikke hvert sekund.
@@ -6561,6 +6564,21 @@ export const REGNSKAP_SLETTET = 'tc:regnskap-slettet';
 if (typeof window !== 'undefined') window.addEventListener(REGNSKAP_SLETTET, () => { _regnskap = []; _regnskapAktiv = null; _ombordSettRegn = []; });
 function _lesRegnskap() { if (!_regnskap) { try { _regnskap = JSON.parse(storage.get(REGNSKAP_KEY) || '[]'); } catch { _regnskap = []; } if (!Array.isArray(_regnskap)) _regnskap = []; _regnskap = normaliserLogg(_regnskap); } return _regnskap; }
 function _lagreRegnskap(l) { _regnskap = l; try { storage.set(REGNSKAP_KEY, JSON.stringify(l)); } catch { /* fullt lager: regnskapet lever i minnet */ } }
+/* AVSTIGNINGSREGNSKAP (v1.218.637, src/avstigningsregnskap.js): hvor du sannsynligvis gikk av, lest av sporet en liten stund etter at turlåsen ble sluppet. Måleinstrument: endrer ingenting, lagrer ingen koordinater. Sporet lever bare i minnet; lukkes appen før vurderingen, blir det ingen post (ikke en feil). */
+const AVST_KEY = 't.avstigningsregnskap';
+let _avstVent = null;
+function _avstigningTikk(nå) {
+  if (!_avstVent || nå < _avstVent.tid + AV_VENT_MS) return;
+  const v = _avstVent; _avstVent = null;
+  try {
+    const spor = state.posTrailLang || [];
+    const lært = avstigningsStopp(v.k, spor.filter(f => f.at <= v.tid + AV_VENT_MS), v.hendelse);
+    const post = vurderAvstigning({ k: v.k, hendelse: v.hendelse, spor, slippTid: v.tid, nå, lært: lært ? { id: lært.id, name: lært.name } : null });
+    if (!post) return;
+    let l = []; try { l = JSON.parse(storage.get(AVST_KEY) || '[]'); } catch { l = []; }
+    storage.set(AVST_KEY, JSON.stringify(ryddAv(leggTilAv(Array.isArray(l) ? l : [], post), nå)));
+  } catch { /* måleinstrument: aldri en feil for brukeren */ }
+}
 // AP3 (v1.218.617): observasjonsflaten leser det som alt er regnet ut. Ingenting her regner eller endrer noe.
 let _obsDel = null, _obsForslag = null;
 registrerObservator('tavle', () => !_obsDel ? null : { stopp: _stop ? { id: _stop.id, navn: _stop.name } : null,

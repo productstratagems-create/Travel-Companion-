@@ -1240,3 +1240,12 @@ Bestilt som oppfølging av §206. Kartet om bord følger deg nå med zoom etter 
 Tester: `tests/ombordFolg.test.js` (ni mutanter felt).
 Ikke verifisert: **skjermen er ikke sett** (samme tomme Reisekort-flate i nettleserprøven som i §206/§207); fart-trinnene (2/6/15 m/s) og kantmarginen (15 %) er Underveis' hypoteser, ikke målt på ekte turer; at +/-knappene og dra/knip fortsatt føles rolige når kartet flytter seg av seg selv; at kortets høyde (`reisekortBunn`) sentrerer prikken over kortet.
 Onboarding: finner ✔ (samme fokusknapp som før, nå med en tekst som sier hva den gjør) forstår ✔ («følg meg» / «hele resten av turen») verdi ✔ (kartet følger deg uten at du må røre det, og du kan se hele turen med ett trykk); ingen ny introduksjon.
+
+## 209. Hjemover-påstigning, rolig gangrute og diagnose av gangmål (v1.218.631)
+Bestilt: «Kjør A-D».
+- **Hjemover (A3):** overskriften «beste stopp for hjemover» følger nå reisesøket hjem (første etappe av raskeste forslag, `besteHjem` i `src/reiseoppgaver.js`), som mot sentrum, i stedet for bare telleregelen. Uten svar fra søket, eller når det er raskest å gå: som før.
+- **Gangruta blafrer ikke (D1):** `src/api/approach.js` husker ferdige ruter per nøkkel i to minutter. Veksler nøkkelen A→B→A mens du står stille, vises A-ruta straks igjen uten tomt øyeblikk og uten ny forespørsel. Ny nøkkel (du flytter deg eller målet endres) gir fortsatt tom rute til den nye er hentet.
+- **Mortensrud-sløyfa (D2):** årsaken er IKKE funnet. Hypotese: «gå senest» regnes til tidsstoppet (`_selStoppLL`), mens kartruta tegnes til avgangens påstigning (`legs[0].stops[0]`) — to stopp. Avviket > 150 m logges nå som «gangmål avviker: …» (`src/views/selected.js`). Rettes når loggen viser det.
+Tester: `tests/reiseoppgaver.test.js` (+3), `tests/approach.test.js` (+2, røde mot gammel kode), `tests/gangMålAvvik.test.js`; fire mutanter felt for A3, fire for D1.
+Ikke verifisert: skjermen er ikke sett; ikke prøvd mot ekte Entur/Valhalla; D1 er bygd på v3-målet (nøkkelflipp ved målendring), v4-eksporten er ikke levert; D2 er bare diagnose.
+Onboarding: finner ✔ (samme overskrift og kart, ingen ny flate) forstår ✔ (ingen ny tekst; loggen er for oss) verdi ✔ (hjemover peker på riktig stopp, gangruta står stille).

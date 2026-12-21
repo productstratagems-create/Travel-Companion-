@@ -111,11 +111,20 @@ export function motSentrum(retninger, ktx = {}) {
 }
 
 /**
- * HJEMOVER: retningene som når et hjemover-stopp (eventuelt via bytte). Beste
- * påstigning fra reisesøk finnes ikke ennå for hjemover (plangrunnlaget,
- * åpent spørsmål 3) — `beste` er null, og overskriften følger telleregelen.
+ * BESTE PÅSTIGNING HJEM (v1.218.631, plangrunnlaget åpent spørsmål 3): første etappe av det raskeste reisesøk-forslaget hjem (`hjemRaskest`, lagret som `hjemSøk.raskest`), på samme form som `besteFraReiser`: { id, name, ank }. Null uten søk, uten stopp-id, eller når gange alene er raskest (hjemRaskest gir da null). Ren.
+ */
+export function besteHjem(hjemSøk) {
+  const rk = hjemSøk && hjemSøk.raskest;
+  if (!rk || !rk.fraId) return null;
+  return { id: rk.fraId, name: rk.fraNavn || '', lat: rk.lat, lon: rk.lon, ank: Number.isFinite(rk.framme) ? rk.framme : null };
+}
+
+/**
+ * HJEMOVER: retningene som når et hjemover-stopp (eventuelt via bytte), og
+ * beste påstigning slik reisesøket hjem velger den (som mot sentrum). Uten
+ * søk er `beste` null, og overskriften følger telleregelen.
  */
 export function hjemover(retninger, ktx = {}) {
   const r = (retninger || []).filter(d => hjemoverDom(d, ktx).hjem);
-  return { oppgave: HJEMOVER, retninger: r, beste: null };
+  return { oppgave: HJEMOVER, retninger: r, beste: besteHjem(ktx.hjemSøk) };
 }

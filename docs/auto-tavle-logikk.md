@@ -96,7 +96,7 @@ du står ved stoppet.
 «mot sentrum» og målområdene velges påstigningen på reisen som er
 tidligst framme i Enturs reisesøk fra der du er (`besteFraReiser`,
 `src/reiseTil.js`) — slik Entur selv velger. Telleregelen over er
-reserven («hjemover», «alle», eller før reisesøket har svart).
+reserven («alle», eller før reisesøket har svart; hjemover følger reisesøket hjem, `besteHjem`, v1.218.631).
 
 **Overskriften flyttes, tavla står** (v1.218.283): når overskriften flyttes
 til et stopp hvis avganger allerede er flettet inn (`byttUtenNyTavle`), hentes

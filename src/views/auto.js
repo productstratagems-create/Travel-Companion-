@@ -67,7 +67,7 @@ import { predictDest, autoJumpDest, destRanking, vanestyrke, ferskhet, vaneMerke
 import { sistReist } from '../api/eventLog.js';
 import { erInnstilt } from '../innstilt.js';
 import { canCatch, catchable } from '../reiseberegning.js';
-import { retningDom, hjemoverDom, flyDom, jobboverDom } from '../reiseoppgaver.js';
+import { retningDom, hjemoverDom, flyDom, jobboverDom, besteHjem } from '../reiseoppgaver.js';
 import { kontekstStopp, foretrukket } from '../reisekontekst.js';
 import { rangerAvstigning, avstigningTekst, sentrumAvstigning, sentrumAvstigningTekst } from '../avstigningsvalg.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
@@ -2872,7 +2872,8 @@ function _renderWhere() {
     // på reisen som er tidligst framme det beste stoppet — ikke den med flest
     // avganger. Telleregelen er reserven (hjemover, alle, uten svar).
     const kv = _autoTavle && _atRetning !== 'alle' && _atRetning !== 'hjem' ? _kombi.get(_tavle().id + '|' + _atRetning) : null;
-    const viaReise = kv && Array.isArray(kv.tps) ? besteFraReiser(kv.tps, nåW) : null;
+    // Hjemover (v1.218.631): samme regel, reisesøket hjem (src/reiseoppgaver.js besteHjem) i stedet for tellereserven.
+    const viaReise = kv && Array.isArray(kv.tps) ? besteFraReiser(kv.tps, nåW) : (_autoTavle && _atRetning === 'hjem' ? besteHjem(_hjemSøk.get(_stop.id)) : null);
     // BARE TIL STOPP I TAVLA (v1.218.284). Rapportert med opptak: «mot Oslo
     // sentrum» flyttet overskriften til Kantarellen (15 min), som ikke var i
     // tavla — ny tavle, nye knapper, valget borte, ping-pong. Ligger

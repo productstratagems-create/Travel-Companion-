@@ -1205,3 +1205,10 @@ Eksport v3 frifant GPS-driften og pekte på mål-bytte (MÅL) som kilde til 2,75
 Tester: `tests/driftKildeKabling.test.js`, `tests/driftmaling.test.js`, `tests/walkKeyÅrsak.test.js` (sju mutanter felt).
 Ikke verifisert: årsaken i appen (hypotesen om to skjermer som veksler er ikke bevist), flimmer på kartet, Android. Neste: 3–5 dager ny måling, så rettelse på bevis.
 Onboarding: ingen brukerflate (målingen er av som standard og vises i innstillinger som før).
+
+## 204. Mens vi venter: anbefalinger, pull-kriterium og lesing av målingen (v1.218.626)
+
+Bare dokumenter og et leseverktøy (`scratchpad/driftlesing.mjs`); appen er uendret. `docs/plangrunnlag.md` har fått anbefalinger til de fem åpne spørsmålene (ikke besluttet) og et pull-kriterium for regional/nasjonal «hvor langt». `docs/driftmaling.md`: `approachRoute` har ingen hurtigbuffer per nøkkel (lest i koden).
+Observert i skjermbilde fra brukeren (Mortensrud, 07:35, avgangsdetaljer for 71 → 54): gangruta er en sløyfe på tvers av kartutsnittet, og skjermen sier «13 min til avgang» sammen med «gå senest 07:25 · passert for 11 min siden». Det betyr en gangtid på ca. 24 min for et stopp som i luftlinje ligger noen hundre meter unna. Ikke forklart: om ruta er Valhallas ekte omvei, en feilsnappet start eller en gammel/unøyaktig posisjon; loggen «gangrute: <kilde> · N m» for den visningen trengs. Ikke rettet.
+Ikke verifisert: årsaken til sløyfa, hva som sto i loggen, om dette er ett av flipp-tilfellene i drift-målingen.
+Onboarding: ingen brukerflate.

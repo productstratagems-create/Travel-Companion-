@@ -7018,6 +7018,7 @@ function _tegnAutoTavle(body) {
     else if (_bilBehov) res = { status: 'henter' };
     _bilBehovHtml = bilBehovHtml({ valgt: _bilBehov, res });
   }
+  { const va = document.getElementById('v-auto'); if (va) va.classList.toggle('bil-modus', _bilT === 'bil'); }   // skjuler gangtid og stoppoverskrift mens du kjører (v1.218.655)
   const _bilHtml = _bilT === 'bil' ? bilKortHtml() + _bilBehovHtml : _bilT === 'tilbud' ? bilTilbudHtml() : '';
   const _bodyHtml = _bilT === 'bil' ? _bilHtml : _bilHtml + (_ombordKort ? (_ovRkHtml || '<div class="dest-prev-empty">ser etter overganger …</div>') + _ombordKnapp : _bodyHtml0 + _ombordKnapp);
   if (uendretTegning({ sist: body._sistHtml, ny: _bodyHtml, sistNode: body._sistNode, node: body.firstChild, sistData: body._sistDirs, data: _dirs })

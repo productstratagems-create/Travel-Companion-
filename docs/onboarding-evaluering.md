@@ -252,3 +252,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 165 | 1.218.652 | Bil-modus etappe 1: «Kjører du bil?» ved fart uten kollektivtur. | Onboarding: spørsmål i kontekst, ingen introduksjon; svar telles lokalt. |
 | 166 | 1.218.653 | Bil-modus etappe 2: behovs-chips foran deg. | Onboarding: ingen introduksjon; kommer i bil-modus. |
 | 167 | 1.218.654 | Bil-modus: feilmelding med årsak og «Prøv igjen». | Onboarding: friksjon (feil uten vei videre) rettet. |
+| 168 | 1.218.655 | Bil-visningen kompakt; gangtid skjult. | Onboarding: friksjon (rulling, motstridende beskjed) rettet. |

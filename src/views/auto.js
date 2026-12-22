@@ -20,6 +20,7 @@
  */
 import { metresBetween } from '../haversine.js';
 import { POS_HYST_M, snapPos, snapMin, roligVerdi, KART_RO_NULL_MS, KART_RO_BYTT_MS } from '../ui/kartHysterese.js';
+import { visRetningsside, retningsKort, retningssideHtml, RETNING_SETT_KEY } from '../onboardingRetning.js';
 import { fokusEtterHtml, etterFase } from '../ui/fokusEtter.js';
 import { aktiverReisekort, reisekortBunn, reisekortDrar } from '../ui/reisekort.js';
 import { nivåTak, symbolNivå, ledigFlate } from '../ui/kartNivå.js';
@@ -2338,6 +2339,7 @@ function _planleggOnbSlipp() {
 /** Ventesiden: teksten + et skjelett i avgangsradens form (v1.218.385). Bestilt: «en bar eller liknende så bruker ikke blir utålmodig». Proven: skeleton for kjent layout, ikke en falsk fremdriftsbar. */
 export const ONB_VENTER_HTML = '<div class="onb-venter" role="status" aria-live="polite"><p>Finner stoppene nær deg …</p><div class="onb-skjelett" aria-hidden="true">' + '<span class="onb-skj-rad"><i class="onb-skj-min"></i><i class="onb-skj-linje"></i><i class="onb-skj-tekst"></i></span>'.repeat(3) + '</div></div>';
 function _settOnbSide(på) {
+  if (på && _fasteVist) _onb2Vist = true;   // side 2 står: side 3 kan følge (v1.218.650)
   if (_onbSide === på) return;
   _onbSide = på;
   const v = typeof document !== 'undefined' && document.getElementById('v-auto');
@@ -2349,6 +2351,31 @@ function _settOnbSide(på) {
   try { oppdaterAutoTittel(); } catch { /* */ }
 }
 const FASTE_AVVIST_KEY = 't.fasteStoppAvvist';
+/* ONBOARDING SIDE 3 (v1.218.650, src/onboardingRetning.js): etter «Hvor reiser du fra?», med GPS-posisjon, velger brukeren retning med ekte avganger. Én gang. */
+let _onb2Vist = false, _retVentFra = null;
+function _tegnRetningSide(el, nå) {
+  if (state.posVenter || !_stop || !visRetningsside({ gps: hvorErDu().gps && !hvorErDu().valgt, besvart: onboardingBesvart(), sett: storage.get(RETNING_SETT_KEY) === '1', side2Vist: _onb2Vist })) return false;
+  const here = _stop.lat != null ? { lat: _stop.lat, lon: _stop.lon } : null;
+  const kv = here ? _kombiFor('mot', here, nå) : null;
+  const hs = _hjemSøk.get(_stop.id), rk = hs && hs.raskest;
+  const venter = kv && kv.tps === 'henter';
+  if (_retVentFra == null) _retVentFra = nå;
+  if (venter && nå - _retVentFra < ONB_VENT_MS) { _settOnbSide(true); el.style.display = ''; if (!el.querySelector('.onb-venter')) el.innerHTML = ONB_VENTER_HTML; return true; }
+  const kort = retningsKort({ mot: kv && Array.isArray(kv.tps) ? kv.tps : null, motTittel: _retningTekst('mot'), hjem: rk ? { kode: rk.kode, går: rk.går, fraNavn: rk.fraNavn, framme: rk.framme } : null, nå });
+  const ferdig = () => { _onb2Vist = false; _retVentFra = null; try { storage.set(RETNING_SETT_KEY, '1'); } catch { /* */ } };
+  if (!kort.length) { ferdig(); _settOnbSide(false); return false; }   // ingenting å vise: siden tilbys ikke (ingen tom side)
+  _settOnbSide(true); el.style.display = '';
+  const html = retningssideHtml(kort);
+  if (el._retHtml !== html) {
+    el._retHtml = html; el.innerHTML = html;
+    el.querySelectorAll('[data-ret-valg]').forEach(b => b.addEventListener('click', () => {
+      const v = b.dataset.retValg; ferdig(); el._retHtml = null;
+      _atRetning = v; if (v !== 'alle') _lagreRetning(v);
+      _atGrense = TAVLE_SIDE; _spørsmålMemo = { t: 0, kilde: null }; _settOnbSide(false); el.innerHTML = ''; _renderBody(); _renderWhere();
+    }));
+  }
+  return true;
+}
 let _fasteÅpen = null, _fasteVist = false, _fasteListe = null, _fasteFeil = null;   // rollen som velges nå: 'hjem' | 'jobb' | null
 /** Kortet trenger bare stoppene ved deg, ikke tavla (v1.218.389): onboarding kommer FØR tavla. */
 const _stoppFunnet = () => !!(state.nearestStation || (state.nearestStations && state.nearestStations.length));
@@ -2457,6 +2484,7 @@ function _renderProfilQ(nå) {
   const valgt = _spørsmålNå(nå);
   if (valgt === 'faste' && (!_onbSluppet || _fasteVist) && _tegnFasteStopp(el)) return;   // aldri oppå tavla (v1.218.388)
   _fasteVist = false;   // kortet er ikke tegnet nå (v1.218.391): ellers sto onboarding-siden igjen etter svaret og tavla uteble til nettleser-refresh
+  if (_tegnRetningSide(el, nå)) return;
   // VENTETID FØR KORTET (v1.218.381): en ny bruker som har valgt posisjon/sted skal ikke se kartet og nærmeste stopp blinke forbi mens tavla hentes. Siden står i ro med en kort tekst i opptil ONB_VENT_MS; kommer ikke kortet, åpnes tavla som vanlig.
   if (!onboardingBesvart() && !state.posVenter && (hvorErDu().gps || hvorErDu().valgt)) {
     if (_onbVentFra == null) _onbVentFra = nå;

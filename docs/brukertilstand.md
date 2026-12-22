@@ -1363,3 +1363,9 @@ Etter-avstigning-kortet følger deg: bytte (nedtelling, «gå nå», ved stoppet
 Tester: `tests/fokusEtter.test.js` (13) + 1 i avstigningsanbefaling; 9 mutanter (M80–M88), M83 (grensen for «gå nå») overlevde først og fikk grensetest. Sett på skjermen (390 px, lys; fikstur, alle faser).
 Ikke verifisert: mot ekte turer; terskler er hypoteser.
 Onboarding: ingen introduksjon; kortet dukker opp når du har gått av.
+
+## 228. Onboarding side 3: «Hvor skal du nå?» (v1.218.650)
+Rett etter «Hvor reiser du fra?», med GPS-posisjon (ikke valgt sted) og bare én gang, velger brukeren retning på ekte avganger: «Mot Oslo sentrum · 3 mot Kolsås fra Mortensrud · går 12:15 · framme 12:40», «Hjemover» når hjem-søket har svar, og «Vis alt». Trykk lagrer chipvalget (som å trykke chipen). Venter maks 5 s på søket; uten svar for noen retning vises ingen side. Ny ren modul `src/onboardingRetning.js`, nøkkel `t.onbRetningSett`.
+Tester: `tests/onboardingRetning.test.js` (7, delvis kilde-grep for koblingen i auto.js); 9 mutanter (M89–M97) felt. Sett på skjermen (390 px, mørk; fikstur av siden).
+Ikke verifisert: selve flyten mot ekte data/førstegangsbruker (Entur nås ikke herfra); «Andre retninger» er ikke med (tavla regner dem først etter at stoppet er valgt); siden vises bare om side 2 ble vist i samme økt.
+Onboarding: finner (kommer av seg selv etter side 2), forstår (én linje + ekte avganger), verdi her og nå (første anbefaling valgt før tavla). Tre sider kan være for mye — mål i onboardingloggen.

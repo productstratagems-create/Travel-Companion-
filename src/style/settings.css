@@ -1546,3 +1546,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .lapp-gren{font-size:11px;padding:2px 6px;opacity:.95}
 .lapp-gren.r-soon{border-color:var(--warn,#d97706)}
 .lapp-gren.r-now{border-color:var(--bad,#dc2626)}
+/* Onboarding side 3 (v1.218.650): retningskortet er en knapp i samme kort-språk som side 2; raden under tittelen er avgangen. */
+.retning-kort{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.retning-kort b{font-size:1.05rem;text-align:left;align-self:flex-start}
+.retning-rad{font-size:.92rem;color:var(--text-soft);line-height:1.35}

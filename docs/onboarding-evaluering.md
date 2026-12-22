@@ -247,3 +247,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 160 | 1.218.647 | Fokusvisning: vekkelinje og «vis alt» flyter ikke oppå innhold; kortet står stille under drag. | Onboarding: ingen ny introduksjon; samme tekst, ny plass (i kortets topplinje). |
 | 161 | 1.218.648 | Etter avstigning: bytte/siste strekk-kort; kortene skjules i «vis alt». | Onboarding: ingen introduksjon; kortet kommer når du har gått av. |
 | 162 | 1.218.649 | Fra avstigning til framme: fem faser i etter-kortet. | Onboarding: ingen introduksjon; kortet kommer når du har gått av. |
+| 163 | 1.218.650 | Side 3 «Hvor skal du nå?»: retningskort med ekte avganger etter side 2 (GPS, én gang). | Onboarding: ny side; finner/forstår/verdi vurdert; mål om tre sider er for mange. |

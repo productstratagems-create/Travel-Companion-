@@ -243,3 +243,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 156 | 1.218.643 | Fokusvisning: sluttkontroll og samlet status i docs/fokusvisning.md. | Onboarding: ingen brukerflate. |
 | 157 | 1.218.644 | Anbefalt avstigning lagres per tur (lokalt), så regnskapet kan svare «fulgte du den?». | Onboarding: ingen brukerflate. |
 | 158 | 1.218.645 | Fokusvisning: kontekststyrt handlingskort (fase styrer hva som står; statusord bare ved avvik; «Av» i valgfasen). | Onboarding: ingen ny introduksjon; heroen sier handlingen og hver linje svarer på ett spørsmål; finner via ⋮-menyen som før. |
+| 159 | 1.218.646 | Fokusvisning: ombord-kortet (gå av om N min, stopp, «Så» bytte/gange). | Onboarding: ingen ny introduksjon; ett tall og ett ord; finner via ⋮-menyen som før. |

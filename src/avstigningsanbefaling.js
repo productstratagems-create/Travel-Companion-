@@ -13,13 +13,30 @@ export const AA_TIMER = 48;
 export function avstigningPerTur(mønstre) {
   const tp = besteMønster(mønstre);
   if (!tp) return [];
-  return (tp.legs || []).flatMap(l => {
+  const legs = tp.legs || [];
+  return legs.flatMap((l, i) => {
     const turId = l && l.mode && l.mode !== 'foot' && l.serviceJourney && l.serviceJourney.id;
     const navn = l && l.toPlace && l.toPlace.name;
     if (!turId || !navn) return [];
     const id = (l.toPlace.quay && l.toPlace.quay.stopPlace && l.toPlace.quay.stopPlace.id) || null;
-    return [{ turId, stopp: { id, name: navn } }];
+    return [{ turId, stopp: { id, name: navn }, så: derEtter(legs, i) }];
   });
+}
+
+/**
+ * HVA SKJER ETTER AVSTIGNINGEN (v1.218.646): etappen etter `i` i samme mønster. Gange → `gangMin`; neste kollektivetappe → `bytte` (linje, retning); ingen flere etapper → `slutt`.
+ * Bare det mønsteret selv sier; ingen oppdiktede verdier. Ren.
+ * @returns {{gangMin:number|null, bytte:{kode:string, front:string}|null, slutt:boolean}}
+ */
+export function derEtter(legs, i) {
+  const rest = (legs || []).slice(i + 1);
+  const første = rest[0];
+  const ms = første && første.mode === 'foot' ? Date.parse(første.expectedEndTime || første.aimedEndTime) - Date.parse(første.expectedStartTime || første.aimedStartTime) : NaN;
+  const gangMin = Number.isFinite(ms) && ms > 0 ? Math.max(1, Math.round(ms / 60_000)) : null;
+  const nes = rest.find(x => x && x.mode && x.mode !== 'foot');
+  const ec = nes && nes.fromEstimatedCall;
+  const bytte = nes ? { kode: (nes.line && nes.line.publicCode) || '', front: (ec && ec.destinationDisplay && ec.destinationDisplay.frontText) || '' } : null;
+  return { gangMin, bytte, slutt: !nes };
 }
 
 /**
@@ -44,8 +61,8 @@ export function noterAnbefalt(reg, poster, nå) {
     if (!p || !p.turId || !p.stopp || !(p.stopp.id || p.stopp.name)) continue;
     const stopp = { id: p.stopp.id || null, name: p.stopp.name || null };
     const i = ut.findIndex(x => x.turId === p.turId);
-    if (i >= 0 && lik(ut[i].stopp, stopp)) continue;
-    const post = { turId: p.turId, stopp, tid: nå };
+    if (i >= 0 && lik(ut[i].stopp, stopp) && JSON.stringify(ut[i].så || null) === JSON.stringify(p.så || null)) continue;
+    const post = { turId: p.turId, stopp, tid: nå, ...(p.så ? { så: p.så } : {}) };
     ut = i >= 0 ? ut.map((x, j) => (j === i ? post : x)) : [...ut, post];
     endret = true;
   }
@@ -58,6 +75,12 @@ export function noterAnbefalt(reg, poster, nå) {
 export function slåOpp(reg, turId, nå) {
   const p = Array.isArray(reg) && turId ? reg.find(x => x && x.turId === turId) : null;
   return levende(p, nå) ? { id: p.stopp.id || null, name: p.stopp.name || null } : null;
+}
+
+/** Hva som skjer ETTER avstigningen for denne turen (`derEtter`), eller null. Ren. */
+export function slåOppEtter(reg, turId, nå) {
+  const p = Array.isArray(reg) && turId ? reg.find(x => x && x.turId === turId) : null;
+  return levende(p, nå) && p.så ? { stopp: { id: p.stopp.id || null, name: p.stopp.name || null }, ...p.så } : null;
 }
 
 /** Fjerner utløpte oppføringer. Ren. */

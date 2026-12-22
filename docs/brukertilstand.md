@@ -1339,3 +1339,9 @@ Bestilt etter at første revisjon ble avvist («hvert element må bringe noe nyt
 Tester: `tests/fokusHandling.test.js` (29, omskrevet; røde mot gammel kode først), +2 i `tests/fokus.test.js`, +2 i `tests/avstigningsanbefaling.test.js`. 11 mutanter (M45–M55), alle felt. Sett på skjermen: 390 px, lys og mørk, tre faser mot fikstur (ikke ekte tur).
 Ikke verifisert: se «Kontekststyrt handlingskort» i docs/fokusvisning.md (faser mot ekte GPS, «N min igjen», skive 2 ombord, fotgjengere i fart).
 Onboarding: kortet forklarer seg selv — hero sier handlingen, hver linje er et svar på et spørsmål; ingen ny introduksjon. Finner: Fokusvisning er allerede i ⋮-menyen. Forstår: ett tall og ett ord pr. fase. Verdi her og nå: se hva du gjør uten å lese en kortliste.
+
+## 224. Fokusvisning: ombord-kortet, bytte og siste strekk (v1.218.646)
+Bestilt: «alle etappene i første versjon, raskt, ikke for dypt». Når du sitter på en bekreftet tur og Fokusvisning er på, står kortet «Du sitter på»: «gå av om 12 min» (eller ærlig «siste stopp om 15 min» når appen ikke kjenner målet ditt), stopp og klokkeslett, «N stopp igjen», og — når appen har sett reisen — «Så: bytt til 81 mot Ullevål · 4 min gange» eller «Så: 5 min gange til målet».
+Tester: `tests/fokusOmbord.test.js` (13), utvidet `tests/avstigningsanbefaling.test.js` (21). 8 mutanter (M56–M63); logo-mutanten overlevde først og avslørte en fikstur uten linje-id → test lagt til. Sett på skjermen mot fikstur (390 px, lys og mørk).
+Ikke verifisert: se «Hele reisen i ett kort» i docs/fokusvisning.md (ekte felter i reisesøket, ekte tur, ingen kort etter avstigning).
+Onboarding: kortet forklarer seg selv — ett tall og ett ord; ingen ny introduksjon. Finner: Fokusvisning ligger i ⋮-menyen som før. Verdi her og nå: du ser når du skal av uten å telle stopp.

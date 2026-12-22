@@ -1351,3 +1351,9 @@ Meldt etter første ekte tur: bunnkortet hakket, og elementer skjulte hverandre.
 Tester: `tests/fokusFlyt.test.js` (11). 10 mutanter (M64–M73), alle felt; én overlevde først (kortet slått på varslet ikke) og fikk en test. Sett på skjermen (390 px, lys og mørk) med vekkelinje og «vis alt» på. Målt i Chromium: ingen forskjell mellom Fokus av og på under drag.
 Ikke verifisert: at hakkingen er borte på iPhone; at tegningen hvert sekund var årsaken (hypotese).
 Onboarding: ingen ny introduksjon; knappen «vis alt» har samme tekst og står nå i kortet.
+
+## 226. Etter avstigning (v1.218.648)
+Når du har gått av ved stoppet appen anbefalte, står et kort: «Du gikk av ved X» + bytte (linje, retning, går kl., om N min, spor, gange) eller siste strekk (N min gange til målet). Tier når appen ikke vet. «Vis alt» skjuler alle Fokus-kortene (handling, ombord, etter).
+Tester: `tests/fokusEtter.test.js` (6); 6 mutanter (M74–M79), M77 overlevde først og fikk skarpere test. Sett på skjermen (390 px, mørk; fikstur).
+Ikke verifisert: mot ekte turer.
+Onboarding: ingen introduksjon; kortet dukker opp først når det er nyttig, med samme språk som ombord-kortet.

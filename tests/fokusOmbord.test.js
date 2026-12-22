@@ -84,7 +84,7 @@ describe('utseende og kobling', () => {
     const auto = readFileSync('src/views/auto.js', 'utf8');
     expect(auto).toMatch(/if \(!fokusPå\(\) \|\| !_reisekort \|\| state\.jny\) return '';/);
     expect(auto).toMatch(/ombordModus\(s\) !== 'ombord'\) return '';/);
-    expect(auto).toMatch(/_ovRkHtml \+ \(_ombFokusKort \|\| \(anb && fokusPå\(\) \? fokusHandlingHtml\(/);
+    expect(auto).toMatch(/_ovRkHtml \+ \(_ombFokusKort \|\| _etterKort \|\| \(anb && fokusPå\(\) \? fokusHandlingHtml\(/);
     expect(readFileSync('src/fokus.js', 'utf8')).toContain("'.fokus-ombord'");
   });
 });

@@ -1,7 +1,8 @@
 /** Bil-modus, etappe 1 (v1.218.652): sensor alene er aldri bil; brukeren bekrefter. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bilTilstand, bilTilbudHtml, bilKortHtml, BIL_TTL_MS, BIL_STILLE_MS, NEI_TTL_MS, BIL_KEY_JA } from '../src/bilModus.js';
+import { storage } from '../src/storage.js';
+import { bilTilstand, bilTilbudHtml, bilKortHtml, BIL_TTL_MS, BIL_STILLE_MS, NEI_TTL_MS, BIL_KEY_JA, bilTving, settBilTving, initBilTving } from '../src/bilModus.js';
 
 const NÅ = 1_800_000_000_000;
 const T = (o = {}) => bilTilstand({ iFart: true, kollektiv: false, svar: null, sistFart: NÅ, nå: NÅ, ...o });
@@ -24,6 +25,35 @@ describe('tilstanden', () => {
   it('«nei»: ingen spørsmål før NEI_TTL_MS er gått', () => {
     expect(T({ svar: { mode: 'nei', tid: NÅ - NEI_TTL_MS + 1 } })).toBe('ingen');
     expect(T({ svar: { mode: 'nei', tid: NÅ - NEI_TTL_MS } })).toBe('tilbud');
+  });
+});
+describe('tving bil-modus (v1.218.657)', () => {
+  const base = { iFart: false, kollektiv: false, svar: null, sistFart: null, nå: 1e9 };
+  it('tving gir bil uten fart, uten svar og etter lang stillhet', () => {
+    expect(bilTilstand({ ...base, tving: true })).toBe('bil');
+    expect(bilTilstand({ ...base, tving: true, sistFart: base.nå - 3600_000 })).toBe('bil');
+    expect(bilTilstand({ ...base, tving: true, svar: { mode: 'nei', tid: base.nå - 1000 } })).toBe('bil');
+  });
+  it('bekreftet kollektivtur vinner over tvang; uten tvang uendret', () => {
+    expect(bilTilstand({ ...base, tving: true, kollektiv: true })).toBe('ingen');
+    expect(bilTilstand({ ...base })).toBe('ingen'); expect(bilTilstand({ ...base, iFart: true })).toBe('tilbud');
+  });
+  it('innstillingen lagres og leses; av fjerner nøkkelen', () => {
+    settBilTving(true, null); expect(bilTving()).toBe(true); expect(storage.get('t.bilTving')).toBe('1');
+    settBilTving(false, null); expect(bilTving()).toBe(false); expect(storage.get('t.bilTving')).toBeNull();
+  });
+  it('seksjonen i Innstillinger har Auto og Alltid på, og knappene styrer innstillingen', () => {
+    document.body.innerHTML = '<div id="pref-bil"><button class="pref-btn" data-val="auto"></button><button class="pref-btn" data-val="på"></button></div>';
+    initBilTving(document); const [a, p] = document.querySelectorAll('#pref-bil .pref-btn');
+    expect(a.classList.contains('active')).toBe(true); p.click(); expect(bilTving()).toBe(true); expect(p.classList.contains('active')).toBe(true);
+    a.click(); expect(bilTving()).toBe(false); expect(a.classList.contains('active')).toBe(true);
+    const html = readFileSync('index.html', 'utf8'); expect(html).toMatch(/id="pref-bil"[\s\S]*data-val="auto"[\s\S]*data-val="på"/);
+  });
+  it('koblingen: auto.js sender tving, «ikke likevel» slår den av, main.js starter innstillingen, nøkkelen er registrert', () => {
+    const a = readFileSync('src/views/auto.js', 'utf8');
+    expect(a).toContain('nå, tving: bilTving() })'); expect(a).toContain("if (!ja && bilTving()) settBilTving(false);"); expect(a).toContain('window._bilTvingEndret = () => { try { const b = document.getElementById(\'auto-body\'); if (b) b._sistHtml = null; _renderBody(); }');   // innstillingen tegner visningen på nytt
+    expect(readFileSync('src/bilModus.js', 'utf8')).toContain('window._bilTvingEndret()');
+    expect(readFileSync('src/main.js', 'utf8')).toContain('initBilTving(document);'); expect(readFileSync('src/storage.js', 'utf8')).toContain("'t.bilTving'");
   });
 });
 describe('kompakt visning (v1.218.655)', () => {

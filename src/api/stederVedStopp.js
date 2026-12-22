@@ -56,12 +56,12 @@ async function _post(url, ql, fetchFn) {
   return r.json();
 }
 /** Standardhenteren: ÉN gruppe, hovedserver, så reserveserver ved forbigående feil. Gir parsede steder. */
-export async function hentOverpassGruppe(lat, lon, catStr, radius, { fetchFn = (typeof fetch === 'function' ? fetch : null), servere = OVERPASS_SERVERE } = {}) {
-  const ql = byggOverpassQL(lat, lon, catStr, radius, { timeout: 25, maks: STEDER_MAKS, kunNavngitte: true });
+export async function hentOverpassGruppe(lat, lon, catStr, radius, { fetchFn = (typeof fetch === 'function' ? fetch : null), servere = OVERPASS_SERVERE, kunNavngitte = true } = {}) {
+  const ql = byggOverpassQL(lat, lon, catStr, radius, { timeout: 25, maks: STEDER_MAKS, kunNavngitte });
   if (!ql) return [];
   let siste;
   for (const url of servere) {
-    try { return parseOverpassElements((await _post(url, ql, fetchFn)).elements, lat, lon); }
+    try { return parseOverpassElements((await _post(url, ql, fetchFn)).elements, lat, lon, { reserveNavn: !kunNavngitte }); }
     catch (e) { siste = e; if (!erForbigående(e)) break; }
   }
   throw siste;

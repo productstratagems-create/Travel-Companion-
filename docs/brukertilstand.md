@@ -1380,3 +1380,9 @@ Fart uten kollektivtur → ett tilbud øverst: «Ja, jeg kjører» / «Nei, jeg 
 Tester: `tests/bilModus.test.js` (8); 8 mutanter (M102–M109). Ikke verifisert: at fartsterskelen skiller bil fra buss (derfor tilbud, ikke automatikk); svaret huskes bare i økta (lastes siden på nytt, spørres det igjen).
 Etappe 2 (behovs-chips: drivstoff, lading, mat, kaffe, dagligvare, shopping «foran deg») er ikke bygd: venter på pull-signalet.
 Onboarding: tilbudet kommer når det er relevant (fart); ingen introduksjon.
+
+## 231. Bil-modus, etappe 2: behovene foran deg (v1.218.653)
+I «Du kjører»-modus står chips for drivstoff, lading, mat, kaffe, dagligvare og shopping. Trykk → de tre nærmeste stedene foran deg («ca. 4,2 km foran · åpen døgnet»), trykk på et sted → kartapp. Uten kjent retning: «Viser nærmeste rundt deg»; ingen treff: «Fant ingen foran deg innen 25 km»; feil: «Kunne ikke hente steder nå». Ny henting først >2 km fra forrige. Se `docs/bil.md`.
+Tester: `tests/bilForan.test.js` (15); 12 mutanter (M110–M121), to overlevde først (inklusiv sektorgrense, navnekrav-viderekobling) og fikk tester. Sett på skjermen (390 px lys; fikstur).
+Ikke verifisert: Overpass for drivstoff/lading mot ekte API; kjøreretning i praksis; bruk under kjøring.
+Onboarding: ingen introduksjon; chipsene står der behovet er, i bil-modus.

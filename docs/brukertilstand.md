@@ -1345,3 +1345,9 @@ Bestilt: «alle etappene i første versjon, raskt, ikke for dypt». Når du sitt
 Tester: `tests/fokusOmbord.test.js` (13), utvidet `tests/avstigningsanbefaling.test.js` (21). 8 mutanter (M56–M63); logo-mutanten overlevde først og avslørte en fikstur uten linje-id → test lagt til. Sett på skjermen mot fikstur (390 px, lys og mørk).
 Ikke verifisert: se «Hele reisen i ett kort» i docs/fokusvisning.md (ekte felter i reisesøket, ekte tur, ingen kort etter avstigning).
 Onboarding: kortet forklarer seg selv — ett tall og ett ord; ingen ny introduksjon. Finner: Fokusvisning ligger i ⋮-menyen som før. Verdi her og nå: du ser når du skal av uten å telle stopp.
+
+## 225. Fokusvisning: ingenting flyter oppå innhold, kortet står stille under fingeren (v1.218.647)
+Meldt etter første ekte tur: bunnkortet hakket, og elementer skjulte hverandre. Vekkelinja står nå i flyten over tavla (ikke oppå), «Fokusvisning · vis alt / skjul igjen» står i kortets topplinje, og tavla tegnes ikke mens du drar i kortet (én gang når du slipper). Ingen ny tekst eller regel.
+Tester: `tests/fokusFlyt.test.js` (11). 10 mutanter (M64–M73), alle felt; én overlevde først (kortet slått på varslet ikke) og fikk en test. Sett på skjermen (390 px, lys og mørk) med vekkelinje og «vis alt» på. Målt i Chromium: ingen forskjell mellom Fokus av og på under drag.
+Ikke verifisert: at hakkingen er borte på iPhone; at tegningen hvert sekund var årsaken (hypotese).
+Onboarding: ingen ny introduksjon; knappen «vis alt» har samme tekst og står nå i kortet.

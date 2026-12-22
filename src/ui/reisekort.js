@@ -67,6 +67,9 @@ function _lagre(h) { try { storage.set(RK_HØYDE_KEY, String(Math.round(h))); } 
 function _lest() { try { const v = Number(storage.get(RK_HØYDE_KEY)); return Number.isFinite(v) && v > 0 ? v : null; } catch { return null; } }
 
 export function reisekortAktivt() { return !!_akt; }
+/** Drar brukeren i kortet akkurat nå? Tavla tegnes ikke på nytt under fingeren (v1.218.647); den tegnes én gang ved slipp (`rk-sluppet`). */
+export function reisekortDrar() { return typeof document !== 'undefined' && !!document.querySelector('.rk-ark.rk-drar'); }
+const _varsle = n => { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event(n)); } catch { /* */ } };
 /** Kortets høyde i px (for innramming av kartet over det), eller 0 når modusen er av. */
 export function reisekortBunn() { return _akt ? Math.round(_akt.høyde) : 0; }
 
@@ -134,6 +137,7 @@ export function aktiverReisekort(på, doc = typeof document !== 'undefined' ? do
     const slipp = () => {
       if (!drag) return; const drog = drag.drar; drag = null; window.removeEventListener('pointermove', flytt); window.removeEventListener('pointerup', slipp); window.removeEventListener('pointercancel', slipp);
       ark.classList.remove('rk-drar');
+      _varsle('rk-sluppet');
       if (drog) { _sett(_akt.høyde, { lagre: true }); const svelg = ev => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener('click', svelg, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', svelg, true), 0); }
     };
     const start = e => {
@@ -154,6 +158,7 @@ export function aktiverReisekort(på, doc = typeof document !== 'undefined' ? do
     _sett(_lest() != null ? _lest() : _vindu() * RK_START_ANDEL);
     håndtak.setAttribute('aria-valuemax', String(Math.round(_vindu() * RK_MAKS_ANDEL)));
     setTimeout(() => { if (_akt) _ugyldiggjør(_akt.visning); }, 0);
+    _varsle('rk-endret');
     return true;
   }
   // Av: hvert element tilbake der det var.
@@ -169,6 +174,7 @@ export function aktiverReisekort(på, doc = typeof document !== 'undefined' ? do
   v.classList.remove('reisekort', 'rk-trangt', 'rk-lav'); v.style.removeProperty('--rk-h');
   if (typeof window !== 'undefined') window.removeEventListener('resize', _omDimensjon);
   _akt = null;
+  _varsle('rk-endret');
   setTimeout(() => _ugyldiggjør(avVisning), 0);
   return false;
 }

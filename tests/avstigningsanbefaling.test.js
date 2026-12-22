@@ -17,13 +17,13 @@ describe('hvilke turer og hvilke stopp pr. tur', () => {
   it('ett oppslag pr. kollektivetappe i mønsteret som er tidligst framme (bytte gir to)', () => {
     const tregere = direkte('SJX', 'Annet', 'NSR:X', 90);
     expect(avstigningPerTur([tregere, medBytte])).toEqual([
-      { turId: 'SJ1', stopp: { id: 'NSR:B', name: 'Bøler' }, så: { gangMin: 2, bytte: { kode: '', front: '' }, slutt: false } },
-      { turId: 'SJ2', stopp: { id: 'NSR:J', name: 'Jernbanetorget' }, så: { gangMin: 3, bytte: null, slutt: true } },
+      { turId: 'SJ1', stopp: { id: 'NSR:B', name: 'Bøler' }, så: { gangMin: 2, bytte: { kode: '', front: '', ms: expect.any(Number), spor: null }, slutt: false, mål: null } },
+      { turId: 'SJ2', stopp: { id: 'NSR:J', name: 'Jernbanetorget' }, så: { gangMin: 3, bytte: null, slutt: true, mål: 'Torget' } },
     ]);
   });
   it('gange gir ikke oppslag; etapper uten turId eller stoppnavn hoppes over (ingenting oppdiktes)', () => {
     const tp = { legs: [leg('foot', null, 'A', null, 0, 5), leg('bus', null, 'B', 'NSR:B', 5, 9), leg('bus', 'SJ3', null, null, 9, 12), leg('bus', 'SJ4', 'C', null, 12, 20)] };
-    expect(avstigningPerTur([tp])).toEqual([{ turId: 'SJ4', stopp: { id: null, name: 'C' }, så: { gangMin: null, bytte: null, slutt: true } }]);
+    expect(avstigningPerTur([tp])).toEqual([{ turId: 'SJ4', stopp: { id: null, name: 'C' }, så: { gangMin: null, bytte: null, slutt: true, mål: null } }]);
   });
   it('tomt, null og mønster uten tider gir tom liste', () => {
     expect(avstigningPerTur([])).toEqual([]); expect(avstigningPerTur(null)).toEqual([]);
@@ -121,15 +121,15 @@ describe('«Av:» i handlingskortet (v1.218.645)', () => {
 
 describe('hva som skjer ETTER avstigningen (v1.218.646)', () => {
   const med = (extra) => ({ legs: [leg('metro', 'SJ1', 'Jernbanetorget', 'NSR:J', 0, 20), ...extra] });
-  const bytteLeg = { ...leg('bus', 'SJ9', 'Sentrum', 'NSR:S', 25, 40), line: { publicCode: '81' }, fromEstimatedCall: { destinationDisplay: { frontText: 'Ullevål' } } };
+  const bytteLeg = { ...leg('bus', 'SJ9', 'Sentrum', 'NSR:S', 25, 40), line: { publicCode: '81' }, fromEstimatedCall: { destinationDisplay: { frontText: 'Ullevål' }, quay: { publicCode: '4' } } };
   it('gange rett etter: gangMin; ingen flere kollektivetapper: slutt', () => {
-    expect(derEtter(med([leg('foot', null, 'Torget', null, 20, 25)]).legs, 0)).toEqual({ gangMin: 5, bytte: null, slutt: true });
+    expect(derEtter(med([leg('foot', null, 'Torget', null, 20, 25)]).legs, 0)).toEqual({ gangMin: 5, bytte: null, slutt: true, mål: 'Torget' });
   });
   it('bytte: linje og retning for neste kollektivetappe, med gangen mellom', () => {
-    expect(derEtter(med([leg('foot', null, 'X', null, 20, 23), bytteLeg]).legs, 0)).toEqual({ gangMin: 3, bytte: { kode: '81', front: 'Ullevål' }, slutt: false });
+    expect(derEtter(med([leg('foot', null, 'X', null, 20, 23), bytteLeg]).legs, 0)).toEqual({ gangMin: 3, bytte: { kode: '81', front: 'Ullevål', ms: NÅ + 25 * 60000, spor: '4' }, slutt: false, mål: null });
   });
   it('bytte uten gange (samme plattform): gangMin er null, ikke 0 eller oppdiktet', () => {
-    expect(derEtter(med([bytteLeg]).legs, 0)).toEqual({ gangMin: null, bytte: { kode: '81', front: 'Ullevål' }, slutt: false });
+    expect(derEtter(med([bytteLeg]).legs, 0)).toEqual({ gangMin: null, bytte: { kode: '81', front: 'Ullevål', ms: NÅ + 25 * 60000, spor: '4' }, slutt: false, mål: null });
   });
   it('gange som kommer ETTER et bytte hører ikke til dette stoppet', () => {
     const r = derEtter(med([bytteLeg, leg('foot', null, 'Z', null, 40, 50)]).legs, 0);

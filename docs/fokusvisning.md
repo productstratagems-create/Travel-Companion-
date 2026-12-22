@@ -135,3 +135,7 @@ Meldt med ekte skjermbilde (iPhone, «vis alt» på): vekkelinja og «vis alt»-
 **Målt, og hva som IKKE ble funnet:** drag-simulering i Chromium (CPU 6×, 90 pekerbevegelser) viste ingen forskjell mellom Fokus av, på og på med handlingskort (median ca. 24 ms, p95 30–34 ms) — så `:has()` på visningsroten er **ikke** vist å være årsaken og er ikke endret. Sandkassens tavle er triviell (ingen posisjon), så kostnaden av den ekte tegningen hvert sekund ble heller ikke målt; vakten mot tegning under drag er logisk, ikke målt.
 **Ikke verifisert:** at hakkingen er borte **på iPhone** (Safari) — bare brukeren kan bekrefte; årsaken til hakkingen er fortsatt hypotese (tegning hvert sekund under fingeren).
 
+
+## Etter avstigning, og kortene skjules i «vis alt» (v1.218.648)
+Tredje etappe av reisen: du har gått av. Kortet (`src/ui/fokusEtter.js`) viser **bytte** (linje, retning, når den går, spor, gange mellom) eller **siste strekk** (min gange til målet), fra det appen lagret da den anbefalte avstigningen (`derEtter`, nå med avgangstid, spor og målnavn). Det kommer bare når sporet (lest 100 s etter at turlåsen slapp) viser at du gikk av AKKURAT ved det anbefalte stoppet; ellers tier kortet (appen vet ikke hva som venter). Står i 20 min eller til en ny tur låses. I «vis alt» skjules handlings-, ombord- og etter-kortet: hele tavla står da, og kortene ville sagt det samme to ganger (meldt av brukeren).
+Ikke verifisert: sporets avstigningsstopp mot ekte turer; Enturs spor/tid i `fromEstimatedCall` (ukjent → utelatt).

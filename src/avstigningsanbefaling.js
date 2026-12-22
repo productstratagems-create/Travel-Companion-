@@ -26,7 +26,7 @@ export function avstigningPerTur(mønstre) {
 /**
  * HVA SKJER ETTER AVSTIGNINGEN (v1.218.646): etappen etter `i` i samme mønster. Gange → `gangMin`; neste kollektivetappe → `bytte` (linje, retning); ingen flere etapper → `slutt`.
  * Bare det mønsteret selv sier; ingen oppdiktede verdier. Ren.
- * @returns {{gangMin:number|null, bytte:{kode:string, front:string}|null, slutt:boolean}}
+ * @returns {{gangMin:number|null, bytte:{kode:string, front:string, ms:number|null, spor:string|null}|null, slutt:boolean, mål:string|null}}  `ms` = når neste kollektivetappe går, `spor` = fra hvilket spor, `mål` = hvor siste gange ender
  */
 export function derEtter(legs, i) {
   const rest = (legs || []).slice(i + 1);
@@ -35,8 +35,11 @@ export function derEtter(legs, i) {
   const gangMin = Number.isFinite(ms) && ms > 0 ? Math.max(1, Math.round(ms / 60_000)) : null;
   const nes = rest.find(x => x && x.mode && x.mode !== 'foot');
   const ec = nes && nes.fromEstimatedCall;
-  const bytte = nes ? { kode: (nes.line && nes.line.publicCode) || '', front: (ec && ec.destinationDisplay && ec.destinationDisplay.frontText) || '' } : null;
-  return { gangMin, bytte, slutt: !nes };
+  const start = nes ? Date.parse(nes.expectedStartTime || nes.aimedStartTime) : NaN;
+  const bytte = nes ? { kode: (nes.line && nes.line.publicCode) || '', front: (ec && ec.destinationDisplay && ec.destinationDisplay.frontText) || '',
+    ms: Number.isFinite(start) ? start : null, spor: (ec && ec.quay && ec.quay.publicCode) || null } : null;
+  const sist = rest[rest.length - 1];
+  return { gangMin, bytte, slutt: !nes, mål: !nes && sist && sist.toPlace && sist.toPlace.name ? sist.toPlace.name : null };
 }
 
 /**

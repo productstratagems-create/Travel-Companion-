@@ -270,7 +270,7 @@ function initPrefs() {
     });
   });
   const _rs = document.getElementById('regnskap-slett');
-  if (_rs && !_rs._bundet) { _rs._bundet = true; _rs.addEventListener('click', () => { storage.remove('t.anbefalingsregnskap'); storage.remove('t.avstigningsregnskap'); window.dispatchEvent(new Event('tc:regnskap-slettet')); _highlightPrefs(); }); }   // slett anbefalingsregnskapet (v1.218.602)
+  if (_rs && !_rs._bundet) { _rs._bundet = true; _rs.addEventListener('click', () => { storage.remove('t.anbefalingsregnskap'); storage.remove('t.avstigningsregnskap'); storage.remove('t.avstigningsanbefalt'); window.dispatchEvent(new Event('tc:regnskap-slettet')); _highlightPrefs(); }); }   // slett anbefalingsregnskapet (v1.218.602)
   document.querySelectorAll('#pref-steder .pref-btn').forEach(btn => {
     btn.addEventListener('click', () => { settStederVelger(btn.dataset.val === 'på'); _highlightPrefs(); });
   });

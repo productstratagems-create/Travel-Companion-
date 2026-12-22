@@ -5,7 +5,7 @@
  * IKKE en sammenligning med en anbefalt avstigning: appen lagrer ikke hvilken avstigning som ble vist for en tur (eget ja om det skal lagres).
  * Ren: ingen state, DOM, lagring eller klokke. Posten har stoppnavn og avstand, aldri koordinater eller spor.
  */
-import { observertAvstigning } from './avstigningsUtfall.js';
+import { observertAvstigning, avstigningsUtfall } from './avstigningsUtfall.js';
 
 export const AV_MAKS_POSTER = 100;
 export const AV_LAGRING_DAGER = 90;
@@ -24,9 +24,9 @@ const nøkkel = s => (s && (s.id || (s.name && String(s.name).trim().toLowerCase
 
 /**
  * Posten for én avstigning, eller null når det ennå ikke er tid (venter AV_VENT_MS) eller turen ikke er identifiserbar.
- * @param {{k:object, hendelse:string, spor:Array, slippTid:number, nå:number, lært?:{id,name}|null}} inn  `lært` = det eksisterende stoppet (lærAvstigning), eller null/undefined
+ * @param {{k:object, hendelse:string, spor:Array, slippTid:number, nå:number, lært?:{id,name}|null, anbefalt?:{id,name}|null}} inn  `lært` = det eksisterende stoppet (lærAvstigning), eller null/undefined; `anbefalt` = avstigningen appen viste for denne turen (src/avstigningsanbefaling.js), eller null = ingen anbefaling vist
  */
-export function vurderAvstigning({ k, hendelse, spor, slippTid, nå, lært = null } = {}) {
+export function vurderAvstigning({ k, hendelse, spor, slippTid, nå, lært = null, anbefalt = null } = {}) {
   if (!k || !Number.isFinite(slippTid) || !Number.isFinite(nå) || nå < slippTid + AV_VENT_MS) return null;
   const sj = k.call && k.call.serviceJourney;
   const turId = (sj && sj.id) || k.nøkkel || null;
@@ -34,9 +34,12 @@ export function vurderAvstigning({ k, hendelse, spor, slippTid, nå, lært = nul
   const fikser = (spor || []).filter(f => f && Number.isFinite(f.at) && f.at <= slippTid + AV_VENT_MS);   // aldri en senere tur etter slippet
   const o = observertAvstigning({ stopp: stoppMedTid(k), spor: fikser });
   const a = nøkkel(lært), b = nøkkel(o.stopp);
+  const anb = anbefalt && (anbefalt.id || anbefalt.name) ? { id: anbefalt.id || null, name: anbefalt.name || null } : null;
+  const u = anb ? avstigningsUtfall({ stopp: stoppMedTid(k), spor: fikser, anbefalt: anb }) : null;
   return { id: turId + '|' + slippTid, turId, linje: k.linje || '', hendelse: String(hendelse || ''), tid: slippTid,
     kategori: o.kategori, stopp: o.stopp, konfidens: o.konfidens, signaler: o.signaler, grunn: o.grunn || null,
-    enigMedLåsen: a && b ? a === b : null };
+    enigMedLåsen: a && b ? a === b : null,
+    anbefalt: anb, utfall: u ? u.kategori : null };
 }
 
 /** Legger posten til (samme id oppdaterer), tak AV_MAKS_POSTER. Ren. */
@@ -59,5 +62,8 @@ export function sammendragAv(logg, nå, dager = 30) {
   const fra = nå - dager * 86_400_000, l = (logg || []).filter(p => p && p.tid >= fra);
   const med = l.filter(p => p.enigMedLåsen != null);
   return { antall: l.length, observert: l.filter(p => p.kategori === 'observert').length, ukjent: l.filter(p => p.kategori === 'ukjent').length,
-    sammenlignet: med.length, enige: med.filter(p => p.enigMedLåsen).length };
+    sammenlignet: med.length, enige: med.filter(p => p.enigMedLåsen).length,
+    // Fulgte du anbefalingen? (v1.218.644) Bare turer der en anbefalt avstigning faktisk ble vist.
+    fulgt: l.filter(p => p.utfall === 'fulgt-sannsynlig').length, annet: l.filter(p => p.utfall === 'annet-sannsynlig').length,
+    ukjentMedAnbefaling: l.filter(p => p.utfall === 'ukjent').length, utenAnbefaling: l.filter(p => p.utfall == null).length };
 }

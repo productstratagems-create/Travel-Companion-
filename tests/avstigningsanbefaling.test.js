@@ -155,3 +155,10 @@ describe('koordinater til framme-kortet (v1.218.649)', () => {
     expect(derEtter(med([{ ...sist, toPlace: { name: 'T', latitude: 'x', longitude: null } }]).legs, 0).målPos).toBeNull();
   });
 });
+
+describe('linjekode i ekte form (v1.218.651)', () => {
+  it('bytte.kode leses fra serviceJourney.line.publicCode', () => {
+    const by = { ...leg('bus', 'SJ9', 'Z', null, 30, 40), serviceJourney: { id: 'SJ9', line: { publicCode: 'L1' } }, fromEstimatedCall: { destinationDisplay: { frontText: 'Ullevål' } } };
+    expect(derEtter({ legs: [leg('metro', 'SJ1', 'X', 'NSR:X', 0, 20), by] }.legs, 0).bytte.kode).toBe('L1');
+  });
+});

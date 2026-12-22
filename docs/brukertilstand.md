@@ -1369,3 +1369,8 @@ Rett etter «Hvor reiser du fra?», med GPS-posisjon (ikke valgt sted) og bare �
 Tester: `tests/onboardingRetning.test.js` (7, delvis kilde-grep for koblingen i auto.js); 9 mutanter (M89–M97) felt. Sett på skjermen (390 px, mørk; fikstur av siden).
 Ikke verifisert: selve flyten mot ekte data/førstegangsbruker (Entur nås ikke herfra); «Andre retninger» er ikke med (tavla regner dem først etter at stoppet er valgt); siden vises bare om side 2 ble vist i samme økt.
 Onboarding: finner (kommer av seg selv etter side 2), forstår (én linje + ekte avganger), verdi her og nå (første anbefaling valgt før tavla). Tre sider kan være for mye — mål i onboardingloggen.
+
+## 229. Linjenummer i ekte form (v1.218.651)
+Første ekte skjermbilde av side 3 viste raden uten linjenummer og tittel med liten bokstav. Årsak: Entur har linja under `serviceJourney.line.publicCode`, jeg leste `leg.line` (og fiksturen min hadde samme feil form). Samme feil lå i etter-avstigning-kortet: `bytte.kode` var tom i ekte data, så bytte-fasene ville ikke kommet. Rettet med én hjelper (`src/legKode.js`), tester i ekte form (bundet til spørringen), stor forbokstav på tittelen.
+Tester: 4 nye; 4 mutanter (M98–M101) felt. Ikke verifisert: nytt ekte svar (Entur nås ikke herfra); skjermbildet bekrefter posisjon, tid og framme.
+Onboarding: ingen ny side; linja står nå i raden.

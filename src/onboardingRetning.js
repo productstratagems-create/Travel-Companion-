@@ -4,6 +4,7 @@
  * Sammensettingen (hvilke søk, hvilken posisjon) står i src/views/auto.js — ikke her (arkitekturregelen).
  */
 import { esc, clk } from './ui/fmt.js';
+import { legLinjeKode } from './legKode.js';
 
 export const RETNING_SETT_KEY = 't.onbRetningSett';
 
@@ -23,7 +24,7 @@ export function førsteRad(tps, nå) {
   }
   if (!best) return null;
   const ec = best.kol.fromEstimatedCall || {};
-  return { kode: (best.kol.line && best.kol.line.publicCode) || '', front: (ec.destinationDisplay && ec.destinationDisplay.frontText) || '', fra: (best.kol.fromPlace && best.kol.fromPlace.name) || '', gå: best.gå, ank: best.ank };
+  return { kode: legLinjeKode(best.kol), front: (ec.destinationDisplay && ec.destinationDisplay.frontText) || '', fra: (best.kol.fromPlace && best.kol.fromPlace.name) || '', gå: best.gå, ank: best.ank };
 }
 
 /** Radteksten, i tavlas eget språk: «3 mot Kolsås fra Mortensrud · går 12:15 · framme 12:40». Ren. */
@@ -40,7 +41,7 @@ export function radTekst(r) {
 export function retningsKort({ mot = null, motTittel = 'Mot sentrum', hjem = null, nå = Date.now() } = {}) {
   const ut = [];
   const m = førsteRad(mot, nå);
-  if (m) ut.push({ id: 'mot', tittel: motTittel, rad: radTekst(m) });
+  if (m) ut.push({ id: 'mot', tittel: motTittel.charAt(0).toUpperCase() + motTittel.slice(1), rad: radTekst(m) });
   if (hjem && hjem.kode && Number.isFinite(hjem.går) && hjem.går >= nå - 60000) {
     ut.push({ id: 'hjem', tittel: 'Hjemover', rad: ['linje ' + hjem.kode + (hjem.fraNavn ? ' fra ' + hjem.fraNavn : ''), 'går ' + clk(hjem.går), Number.isFinite(hjem.framme) ? 'framme ' + clk(hjem.framme) : ''].filter(Boolean).join(' · ') });
   }

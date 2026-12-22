@@ -6,7 +6,7 @@ import { visRetningsside, førsteRad, radTekst, retningsKort, retningssideHtml, 
 const NÅ = Date.parse('2026-12-22T12:10:00+01:00'), M = m => new Date(NÅ + m * 60000).toISOString();
 const tp = (gåMin, ankMin, kode = '3', front = 'Kolsås', fra = 'Mortensrud', mode = 'metro') => ({ expectedEndTime: M(ankMin), legs: [
   { mode: 'foot', expectedStartTime: M(gåMin - 5), expectedEndTime: M(gåMin) },
-  { mode, expectedStartTime: M(gåMin), expectedEndTime: M(ankMin), line: { publicCode: kode }, fromPlace: { name: fra }, fromEstimatedCall: { destinationDisplay: { frontText: front } } }] });
+  { mode, expectedStartTime: M(gåMin), expectedEndTime: M(ankMin), serviceJourney: { line: { publicCode: kode } }, fromPlace: { name: fra }, fromEstimatedCall: { destinationDisplay: { frontText: front } } }] });
 
 describe('når siden vises', () => {
   const ok = { gps: true, besvart: true, sett: false, side2Vist: true };
@@ -42,6 +42,17 @@ describe('kortene', () => {
     expect(h).toContain('Mot &lt;sentrum&gt;'); expect(h).toContain('a &amp; b');
   });
 });
+describe('ekte form fra Entur (v1.218.651)', () => {
+  it('linjekoden står under serviceJourney.line; leg.line er bare reserve', () => {
+    expect(førsteRad([tp(8, 30, 'L1')], NÅ).kode).toBe('L1');
+    const reserve = tp(8, 30); delete reserve.legs[1].serviceJourney; reserve.legs[1].line = { publicCode: '81' };
+    expect(førsteRad([reserve], NÅ).kode).toBe('81');
+    expect(radTekst(førsteRad([tp(8, 30, 'L1', 'Blystadlia', 'Skedsmovollen')], NÅ))).toMatch(/^L1 mot Blystadlia fra Skedsmovollen/);
+  });
+  it('fiksturformen følger spørringen', () => { expect(readFileSync('src/api/queries.js', 'utf8')).toContain('serviceJourney{id line{id publicCode'); });
+  it('tittelen får stor forbokstav', () => { expect(retningsKort({ mot: [tp(8, 30)], motTittel: 'mot Lillestrøm/Oslo sentrum', nå: NÅ })[0].tittel).toBe('Mot Lillestrøm/Oslo sentrum'); });
+});
+
 describe('koblingen', () => {
   const auto = readFileSync('src/views/auto.js', 'utf8');
   it('nøkkelen følger profilen (slettes med «slett alt»)', () => { expect(RETNING_SETT_KEY).toBe('t.onbRetningSett'); expect(readFileSync('src/storage.js', 'utf8')).toContain("'t.onbRetningSett'"); });

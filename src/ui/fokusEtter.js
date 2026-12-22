@@ -1,26 +1,58 @@
 /**
- * FOKUSVISNING: ETTER AVSTIGNING (v1.218.648). Du har gått av, appen vet hvilket stopp (målt på sporet) og at det er stoppet den anbefalte → hva som skjer nå:
- * bytte (linje, retning, når den går, fra hvilket spor, gange mellom) eller siste strekk (gange til målet). Samme tre plasser som de andre kortene: hvor / hero / støtte.
- * Presentasjon av det appen allerede har lagret (`t.avstigningsanbefalt`, `derEtter`) — ingen ny regel. Ren.
+ * FOKUSVISNING: ETTER AVSTIGNING TIL FRAMME (v1.218.648–649). Fem faser, én definisjon (`etterFase`): bytte (går om N min), ved (du står ved avgangsstedet), gikk (bussen er gått),
+ * strekk (siste gange, N min igjen) og framme. Presentasjon av det appen allerede har lagret (`derEtter`) og posisjonen den har — ingen ny regel. Uten posisjon, eller med grå prikk,
+ * står bare det appen vet fra reisesøket (opprinnelig gangtid), aldri «ved» eller «framme». Ren.
  */
 import { esc, clk } from './fmt.js';
 
-/** @param {{etter:{stopp:{name:string}, gangMin:number|null, bytte:{kode:string,front:string,ms:number|null,spor:string|null}|null, slutt:boolean, mål:string|null}|null, nå:number}} o */
-export function fokusEtterHtml({ etter, nå } = {}) {
-  if (!etter || !etter.stopp || !etter.stopp.name) return '';
-  const gang = etter.gangMin ? etter.gangMin + ' min gange' : '';
-  let hero = '', rad = '';
+export const FRAMME_M = 40;       // innen så langt fra målet er du framme
+export const VED_M = 120;         // = AT_STOP_M (api/approach.js), bundet av test
+export const GIKK_MS = 90_000;    // bussen regnes gått først etter dette: sanntid kan flytte avgangen
+
+/**
+ * @param {{etter:object|null, nå:number, pos?:{avstM:number|null, igjenMin:number|null, grå?:boolean}|null}} o  `pos.avstM` = avstand til MÅLET (siste strekk) eller til avgangsstedet (bytte).
+ * @returns {'bytte'|'ved'|'gikk'|'strekk'|'framme'|null}
+ */
+export function etterFase({ etter, nå, pos = null } = {}) {
+  if (!etter) return null;
+  const ok = pos && !pos.grå && Number.isFinite(pos.avstM);
   if (etter.bytte && etter.bytte.kode) {
+    const ms = etter.bytte.ms;
+    if (ms != null && nå > ms + GIKK_MS) return 'gikk';
+    return ok && pos.avstM <= VED_M ? 'ved' : 'bytte';
+  }
+  if (etter.slutt && etter.mål && etter.gangMin) return ok && pos.avstM <= FRAMME_M ? 'framme' : 'strekk';
+  return null;
+}
+
+const ledd = t => '<span class="fh-ledd">' + esc(t) + '</span>';
+
+/** @param {{etter:object|null, nå:number, pos?:object|null}} o */
+export function fokusEtterHtml({ etter, nå, pos = null } = {}) {
+  if (!etter || !etter.stopp || !etter.stopp.name) return '';
+  const fase = etterFase({ etter, nå, pos });
+  if (!fase) return '';
+  const ok = pos && !pos.grå && Number.isFinite(pos.igjenMin);
+  const gang = etter.gangMin ? etter.gangMin + ' min gange' : '';
+  let hvor = 'Du gikk av ved <b>' + esc(etter.stopp.name) + '</b>', hero = '', rad = '', stram = false;
+  if (fase === 'framme') { hvor = 'Du er framme'; hero = '<b>' + esc(etter.mål) + '</b>'; }
+  else if (fase === 'strekk') {
+    const igjen = ok ? Math.max(1, pos.igjenMin) : etter.gangMin;
+    hero = '<b>' + igjen + '</b><small>min ' + (ok ? 'igjen' : 'gange') + '</small>'; rad = ledd('til ' + etter.mål);
+  } else {
     const b = etter.bytte, min = b.ms != null ? Math.round((b.ms - nå) / 60000) : null;
-    hero = '<small>bytt til</small><b>' + esc(b.kode) + '</b>' + (b.front ? '<small>mot ' + esc(b.front) + '</small>' : '');
-    const ledd = [b.ms != null ? 'går ' + clk(b.ms) + (min != null && min >= 0 ? ' · om ' + min + ' min' : '') : '', b.spor ? 'spor ' + b.spor : '', gang];
-    rad = ledd.filter(Boolean).map(t => '<span class="fh-ledd">' + esc(t) + '</span>').join('');
-  } else if (etter.slutt && gang && etter.mål) {
-    hero = '<b>' + etter.gangMin + '</b><small>min gange</small>';
-    rad = '<span class="fh-ledd">til ' + esc(etter.mål) + '</span>';
-  } else return '';
-  return '<section class="fokus-etter fokus-ombord" data-fase="etter" aria-label="Etter avstigning">'
-    + '<div class="fh-linje" data-el="hvor"><span class="fh-retning">Du gikk av ved <b>' + esc(etter.stopp.name) + '</b></span></div>'
-    + '<div class="fh-tall" data-el="hero">' + hero + '</div>'
-    + '<div class="fh-rad" data-el="støtte">' + rad + '</div></section>';
+    if (fase === 'gikk') { hero = '<small>bussen gikk</small><b>' + esc(b.kode) + '</b>'; rad = ledd(b.ms != null ? 'kl. ' + clk(b.ms) : ''); }
+    else {
+      const gåNå = fase === 'bytte' && ok && min != null && min <= pos.igjenMin;
+      stram = gåNå;
+      hero = gåNå ? '<b>gå nå</b>' : '<small>bytt til</small><b>' + esc(b.kode) + '</b>' + (b.front ? '<small>mot ' + esc(b.front) + '</small>' : '');
+      if (gåNå) rad += ledd('til ' + b.kode + (b.front ? ' mot ' + b.front : ''));
+      rad += [b.ms != null ? (fase === 'ved' ? 'du er ved stoppet · går ' : 'går ') + clk(b.ms) + (min != null && min >= 0 ? ' · om ' + min + ' min' : '') : '',
+        b.spor ? 'spor ' + b.spor : '', fase === 'ved' ? '' : (ok ? pos.igjenMin + ' min å gå' : gang)].filter(Boolean).map(ledd).join('');
+    }
+  }
+  return '<section class="fokus-etter fokus-ombord' + '' + '" data-fase="etter" data-etter="' + fase + '" aria-label="Etter avstigning">'
+    + '<div class="fh-linje" data-el="hvor"><span class="fh-retning">' + hvor + '</span></div>'
+    + '<div class="fh-tall' + (stram ? ' fh-stram' : '') + '" data-el="hero">' + hero + '</div>'
+    + (rad ? '<div class="fh-rad" data-el="støtte">' + rad + '</div>' : '') + '</section>';
 }

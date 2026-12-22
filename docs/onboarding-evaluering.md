@@ -246,3 +246,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 159 | 1.218.646 | Fokusvisning: ombord-kortet (gå av om N min, stopp, «Så» bytte/gange). | Onboarding: ingen ny introduksjon; ett tall og ett ord; finner via ⋮-menyen som før. |
 | 160 | 1.218.647 | Fokusvisning: vekkelinje og «vis alt» flyter ikke oppå innhold; kortet står stille under drag. | Onboarding: ingen ny introduksjon; samme tekst, ny plass (i kortets topplinje). |
 | 161 | 1.218.648 | Etter avstigning: bytte/siste strekk-kort; kortene skjules i «vis alt». | Onboarding: ingen introduksjon; kortet kommer når du har gått av. |
+| 162 | 1.218.649 | Fra avstigning til framme: fem faser i etter-kortet. | Onboarding: ingen introduksjon; kortet kommer når du har gått av. |

@@ -37,10 +37,13 @@ export function derEtter(legs, i) {
   const ec = nes && nes.fromEstimatedCall;
   const start = nes ? Date.parse(nes.expectedStartTime || nes.aimedStartTime) : NaN;
   const bytte = nes ? { kode: (nes.line && nes.line.publicCode) || '', front: (ec && ec.destinationDisplay && ec.destinationDisplay.frontText) || '',
-    ms: Number.isFinite(start) ? start : null, spor: (ec && ec.quay && ec.quay.publicCode) || null } : null;
+    ms: Number.isFinite(start) ? start : null, spor: (ec && ec.quay && ec.quay.publicCode) || null, pos: _ll(nes.fromPlace) } : null;
   const sist = rest[rest.length - 1];
-  return { gangMin, bytte, slutt: !nes, mål: !nes && sist && sist.toPlace && sist.toPlace.name ? sist.toPlace.name : null };
+  return { gangMin, bytte, slutt: !nes, mål: !nes && sist && sist.toPlace && sist.toPlace.name ? sist.toPlace.name : null,
+    målPos: !nes && sist ? _ll(sist.toPlace) : null };
 }
+/** Koordinat fra et Entur-sted, eller null (v1.218.649). */
+function _ll(p) { return p && Number.isFinite(p.latitude) && Number.isFinite(p.longitude) ? { lat: p.latitude, lon: p.longitude } : null; }
 
 /**
  * Hva linja «Gå av ved X» faktisk anbefalte (hjem/jobb): bare status `avvik` (annet sted anbefalt) og `foretrukket` (din foretrukne) er en anbefaling; «fant ingen reise», «ingen preferanse» og «ingen data» er det ikke.

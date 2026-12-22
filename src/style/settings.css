@@ -1572,3 +1572,8 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .bil-slutt{min-height:44px;padding:0 .8rem;border-radius:12px;border:1px solid rgba(var(--accent-rgb),.5);background:transparent;color:var(--text-soft);font:inherit;font-size:.9rem;cursor:pointer}
 .bil-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
 .bil-chip{min-height:48px;padding:0 .2rem;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Nåler i bil-modus (v1.218.656): store nok til å treffe i bil; valgt nål og rad deler uthevingen. */
+.bil-nål .bil-nål-i{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--surface,#fff);border:2px solid rgba(var(--accent-rgb),.8);font-size:18px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.bil-nål.valgt .bil-nål-i{background:rgba(var(--accent-rgb),.9);transform:scale(1.2)}
+.bil-sted.valgt{border-color:rgba(var(--accent-rgb),1);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.35)}

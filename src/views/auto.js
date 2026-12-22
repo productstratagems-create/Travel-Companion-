@@ -20,7 +20,7 @@
  */
 import { metresBetween } from '../haversine.js';
 import { POS_HYST_M, snapPos, snapMin, roligVerdi, KART_RO_NULL_MS, KART_RO_BYTT_MS } from '../ui/kartHysterese.js';
-import { bilBehovHtml, forranSteder, kjøreretning } from '../bilForan.js';
+import { bilBehovHtml, forranSteder, kjøreretning, bilKartFra } from '../bilForan.js';
 import { hentBilSteder } from '../api/bilSteder.js';
 import { bilTilstand, bilTilbudHtml, bilKortHtml, BIL_KEY_JA } from '../bilModus.js';
 import { visRetningsside, retningsKort, retningssideHtml, RETNING_SETT_KEY } from '../onboardingRetning.js';
@@ -4349,6 +4349,7 @@ function _renderMap() {
     + '|om' + (_ombKart ? _ombKart.nøkkel : '-')   // kartet ombord følger turen du sitter på (v1.218.594)
     + '|a' + anbefalingKartNøkkel(_anbKart)
     + '|st' + (_stederKart ? _stederKart.anker.id + ':' + _stederKart.valgte.join('') + ':' + _stederKart.steder.length : '-')   // stederlaget (v1.218.576)
+    + '|bk' + (_bilKart ? _bilKart.nøkkel + ':' + (_bilValgtSted == null ? '-' : _bilValgtSted) : '-')   // nålene i bil-modus (v1.218.656)
     + '|f' + (_flyKart ? _flyKart.fly.kode + ':' + (_flyKart.av ? (_flyKart.av.id || _flyKart.av.navn) : '-') : '-')   // flyplass-temaet (v1.218.566)   // kortets anbefaling er med i nøkkelen (v1.218.549): markeringen følger kortet
     + '|g' + (_gåHitVis || '-') + ((_gåHitVis && _gåHit.get(_gåHitVis) && _gåHit.get(_gåHitVis).at) || '')
     // Turen også (v1.218.136): et nytt kort med like mange stopp (en annen
@@ -4377,7 +4378,7 @@ function _renderMap() {
   }
   // Rammen følger det du har bedt om, ikke klokka (v1.218.150).
   const _gvF = _gåHitVis && _gåHit.get(_gåHitVis);
-  const rKey = (_ombKart ? 'om:' + _ombKart.nøkkel + '|' : '') + (_atRetning === 'fly' && _flyKart ? 'fly|' : '') + rammeNøkkel({ stoppId: _stop && _stop.id, åpen: (openKey(_open, line) || {}).id, kort: kortLinje ? (_kortRute.id || _kortRute.navn) : null,
+  const rKey = (_ombKart ? 'om:' + _ombKart.nøkkel + '|' : '') + (_bilKart ? 'bil:' + _bilKart.nøkkel + '|' : '') + (_atRetning === 'fly' && _flyKart ? 'fly|' : '') + rammeNøkkel({ stoppId: _stop && _stop.id, åpen: (openKey(_open, line) || {}).id, kort: kortLinje ? (_kortRute.id || _kortRute.navn) : null,
     gåHit: _gvF && _gvF.råd ? _gåHitVis + ':' + _gvF.at : null, fokus: fokusSignatur(_kartFokus, _fokusData()), størrelse: sizeKey, gangTil: _altStopp() ? (_altStopp().id || _altStopp().name) + (gangRuteTil(_altStopp()) ? ':r' : '') : null });
   // Ute av rammen: går du ut av utsnittet (og ikke har rørt kartet), rammes det inn igjen.
   const ute = !!(userPos && _aFitKey && !_aMap.getBounds().pad(-0.05).contains([userPos.lat, userPos.lon]));
@@ -4387,6 +4388,19 @@ function _renderMap() {
 
   tømLag(_aLayer);
 
+  // KART I BIL-MODUS (v1.218.656): deg + nålene for behovet du valgte (⛽ 🔌 …), ingenting annet. Innrammet bare når settet endres (rKey); kjøreretningen er kjeglen på prikken (userDot, fra sporet). Trykk på en nål → raden i lista utheves.
+  if (_bilKart) {
+    if (fitStale) { _aFitKey = rKey; const rkB = reisekortBunn() || 0; _rammer(() => _aMap.fitBounds(L.latLngBounds(_bilKart.ramme), { paddingTopLeft: [FIT_PAD, FIT_PAD], paddingBottomRight: [FIT_PAD, FIT_PAD + rkB], animate: false, maxZoom: ZOOM_TRINN.GANG })); }
+    _bilKart.nåler.forEach(n => {
+      const valgt = n.i === _bilValgtSted;
+      const m = L.marker([n.lat, n.lon], { icon: L.divIcon({ className: 'bil-nål' + (valgt ? ' valgt' : ''), html: '<span class="bil-nål-i">' + _bilKart.emoji + '</span>', iconSize: [34, 34], iconAnchor: [17, 17] }), keyboard: false })
+        .bindTooltip(esc(n.name), { permanent: valgt, direction: 'top', offset: [0, -16], className: 'map-label lapp-sted' }).addTo(_aLayer);
+      m.on('click', () => { _bilValgtSted = n.i; _renderBody(); _aKey = ''; _renderMap(); });
+    });
+    if (userPos) userDot(_aLayer, userPos, { påTrykk: () => _åpneStedPanel() });
+    festLappRydding(_aMap)();
+    return;
+  }
   // KARTET OMBORD: trasé fra deg til avstigning, neste stopp og avstigning som markører. Ingen gangsti, nabostopp eller avgangsbrikker. Innrammet bare ved ny tur/nytt neste stopp (rKey).
   if (_ombKart) {
     // RAMMEN FØRST, SÅ TEGNINGEN (v1.218.628): mellomstoppene vurderes mot rammen kartet ender i. Rammen er steget (deg + neste; deg + avstigning når det nærmer seg), ikke hele resten av turen.
@@ -6608,6 +6622,7 @@ const AVST_ANB_KEY = 't.avstigningsanbefalt';   // hvilket stopp «Gå av ved X�
 let _fokusVekk = null;   // Fokusvisning, vekkelinja: forrige anbefaling og hva som alt er sagt (v1.218.642)
 let _avstVent = null;
 let _bilSvar = null, _bilSistFart = null, _bilBehov = null, _bilRå = null;   // _bilRå: {id, status, steder, radiusM, pos} fra siste henting
+let _bilKart = null, _bilValgtSted = null;   // nålene på kartet og hvilken som er trykket (v1.218.656)
 let _bilHenter = false;   // bil-modus: brukerens svar og når du sist var i fart (v1.218.652)
 let _etterAv = null;   // {k, hendelse, tid, lært}: du gikk av nylig; kortet «etter avstigning» står ETTER_AV_MS
 const ETTER_AV_MS = 40 * 60_000;   // bytte + siste strekk
@@ -7016,8 +7031,11 @@ function _tegnAutoTavle(body) {
     let res = null;
     if (_bilBehov && _bilRå && _bilRå.id === _bilBehov) res = _bilRå.status === 'ok' && pos ? { status: 'ok', ...forranSteder(_bilRå.steder, pos, kjøreretning(state.posTrail)), radiusM: _bilRå.radiusM } : _bilRå;
     else if (_bilBehov) res = { status: 'henter' };
-    _bilBehovHtml = bilBehovHtml({ valgt: _bilBehov, res });
-  }
+    _bilBehovHtml = bilBehovHtml({ valgt: _bilBehov, res, valgtSted: _bilValgtSted });
+    const _nyKart = bilKartFra({ valgt: _bilBehov, res, pos });
+    if ((_nyKart && _nyKart.nøkkel) !== (_bilKart && _bilKart.nøkkel)) _bilValgtSted = null;
+    _bilKart = _nyKart;
+  } else { _bilKart = null; _bilValgtSted = null; }
   { const va = document.getElementById('v-auto'); if (va) va.classList.toggle('bil-modus', _bilT === 'bil'); }   // skjuler gangtid og stoppoverskrift mens du kjører (v1.218.655)
   const _bilHtml = _bilT === 'bil' ? bilKortHtml() + _bilBehovHtml : _bilT === 'tilbud' ? bilTilbudHtml() : '';
   const _bodyHtml = _bilT === 'bil' ? _bilHtml : _bilHtml + (_ombordKort ? (_ovRkHtml || '<div class="dest-prev-empty">ser etter overganger …</div>') + _ombordKnapp : _bodyHtml0 + _ombordKnapp);

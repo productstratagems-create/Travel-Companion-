@@ -1397,3 +1397,9 @@ Meldt med skjermbilde: treff under skjermbrettet, gangtid synlig i bil. Rettet: 
 Tester: 4 nye i `tests/bilModus.test.js` (10); 4+1 mutanter (M129–M132; M130 overlevde en svak test og fikk skarpere selektorsjekk). Sett på skjermen (390 px, mørk og lys; fikstur).
 Ikke verifisert: i bil; at det skjulte ikke trengs i andre tilfeller (kjører du til en stasjon vil du ikke se gangtid før du stopper).
 Onboarding: ingen introduksjon; mindre å lese.
+
+## 234. Kartet i bil-modus: nåler og innramming (v1.218.656)
+Bestilt: kartet skal støtte drivstoff m.m. Nå: deg + nåler for treffene, innrammet ved nytt sett, trykk nål → rad utheves; kjøreretning er kjeglen på prikken (fantes alt).
+Tester: 5 nye i `tests/bilForan.test.js` (25); 7 mutanter M133–M139, to overlevde (nullstilling av markering, nåler bort ved ut av bil) og fikk tester. Sett på skjermen i nettleser (390 px, mørk/lys; kartlaget fikstur, uten fliser).
+Ikke verifisert: iPhone, ekte tur, fliser.
+Onboarding: ingen introduksjon; nålene står der valget gjøres.

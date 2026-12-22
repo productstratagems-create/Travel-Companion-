@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BIL_BEHOV, RADIUS_STIGE_M, peiling, kjøreretning, forranSteder, avstandTekst, kartLenke, bilBehovHtml } from '../src/bilForan.js';
 import { hentOverpassGruppe } from '../src/api/stederVedStopp.js';
+import { bilKartFra } from '../src/bilForan.js';
 import { hentBilSteder, _tømBilCache, bilNøkkel } from '../src/api/bilSteder.js';
 import { STEDSGRUPPER } from '../src/stedsgrupper.js';
 import { parseOverpassElements, byggOverpassQL } from '../src/api/places.js';
@@ -129,5 +130,35 @@ describe('koblingen i auto.js', () => {
     expect(a).toMatch(/_avst\(pos, _bilRå\.pos\) > 2000/);
     expect(a).toMatch(/forranSteder\(_bilRå\.steder, pos, kjøreretning\(state\.posTrail\)\)/);
     expect(a).toMatch(/!_bilHenter/);
+  });
+});
+
+describe('kartet i bil-modus (v1.218.656)', () => {
+  const res = { status: 'ok', foran: true, radiusM: 3000, steder: [{ name: 'A', lat: 59.91, lon: 10.76, avstM: 1200 }, { name: 'B', lat: 59.92, lon: 10.77, avstM: 2300 }, { name: 'C', lat: NaN, lon: 10.8, avstM: 3000 }] };
+  it('nålene er stedene fra lista (gyldige koordinater), rammen er deg + nålene', () => {
+    const k = bilKartFra({ valgt: 'drivstoff', res, pos: P });
+    expect(k.emoji).toBe('⛽'); expect(k.nåler.map(n => n.name)).toEqual(['A', 'B']); expect(k.ramme).toHaveLength(3); expect(k.ramme[0]).toEqual([P.lat, P.lon]);
+  });
+  it('ingen nåler uten treff, uten valgt behov, ved feil/henter eller uten posisjon', () => {
+    expect(bilKartFra({ valgt: 'drivstoff', res: { ...res, steder: [] }, pos: P })).toBeNull();
+    expect(bilKartFra({ valgt: null, res, pos: P })).toBeNull();
+    expect(bilKartFra({ valgt: 'drivstoff', res: { status: 'feil' }, pos: P })).toBeNull();
+    expect(bilKartFra({ valgt: 'drivstoff', res, pos: null })).toBeNull();
+  });
+  it('nøkkelen følger settet og behovet, ikke posisjonen', () => {
+    const a = bilKartFra({ valgt: 'mat', res, pos: P }).nøkkel, b = bilKartFra({ valgt: 'mat', res, pos: { lat: P.lat + .01, lon: P.lon } }).nøkkel;
+    expect(a).toBe(b); expect(bilKartFra({ valgt: 'kaffe', res, pos: P }).nøkkel).not.toBe(a);
+  });
+  it('raden for valgt nål utheves, og har indeks', () => {
+    const h = bilBehovHtml({ valgt: 'mat', res: { ...res, steder: res.steder.slice(0, 2) }, valgtSted: 1 });
+    expect(h).toMatch(/class="bil-sted" data-bil-i="0"/); expect(h).toMatch(/class="bil-sted valgt" data-bil-i="1"/);
+  });
+  it('auto.js: bil-grenen rammer inn bare ved endret sett, tegner nåler og prikken, og går ut før resten', () => {
+    const a = readFileSync('src/views/auto.js', 'utf8'), i = a.indexOf('if (_bilKart) {'), seg = a.slice(i, i + 1600);
+    expect(seg).toMatch(/if \(fitStale\) \{ _aFitKey = rKey;/); expect(seg).toContain('userDot(_aLayer, userPos'); expect(seg).toMatch(/return;\n  \}/);
+    expect(seg).toMatch(/m\.on\('click', \(\) => \{ _bilValgtSted = n\.i;/);
+    expect(a).toContain('if ((_nyKart && _nyKart.nøkkel) !== (_bilKart && _bilKart.nøkkel)) _bilValgtSted = null;');
+    expect(a).toContain('} else { _bilKart = null; _bilValgtSted = null; }');
+    expect(a).toMatch(/'\|bk' \+ \(_bilKart \?/); expect(a).toMatch(/\(_bilKart \? 'bil:' \+ _bilKart\.nøkkel/);
   });
 });

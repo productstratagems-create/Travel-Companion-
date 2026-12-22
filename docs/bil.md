@@ -16,3 +16,7 @@ Første ekte bruk (iPhone): «Kunne ikke hente steder nå» uten årsak. Årsake
 
 ## Kompakt visning (v1.218.655)
 Etter første ekte bruk lå treffene under skjermbrettet, og gangtid sto igjen øverst mens kortet sa at den var på pause. Nå: «Du kjører» er én linje med «Jeg kjører ikke likevel», chipsene står i to rader à tre, treffene rett under (synlige uten rulling), og `#auto-where` (nærmeste stopp og gangtid), `#auto-her`, `#auto-neste`, `#auto-fast` og «vis alt»-pillen skjules av CSS mens `bil-modus` står på visningen. Ingenting slettes.
+
+## Kartet (v1.218.656)
+Velger du et behov, viser kartet deg og nålene (⛽ 🔌 🍽 ☕ 🛒 🛍) for de samme (opptil) tre stedene som lista, ingenting annet (kartregel: ett tema, deg + det du valgte). Innramming bare når settet eller behovet endres, ikke ved hver GPS-flytting; `maxZoom` GANG (17) er tak. Trykk på en nål → navnet vises og raden i lista utheves. Kjøreretningen er kjeglen på prikken (`userDot`, fra sporet, ingen kjegle når retningen er ukjent eller posisjonen gammel — som før). Én definisjon: `bilKartFra` i `src/bilForan.js`. Raden åpner fortsatt kartappen (ett trykk); å trykke raden utheve nålen er ikke bygd.
+Ikke verifisert: på telefon (iPhone), fliser, at nålene ikke kolliderer med kartets lapper i tett by, kjegle i fart.

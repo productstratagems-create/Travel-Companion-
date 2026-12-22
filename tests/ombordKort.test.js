@@ -5,7 +5,7 @@ describe('Reisekort ombord (v1.218.595)', () => {
   it('bekreftet tur gir overganger i stedet for anbefalt og stopplista; veien tilbake finnes', () => {
     expect(s).toMatch(/const _ombordBekreftet = _reisekort && !state\.jny && ombordModus\(hentOmbord\(\)\) === 'ombord';/);
     expect(s).toMatch(/const _ombordKort = _ombordBekreftet && !_ombordListe;/);
-    expect(s).toMatch(/const _bodyHtml = _ombordKort \? \(_ovRkHtml \|\| '<div class="dest-prev-empty">ser etter overganger …<\/div>'\) \+ _ombordKnapp : _bodyHtml0 \+ _ombordKnapp;/);
+    expect(s).toMatch(/const _bodyHtml = _bilT === 'bil' \? _bilHtml : _bilHtml \+ \(_ombordKort \? \(_ovRkHtml \|\| '<div class="dest-prev-empty">ser etter overganger …<\/div>'\) \+ _ombordKnapp : _bodyHtml0 \+ _ombordKnapp\);/);
     expect(s).toContain("data-ombord-liste");
     expect(s).toMatch(/if \(!_ombordBekreftet\) _ombordListe = false;/);
   });

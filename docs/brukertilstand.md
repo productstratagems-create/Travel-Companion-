@@ -1374,3 +1374,9 @@ Onboarding: finner (kommer av seg selv etter side 2), forstår (én linje + ekte
 Første ekte skjermbilde av side 3 viste raden uten linjenummer og tittel med liten bokstav. Årsak: Entur har linja under `serviceJourney.line.publicCode`, jeg leste `leg.line` (og fiksturen min hadde samme feil form). Samme feil lå i etter-avstigning-kortet: `bytte.kode` var tom i ekte data, så bytte-fasene ville ikke kommet. Rettet med én hjelper (`src/legKode.js`), tester i ekte form (bundet til spørringen), stor forbokstav på tittelen.
 Tester: 4 nye; 4 mutanter (M98–M101) felt. Ikke verifisert: nytt ekte svar (Entur nås ikke herfra); skjermbildet bekrefter posisjon, tid og framme.
 Onboarding: ingen ny side; linja står nå i raden.
+
+## 230. Bil-modus, etappe 1: «Kjører du bil?» (v1.218.652)
+Fart uten kollektivtur → ett tilbud øverst: «Ja, jeg kjører» / «Nei, jeg sitter på kollektivt». Ja → tavla holdes tilbake (gangtid, «rekker du den» og kortene vises ikke; de tegnes igjen når modusen slutter) og et kort sier «Du kjører — gangtid og «rekker du den» er satt på pause». Slutter når du har stått stille 5 min, etter 3 t, eller du trykker «Jeg kjører ikke likevel». Nei → ikke spørsmål på 30 min. Aldri bil av seg selv, aldri mens en kollektivtur er låst. Hvor mange ganger «Ja» trykkes telles lokalt (`t.bilJa`) som pull-signal.
+Tester: `tests/bilModus.test.js` (8); 8 mutanter (M102–M109). Ikke verifisert: at fartsterskelen skiller bil fra buss (derfor tilbud, ikke automatikk); svaret huskes bare i økta (lastes siden på nytt, spørres det igjen).
+Etappe 2 (behovs-chips: drivstoff, lading, mat, kaffe, dagligvare, shopping «foran deg») er ikke bygd: venter på pull-signalet.
+Onboarding: tilbudet kommer når det er relevant (fart); ingen introduksjon.

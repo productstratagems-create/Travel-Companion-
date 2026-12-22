@@ -20,6 +20,7 @@
  */
 import { metresBetween } from '../haversine.js';
 import { POS_HYST_M, snapPos, snapMin, roligVerdi, KART_RO_NULL_MS, KART_RO_BYTT_MS } from '../ui/kartHysterese.js';
+import { bilTilstand, bilTilbudHtml, bilKortHtml, BIL_KEY_JA } from '../bilModus.js';
 import { visRetningsside, retningsKort, retningssideHtml, RETNING_SETT_KEY } from '../onboardingRetning.js';
 import { fokusEtterHtml, etterFase } from '../ui/fokusEtter.js';
 import { aktiverReisekort, reisekortBunn, reisekortDrar } from '../ui/reisekort.js';
@@ -6604,6 +6605,7 @@ const AVST_KEY = 't.avstigningsregnskap';
 const AVST_ANB_KEY = 't.avstigningsanbefalt';   // hvilket stopp «Gå av ved X» sa, per tur (v1.218.644; src/avstigningsanbefaling.js)
 let _fokusVekk = null;   // Fokusvisning, vekkelinja: forrige anbefaling og hva som alt er sagt (v1.218.642)
 let _avstVent = null;
+let _bilSvar = null, _bilSistFart = null;   // bil-modus: brukerens svar og når du sist var i fart (v1.218.652)
 let _etterAv = null;   // {k, hendelse, tid, lært}: du gikk av nylig; kortet «etter avstigning» står ETTER_AV_MS
 const ETTER_AV_MS = 40 * 60_000;   // bytte + siste strekk
 const FRAMME_VIS_MS = 2 * 60_000;   // «Du er framme» står så lenge, så slippes kortet
@@ -6996,10 +6998,20 @@ function _tegnAutoTavle(body) {
   const _ombordKort = _ombordBekreftet && !_ombordListe;
   { const va = document.getElementById('v-auto'); if (va) va.classList.toggle('rk-ombord', _ombordKort); }
   const _ombordKnapp = _ombordBekreftet ? '<button type="button" class="ombord-liste-knapp" data-ombord-liste="1">' + (_ombordListe ? 'skjul avganger herfra' : 'vis avganger herfra') + '</button>' : '';
-  const _bodyHtml = _ombordKort ? (_ovRkHtml || '<div class="dest-prev-empty">ser etter overganger …</div>') + _ombordKnapp : _bodyHtml0 + _ombordKnapp;
+  // BIL-MODUS (v1.218.652, src/bilModus.js): fart uten kollektivtur → ett tilbud; bekreftet bil → tavla holdes tilbake (tegnes igjen når modusen slutter).
+  const _fartNå = hvorErDu(nå).iFart;
+  if (_fartNå) _bilSistFart = nå;
+  const _bilT = bilTilstand({ iFart: _fartNå, kollektiv: !!_lås || _ombordBekreftet || !!state.jny, svar: _bilSvar, sistFart: _bilSistFart, nå });
+  const _bilHtml = _bilT === 'bil' ? bilKortHtml() : _bilT === 'tilbud' ? bilTilbudHtml() : '';
+  const _bodyHtml = _bilT === 'bil' ? _bilHtml : _bilHtml + (_ombordKort ? (_ovRkHtml || '<div class="dest-prev-empty">ser etter overganger …</div>') + _ombordKnapp : _bodyHtml0 + _ombordKnapp);
   if (uendretTegning({ sist: body._sistHtml, ny: _bodyHtml, sistNode: body._sistNode, node: body.firstChild, sistData: body._sistDirs, data: _dirs })
     && (!fast || (_fastHtml === '' ? fast.innerHTML === '' : uendretTegning({ sist: fast._sistHtml, ny: _fastHtml, sistNode: fast._sistNode, node: fast.firstChild })))) return;
   body.innerHTML = _bodyHtml; body._sistHtml = _bodyHtml; body._sistNode = body.firstChild; body._sistDirs = _dirs;
+  body.querySelectorAll('[data-bil]').forEach(b => b.addEventListener('click', () => {
+    const ja = b.dataset.bil === 'ja'; _bilSvar = { mode: ja ? 'bil' : 'nei', tid: Date.now() };
+    if (ja) { try { storage.set(BIL_KEY_JA, String((Number(storage.get(BIL_KEY_JA)) || 0) + 1)); } catch { /* */ } }
+    body._sistHtml = null; _renderBody();
+  }));
   { const kn = body.querySelector('[data-ombord-liste]'); if (kn) kn.addEventListener('click', () => { _ombordListe = !_ombordListe; _renderBody(); }); }
   if (fast) { fast.innerHTML = _fastHtml; fast._sistHtml = _fastHtml; fast._sistNode = fast.firstChild; }
   const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast ? fast.querySelectorAll(sel) : [])], q: sel => body.querySelector(sel) || (fast && fast.querySelector(sel)) || null };   // handlere finner knappene både i listen og i den faste toppen

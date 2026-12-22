@@ -1403,3 +1403,9 @@ Bestilt: kartet skal støtte drivstoff m.m. Nå: deg + nåler for treffene, innr
 Tester: 5 nye i `tests/bilForan.test.js` (25); 7 mutanter M133–M139, to overlevde (nullstilling av markering, nåler bort ved ut av bil) og fikk tester. Sett på skjermen i nettleser (390 px, mørk/lys; kartlaget fikstur, uten fliser).
 Ikke verifisert: iPhone, ekte tur, fliser.
 Onboarding: ingen introduksjon; nålene står der valget gjøres.
+
+## 235. Tving bil-modus i Innstillinger (v1.218.657)
+Bestilt: knapp for å tvinge appen i bil-modus. Nå: Innstillinger → bil-modus: Auto / Alltid på. Husket; kollektivtur vinner; «Jeg kjører ikke likevel» skrur av.
+Tester: 5 nye i `tests/bilModus.test.js` (15); 8 mutanter M140–M147, én overlevde (hook for ny tegning) og fikk test. Sett i nettleser (390 px, mørk/lys; seksjonen, lagring bekreftet).
+Ikke verifisert: iPhone; bil-modus stillestående uten kjøreretning.
+Onboarding: innstilling med forklarende tekst; ingen introduksjon.

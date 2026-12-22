@@ -20,3 +20,6 @@ Etter første ekte bruk lå treffene under skjermbrettet, og gangtid sto igjen �
 ## Kartet (v1.218.656)
 Velger du et behov, viser kartet deg og nålene (⛽ 🔌 🍽 ☕ 🛒 🛍) for de samme (opptil) tre stedene som lista, ingenting annet (kartregel: ett tema, deg + det du valgte). Innramming bare når settet eller behovet endres, ikke ved hver GPS-flytting; `maxZoom` GANG (17) er tak. Trykk på en nål → navnet vises og raden i lista utheves. Kjøreretningen er kjeglen på prikken (`userDot`, fra sporet, ingen kjegle når retningen er ukjent eller posisjonen gammel — som før). Én definisjon: `bilKartFra` i `src/bilForan.js`. Raden åpner fortsatt kartappen (ett trykk); å trykke raden utheve nålen er ikke bygd.
 Ikke verifisert: på telefon (iPhone), fliser, at nålene ikke kolliderer med kartets lapper i tett by, kjegle i fart.
+
+## Tving bil-modus (v1.218.657)
+Innstillinger → «bil-modus»: **Auto** (som før) eller **Alltid på** (`t.bilTving`, husket mellom økter). Alltid på: kortet, chipsene og kartet står der uten fart, uten svar og uten 5-minutters stille-avslutning. En bekreftet kollektivtur vinner fortsatt (tavla viser turen). «Jeg kjører ikke likevel» slår tvangen av. Én definisjon: `bilTilstand({tving})`. Stillestående har appen ingen kjøreretning: «Viser nærmeste rundt deg».

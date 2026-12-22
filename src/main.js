@@ -22,6 +22,7 @@ import { bindFold } from './ui/fold.js';
 import { attachEventListeners, updateHeader, show, initHistory, toggleBoardMenu, closeBoardMenu, maybeSwitchToReturn, oppdaterNav, reisekortIMeny } from './ui/nav.js';
 import { initTheme } from './theme.js';
 import { initFokus } from './fokus.js';
+import { initBilTving } from './bilModus.js';
 import { registerServiceWorker, initOfflineBanner } from './pwa.js';
 import './views/favs.js';
 import './views/plan.js';
@@ -137,6 +138,7 @@ nullstillVaneTelling();
 
 initTheme();
 initFokus(document, { lukkMeny: closeBoardMenu });
+initBilTving(document);
 registerServiceWorker();
 initOfflineBanner();
 attachEventListeners();

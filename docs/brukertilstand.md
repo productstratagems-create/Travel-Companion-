@@ -1357,3 +1357,9 @@ Når du har gått av ved stoppet appen anbefalte, står et kort: «Du gikk av ve
 Tester: `tests/fokusEtter.test.js` (6); 6 mutanter (M74–M79), M77 overlevde først og fikk skarpere test. Sett på skjermen (390 px, mørk; fikstur).
 Ikke verifisert: mot ekte turer.
 Onboarding: ingen introduksjon; kortet dukker opp først når det er nyttig, med samme språk som ombord-kortet.
+
+## 227. Fra avstigning til framme (v1.218.649)
+Etter-avstigning-kortet følger deg: bytte (nedtelling, «gå nå», ved stoppet, «bussen gikk»), siste strekk («N min igjen») og «Du er framme». Tier uten sikker posisjon i stedet for å gjette.
+Tester: `tests/fokusEtter.test.js` (13) + 1 i avstigningsanbefaling; 9 mutanter (M80–M88), M83 (grensen for «gå nå») overlevde først og fikk grensetest. Sett på skjermen (390 px, lys; fikstur, alle faser).
+Ikke verifisert: mot ekte turer; terskler er hypoteser.
+Onboarding: ingen introduksjon; kortet dukker opp når du har gått av.

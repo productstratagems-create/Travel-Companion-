@@ -20,7 +20,7 @@
  */
 import { metresBetween } from '../haversine.js';
 import { POS_HYST_M, snapPos, snapMin, roligVerdi, KART_RO_NULL_MS, KART_RO_BYTT_MS } from '../ui/kartHysterese.js';
-import { fokusEtterHtml } from '../ui/fokusEtter.js';
+import { fokusEtterHtml, etterFase } from '../ui/fokusEtter.js';
 import { aktiverReisekort, reisekortBunn, reisekortDrar } from '../ui/reisekort.js';
 import { nivåTak, symbolNivå, ledigFlate } from '../ui/kartNivå.js';
 import { linjemerke, modusOrd } from '../ui/linjemerke.js';
@@ -6577,7 +6577,8 @@ const AVST_ANB_KEY = 't.avstigningsanbefalt';   // hvilket stopp «Gå av ved X�
 let _fokusVekk = null;   // Fokusvisning, vekkelinja: forrige anbefaling og hva som alt er sagt (v1.218.642)
 let _avstVent = null;
 let _etterAv = null;   // {k, hendelse, tid, lært}: du gikk av nylig; kortet «etter avstigning» står ETTER_AV_MS
-const ETTER_AV_MS = 20 * 60_000;
+const ETTER_AV_MS = 40 * 60_000;   // bytte + siste strekk
+const FRAMME_VIS_MS = 2 * 60_000;   // «Du er framme» står så lenge, så slippes kortet
 function _avstigningTikk(nå) {
   if (!_avstVent || nå < _avstVent.tid + AV_VENT_MS) return;
   const v = _avstVent; _avstVent = null;
@@ -6916,7 +6917,12 @@ function _tegnAutoTavle(body) {
     let reg = []; try { reg = JSON.parse(storage.get(AVST_ANB_KEY) || '[]'); } catch { reg = []; }
     const k = _etterAv.k, turId = (k.call && k.call.serviceJourney && k.call.serviceJourney.id) || k.nøkkel || null;
     const e = slåOppEtter(reg, turId, nå);
-    return e && e.stopp && stopKey(e.stopp.name || '') === stopKey(_etterAv.lært.name || '') ? fokusEtterHtml({ etter: e, nå }) : '';
+    if (!(e && e.stopp && stopKey(e.stopp.name || '') === stopKey(_etterAv.lært.name || ''))) return '';
+    const mål = e.bytte ? e.bytte.pos : e.målPos, h = hvorErDu(nå);
+    const pos = mål && h.ll ? { avstM: metresBetween(h.ll, mål), igjenMin: walkMinsTo(mål, h.ll), grå: !!h.grå } : null;
+    const fase = etterFase({ etter: e, nå, pos });
+    if (fase === 'framme') { if (!_etterAv.frammeTid) _etterAv.frammeTid = nå; if (nå > _etterAv.frammeTid + FRAMME_VIS_MS) { _etterAv = null; return ''; } }
+    return fokusEtterHtml({ etter: e, nå, pos });
   })();
   const _bodyHtml0 = _ovRkHtml + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —

@@ -10,3 +10,6 @@ Fart uten kollektivtur → tilbud. Appen skiller ikke bil fra buss på fart alen
 
 ## Vet ikke / ikke verifisert
 Overpass nås ikke fra sandkassen: formen på treff for drivstoff/lading er ikke prøvd mot det ekte API-et. Luftlinje ≠ vei; «foran» følger ikke svinger/avkjørsler; retning fra GPS i tunnel/stopp. Sikkerhet under kjøring: store mål og ett trykk, men blikk på skjermen i bil er et produktvalg — passasjer eller stopp anbefales. Valget av behov og svaret huskes bare i økta.
+
+## Når kilden feiler (v1.218.654)
+Første ekte bruk (iPhone): «Kunne ikke hente steder nå» uten årsak. Årsaken er ikke målbar herfra (Overpass nås ikke) og «steder ved stoppet» har meldt det samme i felt før. Nå: meldingen sier hvorfor (tidsavbrudd / for mange forespørsler / nettverk) og har «Prøv igjen»; ved feil prøves appens vanlige stedssøk (`fetchNearbyPlaces`: Geoapify når nøkkel finnes + Overpass via appens nettverkshjelper) som reserve; begge årsakene logges (`bil-steder`). Feil caches ikke. Reservekilden dropper navnløse Overpass-treff (Geoapify gir merke/navn). Ikke verifisert: at reserven lykkes på telefonen; Geoapify-kategorinavn for drivstoff/lading.

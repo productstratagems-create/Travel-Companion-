@@ -250,3 +250,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 163 | 1.218.650 | Side 3 «Hvor skal du nå?»: retningskort med ekte avganger etter side 2 (GPS, én gang). | Onboarding: ny side; finner/forstår/verdi vurdert; mål om tre sider er for mange. |
 | 164 | 1.218.651 | Side 3: linjenummer i raden, stor forbokstav på tittel (friksjon funnet i første ekte bruk). | Onboarding: friksjon rettet — manglende linjenummer. |
 | 165 | 1.218.652 | Bil-modus etappe 1: «Kjører du bil?» ved fart uten kollektivtur. | Onboarding: spørsmål i kontekst, ingen introduksjon; svar telles lokalt. |
+| 166 | 1.218.653 | Bil-modus etappe 2: behovs-chips foran deg. | Onboarding: ingen introduksjon; kommer i bil-modus. |

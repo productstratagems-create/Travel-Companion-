@@ -7,6 +7,7 @@ const _cache = new Map();
 
 // Geoapify category → Norwegian label + emoji
 const CAT_EMOJI = {
+  'service.vehicle.fuel': '⛽', 'service.vehicle.charging_station': '🔌',
   'catering.restaurant': '🍽', 'catering.cafe': '☕', 'catering.fast_food': '🍟',
   'catering.bakery': '🥐', 'catering.bar': '🍺', 'catering.pub': '🍺',
   'catering.ice_cream': '🍦', 'catering.biergarten': '🍺',
@@ -21,6 +22,7 @@ const CAT_EMOJI = {
   'commercial.supermarket': '🛒', 'commercial.convenience': '🛒', 'healthcare.pharmacy': '💊',
 };
 const CAT_LABEL = {
+  'service.vehicle.fuel': 'drivstoff', 'service.vehicle.charging_station': 'lading',
   'catering.restaurant': 'restaurant', 'catering.cafe': 'kafé',
   'catering.fast_food': 'hurtigmat', 'catering.bakery': 'bakeri',
   'catering.bar': 'bar', 'catering.pub': 'pub',
@@ -160,6 +162,9 @@ const _OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 
 // Geoapify category → equivalent OSM tag(s)
 const _OSM_TAGS = {
+  // Bil-modus (v1.218.653): bare via Overpass; ikke i STEDSGRUPPER (drivstoff er ikke et gå-sted ved stoppet).
+  'service.vehicle.fuel': [['amenity', 'fuel']],
+  'service.vehicle.charging_station': [['amenity', 'charging_station']],
   'catering.restaurant': [['amenity', 'restaurant']],
   'catering.cafe':       [['amenity', 'cafe']],
   'catering.fast_food':  [['amenity', 'fast_food']],
@@ -311,11 +316,11 @@ function _extractDetails(t) {
 }
 
 // Parse Overpass JSON elements into the shared venue shape.
-export function parseOverpassElements(elements, lat, lon) {
+export function parseOverpassElements(elements, lat, lon, { reserveNavn = false } = {}) {
   return (elements || [])
     .map(el => {
       const tags = el.tags || {};
-      if (!tags.name) return null;
+      if (!tags.name && !reserveNavn) return null;
       const elLat = el.lat ?? (el.center && el.center.lat);
       const elLon = el.lon ?? (el.center && el.center.lon);
       if (elLat == null || elLon == null) return null;
@@ -323,10 +328,13 @@ export function parseOverpassElements(elements, lat, lon) {
       for (const [k, v] of Object.entries(tags)) {
         if (_OSM_TO_CAT[k + '=' + v]) { cat = _OSM_TO_CAT[k + '=' + v]; break; }
       }
+      // Uten navn (ladestasjoner har sjelden skilt): merke, operatør eller typen — bare når kalleren ber om det (v1.218.653).
+      const navn = tags.name || tags.brand || tags.operator || tags.network || CAT_LABEL[cat] || '';
+      if (!navn) return null;
       const details = _extractDetails(tags);
       return {
         ...details,
-        name: tags.name,
+        name: navn,
         amenity: cat,
         type: CAT_LABEL[cat] || cat.split('.').pop() || '',
         emoji: placeEmoji(cat),
@@ -334,7 +342,7 @@ export function parseOverpassElements(elements, lat, lon) {
         dist: Math.round(haver(lat, lon, elLat, elLon)),
         hours: parseOpeningHours(details.rawHours),
         osmId: (el.type ? el.type[0] : '') + '/' + el.id,
-        _norm: _normName(tags.name),
+        _norm: _normName(navn),
       };
     })
     .filter(Boolean);

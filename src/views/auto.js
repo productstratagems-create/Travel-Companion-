@@ -20,6 +20,8 @@
  */
 import { metresBetween } from '../haversine.js';
 import { POS_HYST_M, snapPos, snapMin, roligVerdi, KART_RO_NULL_MS, KART_RO_BYTT_MS } from '../ui/kartHysterese.js';
+import { bilBehovHtml, forranSteder, kjøreretning } from '../bilForan.js';
+import { hentBilSteder } from '../api/bilSteder.js';
 import { bilTilstand, bilTilbudHtml, bilKortHtml, BIL_KEY_JA } from '../bilModus.js';
 import { visRetningsside, retningsKort, retningssideHtml, RETNING_SETT_KEY } from '../onboardingRetning.js';
 import { fokusEtterHtml, etterFase } from '../ui/fokusEtter.js';
@@ -6605,7 +6607,8 @@ const AVST_KEY = 't.avstigningsregnskap';
 const AVST_ANB_KEY = 't.avstigningsanbefalt';   // hvilket stopp «Gå av ved X» sa, per tur (v1.218.644; src/avstigningsanbefaling.js)
 let _fokusVekk = null;   // Fokusvisning, vekkelinja: forrige anbefaling og hva som alt er sagt (v1.218.642)
 let _avstVent = null;
-let _bilSvar = null, _bilSistFart = null;   // bil-modus: brukerens svar og når du sist var i fart (v1.218.652)
+let _bilSvar = null, _bilSistFart = null, _bilBehov = null, _bilRå = null;   // _bilRå: {id, status, steder, radiusM, pos} fra siste henting
+let _bilHenter = false;   // bil-modus: brukerens svar og når du sist var i fart (v1.218.652)
 let _etterAv = null;   // {k, hendelse, tid, lært}: du gikk av nylig; kortet «etter avstigning» står ETTER_AV_MS
 const ETTER_AV_MS = 40 * 60_000;   // bytte + siste strekk
 const FRAMME_VIS_MS = 2 * 60_000;   // «Du er framme» står så lenge, så slippes kortet
@@ -7002,11 +7005,25 @@ function _tegnAutoTavle(body) {
   const _fartNå = hvorErDu(nå).iFart;
   if (_fartNå) _bilSistFart = nå;
   const _bilT = bilTilstand({ iFart: _fartNå, kollektiv: !!_lås || _ombordBekreftet || !!state.jny, svar: _bilSvar, sistFart: _bilSistFart, nå });
-  const _bilHtml = _bilT === 'bil' ? bilKortHtml() : _bilT === 'tilbud' ? bilTilbudHtml() : '';
+  // Behovs-chips (etappe 2): ny henting bare ved nytt behov eller >2 km fra forrige; lista filtreres på kjøreretning ved hver tegning, uten ny henting.
+  let _bilBehovHtml = '';
+  if (_bilT === 'bil') {
+    const pos = hvorErDu(nå).ll;
+    if (_bilBehov && pos && !_bilHenter && (!_bilRå || _bilRå.id !== _bilBehov || (_bilRå.pos && _avst(pos, _bilRå.pos) > 2000))) {
+      const id = _bilBehov; _bilHenter = true; _bilRå = null;
+      hentBilSteder(id, pos).then(r => { _bilRå = { ...r, id, pos }; }).catch(() => { _bilRå = { id, status: 'feil', steder: [], radiusM: 0, pos }; }).finally(() => { _bilHenter = false; _renderBody(); });
+    }
+    let res = null;
+    if (_bilBehov && _bilRå && _bilRå.id === _bilBehov) res = _bilRå.status === 'ok' && pos ? { status: 'ok', ...forranSteder(_bilRå.steder, pos, kjøreretning(state.posTrail)), radiusM: _bilRå.radiusM } : _bilRå;
+    else if (_bilBehov) res = { status: 'henter' };
+    _bilBehovHtml = bilBehovHtml({ valgt: _bilBehov, res });
+  }
+  const _bilHtml = _bilT === 'bil' ? bilKortHtml() + _bilBehovHtml : _bilT === 'tilbud' ? bilTilbudHtml() : '';
   const _bodyHtml = _bilT === 'bil' ? _bilHtml : _bilHtml + (_ombordKort ? (_ovRkHtml || '<div class="dest-prev-empty">ser etter overganger …</div>') + _ombordKnapp : _bodyHtml0 + _ombordKnapp);
   if (uendretTegning({ sist: body._sistHtml, ny: _bodyHtml, sistNode: body._sistNode, node: body.firstChild, sistData: body._sistDirs, data: _dirs })
     && (!fast || (_fastHtml === '' ? fast.innerHTML === '' : uendretTegning({ sist: fast._sistHtml, ny: _fastHtml, sistNode: fast._sistNode, node: fast.firstChild })))) return;
   body.innerHTML = _bodyHtml; body._sistHtml = _bodyHtml; body._sistNode = body.firstChild; body._sistDirs = _dirs;
+  body.querySelectorAll('[data-bil-behov]').forEach(b => b.addEventListener('click', () => { _bilBehov = _bilBehov === b.dataset.bilBehov ? null : b.dataset.bilBehov; body._sistHtml = null; _renderBody(); }));
   body.querySelectorAll('[data-bil]').forEach(b => b.addEventListener('click', () => {
     const ja = b.dataset.bil === 'ja'; _bilSvar = { mode: ja ? 'bil' : 'nei', tid: Date.now() };
     if (ja) { try { storage.set(BIL_KEY_JA, String((Number(storage.get(BIL_KEY_JA)) || 0) + 1)); } catch { /* */ } }

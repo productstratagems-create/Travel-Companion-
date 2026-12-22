@@ -3,7 +3,7 @@
 html[data-fokus="på"][data-fokus-har="1"] .fokus-stripe{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--app-nav-h,56px) + var(--nav-safe,0px) + 8px);z-index:55;
   padding:.3rem .85rem;min-height:32px;line-height:1.2;white-space:nowrap;width:max-content;max-width:calc(100vw - 24px);border:1px solid rgba(var(--accent-rgb),.5);border-radius:999px;background:var(--surface);color:var(--text-soft);font:inherit;font-size:12px;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 html[data-fokus="på"] .rk-innhold{padding-bottom:3.2rem}
-.fokus-handling{margin:.2rem 0 .7rem;padding:.7rem .9rem .8rem;border:1px solid rgba(var(--accent-rgb),.55);border-radius:16px;background:rgba(var(--accent-rgb),.07)}
+.fokus-handling,.fokus-ombord{margin:.2rem 0 .7rem;padding:.7rem .9rem .8rem;border:1px solid rgba(var(--accent-rgb),.55);border-radius:16px;background:rgba(var(--accent-rgb),.07)}
 .fh-linje{display:flex;align-items:center;gap:.5rem;font-size:1.05rem;color:var(--text)}
 .fh-retning{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fh-avgang{margin-left:auto;font:700 1.05rem ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}

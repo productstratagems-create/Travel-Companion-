@@ -1,7 +1,7 @@
 /** Anbefalt avstigning per tur (v1.218.644): husk hva «Gå av ved X» sa for hver kollektivetappe, så regnskapet kan svare «fulgte du den?». */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { avstigningPerTur, anbefaltPerTur, noterAnbefalt, slåOpp, ryddAnbefalt, AA_MAKS, AA_TIMER, besteMønster } from '../src/avstigningsanbefaling.js';
+import { avstigningPerTur, anbefaltPerTur, derEtter, slåOppEtter, noterAnbefalt, slåOpp, ryddAnbefalt, AA_MAKS, AA_TIMER, besteMønster } from '../src/avstigningsanbefaling.js';
 import { sentrumAvstigning } from '../src/avstigningsvalg.js';
 
 const NÅ = Date.parse('2026-12-01T08:00:00Z');
@@ -17,13 +17,13 @@ describe('hvilke turer og hvilke stopp pr. tur', () => {
   it('ett oppslag pr. kollektivetappe i mønsteret som er tidligst framme (bytte gir to)', () => {
     const tregere = direkte('SJX', 'Annet', 'NSR:X', 90);
     expect(avstigningPerTur([tregere, medBytte])).toEqual([
-      { turId: 'SJ1', stopp: { id: 'NSR:B', name: 'Bøler' } },
-      { turId: 'SJ2', stopp: { id: 'NSR:J', name: 'Jernbanetorget' } },
+      { turId: 'SJ1', stopp: { id: 'NSR:B', name: 'Bøler' }, så: { gangMin: 2, bytte: { kode: '', front: '' }, slutt: false } },
+      { turId: 'SJ2', stopp: { id: 'NSR:J', name: 'Jernbanetorget' }, så: { gangMin: 3, bytte: null, slutt: true } },
     ]);
   });
   it('gange gir ikke oppslag; etapper uten turId eller stoppnavn hoppes over (ingenting oppdiktes)', () => {
     const tp = { legs: [leg('foot', null, 'A', null, 0, 5), leg('bus', null, 'B', 'NSR:B', 5, 9), leg('bus', 'SJ3', null, null, 9, 12), leg('bus', 'SJ4', 'C', null, 12, 20)] };
-    expect(avstigningPerTur([tp])).toEqual([{ turId: 'SJ4', stopp: { id: null, name: 'C' } }]);
+    expect(avstigningPerTur([tp])).toEqual([{ turId: 'SJ4', stopp: { id: null, name: 'C' }, så: { gangMin: null, bytte: null, slutt: true } }]);
   });
   it('tomt, null og mønster uten tider gir tom liste', () => {
     expect(avstigningPerTur([])).toEqual([]); expect(avstigningPerTur(null)).toEqual([]);
@@ -41,10 +41,10 @@ describe('hva linja faktisk anbefalte (hjem/jobb)', () => {
   const perMål = [{ mål: { id: 'H1', name: 'Hjem A' }, mønstre: [direkte('SJ-H1', 'Hjem A', 'H1', 30)] }, { mål: { id: 'H2', name: 'Hjem B' }, mønstre: [direkte('SJ-H2', 'Hjem B', 'H2', 20)] }];
   it('avvik: stoppene fra det ANBEFALTE målets mønstre, ikke det foretrukne', () => {
     const v = { status: 'avvik', anbefalt: { id: 'H2', name: 'Hjem B' }, foretrukket: { id: 'H1' } };
-    expect(anbefaltPerTur(v, perMål, true)).toEqual([{ turId: 'SJ-H2', stopp: { id: 'H2', name: 'Hjem B' } }]);
+    expect(anbefaltPerTur(v, perMål, true)).toMatchObject([{ turId: 'SJ-H2', stopp: { id: 'H2', name: 'Hjem B' } }]);
   });
   it('foretrukket: stoppene til det foretrukne målet', () => {
-    expect(anbefaltPerTur({ status: 'foretrukket', anbefalt: { id: 'H1' } }, perMål, true)).toEqual([{ turId: 'SJ-H1', stopp: { id: 'H1', name: 'Hjem A' } }]);
+    expect(anbefaltPerTur({ status: 'foretrukket', anbefalt: { id: 'H1' } }, perMål, true)).toMatchObject([{ turId: 'SJ-H1', stopp: { id: 'H1', name: 'Hjem A' } }]);
   });
   it('«fant ingen reise», «ingen preferanse», «ingen data», tom tekst og ukjent mål er ikke en anbefaling', () => {
     for (const status of ['foretrukket-uten-reise', 'ingen-preferanse', 'ingen-data']) expect(anbefaltPerTur({ status, anbefalt: { id: 'H2' } }, perMål, true), status).toEqual([]);
@@ -116,5 +116,30 @@ describe('«Av:» i handlingskortet (v1.218.645)', () => {
   it('auto.js gir kortet fasen og «Av» (samme kilder som linja under kortet)', () => {
     expect(auto).toMatch(/fokusHandlingHtml\(\{[^}]*fase: _fasePå, av: _avFokus/);
     expect(auto).toMatch(/const _avFokus = !fokusPå\(\) \? null/);
+  });
+});
+
+describe('hva som skjer ETTER avstigningen (v1.218.646)', () => {
+  const med = (extra) => ({ legs: [leg('metro', 'SJ1', 'Jernbanetorget', 'NSR:J', 0, 20), ...extra] });
+  const bytteLeg = { ...leg('bus', 'SJ9', 'Sentrum', 'NSR:S', 25, 40), line: { publicCode: '81' }, fromEstimatedCall: { destinationDisplay: { frontText: 'Ullevål' } } };
+  it('gange rett etter: gangMin; ingen flere kollektivetapper: slutt', () => {
+    expect(derEtter(med([leg('foot', null, 'Torget', null, 20, 25)]).legs, 0)).toEqual({ gangMin: 5, bytte: null, slutt: true });
+  });
+  it('bytte: linje og retning for neste kollektivetappe, med gangen mellom', () => {
+    expect(derEtter(med([leg('foot', null, 'X', null, 20, 23), bytteLeg]).legs, 0)).toEqual({ gangMin: 3, bytte: { kode: '81', front: 'Ullevål' }, slutt: false });
+  });
+  it('bytte uten gange (samme plattform): gangMin er null, ikke 0 eller oppdiktet', () => {
+    expect(derEtter(med([bytteLeg]).legs, 0)).toEqual({ gangMin: null, bytte: { kode: '81', front: 'Ullevål' }, slutt: false });
+  });
+  it('gange som kommer ETTER et bytte hører ikke til dette stoppet', () => {
+    const r = derEtter(med([bytteLeg, leg('foot', null, 'Z', null, 40, 50)]).legs, 0);
+    expect(r.gangMin).toBeNull(); expect(r.slutt).toBe(false);
+  });
+  it('registeret husker «så», og slår det opp (utløper som resten)', () => {
+    const så = { gangMin: 5, bytte: null, slutt: true };
+    const r = noterAnbefalt([], [{ turId: 'T1', stopp: { id: 'A', name: 'X' }, så }], NÅ);
+    expect(slåOppEtter(r, 'T1', NÅ)).toEqual({ stopp: { id: 'A', name: 'X' }, ...så });
+    expect(slåOppEtter(r, 'T1', NÅ + 49 * 3600_000)).toBeNull(); expect(slåOppEtter(r, 'T2', NÅ)).toBeNull();
+    expect(noterAnbefalt(r, [{ turId: 'T1', stopp: { id: 'A', name: 'X' }, så: { ...så, gangMin: 7 } }], NÅ + 1000)).not.toBe(r);
   });
 });

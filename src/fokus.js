@@ -61,7 +61,7 @@ export const FOKUS_ALDRI = Object.freeze([
   '#rk-chip', '#rk-tur',
   '#auto-map',          // kartet: hvor er jeg, hvor er stoppet
   '.auto-knapper',      // ↻ og ⋮ (menyen med Fokusvisning-bryteren)
-  '.fokus-handling', '.fokus-stripe', '.fokus-vekk',
+  '.fokus-handling', '.fokus-ombord', '.fokus-stripe', '.fokus-vekk',
   // Underveis
   '#t-num', '#t-lbl', '#t-clock', '#t-label', '#t-cancel', '#t-conn-alert', '#t-alerts', '#t-live', '#j-strip', '#t-map', '#t-train-bar', '.alight-card', '.tc-head',
   // Avgangsdetaljer

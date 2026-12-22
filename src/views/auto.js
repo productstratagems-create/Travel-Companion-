@@ -172,9 +172,10 @@ import { velgAnbefalt, marginTekst, gjennomførbarhet, merTekst, gangStårIKorte
 import { lesOptimalisering } from '../anbefalingValg.js';
 import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
 import { fokusHandlingHtml } from '../ui/fokusHandling.js';
+import { fokusOmbordHtml } from '../ui/fokusOmbord.js';
 import { fokusPå, settVekk } from '../fokus.js';
 import { vekkTikk } from '../ui/fokusVekk.js';
-import { avstigningPerTur, anbefaltPerTur, noterAnbefalt, slåOpp } from '../avstigningsanbefaling.js';
+import { avstigningPerTur, anbefaltPerTur, noterAnbefalt, slåOpp, slåOppEtter } from '../avstigningsanbefaling.js';
 import { lesPosisjon } from './reise/inngang.js';
 import { rekker as _rkRekker } from './reise/situasjon.js';
 import * as brukerKontekst from '../kontekst.js';
@@ -6890,7 +6891,16 @@ function _tegnAutoTavle(body) {
     : _atRetning === 'jobb' ? (jobbSøk && jobbSøk.perMål ? avstigningMål(rangerAvstigning(jobbSøk.perMål, foretrukket('jobb'))) : null)
     : _atRetning === 'hjem' ? (hs && hs.perMål ? avstigningMål(rangerAvstigning(hs.perMål, foretrukket('hjem'))) : null) : null;
   const _gangFokus = anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null;
-  const _bodyHtml0 = _ovRkHtml + (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '') + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  // OMBORD-KORTET i Fokusvisning (v1.218.646): du sitter på en bekreftet tur → når du går av, hvor, og hva som skjer etterpå. Erstatter handlingskortet (som gjelder før du er på).
+  const _ombFokusKort = (() => {
+    if (!fokusPå() || !_reisekort || state.jny) return '';
+    const s = hentOmbord(); if (ombordModus(s) !== 'ombord') return '';
+    const k = turK(s); if (!k) return '';
+    let reg = []; try { reg = JSON.parse(storage.get(AVST_ANB_KEY) || '[]'); } catch { reg = []; }
+    const turId = (k.call && k.call.serviceJourney && k.call.serviceJourney.id) || k.nøkkel || null;
+    return fokusOmbordHtml({ k, nå, ofte: loadFreq('arr').map(p => p.name), etter: slåOppEtter(reg, turId, nå) });
+  })();
+  const _bodyHtml0 = _ovRkHtml + (_ombFokusKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen

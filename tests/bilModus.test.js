@@ -26,11 +26,20 @@ describe('tilstanden', () => {
     expect(T({ svar: { mode: 'nei', tid: NÅ - NEI_TTL_MS } })).toBe('tilbud');
   });
 });
+describe('kompakt visning (v1.218.655)', () => {
+  const css = readFileSync('src/style/settings.css', 'utf8'), auto = readFileSync('src/views/auto.js', 'utf8');
+  it('gangtid, stoppoverskrift og vis-alt skjules mens du kjører, via klasse på visningen', () => {
+    for (const sel of ['#auto-where', '#auto-her', '#auto-neste', '#auto-fast', '.fokus-stripe']) expect(css).toMatch(new RegExp('#v-auto\\.bil-modus ' + sel.replace('.', '\\.') + '[,{]'));
+    expect(css).toMatch(/#v-auto\.bil-modus \.fokus-stripe\{display:none!important\}/);
+    expect(auto).toMatch(/va\.classList\.toggle\('bil-modus', _bilT === 'bil'\)/);
+  });
+  it('chips i tre kolonner (to rader) som ikke kan skyve ut av skjermen', () => { expect(css).toMatch(/\.bil-chips\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/); });
+});
 describe('kortene og koblingen', () => {
   const auto = readFileSync('src/views/auto.js', 'utf8');
   it('tilbudet har to store valg; bilkortet sier hva som er satt på pause og lar deg gå ut', () => {
     expect(bilTilbudHtml()).toContain('data-bil="ja"'); expect(bilTilbudHtml()).toContain('data-bil="nei"');
-    const k = bilKortHtml(); expect(k).toContain('Du kjører'); expect(k).toContain('satt på pause'); expect(k).toContain('data-bil="nei"');
+    const k = bilKortHtml(); expect(k).toContain('Du kjører'); expect(k).toContain('data-bil="nei"'); expect(k).toContain('bil-kompakt'); expect(k).not.toContain('satt på pause');
   });
   it('auto.js: bil holder tavla tilbake (ikke slettet), tilbud står over tavla, kollektiv og egen reise utelukker bil, «ja» telles lokalt', () => {
     expect(auto).toMatch(/kollektiv: !!_lås \|\| _ombordBekreftet \|\| !!state\.jny/);

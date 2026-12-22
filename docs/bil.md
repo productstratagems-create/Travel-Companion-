@@ -13,3 +13,6 @@ Overpass nås ikke fra sandkassen: formen på treff for drivstoff/lading er ikke
 
 ## Når kilden feiler (v1.218.654)
 Første ekte bruk (iPhone): «Kunne ikke hente steder nå» uten årsak. Årsaken er ikke målbar herfra (Overpass nås ikke) og «steder ved stoppet» har meldt det samme i felt før. Nå: meldingen sier hvorfor (tidsavbrudd / for mange forespørsler / nettverk) og har «Prøv igjen»; ved feil prøves appens vanlige stedssøk (`fetchNearbyPlaces`: Geoapify når nøkkel finnes + Overpass via appens nettverkshjelper) som reserve; begge årsakene logges (`bil-steder`). Feil caches ikke. Reservekilden dropper navnløse Overpass-treff (Geoapify gir merke/navn). Ikke verifisert: at reserven lykkes på telefonen; Geoapify-kategorinavn for drivstoff/lading.
+
+## Kompakt visning (v1.218.655)
+Etter første ekte bruk lå treffene under skjermbrettet, og gangtid sto igjen øverst mens kortet sa at den var på pause. Nå: «Du kjører» er én linje med «Jeg kjører ikke likevel», chipsene står i to rader à tre, treffene rett under (synlige uten rulling), og `#auto-where` (nærmeste stopp og gangtid), `#auto-her`, `#auto-neste`, `#auto-fast` og «vis alt»-pillen skjules av CSS mens `bil-modus` står på visningen. Ingenting slettes.

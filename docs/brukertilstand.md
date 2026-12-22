@@ -1391,3 +1391,9 @@ Onboarding: ingen introduksjon; chipsene står der behovet er, i bil-modus.
 Meldt med skjermbilde: Drivstoff ga «Kunne ikke hente steder nå.» Nå står årsaken i parentes og en «Prøv igjen»-knapp, og appen prøver en reservekilde før den gir opp; begge årsakene logges.
 Tester: 5 nye i `tests/bilForan.test.js` (20); 7 mutanter (M122–M128; M125 var en tom mutant). Ikke verifisert: selve feilårsaken; reservekilden på telefon.
 Onboarding: ingen introduksjon; feilmelding med vei videre.
+
+## 233. Bil-visningen kompakt (v1.218.655)
+Meldt med skjermbilde: treff under skjermbrettet, gangtid synlig i bil. Rettet: kompakt kort, chips i 3×2, treff rett under, gangtid/stoppoverskrift/«vis alt» skjult mens du kjører.
+Tester: 4 nye i `tests/bilModus.test.js` (10); 4+1 mutanter (M129–M132; M130 overlevde en svak test og fikk skarpere selektorsjekk). Sett på skjermen (390 px, mørk og lys; fikstur).
+Ikke verifisert: i bil; at det skjulte ikke trengs i andre tilfeller (kjører du til en stasjon vil du ikke se gangtid før du stopper).
+Onboarding: ingen introduksjon; mindre å lese.

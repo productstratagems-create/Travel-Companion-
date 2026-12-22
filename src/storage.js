@@ -81,7 +81,7 @@ const ALL_KEYS = [
   // Punktet du bekreftet «du er her» på (v1.218.203). Nivå 1.
   't.herBekreftet',
   // Onboarding steg 1 (v1.218.251): posisjonen forklart; kortet om faste stopp avvist.
-  't.posForklart', 't.fasteStoppAvvist', 't.onbRetningSett',
+  't.posForklart', 't.fasteStoppAvvist', 't.onbRetningSett', 't.bilJa',
   // Onboarding steg 2 (v1.218.257): dagen et spørsmål sist ble besvart.
   't.spurtDag',
   // Onboarding steg 3 (v1.218.258): stoppet du sa nei til som hjemover.

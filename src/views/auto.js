@@ -20,7 +20,7 @@
  */
 import { metresBetween } from '../haversine.js';
 import { POS_HYST_M, snapPos, snapMin, roligVerdi, KART_RO_NULL_MS, KART_RO_BYTT_MS } from '../ui/kartHysterese.js';
-import { aktiverReisekort, reisekortBunn } from '../ui/reisekort.js';
+import { aktiverReisekort, reisekortBunn, reisekortDrar } from '../ui/reisekort.js';
 import { nivåTak, symbolNivå, ledigFlate } from '../ui/kartNivå.js';
 import { linjemerke, modusOrd } from '../ui/linjemerke.js';
 import { lappMedLogo } from '../ui/tilbyderlogo.js';
@@ -7085,10 +7085,14 @@ export function settEttBytte(på) {
 }
 if (typeof window !== 'undefined') { window._settAutoTavle = settAutoTavle; window._erAutoTavle = erAutoTavle; window._settEttBytte = settEttBytte; window._erEttBytte = erEttBytte; window._settReisekort = settReisekort; window._erReisekort = erReisekort; window._erAutoKort = erAutoKort; }
 
+// Under drag i kortet står tavla stille (v1.218.647): ingen tegning under fingeren; én tegning når du slipper.
+let _draVenter = false;
+if (typeof window !== 'undefined') window.addEventListener('rk-sluppet', () => { if (_draVenter) { _draVenter = false; _renderBody(); } });
 function _renderBody() {
   _kortRute = null;
   { const a = typeof document !== 'undefined' && document.activeElement;   // tidsvelgeren åpen: ikke bytt ut feltet under fingeren (v1.218.568)
     if (a && a.matches && a.matches('[data-fly-frist]')) { _flyFristVenter = true; return; } }
+  if (reisekortDrar()) { _draVenter = true; return; }   // under drag i kortet (v1.218.647)
   if (!(_autoTavle && _dirs.length)) settKortStripeSkjult(false);   // stripa i kortet er bare skjult når tavla viser reisen i en rad (v1.218.420)
   // Forklaringen venter på svar (v1.218.251): lista har ingenting å si ennå.
   if (state.posVenter) { const b = _el('auto-body'); if (b) b.innerHTML = ''; return; }

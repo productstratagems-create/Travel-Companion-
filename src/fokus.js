@@ -112,6 +112,7 @@ export function fokusVisning(id, doc = typeof document !== 'undefined' ? documen
   if (FOKUS_FOLD[id]) r.setAttribute('data-fokus-har', '1'); else r.removeAttribute('data-fokus-har');
   if (r.getAttribute('data-fokus-alt') !== id) r.removeAttribute('data-fokus-alt');
   _oppdaterUi(doc);
+  plasserFokus(doc);
 }
 export function veksleAlt(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc || !_vis || !FOKUS_FOLD[_vis]) return;
@@ -124,10 +125,31 @@ export function veksleAlt(doc = typeof document !== 'undefined' ? document : nul
 export function settVekk(m, doc = typeof document !== 'undefined' ? document : null) {
   const v = doc && doc.getElementById('fokus-vekk');
   if (!v) return;
+  // Skriver bare ved ENDRING (v1.218.647): samme tekst hvert tikk ga en ny DOM-node hvert sekund (arbeid, og en levende region som kan leses opp igjen).
+  const nøkkel = m ? [m.grunn || '', m.tone || 'varsel', m.tekst].join('|') : '';
+  if (v.dataset.vekkNøkkel === nøkkel && (!m) === v.hidden) return;
+  v.dataset.vekkNøkkel = nøkkel;
   if (!m) { v.hidden = true; v.textContent = ''; v.className = 'fokus-vekk'; return; }
   v.textContent = m.tekst; v.className = 'fokus-vekk fokus-vekk-' + (m.tone || 'varsel');
   v.setAttribute('aria-live', m.grunn === 'innstilt' ? 'assertive' : 'polite');
   v.hidden = false;
+}
+
+/**
+ * «Vis alt»-knappen og vekkelinja flyter ikke lenger oppå innholdet (v1.218.647): på Reisekort står knappen i kortets topplinje (en del av kortet) og vekkelinja i flyten rett over tavla.
+ * Andre visninger beholder den flytende knappen. Trygt å kalle gjentatt.
+ */
+export function plasserFokus(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc) return;
+  const s = doc.getElementById('fokus-stripe');
+  if (s) {
+    const topp = _vis === 'v-auto' ? doc.querySelector('#v-auto.reisekort #rk-topp') : null;
+    const mål = topp || doc.body;
+    if (s.parentNode !== mål) mål.appendChild(s);
+    s.classList.toggle('fokus-stripe-ark', !!topp);
+  }
+  const v = doc.getElementById('fokus-vekk'), body = doc.getElementById('auto-body');
+  if (v && body && body.parentNode && v.nextSibling !== body) body.parentNode.insertBefore(v, body);
 }
 
 /** Setter inn stilen, gjenoppretter valget og kobler menypunkt, innstilling og «vis alt»-linja. Trygt å kalle gjentatt. */
@@ -147,5 +169,8 @@ export function initFokus(doc = typeof document !== 'undefined' ? document : nul
   const knapp = doc.getElementById('fokus-btn');
   if (knapp && !knapp._bundet) { knapp._bundet = true; knapp.addEventListener('click', () => { settFokus(!fokusPå(), doc); lukkMeny(); }); }
   doc.querySelectorAll('#pref-fokus .pref-btn').forEach(b => { if (!b._bundet) { b._bundet = true; b.addEventListener('click', () => settFokus(b.dataset.val === 'på', doc)); } });
+  const w = doc.defaultView;
+  if (w && !w._fokusRkBundet) { w._fokusRkBundet = true; w.addEventListener('rk-endret', () => plasserFokus(doc)); }   // kortet slås på/av: knappen flyttes dit den hører hjemme
   _oppdaterUi(doc);
+  plasserFokus(doc);
 }

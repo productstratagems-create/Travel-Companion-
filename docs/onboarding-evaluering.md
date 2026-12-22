@@ -242,3 +242,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 155 | 1.218.642 | Fokusvisning, skive 4: vekkelinja sier fra om innstilt, rekker ikke og plattform endret. | Onboarding: ingen ny introduksjon; linja forklarer seg selv og forsvinner; verdi: innstilt forsvinner ikke stille når lista er foldet. |
 | 156 | 1.218.643 | Fokusvisning: sluttkontroll og samlet status i docs/fokusvisning.md. | Onboarding: ingen brukerflate. |
 | 157 | 1.218.644 | Anbefalt avstigning lagres per tur (lokalt), så regnskapet kan svare «fulgte du den?». | Onboarding: ingen brukerflate. |
+| 158 | 1.218.645 | Fokusvisning: kontekststyrt handlingskort (fase styrer hva som står; statusord bare ved avvik; «Av» i valgfasen). | Onboarding: ingen ny introduksjon; heroen sier handlingen og hver linje svarer på ett spørsmål; finner via ⋮-menyen som før. |

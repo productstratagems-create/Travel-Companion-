@@ -4,18 +4,21 @@ html[data-fokus="på"][data-fokus-har="1"] .fokus-stripe{display:block;position:
   padding:.3rem .85rem;min-height:32px;line-height:1.2;white-space:nowrap;width:max-content;max-width:calc(100vw - 24px);border:1px solid rgba(var(--accent-rgb),.5);border-radius:999px;background:var(--surface);color:var(--text-soft);font:inherit;font-size:12px;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 html[data-fokus="på"] .rk-innhold{padding-bottom:3.2rem}
 .fokus-handling{margin:.2rem 0 .7rem;padding:.7rem .9rem .8rem;border:1px solid rgba(var(--accent-rgb),.55);border-radius:16px;background:rgba(var(--accent-rgb),.07)}
-.fh-topp{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
-.fh-tittel{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-soft)}
-.fh-status{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-.fh-ok{color:var(--ok)} .fh-stram,.fh-usikker{color:var(--warn)} .fh-ikke{color:var(--err)}
-.fh-linje{display:flex;align-items:center;gap:.5rem;margin-top:.45rem;font-size:1.05rem;color:var(--text)}
-.fh-retning{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fh-tall{display:flex;align-items:baseline;gap:.4rem;margin:.35rem 0 .2rem;color:var(--text)}
-.fh-tall b{font-size:3.1rem;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.fh-linje{display:flex;align-items:center;gap:.5rem;font-size:1.05rem;color:var(--text)}
+.fh-retning{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fh-avgang{margin-left:auto;font:700 1.05rem ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.fh-status{margin-top:.4rem;font-size:.95rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.fh-usikker{color:var(--warn)} .fh-ikke{color:var(--err)}
+.fh-tall{display:flex;align-items:baseline;gap:.4rem;margin:.35rem 0 .3rem;color:var(--text);min-height:3.1rem}
+.fh-tall b{font:800 3.1rem/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
 .fh-tall small{font-size:.95rem;color:var(--text-soft);text-transform:uppercase;letter-spacing:.06em}
-.fh-rad{display:flex;flex-wrap:wrap;gap:.2rem .9rem;font-size:.95rem;color:var(--text)}
+.fh-tall.fh-stram b{color:var(--warn)}
+.fh-rad{display:flex;flex-wrap:wrap;gap:.2rem .9rem;font-size:1.05rem;color:var(--text)}
 .fh-rad b{font-weight:700}
-.fh-sek{margin-top:.25rem;font-size:.85rem;color:var(--text-soft)}
+.fh-ledd{font-variant-numeric:tabular-nums}
+.fh-av{margin-top:.55rem;padding:.45rem .6rem;border-left:3px solid var(--ok);border-radius:8px;background:rgba(var(--accent-rgb),.06);font-size:1.05rem;color:var(--text)}
+.fh-av small{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-soft)}
+.fh-av span{margin-left:.3rem;font-variant-numeric:tabular-nums;font-weight:700}
 
 /* Vekkelinja (v1.218.642): rolig, rett over «vis alt»-linja; vises bare mens Fokus er på. */
 .fokus-vekk{display:none}

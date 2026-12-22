@@ -1333,3 +1333,9 @@ Bestilt: «Ta avstigning» (lagre hvilken avstigning appen anbefalte). Du ser in
 Tester: `tests/avstigningsanbefaling.test.js` (14) og 6 nye i `tests/avstigningsregnskap.test.js`; 13 mutanter, 12 felt og 1 ekvivalent (gange). Én overlevende avslørte at statusgrensen lå utestet i `auto.js`; flyttet til den rene modulen og testet.
 Ikke verifisert: ingen ekte tur har gått gjennom koden; koblingen via `serviceJourney.id` er bare bevist mot fiksturer (sandkassen når ikke Entur); bare turer der linja ble vist får en anbefaling; ingen skjerm berørt.
 Onboarding: ingen brukerflate.
+
+## 223. Fokusvisning: kontekststyrt handlingskort (v1.218.645)
+Bestilt etter at første revisjon ble avvist («hvert element må bringe noe nytt, uten overlapp»; «graden av kontekstforståelse styrer hvor mye som pushes»). Kortet «Din neste avgang» har tre faste plasser og bytter innhold etter fase (orienterer / på vei / venter). Fjernet: statusordet og «Stram margin» i normaltilstand, Ruters røde #, «Ankomst»-raden og linja «Går av ved …» under kortet. Nytt: «Av: stopp + tid» i fasen der du velger, «N min igjen» på vei, ravfarget hero ved stram margin. Avvik (usikkert, rekker ikke, innstilt) står i alle faser.
+Tester: `tests/fokusHandling.test.js` (29, omskrevet; røde mot gammel kode først), +2 i `tests/fokus.test.js`, +2 i `tests/avstigningsanbefaling.test.js`. 11 mutanter (M45–M55), alle felt. Sett på skjermen: 390 px, lys og mørk, tre faser mot fikstur (ikke ekte tur).
+Ikke verifisert: se «Kontekststyrt handlingskort» i docs/fokusvisning.md (faser mot ekte GPS, «N min igjen», skive 2 ombord, fotgjengere i fart).
+Onboarding: kortet forklarer seg selv — hero sier handlingen, hver linje er et svar på et spørsmål; ingen ny introduksjon. Finner: Fokusvisning er allerede i ⋮-menyen. Forstår: ett tall og ett ord pr. fase. Verdi her og nå: se hva du gjør uten å lese en kortliste.

@@ -90,6 +90,12 @@ describe('listene foldes bare når handlingsboksen finnes — ellers er lista al
     expect(foldet(b.querySelector('.fokus-handling'), 'v-auto')).toBe(false);
     expect(foldet(document.getElementById('auto-dest-body'), 'v-auto')).toBe(true);
   });
+  it('«Gå av ved …»-linja under kortet foldes når kortet står (kortet eier avstigningen), og står uten kortet', () => {
+    settFokus(true);
+    const ny = (medBoks) => { const b = document.getElementById('auto-body'); b.innerHTML = (medBoks ? '<section class="fokus-handling"></section>' : '') + '<div class="at-filter at-avstigning">Går av ved X</div>'; return b.querySelector('.at-avstigning'); };
+    expect(foldet(ny(true), 'v-auto')).toBe(true);
+    expect(foldet(ny(false), 'v-auto')).toBe(false);
+  });
   it('uten anbefaling (ingen boks): lista står — skjermen blir aldri tom', () => {
     settFokus(true); const { b } = body(false);
     expect(foldet(b.querySelector('.at-liste'), 'v-auto')).toBe(false);
@@ -163,7 +169,7 @@ describe('menypunktet, innstillingen og «vis alt»-linja', () => {
 describe('koblingen i Auto-tavle/Reisekort', () => {
   const src = readFileSync('src/views/auto.js', 'utf8');
   it('handlingsboksen settes inn bare når Fokus er på og det finnes en anbefaling, med kortets egne inndata', () => {
-    expect(src).toMatch(/\(anb && fokusPå\(\) \? fokusHandlingHtml\(\{ a: anb, gang: _gangFokus, margin: marginTekst\(_margInn\), nå \}\) : ''\)/);
+    expect(src).toMatch(/\(anb && fokusPå\(\) \? fokusHandlingHtml\(\{ a: anb, gang: _gangFokus, margin: marginTekst\(_margInn\), nå, fase: _fasePå, av: _avFokus \}\) : ''\)/);
     expect(src).toMatch(/const _gangFokus = anbGang \? \{ \.\.\.anbGang, ved: Number\.isFinite\(anbGang\.dist\) && anbGang\.dist <= AT_STOP_M \} : null;/);
   });
   it('visningen melder seg til Fokus ved hvert skjermbytte, og main.js starter det', () => {

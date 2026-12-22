@@ -100,3 +100,21 @@ describe('koblingen', () => {
     expect(k).not.toMatch(/ferdsel|bevegelse/);
   });
 });
+
+describe('«Av:» i handlingskortet (v1.218.645)', () => {
+  const auto = readFileSync('src/views/auto.js', 'utf8');
+  it('avstigningMål: bare avvik og foretrukket er en anbefaling, og den trenger navn og tid', async () => {
+    const { avstigningMål } = await import('../src/avstigningsvalg.js');
+    const a = { id: 'X', name: 'Jernbanetorget', framme: NÅ + 60000 };
+    expect(avstigningMål({ status: 'avvik', anbefalt: a })).toEqual({ navn: 'Jernbanetorget', ms: NÅ + 60000 });
+    expect(avstigningMål({ status: 'foretrukket', anbefalt: a })).toEqual({ navn: 'Jernbanetorget', ms: NÅ + 60000 });
+    for (const status of ['foretrukket-uten-reise', 'ingen-preferanse', 'ingen-data']) expect(avstigningMål({ status, anbefalt: a }), status).toBeNull();
+    expect(avstigningMål({ status: 'avvik', anbefalt: { ...a, framme: null } })).toBeNull();
+    expect(avstigningMål({ status: 'avvik', anbefalt: { ...a, name: '' } })).toBeNull();
+    expect(avstigningMål(null)).toBeNull();
+  });
+  it('auto.js gir kortet fasen og «Av» (samme kilder som linja under kortet)', () => {
+    expect(auto).toMatch(/fokusHandlingHtml\(\{[^}]*fase: _fasePå, av: _avFokus/);
+    expect(auto).toMatch(/const _avFokus = !fokusPå\(\) \? null/);
+  });
+});

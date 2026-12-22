@@ -113,3 +113,15 @@ Status per utløser fra dokumentet:
 | Bussen nærmer seg | **ikke koblet:** kjøretøyposisjoner dekker ikke Ruter/T-bane/trikk, og er ikke prøvd mot ekte data |
 
 Ikke verifisert: ekte innstillinger og plattformbytter (kun fiksturer med to tikk); linja er sett på skjermen mot fikstur (lys og mørk), ikke i en ekte tur. Tidsgrensen og plasseringen (over «vis alt») er valg jeg tok, ikke målt.
+
+## Kontekststyrt handlingskort (v1.218.645)
+Brukerens prinsipper: (1) hvert element bringer noe nytt, ingen overlapp; (2) **graden av kontekstforståelse styrer hvor mye som pushes** — vet appen lite, står mest. Tre faste plasser (hvilket tog / hero / støtte); fasen kommer fra `kontekstFase` (via `_fasePå`, med ro): «orienterer» (også når ingen påstand), «på vei», «venter». Én tabell, `KORT_ELEMENTER` i `src/ui/fokusHandling.js`, sier hvilke opplysninger som står i hvilken fase; hvert element har sitt eget spørsmål.
+| Fase | Står |
+|---|---|
+| orienterer | tog · avgangstid · hero · sted · gangtid · spor · «Av: stopp + tid» |
+| på vei | tog · avgangstid · hero · sted · «N min igjen» · spor |
+| venter | tog · avgangstid · hero · spor |
+| ombord | ingen boks her (eget kort, skive 2) — lista under står som før |
+Statusord står bare ved avvik (*Usikkert om du rekker*, *Rekker ikke*, *Innstilt*); i normaltilstand bærer heroen handling og margin («gå nå» = ingen slingringsmonn, «gå om N» = N er marginen; ravfarge ved stram margin, alltid sammen med ordene). Tilbyderlogoen (Ruters røde #) står ikke i dette kortet. «Gå av ved …»-linja under kortet foldes når kortet står; «Av:» bruker samme kilde (`avstigningMål`, `sentrumAvstigning`). Klokkeslettet står ikke to ganger (er heroen klokkeslett, utgår «avgang»). Faglig grunnlag: fire agenter (wayfinding, human factors, bransjeeksempler, typografi/UU + rød-lag); bare bransjeagenten søkte på nett, de tre andre svarte fra hukommelsen — ingen av dem er sitert som bevis.
+**Ikke verifisert:** fasene er bare prøvd mot fiksturer (hvor ofte appen lander i «orienterer» på en ekte tur er ukjent); «N min igjen» forutsetter at gangtiden oppdateres underveis (`anbGang.mins`), ikke prøvd mot ekte GPS; avviksforklaringen «N min tidligere enn foretrukne X» i den foldede linja vises ikke i kortet (finnes under «vis alt»); skive 2 (ombord) er ikke bygd; ingenting er testet med fotgjengere i fart.
+

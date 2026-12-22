@@ -78,6 +78,34 @@ describe('henting: radiusstige og navnløse', () => {
     expect(bilNøkkel('kaffe', P)).not.toBe(bilNøkkel('kaffe', nord(10000)));
   });
 });
+describe('når primærkilden feiler (v1.218.654)', () => {
+  beforeEach(() => _tømBilCache());
+  const feil = st => async () => { throw Object.assign(new Error('x'), { status: st }); };
+  it('reserven brukes når primær feiler, og gir stedene', async () => {
+    const v = await hentBilSteder('drivstoff', P, { hent: feil(429), reserve: async () => [{ name: 'Circle K', lat: 1, lon: 1 }] });
+    expect(v.status).toBe('ok'); expect(v.steder.map(x => x.name)).toEqual(['Circle K']);
+  });
+  it('begge feiler: feil med begge årsaker, og feilen caches ikke', async () => {
+    let n = 0; const reserve = async () => { n++; throw new TypeError('nett'); };
+    const v = await hentBilSteder('drivstoff', P, { hent: feil(429), reserve });
+    expect(v.status).toBe('feil'); expect(v.grunn).toBe('for mange forespørsler'); expect(v.grunnReserve).toBe('nettverk');
+    await hentBilSteder('drivstoff', P, { hent: feil(429), reserve }); expect(n).toBe(2);   // «Prøv igjen» henter på nytt
+    const ok = await hentBilSteder('drivstoff', P, { hent: async () => [{ name: 'a', lat: 1, lon: 1 }], reserve }); expect(ok.status).toBe('ok');
+  });
+  it('primær ok: reserven røres ikke', async () => {
+    let r = 0; await hentBilSteder('mat', P, { hent: async () => [{ name: 'a', lat: 1, lon: 1 }], reserve: async () => { r++; return []; } }); expect(r).toBe(0);
+  });
+  it('feilteksten sier hvorfor og har «Prøv igjen»; andre tilstander har ikke knappen', () => {
+    const h = bilBehovHtml({ valgt: 'drivstoff', res: { status: 'feil', grunn: 'tidsavbrudd' } });
+    expect(h).toContain('Kunne ikke hente steder nå (tidsavbrudd).'); expect(h).toContain('data-bil-igjen');
+    expect(bilBehovHtml({ valgt: 'drivstoff', res: { status: 'feil' } })).toContain('Kunne ikke hente steder nå.');
+    expect(bilBehovHtml({ valgt: 'drivstoff', res: { status: 'henter' } })).not.toContain('data-bil-igjen');
+    expect(bilBehovHtml({ valgt: 'drivstoff', res: { status: 'ok', steder: [], foran: true, radiusM: 3000 } })).not.toContain('data-bil-igjen');
+  });
+  it('auto.js: «Prøv igjen» nullstiller og henter på nytt', () => {
+    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/\[data-bil-igjen\]'\)\.forEach\(b => b\.addEventListener\('click', \(\) => \{ _bilRå = null;/);
+  });
+});
 describe('Overpass: drivstoff og lading', () => {
   it('QL har amenity=fuel / charging_station; navnløse tas med bare når det bes om; ellers navn fra merke/operatør/type', () => {
     expect(byggOverpassQL(59.9, 10.75, 'service.vehicle.fuel,service.vehicle.charging_station', 3000)).toMatch(/"amenity"="fuel".*"amenity"="charging_station"/);

@@ -1386,3 +1386,8 @@ I «Du kjører»-modus står chips for drivstoff, lading, mat, kaffe, dagligvare
 Tester: `tests/bilForan.test.js` (15); 12 mutanter (M110–M121), to overlevde først (inklusiv sektorgrense, navnekrav-viderekobling) og fikk tester. Sett på skjermen (390 px lys; fikstur).
 Ikke verifisert: Overpass for drivstoff/lading mot ekte API; kjøreretning i praksis; bruk under kjøring.
 Onboarding: ingen introduksjon; chipsene står der behovet er, i bil-modus.
+
+## 232. Bil-modus: årsak, «Prøv igjen» og reservekilde (v1.218.654)
+Meldt med skjermbilde: Drivstoff ga «Kunne ikke hente steder nå.» Nå står årsaken i parentes og en «Prøv igjen»-knapp, og appen prøver en reservekilde før den gir opp; begge årsakene logges.
+Tester: 5 nye i `tests/bilForan.test.js` (20); 7 mutanter (M122–M128; M125 var en tom mutant). Ikke verifisert: selve feilårsaken; reservekilden på telefon.
+Onboarding: ingen introduksjon; feilmelding med vei videre.

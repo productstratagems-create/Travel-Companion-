@@ -7023,6 +7023,7 @@ function _tegnAutoTavle(body) {
   if (uendretTegning({ sist: body._sistHtml, ny: _bodyHtml, sistNode: body._sistNode, node: body.firstChild, sistData: body._sistDirs, data: _dirs })
     && (!fast || (_fastHtml === '' ? fast.innerHTML === '' : uendretTegning({ sist: fast._sistHtml, ny: _fastHtml, sistNode: fast._sistNode, node: fast.firstChild })))) return;
   body.innerHTML = _bodyHtml; body._sistHtml = _bodyHtml; body._sistNode = body.firstChild; body._sistDirs = _dirs;
+  body.querySelectorAll('[data-bil-igjen]').forEach(b => b.addEventListener('click', () => { _bilRå = null; body._sistHtml = null; _renderBody(); }));
   body.querySelectorAll('[data-bil-behov]').forEach(b => b.addEventListener('click', () => { _bilBehov = _bilBehov === b.dataset.bilBehov ? null : b.dataset.bilBehov; body._sistHtml = null; _renderBody(); }));
   body.querySelectorAll('[data-bil]').forEach(b => b.addEventListener('click', () => {
     const ja = b.dataset.bil === 'ja'; _bilSvar = { mode: ja ? 'bil' : 'nei', tid: Date.now() };

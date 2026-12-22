@@ -54,7 +54,7 @@ export function bilBehovHtml({ valgt = null, res = null } = {}) {
   if (!valgt) return chips;
   let inn;
   if (!res || res.status === 'henter') inn = '<div class="bil-res-tekst">Leter …</div>';
-  else if (res.status === 'feil') inn = '<div class="bil-res-tekst">Kunne ikke hente steder nå.</div>';
+  else if (res.status === 'feil') inn = '<div class="bil-res-tekst">Kunne ikke hente steder nå' + (res.grunn ? ' (' + esc(res.grunn) + ')' : '') + '.</div><button type="button" class="bil-knapp" data-bil-igjen="1">Prøv igjen</button>';
   else if (!res.steder.length) inn = '<div class="bil-res-tekst">Fant ingen ' + (res.foran ? 'foran deg' : 'rundt deg') + ' innen ' + Math.round(res.radiusM / 1000) + ' km.</div>';
   else inn = (res.foran ? '' : '<div class="bil-res-tekst">Viser nærmeste rundt deg — retningen din er ikke kjent ennå.</div>')
     + res.steder.map(s => '<a class="bil-sted" href="' + esc(kartLenke(s)) + '" target="_blank" rel="noopener"><b>' + esc(s.name) + '</b><span>' + esc(avstandTekst(s.avstM, res.foran)) + (s.hours && s.hours.label ? ' · ' + esc(s.hours.label) : '') + '</span></a>').join('');

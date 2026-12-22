@@ -55,6 +55,8 @@ const ALL_KEYS = [
   't.anbefalingsregnskap',
   // Avstigningsregnskapet (v1.218.637): hvor du sannsynligvis gikk av (stoppnavn, ingen koordinater), målt av appen; lokalt, slettes med «slett alt appen husker». Nivå 1.
   't.avstigningsregnskap',
+  // Anbefalt avstigning per tur (v1.218.644): hvilket stopp «Gå av ved X» sa (turId, stoppnavn/id, tid; ingen koordinater), maks 40 / 48 timer; lokalt, slettes med «slett alt appen husker». Nivå 1.
+  't.avstigningsanbefalt',
   // Fokusvisning (v1.218.639): av/på; lokalt, slettes med «slett alt appen husker». Nivå 1.
   't.fokus',
   't.stederVelger',    // v1.218.577: 'av' = stedsvelgeren er skjult fra grensesnittet (og laget er av); gruppevalget beholdes

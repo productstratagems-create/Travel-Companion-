@@ -174,6 +174,7 @@ import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js
 import { fokusHandlingHtml } from '../ui/fokusHandling.js';
 import { fokusPå, settVekk } from '../fokus.js';
 import { vekkTikk } from '../ui/fokusVekk.js';
+import { avstigningPerTur, anbefaltPerTur, noterAnbefalt, slåOpp } from '../avstigningsanbefaling.js';
 import { lesPosisjon } from './reise/inngang.js';
 import { rekker as _rkRekker } from './reise/situasjon.js';
 import * as brukerKontekst from '../kontekst.js';
@@ -6569,6 +6570,7 @@ function _lesRegnskap() { if (!_regnskap) { try { _regnskap = JSON.parse(storage
 function _lagreRegnskap(l) { _regnskap = l; try { storage.set(REGNSKAP_KEY, JSON.stringify(l)); } catch { /* fullt lager: regnskapet lever i minnet */ } }
 /* AVSTIGNINGSREGNSKAP (v1.218.637, src/avstigningsregnskap.js): hvor du sannsynligvis gikk av, lest av sporet en liten stund etter at turlåsen ble sluppet. Måleinstrument: endrer ingenting, lagrer ingen koordinater. Sporet lever bare i minnet; lukkes appen før vurderingen, blir det ingen post (ikke en feil). */
 const AVST_KEY = 't.avstigningsregnskap';
+const AVST_ANB_KEY = 't.avstigningsanbefalt';   // hvilket stopp «Gå av ved X» sa, per tur (v1.218.644; src/avstigningsanbefaling.js)
 let _fokusVekk = null;   // Fokusvisning, vekkelinja: forrige anbefaling og hva som alt er sagt (v1.218.642)
 let _avstVent = null;
 function _avstigningTikk(nå) {
@@ -6577,10 +6579,28 @@ function _avstigningTikk(nå) {
   try {
     const spor = state.posTrailLang || [];
     const lært = avstigningsStopp(v.k, spor.filter(f => f.at <= v.tid + AV_VENT_MS), v.hendelse);
-    const post = vurderAvstigning({ k: v.k, hendelse: v.hendelse, spor, slippTid: v.tid, nå, lært: lært ? { id: lært.id, name: lært.name } : null });
+    let reg = []; try { reg = JSON.parse(storage.get(AVST_ANB_KEY) || '[]'); } catch { reg = []; }
+    const turId = (v.k.call && v.k.call.serviceJourney && v.k.call.serviceJourney.id) || v.k.nøkkel || null;   // samme regel som i vurderAvstigning
+    const post = vurderAvstigning({ k: v.k, hendelse: v.hendelse, spor, slippTid: v.tid, nå, lært: lært ? { id: lært.id, name: lært.name } : null, anbefalt: slåOpp(reg, turId, nå) });
     if (!post) return;
     let l = []; try { l = JSON.parse(storage.get(AVST_KEY) || '[]'); } catch { l = []; }
     storage.set(AVST_KEY, JSON.stringify(ryddAv(leggTilAv(Array.isArray(l) ? l : [], post), nå)));
+  } catch { /* måleinstrument: aldri en feil for brukeren */ }
+}
+/** «Gå av ved X» ble vist (v1.218.644): husk stoppet per kollektivetappe, så avstigningsregnskapet kan svare «fulgte du den?». Bare det linja faktisk sa (avvik/foretrukket, ikke «fant ingen reise»); skriver bare ved endring. */
+function _anbefaltePerTur(søk, id) {
+  const v = søk && søk.perMål ? rangerAvstigning(søk.perMål, foretrukket(id)) : null;
+  return anbefaltPerTur(v, søk && søk.perMål, !!(v && avstigningTekst(v, _klokke)));
+}
+function _noterAvstigningVist(retning, { kv, hs, jobbSøk }, nå) {
+  try {
+    const poster = retning === 'mot' ? (kv && Array.isArray(kv.tps) && sentrumAvstigningTekst(sentrumAvstigning(kv.tps), _klokke) ? avstigningPerTur(kv.tps) : [])
+      : retning === 'jobb' ? (jobbSøk && !jobbSøk.henter && !jobbSøk.feil ? _anbefaltePerTur(jobbSøk, 'jobb') : [])
+      : retning === 'hjem' ? (hs && !hs.henter && !hs.feil ? _anbefaltePerTur(hs, 'hjem') : []) : [];
+    if (!poster.length) return;
+    let reg = []; try { reg = JSON.parse(storage.get(AVST_ANB_KEY) || '[]'); } catch { reg = []; }
+    const ny = noterAnbefalt(reg, poster, nå);
+    if (ny !== reg && JSON.stringify(ny) !== JSON.stringify(reg)) storage.set(AVST_ANB_KEY, JSON.stringify(ny));
   } catch { /* måleinstrument: aldri en feil for brukeren */ }
 }
 // AP3 (v1.218.617): observasjonsflaten leser det som alt er regnet ut. Ingenting her regner eller endrer noe.
@@ -6830,6 +6850,7 @@ function _tegnAutoTavle(body) {
     : jobbSøk.feil ? '<div class="at-filter">fant ikke reiser til jobb herfra</div>' : foretruketAvstigningHtml(jobbSøk, 'jobb');
   const hjemMerk = _atRetning === 'mot' ? sentrumAvstigningHtml(kv) : _atRetning === 'jobb' ? jobbMerk : _atRetning !== 'hjem' || !hs ? '' : hs.henter ? '<div class="at-filter">leter etter reiser hjem med bytte …</div>'
     : hs.feil ? '<div class="at-filter">fant ikke reiser hjem med bytte herfra — viser bare direkte</div>' : (gåHjemHtml(hs, gang) || raskestHtml) + foretruketAvstigningHtml(hs, 'hjem');
+  _noterAvstigningVist(_atRetning, { kv, hs, jobbSøk }, nå);   // anbefalt avstigning per tur (v1.218.644): ingenting vises, bare husket
   const merknad = skjulteNavn.length ? '<div class="at-filter">skjult av filteret: ' + esc(skjulteNavn.join(', ')) + '</div>' : '';
   const ikkeHtml = del.ikke.length
     ? (del.rekker.length ? '' : '<div class="dest-prev-empty">ingen avganger du kan ta nå</div>')   // bare ikke-rekkbare og innstilte igjen (v1.218.399)

@@ -80,7 +80,7 @@ describe('logg', () => {
   });
   it('sammendrag: observert, ukjent og enighet der begge har svart', () => {
     const l = [post('a'), { ...post('b'), enigMedLåsen: false }, { ...post('c'), kategori: 'ukjent', enigMedLåsen: null }];
-    expect(sammendragAv(l, NÅ)).toEqual({ antall: 3, observert: 2, ukjent: 1, sammenlignet: 2, enige: 1 });
+    expect(sammendragAv(l, NÅ)).toMatchObject({ antall: 3, observert: 2, ukjent: 1, sammenlignet: 2, enige: 1 });
   });
 });
 
@@ -102,5 +102,45 @@ describe('kobling og personvern', () => {
     const k = readFileSync('src/avstigningsregnskap.js', 'utf8');
     expect([...k.matchAll(/from\s+'([^']+)'/g)].map(m => m[1])).toEqual(['./avstigningsUtfall.js']);
     expect(k).not.toMatch(/Date\.now\(\)|storage|document|window/);
+  });
+});
+
+describe('anbefalt avstigning i posten (v1.218.644)', () => {
+  const k = { call: { serviceJourney: { id: 'SJ9', estimatedCalls: [] } }, linje: '3' };
+  const stoppK = { call: { serviceJourney: { id: 'SJ9', estimatedCalls: [call('A', 0, 0), call('B', 1000, 4), call('C', 2000, 8)] } }, linje: '3' };
+  // sporet: kjører forbi A, B og stopper/går ved C (se øvrige fikstur-hjelpere i denne filen)
+  const spor = () => {
+    const f = []; let t = NÅ - 200_000;
+    for (let y = -200; y <= 2000; y += 100) { f.push({ ...llOf(0, y), at: t, acc: 10 }); t += 7000; }
+    for (let i = 0; i < 6; i++) { f.push({ ...llOf(30 + i * 20, 2010), at: t, acc: 10 }); t += 20_000; }
+    return f;
+  };
+  const inn = (anbefalt) => ({ k: stoppK, hendelse: 'sluppet:avstigning', spor: spor(), slippTid: NÅ - 200_000 + 33 * 7000, nå: NÅ + 600_000, lært: null, anbefalt });
+  it('uten anbefaling: anbefalt og utfall er null (aldri en gjetning)', () => {
+    const p = vurderAvstigning(inn(undefined));
+    expect(p.anbefalt).toBeNull(); expect(p.utfall).toBeNull();
+  });
+  it('anbefalt stopp er stoppet du gikk av ved: fulgt; et annet stopp: annet; anbefalingen er lagret med navn/id', () => {
+    const o = vurderAvstigning(inn(undefined));
+    if (o.kategori !== 'observert') return;   // fiksturen må gi et observert stopp for at dette skal bety noe
+    const fulgt = vurderAvstigning(inn({ id: o.stopp.id, name: o.stopp.name }));
+    expect(fulgt.utfall).toBe('fulgt-sannsynlig'); expect(fulgt.anbefalt).toEqual({ id: o.stopp.id, name: o.stopp.name });
+    const annet = vurderAvstigning(inn({ id: 'ANNET', name: 'Et annet stopp' }));
+    expect(annet.utfall).toBe('annet-sannsynlig');
+  });
+  it('observert stopp må finnes i fiksturen (ellers beviser testene over ingenting)', () => {
+    expect(vurderAvstigning(inn(undefined)).kategori).toBe('observert');
+  });
+  it('ukjent avstigning med anbefaling: utfall ukjent, anbefalingen står likevel', () => {
+    const p = vurderAvstigning({ ...inn({ id: 'X', name: 'X' }), spor: [] });
+    expect(p.utfall).toBe('ukjent'); expect(p.anbefalt).toEqual({ id: 'X', name: 'X' });
+  });
+  it('ingen koordinater i posten', () => {
+    expect(JSON.stringify(vurderAvstigning(inn({ id: 'X', name: 'X' })))).not.toMatch(/"lat"|"lon"/);
+  });
+  it('sammendragAv teller fulgt, annet, ukjent og uten anbefaling', () => {
+    const l = [{ tid: NÅ, utfall: 'fulgt-sannsynlig' }, { tid: NÅ, utfall: 'fulgt-sannsynlig' }, { tid: NÅ, utfall: 'annet-sannsynlig' }, { tid: NÅ, utfall: 'ukjent' }, { tid: NÅ, utfall: null }, { tid: NÅ }];
+    const s = sammendragAv(l, NÅ);
+    expect(s).toMatchObject({ fulgt: 2, annet: 1, ukjentMedAnbefaling: 1, utenAnbefaling: 2 });
   });
 });

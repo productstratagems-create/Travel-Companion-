@@ -46,14 +46,21 @@ export function avstigningTekst(v, klokke) {
   return '';
 }
 
+/** Mønsteret som er tidligst framme (`framme`, src/etappetid.js), eller null. ÉN definisjon av «raskeste tur»: `sentrumAvstigning` og `avstigningPerTur` (src/avstigningsanbefaling.js) bruker den samme. Ren. */
+export function besteMønster(mønstre) {
+  const rad = (mønstre || []).map(tp => ({ tp, t: framme(tp) })).filter(x => Number.isFinite(x.t)).sort((a, b) => a.t - b.t)[0];
+  return rad ? rad.tp : null;
+}
+
 /**
  * MOT SENTRUM som intensjon (v1.218.613, kap. 8.1/8.2): hvor går du av, og hvor langt er det til sentrum? Raskeste tur (tidligst framme) blant turene til sentrumspunktet:
  * siste kollektivetappes sluttstopp + gangen etter den. Ingen vurdering av kvalitet (tilbud/knutepunkt) — bare det turen alt sier. Ren.
  * @returns {{ navn, gangMin, framme }} | null
  */
 export function sentrumAvstigning(mønstre) {
-  const rad = (mønstre || []).map(tp => ({ tp, t: framme(tp) })).filter(x => Number.isFinite(x.t)).sort((a, b) => a.t - b.t)[0];
-  if (!rad) return null;
+  const tp = besteMønster(mønstre);
+  if (!tp) return null;
+  const rad = { tp, t: framme(tp) };
   const legs = rad.tp.legs || [];
   let i = legs.length - 1;
   while (i >= 0 && legs[i].mode === 'foot') i--;

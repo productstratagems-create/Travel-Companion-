@@ -1327,3 +1327,9 @@ Fokusvisning (bryter i ⋮-menyen og Innstillinger, av som standard) er bygd i f
 Ingen kode endret i denne skiven.
 Ikke verifisert: se «Ikke verifisert (samlet)» i `docs/fokusvisning.md` — ingen ekte tur, ikke Avgangsdetaljer/Rute/Reise på skjermen, ikke kartet bak kortet.
 Onboarding: ingen brukerflate (kun dokumentasjon); bryteren og «vis alt»-linja er evaluert i rad 152–155.
+
+## 222. Anbefalt avstigning lagres per tur (v1.218.644)
+Bestilt: «Ta avstigning» (lagre hvilken avstigning appen anbefalte). Du ser ingenting nytt: ingen tekst, rad, farge, knapp eller innstilling. Når linja «Gå av ved X» vises, husker appen lokalt hvilket stopp den sa for hver kollektivetappe (turId, stoppnavn/id og tid; ingen koordinater; maks 40 turer og 48 timer). Når du går av, får regnskapsposten «anbefalt» og «fulgt / annet / ukjent», eller ingen anbefaling hvis linja aldri ble vist for turen. Slettes med «Slett regnskapet» og «slett alt appen husker». `avgjørUtfall`, `sammendrag` og ranking er urørt.
+Tester: `tests/avstigningsanbefaling.test.js` (14) og 6 nye i `tests/avstigningsregnskap.test.js`; 13 mutanter, 12 felt og 1 ekvivalent (gange). Én overlevende avslørte at statusgrensen lå utestet i `auto.js`; flyttet til den rene modulen og testet.
+Ikke verifisert: ingen ekte tur har gått gjennom koden; koblingen via `serviceJourney.id` er bare bevist mot fiksturer (sandkassen når ikke Entur); bare turer der linja ble vist får en anbefaling; ingen skjerm berørt.
+Onboarding: ingen brukerflate.

@@ -3,6 +3,7 @@
  * mønsteret sa — så avstigningsregnskapet (src/avstigningsregnskap.js) kan svare «fulgte du den?» uten å gjette. Ingen anbefaling vist for turen = ingen oppføring = «ingen anbefaling» i posten.
  * Utvalget er det samme som linja viser (`besteMønster`, src/avstigningsvalg.js), ikke en kopi. Lagrer bare turId og stoppnavn/id og når; aldri koordinater eller spor. Ren: registeret sendes inn og ut.
  */
+import { legLinjeKode } from './legKode.js';
 import { besteMønster } from './avstigningsvalg.js';
 
 export { besteMønster };
@@ -36,7 +37,7 @@ export function derEtter(legs, i) {
   const nes = rest.find(x => x && x.mode && x.mode !== 'foot');
   const ec = nes && nes.fromEstimatedCall;
   const start = nes ? Date.parse(nes.expectedStartTime || nes.aimedStartTime) : NaN;
-  const bytte = nes ? { kode: (nes.line && nes.line.publicCode) || '', front: (ec && ec.destinationDisplay && ec.destinationDisplay.frontText) || '',
+  const bytte = nes ? { kode: legLinjeKode(nes), front: (ec && ec.destinationDisplay && ec.destinationDisplay.frontText) || '',
     ms: Number.isFinite(start) ? start : null, spor: (ec && ec.quay && ec.quay.publicCode) || null, pos: _ll(nes.fromPlace) } : null;
   const sist = rest[rest.length - 1];
   return { gangMin, bytte, slutt: !nes, mål: !nes && sist && sist.toPlace && sist.toPlace.name ? sist.toPlace.name : null,

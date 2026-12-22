@@ -26,6 +26,7 @@ export const FOKUS_FOLD = Object.freeze({
     '#auto-body:has(.fokus-handling) .at-liste',
     '#auto-body:has(.fokus-handling) .anb-andre',
     '#auto-body:has(.fokus-handling) .anb-kort',      // erstattet av handlingsboksen (samme tall)
+    '#auto-body:has(.fokus-handling) .at-avstigning', // «Gå av ved …»: kortet eier avstigningen (linja «Av» i fasen der den trengs)
     '&:has(.fokus-handling) #auto-dest-body',         // «dit du skal»-kortene: andre muligheter når handlingen er klar
   ]),
   // UNDERVEIS (v1.218.640): nedtelling, klokkeslett, avstigning, byttevarsel og meldinger står; vær, planknapper og senere etapper foldes.

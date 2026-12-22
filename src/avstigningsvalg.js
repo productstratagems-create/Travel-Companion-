@@ -70,6 +70,11 @@ export function sentrumAvstigning(mønstre) {
   const gangMs = legs.slice(i + 1).reduce((a, l) => a + (legSlutt(l) - legStart(l) || 0), 0);
   return { navn, gangMin: Math.round(gangMs / 60_000), framme: rad.t };
 }
+/** Avstigningen kortet i Fokusvisning kan stå inne for: bare `avvik` (annet sted anbefalt) og `foretrukket` er en anbefaling; «fant ingen reise» og «ingen data» er det ikke. {navn, ms} eller null. Ren. */
+export function avstigningMål(v) {
+  if (!v || !v.anbefalt || (v.status !== 'avvik' && v.status !== 'foretrukket')) return null;
+  return v.anbefalt.name && Number.isFinite(v.anbefalt.framme) ? { navn: v.anbefalt.name, ms: v.anbefalt.framme } : null;
+}
 export function sentrumAvstigningTekst(v, klokke) {
   if (!v) return '';
   return 'Går av ved ' + v.navn + ' — ' + (v.gangMin > 0 ? v.gangMin + ' min gange til sentrum, ' : '') + 'framme ' + klokke(v.framme) + '.';

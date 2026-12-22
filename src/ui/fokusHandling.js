@@ -5,26 +5,54 @@
  * «ved stoppet» følger tavleradens egne grener (`gåStort`, `endretSted`), så boksen og kortet aldri sier hvert sitt (tester/fokusHandling.test.js
  * binder tallet i alle grener). «Rekker» står bare når appen kan stå inne for det: usikker margin gir «Usikkert», aldri «Rekker».
  * Presentasjon av det motoren allerede vet — ingen ny regel. Ren.
+ *
+ * KONTEKSTSTYRT (v1.218.645, docs/fokusvisning.md): kortet har tre faste plasser (hvilket tog / hero / støtte), og HVER opplysning står bare i de fasene den svarer på et spørsmål brukeren har —
+ * `KORT_ELEMENTER` er den ene tabellen. Vet appen lite om konteksten (fase «orienterer»), står mest: du trenger hjelp til å velge. Statusord står bare ved AVVIK (usikkert / rekker ikke / innstilt);
+ * i normaltilstand bærer heroen («gå nå», «gå om N») både handlingen og marginen. Ingen opplysning står to ganger (test).
  */
 import { esc, clk, NEDTELLING_MAKS_MIN } from './fmt.js';
 import { gåStort, endretSted } from './tavleRad.js';
 import { linjemerke } from './linjemerke.js';
-import { margeTone } from './anbefalingKort.js';
 import { plattformTekst } from '../bytte.js';
 import { kaiKode } from '../api/kaiKode.js';
 
-/** Statusordet øverst: bare det appen kan stå inne for. */
+/** Faser kortet kjenner. '' (ingen påstand) og «orienterer» er samme: appen vet ikke hvor du er i reisen → mest informasjon. `ombord` har eget kort (skive 2) og gir ingen boks her. */
+export const KORT_FASER = Object.freeze(['orienterer', 'på vei', 'venter']);
+export const faseFor = f => (f === 'på vei' || f === 'venter' || f === 'ombord') ? f : 'orienterer';
+
+/**
+ * ÉN DEFINISJON av hva som står når. `spørsmål` = det brukeren spør om; hvert element svarer på ÉTT, og to elementer deler aldri spørsmål.
+ * `faser` = der spørsmålet er levende. Elementer uten data vises ikke (aldri en tom plass).
+ */
+export const KORT_ELEMENTER = Object.freeze([
+  { id: 'tog',      spørsmål: 'Er dette riktig tog?',                faser: ['orienterer', 'på vei', 'venter'] },
+  { id: 'hero',     spørsmål: 'Hva gjør jeg nå, og hvor haster det?', faser: ['orienterer', 'på vei', 'venter'] },
+  { id: 'avgang',   spørsmål: 'Hvilken avgang er det?',              faser: ['orienterer', 'på vei', 'venter'] },
+  { id: 'sted',     spørsmål: 'Hvor går jeg?',                       faser: ['orienterer', 'på vei'] },
+  { id: 'gang',     spørsmål: 'Hvor langt er det?',                  faser: ['orienterer', 'på vei'] },
+  { id: 'spor',     spørsmål: 'Hvor på stedet?',                     faser: ['orienterer', 'på vei', 'venter'] },
+  { id: 'av',       spørsmål: 'Hvor går jeg av, og når er jeg framme?', faser: ['orienterer'] },
+]);
+
+/** Hvilke elementer som står i fasen (rekkefølge = tabellens). Ren. */
+export function kortElementer(fase) {
+  const f = faseFor(fase);
+  return KORT_ELEMENTER.filter(e => e.faser.includes(f)).map(e => e.id);
+}
+
+/** Statusordet — BARE ved avvik: appen sier hva den ikke vet eller ikke kan stå inne for. Normaltilstand: null (heroen sier det). */
 export function fokusStatus(x, margin) {
   if (x.innstilt) return { tekst: 'Innstilt', klasse: 'fh-ikke' };
   if (!x.rekker) return { tekst: 'Rekker ikke', klasse: 'fh-ikke' };
   if (margin && margin.tone === 'usikker') return { tekst: 'Usikkert om du rekker', klasse: 'fh-usikker' };
-  if (margin && margin.tone === 'stram') return { tekst: 'Rekker — stramt', klasse: 'fh-stram' };
-  return { tekst: 'Rekker', klasse: 'fh-ok' };
+  return null;
 }
 
-/** @param {{a:object, gang?:{mins:number,målt?:boolean,ved?:boolean}|null, margin?:object|null, nå:number}} o */
-export function fokusHandlingHtml({ a, gang = null, margin = null, nå }) {
+/** @param {{a:object, gang?:{mins:number,målt?:boolean,ved?:boolean}|null, margin?:object|null, nå:number, fase?:string, av?:{navn:string, ms:number}|null}} o */
+export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '', av = null }) {
   if (!a || !a.rad) return '';
+  if (fase === 'ombord') return '';   // eget kort (skive 2); lista under står som før
+  const vis = new Set(kortElementer(fase));
   const x0 = a.rad;
   const e = endretSted(x0, nå);   // endret avgangssted: samme grunnlag som raden (avgang, gå om; sporet kjenner vi ikke der)
   const x1 = e ? { ...x0, ms: e.går, gåOm: e.gåOm, rekker: true } : x0;
@@ -32,29 +60,36 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå }) {
   const l = (x.d && x.d.lines && x.d.lines[0]) || {};
   const min = Math.floor((x.ms - nå) / 60_000);
   const st = fokusStatus(x, margin);
-  const medAnk = !!(x.ank && Number.isFinite(x.ank.ms) && !x.innstilt);
   const spor = !e && x.call && x.call.quay && (x.call.quay.publicCode || kaiKode(x.call.quay.id));
   const sporTekst = spor ? plattformTekst(spor, l.mode) : null;
   const fra = e ? e.navn : ((x.call && x.call._fra && x.call._fra.name) || x.herNavn || '');
 
-  // DET STORE TALLET: tavleradens egne grener (én definisjon).
-  let stor = '';
+  // HEROEN: tavleradens egne grener (én definisjon).
+  let stor = '', heroKlokke = false;
   if (!x.innstilt) {
     if (gåStort(x) && x.gangVed) stor = min < 1 ? '<b>går nå</b>' : '<small>går om</small><b>' + min + '</b><small>min</small>';
     else if (gåStort(x)) stor = x.gåOm <= 0 ? '<b>gå nå</b>' : '<small>gå om</small><b>' + x.gåOm + '</b><small>min</small>';
-    else if (min >= NEDTELLING_MAKS_MIN) stor = '<b>' + esc(clk(x.ms)) + '</b>';
+    else if (min >= NEDTELLING_MAKS_MIN) { stor = '<b>' + esc(clk(x.ms)) + '</b>'; heroKlokke = true; }
     else stor = min < 1 ? '<b>nå</b>' : '<small>avgang om</small><b>' + min + '</b><small>min</small>';
   }
-  const m = margin ? margeTone(margin.tone, margin.min, margin.ved).tekst : '';
-  const gangTekst = gang && Number.isFinite(gang.mins) && !gang.ved ? (gang.målt === false ? 'ca. ' : '') + gang.mins + ' min å gå' : '';
+  const stram = !st && margin && margin.tone === 'stram';
+  // Avgangstiden står bare når den ikke allerede ER heroen (ellers to like tall) og ikke ved innstilt.
+  const visAvgang = vis.has('avgang') && !heroKlokke && !x.innstilt;
+  const gangTekst = vis.has('gang') && gang && Number.isFinite(gang.mins) && !gang.ved
+    ? (fase === 'på vei' ? gang.mins + ' min igjen' : (gang.målt === false ? 'ca. ' : '') + gang.mins + ' min å gå') : '';
+  const stedHtml = vis.has('sted') && fra ? '<span class="fh-ledd" data-el="sted"><b>' + esc(fra) + '</b></span>' : '';
+  const gangHtml = gangTekst ? '<span class="fh-ledd" data-el="gang">' + esc(gangTekst) + '</span>' : '';
+  const sporHtml = vis.has('spor') && sporTekst ? '<span class="fh-ledd" data-el="spor"><b>' + esc(sporTekst) + '</b></span>' : '';
+  const avHtml = vis.has('av') && av && av.navn && Number.isFinite(av.ms) && !x.innstilt && x.rekker
+    ? '<div class="fh-av" data-el="av"><small>Av</small> <b>' + esc(av.navn) + '</b> <span>' + esc(clk(av.ms)) + '</span></div>' : '';
+  const støtte = stedHtml + gangHtml + sporHtml;
 
-  return '<section class="fokus-handling" aria-label="Din neste avgang">'
-    + '<div class="fh-topp"><span class="fh-tittel">Din neste avgang</span><span class="fh-status ' + st.klasse + '">' + esc(st.tekst) + '</span></div>'
-    + '<div class="fh-linje">' + linjemerke({ kode: l.code, farge: l.colour, tekst: l.tekst, linjeId: l.id, modus: l.mode }) + '<span class="fh-retning">mot ' + esc((x.d && x.d.frontText) || '') + '</span></div>'
-    + (stor ? '<div class="fh-tall">' + stor + '</div>' : '')
-    + '<div class="fh-rad"><span class="fh-ledd">Avgang <b>' + esc(clk(x.ms)) + '</b></span>'
-    + (fra ? '<span class="fh-ledd">Gå til <b>' + esc(fra) + '</b>' + (gangTekst ? ' · ' + esc(gangTekst) : '') + '</span>' : '')
-    + (sporTekst ? '<span class="fh-ledd"><b>' + esc(sporTekst) + '</b></span>' : '') + '</div>'
-    + (medAnk || m ? '<div class="fh-rad fh-sek">' + (medAnk ? '<span class="fh-ledd">Ankomst <b>' + esc(clk(x.ank.ms)) + '</b>' + (x.ank.navn ? ' · ' + esc(x.ank.navn) : '') + '</span>' : '') + (m ? '<span class="fh-ledd">' + esc(m) + '</span>' : '') + '</div>' : '')
+  return '<section class="fokus-handling" data-fase="' + faseFor(fase) + '" aria-label="Din neste avgang">'
+    + '<div class="fh-linje" data-el="tog">' + linjemerke({ kode: l.code, farge: l.colour, tekst: l.tekst, linjeId: l.id, modus: l.mode, logo: false }) + '<span class="fh-retning">mot ' + esc((x.d && x.d.frontText) || '') + '</span>'
+    + (visAvgang ? '<span class="fh-avgang" data-el="avgang">' + esc(clk(x.ms)) + '</span>' : '') + '</div>'
+    + (st ? '<div class="fh-status ' + st.klasse + '" data-el="status">' + esc(st.tekst) + '</div>' : '')
+    + (stor ? '<div class="fh-tall' + (stram ? ' fh-stram' : '') + '" data-el="hero">' + stor + '</div>' : '')
+    + (støtte ? '<div class="fh-rad">' + støtte + '</div>' : '')
+    + avHtml
     + '</section>';
 }

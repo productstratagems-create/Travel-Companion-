@@ -1422,3 +1422,10 @@ Etter skjermbildet (Hommelvik): «Fokusvisning»-pillen sto på en egen rad unde
 Funnet, ikke fra denne endringen (målt likt uten pille): med et 49-tegns navn (`Trondheim sentralstasjon spor 4 (Stasjonsgata vest)`) ligger «6 ▾» 17 px utenfor kanten fordi navnet har nådd minste skriftstørrelse. Ikke rettet.
 Ikke verifisert: iPhone, ekte stoppnavnrad (fikstur etterlikner den).
 Onboarding: ingen introduksjon; kortere tekst, samme funksjon.
+
+## 238. Chip-raden: rulleposisjonen står stille (v1.218.660)
+Meldt med skjermbilde (Hommelvik, 09:44): chips bredere enn skjermen går utenfor margen, og sideskrollen «snapper tilbake». Årsak funnet i koden: `#auto-fast` ble skrevet på nytt (innerHTML) hver gang lista under endret seg — hvert sekund — og en ny rad starter på scrollLeft 0; mens fingeren er nede ødelegger omtegningen også selve berøringen. Nå: omtegningen utsettes mens du rører eller ruller raden (+600 ms momentum) og tar ellers med seg rulleposisjonen (begrenset til radens ende); uskrevne knapper får ikke handlere bundet to ganger; chipen du åpner rulles inn i synsfeltet; siste chip får margin ved full rulling (`::after`, `scroll-padding-inline`).
+Målt i Chromium mot ekte CSS og hjelperne (390 px, rad 579 px bred): rullet til slutt 221/221 px, etter omtegning fortsatt 221; siste chip 41 px fra høyre skjermkant, hele chipen synlig; mørk og lys.
+Tester: `tests/chipRullestilling.test.js` (8); 7 mutanter M154–M160 felt.
+Ikke verifisert: på iPhone (ekte berøring, iOS-momentum, om dra-feltet rundt konkurrerer om gesten), og at dette er hele årsaken. Utsatt omtegning betyr at en endring i chip-teksten kan komme opptil ~0,7 s etter at du slipper.
+Onboarding: ingen introduksjon; chips kan nås.

@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, RULL_RO_MS } from '../src/ui/filterRad.js';
+import { bindRullVakt, gjenopprettRull, HOPP_PX, rullerNå, skrivFilterdel, filterdelPlan, filterNode, RULL_RO_MS } from '../src/ui/filterRad.js';
 
 const rad = (n) => '<div class="rk-filterdel"><div class="rk-chiprad">' + Array.from({ length: n }, (_, i) => '<button class="rk-fchip">chip ' + i + '</button>').join('') + '</div></div>';
 // jsdom har ingen layout: scrollWidth/clientWidth/scrollLeft styres her.
@@ -57,6 +57,30 @@ describe('uendret HTML røres aldri, og omtegning ved scroll loggføres (v1.218.
     fast.innerHTML = rad(4); skrivFilterdel(fast, rad(3), logg); expect(logg).toHaveBeenCalledTimes(1);
   });
 });
+describe('tilbakestilling utenfra rettes (v1.218.663)', () => {
+  const scroll = (r, x) => { r.scrollLeft = x; r.dispatchEvent(new Event('scroll')); };
+  it('hopp til 0 fra langt ute, uten finger, settes tilbake og loggføres', () => {
+    fast.innerHTML = rad(4); const logg = vi.fn(); bindRullVakt(fast, logg); const r = lag(fast);
+    scroll(r, 120); scroll(r, 240); expect(fast._husk).toBe(240);
+    scroll(r, 0);                                   // noe utenfra nullstiller
+    expect(r.scrollLeft).toBe(240); expect(logg).toHaveBeenCalledTimes(1); expect(logg.mock.calls[0][0]).toContain('240 px');
+  });
+  it('rulling tilbake til start med fingeren på raden, eller i små steg, er brukerens eget valg', () => {
+    fast.innerHTML = rad(4); const logg = vi.fn(); bindRullVakt(fast, logg); const r = lag(fast);
+    scroll(r, 240); r.dispatchEvent(new Event('touchstart', { bubbles: true })); scroll(r, 0);
+    expect(r.scrollLeft).toBe(0); expect(fast._husk).toBe(0); expect(logg).not.toHaveBeenCalled();
+    r.dispatchEvent(new Event('touchend', { bubbles: true }));
+    scroll(r, HOPP_PX); scroll(r, 0); expect(r.scrollLeft).toBe(0);   // ikke et hopp over terskelen
+  });
+  it('ny rad på start tegnes tilbake til husket posisjon; urørt rad og ingen husk røres ikke', () => {
+    fast.innerHTML = rad(4); const logg = vi.fn(); bindRullVakt(fast, logg); let r = lag(fast); scroll(r, 200);
+    fast.innerHTML = rad(4); r = lag(fast);          // en annen skriver byttet raden: scrollLeft 0, ingen scroll-hendelse
+    expect(gjenopprettRull(fast)).toBe(true); expect(r.scrollLeft).toBe(200);
+    expect(gjenopprettRull(fast)).toBe(false);       // allerede satt
+    fast._husk = 0; r.scrollLeft = 0; expect(gjenopprettRull(fast)).toBe(false);
+    fast._husk = 200; fast._rører = true; expect(gjenopprettRull(fast)).toBe(false);   // fingeren er på raden
+  });
+});
 describe('planen for omtegningen', () => {
   const N = {};
   it('lik HTML og samme node røres aldri — også under rulling; endret under rulling utsettes; endret og rolig skrives', () => {
@@ -81,6 +105,14 @@ describe('planen for omtegningen', () => {
     el.innerHTML = '';                       // en annen skriver tømmer raden
     expect(tikk(html)).toBe('skriv'); expect(el.querySelector('.rk-fchip')).toBeTruthy();
     expect(tikk('')).toBe('skriv'); expect(tikk('')).toBe('urørt');
+  });
+});
+describe('koblingen: tilbakestilling', () => {
+  it('auto.js binder vakten med logg og kaller gjenopprettRull etter skrivingen', () => {
+    const a = readFileSync('src/views/auto.js', 'utf8');
+    expect(a).toContain("if (fast) bindRullVakt(fast, msg =>");
+    const i = a.indexOf("_fastPlan === 'skriv') { skrivFilterdel"), j = a.indexOf('if (fast) gjenopprettRull(fast);');
+    expect(i).toBeGreaterThan(0); expect(j).toBeGreaterThan(i);
   });
 });
 describe('koblingen og CSS', () => {

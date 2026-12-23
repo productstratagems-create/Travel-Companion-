@@ -108,7 +108,7 @@ import { ombordFølg } from '../kartSteg.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK, turAv } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
-import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, RULL_RO_MS } from '../ui/filterRad.js';
+import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, gjenopprettRull, RULL_RO_MS } from '../ui/filterRad.js';
 import { merkFraAndreStopp } from '../stoppModi.js';
 import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
@@ -7053,11 +7053,12 @@ function _tegnAutoTavle(body) {
   }));
   { const kn = body.querySelector('[data-ombord-liste]'); if (kn) kn.addEventListener('click', () => { _ombordListe = !_ombordListe; _renderBody(); }); }
   // Filterdelen skrives ikke på nytt mens du ruller eller rører chip-raden (v1.218.660); ellers tar omtegningen med seg rulleposisjonen. Uskrevet = de gamle knappene står, og handlerne er alt bundet.
-  if (fast) bindRullVakt(fast);
+  if (fast) bindRullVakt(fast, msg => { try { logMsg(msg, 'warn'); } catch { /* */ } });
   const _fastPlan = fast ? filterdelPlan({ sist: fast._sistHtml, ny: _fastHtml, ruller: rullerNå(fast), sistNode: fast._sistNode, node: filterNode(fast) }) : 'urørt';
   const _fastUberørt = _fastPlan !== 'skriv';   // v1.218.661: uendret HTML røres aldri (heller ikke når bare lista under endret seg); endret under rulling utsettes
   if (_fastPlan === 'utsett') setTimeout(() => { try { _renderBody(); } catch { /* */ } }, RULL_RO_MS + 60);
   else if (_fastPlan === 'skriv') { skrivFilterdel(fast, _fastHtml, msg => { try { logMsg(msg, 'warn'); } catch { /* */ } }); }
+  if (fast) gjenopprettRull(fast);   // v1.218.663
   const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast && !_fastUberørt ? fast.querySelectorAll(sel) : [])], q: sel => body.querySelector(sel) || (fast && !_fastUberørt && fast.querySelector(sel)) || null };   // handlere finner knappene både i listen og i den faste toppen
   body.querySelectorAll('.at-raskest[data-pin]').forEach(b => b.addEventListener('click', () => { if (pinStop(b.dataset.pin)) _renderBody(); }));
   if (ETT_BYTTE) ettBytteKart(_aMap, L, { aktiv: _atRetning === ETT_BYTTE_VALG, pos: here, ramme: (b, o) => { if (!('_ebFør' in _aMap)) _aMap._ebFør = _aUserMoved; _aUserMoved = true; _aMap.removeLayer(_aLayer); _aMap.fitBounds(b, o); }, ferdig: () => { if (!_aMap) return; if (!_aMap.hasLayer(_aLayer)) _aLayer.addTo(_aMap); if ('_ebFør' in _aMap) { _aUserMoved = _aMap._ebFør; delete _aMap._ebFør; } _aFitKey = ''; _aKey = ''; _renderMap(); } }); // ETT BYTTE (eksperiment)

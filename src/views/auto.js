@@ -108,7 +108,7 @@ import { ombordFølg } from '../kartSteg.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK, turAv } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
-import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, gjenopprettRull, RULL_RO_MS } from '../ui/filterRad.js';
+import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, gjenopprettRull, tømFilterdel, RULL_RO_MS } from '../ui/filterRad.js';
 import { merkFraAndreStopp } from '../stoppModi.js';
 import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
@@ -7214,7 +7214,7 @@ function _renderBody() {
   _tegnFraValg();
   const body = _el('auto-body');
   if (!body) return;
-  { const f0 = _el('auto-fast'); if (f0) f0.innerHTML = ''; }   // tegnes på nytt nedenfor når det finnes en tavle (v1.218.532)
+  { const f0 = _el('auto-fast'); if (f0 && tømFilterdel({ åpenListe: _open, stopp: _stop, tavle: _autoTavle && _dirs.length })) f0.innerHTML = ''; }   // tømmes bare når tavla ikke tegner den i samme runde — ellers mister chip-raden rulleposisjonen hvert sekund (v1.218.664; før: v1.218.532)
   if (_open) { _visListeDel(false); _renderStops(body); return; }
   // "We do not know where you are" and "nothing leaves from here" are
   // different facts, and saying the second when the first is true is a lie

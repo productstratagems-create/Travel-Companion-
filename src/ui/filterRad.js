@@ -103,3 +103,10 @@ export const filterNode = el => el.firstChild || (el.innerHTML === '' ? 'tom' : 
  */
 export const filterdelPlan = ({ sist, ny, ruller, sistNode, node }) =>
   (sist === ny && sistNode != null && sistNode === node ? 'urørt' : ruller && sist !== ny ? 'utsett' : 'skriv');
+
+/**
+ * Skal filterdelen (#auto-fast) tømmes i starten av hver tegning? Bare når tavla IKKE tegner den på nytt i samme runde (stopplista, ingen stopp, ingen tavle).
+ * Tidligere ble den tømt hvert sekund og skrevet igjen — og en rad som tømmes mister rulleposisjonen sin, uansett hva vi gjenoppretter etterpå. Det var årsaken til at
+ * chip-raden «hakket og hoppet» (loggen 11:48: «stod på start; satt tilbake» hvert sekund). Én definisjon (v1.218.664).
+ */
+export const tømFilterdel = ({ åpenListe, stopp, tavle }) => !(!åpenListe && !!stopp && !!tavle);

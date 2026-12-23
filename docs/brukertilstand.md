@@ -1448,3 +1448,10 @@ Opptak 11:35 (v1.218.662): chippene er der, men raden rulles ut og står i neste
 Målt i Chromium: nullstilling utenfra → 200 px beholdt; ny rad på start → 200 px gjenopprettet; begge loggført. Tester: +4 i `tests/chipRullestilling.test.js`; mutanter M177–M184 felt.
 Ikke verifisert: på iPhone. Står loggen med «hoppet til start», vet vi at det var en utenfra-nullstilling og hvor ofte; står den ikke, men raden hopper likevel, er det iOS selv (f.eks. maske/`touch-action`), og da må neste steg være å måle på enheten.
 Onboarding: friksjon (utilgjengelig chip) rettet.
+
+## 242. Rotårsaken til chip-radens hopping: raden ble tømt hvert sekund (v1.218.664)
+Loggen 11:48 (v1.218.663) viste «chip-rad stod på start; satt tilbake til 228 / 280 / 192 / 192 px» — ett per sekund. Altså: noe nullstiller raden hvert tikk, og posisjonen den hadde varierte med hvor langt du hadde rullet. Årsaken: `_renderBody` tømte `#auto-fast` (`innerHTML = ''`) i starten av HVER tegning, og tavla skrev den igjen like etter. En rad som tømmes mister rulleposisjonen — all gjenoppretting kom for sent (og ga «hakking»: ett bilde på start, så tilbake). Tømmingen stammer fra v1.218.532 og forklarer hele rekka med «snapper tilbake».
+Nå én definisjon, `tømFilterdel`: raden tømmes bare når tavla ikke tegner den i samme runde (åpen stoppliste, ingen stopp, ingen avganger). Ellers står raden og endres kun når teksten endres (og da med rulleposisjon). Vernene fra 1.218.660–663 står som sikkerhetsnett.
+Tester: +2 i `tests/chipRullestilling.test.js` (inkl. at auto.js ikke lenger tømmer ubetinget); mutanter M185–M188 felt.
+Ikke verifisert: på iPhone (men loggen peker nøyaktig på dette). Etter denne bør ingen «stod på start»-linjer lenger dukke opp i loggen under vanlig bruk.
+Onboarding: friksjon (utilgjengelig chip, hakking) rettet.

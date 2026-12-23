@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bindRullVakt, gjenopprettRull, HOPP_PX, rullerNå, skrivFilterdel, filterdelPlan, filterNode, RULL_RO_MS } from '../src/ui/filterRad.js';
+import { bindRullVakt, gjenopprettRull, tømFilterdel, HOPP_PX, rullerNå, skrivFilterdel, filterdelPlan, filterNode, RULL_RO_MS } from '../src/ui/filterRad.js';
 
 const rad = (n) => '<div class="rk-filterdel"><div class="rk-chiprad">' + Array.from({ length: n }, (_, i) => '<button class="rk-fchip">chip ' + i + '</button>').join('') + '</div></div>';
 // jsdom har ingen layout: scrollWidth/clientWidth/scrollLeft styres her.
@@ -79,6 +79,20 @@ describe('tilbakestilling utenfra rettes (v1.218.663)', () => {
     expect(gjenopprettRull(fast)).toBe(false);       // allerede satt
     fast._husk = 0; r.scrollLeft = 0; expect(gjenopprettRull(fast)).toBe(false);
     fast._husk = 200; fast._rører = true; expect(gjenopprettRull(fast)).toBe(false);   // fingeren er på raden
+  });
+});
+describe('filterdelen tømmes ikke hvert sekund (v1.218.664, loggen 11:48)', () => {
+  it('tavle med stopp og avganger: ikke tømt; alt annet: tømt', () => {
+    expect(tømFilterdel({ åpenListe: false, stopp: {}, tavle: 3 })).toBe(false);
+    expect(tømFilterdel({ åpenListe: true, stopp: {}, tavle: 3 })).toBe(true);
+    expect(tømFilterdel({ åpenListe: false, stopp: null, tavle: 3 })).toBe(true);
+    expect(tømFilterdel({ åpenListe: false, stopp: {}, tavle: 0 })).toBe(true);
+    expect(tømFilterdel({ åpenListe: false, stopp: {}, tavle: false })).toBe(true);
+  });
+  it('auto.js bruker den, og tømmer ikke ubetinget', () => {
+    const a = readFileSync('src/views/auto.js', 'utf8');
+    expect(a).toContain("if (f0 && tømFilterdel({ åpenListe: _open, stopp: _stop, tavle: _autoTavle && _dirs.length })) f0.innerHTML = '';");
+    expect(a).not.toContain("if (f0) f0.innerHTML = '';");
   });
 });
 describe('planen for omtegningen', () => {

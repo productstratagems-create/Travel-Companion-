@@ -1409,3 +1409,9 @@ Bestilt: knapp for å tvinge appen i bil-modus. Nå: Innstillinger → bil-modus
 Tester: 5 nye i `tests/bilModus.test.js` (15); 8 mutanter M140–M147, én overlevde (hook for ny tegning) og fikk test. Sett i nettleser (390 px, mørk/lys; seksjonen, lagring bekreftet).
 Ikke verifisert: iPhone; bil-modus stillestående uten kjøreretning.
 Onboarding: innstilling med forklarende tekst; ingen introduksjon.
+
+## 236. Anbefalt-kortet kompakt, skalerer med lange navn (v1.218.658)
+Bestilt etter skjermbilde (Hommelvik): kortet brukte tom plass og var 283 px høyt. Nå rutenett: «gå om» til venstre, merke/tittel/mål i midten, tidene til høyre, fra-linja (stopp · gangtid · gå kl.) under over hele bredden. Målt i nettleser (390 px): 283 → 234 px med kort navn (−17 %), 255 px med svært lange navn (tittel tre linjer, stoppnavn kortes med …); ingen element går utenfor kortet (målt mot kortets kant). Mørk og lys.
+Tester: `tests/anbKortKompakt.test.js` (4); 5 mutanter felt.
+Ikke gjort: pillen «Fokusvisning» opp til stoppnavn-raden og «1 ikke rekker» på samme rad — pillen ligger i et annet felt (`#rk-topp`) enn raden (`#auto-body`) og navnerekka har knapper som flyter til høyre; å flytte den uten overlapp er en egen, større endring. Ikke verifisert på iPhone.
+Onboarding: ingen introduksjon; mindre høyde, samme innhold.

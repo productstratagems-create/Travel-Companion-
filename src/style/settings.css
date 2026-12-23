@@ -1577,3 +1577,17 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .bil-nål .bil-nål-i{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--surface,#fff);border:2px solid rgba(var(--accent-rgb),.8);font-size:18px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .bil-nål.valgt .bil-nål-i{background:rgba(var(--accent-rgb),.9);transform:scale(1.2)}
 .bil-sted.valgt{border-color:rgba(var(--accent-rgb),1);box-shadow:0 0 0 2px rgba(var(--accent-rgb),.35)}
+
+/* ANBEFALT-KORTET KOMPAKT (v1.218.658): raden brukte tom plass til høyre og under «gå om»-tallet. Rutenett uten omvei: «gå om» til venstre, merke + tittel + mål i midten, tidene til høyre, og fra-linja (stopp · gangtid · gå kl.) under over hele bredden. Skalerer: tittelen får inntil tre linjer, fra-linja brytes mellom delene og stedsnavnet kortes med …, ingenting går utenfor kortet. */
+.anb-kort .at-rad{grid-template-columns:auto minmax(0,1fr) auto;column-gap:.6rem;row-gap:.15rem;align-items:start;padding:.5rem .8rem .6rem;min-width:0}
+.anb-kort .at-midt{display:contents}
+.anb-kort .at-min{grid-column:1;grid-row:1 / span 3;align-self:center}
+.anb-kort .at-klokke{grid-column:3;grid-row:1 / span 3;align-self:start;min-width:0}
+.anb-kort .at-spor:empty{display:none}
+.anb-kort .at-spor{grid-column:3}
+.anb-kort .lm-par{grid-column:2;align-self:start;min-width:0}
+.anb-kort .at-front{grid-column:2;font-size:1.1rem;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;min-width:0}
+.anb-kort .at-sted,.anb-kort .at-ank,.anb-kort .at-merk,.anb-kort .at-mer,.anb-kort .at-bestill,.anb-kort .at-gaa-om{grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere}
+.anb-kort .at-fra{grid-column:1 / -1;min-width:0;max-width:100%;margin-top:.1rem}
+.anb-kort .at-fra-stopp .fra-navn{flex:0 1 auto;min-width:0;max-width:calc(100% - 1.3em)}   /* ikon + navn står på én linje; navnet kortes med … før det hopper ned */
+.anb-kort .at-fra-stopp .fra-navn b{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

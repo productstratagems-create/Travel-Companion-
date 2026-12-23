@@ -61,6 +61,6 @@ describe('filterRad.js: chip-rad, panel og «ikke rekker»-rad (v1.218.585)', ()
   it('kilde: auto.js binder chip/lukk/ikke-veksle og lukker på trykk utenfor og Esc', () => {
     expect(src).toMatch(/_filterPanel = veksleFilterPanel\(_filterPanel, b\.dataset\.filterpanel\)/);
     expect(src).toMatch(/\[data-filterpanel-lukk\]/); expect(src).toMatch(/_atIkkeÅpen = !_atIkkeÅpen/);
-    expect(src).toMatch(/!e\.target\.closest\('\.rk-filterrad'\)\) \{ _filterPanel = null/); expect(src).toMatch(/e\.key === 'Escape'/);
+    expect(src).toMatch(/!innenforFilter\(e\.target\)\) \{ _filterPanel = null/);   // v1.218.671: også ikonene og panelet expect(src).toMatch(/e\.key === 'Escape'/);
   });
 });

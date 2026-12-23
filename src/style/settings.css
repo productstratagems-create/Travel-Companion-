@@ -1519,7 +1519,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 /* RETNING OG TRANSPORT SOM IKONER VED STOPPNAVNET (v1.218.669): samme utseende som chipene, men to små knapper på navneraden; panelet ligger under toppen (også i Fokus). */
 #auto-ikoner{float:right;clear:right;margin:.15rem 0 0 .5rem}
 #auto-ikoner:empty{display:none}
-#v-auto.reisekort .rk-topp #auto-topp{position:relative}   /* panelet (.rk-panel, absolute) forankres i toppen */
+#v-auto.reisekort .rk-topp #auto-topp{position:relative;top:auto}   /* panelet (.rk-panel, absolute) forankres i toppen */
 .fi-rad{display:flex;gap:.4rem;align-items:center}
 .fi-knapp{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-height:36px;min-width:36px;padding:0 .6rem;border-radius:999px;border:1px solid rgba(var(--border-rgb),.5);background:transparent;color:var(--text-soft);font:inherit;font-size:13px;line-height:1;white-space:nowrap;cursor:pointer;position:relative}
 .fi-knapp::before{content:"";position:absolute;inset:-4px}   /* trykkflate 44 px */

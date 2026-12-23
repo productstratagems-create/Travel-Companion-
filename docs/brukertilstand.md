@@ -1489,3 +1489,10 @@ Nå: `#auto-ikoner` (i `#auto-topp`, foldes aldri — står i `FOKUS_ALDRI`) med
 Målt i Chromium (390 px, lys/mørk, Fokus): navn på 8, 21 og 49 tegn uten overlapp, ingenting utenfor ramme; panelet åpner under toppen; trykkmål 36 px (flate 44). Navn på 63 tegn overløper fortsatt (kjent fra før, ikke endret). Tester: 10 i `tests/filterIkoner.test.js`, 3 gamle kildetester oppdatert bevisst; mutanter M208–M215 felt.
 Ikke verifisert: på telefonen; at kortnavnet på retningen er kort nok for alle retninger (avkortes med …); om steder-i-transportpanelet er riktig hjem.
 Onboarding: finner — ikonene står ved stoppnavnet med title/aria-label; forstår — retningen står i ord på pillen; verdi — anbefalingen sier hva den gjelder (også i Fokus). Ingen egen introduksjon.
+
+## 248. Ikonene virket ikke og toppen overlappet kortet på iPhone (v1.218.670)
+Skjermbilde 23:22: ca. 60 px tomrom øverst i kortet, «mot nordvest» tegnet oppå anbefalt-kortet, og trykk på retning/transport-ikonene åpnet ikke panelet.
+Årsak (min feil i 1.218.669): jeg gjorde `#auto-topp` `position:relative` for å forankre panelet. Den eldre regelen `#v-auto #auto-topp{position:sticky;top:env(safe-area-inset-top)}` ga da toppen `top` ≈ 59 px på iPhone, og hele toppen ble skjøvet ned over kortet, ut av sin egen boks, så trykkene traff noe annet. Chromium har 0 px sikker sone, derfor så jeg det ikke i målingen.
+Nå: `top:auto` på den relative toppen. Test binder regelen. Mutant M216 felt.
+Ikke verifisert: på telefonen (sikker sone kan ikke etterlignes i Chromium); at trykkfeilen skyldtes forskyvningen alene. Hvis ikonene fortsatt ikke svarer, tar jeg logglinjer for bindingen.
+Onboarding: finner/forstår/verdi uendret fra §247; ingen ny brukerflate.

@@ -53,7 +53,12 @@ describe('kobling', () => {
   });
   it('CSS: trykkmål ≥ 36 px, panelet forankres i toppen, tomt felt tar ingen plass', () => {
     expect(css).toMatch(/\.fi-knapp\{[^}]*min-height:36px;min-width:36px/);
-    expect(css).toContain('#v-auto.reisekort .rk-topp #auto-topp{position:relative}');
+    expect(css).toContain('#v-auto.reisekort .rk-topp #auto-topp{position:relative;top:auto}');
     expect(css).toContain('#auto-ikoner:empty{display:none}'); expect(css).toMatch(/#auto-ikoner\{float:right;clear:right/);
+  });
+  it('relativ topp arver ikke sticky-regelens top: env(safe-area-inset-top) (iPhone: ~59 px, skjøv toppen ned over kortet, v1.218.670)', () => {
+    expect(css).toMatch(/#v-auto #auto-topp\{position:sticky;top:env\(safe-area-inset-top/);   // regelen som lekker
+    const i = css.lastIndexOf('#v-auto.reisekort .rk-topp #auto-topp{position:relative');
+    expect(css.slice(i, css.indexOf('}', i))).toContain('top:auto');
   });
 });

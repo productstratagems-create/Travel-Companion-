@@ -1462,3 +1462,9 @@ Nå: ugyldig svar → grunn «ugyldig svar fra serveren» og andre server prøve
 Tester: `tests/overpassUgyldigSvar.test.js` (7, fem røde mot gammel kode); mutanter M189–M193 felt (M194 er ekvivalent: `remark &&` endrer ikke utfallet).
 Ikke verifisert: at dette er årsaken hos deg (sandkassen når ikke Overpass). Loggen på telefonen har «✗ bil-steder butikker: … / reserve: …» — send den hvis feilen består. Ikke undersøkt: hvorfor bil-modus sto på ved 13:20 med buss 311 på kartet.
 Onboarding: friksjon (uforklarlig feil) rettet.
+
+## 244. Chip-trykk føltes trege (v1.218.666)
+«Bruken av chippene er treg / sluggish.» Årsak: min rulle-vakt (v1.218.660–662) regnet `touchstart`/`touchend` som rulling. Et trykk er touchstart → touchend → click; klikket endrer chip-teksten, men raden «ble nettopp rørt», så tegningen ble utsatt `RULL_RO_MS + 60` = 660 ms. Nå: rulletid settes bare av ekte scroll (også ved slipp når det rullet med fingeren nede), og et klikk er et uttrykkelig valg (`_valgt`, ett-skudd) som tegnes straks. Rulling er like rolig som før.
+Målt i Chromium (trykk-forløp): chip endret seg 1 ms etter klikk (før: venter 660 ms). Tester: +5 i `tests/chipRullestilling.test.js`, én gammel test oppdatert bevisst; mutanter M195–M200 felt (M196 overlevde først → test for slipp-forlengelse).
+Ikke verifisert: følelsen på iPhone.
+Onboarding: friksjon (treg respons) rettet.

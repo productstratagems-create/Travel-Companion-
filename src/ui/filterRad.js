@@ -71,8 +71,11 @@ export function bindRullVakt(el, logg = null) {
     }
     el._husk = x;
   }, true);
-  el.addEventListener('touchstart', () => { el._rører = true; m(); }, { passive: true, capture: true });
-  for (const t of ['touchend', 'touchcancel']) el.addEventListener(t, () => { el._rører = false; m(); }, { passive: true, capture: true });
+  // Et rent trykk er et valg, ikke en rulling (v1.218.666): rulletid settes bare av ekte scroll-hendelser (også ved slipp, hvis det rullet mens fingeren var nede).
+  el.addEventListener('touchstart', () => { el._rører = true; el._rulletSiden = false; el._valgt = false; }, { passive: true, capture: true });
+  el.addEventListener('scroll', () => { if (el._rører) el._rulletSiden = true; }, true);
+  for (const t of ['touchend', 'touchcancel']) el.addEventListener(t, () => { el._rører = false; if (el._rulletSiden) m(); el._rulletSiden = false; }, { passive: true, capture: true });
+  el.addEventListener('click', () => { el._valgt = true; }, true);   // uttrykkelig valg: tegnes straks, uansett rulletid
 }
 /** Hver tegning: står raden på start, men du hadde rullet (ny rad uten posisjon, eller flyttet av andre) → sett den tilbake. */
 export function gjenopprettRull(el) {
@@ -83,12 +86,12 @@ export function gjenopprettRull(el) {
   return r.scrollLeft > 0;
 }
 /** Står fingeren på raden, eller ruller den nå? */
-export const rullerNå = (el, nå = Date.now()) => !!el && (!!el._rører || nå - (el._rullTid || 0) < RULL_RO_MS);
+export const rullerNå = (el, nå = Date.now()) => !!el && !el._valgt && (!!el._rører || nå - (el._rullTid || 0) < RULL_RO_MS);
 /** Skriver filterdelen på nytt og tar med rulleposisjonen (begrenset til den nye radens ende). */
 export function skrivFilterdel(el, html, logg = null) {
   const gammel = el.querySelector('.rk-chiprad'), x = gammel ? gammel.scrollLeft : 0;
   if (x > 0 && logg) logg('chip-rad tegnet på nytt ved scroll ' + Math.round(x) + ' px');   // diagnostikk: viser i loggen om omtegning er årsaken til at raden hopper
-  el.innerHTML = html; el._sistHtml = html; el._sistNode = filterNode(el);
+  el.innerHTML = html; el._sistHtml = html; el._sistNode = filterNode(el); el._valgt = false;
   const ny = el.querySelector('.rk-chiprad');
   if (ny && x) ny.scrollLeft = Math.max(0, Math.min(x, ny.scrollWidth - ny.clientWidth));
 }

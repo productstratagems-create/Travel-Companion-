@@ -68,7 +68,7 @@ describe('filteret bor i kortet', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
     expect(s).not.toContain('leggTilLag(_aMap');
     expect(s).toMatch(/bein = utenSkjulteLinjerBein\(filtrerBein\(bein, _skjulteModi\(\)\), _skjulteLinjer\(\)\)/);
-    expect(s).toMatch(/_transportDel \? \{ id: 'transport', ikon: '⛭', kort: filterTekstFor\(alleDirs\) \|\| 'transport'/);   // v1.218.585: chip i filterraden   // begge foldene i den faste toppen
+    expect(s).toMatch(/transport: _transportInnhold \? \{ full: 'Transportmidler, linjer og steder', aktiv: filterAktivt\(\) \|\| _stederValgt\.length > 0 \}/);   // v1.218.669: ikon ved stoppnavnet (før: chip i filterraden)   // begge foldene i den faste toppen
     expect(s).toMatch(/retningKnapper \+ \(harRekkevidde\(_atRetning\) \? rekkeviddeRadHtml\(_rekkevidde, rekkeTall\) : ''\) \+ transportFoldHtml\(alleDirs\) \+ stederFoldHtml\(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis\)\)/);   // Auto-tavle: inline
   });
 });

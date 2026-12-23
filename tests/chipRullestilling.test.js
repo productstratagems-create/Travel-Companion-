@@ -124,7 +124,7 @@ describe('filterdelen tømmes ikke hvert sekund (v1.218.664, loggen 11:48)', () 
   });
   it('auto.js bruker den, og tømmer ikke ubetinget', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
-    expect(a).toContain("if (f0 && tømFilterdel({ åpenListe: _open, stopp: _stop, tavle: _autoTavle && _dirs.length })) f0.innerHTML = '';");
+    expect(a).toContain("const tøm = tømFilterdel({ åpenListe: _open, stopp: _stop, tavle: _autoTavle && _dirs.length }), f0 = _el('auto-fast'), i0 = _el('auto-ikoner'); if (tøm && f0) f0.innerHTML = '';");
     expect(a).not.toContain("if (f0) f0.innerHTML = '';");
   });
 });

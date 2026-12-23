@@ -1482,3 +1482,10 @@ Hva som er gjort: diagnostikk som skiller årsakene. (1) Når reisekortet er på
 Neste steg: se i loggen etter disse linjene rett etter at chippene har forsvunnet. «chip-rad tom» med tre falske → datafeil (hvorfor er alt tomt?); «manglet i DOM» → en annen skriver; ingen av dem → raden er i DOM og det er en annen skjul-/maleårsak.
 Tester: +2 i `tests/chipRullestilling.test.js`; mutanter M205–M207 felt. Ikke verifisert: årsaken. Dette er en ærlig «vi vet ikke ennå».
 Onboarding: ingen brukerflate (kun logg).
+
+## 247. Retning og transport som to små ikoner ved stoppnavnet (v1.218.669)
+Skjermbilde 22:49 (Fokus på): anbefalingen «R70 mot Støren» sto uten at du så hvilken retning som var valgt — chip-raden er foldet bort i Fokus. Bestilt: retning og transport som to små ikoner i feltene markert med rødt (navneraden, til høyre for «6 ▾»), overalt, retning som ikon + valgt retning i ord.
+Nå: `#auto-ikoner` (i `#auto-topp`, foldes aldri — står i `FOKUS_ALDRI`) med **[⇄ mot Støren]** (blå når valgt) og **[⛭]** (blå når transportfilter eller steder er på). Trykk åpner samme panel som før, forankret under toppen (også i Fokus); «Steder ved stoppet» er nå en seksjon i transport-panelet. Chip-raden tegnes ikke lenger (`chips: []`), og dermed forsvinner sideskrolling, rullevern og «chippene forsvinner»-sporet for denne raden. Vernene i `filterRad.js` ligger igjen uten kall («ingenting kastes for å rydde»). Navnet krymper mot ikonene (`tilpassNavn`).
+Målt i Chromium (390 px, lys/mørk, Fokus): navn på 8, 21 og 49 tegn uten overlapp, ingenting utenfor ramme; panelet åpner under toppen; trykkmål 36 px (flate 44). Navn på 63 tegn overløper fortsatt (kjent fra før, ikke endret). Tester: 10 i `tests/filterIkoner.test.js`, 3 gamle kildetester oppdatert bevisst; mutanter M208–M215 felt.
+Ikke verifisert: på telefonen; at kortnavnet på retningen er kort nok for alle retninger (avkortes med …); om steder-i-transportpanelet er riktig hjem.
+Onboarding: finner — ikonene står ved stoppnavnet med title/aria-label; forstår — retningen står i ord på pillen; verdi — anbefalingen sier hva den gjelder (også i Fokus). Ingen egen introduksjon.

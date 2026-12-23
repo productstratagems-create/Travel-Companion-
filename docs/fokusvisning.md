@@ -147,3 +147,6 @@ Ikke verifisert: mot ekte turer; Enturs koordinater og spor på etappene; terske
 ## Hva som huskes (v1.218.662)
 - Fokus av/på: `t.fokus`.
 - «Vis alt» / «skjul igjen»: `t.fokusAlt`, liste over visninger der brukeren sist valgte «vis alt». Gjenopprettes i `fokusVisning(id)`; Fokus av/på nullstiller listen.
+
+## Retning og transport (v1.218.669)
+`#auto-ikoner` (retning som ikon + valgt retning i ord, transport som ikon, og panelet de åpner) står i `FOKUS_ALDRI`: anbefalingen skal alltid si hva den gjelder. Chip-raden i `#auto-fast` er erstattet av disse.

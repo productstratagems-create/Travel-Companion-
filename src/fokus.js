@@ -63,6 +63,7 @@ export const FOKUS_ALDRI = Object.freeze([
   '#rk-chip', '#rk-tur',
   '#auto-map',          // kartet: hvor er jeg, hvor er stoppet
   '.auto-knapper',      // ↻ og ⋮ (menyen med Fokusvisning-bryteren)
+  '#auto-ikoner',       // retning og transport (ikon + valgt retning i ord) og panelet de åpner: sier hva anbefalingen gjelder (v1.218.669)
   '.fokus-handling', '.fokus-ombord', '.fokus-stripe', '.fokus-vekk',
   // Underveis
   '#t-num', '#t-lbl', '#t-clock', '#t-label', '#t-cancel', '#t-conn-alert', '#t-alerts', '#t-live', '#j-strip', '#t-map', '#t-train-bar', '.alight-card', '.tc-head',

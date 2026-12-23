@@ -143,3 +143,7 @@ Ikke verifisert: sporets avstigningsstopp mot ekte turer; Enturs spor/tid i `fro
 ## Fra avstigning til framme (v1.218.649)
 Kortet følger deg gjennom resten av reisen, fem faser med én definisjon (`etterFase`, `src/ui/fokusEtter.js`): **bytte** (går om N min, spor, N min å gå; «gå nå» i stram ramme når tiden til avgang ≤ gangen), **ved** (innen `AT_STOP_M` fra avgangsstedet: «du er ved stoppet · går …»), **gikk** (90 s etter avgangstiden: «bussen gikk 81» — ingen ny anbefaling, appen har ikke søkt på nytt), **strekk** (siste gange: «N min igjen» regnet fra posisjonen via `walkMinsTo`) og **framme** (innen 40 m fra målet: «Du er framme · mål», står 2 min, så slippes kortet). Når du setter deg på neste tur overtar ombord-kortet (`_lås`). Uten posisjon eller med grå prikk står bare opprinnelig gangtid fra reisesøket — aldri «ved» eller «framme». Koordinater: `derEtter` leser `fromPlace/toPlace.latitude/longitude` (i Entur-spørringen fra før). Kortet står maks 40 min.
 Ikke verifisert: mot ekte turer; Enturs koordinater og spor på etappene; terskelen 40 m / 90 s er hypotese.
+
+## Hva som huskes (v1.218.662)
+- Fokus av/på: `t.fokus`.
+- «Vis alt» / «skjul igjen»: `t.fokusAlt`, liste over visninger der brukeren sist valgte «vis alt». Gjenopprettes i `fokusVisning(id)`; Fokus av/på nullstiller listen.

@@ -55,13 +55,32 @@ export function filterDelKortHtml({ chips, åpen, panel, ikke, hånd = 'høyre' 
 /* RULLEPOSISJONEN STÅR STILLE (v1.218.660). Meldt: chips som er bredere enn skjermen «snapper tilbake» når du ruller. Årsak: raden tegnes på nytt (innerHTML) hvert sekund når lista under endres, og en ny rad starter på scrollLeft 0 — og mens fingeren er nede ødelegger omtegningen selve berøringen. Nå: ingen omtegning mens du ruller eller rører raden, og omtegning ellers tar med seg rulleposisjonen. */
 export const RULL_RO_MS = 600;   // så lenge etter siste rulling/berøring står raden urørt
 /** Binder berørings- og rullingsvakt én gang. */
-export function bindRullVakt(el) {
+export const HOPP_PX = 60;   // et enkelt hopp fra mer enn dette til 0, uten finger på raden, er en tilbakestilling utenfra — ikke en rulling
+export function bindRullVakt(el, logg = null) {
   if (!el || el._rullVakt) return;
-  el._rullVakt = true;
+  el._rullVakt = true; el._logg = logg; el._husk = 0;
   const m = () => { el._rullTid = Date.now(); };
-  el.addEventListener('scroll', m, true);
+  el.addEventListener('scroll', e => {
+    m();
+    const r = e.target, x = r && r.scrollLeft, forrige = el._husk || 0;
+    if (!r || !r.classList || !r.classList.contains('rk-chiprad')) return;
+    if (x === 0 && forrige > HOPP_PX && !el._rører) {   // v1.218.663: noe utenfra satte raden til start midt i rullingen → tilbake dit du var
+      r.scrollLeft = forrige;
+      if (el._logg) el._logg('chip-rad hoppet til start fra ' + Math.round(forrige) + ' px (tilbakestilt)');
+      return;
+    }
+    el._husk = x;
+  }, true);
   el.addEventListener('touchstart', () => { el._rører = true; m(); }, { passive: true, capture: true });
   for (const t of ['touchend', 'touchcancel']) el.addEventListener(t, () => { el._rører = false; m(); }, { passive: true, capture: true });
+}
+/** Hver tegning: står raden på start, men du hadde rullet (ny rad uten posisjon, eller flyttet av andre) → sett den tilbake. */
+export function gjenopprettRull(el) {
+  const r = el && el.querySelector && el.querySelector('.rk-chiprad');
+  if (!r || !(el._husk > 0) || el._rører || r.scrollLeft !== 0) return false;
+  r.scrollLeft = Math.min(el._husk, Math.max(0, r.scrollWidth - r.clientWidth));
+  if (el._logg) el._logg('chip-rad stod på start; satt tilbake til ' + Math.round(r.scrollLeft) + ' px');
+  return r.scrollLeft > 0;
 }
 /** Står fingeren på raden, eller ruller den nå? */
 export const rullerNå = (el, nå = Date.now()) => !!el && (!!el._rører || nå - (el._rullTid || 0) < RULL_RO_MS);

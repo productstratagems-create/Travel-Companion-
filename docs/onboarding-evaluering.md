@@ -258,3 +258,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 171 | 1.218.658 | Anbefalt-kortet kompakt. | Onboarding: friksjon (høyde, avkortet tittel) rettet. |
 | 172 | 1.218.659 | Fokus-pillen opp i etikettraden. | Onboarding: friksjon (egen rad) rettet; kortere tekst. |
 | 173 | 1.218.660 | Chip-raden: rulling bevares. | Onboarding: friksjon (utilgjengelig chip) rettet. |
+| 174 | 1.218.661 | Chip-raden: uendret filterdel røres aldri; logglinje. | Onboarding: friksjon (utilgjengelig chip) rettet. |

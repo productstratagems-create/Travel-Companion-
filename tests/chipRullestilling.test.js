@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bindRullVakt, rullerNå, skrivFilterdel, RULL_RO_MS } from '../src/ui/filterRad.js';
+import { bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, RULL_RO_MS } from '../src/ui/filterRad.js';
 
 const rad = (n) => '<div class="rk-filterdel"><div class="rk-chiprad">' + Array.from({ length: n }, (_, i) => '<button class="rk-fchip">chip ' + i + '</button>').join('') + '</div></div>';
 // jsdom har ingen layout: scrollWidth/clientWidth/scrollLeft styres her.
@@ -50,12 +50,30 @@ describe('ingen omtegning mens du ruller eller rører', () => {
     const f = vi.spyOn(fast, 'addEventListener'); bindRullVakt(fast); const n = f.mock.calls.length; bindRullVakt(fast); expect(f.mock.calls.length).toBe(n);
   });
 });
+describe('uendret HTML røres aldri, og omtegning ved scroll loggføres (v1.218.661)', () => {
+  it('logger når en rad med scroll > 0 erstattes, ikke ved scroll 0', () => {
+    fast.innerHTML = rad(4); lag(fast).scrollLeft = 120; const logg = vi.fn();
+    skrivFilterdel(fast, rad(3), logg); expect(logg).toHaveBeenCalledTimes(1); expect(logg.mock.calls[0][0]).toContain('120 px');
+    fast.innerHTML = rad(4); skrivFilterdel(fast, rad(3), logg); expect(logg).toHaveBeenCalledTimes(1);
+  });
+});
+describe('planen for omtegningen', () => {
+  it('lik HTML røres aldri — også under rulling; endret under rulling utsettes; endret og rolig skrives', () => {
+    expect(filterdelPlan({ sist: 'a', ny: 'a', ruller: false })).toBe('urørt');
+    expect(filterdelPlan({ sist: 'a', ny: 'a', ruller: true })).toBe('urørt');
+    expect(filterdelPlan({ sist: 'a', ny: 'b', ruller: true })).toBe('utsett');
+    expect(filterdelPlan({ sist: 'a', ny: 'b', ruller: false })).toBe('skriv');
+    expect(filterdelPlan({ sist: undefined, ny: 'b', ruller: false })).toBe('skriv');   // første tegning
+  });
+});
 describe('koblingen og CSS', () => {
   const a = readFileSync('src/views/auto.js', 'utf8'), css = readFileSync('src/style/settings.css', 'utf8');
   it('auto.js: utsetter omtegningen under rulling, skriver med skrivFilterdel, og binder ikke handlere på uskrevne knapper', () => {
-    expect(a).toContain('const _fastUtsatt = !!fast && fast._sistHtml !== _fastHtml && rullerNå(fast);');
-    expect(a).toContain('else if (fast) { skrivFilterdel(fast, _fastHtml); fast._sistNode = fast.firstChild; }');
-    expect(a).toContain('...(fast && !_fastUtsatt ? fast.querySelectorAll(sel) : [])');
+    expect(a).toContain('filterdelPlan({ sist: fast._sistHtml, ny: _fastHtml, ruller: rullerNå(fast) })');
+    expect(a).toContain("const _fastUberørt = _fastPlan !== 'skriv';");
+    expect(a).toContain("if (_fastPlan === 'utsett') setTimeout(");
+    expect(a).toContain("else if (_fastPlan === 'skriv') { skrivFilterdel(fast, _fastHtml, msg =>");
+    expect(a).toContain('...(fast && !_fastUberørt ? fast.querySelectorAll(sel) : [])');
     expect(a).not.toContain('fast.innerHTML = _fastHtml;');
     expect(a).toContain("åpen.scrollIntoView({ inline: 'nearest', block: 'nearest' })");
   });

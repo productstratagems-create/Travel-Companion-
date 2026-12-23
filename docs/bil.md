@@ -23,3 +23,6 @@ Ikke verifisert: på telefon (iPhone), fliser, at nålene ikke kolliderer med ka
 
 ## Tving bil-modus (v1.218.657)
 Innstillinger → «bil-modus»: **Auto** (som før) eller **Alltid på** (`t.bilTving`, husket mellom økter). Alltid på: kortet, chipsene og kartet står der uten fart, uten svar og uten 5-minutters stille-avslutning. En bekreftet kollektivtur vinner fortsatt (tavla viser turen). «Jeg kjører ikke likevel» slår tvangen av. Én definisjon: `bilTilstand({tving})`. Stillestående har appen ingen kjøreretning: «Viser nærmeste rundt deg».
+
+## Feilgrunner (v1.218.665)
+«tidsavbrudd», «nettverk», «for mange forespørsler», «serverfeil (HTTP n)», «avvist (HTTP n)», «ugyldig svar fra serveren». Ugyldig svar og avbrutt spørring (`remark`) prøves på reserveserveren før appen gir opp.

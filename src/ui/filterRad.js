@@ -9,6 +9,9 @@
 import { esc } from './fmt.js';
 
 export const FILTER_PANELER = Object.freeze(['retning', 'transport', 'steder']);
+/** Alt som hører til filteret: chip-raden, ikonene ved stoppnavnet (v1.218.669) og panelet de åpner. Et trykk her lukker ikke panelet; ett utenfor gjør. Én definisjon. */
+export const FILTER_INNE = '.rk-filterrad, .fi-rad, .rk-panel';
+export function innenforFilter(t) { return !!(t && t.closest && t.closest(FILTER_INNE)); }
 /** Trykk på en chip: åpner den, eller lukker den hvis den alt er åpen; ukjent id lukker. Ren. */
 export const veksleFilterPanel = (åpen, id) => (FILTER_PANELER.includes(id) && åpen !== id ? id : null);
 const hand = h => (h === 'venstre' ? 'venstre' : 'høyre');

@@ -1496,3 +1496,10 @@ Skjermbilde 23:22: ca. 60 px tomrom øverst i kortet, «mot nordvest» tegnet op
 Nå: `top:auto` på den relative toppen. Test binder regelen. Mutant M216 felt.
 Ikke verifisert: på telefonen (sikker sone kan ikke etterlignes i Chromium); at trykkfeilen skyldtes forskyvningen alene. Hvis ikonene fortsatt ikke svarer, tar jeg logglinjer for bindingen.
 Onboarding: finner/forstår/verdi uendret fra §247; ingen ny brukerflate.
+
+## 249. Retning- og transport-ikonene åpner panelet og det blir stående (v1.218.671)
+Meldt: «Retning og transport chippene virker ikke» (etter at toppen lå riktig i 670).
+Årsak (min feil fra 669): et klikk-lytter på hele dokumentet lukker filterpanelet ved trykk «utenfor» `.rk-filterrad`. Ikonene står i `.fi-rad`, så trykket åpnet panelet og lukket det i samme trykk. Min fikstur uten denne lytteren talte klikk, ikke at panelet ble stående.
+Nå: `FILTER_INNE` (`.rk-filterrad, .fi-rad, .rk-panel`) og `innenforFilter` i `filterRad.js`; auto.js bruker dem. Trykk i ikonene eller i panelet lukker ikke; trykk utenfor, × og Esc lukker som før. Tester: `tests/filterIkonerLukking.test.js` (rød mot gammel kode); mutanter M217–M219 felt.
+Ikke verifisert: i den ekte appen på telefon (Chromium kunne ikke lage en ekte tavle uten api.entur.io).
+Onboarding: finner/forstår/verdi som §247; ingen ny brukerflate.

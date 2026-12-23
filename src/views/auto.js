@@ -108,7 +108,7 @@ import { ombordFølg } from '../kartSteg.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK, turAv } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
-import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, filterIkonerHtml, filterPanelHtml, chipsManglerIDom, gjenopprettRull, tømFilterdel, RULL_RO_MS } from '../ui/filterRad.js';
+import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, innenforFilter, filterIkonerHtml, filterPanelHtml, chipsManglerIDom, gjenopprettRull, tømFilterdel, RULL_RO_MS } from '../ui/filterRad.js';
 import { merkFraAndreStopp } from '../stoppModi.js';
 import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
@@ -5601,7 +5601,7 @@ let _henter = false, _sistForsøk = 0, _feilTeller = 0, _loadSeq = 0, _tving = f
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) _tving = true; });
   // Trykk utenfor filterraden lukker panelet (v1.218.585).
-  document.addEventListener('click', e => { if (_filterPanel && e.target && e.target.closest && !e.target.closest('.rk-filterrad')) { _filterPanel = null; _renderBody(); } });
+  document.addEventListener('click', e => { if (_filterPanel && e.target && !innenforFilter(e.target)) { _filterPanel = null; _renderBody(); } });
   document.addEventListener('keydown', e => { if (_filterPanel && e.key === 'Escape') { _filterPanel = null; _renderBody(); } });
   window.addEventListener('online', () => { _tving = true; });
   window.addEventListener('pageshow', () => { _tving = true; });

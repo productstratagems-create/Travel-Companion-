@@ -268,3 +268,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 181 | 1.218.668 | Chip-rad: diagnostikk (logg) når filterdelen er tom. | Onboarding: ingen brukerflate. |
 | 182 | 1.218.669 | Retning (ikon + ord) og transport (ikon) ved stoppnavnet; erstatter chip-raden. | Onboarding: finner/forstår/verdi vurdert; ingen introduksjon. |
 | 183 | 1.218.670 | Rettelse: toppen skjøvet ned av safe-area-top på iPhone. | Onboarding: uendret fra 182; ingen ny brukerflate. |
+| 184 | 1.218.671 | Rettelse: ikonpanelet lukket seg i samme trykk. | Onboarding: uendret fra 182; ingen ny brukerflate. |

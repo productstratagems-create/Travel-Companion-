@@ -1455,3 +1455,10 @@ Nå én definisjon, `tømFilterdel`: raden tømmes bare når tavla ikke tegner d
 Tester: +2 i `tests/chipRullestilling.test.js` (inkl. at auto.js ikke lenger tømmer ubetinget); mutanter M185–M188 felt.
 Ikke verifisert: på iPhone (men loggen peker nøyaktig på dette). Etter denne bør ingen «stod på start»-linjer lenger dukke opp i loggen under vanlig bruk.
 Onboarding: friksjon (utilgjengelig chip, hakking) rettet.
+
+## 243. Bil-modus: «Kunne ikke hente steder nå (ukjent)» (v1.218.665)
+Skjermbilde 13:20, Shopping: «Kunne ikke hente steder nå (ukjent).» Årsak (fra koden; Overpass nås ikke herfra): `feilGrunn` ga «ukjent» for ugyldig JSON (Overpass svarer 200 med HTML når den er travel) og for reservekildens `Error('429')`; og ugyldig svar regnet ikke som forbigående, så den andre Overpass-serveren ble aldri prøvd — verst for Shopping, den tyngste spørringen. Overpass' `remark: runtime error` med tom liste ble lest som «ingen steder».
+Nå: ugyldig svar → grunn «ugyldig svar fra serveren» og andre server prøves; `Error(status)` tolkes som status; `remark` om avbrutt spørring uten elementer er tidsavbrudd (ikke «ingenting her»); delvise svar med elementer brukes.
+Tester: `tests/overpassUgyldigSvar.test.js` (7, fem røde mot gammel kode); mutanter M189–M193 felt (M194 er ekvivalent: `remark &&` endrer ikke utfallet).
+Ikke verifisert: at dette er årsaken hos deg (sandkassen når ikke Overpass). Loggen på telefonen har «✗ bil-steder butikker: … / reserve: …» — send den hvis feilen består. Ikke undersøkt: hvorfor bil-modus sto på ved 13:20 med buss 311 på kartet.
+Onboarding: friksjon (uforklarlig feil) rettet.

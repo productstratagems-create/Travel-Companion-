@@ -45,15 +45,21 @@ export function feilGrunn(e) {
   if (e.status >= 500) return 'serverfeil (HTTP ' + e.status + ')';
   if (e.status) return 'avvist (HTTP ' + e.status + ')';
   if (e instanceof TypeError) return 'nettverk';
+  if (e instanceof SyntaxError) return 'ugyldig svar fra serveren';   // Overpass svarer 200 med HTML når den er overbelastet (v1.218.665)
+  const n = Number(e.message);   // reservekilden kaster new Error(status)
+  if (Number.isInteger(n) && n >= 400) return feilGrunn({ status: n });
   return 'ukjent';
 }
 /** Reserveserver prøves bare når feilen kan gå over (tidsavbrudd, 429, 5xx, nettverk) — ikke ved 4xx. */
-export const erForbigående = e => !!e && (e.name === 'TimeoutError' || e.name === 'AbortError' || e.status === 429 || e.status >= 500 || (!e.status && e instanceof TypeError));
+export const erForbigående = e => !!e && (e.name === 'TimeoutError' || e.name === 'AbortError' || e.status === 429 || e.status >= 500 || (!e.status && (e instanceof TypeError || e instanceof SyntaxError)));
 
 async function _post(url, ql, fetchFn) {
   const r = await fetchFn(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(ql), signal: AbortSignal.timeout(STEDER_FRIST_MS) });
   if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
-  return r.json();
+  const j = await r.json();   // ugyldig JSON kaster SyntaxError (forbigående → reserveserver)
+  // Overpass sier fra i `remark` når spørringen ble avbrutt; uten elementer er det en feil, ikke «ingen steder» (v1.218.665).
+  if (j && j.remark && /runtime error|timed out|out of memory/i.test(j.remark) && !(j.elements || []).length) throw Object.assign(new Error('overpass avbrutt'), { name: 'TimeoutError' });
+  return j;
 }
 /** Standardhenteren: ÉN gruppe, hovedserver, så reserveserver ved forbigående feil. Gir parsede steder. */
 export async function hentOverpassGruppe(lat, lon, catStr, radius, { fetchFn = (typeof fetch === 'function' ? fetch : null), servere = OVERPASS_SERVERE, kunNavngitte = true } = {}) {

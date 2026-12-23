@@ -69,10 +69,18 @@ export const rullerNå = (el, nå = Date.now()) => !!el && (!!el._rører || nå 
 export function skrivFilterdel(el, html, logg = null) {
   const gammel = el.querySelector('.rk-chiprad'), x = gammel ? gammel.scrollLeft : 0;
   if (x > 0 && logg) logg('chip-rad tegnet på nytt ved scroll ' + Math.round(x) + ' px');   // diagnostikk: viser i loggen om omtegning er årsaken til at raden hopper
-  el.innerHTML = html; el._sistHtml = html;
+  el.innerHTML = html; el._sistHtml = html; el._sistNode = filterNode(el);
   const ny = el.querySelector('.rk-chiprad');
   if (ny && x) ny.scrollLeft = Math.max(0, Math.min(x, ny.scrollWidth - ny.clientWidth));
 }
 
-/** Hva gjør omtegningen med filterdelen? 'urørt' = HTML-en er lik (noder og handlere står), 'utsett' = endret mens du ruller, 'skriv' = endret og rolig. Én definisjon (v1.218.661). */
-export const filterdelPlan = ({ sist, ny, ruller }) => (sist === ny ? 'urørt' : ruller ? 'utsett' : 'skriv');
+/** Noden vi har skrevet (eller 'tom' når intet står der). Brukes til å se om noen andre har byttet innholdet. */
+export const filterNode = el => el.firstChild || (el.innerHTML === '' ? 'tom' : null);
+
+/**
+ * Hva gjør omtegningen med filterdelen? 'urørt' = HTML-en er lik OG det som står der er det vi skrev (noder og handlere står, også under rulling),
+ * 'utsett' = endret mens du ruller, 'skriv' = endret, eller byttet av andre, og rolig. Én definisjon (v1.218.661; nodesjekken v1.218.662 — uten den ble
+ * en tømt rad aldri tegnet igjen).
+ */
+export const filterdelPlan = ({ sist, ny, ruller, sistNode, node }) =>
+  (sist === ny && sistNode != null && sistNode === node ? 'urørt' : ruller && sist !== ny ? 'utsett' : 'skriv');

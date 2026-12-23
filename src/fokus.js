@@ -12,6 +12,8 @@
 import { storage } from './storage.js';
 
 export const FOKUS_KEY = 't.fokus';
+/** Visningene der brukeren sist valgte «vis alt» (JSON-liste). Huskes mellom visningsskifte og omstart (v1.218.662). */
+export const FOKUS_ALT_KEY = 't.fokusAlt';
 
 export const FOKUS_FOLD = Object.freeze({
   'v-auto': Object.freeze([
@@ -82,6 +84,10 @@ export function fokusCss(fold = FOKUS_FOLD) {
   return Object.keys(fold).flatMap(v => fokusSelektorer(v, fold)).map(s => s + '{display:none!important}').join('\n');
 }
 
+export function altValgt() { try { const v = JSON.parse(storage.get(FOKUS_ALT_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
+function _skrivAlt(id, på) {
+  try { const l = altValgt().filter(x => x !== id); if (på) l.push(id); if (l.length) storage.set(FOKUS_ALT_KEY, JSON.stringify(l)); else storage.remove(FOKUS_ALT_KEY); } catch { /* */ }
+}
 export function fokusPå() { try { return storage.get(FOKUS_KEY) === 'på'; } catch { return false; } }
 
 let _vis = null;   // visningen som vises nå
@@ -100,6 +106,7 @@ export function settFokus(på, doc = typeof document !== 'undefined' ? document 
   const r = _rot(doc);
   r.setAttribute('data-fokus', på ? 'på' : 'av');
   r.removeAttribute('data-fokus-alt');   // på/av nullstiller «vis alt»
+  try { storage.remove(FOKUS_ALT_KEY); } catch { /* */ }
   if (!på) settVekk(null, doc);          // vekkelinja hører til Fokus
   _oppdaterUi(doc);
   try { doc.defaultView && doc.defaultView.dispatchEvent(new doc.defaultView.CustomEvent('fokus-endret', { detail: { på } })); } catch { /* */ }
@@ -110,14 +117,15 @@ export function fokusVisning(id, doc = typeof document !== 'undefined' ? documen
   if (!doc) return;
   const r = _rot(doc);
   if (FOKUS_FOLD[id]) r.setAttribute('data-fokus-har', '1'); else r.removeAttribute('data-fokus-har');
-  if (r.getAttribute('data-fokus-alt') !== id) r.removeAttribute('data-fokus-alt');
+  if (FOKUS_FOLD[id] && altValgt().includes(id)) r.setAttribute('data-fokus-alt', id);   // «vis alt» huskes per visning (v1.218.662)
+  else r.removeAttribute('data-fokus-alt');
   _oppdaterUi(doc);
   plasserFokus(doc);
 }
 export function veksleAlt(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc || !_vis || !FOKUS_FOLD[_vis]) return;
   const r = _rot(doc);
-  if (r.getAttribute('data-fokus-alt') === _vis) r.removeAttribute('data-fokus-alt'); else r.setAttribute('data-fokus-alt', _vis);
+  if (r.getAttribute('data-fokus-alt') === _vis) { r.removeAttribute('data-fokus-alt'); _skrivAlt(_vis, false); } else { r.setAttribute('data-fokus-alt', _vis); _skrivAlt(_vis, true); }
   _oppdaterUi(doc);
 }
 

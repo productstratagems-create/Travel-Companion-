@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, RULL_RO_MS } from '../src/ui/filterRad.js';
+import { bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, RULL_RO_MS } from '../src/ui/filterRad.js';
 
 const rad = (n) => '<div class="rk-filterdel"><div class="rk-chiprad">' + Array.from({ length: n }, (_, i) => '<button class="rk-fchip">chip ' + i + '</button>').join('') + '</div></div>';
 // jsdom har ingen layout: scrollWidth/clientWidth/scrollLeft styres her.
@@ -58,18 +58,35 @@ describe('uendret HTML røres aldri, og omtegning ved scroll loggføres (v1.218.
   });
 });
 describe('planen for omtegningen', () => {
-  it('lik HTML røres aldri — også under rulling; endret under rulling utsettes; endret og rolig skrives', () => {
-    expect(filterdelPlan({ sist: 'a', ny: 'a', ruller: false })).toBe('urørt');
-    expect(filterdelPlan({ sist: 'a', ny: 'a', ruller: true })).toBe('urørt');
-    expect(filterdelPlan({ sist: 'a', ny: 'b', ruller: true })).toBe('utsett');
-    expect(filterdelPlan({ sist: 'a', ny: 'b', ruller: false })).toBe('skriv');
-    expect(filterdelPlan({ sist: undefined, ny: 'b', ruller: false })).toBe('skriv');   // første tegning
+  const N = {};
+  it('lik HTML og samme node røres aldri — også under rulling; endret under rulling utsettes; endret og rolig skrives', () => {
+    expect(filterdelPlan({ sist: 'a', ny: 'a', ruller: false, sistNode: N, node: N })).toBe('urørt');
+    expect(filterdelPlan({ sist: 'a', ny: 'a', ruller: true, sistNode: N, node: N })).toBe('urørt');
+    expect(filterdelPlan({ sist: 'a', ny: 'b', ruller: true, sistNode: N, node: N })).toBe('utsett');
+    expect(filterdelPlan({ sist: 'a', ny: 'b', ruller: false, sistNode: N, node: N })).toBe('skriv');
+    expect(filterdelPlan({ sist: undefined, ny: 'b', ruller: false })).toBe('skriv');
+  });
+  it('lik HTML men raden er tømt eller byttet av andre → skrives på nytt (chipsene forsvant, v1.218.661)', () => {
+    expect(filterdelPlan({ sist: 'a', ny: 'a', ruller: false, sistNode: N, node: null })).toBe('skriv');
+    expect(filterdelPlan({ sist: 'a', ny: 'a', ruller: false, sistNode: N, node: {} })).toBe('skriv');
+    expect(filterdelPlan({ sist: 'a', ny: 'a', ruller: true, sistNode: N, node: null })).toBe('skriv');
+    expect(filterdelPlan({ sist: 'a', ny: 'a', ruller: false, sistNode: null, node: null })).toBe('skriv');   // ingenting skrevet av oss
+    expect(filterdelPlan({ sist: 'a', ny: 'a', ruller: false })).toBe('skriv');
+  });
+  it('ekte DOM: tømt #auto-fast tegnes igjen, urørt rad beholder noden, tom HTML skrives ikke hvert tikk', () => {
+    const el = document.createElement('div'); const html = rad(3);
+    const tikk = h => { const p = filterdelPlan({ sist: el._sistHtml, ny: h, ruller: false, sistNode: el._sistNode, node: filterNode(el) }); if (p === 'skriv') skrivFilterdel(el, h); return p; };
+    expect(tikk(html)).toBe('skriv'); const node = el.firstChild;
+    expect(tikk(html)).toBe('urørt'); expect(el.firstChild).toBe(node);
+    el.innerHTML = '';                       // en annen skriver tømmer raden
+    expect(tikk(html)).toBe('skriv'); expect(el.querySelector('.rk-fchip')).toBeTruthy();
+    expect(tikk('')).toBe('skriv'); expect(tikk('')).toBe('urørt');
   });
 });
 describe('koblingen og CSS', () => {
   const a = readFileSync('src/views/auto.js', 'utf8'), css = readFileSync('src/style/settings.css', 'utf8');
   it('auto.js: utsetter omtegningen under rulling, skriver med skrivFilterdel, og binder ikke handlere på uskrevne knapper', () => {
-    expect(a).toContain('filterdelPlan({ sist: fast._sistHtml, ny: _fastHtml, ruller: rullerNå(fast) })');
+    expect(a).toContain('filterdelPlan({ sist: fast._sistHtml, ny: _fastHtml, ruller: rullerNå(fast), sistNode: fast._sistNode, node: filterNode(fast) })');
     expect(a).toContain("const _fastUberørt = _fastPlan !== 'skriv';");
     expect(a).toContain("if (_fastPlan === 'utsett') setTimeout(");
     expect(a).toContain("else if (_fastPlan === 'skriv') { skrivFilterdel(fast, _fastHtml, msg =>");

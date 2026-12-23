@@ -255,3 +255,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 168 | 1.218.655 | Bil-visningen kompakt; gangtid skjult. | Onboarding: friksjon (rulling, motstridende beskjed) rettet. |
 | 169 | 1.218.656 | Kart med nåler i bil-modus. | Onboarding: ingen introduksjon; svarer visuelt på chip-valget. |
 | 170 | 1.218.657 | Innstilling: tving bil-modus. | Onboarding: innstilling med hjelpetekst; ingen introduksjon. |
+| 171 | 1.218.658 | Anbefalt-kortet kompakt. | Onboarding: friksjon (høyde, avkortet tittel) rettet. |

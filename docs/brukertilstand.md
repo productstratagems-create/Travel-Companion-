@@ -1429,3 +1429,9 @@ Målt i Chromium mot ekte CSS og hjelperne (390 px, rad 579 px bred): rullet til
 Tester: `tests/chipRullestilling.test.js` (8); 7 mutanter M154–M160 felt.
 Ikke verifisert: på iPhone (ekte berøring, iOS-momentum, om dra-feltet rundt konkurrerer om gesten), og at dette er hele årsaken. Utsatt omtegning betyr at en endring i chip-teksten kan komme opptil ~0,7 s etter at du slipper.
 Onboarding: ingen introduksjon; chips kan nås.
+
+## 239. Chip-raden: uendret HTML røres aldri + diagnostikk (v1.218.661)
+Skjermopptak 10:25 (iPhone, 12 s): raden rulles ut og står i ett bilde (<125 ms) på start igjen, gjentatt hvert sekund-tikk — en ny rad, ikke en animasjon. Hullet i v1.218.660: filterdelen ble fortsatt skrevet på nytt når HTML-en var UENDRET (bare lista under endret seg), og da erstattes raden midt i gesten. Nå én definisjon, `filterdelPlan`: lik HTML → 'urørt' (noder og handlere står, også under rulling); endret under rulling → 'utsett'; endret og rolig → 'skriv' (med rulleposisjon). Når en rad med scroll > 0 likevel erstattes, står det i loggen: «chip-rad tegnet på nytt ved scroll N px».
+Målt i Chromium (390 px, ekte CSS, 200 ms-tikk med uendret HTML): én eneste skriving i hele løpet; scrollLeft 60 → 240 og holder 240 gjennom slipp og tikk. Tester: 10 i `tests/chipRullestilling.test.js`; mutanter M161–M168 felt (M166–M168 mot selve planen).
+Ikke verifisert: ekte iPhone-berøring (Chromium-sveip rullet ikke native fordi `.rk-topp{touch-action:none}` — iOS rullet likevel i opptaket; scrollLeft ble derfor satt programmatisk med berøringshendelser). Opptaket kan stamme fra forrige versjon. Hopper raden fortsatt: se i loggen etter «chip-rad tegnet på nytt»; står den ikke der, er årsaken en annen (gest/dra-felt), og neste mistenkte er touch-action og dra-feltets pointer-handlere.
+Onboarding: ingen introduksjon; chips kan nås.

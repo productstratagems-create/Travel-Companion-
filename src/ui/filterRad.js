@@ -66,9 +66,13 @@ export function bindRullVakt(el) {
 /** Står fingeren på raden, eller ruller den nå? */
 export const rullerNå = (el, nå = Date.now()) => !!el && (!!el._rører || nå - (el._rullTid || 0) < RULL_RO_MS);
 /** Skriver filterdelen på nytt og tar med rulleposisjonen (begrenset til den nye radens ende). */
-export function skrivFilterdel(el, html) {
+export function skrivFilterdel(el, html, logg = null) {
   const gammel = el.querySelector('.rk-chiprad'), x = gammel ? gammel.scrollLeft : 0;
+  if (x > 0 && logg) logg('chip-rad tegnet på nytt ved scroll ' + Math.round(x) + ' px');   // diagnostikk: viser i loggen om omtegning er årsaken til at raden hopper
   el.innerHTML = html; el._sistHtml = html;
   const ny = el.querySelector('.rk-chiprad');
   if (ny && x) ny.scrollLeft = Math.max(0, Math.min(x, ny.scrollWidth - ny.clientWidth));
 }
+
+/** Hva gjør omtegningen med filterdelen? 'urørt' = HTML-en er lik (noder og handlere står), 'utsett' = endret mens du ruller, 'skriv' = endret og rolig. Én definisjon (v1.218.661). */
+export const filterdelPlan = ({ sist, ny, ruller }) => (sist === ny ? 'urørt' : ruller ? 'utsett' : 'skriv');

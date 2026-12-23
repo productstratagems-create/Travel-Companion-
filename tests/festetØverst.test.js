@@ -13,13 +13,13 @@ describe('filterlinja og «ikke rekker» i den faste toppen (v1.218.532)', () =>
   });
   it('auto.js tegner filterlinja og ikke-folden i #auto-fast i kortform, ikke i lista', () => {
     expect(auto).toMatch(/const _fastHtml = _reisekort \? filterDelKortHtml\(\{ hånd: _hånd, åpen: _filterPanel, ikke: _ikkeRad,/);   // v1.218.585: chip-rad + panel + «ikke rekker»-rad
-    expect(auto).toMatch(/skrivFilterdel\(fast, _fastHtml\)/);   // v1.218.548: skrives bare ved endring (uendretTegning); v1.218.660: via skrivFilterdel, med rulleposisjon
+    expect(auto).toMatch(/skrivFilterdel\(fast, _fastHtml,/);   // v1.218.548: skrives bare ved endring (uendretTegning); v1.218.660: via skrivFilterdel, med rulleposisjon
     expect(auto).toContain("(_reisekort ? '' : ikkeHtml) + anbefalingAndreHtml(anb)");
     // filterlinja står ikke lenger først i body.innerHTML
     expect(auto).not.toMatch(/body\.innerHTML = \(_reisekort \? filterFoldHtml\(/);
   });
   it('handlerne finner knappene i begge rotene', () => {
-    expect(auto).toContain("const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast && !_fastUtsatt ? fast.querySelectorAll(sel) : [])]");
+    expect(auto).toContain("const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast && !_fastUberørt ? fast.querySelectorAll(sel) : [])]");
     expect(auto).toContain("rot.qa('.at-retning [data-retning]')");
     expect(auto).toContain("const det = rot.q('.at-ikke');");
   });

@@ -8,7 +8,7 @@ describe('Reisekort/Auto-kort: retningsfolden før anbefalt-kortet', () => {
     expect(i).toBeGreaterThan(0); const bit = a.slice(i, i + 3500);
     expect(a).toMatch(/const fast = _el\('auto-fast'\);/);   // filterraden skrives til #auto-fast (fast topp, over rullefeltet) — ikke inn i anbefalt-kortets body
     expect(a).toMatch(/const _fastHtml = _reisekort \? filterDelKortHtml\(/);
-    expect(a).toMatch(/skrivFilterdel\(fast, _fastHtml\)/);   // v1.218.548: skrives bare ved endring; v1.218.660: via skrivFilterdel
+    expect(a).toMatch(/skrivFilterdel\(fast, _fastHtml,/);   // v1.218.548: skrives bare ved endring; v1.218.660: via skrivFilterdel
   });
   it('utenfor Reisekort (Auto-tavle) står retningsknappene som før, og ikke to ganger', () => {
     expect(a).toMatch(/\(_reisekort \? '' : retningKnapper \+/); expect((a.match(/\+ transportFoldHtml\(alleDirs\) \+ stederFoldHtml\(/g) || []).length).toBe(1);   // Auto-tavle: foldene inline, én gang

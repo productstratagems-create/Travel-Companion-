@@ -263,3 +263,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 176 | 1.218.663 | Chip-raden settes tilbake etter nullstilling utenfra; logg. | Onboarding: friksjon rettet. |
 | 177 | 1.218.664 | Filterdelen tømmes ikke lenger hvert sekund — rotårsak til hoppende chip-rad. | Onboarding: friksjon rettet. |
 | 178 | 1.218.665 | Bil-steder: ugyldig Overpass-svar prøver reserveserver; feil forklares. | Onboarding: friksjon rettet. |
+| 179 | 1.218.666 | Chip-trykk tegnes straks; rulling er fortsatt rolig. | Onboarding: friksjon rettet. |

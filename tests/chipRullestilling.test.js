@@ -39,7 +39,7 @@ describe('ingen omtegning mens du ruller eller rører', () => {
     expect(rullerNå(fast)).toBe(false);
     r.dispatchEvent(new Event('touchstart', { bubbles: true })); expect(rullerNå(fast)).toBe(true);
     vi.setSystemTime(Date.now() + 5000); expect(rullerNå(fast)).toBe(true);   // fingeren er fortsatt nede
-    r.dispatchEvent(new Event('touchend', { bubbles: true })); expect(rullerNå(fast)).toBe(true);   // momentum etter slipp
+    r.dispatchEvent(new Event('scroll')); r.dispatchEvent(new Event('touchend', { bubbles: true })); expect(rullerNå(fast)).toBe(true);   // rullet med fingeren nede: momentum etter slipp
     vi.setSystemTime(Date.now() + RULL_RO_MS + 1); expect(rullerNå(fast)).toBe(false);
   });
   it('scroll-hendelser alene (momentum) holder den også urørt', () => {
@@ -55,6 +55,39 @@ describe('uendret HTML røres aldri, og omtegning ved scroll loggføres (v1.218.
     fast.innerHTML = rad(4); lag(fast).scrollLeft = 120; const logg = vi.fn();
     skrivFilterdel(fast, rad(3), logg); expect(logg).toHaveBeenCalledTimes(1); expect(logg.mock.calls[0][0]).toContain('120 px');
     fast.innerHTML = rad(4); skrivFilterdel(fast, rad(3), logg); expect(logg).toHaveBeenCalledTimes(1);
+  });
+});
+describe('trykk er et valg, ikke en rulling (v1.218.666)', () => {
+  const ev = (el, t) => el.dispatchEvent(new Event(t, { bubbles: true }));
+  it('rent trykk (touchstart, touchend, click) gir ingen rulletid, og endret HTML skrives straks', () => {
+    fast.innerHTML = rad(4); bindRullVakt(fast); fast._sistHtml = 'a'; const knapp = fast.querySelector('.rk-fchip');
+    ev(knapp, 'touchstart'); expect(rullerNå(fast)).toBe(true);   // fingeren er nede
+    ev(knapp, 'touchend'); expect(rullerNå(fast)).toBe(false);
+    ev(knapp, 'click');
+    expect(filterdelPlan({ sist: 'a', ny: 'b', ruller: rullerNå(fast), sistNode: 1, node: 1 })).toBe('skriv');
+  });
+  it('rulling med fingeren nede gir fortsatt rulletid etter slipp (utsettelsen står)', () => {
+    fast.innerHTML = rad(4); bindRullVakt(fast); const r = lag(fast);
+    ev(r, 'touchstart'); r.scrollLeft = 80; ev(r, 'scroll'); ev(r, 'touchend');
+    expect(rullerNå(fast)).toBe(true);
+    vi.setSystemTime(1_800_000_000_000 + RULL_RO_MS + 1); expect(rullerNå(fast)).toBe(false);
+  });
+  it('slipp etter rulling forlenger rolig-tiden fra slippet (momentum)', () => {
+    fast.innerHTML = rad(4); bindRullVakt(fast); const r = lag(fast); const t0 = Date.now();
+    ev(r, 'touchstart'); r.scrollLeft = 80; ev(r, 'scroll');
+    vi.setSystemTime(t0 + 500); ev(r, 'touchend');
+    vi.setSystemTime(t0 + 500 + RULL_RO_MS - 50); expect(rullerNå(fast)).toBe(true);   // bare sann om slippet selv satte tiden
+  });
+  it('trykk midt i rulletiden er et valg: tegnes straks, og flagget brukes opp', () => {
+    fast.innerHTML = rad(4); bindRullVakt(fast); const r = lag(fast); r.scrollLeft = 80; ev(r, 'scroll');
+    expect(rullerNå(fast)).toBe(true);
+    ev(r.querySelector('.rk-fchip'), 'click'); expect(rullerNå(fast)).toBe(false);
+    skrivFilterdel(fast, rad(4)); expect(fast._valgt).toBe(false);
+    ev(fast.querySelector('.rk-chiprad'), 'click'); ev(fast.querySelector('.rk-chiprad'), 'touchstart'); expect(fast._valgt).toBe(false);   // klikk uten omtegning: neste berøring starter på nytt
+    fast.innerHTML = rad(4); const r2 = lag(fast); r2.scrollLeft = 90; ev(r2, 'scroll'); expect(rullerNå(fast)).toBe(true);
+  });
+  it('fingeren nede uten rulling og uten klikk er fortsatt rolig', () => {
+    fast.innerHTML = rad(4); bindRullVakt(fast); ev(fast.querySelector('.rk-chiprad'), 'touchstart'); expect(rullerNå(fast)).toBe(true);
   });
 });
 describe('tilbakestilling utenfra rettes (v1.218.663)', () => {

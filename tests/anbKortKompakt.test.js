@@ -22,4 +22,18 @@ describe('anbefalt-kortet kompakt', () => {
     expect(blokk).toContain('.anb-kort .at-min{grid-column:1;grid-row:1 / span 3');
     expect(blokk).toContain('.anb-kort .at-klokke{grid-column:3;grid-row:1 / span 3');
   });
+  it('alle barn i midten får kolonne 2 som standard (flyplasslinja og avviksmerket sprengte kortet, v1.218.667)', () => {
+    const fangst = blokk.indexOf('.anb-kort .at-midt > *{grid-column:2;');
+    expect(fangst).toBeGreaterThan(0);
+    expect(fangst).toBeLessThan(blokk.indexOf('.anb-kort .at-fra{'));   // etter ville den overstyrt fra-linja
+    expect(fangst).toBeLessThan(blokk.indexOf('.anb-kort .lm-par{'));
+    expect(fangst).toBeLessThan(blokk.indexOf('.anb-kort .at-spor{'));
+    expect(blokk).toMatch(/\.anb-kort \.at-midt > \*\{grid-column:2;min-width:0;/);
+  });
+  it('hver klasse tavleRad tegner inne i midten er kjent: egen regel eller fangsten', () => {
+    const tr = readFileSync('src/ui/tavleRad.js', 'utf8');
+    const midt = tr.slice(tr.indexOf('<span class="at-midt">'), tr.indexOf("'<span class=\"at-klokke"));
+    expect(midt).toContain('at-fly-av'); expect(midt).toContain('at-avvik');   // beviser at de ligger i midten
+    for (const k of ['at-fly-av', 'at-avvik']) expect(blokk.includes('.anb-kort .' + k) || blokk.includes('.at-midt > *')).toBe(true);
+  });
 });

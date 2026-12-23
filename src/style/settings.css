@@ -1583,6 +1583,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 /* ANBEFALT-KORTET KOMPAKT (v1.218.658): raden brukte tom plass til høyre og under «gå om»-tallet. Rutenett uten omvei: «gå om» til venstre, merke + tittel + mål i midten, tidene til høyre, og fra-linja (stopp · gangtid · gå kl.) under over hele bredden. Skalerer: tittelen får inntil tre linjer, fra-linja brytes mellom delene og stedsnavnet kortes med …, ingenting går utenfor kortet. */
 .anb-kort .at-rad{grid-template-columns:auto minmax(0,1fr) auto;column-gap:.6rem;row-gap:.15rem;align-items:start;padding:.5rem .8rem .6rem;min-width:0}
 .anb-kort .at-midt{display:contents}
+.anb-kort .at-midt > *{grid-column:2;min-width:0;overflow-wrap:anywhere}   /* fangst (v1.218.667): barn uten egen regel (flyplasslinja, avviksmerket, nye) auto-plasseres aldri; spesifikke regler under overstyrer */
 .anb-kort .at-min{grid-column:1;grid-row:1 / span 3;align-self:center}
 .anb-kort .at-klokke{grid-column:3;grid-row:1 / span 3;align-self:start;min-width:0}
 .anb-kort .at-spor:empty{display:none}

@@ -116,3 +116,21 @@ export const tømFilterdel = ({ åpenListe, stopp, tavle }) => !(!åpenListe && 
 
 /** Skulle chip-raden stå i DOM, men gjør den ikke? (v1.218.668: skiller «data/DOM mangler» fra «raden er der, men ikke malt».) Ren. */
 export const chipsManglerIDom = (el, html) => !!el && typeof html === 'string' && html.includes('rk-fchip') && !el.querySelector('.rk-fchip');
+
+/**
+ * RETNING OG TRANSPORT SOM TO SMÅ IKONER VED STOPPNAVNET (v1.218.669). Bestilt etter at chip-raden var foldet bort i Fokus og anbefalingen sto uten å si hvilken retning den gjelder.
+ * Retning: ikon + valgt retning i ord (pille); transport: rent ikon. Trykk åpner panelet (som flyter under toppen, også i Fokus). Ren.
+ * @param retning   { kort, full?, aktiv } eller null (tegnes ikke)
+ * @param transport { full?, aktiv } eller null
+ */
+export function filterIkonerHtml({ retning = null, transport = null, åpen = null } = {}) {
+  const knapp = (id, klasse, aktiv, full, innhold) => {
+    const er = åpen === id;
+    return '<button type="button" class="fi-knapp ' + klasse + (aktiv ? ' aktiv' : '') + (er ? ' åpen' : '') + '" data-filterpanel="' + id + '" aria-expanded="' + er + '" aria-controls="rk-panel"'
+      + ' title="' + esc(full || '') + '" aria-label="' + esc(full || '') + '">' + innhold + '</button>';
+  };
+  const ut = [];
+  if (retning) ut.push(knapp('retning', 'fi-retning', retning.aktiv, retning.full || retning.kort, '<span class="fi-ikon" aria-hidden="true">⇄</span><span class="fi-tekst">' + esc(retning.kort || '') + '</span>'));
+  if (transport) ut.push(knapp('transport', 'fi-transport', transport.aktiv, transport.full, '<span class="fi-ikon" aria-hidden="true">⛭</span>'));
+  return ut.length ? '<div class="fi-rad" role="toolbar" aria-label="Retning og transport">' + ut.join('') + '</div>' : '';
+}

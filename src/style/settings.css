@@ -1516,6 +1516,19 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .rk-fchip.åpen{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .rk-fchip-ikon{font-size:14px}
 .rk-fchip-tekst{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+/* RETNING OG TRANSPORT SOM IKONER VED STOPPNAVNET (v1.218.669): samme utseende som chipene, men to små knapper på navneraden; panelet ligger under toppen (også i Fokus). */
+#auto-ikoner{float:right;clear:right;margin:.15rem 0 0 .5rem}
+#auto-ikoner:empty{display:none}
+#v-auto.reisekort .rk-topp #auto-topp{position:relative}   /* panelet (.rk-panel, absolute) forankres i toppen */
+.fi-rad{display:flex;gap:.4rem;align-items:center}
+.fi-knapp{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-height:36px;min-width:36px;padding:0 .6rem;border-radius:999px;border:1px solid rgba(var(--border-rgb),.5);background:transparent;color:var(--text-soft);font:inherit;font-size:13px;line-height:1;white-space:nowrap;cursor:pointer;position:relative}
+.fi-knapp::before{content:"";position:absolute;inset:-4px}   /* trykkflate 44 px */
+.fi-knapp.aktiv{background:rgba(var(--accent-rgb),.18);border-color:rgba(var(--accent-rgb),.65);color:var(--accent)}
+.fi-knapp.åpen{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.fi-ikon{font-size:15px}
+.fi-tekst{max-width:7.5rem;overflow:hidden;text-overflow:ellipsis}
+.rk-panel-seksjon{margin-top:.7rem;padding-top:.6rem;border-top:1px solid rgba(var(--border-rgb),.3)}
+.rk-panel-seksjon-tittel{display:block;margin-bottom:.3rem;font-size:.8rem;opacity:.8}
 .rk-fchip-antall{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--bg);font-size:11px;display:inline-flex;align-items:center;justify-content:center}
 .rk-fchip-pil{font-size:10px;opacity:.8}
 .rk-panel{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:2px;padding:.5rem 1rem .8rem;border-radius:14px;border:1px solid rgba(var(--border-rgb),.5);background:var(--bg);box-shadow:0 10px 28px rgba(0,0,0,.45);max-height:min(60dvh,calc(var(--rk-h,60dvh) - 9rem),26rem);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}

@@ -19,7 +19,7 @@ describe('filterlinja og «ikke rekker» i den faste toppen (v1.218.532)', () =>
     expect(auto).not.toMatch(/body\.innerHTML = \(_reisekort \? filterFoldHtml\(/);
   });
   it('handlerne finner knappene i begge rotene', () => {
-    expect(auto).toContain("const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast && !_fastUberørt ? fast.querySelectorAll(sel) : [])]");
+    expect(auto).toContain("const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast && !_fastUberørt ? fast.querySelectorAll(sel) : []), ...(_ik && _ikSkrevet ? _ik.querySelectorAll(sel) : [])]");
     expect(auto).toContain("rot.qa('.at-retning [data-retning]')");
     expect(auto).toContain("const det = rot.q('.at-ikke');");
   });

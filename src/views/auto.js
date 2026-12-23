@@ -108,7 +108,7 @@ import { ombordFølg } from '../kartSteg.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK, turAv } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
-import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, chipsManglerIDom, gjenopprettRull, tømFilterdel, RULL_RO_MS } from '../ui/filterRad.js';
+import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, filterIkonerHtml, filterPanelHtml, chipsManglerIDom, gjenopprettRull, tømFilterdel, RULL_RO_MS } from '../ui/filterRad.js';
 import { merkFraAndreStopp } from '../stoppModi.js';
 import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
@@ -2651,7 +2651,10 @@ export function tilpassNavn(lab) {
   const ctl = typeof document !== 'undefined' && document.querySelector('#v-auto .auto-knapper');
   if (rad && rad.parentElement) {
     const venstre = rad.parentElement.getBoundingClientRect().left;
-    const cr = ctl && ctl.offsetParent !== null ? ctl.getBoundingClientRect() : null;
+    let cr = ctl && ctl.offsetParent !== null ? ctl.getBoundingClientRect() : null;
+    // Ikonene for retning og transport (v1.218.669) står på navneraden: navnet får bare plassen fram til dem.
+    const ik = document.getElementById('auto-ikoner'), rr = rad.getBoundingClientRect();
+    if (ik && ik.offsetParent !== null) { const ir = ik.getBoundingClientRect(); if (ir.width && ir.bottom > rr.top && ir.top < rr.bottom && (!cr || ir.left < cr.left)) cr = ir; }
     rad.style.maxWidth = cr && cr.width ? Math.max(0, Math.floor(cr.left - venstre - 8)) + 'px' : '';
   }
   // Bebas Neue lastes etter første tegning; målt med reserveskriften ble
@@ -7001,15 +7004,19 @@ function _tegnAutoTavle(body) {
   const _ikkeRad = rader.length && del.ikke.length
     ? ikkeRadHtml({ kort: ikkeKort(del.ikke), full: ikkeTekst(del.ikke), åpen: _atIkkeÅpen, hånd: _hånd, innhold: '<div class="at-liste">' + del.ikke.map((x, i) => tavleRadHtml(x, nå, i, meld)).join('') + '</div>' })
     : (rader.length ? '' : '');
-  const _fastHtml = _reisekort ? filterDelKortHtml({ hånd: _hånd, åpen: _filterPanel, ikke: _ikkeRad,
-    chips: [
-      _retningInnhold ? { id: 'retning', ikon: '⇄', kort: _retTekst, full: 'Retning: ' + _retTekst, aktiv: _atRetning !== 'alle' || !!_rekkevidde } : null,
-      _transportDel ? { id: 'transport', ikon: '⛭', kort: filterTekstFor(alleDirs) || 'transport', full: 'Transportmidler og linjer', aktiv: filterAktivt() } : null,
-      _stSynlig ? { id: 'steder', ikon: '🏪', kort: _stederValgt.length ? stederOppsummering(_stederValgt) + stederMerk(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis) : 'steder', full: 'Steder ved stoppet', aktiv: _stederValgt.length > 0 } : null,
-    ].filter(Boolean),
-    panel: _filterPanel === 'retning' ? { id: 'retning', tittel: 'Retning', innhold: _retningInnhold }
-      : _filterPanel === 'transport' ? { id: 'transport', tittel: 'Transportmidler og linjer', innhold: _transportDel }
-      : _filterPanel === 'steder' && _stSynlig ? { id: 'steder', tittel: 'Steder ved stoppet', innhold: stederInnholdHtml(_stederValgt) } : null }) : '';
+  const _fastHtml = _reisekort ? filterDelKortHtml({ hånd: _hånd, åpen: _filterPanel, ikke: _ikkeRad, chips: [], panel: null }) : '';
+  // RETNING OG TRANSPORT SOM IKONER (v1.218.669): to små knapper ved stoppnavnet (retning = ikon + valgt retning i ord) og panelet de åpner. Steder ved stoppet ligger som egen seksjon i transport-panelet.
+  const _stederSeksjon = _stSynlig ? '<div class="rk-panel-seksjon"><strong class="rk-panel-seksjon-tittel">Steder ved stoppet</strong>' + stederInnholdHtml(_stederValgt) + '</div>' : '';
+  const _transportInnhold = (_transportDel || '') + _stederSeksjon;
+  const _ikonPanel = _filterPanel === 'retning' ? { id: 'retning', tittel: 'Retning', innhold: _retningInnhold }
+    : _filterPanel === 'transport' || (_filterPanel === 'steder' && _stSynlig) ? { id: 'transport', tittel: 'Transport og steder', innhold: _transportInnhold } : null;
+  const _ikonHtml = _reisekort
+    ? filterIkonerHtml({ åpen: _filterPanel === 'steder' ? 'transport' : _filterPanel,
+        retning: _retningInnhold ? { kort: _retTekst, full: 'Retning: ' + _retTekst, aktiv: _atRetning !== 'alle' || !!_rekkevidde } : null,
+        transport: _transportInnhold ? { full: 'Transportmidler, linjer og steder', aktiv: filterAktivt() || _stederValgt.length > 0 } : null })
+      + (_ikonPanel ? filterPanelHtml({ ..._ikonPanel, hånd: _hånd }) : '')
+    : '';
+  const _ik = _el('auto-ikoner');
   // UENDRET TEGNING RØRES IKKE (v1.218.548, Reisekort iterasjon 7): tikken (1 s) skrev hele lista på nytt og bandt alle lyttere på nytt — et trykk som varte over et tikk mistet klikket (knappen var byttet ut mellom ned og opp), og tekstmarkering/fokus gikk tapt. Sist skrevne HTML + `_dirs` + selve DOM-noden avgjør (andre skrivere av #auto-body bytter noden).
   // OMBORD (v1.218.595): bekreftet tur → kortet er overganger ved neste stopp (ikke anbefalt avgang og stopplista, som svarer på «hvor skal jeg gå?»). Toppen med nærmeste stopp skjules
   // (merket og statuslinjene sier hvor du er); «vis avganger herfra» er veien tilbake. Ved «ser ut som» (ikke bekreftet) er alt som før.
@@ -7042,7 +7049,8 @@ function _tegnAutoTavle(body) {
   const _bilHtml = _bilT === 'bil' ? bilKortHtml() + _bilBehovHtml : _bilT === 'tilbud' ? bilTilbudHtml() : '';
   const _bodyHtml = _bilT === 'bil' ? _bilHtml : _bilHtml + (_ombordKort ? (_ovRkHtml || '<div class="dest-prev-empty">ser etter overganger …</div>') + _ombordKnapp : _bodyHtml0 + _ombordKnapp);
   if (uendretTegning({ sist: body._sistHtml, ny: _bodyHtml, sistNode: body._sistNode, node: body.firstChild, sistData: body._sistDirs, data: _dirs })
-    && (!fast || (_fastHtml === '' ? fast.innerHTML === '' : uendretTegning({ sist: fast._sistHtml, ny: _fastHtml, sistNode: fast._sistNode, node: fast.firstChild })))) return;
+    && (!fast || (_fastHtml === '' ? fast.innerHTML === '' : uendretTegning({ sist: fast._sistHtml, ny: _fastHtml, sistNode: fast._sistNode, node: fast.firstChild })))
+    && (!_ik || (_ikonHtml === '' ? _ik.innerHTML === '' : uendretTegning({ sist: _ik._sistHtml, ny: _ikonHtml, sistNode: _ik._sistNode, node: _ik.firstChild })))) return;
   body.innerHTML = _bodyHtml; body._sistHtml = _bodyHtml; body._sistNode = body.firstChild; body._sistDirs = _dirs;
   body.querySelectorAll('[data-bil-igjen]').forEach(b => b.addEventListener('click', () => { _bilRå = null; body._sistHtml = null; _renderBody(); }));
   body.querySelectorAll('[data-bil-behov]').forEach(b => b.addEventListener('click', () => { _bilBehov = _bilBehov === b.dataset.bilBehov ? null : b.dataset.bilBehov; body._sistHtml = null; _renderBody(); }));
@@ -7062,7 +7070,9 @@ function _tegnAutoTavle(body) {
   if (_fastPlan === 'utsett') setTimeout(() => { try { _renderBody(); } catch { /* */ } }, RULL_RO_MS + 60);
   else if (_fastPlan === 'skriv') { skrivFilterdel(fast, _fastHtml, msg => { try { logMsg(msg, 'warn'); } catch { /* */ } }); }
   if (fast) gjenopprettRull(fast);   // v1.218.663
-  const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast && !_fastUberørt ? fast.querySelectorAll(sel) : [])], q: sel => body.querySelector(sel) || (fast && !_fastUberørt && fast.querySelector(sel)) || null };   // handlere finner knappene både i listen og i den faste toppen
+  let _ikSkrevet = false;
+  if (_ik && !(_ikonHtml !== '' && _ik._sistHtml === _ikonHtml && _ik._sistNode != null && _ik._sistNode === _ik.firstChild) && !(_ikonHtml === '' && _ik.innerHTML === '')) { _ik.innerHTML = _ikonHtml; _ik._sistHtml = _ikonHtml; _ik._sistNode = _ik.firstChild; _ikSkrevet = true; }   // uendret HTML røres ikke (som filterdelen)
+  const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast && !_fastUberørt ? fast.querySelectorAll(sel) : []), ...(_ik && _ikSkrevet ? _ik.querySelectorAll(sel) : [])], q: sel => body.querySelector(sel) || (fast && !_fastUberørt && fast.querySelector(sel)) || (_ik && _ikSkrevet && _ik.querySelector(sel)) || null };   // handlere finner knappene både i listen og i den faste toppen
   body.querySelectorAll('.at-raskest[data-pin]').forEach(b => b.addEventListener('click', () => { if (pinStop(b.dataset.pin)) _renderBody(); }));
   if (ETT_BYTTE) ettBytteKart(_aMap, L, { aktiv: _atRetning === ETT_BYTTE_VALG, pos: here, ramme: (b, o) => { if (!('_ebFør' in _aMap)) _aMap._ebFør = _aUserMoved; _aUserMoved = true; _aMap.removeLayer(_aLayer); _aMap.fitBounds(b, o); }, ferdig: () => { if (!_aMap) return; if (!_aMap.hasLayer(_aLayer)) _aLayer.addTo(_aMap); if ('_ebFør' in _aMap) { _aUserMoved = _aMap._ebFør; delete _aMap._ebFør; } _aFitKey = ''; _aKey = ''; _renderMap(); } }); // ETT BYTTE (eksperiment)
   rot.qa('[data-rekkevidde]').forEach(b => b.addEventListener('click', () => {
@@ -7217,7 +7227,7 @@ function _renderBody() {
   _tegnFraValg();
   const body = _el('auto-body');
   if (!body) return;
-  { const f0 = _el('auto-fast'); if (f0 && tømFilterdel({ åpenListe: _open, stopp: _stop, tavle: _autoTavle && _dirs.length })) f0.innerHTML = ''; }   // tømmes bare når tavla ikke tegner den i samme runde — ellers mister chip-raden rulleposisjonen hvert sekund (v1.218.664; før: v1.218.532)
+  { const tøm = tømFilterdel({ åpenListe: _open, stopp: _stop, tavle: _autoTavle && _dirs.length }), f0 = _el('auto-fast'), i0 = _el('auto-ikoner'); if (tøm && f0) f0.innerHTML = ''; if (tøm && i0 && i0.innerHTML) { i0.innerHTML = ''; i0._sistHtml = null; } }   // tømmes bare når tavla ikke tegner den i samme runde — ellers mister chip-raden rulleposisjonen hvert sekund (v1.218.664; før: v1.218.532)
   if (_open) { _visListeDel(false); _renderStops(body); return; }
   // "We do not know where you are" and "nothing leaves from here" are
   // different facts, and saying the second when the first is true is a lie

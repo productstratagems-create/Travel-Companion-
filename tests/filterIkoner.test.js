@@ -1,0 +1,59 @@
+/** Retning og transport som to små ikoner ved stoppnavnet (v1.218.669). */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { filterIkonerHtml, filterDelKortHtml } from '../src/ui/filterRad.js';
+import { FOKUS_FOLD, FOKUS_ALDRI } from '../src/fokus.js';
+
+const auto = readFileSync('src/views/auto.js', 'utf8'), html = readFileSync('index.html', 'utf8'), css = readFileSync('src/style/settings.css', 'utf8');
+
+describe('filterIkonerHtml', () => {
+  const r = { kort: 'mot Støren', full: 'Retning: mot Støren', aktiv: true }, t = { full: 'Transportmidler, linjer og steder', aktiv: false };
+  it('retning = ikon + valgt retning i ord; transport = rent ikon; begge med data-filterpanel', () => {
+    const h = filterIkonerHtml({ retning: r, transport: t });
+    expect(h).toContain('data-filterpanel="retning"'); expect(h).toContain('data-filterpanel="transport"');
+    expect(h).toContain('<span class="fi-tekst">mot Støren</span>');
+    expect(h.match(/<span class="fi-tekst">/g).length).toBe(1);   // transport har ingen tekst
+    expect(h).toMatch(/class="fi-knapp fi-retning aktiv"/); expect(h).toMatch(/class="fi-knapp fi-transport"/);
+  });
+  it('åpen markerer riktig knapp med aria-expanded', () => {
+    const h = filterIkonerHtml({ retning: r, transport: t, åpen: 'transport' });
+    expect(h).toMatch(/fi-transport åpen" data-filterpanel="transport" aria-expanded="true"/); expect(h).toMatch(/data-filterpanel="retning" aria-expanded="false"/);
+  });
+  it('teksten escapes, og tilgjengelig navn bærer hele retningen', () => {
+    const h = filterIkonerHtml({ retning: { kort: '<b>x</b> & "y"', full: 'Retning: <i>', aktiv: false } });
+    expect(h).not.toContain('<b>x</b>'); expect(h).toContain('&lt;b&gt;x&lt;/b&gt;'); expect(h).toContain('aria-label="Retning: &lt;i&gt;"');
+  });
+  it('ingenting å vise gir tom streng; én av dem er nok', () => {
+    expect(filterIkonerHtml({})).toBe(''); expect(filterIkonerHtml({ transport: t })).not.toContain('fi-retning');
+  });
+  it('chip-raden tegnes ikke lenger uten chips', () => {
+    expect(filterDelKortHtml({ chips: [], ikke: '', åpen: null })).not.toContain('rk-chiprad');
+  });
+});
+describe('kobling', () => {
+  it('#auto-ikoner står i #auto-topp før #auto-where, og foldes aldri i Fokus', () => {
+    const i = html.indexOf('id="auto-ikoner"'); expect(i).toBeGreaterThan(html.indexOf('id="auto-topp"'));
+    expect(i).toBeLessThan(html.indexOf('id="auto-where"'));
+    expect(FOKUS_ALDRI).toContain('#auto-ikoner');
+    for (const v of Object.values(FOKUS_FOLD)) for (const sel of v) expect(sel.includes('auto-ikoner')).toBe(false);
+  });
+  it('auto.js: ikonene tegnes i #auto-ikoner med uendret-vern, handlerne bindes bare når de er skrevet, og tidlig retur tar dem med', () => {
+    expect(auto).toContain("const _ik = _el('auto-ikoner');");
+    expect(auto).toContain("_ik.innerHTML = _ikonHtml; _ik._sistHtml = _ikonHtml; _ik._sistNode = _ik.firstChild; _ikSkrevet = true;");
+    expect(auto).toContain('...(_ik && _ikSkrevet ? _ik.querySelectorAll(sel) : [])');
+    expect(auto).toMatch(/&& \(!_ik \|\| \(_ikonHtml === '' \? _ik\.innerHTML === '' : uendretTegning\(\{ sist: _ik\._sistHtml/);
+  });
+  it('transport-panelet har «Steder ved stoppet» som egen seksjon, og transport-ikonet lyser også for steder', () => {
+    expect(auto).toContain("Steder ved stoppet</strong>' + stederInnholdHtml(_stederValgt)");
+    expect(auto).toContain('aktiv: filterAktivt() || _stederValgt.length > 0');
+    expect(auto).toContain("_filterPanel === 'steder' ? 'transport' : _filterPanel");
+  });
+  it('navnet krymper mot ikonene (tilpassNavn)', () => {
+    expect(auto).toContain("document.getElementById('auto-ikoner')"); expect(auto).toContain('ir.bottom > rr.top && ir.top < rr.bottom');
+  });
+  it('CSS: trykkmål ≥ 36 px, panelet forankres i toppen, tomt felt tar ingen plass', () => {
+    expect(css).toMatch(/\.fi-knapp\{[^}]*min-height:36px;min-width:36px/);
+    expect(css).toContain('#v-auto.reisekort .rk-topp #auto-topp{position:relative}');
+    expect(css).toContain('#auto-ikoner:empty{display:none}'); expect(css).toMatch(/#auto-ikoner\{float:right;clear:right/);
+  });
+});

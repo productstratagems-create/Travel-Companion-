@@ -266,3 +266,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 179 | 1.218.666 | Chip-trykk tegnes straks; rulling er fortsatt rolig. | Onboarding: friksjon rettet. |
 | 180 | 1.218.667 | Anbefalt-kortet: fangst-regel for ukjente barn (flyplasslinja). | Onboarding: friksjon rettet. |
 | 181 | 1.218.668 | Chip-rad: diagnostikk (logg) når filterdelen er tom. | Onboarding: ingen brukerflate. |
+| 182 | 1.218.669 | Retning (ikon + ord) og transport (ikon) ved stoppnavnet; erstatter chip-raden. | Onboarding: finner/forstår/verdi vurdert; ingen introduksjon. |

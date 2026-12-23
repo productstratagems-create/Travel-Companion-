@@ -1415,3 +1415,10 @@ Bestilt etter skjermbilde (Hommelvik): kortet brukte tom plass og var 283 px hø
 Tester: `tests/anbKortKompakt.test.js` (4); 5 mutanter felt.
 Ikke gjort: pillen «Fokusvisning» opp til stoppnavn-raden og «1 ikke rekker» på samme rad — pillen ligger i et annet felt (`#rk-topp`) enn raden (`#auto-body`) og navnerekka har knapper som flyter til høyre; å flytte den uten overlapp er en egen, større endring. Ikke verifisert på iPhone.
 Onboarding: ingen introduksjon; mindre høyde, samme innhold.
+
+## 237. Overskriften kompakt: pillen i etikettraden (v1.218.659)
+Etter skjermbildet (Hommelvik): «Fokusvisning»-pillen sto på en egen rad under filtrene mens feltet til høyre for «beste stopp herfra» var tomt. Nå står pillen i `#auto-topp` (tegnes ikke på nytt) til høyre for etiketten, i kortform («Fokus · vis alt» / «Fokus · skjul igjen»; full tekst beholdes utenfor arket). Etikettraden er like høy som pillen (34 px), så stoppnavnet under ikke skyves og ikke får smalere plass (`tilpassNavn` er uendret). Målt i nettleser (390 px, mørk/lys, ekte `#rk-topp` fra appen): ingen overlapp pille↔navn, navnet står på samme linje med og uten pille; korte og svært lange navn.
+«1 ikke rekker» står på egen rad som før: pillen er flyttet ut av raden den tok plass i, ikke inn i «ikke rekker»-raden (den tegnes på nytt hvert sekund). Tester: 3 nye i `tests/fokusFlyt.test.js`; 6 mutanter felt.
+Funnet, ikke fra denne endringen (målt likt uten pille): med et 49-tegns navn (`Trondheim sentralstasjon spor 4 (Stasjonsgata vest)`) ligger «6 ▾» 17 px utenfor kanten fordi navnet har nådd minste skriftstørrelse. Ikke rettet.
+Ikke verifisert: iPhone, ekte stoppnavnrad (fikstur etterlikner den).
+Onboarding: ingen introduksjon; kortere tekst, samme funksjon.

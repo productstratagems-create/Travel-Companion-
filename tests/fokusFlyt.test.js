@@ -90,3 +90,31 @@ describe('tavla står stille under fingeren', () => {
     expect(rk.split("_varsle('rk-endret')").length - 1).toBe(2);   // kortet slås PÅ og AV: knappen følger med begge veier
   });
 });
+
+describe('knappen i overskriftsraden (v1.218.659)', () => {
+  const medHode = () => {
+    side(true);
+    document.getElementById('rk-topp').insertAdjacentHTML('afterbegin', '<div id="auto-topp"><div class="auto-knapper"><button>↻</button></div><div id="auto-where"></div></div><div id="auto-fast"></div>');
+    fokusVisning('v-auto'); plasserFokus(document);
+  };
+  it('pillen står i #auto-topp rett etter ↻⋮ (tegnes ikke på nytt), ikke som egen rad under filtrene', () => {
+    medHode();
+    const s = document.getElementById('fokus-stripe');
+    expect(s.parentNode.id).toBe('auto-topp'); expect(s.previousElementSibling.className).toBe('auto-knapper'); expect(s.classList.contains('fokus-stripe-ark')).toBe(true);
+    document.getElementById('auto-where').innerHTML = 'tegnet på nytt'; expect(document.getElementById('fokus-stripe').parentNode.id).toBe('auto-topp');
+  });
+  it('uten #auto-topp (andre ark) faller den tilbake til topplinja; flytende utenfor ark', () => {
+    side(true); fokusVisning('v-auto'); plasserFokus(document);
+    expect(document.getElementById('fokus-stripe').parentNode.id).toBe('rk-topp');
+    side(false); fokusVisning('v-auto'); plasserFokus(document); expect(document.getElementById('fokus-stripe').parentNode).toBe(document.body);
+  });
+  it('kortform i raden, full tekst ellers; etikettraden er like høy som pillen', () => {
+    medHode(); const s = document.getElementById('fokus-stripe');
+    document.body.dataset.x = ''; // tekst settes av _oppdaterUi
+    expect(readFileSync('src/fokus.js', 'utf8')).toContain('<span class="fs-lang">Fokusvisning · </span><span class="fs-kort">Fokus · </span>');
+    expect(css).toMatch(/\.fokus-stripe \.fs-kort\{display:none\}/); expect(css).toMatch(/\.fokus-stripe-ark \.fs-lang\{display:none\}/); expect(css).toMatch(/\.fokus-stripe-ark \.fs-kort\{display:inline\}/);
+    expect(regel('.fokus-stripe.fokus-stripe-ark')).toMatch(/float:right/); expect(regel('.fokus-stripe.fokus-stripe-ark')).toMatch(/min-height:32px/);
+    expect(css).toMatch(/#v-auto\.reisekort #auto-where > \.set-label:first-child\{min-height:34px;display:flow-root\}/);
+    expect(s).toBeTruthy();
+  });
+});

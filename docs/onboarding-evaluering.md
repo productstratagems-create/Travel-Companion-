@@ -256,3 +256,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 169 | 1.218.656 | Kart med nåler i bil-modus. | Onboarding: ingen introduksjon; svarer visuelt på chip-valget. |
 | 170 | 1.218.657 | Innstilling: tving bil-modus. | Onboarding: innstilling med hjelpetekst; ingen introduksjon. |
 | 171 | 1.218.658 | Anbefalt-kortet kompakt. | Onboarding: friksjon (høyde, avkortet tittel) rettet. |
+| 172 | 1.218.659 | Fokus-pillen opp i etikettraden. | Onboarding: friksjon (egen rad) rettet; kortere tekst. |

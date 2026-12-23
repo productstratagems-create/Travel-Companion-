@@ -92,7 +92,7 @@ function _oppdaterUi(doc = document) {
   if (knapp) { knapp.innerHTML = '<span class="bmi-ic">◐</span>fokusvisning · ' + (på ? 'på' : 'av'); knapp.setAttribute('aria-pressed', String(på)); }
   doc.querySelectorAll && doc.querySelectorAll('#pref-fokus .pref-btn').forEach(b => b.classList.toggle('active', b.dataset.val === (på ? 'på' : 'av')));
   const s = doc.getElementById && doc.getElementById('fokus-stripe');
-  if (s) { s.textContent = 'Fokusvisning · ' + (alt ? 'skjul igjen' : 'vis alt'); s.setAttribute('aria-pressed', String(alt)); }
+  if (s) { s.innerHTML = '<span class="fs-lang">Fokusvisning · </span><span class="fs-kort">Fokus · </span>' + (alt ? 'skjul igjen' : 'vis alt'); s.setAttribute('aria-pressed', String(alt)); }   // kort form i arkets overskrift (v1.218.659)
 }
 export function settFokus(på, doc = typeof document !== 'undefined' ? document : null) {
   try { storage.set(FOKUS_KEY, på ? 'på' : 'av'); } catch { /* */ }
@@ -144,8 +144,9 @@ export function plasserFokus(doc = typeof document !== 'undefined' ? document : 
   const s = doc.getElementById('fokus-stripe');
   if (s) {
     const topp = _vis === 'v-auto' ? doc.querySelector('#v-auto.reisekort #rk-topp') : null;
-    const mål = topp || doc.body;
-    if (s.parentNode !== mål) mål.appendChild(s);
+    // På Reisekort står knappen i overskriftsraden, ved siden av stoppnavnet (v1.218.659): #auto-topp tegnes ikke på nytt, så knappen blir stående.
+    const hode = topp && topp.querySelector('#auto-topp'), mål = hode || topp || doc.body;
+    if (s.parentNode !== mål) { const kn = hode && hode.querySelector('.auto-knapper'); if (kn && kn.nextSibling) mål.insertBefore(s, kn.nextSibling); else if (hode && hode.firstChild) mål.insertBefore(s, hode.firstChild); else mål.appendChild(s); }
     s.classList.toggle('fokus-stripe-ark', !!topp);
   }
   const v = doc.getElementById('fokus-vekk'), body = doc.getElementById('auto-body');

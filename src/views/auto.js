@@ -108,7 +108,7 @@ import { ombordFølg } from '../kartSteg.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK, turAv } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
-import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel } from '../ui/filterRad.js';
+import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, RULL_RO_MS } from '../ui/filterRad.js';
 import { merkFraAndreStopp } from '../stoppModi.js';
 import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
@@ -7052,8 +7052,12 @@ function _tegnAutoTavle(body) {
     body._sistHtml = null; _renderBody();
   }));
   { const kn = body.querySelector('[data-ombord-liste]'); if (kn) kn.addEventListener('click', () => { _ombordListe = !_ombordListe; _renderBody(); }); }
-  if (fast) { fast.innerHTML = _fastHtml; fast._sistHtml = _fastHtml; fast._sistNode = fast.firstChild; }
-  const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast ? fast.querySelectorAll(sel) : [])], q: sel => body.querySelector(sel) || (fast && fast.querySelector(sel)) || null };   // handlere finner knappene både i listen og i den faste toppen
+  // Filterdelen skrives ikke på nytt mens du ruller eller rører chip-raden (v1.218.660); ellers tar omtegningen med seg rulleposisjonen. Uskrevet = de gamle knappene står, og handlerne er alt bundet.
+  if (fast) bindRullVakt(fast);
+  const _fastUtsatt = !!fast && fast._sistHtml !== _fastHtml && rullerNå(fast);
+  if (_fastUtsatt) setTimeout(() => { try { _renderBody(); } catch { /* */ } }, RULL_RO_MS + 60);
+  else if (fast) { skrivFilterdel(fast, _fastHtml); fast._sistNode = fast.firstChild; }
+  const rot = { qa: sel => [...body.querySelectorAll(sel), ...(fast && !_fastUtsatt ? fast.querySelectorAll(sel) : [])], q: sel => body.querySelector(sel) || (fast && !_fastUtsatt && fast.querySelector(sel)) || null };   // handlere finner knappene både i listen og i den faste toppen
   body.querySelectorAll('.at-raskest[data-pin]').forEach(b => b.addEventListener('click', () => { if (pinStop(b.dataset.pin)) _renderBody(); }));
   if (ETT_BYTTE) ettBytteKart(_aMap, L, { aktiv: _atRetning === ETT_BYTTE_VALG, pos: here, ramme: (b, o) => { if (!('_ebFør' in _aMap)) _aMap._ebFør = _aUserMoved; _aUserMoved = true; _aMap.removeLayer(_aLayer); _aMap.fitBounds(b, o); }, ferdig: () => { if (!_aMap) return; if (!_aMap.hasLayer(_aLayer)) _aLayer.addTo(_aMap); if ('_ebFør' in _aMap) { _aUserMoved = _aMap._ebFør; delete _aMap._ebFør; } _aFitKey = ''; _aKey = ''; _renderMap(); } }); // ETT BYTTE (eksperiment)
   rot.qa('[data-rekkevidde]').forEach(b => b.addEventListener('click', () => {
@@ -7108,7 +7112,7 @@ function _tegnAutoTavle(body) {
     _atRetning = b.dataset.retning; _lagreRetning(_atRetning); _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _hurtigStraks = true; _listeValgt = null; _renderBody(); _renderWhere();
   }));
   _hjemLangtTrykk(body); if (fast) _hjemLangtTrykk(fast);
-  rot.qa('[data-filterpanel]').forEach(b => b.addEventListener('click', () => { _filterPanel = veksleFilterPanel(_filterPanel, b.dataset.filterpanel); _renderBody(); }));
+  rot.qa('[data-filterpanel]').forEach(b => b.addEventListener('click', () => { _filterPanel = veksleFilterPanel(_filterPanel, b.dataset.filterpanel); _renderBody(); const åpen = document.querySelector('#auto-fast .rk-fchip.åpen'); if (åpen && åpen.scrollIntoView) åpen.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }));   // chipen du åpnet rulles inn i synsfeltet (v1.218.660)
   rot.qa('[data-filterpanel-lukk]').forEach(b => b.addEventListener('click', () => { _filterPanel = null; _renderBody(); }));
   rot.qa('[data-ikke-veksle]').forEach(b => b.addEventListener('click', () => { _atIkkeÅpen = !_atIkkeÅpen; _renderBody(); }));
   rot.qa('details.auto-filterfold, details.at-ikke').forEach(d => { merkRullbar(d); d.addEventListener('toggle', () => merkRullbar(d)); });   // bunn-fade når det er mer å rulle til (v1.218.572)

@@ -51,3 +51,24 @@ export function filterDelKortHtml({ chips, åpen, panel, ikke, hånd = 'høyre' 
   const p = åpen && panel ? filterPanelHtml({ ...panel, hånd }) : '';
   return '<div class="rk-filterdel" data-hand="' + hand(hånd) + '">' + (rad ? '<div class="rk-filterrad">' + rad + p + '</div>' : '') + (ikke || '') + '</div>';
 }
+
+/* RULLEPOSISJONEN STÅR STILLE (v1.218.660). Meldt: chips som er bredere enn skjermen «snapper tilbake» når du ruller. Årsak: raden tegnes på nytt (innerHTML) hvert sekund når lista under endres, og en ny rad starter på scrollLeft 0 — og mens fingeren er nede ødelegger omtegningen selve berøringen. Nå: ingen omtegning mens du ruller eller rører raden, og omtegning ellers tar med seg rulleposisjonen. */
+export const RULL_RO_MS = 600;   // så lenge etter siste rulling/berøring står raden urørt
+/** Binder berørings- og rullingsvakt én gang. */
+export function bindRullVakt(el) {
+  if (!el || el._rullVakt) return;
+  el._rullVakt = true;
+  const m = () => { el._rullTid = Date.now(); };
+  el.addEventListener('scroll', m, true);
+  el.addEventListener('touchstart', () => { el._rører = true; m(); }, { passive: true, capture: true });
+  for (const t of ['touchend', 'touchcancel']) el.addEventListener(t, () => { el._rører = false; m(); }, { passive: true, capture: true });
+}
+/** Står fingeren på raden, eller ruller den nå? */
+export const rullerNå = (el, nå = Date.now()) => !!el && (!!el._rører || nå - (el._rullTid || 0) < RULL_RO_MS);
+/** Skriver filterdelen på nytt og tar med rulleposisjonen (begrenset til den nye radens ende). */
+export function skrivFilterdel(el, html) {
+  const gammel = el.querySelector('.rk-chiprad'), x = gammel ? gammel.scrollLeft : 0;
+  el.innerHTML = html; el._sistHtml = html;
+  const ny = el.querySelector('.rk-chiprad');
+  if (ny && x) ny.scrollLeft = Math.max(0, Math.min(x, ny.scrollWidth - ny.clientWidth));
+}

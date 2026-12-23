@@ -1468,3 +1468,10 @@ Onboarding: friksjon (uforklarlig feil) rettet.
 Målt i Chromium (trykk-forløp): chip endret seg 1 ms etter klikk (før: venter 660 ms). Tester: +5 i `tests/chipRullestilling.test.js`, én gammel test oppdatert bevisst; mutanter M195–M200 felt (M196 overlevde først → test for slipp-forlengelse).
 Ikke verifisert: følelsen på iPhone.
 Onboarding: friksjon (treg respons) rettet.
+
+## 245. Anbefalt-kortet knakk med flyplasslinja (v1.218.667)
+Skjermbilde 18:10 («mot Værnes»): linjemerket oppå klokkeslettet, destinasjonen borte, «gå om» skjøvet mot midten. Årsak: v1.218.658 ga hvert barn i `.at-midt` en eksplisitt rutenett-kolonne, men `.at-fly-av` (flyplasslinja «av ved … · 766 m fra flyplassen») og `.at-avvik` (!) fikk ingen — de ble auto-plassert og skjøv resten ut av rekkefølge. Jeg testet 658 uten flyplassvalget.
+Nå en fangst: `.anb-kort .at-midt > *{grid-column:2}` FØR de spesifikke reglene (som da fortsatt vinner, bl.a. fra-linja over full bredde). Ukjente og framtidige barn kan ikke lenger sprenge kortet.
+Målt i Chromium (390 px, lys/mørk, flyAv + avvik + langt navn): ingen overlapp mellom merke/tittel/«gå om»/klokke; skjermbilde sett. Avviksmerket (!) får egen rad under linjemerket. Tester: +2 i `tests/anbKortKompakt.test.js` (røde mot gammel CSS); mutanter M201–M203 felt (M203: fangsten etter de spesifikke reglene).
+Ikke verifisert: på telefonen; kombinasjoner jeg ikke har tenkt på dekkes av fangsten, ikke av egne tester.
+Onboarding: friksjon (ødelagt kort) rettet.

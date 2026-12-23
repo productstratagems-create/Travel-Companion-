@@ -108,7 +108,7 @@ import { ombordFølg } from '../kartSteg.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK, turAv } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
-import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, gjenopprettRull, tømFilterdel, RULL_RO_MS } from '../ui/filterRad.js';
+import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, chipsManglerIDom, gjenopprettRull, tømFilterdel, RULL_RO_MS } from '../ui/filterRad.js';
 import { merkFraAndreStopp } from '../stoppModi.js';
 import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
@@ -6090,6 +6090,7 @@ let _autoTavle = false;
 export function erAutoTavle() { return _autoTavle; }
 /** REISEKORT (v1.218.396): Auto-tavle med fullskjerms kart og trinnløst bunnkort (src/ui/reisekort.js). En modus av Auto-tavle, som «ett bytte unna». */
 let _reisekort = false;
+let _fastLogg = '';   // sist loggførte tilstand for tom filterdel (logg bare ved endring)
 export function erReisekort() { return _reisekort && _autoTavle; }
 /** AUTO-KORT (v1.218.402): samme kortform over Auto-reise (ikke tavle). Én kortform (`_reisekort`), to innhold. */
 export function erAutoKort() { return _reisekort && !_autoTavle; }
@@ -7054,6 +7055,8 @@ function _tegnAutoTavle(body) {
   { const kn = body.querySelector('[data-ombord-liste]'); if (kn) kn.addEventListener('click', () => { _ombordListe = !_ombordListe; _renderBody(); }); }
   // Filterdelen skrives ikke på nytt mens du ruller eller rører chip-raden (v1.218.660); ellers tar omtegningen med seg rulleposisjonen. Uskrevet = de gamle knappene står, og handlerne er alt bundet.
   if (fast) bindRullVakt(fast, msg => { try { logMsg(msg, 'warn'); } catch { /* */ } });
+  if (_reisekort && _fastHtml === '' && _fastLogg !== 'tom') { _fastLogg = 'tom'; try { logMsg('chip-rad tom: retning=' + !!_retningInnhold + ' transport=' + !!_transportDel + ' steder=' + !!_stSynlig + ' tavle=' + _autoTavle, 'warn'); } catch { /* */ } } else if (_fastHtml !== '') _fastLogg = '';   // v1.218.668: hvorfor er filterdelen tom?
+  if (chipsManglerIDom(fast, _fastHtml)) { try { logMsg('chip-rad manglet i DOM; tegnes på nytt', 'warn'); } catch { /* */ } }   // v1.218.668: utelukker datafeil neste gang chippene «forsvinner»
   const _fastPlan = fast ? filterdelPlan({ sist: fast._sistHtml, ny: _fastHtml, ruller: rullerNå(fast), sistNode: fast._sistNode, node: filterNode(fast) }) : 'urørt';
   const _fastUberørt = _fastPlan !== 'skriv';   // v1.218.661: uendret HTML røres aldri (heller ikke når bare lista under endret seg); endret under rulling utsettes
   if (_fastPlan === 'utsett') setTimeout(() => { try { _renderBody(); } catch { /* */ } }, RULL_RO_MS + 60);

@@ -113,3 +113,6 @@ export const filterdelPlan = ({ sist, ny, ruller, sistNode, node }) =>
  * chip-raden «hakket og hoppet» (loggen 11:48: «stod på start; satt tilbake» hvert sekund). Én definisjon (v1.218.664).
  */
 export const tømFilterdel = ({ åpenListe, stopp, tavle }) => !(!åpenListe && !!stopp && !!tavle);
+
+/** Skulle chip-raden stå i DOM, men gjør den ikke? (v1.218.668: skiller «data/DOM mangler» fra «raden er der, men ikke malt».) Ren. */
+export const chipsManglerIDom = (el, html) => !!el && typeof html === 'string' && html.includes('rk-fchip') && !el.querySelector('.rk-fchip');

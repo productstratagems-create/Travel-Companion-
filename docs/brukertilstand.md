@@ -1475,3 +1475,10 @@ Nå en fangst: `.anb-kort .at-midt > *{grid-column:2}` FØR de spesifikke reglen
 Målt i Chromium (390 px, lys/mørk, flyAv + avvik + langt navn): ingen overlapp mellom merke/tittel/«gå om»/klokke; skjermbilde sett. Avviksmerket (!) får egen rad under linjemerket. Tester: +2 i `tests/anbKortKompakt.test.js` (røde mot gammel CSS); mutanter M201–M203 felt (M203: fangsten etter de spesifikke reglene).
 Ikke verifisert: på telefonen; kombinasjoner jeg ikke har tenkt på dekkes av fangsten, ikke av egne tester.
 Onboarding: friksjon (ødelagt kort) rettet.
+
+## 246. Chippene forsvinner «fra tid til annen» — diagnostikk, ikke fiks (v1.218.668)
+Skjermbilde 18:13 (og 11:15): «Fokus · skjul igjen», «Andre alternativer» står, chip-raden mangler. Jeg mistenkte først at raden var lagt ut men ikke malt (iOS og `mask-image`), men målingen holder ikke: i Chromium er raden 48 css-px (≈ 114 px i skjermbildets skala), og gapet i skjermbildene er ≈ 78 px. Raden tar altså IKKE plass der den mangler — den er borte fra layouten, så `#auto-fast` er tom eller filterdelen er tom. Masken er derfor ikke endret (rullet tilbake før commit).
+Hva som er gjort: diagnostikk som skiller årsakene. (1) Når reisekortet er på og filterdelen er tom, logges én linje ved endring: «chip-rad tom: retning=… transport=… steder=… tavle=…». (2) `chipsManglerIDom`: «chip-rad manglet i DOM; tegnes på nytt» hvis teksten har chips men DOM ikke.
+Neste steg: se i loggen etter disse linjene rett etter at chippene har forsvunnet. «chip-rad tom» med tre falske → datafeil (hvorfor er alt tomt?); «manglet i DOM» → en annen skriver; ingen av dem → raden er i DOM og det er en annen skjul-/maleårsak.
+Tester: +2 i `tests/chipRullestilling.test.js`; mutanter M205–M207 felt. Ikke verifisert: årsaken. Dette er en ærlig «vi vet ikke ennå».
+Onboarding: ingen brukerflate (kun logg).

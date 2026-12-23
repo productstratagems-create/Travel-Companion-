@@ -265,3 +265,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 178 | 1.218.665 | Bil-steder: ugyldig Overpass-svar prøver reserveserver; feil forklares. | Onboarding: friksjon rettet. |
 | 179 | 1.218.666 | Chip-trykk tegnes straks; rulling er fortsatt rolig. | Onboarding: friksjon rettet. |
 | 180 | 1.218.667 | Anbefalt-kortet: fangst-regel for ukjente barn (flyplasslinja). | Onboarding: friksjon rettet. |
+| 181 | 1.218.668 | Chip-rad: diagnostikk (logg) når filterdelen er tom. | Onboarding: ingen brukerflate. |

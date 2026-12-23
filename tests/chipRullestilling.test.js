@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bindRullVakt, gjenopprettRull, tømFilterdel, HOPP_PX, rullerNå, skrivFilterdel, filterdelPlan, filterNode, RULL_RO_MS } from '../src/ui/filterRad.js';
+import { bindRullVakt, gjenopprettRull, tømFilterdel, chipsManglerIDom, HOPP_PX, rullerNå, skrivFilterdel, filterdelPlan, filterNode, RULL_RO_MS } from '../src/ui/filterRad.js';
 
 const rad = (n) => '<div class="rk-filterdel"><div class="rk-chiprad">' + Array.from({ length: n }, (_, i) => '<button class="rk-fchip">chip ' + i + '</button>').join('') + '</div></div>';
 // jsdom har ingen layout: scrollWidth/clientWidth/scrollLeft styres her.
@@ -126,6 +126,23 @@ describe('filterdelen tømmes ikke hvert sekund (v1.218.664, loggen 11:48)', () 
     const a = readFileSync('src/views/auto.js', 'utf8');
     expect(a).toContain("if (f0 && tømFilterdel({ åpenListe: _open, stopp: _stop, tavle: _autoTavle && _dirs.length })) f0.innerHTML = '';");
     expect(a).not.toContain("if (f0) f0.innerHTML = '';");
+  });
+});
+describe('diagnostikk når chip-raden mangler (v1.218.668)', () => {
+  it('chipsManglerIDom: ja bare når HTML har chips men DOM ikke', () => {
+    fast.innerHTML = ''; expect(chipsManglerIDom(fast, rad(2))).toBe(true);
+    fast.innerHTML = rad(2); expect(chipsManglerIDom(fast, rad(2))).toBe(false);
+    fast.innerHTML = ''; expect(chipsManglerIDom(fast, '')).toBe(false); expect(chipsManglerIDom(null, rad(2))).toBe(false);
+  });
+  it('auto.js logger tom filterdel med årsak, bare ved endring', () => {
+    const a = readFileSync('src/views/auto.js', 'utf8');
+    expect(a).toContain("if (_reisekort && _fastHtml === '' && _fastLogg !== 'tom')");
+    expect(a).toContain("'chip-rad tom: retning=' + !!_retningInnhold + ' transport=' + !!_transportDel + ' steder=' + !!_stSynlig");
+    expect(a).toContain("else if (_fastHtml !== '') _fastLogg = '';");
+  });
+  it('auto.js logger det før planen', () => {
+    const a = readFileSync('src/views/auto.js', 'utf8');
+    expect(a).toContain('if (chipsManglerIDom(fast, _fastHtml))'); expect(a.indexOf('chipsManglerIDom(fast, _fastHtml)')).toBeLessThan(a.indexOf('const _fastPlan'));
   });
 });
 describe('planen for omtegningen', () => {

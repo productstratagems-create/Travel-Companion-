@@ -1565,3 +1565,10 @@ Logg: en tom liste skriver nå «hvor går du av: ingen stopp. kall i turen N, f
 Tester: `tests/stoppVelgerTidsanker.test.js` (repro rød mot gammel kode); mutanter M257–M260 (M259 først ikke fanget → fikstur strammet).
 Ikke verifisert: at dette er den faktiske årsaken for Mortensrud (ingen api.entur.io her); hvis listen fortsatt er tom, send loggen. Easter egget hviler på samme liste og bør nå dukke opp.
 Onboarding: forstår — «hvor går du av?» fungerer igjen; ingen ny brukerflate.
+
+## 258. «Hvor går du av?» tom etter live-lasting — ider ble kastet (v1.218.680)
+679 (tidsanker) hjalp ikke: samme to feil. Årsaken lå i tilstanden etter at avgangsdetaljene har lastet live-data: `selected.js` ERSTATTET turens stoppliste med live-kall (`fetchJourneyMeta`) som bare har navn, koordinater og tid, uten plattform-id og stoppested-id. Da kunne `stopsAhead` ikke matche på id, navn/tid kunne bomme (brettet «Mortensrud T-bane», live «Mortensrud», tid 18 vs. 19), listen ble tom, og «✦ ved mål» fikk intet mål fordi stoppene mistet ider.
+Nå: (1) live-kall flettes inn i de eksisterende (`flettLiveKall`): ider beholdes, tider/realtime tas fra live; (2) siste anker i `stopsAhead`: kallet nærmest avgangsstedets koordinater innen 400 m; (3) «✦ ved mål» krever koordinat, ikke id (nøkkel = id eller koordinater); (4) tom liste logger nå ider i kall, om posisjon fantes og første stopp.
+Tester: `tests/stoppVelgerLive.test.js` (repro av id-løs tilstand + flett + posisjonsanker), mutanter M261–M268 alle felt. Én gammel test («uten id finnes ikke målet») endret bevisst.
+Ikke verifisert: på telefon med ekte Entur-data. Dette er funnet ved lesing av koden og gjenskapt i fikstur, men det forrige forsøket (679) var også en slik hypotese. Hvis feilen står igjen, send logglinjen «hvor går du av: ingen stopp …».
+Onboarding: ingen ny brukerflate.

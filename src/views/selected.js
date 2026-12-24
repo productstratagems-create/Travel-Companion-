@@ -36,7 +36,7 @@ import { startBoard, boardRows, RUTE_KART_FORMER, ruteFokusData, rekkeFor } from
 import { rekkTekst, rekkLinje } from '../rekkLengerNed.js';
 import { endretFraRekk, endretMerkeHtml } from '../ui/endretSted.js';
 import { nesteSving, svingTekst, kursNå, SVING_PÅ } from '../gangSteg.js';
-import { stopsAhead, stoppValgHtml } from '../ui/stoppVelger.js';
+import { stopsAhead, stoppValgHtml, flettLiveKall } from '../ui/stoppVelger.js';
 import { loadFreq } from '../api/usage.js';
 import { hentOpplevelser } from '../api/opplevelserKilder.js';
 import { logEvent } from '../api/eventLog.js';
@@ -829,11 +829,12 @@ function _renderSelMap(dep, fromName, toName, now) {
    denne avgangen; først «reis →» gjør den til Rutes rute (v1.218.268). */
 let _svÅpen = false;
 /** Tom stopp-liste er et sant funn som ellers bare ble «vet ikke hvor den går videre»: loggen sier hvorfor (v1.218.679), én gang per avgang. */
+const _dirLL = dir => dir && Number.isFinite(dir._fromLat) && Number.isFinite(dir._fromLon) ? { lat: dir._fromLat, lon: dir._fromLon } : null;
 let _sistTomtStopp = '';
 function _loggTomtStopp(c, dir) {
   const sj = (c && c.serviceJourney && c.serviceJourney.estimatedCalls) || [], k = (c && c.serviceJourney && c.serviceJourney.id) || '';
   if (_sistTomtStopp === k) return; _sistTomtStopp = k;
-  try { logMsg('hvor går du av: ingen stopp. kall i turen ' + sj.length + ', fra «' + ((dir && dir.from) || '?') + '» (id ' + ((dir && dir.stopId) || 'ingen') + '), plattform-id ' + ((c && c.quay && c.quay.id) || 'ingen') + ', avgangstid ' + ((c && (c.aimedDepartureTime || c.expectedDepartureTime)) || 'ingen'), 'warn'); } catch { /* */ }
+  try { logMsg('hvor går du av: ingen stopp. kall i turen ' + sj.length + ', fra «' + ((dir && dir.from) || '?') + '» (id ' + ((dir && dir.stopId) || 'ingen') + '), plattform-id ' + ((c && c.quay && c.quay.id) || 'ingen') + ', avgangstid ' + ((c && (c.aimedDepartureTime || c.expectedDepartureTime)) || 'ingen') + ', ider i kall ' + sj.filter(x => x.quay && x.quay.stopPlace && x.quay.stopPlace.id).length + '/' + sj.length + ', posisjon ' + (_dirLL(dir) ? 'ja' : 'nei') + ', første stopp «' + ((sj[0] && sj[0].quay && sj[0].quay.stopPlace && sj[0].quay.stopPlace.name) || '?') + '»', 'warn'); } catch { /* */ }
 }
 export function _hvorAvHtml(c, dir) {
   if (!dir || dir.key !== 'auto-tavle') return '';
@@ -841,13 +842,13 @@ export function _hvorAvHtml(c, dir) {
     ? '<button type="button" class="sv-bytt" data-sv-apne="1">' + (dir._målKjent ? 'ditt vanlige mål · ' : '') + 'går du av et annet sted? ' + (_svÅpen ? '▴' : '▾') + '</button>'
     : '<button type="button" class="sv-bytt sv-spor" data-sv-apne="1">hvor går du av? ' + (_svÅpen ? '▴' : '▾') + '</button>';
   if (!_svÅpen) return '<div class="sv-hvor">' + knapp + '</div>';
-  const stops = stopsAhead(c, dir.from, Date.now(), dir.stopId || null);
+  const stops = stopsAhead(c, dir.from, Date.now(), dir.stopId || null, _dirLL(dir));
   if (!stops.length) _loggTomtStopp(c, dir);
   return '<div class="sv-hvor">' + knapp + '<div class="sv-liste">' + stoppValgHtml(stops, loadFreq('arr'), dir.toStopId) + '</div></div>';
 }
 /* OPPLEVELSER VED MÅLET (v1.218.678, easter egg): én liten knapp ved ankomsten. Henter først ved trykk (aldri av seg selv), viser inntil fem, sier tomt og feil hver for seg. */
 let _opp = { nøkkel: null, åpen: false, res: undefined };   // res: undefined = ikke hentet, 'henter', ellers svaret (eller null ved feil)
-const _oppMål = (c, dir) => c ? målStopp(stopsAhead(c, dir && dir.from, Date.now(), (dir && dir.stopId) || null), { toStopId: dir && dir.toStopId, toName: dir && dir.to }) : null;
+const _oppMål = (c, dir) => c ? målStopp(stopsAhead(c, dir && dir.from, Date.now(), (dir && dir.stopId) || null, _dirLL(dir)), { toStopId: dir && dir.toStopId, toName: dir && dir.to }) : null;
 const _oppNøkkel = (c, m) => ((c && c.serviceJourney && c.serviceJourney.id) || '') + '|' + (m ? m.id : '');
 export function _opplevelserVedMålHtml(c, dir) {
   const m = _oppMål(c, dir); if (!m) return '';
@@ -888,7 +889,7 @@ if (typeof document !== 'undefined') {
     if (t.closest('[data-sv-apne]')) { _svÅpen = !_svÅpen; renderSelected(); return; }
     const b = t.closest('[data-sv]');
     if (!b) return;
-    const stops = stopsAhead(state.sel, state.sel._dir.from, Date.now(), state.sel._dir.stopId || null);
+    const stops = stopsAhead(state.sel, state.sel._dir.from, Date.now(), state.sel._dir.stopId || null, _dirLL(state.sel._dir));
     const st = stops.find(x => (x.id || x.name) === b.dataset.sv);
     if (!st) return;
     state.sel._dir = { ...state.sel._dir, to: st.name, toStopId: st.id, _målKjent: false };
@@ -1460,14 +1461,7 @@ function _fetchSel() {
         state.sel.expectedDepartureTime = boarding.expected;
       }
       // Keep estimated calls in sync for the route map
-      state.sel.serviceJourney.estimatedCalls = meta.calls.map(c => ({
-        quay: { publicCode: c.quay, stopPlace: { name: c.name, latitude: c.lat, longitude: c.lon } },
-        aimedArrivalTime:      c.aimed,
-        expectedArrivalTime:   c.expected,
-        aimedDepartureTime:    c.aimed,
-        expectedDepartureTime: c.expected,
-        realtime:              c.realtime,
-      }));
+      state.sel.serviceJourney.estimatedCalls = flettLiveKall(state.sel.serviceJourney.estimatedCalls, meta.calls);   // ider overlever (v1.218.680)
       _refreshSelDisplay();
       logMsg('sel live: ' + meta.calls.length + ' stopp'
         + (meta.cancelled ? ' · INNSTILT' : meta.delayMins >= 2 ? ' · +' + meta.delayMins + 'min' : ''), 'ok');

@@ -3519,6 +3519,16 @@ export function kartModi(bein) {
   return ut.length >= 2 ? ut : [];
 }
 
+/** NÅR DET IKKE ER NOE Å VELGE (v1.218.675): transportdelen utelates under to midler / to linjer, og et tomt «transport»-panel leses som feil. Én stille linje sier hva som går.
+ *  `valg` = filterValg(retninger), `antallRetninger` = antall retninger. Ren. */
+export function transportIngenValgTekst(valg, antallRetninger = 0) {
+  const b = valg || [];
+  if (!b.length) return antallRetninger > 0 ? manglendeBeinTekst(antallRetninger, 0).replace(/^./, c => c.toUpperCase()) + '.' : '';
+  if (kartModi(b).length || kartLinjer(b).length) return '';
+  const l = b[0], modus = (MODI_NAVN[normMode(l.modus) || 'bus'] || 'buss').toLowerCase();
+  return 'Bare ' + (l.kode ? 'linje ' + l.kode + ' (' + modus + ')' : modus) + ' går herfra — ingenting å filtrere.';
+}
+
 /** Beina uten de skjulte transportmidlene. Ren. */
 /** Transportmiddelet filteret i lag-panelet bruker. ÉN regel for kart og liste (v1.218.108). */
 export function filterModus(modus) { return normMode(modus) || 'bus'; }
@@ -7007,7 +7017,8 @@ function _tegnAutoTavle(body) {
   const _fastHtml = _reisekort ? filterDelKortHtml({ hånd: _hånd, åpen: _filterPanel, ikke: _ikkeRad, chips: [], panel: null }) : '';
   // RETNING OG TRANSPORT SOM IKONER (v1.218.669): to små knapper ved stoppnavnet (retning = ikon + valgt retning i ord) og panelet de åpner. Steder ved stoppet ligger som egen seksjon i transport-panelet.
   const _stederSeksjon = _stSynlig ? '<div class="rk-panel-seksjon"><strong class="rk-panel-seksjon-tittel">Steder ved stoppet</strong>' + stederInnholdHtml(_stederValgt) + '</div>' : '';
-  const _transportInnhold = (_transportDel || '') + _stederSeksjon;
+  const _ingenValg = _transportDel ? '' : transportIngenValgTekst(filterValg(alleDirs), alleDirs.length);
+  const _transportInnhold = (_transportDel || (_ingenValg ? '<p class="rk-panel-merk">' + esc(_ingenValg) + '</p>' : '')) + _stederSeksjon;
   const _ikonPanel = _filterPanel === 'retning' ? { id: 'retning', tittel: 'Retning', innhold: _retningInnhold }
     : _filterPanel === 'transport' || (_filterPanel === 'steder' && _stSynlig) ? { id: 'transport', tittel: 'Transport og steder', innhold: _transportInnhold } : null;
   const _ikonHtml = _reisekort

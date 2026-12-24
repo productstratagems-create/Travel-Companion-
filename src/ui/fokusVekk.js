@@ -1,5 +1,5 @@
 /**
- * FOKUSVISNING: VEKKELINJA (v1.218.642). Saabs panel tenner lyset igjen når noe betyr noe. Her: er avgangen du gikk mot blitt innstilt, kan du ikke lenger rekke den, eller har den
+ * FOKUSVISNING: VEKKELINJA (v1.218.642). Saabs panel tenner lyset igjen når noe betyr noe. Her: er avgangen du gikk mot blitt innstilt, eller har den
  * fått annen plattform — da står én rolig linje med hva som skjedde og hva som gjelder nå. I Fokus er lista foldet, så en innstilt anbefaling ville ellers bare forsvunnet.
  *
  * Bare det appen allerede vet, fra to tikk etter hverandre: forrige anbefaling (turens id, linje, tid, plattform) mot radstatusen nå (`finnes/rekker/innstilt`, samme som regnskapet bruker).
@@ -32,7 +32,7 @@ export function vekkTikk(tilst, { anb = null, status = null, nå = Date.now() } 
     const st = status(prev.id) || {};
     let m = null;
     if (st.finnes && st.innstilt) m = { grunn: 'innstilt', tone: 'varsel', tekst: navn(prev) + ' er innstilt' + ny(nå_ && nå_.id !== prev.id ? nå_ : null) };
-    else if (st.finnes && !st.rekker) m = { grunn: 'rekker-ikke', tone: 'varsel', tekst: 'Du rekker ikke ' + navn(prev) + ' lenger' + ny(nå_ && nå_.id !== prev.id ? nå_ : null) };
+    // «Du rekker ikke … lenger» er fjernet (v1.218.677): det skjer rutinemessig når tiden går, og kortet viser alt den nye anbefalingen. Bare faktiske hendelser (innstilt, plattform) varsles.
     else if (nå_ && nå_.id === prev.id && prev.spor && nå_.spor && prev.spor !== nå_.spor) m = { grunn: 'plattform', tone: 'varsel', tekst: 'Plattformen er endret: ' + prev.spor + ' → ' + nå_.spor + ' (' + navn(nå_) + ')' };
     const nøkkel = m && m.grunn + '|' + prev.id + '|' + (m.grunn === 'plattform' ? prev.spor + '>' + nå_.spor : '');
     if (m && !vist[nøkkel]) { vist[nøkkel] = nå; aktiv = { ...m, til: nå + VEKK_VARER_MS }; }

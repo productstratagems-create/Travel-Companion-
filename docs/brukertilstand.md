@@ -1538,3 +1538,11 @@ Nå: trykk på en retning → valgt pille lyser 220 ms → panelet lukkes → re
 Tester: `tests/retningLukkerPanel.test.js` (kildetester — selve tidsforløpet i auto.js er ikke kjørt som atferdstest); mutanter M240–M245: M243 og M245 overlevde først, strammet inn (M243b/M245b felt). Chromium: pulsanimasjonen kjører (0,6 s, ring 0→8 px).
 Ikke verifisert: på telefon; hele flyten (trykk → lukk → puls) i den ekte appen, siden tavla trenger api.entur.io.
 Onboarding: forstår — valget bekreftes ved ikonet; verdi — lista synlig rett etter valget. Ingen introduksjon.
+
+## 255. Vekkelinja: «Du rekker ikke … lenger» fjernet (v1.218.677)
+Skjerm 22:50: gul ramme «Du rekker ikke linje 76 kl. 22:55 lenger · ny anbefaling: linje 3 kl. 23:18». Eieren: «slike meldinger er støy». Valgt: behold bare innstilt og plattform.
+Nå: når tiden går og en avgang ikke kan rekkes, skifter anbefalingskortet stille til neste; ingen ramme. Fortsatt varslet: avgangen er innstilt, plattformen er endret (faktiske hendelser du ellers ikke ser).
+Tester: 3 i `tests/fokusVekk.test.js` (rød mot gammel kode); mutanter M246–M248 felt.
+Risiko: når ALLE avganger er ute, står det ikke lenger en linje om det i vekkelinja; tomtilstanden ligger i kortet/tavla (ikke sett på telefon).
+Ikke verifisert: ekte flyt på telefon (api.entur.io). Andre meldinger er ikke vurdert; si fra om flere er støy.
+Onboarding: Ro — færre ting som krever oppmerksomhet; ingen introduksjon.

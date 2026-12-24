@@ -81,7 +81,7 @@ Bygd i fem skiver, se under. Gjenbrukt: `src/ui/reisekort.js` (`KORT_VISNINGER`)
 1. Kjerne + Reisekort/Auto-tavla — **bygd** (v1.218.639).
 2. Underveis + Avgangsdetaljer — **bygd** (v1.218.640): se under.
 3. Rute, Reise — **bygd** (v1.218.641); Utflukt — **bevisst ikke**: se under.
-4. Vekkelinja — **bygd** (v1.218.642) for innstilt, rekker ikke og plattform endret; resten dekket av felt som aldri foldes, eller ikke koblet (se under).
+4. Vekkelinja — **bygd** (v1.218.642) for innstilt og plattform endret («rekker ikke» fjernet v1.218.677: rutinestøy, kortet skifter stille); resten dekket av felt som aldri foldes, eller ikke koblet (se under).
 
 Sett på skjermen i skive 1: handlingsboksen og «vis alt»-linja i Chromium på 390 px, lys og mørk, mot fikstur-HTML (sandkassen når ikke Entur). Ikke verifisert: ekte turer og ekte data, kartet bak kortet, og dra-oppførselen til kortet med Fokus på.
 

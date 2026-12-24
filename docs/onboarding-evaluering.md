@@ -274,3 +274,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 187 | 1.218.674 | Kartkreditering som ⓘ (trykk åpner, 8 s). | Onboarding: finner/forstår/verdi vurdert; ingen introduksjon. |
 | 188 | 1.218.675 | Transport-panelet forklarer når det ikke er noe å velge. | Onboarding: forstår-friksjon lukket; ingen introduksjon. |
 | 189 | 1.218.676 | Retningspanelet lukkes etter valg; rolig puls på ikonet. | Onboarding: forstår/verdi vurdert; ingen introduksjon. |
+| 190 | 1.218.677 | Vekkelinja uten «rekker ikke lenger» (støy). | Onboarding: Ro-gevinst; ingen introduksjon. |

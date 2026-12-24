@@ -52,13 +52,22 @@ describe('innstilt', () => {
   });
 });
 
-describe('rekker ikke lenger', () => {
-  it('sier «Du rekker ikke … lenger» med neste du rekker', () => {
+describe('rekker ikke lenger (v1.218.677: støy, ingen melding)', () => {
+  const ikkeRekker = id => id === 'a' ? { finnes: true, rekker: false, innstilt: false } : OK();
+  it('at tiden går ut for en avgang er vanlig gang: kortet skifter stille, ingen melding', () => {
     let r = tikk(null, anb('a', '3', 3), OK);
-    r = tikk(r.tilst, anb('b', '73', 12), id => id === 'a' ? { finnes: true, rekker: false, innstilt: false } : OK(), NÅ + 90000);
-    expect(r.melding.grunn).toBe('rekker-ikke');
-    expect(r.melding.tekst).toMatch(/Du rekker ikke linje 3 kl\. .* lenger/);
-    expect(r.melding.tekst).toMatch(/ny anbefaling: linje 73/);
+    r = tikk(r.tilst, anb('b', '73', 12), ikkeRekker, NÅ + 90000);
+    expect(r.melding).toBe(null);
+  });
+  it('også når det ikke finnes noen annen avgang (tomtilstanden bæres av kortet/tavla)', () => {
+    let r = tikk(null, anb('a', '3', 3), OK);
+    r = tikk(r.tilst, null, ikkeRekker, NÅ + 90000);
+    expect(r.melding).toBe(null);
+  });
+  it('innstilt bærer fortsatt meldingen (en faktisk hendelse), også når den ikke rekkes', () => {
+    let r = tikk(null, anb('a', '3', 3), OK);
+    r = tikk(r.tilst, anb('b', '73', 12), id => id === 'a' ? { finnes: true, rekker: false, innstilt: true } : OK(), NÅ + 30000);
+    expect(r.melding.grunn).toBe('innstilt');
   });
 });
 

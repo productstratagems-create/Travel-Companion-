@@ -38,6 +38,9 @@ import { endretFraRekk, endretMerkeHtml } from '../ui/endretSted.js';
 import { nesteSving, svingTekst, kursNå, SVING_PÅ } from '../gangSteg.js';
 import { stopsAhead, stoppValgHtml } from '../ui/stoppVelger.js';
 import { loadFreq } from '../api/usage.js';
+import { hentOpplevelser } from '../api/opplevelserKilder.js';
+import { logEvent } from '../api/eventLog.js';
+import { målStopp, opplevelserForPanel, OPP_TEKST } from '../opplevelserVedMål.js';
 import { kartForm, settKartForm } from '../ui/kartVerktoy.js';
 import { nesteFokus, fokusRamme, fokusTekst, FOKUS_IKON, KART_FOKUS, detaljFokusData } from '../ui/kartFokus.js';
 /** Avgangsdetalj-kartets form (v1.218.163), samme regel som Rute og Underveis. */
@@ -834,9 +837,45 @@ export function _hvorAvHtml(c, dir) {
   const stops = stopsAhead(c, dir.from, Date.now(), dir.stopId || null);
   return '<div class="sv-hvor">' + knapp + '<div class="sv-liste">' + stoppValgHtml(stops, loadFreq('arr'), dir.toStopId) + '</div></div>';
 }
+/* OPPLEVELSER VED MÅLET (v1.218.678, easter egg): én liten knapp ved ankomsten. Henter først ved trykk (aldri av seg selv), viser inntil fem, sier tomt og feil hver for seg. */
+let _opp = { nøkkel: null, åpen: false, res: undefined };   // res: undefined = ikke hentet, 'henter', ellers svaret (eller null ved feil)
+const _oppMål = (c, dir) => c ? målStopp(stopsAhead(c, dir && dir.from, Date.now(), (dir && dir.stopId) || null), { toStopId: dir && dir.toStopId, toName: dir && dir.to }) : null;
+const _oppNøkkel = (c, m) => ((c && c.serviceJourney && c.serviceJourney.id) || '') + '|' + (m ? m.id : '');
+export function _opplevelserVedMålHtml(c, dir) {
+  const m = _oppMål(c, dir); if (!m) return '';
+  const nøkkel = _oppNøkkel(c, m), åpen = _opp.nøkkel === nøkkel && _opp.åpen, navn = visStopp(cleanName(m.navn));
+  let kropp = '';
+  if (åpen) {
+    if (_opp.res === 'henter' || _opp.res === undefined) kropp = '<p class="sv-opp-merk">' + esc(OPP_TEKST.henter) + '</p>';
+    else {
+      const p = opplevelserForPanel(_opp.res);
+      kropp = p.status === 'feil' ? '<p class="sv-opp-merk">' + esc(OPP_TEKST.feil) + '</p> <button type="button" class="sv-bytt" data-opp-igjen="1">prøv igjen</button>'
+        : p.status === 'tom' ? '<p class="sv-opp-merk">' + esc(OPP_TEKST.tom(navn)) + '</p>'
+        : '<ul class="sv-opp-liste">' + p.rader.map(r => '<li><strong>' + esc(r.navn) + '</strong> <span>' + esc([r.hva, r.avstand].filter(Boolean).join(' · ')) + '</span></li>').join('') + '</ul>';
+      if (p.delvis && p.status !== 'feil') kropp += '<p class="sv-opp-merk">' + esc(OPP_TEKST.delvis) + '</p>';
+      if (p.status !== 'feil') kropp += '<button type="button" class="sv-bytt" data-opp-utflukt="1">' + esc(OPP_TEKST.utflukt) + '</button>';
+    }
+  }
+  return '<div class="sv-opp"><button type="button" class="sv-opp-knapp' + (åpen ? ' åpen' : '') + '" data-opp-apne="1" aria-expanded="' + åpen + '" title="' + esc(OPP_TEKST.tittel(navn)) + '">' + esc(OPP_TEKST.knapp(navn)) + '</button>'
+    + (åpen ? '<div class="sv-opp-panel" role="region" aria-label="' + esc(OPP_TEKST.tittel(navn)) + '">' + kropp + '</div>' : '') + '</div>';
+}
+function _oppHent(c, dir) {
+  const m = _oppMål(c, dir); if (!m) return;
+  _opp.res = 'henter'; const nøkkel = _opp.nøkkel;
+  hentOpplevelser({ id: m.id, lat: m.lat, lon: m.lon, navn: m.navn }).then(r => r, () => null).then(r => { if (_opp.nøkkel === nøkkel) { _opp.res = r; renderSelected(); } });
+}
 if (typeof document !== 'undefined') {
   document.addEventListener('click', e => {
     const t = e.target && e.target.closest ? e.target : null;
+    if (t && state.sel && t.closest('[data-opp-apne],[data-opp-igjen],[data-opp-utflukt]')) {
+      const c = state.sel, dir = c._dir, m = _oppMål(c, dir); if (!m) return;
+      if (t.closest('[data-opp-utflukt]')) { try { logEvent('kart', { handling: 'opplevelser-utflukt' }); } catch { /* */ } show('v-pakker'); return; }
+      const nøkkel = _oppNøkkel(c, m);
+      if (t.closest('[data-opp-igjen]')) { _oppHent(c, dir); renderSelected(); return; }
+      if (_opp.nøkkel === nøkkel && _opp.åpen) { _opp.åpen = false; renderSelected(); return; }
+      _opp = { nøkkel, åpen: true, res: undefined }; try { logEvent('kart', { handling: 'opplevelser-ved-mål' }); } catch { /* */ }
+      _oppHent(c, dir); renderSelected(); return;
+    }
     if (!t || !state.sel || !state.sel._dir || state.sel._dir.key !== 'auto-tavle') return;
     if (t.closest('[data-sv-apne]')) { _svÅpen = !_svÅpen; renderSelected(); return; }
     const b = t.closest('[data-sv]');
@@ -1107,6 +1146,7 @@ export function renderSelected() {
     })
     // Rett under avgang/ankomst — der svaret hører hjemme (v1.218.181).
     + _hvorAvHtml(c, dir)
+    + _opplevelserVedMålHtml(c, dir)
     + '<div class="sel-weather" id="sel-weather-content">' + _selWeatherHtml(arrT) + '</div>'
     + (departed
       ? '<div class="departed-banner">avgikk ' + clk(depTs) + ' · reisen er i gang</div>'

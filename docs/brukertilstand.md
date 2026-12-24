@@ -1546,3 +1546,13 @@ Tester: 3 i `tests/fokusVekk.test.js` (rød mot gammel kode); mutanter M246–M2
 Risiko: når ALLE avganger er ute, står det ikke lenger en linje om det i vekkelinja; tomtilstanden ligger i kortet/tavla (ikke sett på telefon).
 Ikke verifisert: ekte flyt på telefon (api.entur.io). Andre meldinger er ikke vurdert; si fra om flere er støy.
 Onboarding: Ro — færre ting som krever oppmerksomhet; ingen introduksjon.
+
+## 256. «✦ ved <mål>»: opplevelser ved destinasjonen, easter egg (v1.218.678)
+Bestilt: en liten knapp på reisekortet som tar brukeren til aktuelle opplevelser på destinasjonen, i stedet for å blande Utflukt inn i tavla.
+Nå: på avgangsdetaljene (under «går du av et annet sted?») står én liten knapp «✦ ved Kolsås» (mål = valgt «går av ved», ellers siste stopp). Trykk henter, aldri av seg selv, opplevelsene fra samme kilde som Utflukt (`hentOpplevelser`: turruter, Miljødir, Wikidata), og viser inntil fem, nærmeste først («turrute · ca. 400 m»). Tomt («Fant ingen opplevelser i nærheten av …»), feil («Kunne ikke hente … prøv igjen») og delvis svar («Ikke alle kilder svarte; lista kan være ufullstendig») er tre ulike setninger. Nederst «Flere muligheter i Utflukt →». Nytt trykk lukker. Ingen dom.
+Pull-måling: trykk og Utflukt-videreføring logges (`logEvent('kart', {handling: 'opplevelser-ved-mål' | 'opplevelser-utflukt'})`, uten posisjon, bare med samtykke).
+Én definisjon: `src/opplevelserVedMål.js` (`målStopp`, `opplevelserForPanel`, `OPP_TEKST`), gjenbruker `hvaTekst`/`avstandTekst`.
+Tester: 7 + 6 (jsdom med injisert henting); mutanter M249–M256 (M254, M256 først ikke fanget, lagt til test).
+Chromium: knapp 32 px, panel mørk/lys; ikke sett med ekte data.
+Ikke verifisert: dekning av kildene (bygd, småby) og svartider — sandkassen når ikke Wikidata/Miljødir/Kartverket; selve flyten på en ekte avgang og på telefon; Underveis har ikke knappen ennå.
+Onboarding: finner — ✦ ved ankomsten (bevisst lite diskret); forstår — navnet på stedet står på knappen; verdi — opplevelser ved målet med ett trykk. Ingen introduksjon (easter egg).

@@ -4,11 +4,31 @@
  * ankomsttekst og samme valg av kjent mål. Ren.
  */
 import { stopKey } from '../stopId.js';
+import { haver } from '../haversine.js';
 import { esc, clk } from './fmt.js';
 
 const MIN = 60000;
 
-export function stopsAhead(call, fromName, now, fraId = null) {
+/** Kallene fra live-hentingen (`fetchJourneyMeta`) flettet inn i kallene vi alt har, så ider overlever (v1.218.680). Live-listen har navn, koordinater og tider, men verken
+ *  plattform-id eller stoppested-id; å erstatte lista rått (som selected.js gjorde) fjernet ankrene `stopsAhead` og «✦ ved mål» trenger. Par: samme stoppnavn (stopKey), ellers samme
+ *  plass når lengdene er like. Nye tider/realtime fra live, ider fra det gamle. Ren. */
+export function flettLiveKall(gamle, live) {
+  const g = gamle || [], bruk = new Set();
+  return (live || []).map((c, i) => {
+    let j = g.findIndex((x, k) => !bruk.has(k) && stopKey(((x.quay && x.quay.stopPlace && x.quay.stopPlace.name) || '')) === stopKey(c.name || ''));
+    if (j < 0 && g.length === live.length) j = i;
+    if (j >= 0) bruk.add(j);
+    const gammel = j >= 0 ? g[j] : null, gq = (gammel && gammel.quay) || {}, gsp = gq.stopPlace || {};
+    return {
+      quay: { ...(gq.id ? { id: gq.id } : {}), publicCode: c.quay, latitude: c.lat, longitude: c.lon, stopPlace: { ...(gsp.id ? { id: gsp.id } : {}), name: c.name, latitude: c.lat, longitude: c.lon } },
+      aimedArrivalTime: c.aimed, expectedArrivalTime: c.expected, aimedDepartureTime: c.aimed, expectedDepartureTime: c.expected, realtime: c.realtime,
+    };
+  });
+}
+
+/** @param fraLL {lat, lon} valgfri: avgangsstedets koordinater, siste anker (innen POSISJONSANKER_M) når hverken id, navn eller avgangstid treffer. */
+export const POSISJONSANKER_M = 400;
+export function stopsAhead(call, fromName, now, fraId = null, fraLL = null) {
   // FRA NABOSTOPPET (v1.218.119): et kall fra et annet stoppested i
   // knutepunktet har det stedet i stopplista, ikke stoppet ditt.
   if (call && call._fra) { fromName = call._fra.name || fromName; fraId = call._fra.id || fraId; }
@@ -29,12 +49,19 @@ export function stopsAhead(call, fromName, now, fraId = null) {
   const treffer = c => { const k = _kall(c); return (quayId && k.quayId === quayId) || (fraId && k.spId === fraId) || (me && norm(k.navn) === me); };
   const avgMs = Date.parse(call && (call.aimedDepartureTime || call.expectedDepartureTime));
   const tidIdx = sjc.some(treffer) || !Number.isFinite(avgMs) ? -1 : sjc.findIndex(c => Date.parse(c.aimedDepartureTime) === avgMs);
+  // POSISJONSANKER (v1.218.680): siste utvei, kallet nærmest avgangsstedets koordinater (innen 400 m), når intet annet anker finnes.
+  const ll = c => { const sp = c && c.quay && c.quay.stopPlace; const la = sp && sp.latitude != null ? sp.latitude : c && c.quay && c.quay.latitude, lo = sp && sp.longitude != null ? sp.longitude : c && c.quay && c.quay.longitude; return Number.isFinite(la) && Number.isFinite(lo) ? { la, lo } : null; };
+  let posIdx = -1;
+  if (tidIdx < 0 && fraLL && Number.isFinite(fraLL.lat) && Number.isFinite(fraLL.lon) && !sjc.some(treffer)) {
+    let best = Infinity; sjc.forEach((c, i) => { const p = ll(c); if (!p) return; const d = haver(fraLL.lat, fraLL.lon, p.la, p.lo); if (d < best) { best = d; posIdx = i; } });
+    if (best > POSISJONSANKER_M) posIdx = -1;
+  }
   sjc.forEach((c, i) => {
     const sp = c.quay && c.quay.stopPlace;
     const name = (sp && sp.name) || '';
     // ID FØR NAVN (v1.218.68): «Mortensrud terminal» i kallet og «Mortensrud»
     // på skjermen er samme stoppested; ID-en sier det, navnet bommer.
-    if (!seen) { if (treffer(c) || i === tidIdx) seen = true; return; }
+    if (!seen) { if (treffer(c) || i === tidIdx || i === posIdx) seen = true; return; }
     const t = c.expectedArrivalTime || c.aimedArrivalTime;
     const ms = t ? new Date(t).getTime() : null;
     out.push({

@@ -15,8 +15,9 @@ describe('målStopp', () => {
   it('valgt mål som ikke finnes i lista gir null (gjetter ikke siste stopp)', () => {
     expect(målStopp(stopper, { toStopId: 'X' })).toBe(null); expect(målStopp(stopper, { toName: 'Ukjent' })).toBe(null);
   });
-  it('uten id eller koordinat finnes ikke målet', () => {
-    expect(målStopp([{ name: 'x', lat: 1, lon: 1 }], {})).toBe(null); expect(målStopp([{ id: 'A', name: 'x' }], {})).toBe(null); expect(målStopp([], {})).toBe(null); expect(målStopp(null, {})).toBe(null);
+  it('uten koordinat finnes ikke målet; uten id brukes koordinatene som nøkkel (v1.218.680: live-kall bærer ikke id)', () => {
+    expect(målStopp([{ id: 'A', name: 'x' }], {})).toBe(null); expect(målStopp([], {})).toBe(null); expect(målStopp(null, {})).toBe(null);
+    expect(målStopp([{ name: 'Kolsås', lat: 59.9123, lon: 10.5001 }], {})).toMatchObject({ id: '59.9123,10.5001', navn: 'Kolsås' });
   });
 });
 describe('opplevelserForPanel', () => {

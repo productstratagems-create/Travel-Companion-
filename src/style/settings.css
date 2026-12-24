@@ -932,7 +932,7 @@
 /* v1.218.343: tittelen over kartet; ↻ og ⋮ under pillene, ved stoppnavnet. */
 .auto-tittel{padding:.2rem 0 .5rem;text-align:left}
 .auto-tittel .screen-label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-soft)}
-.auto-knapper{float:right;display:flex;gap:.5rem;position:relative;z-index:2;margin:.1rem 0 0 .5rem}
+.auto-knapper{float:right;display:flex;gap:.4rem;position:relative;z-index:2;margin:.1rem 0 0 .5rem}
 /* FAST TOPP (v1.218.348). Sticky: tittel + kart + ↻ ⋮ + stoppnavnet står fast, lista ruller under. Dekkende bakgrunn som #s-ctas
    (sidens egen gradient, festet til skjermen). Under menyene (1100) og statusstripa (1050). Taket hindrer at åpne «alts» spiser skjermen.
    Fullskjermkartet (.expanded) er ikke sticky. Kartets høyde følger --auto-kart-h (ui/autoTopp.js), ellers 4:3 / 16:9 som før. */
@@ -1517,16 +1517,16 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .rk-fchip-ikon{font-size:14px}
 .rk-fchip-tekst{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
 /* RETNING OG TRANSPORT SOM IKONER VED STOPPNAVNET (v1.218.669): samme utseende som chipene, men to små knapper på navneraden; panelet ligger under toppen (også i Fokus). */
-#auto-ikoner{float:right;clear:right;margin:.15rem 0 0 .5rem}
+#auto-ikoner{float:right;margin:.1rem 0 0 .4rem}
 #auto-ikoner:empty{display:none}
 #v-auto.reisekort .rk-topp #auto-topp{position:relative;top:auto}   /* panelet (.rk-panel, absolute) forankres i toppen */
 .fi-rad{display:flex;gap:.4rem;align-items:center}
-.fi-knapp{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-height:36px;min-width:36px;padding:0 .6rem;border-radius:999px;border:1px solid rgba(var(--border-rgb),.5);background:transparent;color:var(--text-soft);font:inherit;font-size:13px;line-height:1;white-space:nowrap;cursor:pointer;position:relative}
+.fi-knapp{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;min-height:32px;min-width:32px;padding:0 .5rem;border-radius:8px;border:1px solid rgba(var(--border-rgb),.5);background:transparent;color:var(--text-soft);font:inherit;font-size:13px;line-height:1;white-space:nowrap;cursor:pointer;position:relative}
 .fi-knapp::before{content:"";position:absolute;inset:-4px}   /* trykkflate 44 px */
 .fi-knapp.aktiv{background:rgba(var(--accent-rgb),.18);border-color:rgba(var(--accent-rgb),.65);color:var(--accent)}
 .fi-knapp.åpen{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .fi-ikon{font-size:15px}
-.fi-tekst{max-width:7.5rem;overflow:hidden;text-overflow:ellipsis}
+.fi-tekst{max-width:5.5rem;overflow:hidden;text-overflow:ellipsis}
 .rk-panel-seksjon{margin-top:.7rem;padding-top:.6rem;border-top:1px solid rgba(var(--border-rgb),.3)}
 .rk-panel-seksjon-tittel{display:block;margin-bottom:.3rem;font-size:.8rem;opacity:.8}
 .rk-fchip-antall{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--bg);font-size:11px;display:inline-flex;align-items:center;justify-content:center}

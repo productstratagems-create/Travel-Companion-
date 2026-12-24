@@ -1503,3 +1503,10 @@ Meldt: «Retning og transport chippene virker ikke» (etter at toppen lå riktig
 Nå: `FILTER_INNE` (`.rk-filterrad, .fi-rad, .rk-panel`) og `innenforFilter` i `filterRad.js`; auto.js bruker dem. Trykk i ikonene eller i panelet lukker ikke; trykk utenfor, × og Esc lukker som før. Tester: `tests/filterIkonerLukking.test.js` (rød mot gammel kode); mutanter M217–M219 felt.
 Ikke verifisert: i den ekte appen på telefon (Chromium kunne ikke lage en ekte tavle uten api.entur.io).
 Onboarding: finner/forstår/verdi som §247; ingen ny brukerflate.
+
+## 250. Knappene øverst på én rad, firkantede (v1.218.672)
+Skjermbilde 11:19: Fokus-pillen, retning og transport tok to rader. Bestilt: knapper, ikke piller, for å spare plass (valgt: én rad, små firkantede knapper).
+Nå: retning (⇄ + ord, avkortet ved 5,5 rem), transport (⛭) og Fokus står på samme rad, 32 px høye, 8 px hjørner. Fokus heter «Fokus» (alt skjult) / «Alt» (alt vist); hele ordlyden («Fokusvisning · skjul igjen») ligger i aria-label og title. Etiketten «beste stopp herfra» er mindre og brytes på to linjer ved siden av.
+Målt i Chromium (390 px, mørk): toppen 126 → 97 px (ca. 29 px spart), alle knapper på samme topp-posisjon, ingen overlapp for navn på 8 og 49 tegn. Mutanter M220–M223 felt (M221 overlevde først: aria-label/title manglet test, nå lagt til).
+Ikke verifisert: på telefon (sikker sone, ekte bredde); lys modus målt ikke på nytt; panelet åpen på ny rad. Merk: `tests/nesteReise.test.js` («EKTE destRanking») feiler også uten mine endringer (klokke/tidsbøtte) — årsak: julaften regnes som helg; testen låst til en fast onsdag (rettet her).
+Onboarding: finner — knappene står der de gjorde; forstår — «Alt»/«Fokus» + title; verdi — mer plass til avgangene. Ingen introduksjon.

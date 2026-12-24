@@ -828,6 +828,13 @@ function _renderSelMap(dep, fromName, toName, now) {
    i stedet for at du må velge mål før du får se avgangen. Valget gjelder
    denne avgangen; først «reis →» gjør den til Rutes rute (v1.218.268). */
 let _svÅpen = false;
+/** Tom stopp-liste er et sant funn som ellers bare ble «vet ikke hvor den går videre»: loggen sier hvorfor (v1.218.679), én gang per avgang. */
+let _sistTomtStopp = '';
+function _loggTomtStopp(c, dir) {
+  const sj = (c && c.serviceJourney && c.serviceJourney.estimatedCalls) || [], k = (c && c.serviceJourney && c.serviceJourney.id) || '';
+  if (_sistTomtStopp === k) return; _sistTomtStopp = k;
+  try { logMsg('hvor går du av: ingen stopp. kall i turen ' + sj.length + ', fra «' + ((dir && dir.from) || '?') + '» (id ' + ((dir && dir.stopId) || 'ingen') + '), plattform-id ' + ((c && c.quay && c.quay.id) || 'ingen') + ', avgangstid ' + ((c && (c.aimedDepartureTime || c.expectedDepartureTime)) || 'ingen'), 'warn'); } catch { /* */ }
+}
 export function _hvorAvHtml(c, dir) {
   if (!dir || dir.key !== 'auto-tavle') return '';
   const knapp = dir.to
@@ -835,6 +842,7 @@ export function _hvorAvHtml(c, dir) {
     : '<button type="button" class="sv-bytt sv-spor" data-sv-apne="1">hvor går du av? ' + (_svÅpen ? '▴' : '▾') + '</button>';
   if (!_svÅpen) return '<div class="sv-hvor">' + knapp + '</div>';
   const stops = stopsAhead(c, dir.from, Date.now(), dir.stopId || null);
+  if (!stops.length) _loggTomtStopp(c, dir);
   return '<div class="sv-hvor">' + knapp + '<div class="sv-liste">' + stoppValgHtml(stops, loadFreq('arr'), dir.toStopId) + '</div></div>';
 }
 /* OPPLEVELSER VED MÅLET (v1.218.678, easter egg): én liten knapp ved ankomsten. Henter først ved trykk (aldri av seg selv), viser inntil fem, sier tomt og feil hver for seg. */

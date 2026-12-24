@@ -1556,3 +1556,12 @@ Tester: 7 + 6 (jsdom med injisert henting); mutanter M249–M256 (M254, M256 fø
 Chromium: knapp 32 px, panel mørk/lys; ikke sett med ekte data.
 Ikke verifisert: dekning av kildene (bygd, småby) og svartider — sandkassen når ikke Wikidata/Miljødir/Kartverket; selve flyten på en ekte avgang og på telefon; Underveis har ikke knappen ennå.
 Onboarding: finner — ✦ ved ankomsten (bevisst lite diskret); forstår — navnet på stedet står på knappen; verdi — opplevelser ved målet med ett trykk. Ingen introduksjon (easter egg).
+
+## 257. «Hvor går du av?» uten stopp, og easter egget uteble (v1.218.679)
+Meldt (skjerm 00:03, Mortensrud, T-bane 3): «vet ikke hvor den går videre» og ingen stopp på «hvor går du av?»; «✦ ved <mål>» (v1.218.678) dukket aldri opp. Begge leser samme liste, `stopsAhead`, og den var tom.
+Funn (reprodusert i fikstur, ikke bekreftet på telefonen): `stopsAhead` fant avgangsstedet bare via plattform-id, stoppested-id eller navn. Treffer ingen (skjermen sier «Mortensrud», kallet heter f.eks. «Mortensrud T-bane» med en annen id), blir alt regnet som «før deg», og listen blir tom.
+Nå: som siste utvei (ingen av de tre treffer) er avgangsstedet stoppet med samme planlagte avgangstid som avgangen du valgte. Ellers som før.
+Logg: en tom liste skriver nå «hvor går du av: ingen stopp. kall i turen N, fra …, plattform-id …, avgangstid …» (én gang per avgang), så hvis årsaken er en annen, ser vi den i loggen.
+Tester: `tests/stoppVelgerTidsanker.test.js` (repro rød mot gammel kode); mutanter M257–M260 (M259 først ikke fanget → fikstur strammet).
+Ikke verifisert: at dette er den faktiske årsaken for Mortensrud (ingen api.entur.io her); hvis listen fortsatt er tom, send loggen. Easter egget hviler på samme liste og bør nå dukke opp.
+Onboarding: forstår — «hvor går du av?» fungerer igjen; ingen ny brukerflate.

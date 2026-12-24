@@ -95,7 +95,8 @@ describe('presisjon', () => {
 describe('mot den EKTE destRanking (ikke en fikstur som har feltet)', () => {
   it('rangeringen bærer målets koordinater, så retningen kan regnes', async () => {
     const { destRanking } = await import('../src/api/smart.js');
-    const nå = new Date(); const bøtte = Math.floor(nå.getHours() / 2); const helg = [0, 6].includes(nå.getDay());
+    const nå = new Date(2026, 2, 11, 10, 0);   // fast onsdag: destRanking regner helligdager (f.eks. julaften) som helg, testen leste bare ukedagen
+    const bøtte = Math.floor(nå.getHours() / 2); const helg = [0, 6].includes(nå.getDay());
     localStorage.setItem('default::t.vaneTelling', '2');
     localStorage.setItem('default::t.smartHist', JSON.stringify([{ key: 'jernbanetorget|' + bøtte + '|' + (helg ? 'we' : 'wd'),
       fromName: 'Mortensrud', toName: 'Jernbanetorget', toLat: 59.9116, toLon: 10.7505, bucket: bøtte, isWeekend: helg, count: 7, lastUsed: Date.now() }]));

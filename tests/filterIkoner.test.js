@@ -51,14 +51,20 @@ describe('kobling', () => {
   it('navnet krymper mot ikonene (tilpassNavn)', () => {
     expect(auto).toContain("document.getElementById('auto-ikoner')"); expect(auto).toContain('ir.bottom > rr.top && ir.top < rr.bottom');
   });
-  it('CSS: trykkmål ≥ 36 px, panelet forankres i toppen, tomt felt tar ingen plass', () => {
-    expect(css).toMatch(/\.fi-knapp\{[^}]*min-height:36px;min-width:36px/);
+  it('CSS: trykkmål 32 px (flate 40 med ::before), panelet forankres i toppen, tomt felt tar ingen plass', () => {
+    expect(css).toMatch(/\.fi-knapp\{[^}]*min-height:32px;min-width:32px/);
     expect(css).toContain('#v-auto.reisekort .rk-topp #auto-topp{position:relative;top:auto}');
-    expect(css).toContain('#auto-ikoner:empty{display:none}'); expect(css).toMatch(/#auto-ikoner\{float:right;clear:right/);
+    expect(css).toContain('#auto-ikoner:empty{display:none}'); expect(css).toMatch(/#auto-ikoner\{float:right;margin/);   // ingen clear: på samme rad som Fokus (v1.218.672)
+    expect(css).toMatch(/\.fi-knapp\{[^}]*border-radius:8px/);
   });
   it('relativ topp arver ikke sticky-regelens top: env(safe-area-inset-top) (iPhone: ~59 px, skjøv toppen ned over kortet, v1.218.670)', () => {
     expect(css).toMatch(/#v-auto #auto-topp\{position:sticky;top:env\(safe-area-inset-top/);   // regelen som lekker
     const i = css.lastIndexOf('#v-auto.reisekort .rk-topp #auto-topp{position:relative');
     expect(css.slice(i, css.indexOf('}', i))).toContain('top:auto');
+  });
+  it('Fokus-knappen: kort tekst, hele ordlyden i aria-label og title (v1.218.672)', () => {
+    const f = readFileSync('src/fokus.js', 'utf8');
+    expect(f).toContain("s.setAttribute('aria-label', full); s.title = full;");
+    expect(f).toContain("'Fokusvisning · ' + tekst");
   });
 });

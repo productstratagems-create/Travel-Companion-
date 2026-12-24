@@ -111,7 +111,7 @@ describe('knappen i overskriftsraden (v1.218.659)', () => {
   it('kortform i raden, full tekst ellers; etikettraden er like høy som pillen', () => {
     medHode(); const s = document.getElementById('fokus-stripe');
     document.body.dataset.x = ''; // tekst settes av _oppdaterUi
-    expect(readFileSync('src/fokus.js', 'utf8')).toContain('<span class="fs-lang">Fokusvisning · </span><span class="fs-kort">Fokus · </span>');
+    expect(readFileSync('src/fokus.js', 'utf8')).toContain(`<span class="fs-lang">' + full + '</span><span class="fs-kort">' + (alt ? 'Alt' : 'Fokus') + '</span>`);   // v1.218.672: kortform «Fokus»/«Alt»
     expect(css).toMatch(/\.fokus-stripe \.fs-kort\{display:none\}/); expect(css).toMatch(/\.fokus-stripe-ark \.fs-lang\{display:none\}/); expect(css).toMatch(/\.fokus-stripe-ark \.fs-kort\{display:inline\}/);
     expect(regel('.fokus-stripe.fokus-stripe-ark')).toMatch(/float:right/); expect(regel('.fokus-stripe.fokus-stripe-ark')).toMatch(/min-height:32px/);
     expect(css).toMatch(/#v-auto\.reisekort #auto-where > \.set-label:first-child\{min-height:34px;display:flow-root\}/);

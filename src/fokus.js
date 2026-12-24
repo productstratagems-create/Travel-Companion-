@@ -99,7 +99,11 @@ function _oppdaterUi(doc = document) {
   if (knapp) { knapp.innerHTML = '<span class="bmi-ic">◐</span>fokusvisning · ' + (på ? 'på' : 'av'); knapp.setAttribute('aria-pressed', String(på)); }
   doc.querySelectorAll && doc.querySelectorAll('#pref-fokus .pref-btn').forEach(b => b.classList.toggle('active', b.dataset.val === (på ? 'på' : 'av')));
   const s = doc.getElementById && doc.getElementById('fokus-stripe');
-  if (s) { s.innerHTML = '<span class="fs-lang">Fokusvisning · </span><span class="fs-kort">Fokus · </span>' + (alt ? 'skjul igjen' : 'vis alt'); s.setAttribute('aria-pressed', String(alt)); }   // kort form i arkets overskrift (v1.218.659)
+  if (s) {   // lang form (flytende) sier hele setningen; kortformen i arkets topplinje er «Fokus»/«Alt», hele ordlyden ligger i aria-label/title (v1.218.672)
+    const tekst = alt ? 'skjul igjen' : 'vis alt', full = 'Fokusvisning · ' + tekst;
+    s.innerHTML = '<span class="fs-lang">' + full + '</span><span class="fs-kort">' + (alt ? 'Alt' : 'Fokus') + '</span>';
+    s.setAttribute('aria-pressed', String(alt)); s.setAttribute('aria-label', full); s.title = full;
+  }
 }
 export function settFokus(på, doc = typeof document !== 'undefined' ? document : null) {
   try { storage.set(FOKUS_KEY, på ? 'på' : 'av'); } catch { /* */ }

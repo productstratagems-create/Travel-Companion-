@@ -3,9 +3,10 @@
 html[data-fokus="på"][data-fokus-har="1"] .fokus-stripe{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--app-nav-h,56px) + var(--nav-safe,0px) + 8px);z-index:55;
   padding:.3rem .85rem;min-height:32px;line-height:1.2;white-space:nowrap;width:max-content;max-width:calc(100vw - 24px);border:1px solid rgba(var(--accent-rgb),.5);border-radius:999px;background:var(--surface);color:var(--text-soft);font:inherit;font-size:12px;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 /* På Reisekort står knappen i kortets topplinje (v1.218.647): en del av kortet, aldri flytende oppå innholdet. */
-html[data-fokus="på"][data-fokus-har="1"] .fokus-stripe.fokus-stripe-ark{position:static;transform:none;left:auto;bottom:auto;z-index:auto;display:block;float:right;margin:0 0 0 .5rem;box-shadow:none;min-height:32px;max-width:calc(100% - 2rem)}
+html[data-fokus="på"][data-fokus-har="1"] .fokus-stripe.fokus-stripe-ark{position:static;transform:none;left:auto;bottom:auto;z-index:auto;display:block;float:right;margin:.1rem 0 0 .4rem;box-shadow:none;min-height:32px;max-width:calc(100% - 2rem);border-radius:8px;padding:0 .6rem;font-size:13px}
 /* Etikettraden («beste stopp herfra») er like høy som pillen, så navnet under aldri skyves eller får smalere plass; en lang etikett brytes rundt pillen. */
 #v-auto.reisekort #auto-where > .set-label:first-child{min-height:34px;display:flow-root}
+#v-auto.reisekort #auto-where > .set-label:first-child{font-size:.62rem;letter-spacing:.1em;line-height:1.25}   /* v1.218.672: ikonene og Fokus står på samme rad; etiketten brytes i to linjer, ikke tre */
 /* Pillen i overskriftsraden bruker kortformen; flytende pille (andre visninger) beholder hele teksten. */
 .fokus-stripe .fs-kort{display:none}
 .fokus-stripe-ark .fs-lang{display:none}

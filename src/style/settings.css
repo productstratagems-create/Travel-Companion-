@@ -1525,6 +1525,9 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .fi-knapp::before{content:"";position:absolute;inset:-4px}   /* trykkflate 44 px */
 .fi-knapp.aktiv{background:rgba(var(--accent-rgb),.18);border-color:rgba(var(--accent-rgb),.65);color:var(--accent)}
 .fi-knapp.åpen{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.fi-knapp.fi-puls{animation:fi-puls .6s ease-out 1}
+@keyframes fi-puls{0%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.55)}100%{box-shadow:0 0 0 8px rgba(var(--accent-rgb),0)}}
+@media (prefers-reduced-motion:reduce){.fi-knapp.fi-puls{animation:none;box-shadow:0 0 0 2px rgba(var(--accent-rgb),.5)}}
 .fi-ikon{font-size:15px}
 .fi-tekst{max-width:6.5rem;overflow:hidden;text-overflow:ellipsis}
 .rk-panel-merk{margin:0 0 .2rem;font-size:.85rem;color:var(--text-soft)}

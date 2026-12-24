@@ -10,6 +10,10 @@ import { esc } from './fmt.js';
 
 export const FILTER_PANELER = Object.freeze(['retning', 'transport', 'steder']);
 /** Alt som hører til filteret: chip-raden, ikonene ved stoppnavnet (v1.218.669) og panelet de åpner. Et trykk her lukker ikke panelet; ett utenfor gjør. Én definisjon. */
+/** ENKELTVALG LUKKER PANELET, FLERVALG GJØR IKKE (v1.218.676). Retning er ett valg og panelet dekker lista du vil se; transport og steder er flervalg. Ren. */
+export const FILTER_LUKK_MS = 220;   // den valgte pillen rekker å lyse før panelet går
+export const FILTER_PULS_MS = 600;   // rolig kantpuls på ikonet etterpå
+export function lukkerEtterValg(panelId) { return panelId === 'retning'; }
 export const FILTER_INNE = '.rk-filterrad, .fi-rad, .rk-panel';
 export function innenforFilter(t) { return !!(t && t.closest && t.closest(FILTER_INNE)); }
 /** Trykk på en chip: åpner den, eller lukker den hvis den alt er åpen; ukjent id lukker. Ren. */

@@ -108,7 +108,7 @@ import { ombordFølg } from '../kartSteg.js';
 import { registrerBeregner, registrerBekreft, beregn as beregnOmbord, AVVIST_OMBORD, hent as hentOmbord, turSjId, turK, turAv } from '../ombordTilstand.js';
 import { overgangVisning } from '../ombordOverganger.js';
 import { trengerHenting } from '../brettFriskhet.js';
-import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, innenforFilter, filterIkonerHtml, filterPanelHtml, chipsManglerIDom, gjenopprettRull, tømFilterdel, RULL_RO_MS } from '../ui/filterRad.js';
+import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, rullerNå, skrivFilterdel, filterdelPlan, filterNode, innenforFilter, lukkerEtterValg, FILTER_LUKK_MS, FILTER_PULS_MS, filterIkonerHtml, filterPanelHtml, chipsManglerIDom, gjenopprettRull, tømFilterdel, RULL_RO_MS } from '../ui/filterRad.js';
 import { merkFraAndreStopp } from '../stoppModi.js';
 import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
@@ -5606,6 +5606,17 @@ export function nattFerdigeHtml(dirs, natt) {
  * frakoblet: et varsel, fordi tidene under da kan være feil. */
 let _hentetMs = null;
 // BRETTET HOLDER SEG FERSKT (v1.218.582, src/brettFriskhet.js): henting i gang, siste forsøk, feil på rad, gjenopptakelse (synlig/online/pageshow) og én ekstra prøve på tomt svar.
+let _lukkTid = null;
+/** Retningsvalget er gjort: pillen får lyse et øyeblikk, så lukkes panelet og ikonet pulserer rolig (v1.218.676). */
+function _valgGjort() {
+  if (!lukkerEtterValg(_filterPanel)) return;
+  clearTimeout(_lukkTid);
+  _lukkTid = setTimeout(() => {
+    _filterPanel = null; _renderBody();
+    const k = document.querySelector('#auto-ikoner .fi-retning');
+    if (k) { k.classList.add('fi-puls'); setTimeout(() => k.classList.remove('fi-puls'), FILTER_PULS_MS); }
+  }, FILTER_LUKK_MS);
+}
 let _filterPanel = null;   // hvilket filterpanel som er åpent i kortformen (ikke lagret: lukket ved ny åpning av appen, v1.218.585)
 let _henter = false, _sistForsøk = 0, _feilTeller = 0, _loadSeq = 0, _tving = false, _tomtFor = null;
 if (typeof document !== 'undefined') {
@@ -7128,14 +7139,14 @@ function _tegnAutoTavle(body) {
   rot.qa('[data-husk-valg]').forEach(b => b.addEventListener('click', () => { try { storage.set(HUSK_KEY, storage.get(HUSK_KEY) === '1' ? '0' : '1'); } catch { /* */ } _renderBody(); }));
   rot.qa('[data-nullstill-valg]').forEach(b => b.addEventListener('click', () => {
     _atRetning = 'alle'; _rekkevidde = null; _område = null; _lagreRetning('alle'); try { storage.set(REKKEVIDDE_KEY, ''); storage.set(HUSK_KEY, '0'); } catch { /* */ }
-    _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _renderBody(); _renderWhere();
+    _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _renderBody(); _renderWhere(); _valgGjort();
   }));
   rot.qa('.at-retning [data-retning]').forEach(b => b.addEventListener('click', () => {
     if (_hjemHold.brukt) { _hjemHold.brukt = false; return; }   // langt trykk er ikke et valg
     // Uten stopp valgt er hjemover et spørsmål: hva er hjem? Svaret står i innstillinger.
     // FORSLAG FRA VANENE (v1.218.519): finnes det et sannsynlig hjem, spør appen først («Er … hjemme?»); ellers som før.
     if (b.dataset.retning === 'hjem' && !hjemStopp().length) { if (!visHjemForslag({ ja: () => { _atRetning = 'hjem'; _lagreRetning('hjem'); _renderBody(); _renderWhere(); }, nei: tilHjemoverInnstilling })) tilHjemoverInnstilling(); return; }
-    _atRetning = b.dataset.retning; _lagreRetning(_atRetning); _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _hurtigStraks = true; _listeValgt = null; _renderBody(); _renderWhere();
+    _atRetning = b.dataset.retning; _lagreRetning(_atRetning); _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _hurtigStraks = true; _listeValgt = null; _renderBody(); _renderWhere(); _valgGjort();
   }));
   _hjemLangtTrykk(body); if (fast) _hjemLangtTrykk(fast);
   rot.qa('[data-filterpanel]').forEach(b => b.addEventListener('click', () => { _filterPanel = veksleFilterPanel(_filterPanel, b.dataset.filterpanel); _renderBody(); const åpen = document.querySelector('#auto-fast .rk-fchip.åpen'); if (åpen && åpen.scrollIntoView) åpen.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }));   // chipen du åpnet rulles inn i synsfeltet (v1.218.660)

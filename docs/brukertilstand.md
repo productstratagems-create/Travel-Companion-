@@ -1530,3 +1530,11 @@ Nå: en stille linje øverst i panelet: «Bare linje 280 (buss) går herfra — 
 Tester: `tests/transportIngenValg.test.js`; mutanter M235–M239: M236 er (nesten) ekvivalent (≥2 midler gir i praksis ≥2 linjer), M238 avslørte manglende test for én retning (lagt til).
 Ikke verifisert: at 280 er eneste linje ved stoppet (ingen api.entur.io herfra); formuleringen på telefon; ikke sett i Chromium med ekte tavle.
 Onboarding: forstår — tomt panel forklares; ingen introduksjon.
+
+## 254. Retningspanelet lukkes etter valg, med rolig bekreftelse (v1.218.676)
+Spørsmål (skjerm 21:45): er det godt at menyen lukkes etter valg, og bør det gis feedback? Svar: ja for enkeltvalg (retning — panelet dekket lista du ville se), nei for flervalg (transport, steder).
+Nå: trykk på en retning → valgt pille lyser 220 ms → panelet lukkes → retningsknappen pulserer rolig i 600 ms (kantring, ingen layoutendring; stille ved redusert bevegelse). Teksten på knappen («⇄ jobbover») oppdateres som før. «Nullstill» lukker også. «Hjemover» uten hjemstopp (dialog) og «husk valget» (av/på) lukker ikke. Ingen toast.
+Én definisjon: `lukkerEtterValg`, `FILTER_LUKK_MS`, `FILTER_PULS_MS` i `filterRad.js`.
+Tester: `tests/retningLukkerPanel.test.js` (kildetester — selve tidsforløpet i auto.js er ikke kjørt som atferdstest); mutanter M240–M245: M243 og M245 overlevde først, strammet inn (M243b/M245b felt). Chromium: pulsanimasjonen kjører (0,6 s, ring 0→8 px).
+Ikke verifisert: på telefon; hele flyten (trykk → lukk → puls) i den ekte appen, siden tavla trenger api.entur.io.
+Onboarding: forstår — valget bekreftes ved ikonet; verdi — lista synlig rett etter valget. Ingen introduksjon.

@@ -1526,7 +1526,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .fi-knapp.aktiv{background:rgba(var(--accent-rgb),.18);border-color:rgba(var(--accent-rgb),.65);color:var(--accent)}
 .fi-knapp.åpen{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .fi-ikon{font-size:15px}
-.fi-tekst{max-width:5.5rem;overflow:hidden;text-overflow:ellipsis}
+.fi-tekst{max-width:6.5rem;overflow:hidden;text-overflow:ellipsis}
 .rk-panel-seksjon{margin-top:.7rem;padding-top:.6rem;border-top:1px solid rgba(var(--border-rgb),.3)}
 .rk-panel-seksjon-tittel{display:block;margin-bottom:.3rem;font-size:.8rem;opacity:.8}
 .rk-fchip-antall{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--bg);font-size:11px;display:inline-flex;align-items:center;justify-content:center}

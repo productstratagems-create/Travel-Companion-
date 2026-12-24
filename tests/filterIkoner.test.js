@@ -67,4 +67,10 @@ describe('kobling', () => {
     expect(f).toContain("s.setAttribute('aria-label', full); s.title = full;");
     expect(f).toContain("'Fokusvisning · ' + tekst");
   });
+  it('Fokus-knappen er symbol uten tekst: ◐ / ☰, kvadratisk, ordlyden i aria-label (v1.218.673)', async () => {
+    const { FOKUS_SYMBOL } = await import('../src/fokus.js'); const fc = readFileSync('src/style/fokus.css', 'utf8');
+    expect(FOKUS_SYMBOL).toEqual({ fokus: '◐', alt: '☰' });
+    expect(fc).toMatch(/fokus-stripe-ark\{[^}]*min-width:32px[^}]*font-size:16px/);
+    expect(readFileSync('index.html', 'utf8')).toContain('<span class="bmi-ic">◐</span>');   // samme symbol som menyen
+  });
 });

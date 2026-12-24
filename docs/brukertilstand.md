@@ -1510,3 +1510,9 @@ Nå: retning (⇄ + ord, avkortet ved 5,5 rem), transport (⛭) og Fokus står p
 Målt i Chromium (390 px, mørk): toppen 126 → 97 px (ca. 29 px spart), alle knapper på samme topp-posisjon, ingen overlapp for navn på 8 og 49 tegn. Mutanter M220–M223 felt (M221 overlevde først: aria-label/title manglet test, nå lagt til).
 Ikke verifisert: på telefon (sikker sone, ekte bredde); lys modus målt ikke på nytt; panelet åpen på ny rad. Merk: `tests/nesteReise.test.js` («EKTE destRanking») feiler også uten mine endringer (klokke/tidsbøtte) — årsak: julaften regnes som helg; testen låst til en fast onsdag (rettet her).
 Onboarding: finner — knappene står der de gjorde; forstår — «Alt»/«Fokus» + title; verdi — mer plass til avgangene. Ingen introduksjon.
+
+## 251. Fokus-knappen som symbol (v1.218.673)
+Bestilt: symbol i stedet for tekst. ◐ = Fokus (samme symbol som i menyen), ☰ = alt vises. Knappen er 32×32; ordlyden («Fokusvisning · vis alt / skjul igjen») ligger i aria-label og title. Retningsordet får plass til 6,5 rem. Målt i Chromium 390 px, lys og mørk: knappen 32 px bred, samme topp som de andre, ingen overlapp. Mutanter M224–M228 felt.
+Hjelpemodus (symbol + kort tekst) er IKKE bygd; vurdert i `docs/plangrunnlag.md` med status «vurderes».
+Ikke verifisert: på telefon; om ◐/☰ leses riktig uten tekst (nye brukere kan gjette).
+Onboarding: finner — samme plass; forstår — title/aria-label, men symbolet alene er en gjetning, noe hjelpemodus-vurderingen skal svare på; verdi — mer plass. Ingen introduksjon.

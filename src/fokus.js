@@ -55,6 +55,8 @@ export const FOKUS_FOLD = Object.freeze({
   // UTFLUKT (v-pakker, v-leisure) har med vilje INGEN fold-sett: skjermene er planlegging og gjennomførbarhet (oppdag → detaljer → gjennomførbarhet), ikke gjennomføring. «Start utflukten» fører til Rute/Underveis, som har Fokusvisning.
 });
 
+/** Symbolene på Fokus-knappen i arkets topplinje (v1.218.673): ◐ er også menyens symbol for fokusvisning; ☰ = hele lista. Hele ordlyden ligger i aria-label/title. */
+export const FOKUS_SYMBOL = Object.freeze({ fokus: '◐', alt: '☰' });
 export const FOKUS_ALDRI = Object.freeze([
   '#auto-where',        // stoppet du er ved og gangtiden dit
   '#auto-her',          // posisjonsmeldinger: gammel, leter, avslått
@@ -101,7 +103,7 @@ function _oppdaterUi(doc = document) {
   const s = doc.getElementById && doc.getElementById('fokus-stripe');
   if (s) {   // lang form (flytende) sier hele setningen; kortformen i arkets topplinje er «Fokus»/«Alt», hele ordlyden ligger i aria-label/title (v1.218.672)
     const tekst = alt ? 'skjul igjen' : 'vis alt', full = 'Fokusvisning · ' + tekst;
-    s.innerHTML = '<span class="fs-lang">' + full + '</span><span class="fs-kort">' + (alt ? 'Alt' : 'Fokus') + '</span>';
+    s.innerHTML = '<span class="fs-lang">' + full + '</span><span class="fs-kort" aria-hidden="true">' + (alt ? FOKUS_SYMBOL.alt : FOKUS_SYMBOL.fokus) + '</span>';
     s.setAttribute('aria-pressed', String(alt)); s.setAttribute('aria-label', full); s.title = full;
   }
 }

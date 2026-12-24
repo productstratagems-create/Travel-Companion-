@@ -364,3 +364,9 @@ kan derfor ikke måles før en logg av opsjonene bygges (`docs/anbefalingsregnsk
 `scratchpad/driftlesing.mjs` leser en `gps-drift`-eksport (v4) og gir tallene og
 en dom per hypotese om gangrute-nøkkelen: `node scratchpad/driftlesing.mjs eksport.json`.
 Prøvd mot en syntetisk eksport og avvist for v3; ikke prøvd mot ekte v4-data (finnes ikke ennå).
+
+## Hjelpemodus: symbol + kort tekst på ikon-knappene (vurderes, ikke bygd)
+Bakgrunn (2026-12-24): retning, transport og Fokus ble små ikon-knapper for å spare plass (◐ Fokus, ☰ Alt, ⇄ retning, ⛭ transport). Eieren vil vurdere en modus som viser symbol + kort tekst på alle ikon-knapper (◐ Fokus, ⇄ retning, ⛭ transport, ⚙, ↻, ⋮).
+- **Pull-porten:** ingen pull funnet ennå. Spør friksjonsloggen: sliter noen med å forstå ikonene? Uten pull er dette polering.
+- **Åpne valg:** innstilling vs. automatisk de første ukene vs. langt trykk; én navngitt definisjon (`ikonTekster`) som alle knapper leser, ikke tekst spredt per knapp.
+- **Status:** vurderes.

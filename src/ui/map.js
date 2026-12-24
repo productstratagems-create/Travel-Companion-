@@ -158,6 +158,7 @@ export function createMap(el, opts = {}) {
   if (scale) map._skala = L.control.scale({ imperial: false, maxWidth: 100, position: skalaHjørne(lastHånd()) }).addTo(map);
   if (compass) addCompass(map, el);
   map.attributionControl.setPrefix('');
+  kompaktKreditering(map);
 
   const entry = { map, tiles };
   _live.add(entry);
@@ -749,4 +750,23 @@ export function ryddMerkelapper(el, klasse) {
     else tatt.push(r);
   });
   return skjult;
+}
+
+/** KREDITERINGEN SOM ⓘ (v1.218.674). Lisensene (OSM, OpenMapTiles, Stadia, OpenRailwayMap) krever at kreditteringen er tilgjengelig, ikke at den dekker kartet
+ *  hele tiden. Lukket: bare et lite ⓘ; trykk åpner hele linja (lenkene virker), og den lukker seg ved nytt trykk eller etter KREDIT_ÅPEN_MS. Innholdet er Leaflets
+ *  eget, så lag som legger til attribusjon (turruter, spor) kommer med i lista som før. Én definisjon for alle kart (alle lages i createMap). */
+export const KREDIT_ÅPEN_MS = 8000;
+export function kompaktKreditering(map, doc = typeof document !== 'undefined' ? document : null) {
+  const c = map && map.attributionControl && map.attributionControl.getContainer && map.attributionControl.getContainer();
+  if (!c || c._kompakt) return c || null;
+  c._kompakt = true; c.classList.add('attr-kompakt');
+  c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Kartkreditering'); c.setAttribute('aria-expanded', 'false');
+  let t = null;
+  const sett = åpen => { clearTimeout(t); c.classList.toggle('attr-åpen', åpen); c.setAttribute('aria-expanded', String(åpen)); if (åpen) t = setTimeout(() => sett(false), KREDIT_ÅPEN_MS); };
+  c.addEventListener('click', e => {
+    const lenke = e.target && e.target.closest && e.target.closest('a');
+    if (!c.classList.contains('attr-åpen')) { e.preventDefault(); e.stopPropagation(); sett(true); }
+    else if (!lenke) sett(false);
+  });
+  return c;
 }

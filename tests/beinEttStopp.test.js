@@ -26,7 +26,10 @@ describe('linjer som før ikke kunne tegnes (v1.218.281)', () => {
     expect(bein[0].stopp.map(s => s.name)).toEqual(['Aker brygge']);
   });
   it('før-bildet: samlestopp ≠ turens understopp ga «ikke funnet»; nå finnes den på plattformen', () => {
-    expect(stopsAhead({ ...FERJE, quay: { id: 'ukjent' } }, 'Hareid kai', nå, 'NSR:StopPlace:60039')).toEqual([]);
+    // v1.218.679: uten plattform-treff fant den ingenting; nå redder avgangstiden (tidsanker) også dette tilfellet. Uten avgangstid er svaret fortsatt tomt.
+    const { aimedDepartureTime: _, expectedDepartureTime: __, ...utenTid } = FERJE;
+    expect(stopsAhead({ ...utenTid, quay: { id: 'ukjent' } }, 'Hareid kai', nå, 'NSR:StopPlace:60039')).toEqual([]);
+    expect(stopsAhead({ ...FERJE, quay: { id: 'ukjent' } }, 'Hareid kai', nå, 'NSR:StopPlace:60039').map(s => s.name)).toEqual(['Sulesund ferjekai']);
     expect(stopsAhead(FERJE, 'Hareid kai', nå, 'NSR:StopPlace:60039').map(s => s.name)).toEqual(['Sulesund ferjekai']);
   });
   it('avgangsspørringen henter plattformens id i turens stopp', () => {

@@ -23,12 +23,18 @@ export function stopsAhead(call, fromName, now, fraId = null) {
   const quayId = call && !call._fra && call.quay && call.quay.id;
   let seen = false;
   const out = [];
-  sjc.forEach(c => {
+  // TIDSANKER (v1.218.679): når verken plattform-id, stoppested-id eller navn treffer (T-bane «Mortensrud», skjerm 00:03: listen «hvor går du av?» var tom og lastet ikke målet),
+  // er stoppet kjøretøyet går fra det som har samme planlagte avgangstid som avgangen du valgte. Brukes bare når ingen av de tre treffer — ellers som før.
+  const _kall = c => { const q = c && c.quay, sp = q && q.stopPlace; return { quayId: q && q.id, spId: sp && sp.id, navn: (sp && sp.name) || '' }; };
+  const treffer = c => { const k = _kall(c); return (quayId && k.quayId === quayId) || (fraId && k.spId === fraId) || (me && norm(k.navn) === me); };
+  const avgMs = Date.parse(call && (call.aimedDepartureTime || call.expectedDepartureTime));
+  const tidIdx = sjc.some(treffer) || !Number.isFinite(avgMs) ? -1 : sjc.findIndex(c => Date.parse(c.aimedDepartureTime) === avgMs);
+  sjc.forEach((c, i) => {
     const sp = c.quay && c.quay.stopPlace;
     const name = (sp && sp.name) || '';
     // ID FØR NAVN (v1.218.68): «Mortensrud terminal» i kallet og «Mortensrud»
     // på skjermen er samme stoppested; ID-en sier det, navnet bommer.
-    if (!seen) { if ((quayId && c.quay.id === quayId) || (fraId && sp && sp.id === fraId) || (me && norm(name) === me)) seen = true; return; }
+    if (!seen) { if (treffer(c) || i === tidIdx) seen = true; return; }
     const t = c.expectedArrivalTime || c.aimedArrivalTime;
     const ms = t ? new Date(t).getTime() : null;
     out.push({

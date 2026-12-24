@@ -276,3 +276,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 189 | 1.218.676 | Retningspanelet lukkes etter valg; rolig puls på ikonet. | Onboarding: forstår/verdi vurdert; ingen introduksjon. |
 | 190 | 1.218.677 | Vekkelinja uten «rekker ikke lenger» (støy). | Onboarding: Ro-gevinst; ingen introduksjon. |
 | 191 | 1.218.678 | «✦ ved <mål>»: opplevelser ved destinasjonen (trykk henter). | Onboarding: finner/forstår/verdi vurdert; bevisst uten introduksjon (easter egg); pull måles via logg. |
+| 192 | 1.218.679 | Rettelse: «hvor går du av?» tom (tidsanker). | Onboarding: uendret; ingen ny brukerflate. |

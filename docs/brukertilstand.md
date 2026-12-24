@@ -1516,3 +1516,10 @@ Bestilt: symbol i stedet for tekst. ◐ = Fokus (samme symbol som i menyen), ☰
 Hjelpemodus (symbol + kort tekst) er IKKE bygd; vurdert i `docs/plangrunnlag.md` med status «vurderes».
 Ikke verifisert: på telefon; om ◐/☰ leses riktig uten tekst (nye brukere kan gjette).
 Onboarding: finner — samme plass; forstår — title/aria-label, men symbolet alene er en gjetning, noe hjelpemodus-vurderingen skal svare på; verdi — mer plass. Ingen introduksjon.
+
+## 252. Kartkreditering som ⓘ (v1.218.674)
+Skjermbilde 16:34: «© OSM · © OpenMapTiles · © Stadia Maps, © OpenRailwayMap (CC-BY-SA)» lå som en bred strek nederst på kartet. Bestilt: mindre påtrengende.
+Nå: lukket er det bare et lite ⓘ (20 px synlig, trykkflate 40 px) i kartets nedre hjørne; trykk åpner hele linja med de samme lenkene, nytt trykk utenfor en lenke lukker, og den lukker seg selv etter 8 s. Innholdet er Leaflets eget, så lag som legger til kreditt (turruter, spor) kommer med. Gjelder alle kart (`createMap`). Kreditteringen er ett trykk unna, ikke fjernet.
+Målt i Chromium (lys/mørk): lukket 20×20 px, åpen 332×13 px. Mutanter M229–M234 felt (M232/M233 avslørte først manglende test av dobbel binding; lagt til).
+Ikke verifisert: juridisk vurdering (jeg er ingen jurist; praksis følger Google/Apple/MapLibre-kompakt kreditering — sjekk vilkårene for Stadia-nøkkel og OSM selv); telefon; plassering mot fullskjerm-knappen på ekte skjerm.
+Onboarding: finner — ⓘ er standard kartsymbol; forstår — åpner med tekst; verdi — mer kart synlig. Ingen introduksjon.

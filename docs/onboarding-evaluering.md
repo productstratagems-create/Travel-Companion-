@@ -272,3 +272,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 185 | 1.218.672 | Retning, transport og Fokus som små knapper på én rad. | Onboarding: finner/forstår/verdi vurdert; ingen introduksjon. |
 | 186 | 1.218.673 | Fokus-knappen som symbol (◐/☰). Friksjon å følge: forstår nye brukere symbolet uten tekst? | Onboarding: forstår-risiko notert; hjelpemodus vurderes. |
 | 187 | 1.218.674 | Kartkreditering som ⓘ (trykk åpner, 8 s). | Onboarding: finner/forstår/verdi vurdert; ingen introduksjon. |
+| 188 | 1.218.675 | Transport-panelet forklarer når det ikke er noe å velge. | Onboarding: forstår-friksjon lukket; ingen introduksjon. |

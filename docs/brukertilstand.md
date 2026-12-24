@@ -1523,3 +1523,10 @@ Nå: lukket er det bare et lite ⓘ (20 px synlig, trykkflate 40 px) i kartets n
 Målt i Chromium (lys/mørk): lukket 20×20 px, åpen 332×13 px. Mutanter M229–M234 felt (M232/M233 avslørte først manglende test av dobbel binding; lagt til).
 Ikke verifisert: juridisk vurdering (jeg er ingen jurist; praksis følger Google/Apple/MapLibre-kompakt kreditering — sjekk vilkårene for Stadia-nøkkel og OSM selv); telefon; plassering mot fullskjerm-knappen på ekte skjerm.
 Onboarding: finner — ⓘ er standard kartsymbol; forstår — åpner med tekst; verdi — mer kart synlig. Ingen introduksjon.
+
+## 253. Transport-panelet sier hvorfor det ikke er noe å velge (v1.218.675)
+Spørsmål (skjerm 21:31): «Hvorfor er det ingen transportmidler i menyen?» Ved Grobråtenveien syd viste panelet «Transport og steder» bare steder. Årsak: transportdelen vises bare når det er noe å velge (to ulike midler eller to ulike linjer, `kartModi`/`kartLinjer`); her går trolig bare linje 280. Oppførselen var riktig, men stillheten leses som feil.
+Nå: en stille linje øverst i panelet: «Bare linje 280 (buss) går herfra — ingenting å filtrere.» (`transportIngenValgTekst`); uten bein: «Linjene herfra kan ikke tegnes nå.» Piller som før når det finnes valg.
+Tester: `tests/transportIngenValg.test.js`; mutanter M235–M239: M236 er (nesten) ekvivalent (≥2 midler gir i praksis ≥2 linjer), M238 avslørte manglende test for én retning (lagt til).
+Ikke verifisert: at 280 er eneste linje ved stoppet (ingen api.entur.io herfra); formuleringen på telefon; ikke sett i Chromium med ekte tavle.
+Onboarding: forstår — tomt panel forklares; ingen introduksjon.

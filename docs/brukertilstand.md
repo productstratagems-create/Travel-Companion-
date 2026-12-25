@@ -1650,3 +1650,12 @@ Nå: underkortet har z-index 2000 og eget stablingsrom (dekker alt i arket); `.a
 Tester: `tests/opplevelserKortOgRadCss.test.js` (kildetest på reglene; selve målingen er gjort manuelt), M334–M335 fanget.
 Ikke verifisert: underkortet dratt helt opp på telefonen (z-index er logisk utledet og målt kun for raden).
 Onboarding: ingen ny brukerflate (rettelse).
+
+## 269. Toppen i Reisekort ryddet (v1.218.691)
+Spørsmål (skjerm 16:32): hva er en god UI-refaktorering av toppdelen innenfor samme område? Du godkjente forslaget.
+Gjort: (1) ⇄ retning, ⚙ transport og ⋮ mer er nå ÉN sammenhengende segmentert kontroll (delt ramme, bare ytterkantene runde, alle 32 px) i stedet for tre spredte knapper; (2) «6 ▾» og ✦ er rammede chips i samme høyde, så de leses som knapper og ikke dekor; (3) faktalinja har en tegnet pil som peker mot stoppet (kompassgrader fra deg, 0 = nord som kartet) foran «9 min å gå · mot øst» — bare når retningsteksten står (ikke i fart/om bord, ikke uten posisjon).
+Ikke gjort (avvik fra godkjent plan, sagt høyt): chipsene ligger fortsatt på navneraden, ikke på faktalinja, og gangtiden ble ikke flyttet fra anbefalingskortet; det ville betydd å bryte opp `stopHeadHtml`-strukturen som 14 testfiler og Fokus-flyten (`fokus.js`, `tilpassNavn`) hviler på. Høyden er derfor omtrent uendret (ikke de ~90 px lavere jeg anslo). Si fra om du vil ha den delen som egen runde.
+Kode: `src/ui/retningPil.js`, `stopHeadHtml` (pilGrader), CSS i `settings.css`.
+Tester: `tests/toppRyddet.test.js`, pil-tester i `tests/stoppFakta.test.js`; mutanter M336–M342 fanget. Sett i Chromium 390 px lys/mørk, to navnelengder, med appens CSS og ekte `stopHeadHtml`: ingen overlapp, pila peker østover for «mot øst».
+Ikke verifisert: på telefonen, i selve Reisekort-skjermen med ekte data.
+Onboarding: finner — knappene står samlet; forstår — pila viser retningen romlig; verdi — raskere å se hvor stoppet ligger.

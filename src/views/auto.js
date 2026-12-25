@@ -157,6 +157,7 @@ import { fraTider, settFraTid, fraDatoer, settFraDatoTid, KLOKKESLETT_VALG } fro
 import { hjemStopp, gårHjemover, hjemDom, hjemFørsteEtapper, hjemRaskest, annetHjemStopp, hjemGange , hjemoverForslag, søkHjemStopp, lagreHjemoverFra, hjemReiser, hjemReiseFor, byttTekst, byttTillegg, videreLinjer, reiseForTur } from '../hjemover.js';
 import { navTo, oppdaterNav, onboardingBesvart, opphevOnboarding, show as visSkjerm } from '../ui/nav.js';
 import { gnistHtml } from '../ui/gnist.js';
+import { retningPilHtml } from '../ui/retningPil.js';
 import { åpneOpplevelserUnderkort } from '../ui/opplevelserUnderkort.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
 import { nesteReise, tilstand } from '../nesteReise.js';
@@ -1241,7 +1242,9 @@ export function stopHeadHtml(stop, count, open, extra) {
   else if (extra && extra.walkDist != null) bits.push(ca + extra.walkDist + ' m');
   else if (stop && stop.distM != null) bits.push(stop.distM + ' m');
   // RETNINGEN (v1.218.439, visjonens «romlig, ikke bare tekstlig»): «12 min å gå · mot nordøst». Fra hvorErDu().til(), samme regning som pila i Detaljer.
-  { const _r = stop && Number.isFinite(stop.lat) && Number.isFinite(stop.lon) ? retningTekst(hvorErDu().til(stop), { fart, ombord: ombordAt != null }) : ''; if (_r) bits.push(_r); }
+  // PILA (v1.218.691): samme grader som teksten, tegnet foran faktalinja. Bare når teksten står (samme vilkår): ingen retning, ingen pil.
+  let pilGrader = null;
+  { const _f = stop && Number.isFinite(stop.lat) && Number.isFinite(stop.lon) ? hvorErDu().til(stop) : null, _r = _f ? retningTekst(_f, { fart, ombord: ombordAt != null }) : ''; if (_r) { bits.push(_r); pilGrader = _f.retningGrader; } }
   // WHY THIS STOP AND NOT ANOTHER.
   //
   // From v1.141.0 the ranking can prefer a stop you are walking TOWARDS over
@@ -1314,7 +1317,7 @@ export function stopHeadHtml(stop, count, open, extra) {
   // A middot joins peers. Its own row cannot split another fact, and cannot be
   // split by one.
   const factsLine = bits.length
-    ? '<span class="auto-stop-facts' + (ca ? ' auto-anslag' : '') + '">' + esc(bits.join(' \u00b7 ')) + '</span>' : '';
+    ? '<span class="auto-stop-facts' + (ca ? ' auto-anslag' : '') + '">' + retningPilHtml(pilGrader) + esc(bits.join(' \u00b7 ')) + '</span>' : '';
   // NESTE SVING (v1.218.192): bare ved beslutningspunkter, ikke på rette strekk.
   const svingNote = extra && extra.sving ? '<span class="auto-way-note auto-sving">' + esc(extra.sving) + '</span>' : '';
   const facts = factsLine + wayNote + svingNote + note + følge;

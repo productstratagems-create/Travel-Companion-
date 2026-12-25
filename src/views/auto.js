@@ -158,7 +158,8 @@ import { hjemStopp, gårHjemover, hjemDom, hjemFørsteEtapper, hjemRaskest, anne
 import { navTo, oppdaterNav, onboardingBesvart, opphevOnboarding, show as visSkjerm } from '../ui/nav.js';
 import { gnistHtml } from '../ui/gnist.js';
 import { retningPilHtml } from '../ui/retningPil.js';
-import { fokusKartAktiv, fokusBein, fokusSkjulHoved } from '../ui/fokusKart.js';
+import { fokusKartAktiv, fokusBein } from '../ui/fokusKart.js';
+import { kortetsStopp, ankerSkjult, hodeEkstra } from '../ui/kortStopp.js';
 import { åpneOpplevelserUnderkort } from '../ui/opplevelserUnderkort.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
 import { nesteReise, tilstand } from '../nesteReise.js';
@@ -1887,6 +1888,8 @@ let _listeRo = null, _listeValgt = null, _hurtigStraks = false;
 const _roAnb = {}, _roGangG = {}, _roGangA = {}, _roFly = {}, _roFase = {};   // _roFase: fasen i anbefalt-kortet (v1.218.597)
 let _flyKart = null;   // { fly, av }: flyplassen og stoppet på anbefalt/første rad som ligger nærmest den — til kartet, med ro (v1.218.566)   // ro-tilstand for det som flimret (v1.218.558)
 let _anbKart = null;   // kortets anbefalte avgang {stoppId, ms}: kartet støtter den (v1.218.545)
+let _anbKall = null;   // kortets anbefalte avgang (call), med samme ro som _anbKart: kartet tegner linja (v1.218.697)
+let _avKart = null;    // avstigningen kortet navngir (Av: …), kartets endepunkt for anbefalt linje (v1.218.697)
 let _hodeStoppId = null;   // stoppet overskriften navngir (anbefalt avgangs stopp), satt i _renderBody (v1.218.495)
 /* TAVLA STÅR NÅR OVERSKRIFTEN FLYTTES (v1.218.283). Rapportert med opptak:
    «mot Holmlia» flyttet overskriften til Stenbråten, lista ble tom («henter
@@ -4358,12 +4361,18 @@ function _renderMap() {
   _ombAktiv = !!_ombKart;
   if (!_ombKart) { _ombFart = null; if (_ombKnappSatt) { _ombKnappSatt = false; _tegnFokusKnapp(); } }   // ut av om bord: knappen får sin vanlige etikett
   else { _ombordFølg(_ombKart, userPos); _tegnOmbFokusKnapp(); }
-  // KARTET I FOKUS (v1.218.695): bare det anbefalte — andre stopp og andre avganger tegnes ikke, og hovedstoppet skjules når anbefalingen går fra et annet.
+  // KART = BUNNKORT (v1.218.697): `kortetsStopp` er stoppene kortet navngir (overskriftens og anbefalingens). I Fokus tegnes bare de; ankeret skjules når kortet ikke navngir det.
+  const _ks = kortetsStopp({ ankerId: _stop && _stop.id, hodeId: _hodeStoppId, anbefaltId: _anbKart && _anbKart.stoppId });
   const _fkAkt = fokusKartAktiv({ fokus: fokusPå(), reisekort: _reisekort, ombord: !!_ombKart, bil: !!_bilKart, anbefalt: _anbKart });
-  const _andre = _fkAkt ? [] : others;
-  const _skjulHoved = fokusSkjulHoved(_fkAkt, _anbKart, _stop);
+  const _andre = _fkAkt ? others.filter(s => _ks.ids.has(s.id) && !(_stop && s.id === _stop.id)) : others;
+  const _skjulHoved = ankerSkjult(_fkAkt, _ks, _stop && _stop.id);
+  const _hodeE = _fkAkt || _reisekort ? hodeEkstra(_ks, _stop && _stop.id) : null;
+  // Linja kortet nevner (anbefalt avgang, til avstigningen kortet navngir), når ingen reise er valgt og du ikke sitter på: stoppene framover, som kortlinja.
+  const _anbLinje = (_reisekort && !_open && !_gåHitVis && !_ombKart && !_bilKart && !kortLinje && _anbKall && _anbKart && _avKart && _avKart.navn && _stop)
+    ? kortRuteStopp(_anbKall, (_stoppMedId(_anbKart.stoppId) || _stop).name, { name: _avKart.navn }) : null;
   const key = mapKey(_stop, _kp, _andre, walkPts, openKey(_open, line))
     + '|fk' + (_fkAkt ? (_skjulHoved ? 2 : 1) : 0)
+    + '|ks' + [..._ks.ids].join(',') + '|al' + (_anbLinje ? _anbLinje.length + ':' + _avKart.navn : '-')
     // GANGMINUTTENE I NØKKELEN (v1.218.232). Rapportert: «gangtid til
     // Mortensrud er nevnt to ganger og med ulik gangtid — 12 og 11 min.»
     // Overskriften tegnes hvert sekund; kartets lapper bare når nøkkelen
@@ -4532,7 +4541,7 @@ function _renderMap() {
   const _gvR = _gåHitVis && rådGjelder(_gåHit.get(_gåHitVis), userPos, _stop, metresBetween) ? _gåHit.get(_gåHitVis) : null;
   const gåRamme = gåHitRamme(userPos, _gvR && _gvR.råd);
   const rammePts = gåRamme ? gåRamme : sentrert
-    ? [userPos, _skjulHoved ? _altStopp() : _stop, ..._andre].filter(s => s && s.lat != null).map(s => [s.lat, s.lon])
+    ? [userPos, ...(_skjulHoved ? [..._ks.ids].map(_stoppMedId) : [_stop]), ..._andre].filter(s => s && s.lat != null).map(s => [s.lat, s.lon])
       .concat(utgangBeinPunkter(bein))
       .concat(walkPts || [])
       .concat(_atRetning === 'fly' && _flyKart ? flyRammePunkter(userPos, _flyKart.fly, _flyKart.av) : [])   // flyplassen i rammen bare når den er nær (≤ 12 km)
@@ -4796,7 +4805,7 @@ function _renderMap() {
       const x = _rkSym.get(s.id);
       if (!x) return;
       if (x.tilbud || x.anbefalt) _rkEtikett(x, s).on('click', e => { if (!_brikkeTrykk(e)) pinStop(s.id); }).addTo(_aLayer);
-      else L.circleMarker([s.lat, s.lon], { radius: 4, weight: 1.5, color: '#fff', fillColor: '#64748b', fillOpacity: .85 }).bindTooltip(esc(s.name || ''), { className: 'map-label', direction: 'top', offset: [0, -6] }).on('click', () => pinStop(s.id)).addTo(_aLayer);
+      // Stoppet har bare symbol når kortet lister det (v1.218.697): ingen grå prikk for det kortet ikke nevner.
       return;
     }
     L.marker([s.lat, s.lon], {
@@ -4809,6 +4818,29 @@ function _renderMap() {
       .addTo(_aLayer);
   });
 
+  // OVERSKRIFTENS STOPP (v1.218.697): navngir kortet et stopp som verken er ankeret eller anbefalt, står det på kartet med sin gangtid (samme funksjon som overskriften).
+  if (_hodeE) {
+    const h = _stoppMedId(_hodeE), x = _rkSym.get(_hodeE);
+    if (h && Number.isFinite(h.lat) && !(x && (x.tilbud || x.anbefalt) && _andre.includes(h))) {
+      const w = walkMinsTo(h);
+      L.marker([h.lat, h.lon], { icon: makeStopIcon(normMode((h.modes || [])[0]), (h.modes || []).length, { primary: true }), keyboard: false })
+        .bindTooltip(esc((h.name || '') + (w && Number.isFinite(w.mins) ? ' · ' + (w.målt === false ? 'ca. ' : '') + w.mins + ' min' : '')), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
+        .addTo(_aLayer);
+    }
+  }
+  // LINJA KORTET NEVNER (v1.218.697): den anbefalte avgangens stopp fra påstigning til avstigning, i linjas farge, med «av her».
+  if (_anbLinje && _anbLinje.length) {
+    const { color, mode } = openLine({ call: _anbKall });
+    const fraS = _stoppMedId(_anbKart.stoppId) || _stop;
+    const fra = fraS && fraS.lat != null ? [{ name: fraS.name, lat: fraS.lat, lon: fraS.lon }] : [];
+    drawStopLine(_aLayer, fra.concat(_anbLinje), { color, mode: normMode(mode), project: (ll) => _aMap.latLngToContainerPoint(ll) });
+    const slutt = _anbLinje[_anbLinje.length - 1];
+    if (slutt && slutt.lat != null) {
+      L.marker([slutt.lat, slutt.lon], { icon: makeStopIcon(normMode(mode), 0, { primary: true }), keyboard: false })
+        .bindTooltip(esc('av her · ' + (slutt.name || '')), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
+        .addTo(_aLayer);
+    }
+  }
   // Kortets rute, i linjas egen farge, som en åpen retning — og målet med
   // navn, så kartet sier det samme som kortet under det.
   if (kortLinje && kortLinje.length) {
@@ -6613,6 +6645,12 @@ let _atAlt = null;
 let _atAltVelg = null;   // «øverste alternativ» fra velgAltRad (reserve når kortet ikke har et anbefalt stopp et annet sted)
 let _altErAnbefalt = false;   // alternativstoppet på kartet ER kortets anbefalte stopp (v1.218.554)
 /** Stoppet kartet skal vise gangen til: det du trykket, ellers øverste alternativ. */
+/** Stoppet med denne id-en slik kartet kjenner det (nærstoppene, anbefalt/alternativ, ankeret). */
+function _stoppMedId(id) {
+  if (!id) return null;
+  const a = _altStopp();
+  return (_stops() || []).find(s => s && s.id === id) || (a && a.id === id ? a : null) || (_stop && _stop.id === id ? _stop : null);
+}
 function _altStopp() {
   if (!_autoTavle) return null;
   return _atGangTil || _atAlt;
@@ -6908,11 +6946,12 @@ function _tegnAutoTavle(body) {
   const _råAnb = (() => {
     const r = _reisekort && anb && anb.rad, rk = r && r.rekk && r.rekk.stopp && r.rekk.stopp.id ? r.rekk : null;   // «rekk den lenger ned»: avgangen går fra det neste stoppet
     if (!r || !_stop) return null;
-    return { k: { stoppId: rk ? rk.stopp.id : ((r.call && r.call._fra && r.call._fra.id) || _stop.id), ms: rk && Number.isFinite(rk.ms) ? rk.ms : r.ms },
+    return { call: r.call || null, k: { stoppId: rk ? rk.stopp.id : ((r.call && r.call._fra && r.call._fra.id) || _stop.id), ms: rk && Number.isFinite(rk.ms) ? rk.ms : r.ms },
       as: anbefaltStoppForKart(anb.rad, _stop.id, medKoord, k => (gangTil(k) || {}).målt) };
   })();
   const _roAnbV = roligVerdi(_roAnb, _råAnb, o => anbefalingKartNøkkel(o.k) + '|' + (o.as ? o.as.id : '-'), Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: KART_RO_BYTT_MS });
   _anbKart = _roAnbV ? _roAnbV.k : null;
+  _anbKall = _roAnbV ? _roAnbV.call : null;
   // FLYPLASS PÅ KARTET (v1.218.566): flyplassen og stoppet nærmest den på anbefalt rad (ellers første rad som har det), med ro så markøren ikke flipper med anbefalingen.
   _flyKart = roligVerdi(_roFly, (() => { if (_atRetning !== 'fly') return null; const f = nærmesteFlyplass(here); if (!f) return null; const r = anb && anb.rad.flyAv ? anb.rad : del.rekker.find(x => x.flyAv); return { fly: f, av: r ? r.flyAv : null }; })(),
     o => o.fly.kode + ':' + (o.av ? (o.av.id || o.av.navn) : '-'), Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: KART_RO_BYTT_MS });
@@ -6998,9 +7037,10 @@ function _tegnAutoTavle(body) {
   // FOKUSVISNING, vekkelinja (v1.218.642): lista er foldet i Fokus, så en innstilt/uoppnåelig anbefaling sier ifra her.
   if (fokusPå()) { try { const _vr = vekkTikk(_fokusVekk, { anb, status: _radStatus, nå }); _fokusVekk = _vr.tilst; settVekk(_vr.melding); } catch { /* */ } } else if (_fokusVekk) { _fokusVekk = null; settVekk(null); }
   // «Av: …» i handlingskortet (Fokusvisning, v1.218.645): samme avstigning som linja «Gå av ved …» — kortet viser den bare i fasen der du velger (docs/fokusvisning.md).
-  const _avFokus = !fokusPå() ? null : _atRetning === 'mot' ? (kv && Array.isArray(kv.tps) ? (v => v ? { navn: v.navn, ms: v.framme } : null)(sentrumAvstigning(kv.tps)) : null)
+  const _avFokus = _atRetning === 'mot' ? (kv && Array.isArray(kv.tps) ? (v => v ? { navn: v.navn, ms: v.framme } : null)(sentrumAvstigning(kv.tps)) : null)
     : _atRetning === 'jobb' ? (jobbSøk && jobbSøk.perMål ? avstigningMål(rangerAvstigning(jobbSøk.perMål, foretrukket('jobb'))) : null)
     : _atRetning === 'hjem' ? (hs && hs.perMål ? avstigningMål(rangerAvstigning(hs.perMål, foretrukket('hjem'))) : null) : null;
+  _avKart = _avFokus;   // kartet tegner den anbefalte linja til samme avstigning (v1.218.697)
   const _gangFokus = anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null;
   // OMBORD-KORTET i Fokusvisning (v1.218.646): du sitter på en bekreftet tur → når du går av, hvor, og hva som skjer etterpå. Erstatter handlingskortet (som gjelder før du er på).
   const _ombFokusKort = (() => {

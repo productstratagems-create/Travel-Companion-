@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { fokusKartAktiv, fokusBein, fokusSkjulHoved } from '../src/ui/fokusKart.js';
+import { fokusKartAktiv, fokusBein } from '../src/ui/fokusKart.js';
 
 const A = { stoppId: 'S2', ms: 60000 * 100 };
 const ok = { fokus: true, reisekort: true, ombord: false, bil: false, anbefalt: A };
@@ -29,20 +29,14 @@ describe('Kartet i Fokus: bare det anbefalte (v1.218.695)', () => {
     expect(fokusBein(b, { stoppId: 'S1' }, 'S1')).toEqual([]);
     expect(fokusBein(null, A, 'S1')).toEqual([]);
   });
-  it('hovedstoppet skjules bare når anbefalingen går fra et annet stopp', () => {
-    expect(fokusSkjulHoved(true, A, { id: 'S1' })).toBe(true);
-    expect(fokusSkjulHoved(true, A, { id: 'S2' })).toBe(false);
-    expect(fokusSkjulHoved(false, A, { id: 'S1' })).toBe(false);
-    expect(fokusSkjulHoved(true, null, { id: 'S1' })).toBe(false);
-  });
   it('auto.js bruker dem: andre stopp, bein og nøkkel følger Fokus', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
     expect(s).toContain("fokusKartAktiv({ fokus: fokusPå()");
-    expect(s).toContain('const _andre = _fkAkt ? [] : others;');
+    expect(s).toContain('const _andre = _fkAkt ? others.filter(s => _ks.ids.has(s.id)');
     expect(s).toContain('_andre.forEach(s => {\n    if (s.lat == null) return;');
     expect(s).toContain('if (_fkAkt) bein = fokusBein(bein, _anbKart, _stop && _stop.id);');
     expect(s).toContain("+ '|fk' + (_fkAkt ?");
     expect(s).toContain('if (_skjulHoved) {');
-    expect(s).toContain('[userPos, _skjulHoved ? _altStopp() : _stop, ..._andre]');   // rammen: deg + kortets stopp, ikke ankeret som er skjult
+    expect(s).toContain('[userPos, ...(_skjulHoved ? [..._ks.ids].map(_stoppMedId) : [_stop]), ..._andre]');   // rammen: deg + kortets stopp, ikke ankeret som er skjult
   });
 });

@@ -292,3 +292,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 205 | 1.218.692 | Topp-skisse A: navn alene, chips på faktalinja. | Onboarding: samme funksjoner, ryddigere plassering. |
 | 206 | 1.218.693 | Kategori-ikon foran hver opplevelse. | Onboarding: ikon = kartmarkør, kategori i symbol og tekst. |
 | 207 | 1.218.694 | Kartnål i stedet for stjerne for ukjent kategori. | Onboarding: ingen ny brukerflate (symbolbytte). |
+| 208 | 1.218.695 | Kartet i Fokus filtrert til det anbefalte. | Onboarding: ingen ny brukerflate (Fokus-valget styrer kartet). |

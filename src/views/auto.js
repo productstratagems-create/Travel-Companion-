@@ -158,6 +158,7 @@ import { hjemStopp, gårHjemover, hjemDom, hjemFørsteEtapper, hjemRaskest, anne
 import { navTo, oppdaterNav, onboardingBesvart, opphevOnboarding, show as visSkjerm } from '../ui/nav.js';
 import { gnistHtml } from '../ui/gnist.js';
 import { retningPilHtml } from '../ui/retningPil.js';
+import { fokusKartAktiv, fokusBein, fokusSkjulHoved } from '../ui/fokusKart.js';
 import { åpneOpplevelserUnderkort } from '../ui/opplevelserUnderkort.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
 import { nesteReise, tilstand } from '../nesteReise.js';
@@ -4357,7 +4358,12 @@ function _renderMap() {
   _ombAktiv = !!_ombKart;
   if (!_ombKart) { _ombFart = null; if (_ombKnappSatt) { _ombKnappSatt = false; _tegnFokusKnapp(); } }   // ut av om bord: knappen får sin vanlige etikett
   else { _ombordFølg(_ombKart, userPos); _tegnOmbFokusKnapp(); }
-  const key = mapKey(_stop, _kp, others, walkPts, openKey(_open, line))
+  // KARTET I FOKUS (v1.218.695): bare det anbefalte — andre stopp og andre avganger tegnes ikke, og hovedstoppet skjules når anbefalingen går fra et annet.
+  const _fkAkt = fokusKartAktiv({ fokus: fokusPå(), reisekort: _reisekort, ombord: !!_ombKart, bil: !!_bilKart, anbefalt: _anbKart });
+  const _andre = _fkAkt ? [] : others;
+  const _skjulHoved = fokusSkjulHoved(_fkAkt, _anbKart, _stop);
+  const key = mapKey(_stop, _kp, _andre, walkPts, openKey(_open, line))
+    + '|fk' + (_fkAkt ? (_skjulHoved ? 2 : 1) : 0)
     // GANGMINUTTENE I NØKKELEN (v1.218.232). Rapportert: «gangtid til
     // Mortensrud er nevnt to ganger og med ulik gangtid — 12 og 11 min.»
     // Overskriften tegnes hvert sekund; kartets lapper bare når nøkkelen
@@ -4475,14 +4481,14 @@ function _renderMap() {
   const _bak = kortLinje && _bakKall && state.jny && state.jny.from && _stop
     ? stoppBakover(_bakKall, state.jny.from, _stop.name) : [];
   _bak.forEach(st => pts.push([st.lat, st.lon]));
-  others.forEach(s => { if (s.lat != null) pts.push([s.lat, s.lon]); });
+  _andre.forEach(s => { if (s.lat != null) pts.push([s.lat, s.lon]); });
   (walkPts || []).forEach(p => pts.push(p));
   if (_altStopp() && Number.isFinite(_altStopp().lat)) pts.push([_altStopp().lat, _altStopp().lon]);
   if (userPos) pts.push([userPos.lat, userPos.lon]);
 
   // DEG I MIDTEN når ingen retning eller kort er tema: stoppet du er ved og
   // de relevante alternativene, speilet om posisjonen din.
-  const relevante = relevanteStopp(_stop, others, RELEVANT_ANDRE, _relevanteSist, s => stoppInfo(s.id));
+  const relevante = relevanteStopp(_stop, _andre, RELEVANT_ANDRE, _relevanteSist, s => stoppInfo(s.id));
   _relevanteSist = relevante.map(s => s.id);
   // Hver tegning har sitt nummer, så ryddingen bare ser denne tegningens merkelapper.
   const lappKlasse = 'map-label lapp-t' + (++_tegning);
@@ -4515,6 +4521,7 @@ function _renderMap() {
   // T-banestrek ble tegnet — mens lista hadde T-bane 1. Lista og panelet
   // leser nå samme kilde.
   bein = utenSkjulteLinjerBein(filtrerBein(bein, _skjulteModi()), _skjulteLinjer());
+  if (_fkAkt) bein = fokusBein(bein, _anbKart);   // Fokus: bare den anbefalte avgangens linje (v1.218.695)
   // UTGANGSRAMMEN (v1.218.80). Bestilt med skjermbilde: «la dette bli
   // default zoom og kartdetaljnivå» — deg, stoppet, gangruta og den nære
   // delen av hver linje, ikke hele byen. Beinas ende (6. stopp) trakk kartet
@@ -4525,7 +4532,7 @@ function _renderMap() {
   const _gvR = _gåHitVis && rådGjelder(_gåHit.get(_gåHitVis), userPos, _stop, metresBetween) ? _gåHit.get(_gåHitVis) : null;
   const gåRamme = gåHitRamme(userPos, _gvR && _gvR.råd);
   const rammePts = gåRamme ? gåRamme : sentrert
-    ? [userPos, _stop, ...others].filter(s => s && s.lat != null).map(s => [s.lat, s.lon])
+    ? [userPos, _stop, ..._andre].filter(s => s && s.lat != null).map(s => [s.lat, s.lon])
       .concat(utgangBeinPunkter(bein))
       .concat(walkPts || [])
       .concat(_atRetning === 'fly' && _flyKart ? flyRammePunkter(userPos, _flyKart.fly, _flyKart.av) : [])   // flyplassen i rammen bare når den er nær (≤ 12 km)
@@ -4592,7 +4599,9 @@ function _renderMap() {
   };
   const _rkEtikett = (x, s) => { const mk = L.marker([s.lat, s.lon], { icon: makeStoppEtikettIcon(x, _rkNivå.get(x.id)), keyboard: true, title: (s.name || '') + ' (' + (x.avg || []).map(a => a.linje).join(', ') + ')' }); mk.on('click', _brikkeTrykk); return mk; };
   const _rkMain = _stop ? _rkSym.get(_stop.id) : null;
-  if (_stop && _stop.lat != null && _rkMain && (_rkMain.tilbud || _rkMain.anbefalt)) {
+  if (_skjulHoved) {
+    // Fokus (v1.218.695): anbefalingen går fra et annet stopp; det tegnes som anbefalt stopp, ikke dette.
+  } else if (_stop && _stop.lat != null && _rkMain && (_rkMain.tilbud || _rkMain.anbefalt)) {
     _rkEtikett(_rkMain, _stop).addTo(_aLayer);
   } else if (_stop && _stop.lat != null) {
     L.marker([_stop.lat, _stop.lon], {
@@ -4776,9 +4785,9 @@ function _renderMap() {
   // has guessed the wrong stop the reader has to find a disclosure triangle
   // to discover it. On the map the mistake is visible immediately.
   // Det viktigste av de andre stoppene (v1.218.11): stor nål og fast lapp.
-  const viktigst = others.slice().sort(nærViktigFørst(s => stoppInfo(s.id)))[0];
+  const viktigst = _andre.slice().sort(nærViktigFørst(s => stoppInfo(s.id)))[0];
   const _altId = _altStopp() && (_altStopp().id || _altStopp().name);
-  others.forEach(s => {
+  _andre.forEach(s => {
     if (s.lat == null) return;
     // Står allerede som alternativet, med gangtid og gangrute (v1.218.197).
     if (_altId && (s.id === _altId || s.name === _altId)) return;

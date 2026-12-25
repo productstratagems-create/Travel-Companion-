@@ -35,7 +35,7 @@ describe('kartnøkkelen er stabil mot GPS-jitter på en avrundingskant', () => {
   it('tegningen bruker de stabile verdiene, og skjul-chipens modifikator overlever tegningen', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
     expect(a).toMatch(/const _kp = snapPos\(userPos, _keyPos\);/);
-    expect(a).toMatch(/mapKey\(_stop, _kp, others, walkPts/);
+    expect(a).toMatch(/mapKey\(_stop, _kp, _andre, walkPts/);
     expect(a).toMatch(/kartGangNøkkel\(\{ mins: _gangSist\.g \}, \{ gangMin: _gangSist\.a \}\)/);
     expect(a).toMatch(/knapp\.className = 'auto-kart-chip' \+ \(kartChipSide\(lastHånd\(\)\) === 'høyre'/);
   });

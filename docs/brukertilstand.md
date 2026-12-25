@@ -1679,3 +1679,7 @@ Onboarding: finner — ikonene er de samme som på kartet; forstår — kategori
 ## 272. Nøytralt ikon i stedet for stjerne (v1.218.694)
 Ønske: bytt stjerne-ikonet til et nøytralt ikon. Steder uten kjent kategori får nå en kartnål («et sted») i lista og på kartet, ikke stjerne (som kunne leses som favoritt). De andre kategoriene er uendret. Kode: `ikonFor` i `src/opplevelserVedMål.js`. Tester oppdatert + ny; mutant (tilbake til stjerne) fanget. Ikke verifisert: på telefonen.
 Onboarding: ingen ny brukerflate (ett symbol byttet; samme betydning «sted»).
+
+## 273. Kartet i Fokus viser bare det anbefalte (v1.218.695)
+Rapportert med to skjermbilder: i Fokus sto kartet som i vanlig visning, og pekte på Mortensrud (10 min) mens kortet sa «74 fra Øgården, 15 min å gå». Nå (Reisekort, med anbefaling): kartet viser deg, stoppet anbefalingen går fra, gangruta og den anbefalte avgangens linje; andre stopp og linjer er borte, og kart og kort sier det samme. «Vis alt» gir hele kartet. Uten anbefaling / om bord / bil: uendret. Kode: `src/ui/fokusKart.js`, `src/views/auto.js` (`_fkAkt`, `_andre`). Testene ble skrevet etter koden (ikke rødt først); M356–M361 fanget. **Ikke verifisert:** på telefon, jsdom/Chromium-kart med Leaflet (bare kildebinding og rene funksjoner testet), ekte Entur-data; innramming rundt deg + anbefalt stopp følger den eksisterende rammen.
+Onboarding: ingen ny brukerflate — kartet følger bare Fokus-valget brukeren alt har gjort.

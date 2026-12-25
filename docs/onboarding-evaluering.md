@@ -295,3 +295,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 208 | 1.218.695 | Kartet i Fokus filtrert til det anbefalte. | Onboarding: ingen ny brukerflate (Fokus-valget styrer kartet). |
 | 209 | 1.218.696 | Kartet i Fokus: ingen linjer fra annet stopp enn kortets. | Onboarding: ingen ny brukerflate. |
 | 210 | 1.218.697 | Kart = bunnkort: kortets stopp, linje og Fokus. | Onboarding: ingen ny brukerflate. |
+| 211 | 1.218.698 | Filtre virker likt i bunnkort og kart. | Onboarding: ingen ny brukerflate. |

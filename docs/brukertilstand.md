@@ -1626,3 +1626,11 @@ Nå: `src/ui/gnist.js` tegner en firetakket gnist som SVG (18 px i «ved <stopp>
 Tester: `tests/gnist.test.js`; M313–M316 fanget; M317 (standardstørrelsen) overlever fordi alle kall oppgir størrelse: ekvivalent. Målt i Chromium 390 px lys/mørk: 18×18 og 20×20 px, sett tydelig som gnist.
 Ikke verifisert: utseendet på selve telefonen.
 Onboarding: finner — tydeligere merke ved stoppet; forstår — uendret tekst; verdi — uendret.
+
+## 266. Uendelig skroll i opplevelser-underkortet (v1.218.688)
+Ønske: la opplevelser-modalen ha uendelig skroll. Valgt av deg: flere av de som allerede er hentet (ingen ny henting), bare i underkortet.
+Nå: underkortet åpner med 5 steder (nærmeste først); når du skroller nær bunnen legges 5 nye til nedenfor, til alt er vist. Da står én rolig linje: «Det var alt vi fant, lengst ut ca. N m.» (ikke påstått at det ikke finnes mer), og «Flere muligheter i Utflukt →». Bare de nye radene settes inn, så det som står der ikke flytter seg. Kartikonene følger lista (kartet rammes bare første gang). Åpne et sted og gå tilbake beholder lengden. ≤5 resultater: som før. Panelene på avgangsdetaljer/bytte er uendret (5 + Utflukt).
+Kode: `opplevelserUnderkort.js` (vist, `lastMer`, IntersectionObserver, scroll-reserve), `SIDE`/`leggTilSide`/`OPP_TEKST.slutt` i `opplevelserVedMål.js`.
+Tester: `tests/opplevelserUendeligSkroll.test.js`; mutanter M318–M326: sju fanget direkte; M321/M326 overlevde først → tester skjerpet og fanget; M323 (nullstille `vist` ved «prøv igjen») er ekvivalent: knappen finnes bare i feiltilstand, der `vist` alltid er første side.
+Ikke verifisert: ekte skroll i telefon/Safari (IntersectionObserver er prøvd mot en forfalsket klasse; scroll-reserve i jsdom), ekte data.
+Onboarding: finner — skroll er det brukeren allerede gjør; forstår — sluttlinja sier når det er slutt; verdi — flere steder uten ekstra trykk.

@@ -1653,3 +1653,6 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .sv-opp-knapp .gnist,.auto-opp .gnist{flex:none;display:block}
 .sv-opp-knapp>span{overflow:hidden;text-overflow:ellipsis}
 .auto-opp{display:inline-flex;align-items:center;justify-content:center;min-width:2rem;min-height:2rem}
+/* Uendelig skroll i opplevelser-underkortet (v1.218.688): usynlig vakt og en rolig sluttlinje. */
+.ou-vakt{height:1px}
+.ou-slutt{margin:.6rem 0 .2rem;font-size:.8rem;color:var(--text-soft);text-align:center}

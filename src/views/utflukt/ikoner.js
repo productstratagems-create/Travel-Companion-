@@ -33,5 +33,11 @@ export function ikon(doc, navn, { fylt = false } = {}) {
   for (const [tag, a] of IKONER[navn] || IKONER.nøytral) { const e = doc.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); s.append(e); }
   return s;
 }
+/** Samme ikon som `ikon()` men som HTML-streng (v1.218.693): lister bygges som HTML. Én tegning for kart (DOM) og liste (streng). `px`: størrelse. */
+export function ikonHtml(navn, px = 24) {
+  const esc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  const deler = (IKONER[navn] || IKONER.nøytral).map(([tag, a]) => '<' + tag + ' ' + Object.entries(a).map(([k, v]) => k + '="' + esc(v) + '"').join(' ') + '/>').join('');
+  return '<svg class="uf-ikon uf-ikon--' + (IKONER[navn] ? navn : 'nøytral') + '" viewBox="0 0 24 24" width="' + px + '" height="' + px + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + deler + '</svg>';
+}
 /** «Buss 73» → buss, «Tog 838»/«T-bane 4»/«Trikk 11» → tog, «Ferje» → ferje; resten → buss. */
 export const transportIkon = tittel => (/^(tog|t-bane|trikk)/i.test(tittel) ? 'tog' : /^ferje/i.test(tittel) ? 'ferje' : 'buss');

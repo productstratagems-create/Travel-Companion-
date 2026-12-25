@@ -6,14 +6,13 @@
 import { åpneUnderkort } from './underkort.js';
 import { tegnOppIkoner, fjernOppIkoner, nyIkonTilstand } from './opplevelserKart.js';
 import { opplevelserForPanel, oppKartPunkter, stoppNøkkel, OPP_TEKST, SIDE, leggTilSide } from '../opplevelserVedMål.js';
-import { smilefjesSvg } from '../smilefjesVisning.js';
+import { oppRadHtml } from './opplevelserRad.js';
 import { byggOpplevelseArk } from '../views/utflukt/opplevelseark.js';
 import { hentOpplevelser, hentBerikelse } from '../api/opplevelserKilder.js';
 import { visStopp } from '../stopId.js';
 import { esc } from './fmt.js';
 
-const radHtml = (r, i) => '<li><button type="button" class="sv-opp-lenke" data-ou-sted="' + i + '" aria-haspopup="dialog"><strong>' + esc(r.navn) + '</strong> <span>'
-  + (r.smil ? smilefjesSvg(r.smil) + ' ' : '') + esc([r.hva, r.avstand, r.smil ? r.smil.tekst : null].filter(Boolean).join(' · ')) + '</span> <i aria-hidden="true">›</i></button></li>';
+const radHtml = (r, i) => oppRadHtml(r, i, 'data-ou-sted');
 
 /** Listen som HTML (ren): tittel, status eller rader. `res`: undefined/'henter' = leter, null = feil, ellers svaret. `vist` = antall rader (uendelig skroll, v1.218.688): flere igjen gir en vakt, alt vist gir en sluttlinje. */
 export function listeHtml(navn, res, vist = SIDE) {

@@ -1678,3 +1678,8 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 #v-auto .auto-stop-under > .auto-stop-facts,#v-auto .auto-stop-under > .auto-way-note{flex:1 1 auto;min-width:0}
 .auto-chips{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
 #v-auto .auto-chips .auto-stop-more{background:none;cursor:pointer;font:inherit;font-size:13px}
+/* Kategori-ikon foran hver opplevelse (v1.218.693): samme ikon som kartmarkøren. */
+.sv-opp-lenke{display:grid;grid-template-columns:38px 1fr;align-items:start;column-gap:.55rem}
+.sv-opp-ikon{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin-top:.05rem;border-radius:50%;background:rgba(var(--accent-rgb),.14);color:var(--accent)}
+.sv-opp-ikon svg{flex:none;width:20px;height:20px}
+.sv-opp-tekst{display:flex;flex-direction:column;min-width:0}

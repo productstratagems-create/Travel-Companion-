@@ -831,6 +831,8 @@ let _svÅpen = false;
 /** Tom stopp-liste er et sant funn som ellers bare ble «vet ikke hvor den går videre»: loggen sier hvorfor (v1.218.679), én gang per avgang. */
 const _dirLL = dir => dir && Number.isFinite(dir._fromLat) && Number.isFinite(dir._fromLon) ? { lat: dir._fromLat, lon: dir._fromLon } : null;
 let _sistTomtStopp = '';
+let _underKort = null;   // åpent underkort (v1.218.682); lukkes når avgangen byttes
+export function _lukkUnderKort() { if (_underKort) { const u = _underKort; _underKort = null; u.lukk(); } }
 function _loggTomtStopp(c, dir) {
   const sj = (c && c.serviceJourney && c.serviceJourney.estimatedCalls) || [], k = (c && c.serviceJourney && c.serviceJourney.id) || '';
   if (_sistTomtStopp === k) return; _sistTomtStopp = k;
@@ -880,8 +882,12 @@ if (typeof document !== 'undefined') {
     if (sted) {
       const p = opplevelserForPanel(_opp.res), r = p.rader[Number(sted.dataset.oppSted)]; if (!r) return;
       try { logEvent('kart', { handling: 'opplevelser-sted' }); } catch { /* */ }
-      Promise.all([import('./utflukt/opplevelseark.js'), import('../api/opplevelserKilder.js')]).then(([ark, kilder]) =>
-        ark.byggOpplevelseArk(document, document.getElementById('v-selected') || document.body, r.ark, { berik: o => kilder.hentBerikelse(o) }));
+      // UNDERKORT (v1.218.682): i kortformen åpner arket som et eget bunnkort INNE i avgangskortet; ellers som før.
+      Promise.all([import('./utflukt/opplevelseark.js'), import('../api/opplevelserKilder.js'), import('../ui/underkort.js')]).then(([ark, kilder, uk]) => {
+        const kort = document.getElementById('rk-ark'), under = kort && document.getElementById('v-selected') && document.getElementById('v-selected').classList.contains('reisekort') ? uk.åpneUnderkort(kort) : null;
+        _underKort = under;
+        ark.byggOpplevelseArk(document, under ? under.rot : (document.getElementById('v-selected') || document.body), r.ark, { berik: o => kilder.hentBerikelse(o), onLukk: under ? under.lukk : undefined });
+      });
       return;
     }
     if (t && state.sel && t.closest('[data-opp-apne],[data-opp-igjen],[data-opp-utflukt]')) {
@@ -1430,6 +1436,7 @@ export function startSelRefresh() {
 }
 
 export function stopSelRefresh() {
+  _lukkUnderKort();   // underkortet hører til avgangen som vises (v1.218.682)
   if (intervals.sel) { clearInterval(intervals.sel); intervals.sel = null; }
   _selWeather = null;
   _foldÅpen = false;

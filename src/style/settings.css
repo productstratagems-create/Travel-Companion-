@@ -1623,3 +1623,10 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .sv-opp-lenke strong{text-decoration:underline;text-decoration-color:rgba(var(--accent-rgb),.5);text-underline-offset:.18em}
 .sv-opp-lenke i{position:absolute;right:.2rem;top:50%;transform:translateY(-50%);font-style:normal;font-size:1.2rem;color:var(--text-soft)}
 .sv-opp-lenke:focus-visible{outline:2px solid rgba(var(--accent-rgb),.8);outline-offset:2px;border-radius:6px}
+/* UNDERKORT inne i avgangskortet (v1.218.682): opplevelsesarket som eget bunnkort med eget håndtak. Ligger i #rk-ark, så det følger kortet og aldri går utenfor det. */
+.rk-under{position:absolute;left:0;right:0;bottom:0;height:var(--ru-h,60%);z-index:6;display:flex;flex-direction:column;background:var(--card,var(--bg));color:var(--text);border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.35);overflow:hidden}
+.rk-under.rk-drar{user-select:none}
+.rk-under-handle{flex:none;display:flex;justify-content:center;align-items:center;width:100%;min-height:2rem;background:none;border:0;padding:.35rem 0 .2rem;cursor:grab;touch-action:none}
+.rk-under-innhold{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+.rk-under .uf-ark{position:static;max-height:none;height:auto;box-shadow:none;border-radius:0;animation:none;background:none}
+html.rk-under-åpen .fokus-stripe{display:none!important}

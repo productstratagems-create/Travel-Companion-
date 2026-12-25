@@ -279,3 +279,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 192 | 1.218.679 | Rettelse: «hvor går du av?» tom (tidsanker). | Onboarding: uendret; ingen ny brukerflate. |
 | 193 | 1.218.680 | Rettelse: stoppliste mistet ider ved live-lasting. | Onboarding: uendret; ingen ny brukerflate. |
 | 194 | 1.218.681 | Opplevelsesrader åpner detaljark. | Onboarding: finner via ›/understrek, forstår via arkets tittel, verdi: mer om stedet uten å forlate avgangen. |
+| 195 | 1.218.682 | Opplevelsesark som underkort. | Onboarding: håndtaket viser at kortet kan dras; avgangen forblir synlig bak. |

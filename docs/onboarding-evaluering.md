@@ -282,3 +282,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 195 | 1.218.682 | Opplevelsesark som underkort. | Onboarding: håndtaket viser at kortet kan dras; avgangen forblir synlig bak. |
 | 196 | 1.218.683 | Smilefjes + tilsynsdato på spisesteder i ✦. | Onboarding: sirkelen er kjent fra skiltene; datoen sier hvor ferskt; ingen introduksjon. |
 | 197 | 1.218.684 | ✦ på reiser med etapper + opplevelsesikoner på kartet. | Onboarding: ikonene kommer av seg selv når ✦ åpnes; type på ikonet; trykk åpner kortet. |
+| 198 | 1.218.685 | ✦ ved hvert bytte. | Onboarding: knappen står under bytte-raden og navngir stoppet; ett panel om gangen. |

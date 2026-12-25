@@ -279,6 +279,12 @@ export function reiselop(alle, o) {
           + '.</span>'
         : '')
       + '</div>');
+    // ✦ VED BYTTET (v1.218.685): valgfri krok rett under bytte-raden (opplevelser ved stoppet). Uten opsjonen er HTML-en uendret; «bli sittende» er ikke et bytte og får ingen.
+    if (opt.etterBytte) {
+      const tp = l.toPlace || {}, sp = (tp.quay && tp.quay.stopPlace) || tp.stopPlace || {};
+      const ekstra = opt.etterBytte({ k, navn: visStopp(e.til), lat: tp.latitude, lon: tp.longitude, id: sp.id || null });
+      if (ekstra) deler.push(ekstra);
+    }
   });
 
   // Gange ETTER siste kjøretøy: til reisens eget mål, aldri «Destination».

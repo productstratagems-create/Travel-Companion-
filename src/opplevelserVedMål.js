@@ -7,6 +7,10 @@ import { hvaTekst, avstandTekst } from './opplevelser.js';
 import { smilefjesInfo } from './smilefjesVisning.js';
 
 export const OPP_MAKS = 5;
+/** Rader per «side» i underkortets uendelige skroll (v1.218.688): samme tall som panelet, én definisjon. */
+export const SIDE = OPP_MAKS;
+/** Hvor mange rader som vises etter neste side. Ren. */
+export const leggTilSide = (vist, totalt) => Math.min(vist + SIDE, totalt);
 export const OPP_TEKST = Object.freeze({
   knapp: stedNavn => 'ved ' + stedNavn,   // gnisten tegnes foran som SVG (src/ui/gnist.js, v1.218.687)
   tittel: stedNavn => 'Opplevelser ved ' + stedNavn,
@@ -15,6 +19,7 @@ export const OPP_TEKST = Object.freeze({
   feil: 'Kunne ikke hente opplevelser nå — prøv igjen.',
   delvis: 'Ikke alle kilder svarte; lista kan være ufullstendig.',
   utflukt: 'Flere muligheter i Utflukt →',
+  slutt: avstand => 'Det var alt vi fant' + (avstand ? ', lengst ut ' + avstand : '') + '.',
 });
 
 /** Stoppets nøkkel (cache, og målet i panelet): ekte id når den finnes, ellers koordinatene. Én definisjon (v1.218.680). Ren. */

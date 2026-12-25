@@ -30,7 +30,7 @@ describe('målStopp: reise med etapper', () => {
   it('knappen «✦ ved Mortensrud» vises for en kombi-reise (første etapps kall, mål fra siste etappe)', () => {
     const c = { quay: { id: 'QA' }, serviceJourney: { id: 'SJ70', estimatedCalls: [sp('NSR:A', 'Hommelvik', 63.4), sp('NSR:B', 'Hell', 63.44)] } };
     const h = _opplevelserVedMålHtml(c, { key: 'auto-tavle', from: 'Hommelvik', stopId: 'NSR:A', to: 'Mortensrud', toStopId: 'NSR:M', _toLat: 59.8, _toLon: 10.9 });
-    expect(h).toContain('✦ ved Mortensrud');
+    expect(h).toContain('ved Mortensrud');
     expect(_opplevelserVedMålHtml(c, { key: 'auto-tavle', from: 'Hommelvik', stopId: 'NSR:A', to: 'Mortensrud', toStopId: 'NSR:M' })).toBe('');
   });
 });

@@ -19,10 +19,10 @@ beforeEach(() => { hent.mockReset(); logg.mockClear(); document.body.innerHTML =
 describe('_opplevelserVedMålHtml', () => {
   it('lukket: bare knappen med målnavnet, og INGEN henting ved tegning', () => {
     const h = _opplevelserVedMålHtml(call(), { from: 'Mortensrud', stopId: 'NSR:A' });
-    expect(h).toContain('✦ ved Kolsås'); expect(h).toContain('data-opp-apne'); expect(h).not.toContain('sv-opp-panel'); expect(hent).not.toHaveBeenCalled();
+    expect(h).toContain('ved Kolsås'); expect(h).toContain('data-opp-apne'); expect(h).not.toContain('sv-opp-panel'); expect(hent).not.toHaveBeenCalled();
   });
   it('valgt «går av ved» styrer målet; uten stopp med koordinat: ingen knapp', () => {
-    expect(_opplevelserVedMålHtml(call(), { from: 'Mortensrud', stopId: 'NSR:A', toStopId: 'NSR:B', to: 'Bro' })).toContain('✦ ved Bro');
+    expect(_opplevelserVedMålHtml(call(), { from: 'Mortensrud', stopId: 'NSR:A', toStopId: 'NSR:B', to: 'Bro' })).toContain('ved Bro');
     expect(_opplevelserVedMålHtml({ quay: { id: 'QA' }, serviceJourney: { estimatedCalls: [] } }, { from: 'x' })).toBe('');
     expect(_opplevelserVedMålHtml(null, {})).toBe('');
   });

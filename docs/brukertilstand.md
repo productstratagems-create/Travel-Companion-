@@ -1619,3 +1619,10 @@ Kode: `src/ui/opplevelserUnderkort.js` (liste → sted → tilbake), delt kartla
 Tester: `tests/opplevelserAvgangssted.test.js`; mutanter M305–M312 alle fanget (M312, lukking ved stoppbytte, dekkes bare av kildesjekk: selve tegnestien er for tung å kjøre i test).
 Sett: hodet i Chromium 390 px (✦ etter «6 ▾», lys/mørk). Ikke verifisert: åpent underkort på selve Reisekort-skjermen, ekte data, fingerfølelsen.
 Onboarding: finner — ✦ står ved stoppnavnet og er kjent fra avgangsdetaljene; forstår — tittel «Opplevelser ved …»; verdi — se hva som er ved stoppet før du går.
+
+## 265. Gnisten er tegnet, ikke et tegn (v1.218.687)
+Meldt (skjerm 14:27): ✦ ved «ved Ler stasjon» ser ut som et pluss. Årsak: tekst-tegn, ~10 px med tynne armer i monospace.
+Nå: `src/ui/gnist.js` tegner en firetakket gnist som SVG (18 px i «ved <stopp>»-knappene på avgangsdetaljer og bytter, 20 px ved stoppnavnet i Reisekort), `currentColor`, aria-hidden; hjelpeteksten «Opplevelser ved …» er uendret.
+Tester: `tests/gnist.test.js`; M313–M316 fanget; M317 (standardstørrelsen) overlever fordi alle kall oppgir størrelse: ekvivalent. Målt i Chromium 390 px lys/mørk: 18×18 og 20×20 px, sett tydelig som gnist.
+Ikke verifisert: utseendet på selve telefonen.
+Onboarding: finner — tydeligere merke ved stoppet; forstår — uendret tekst; verdi — uendret.

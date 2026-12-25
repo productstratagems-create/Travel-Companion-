@@ -26,6 +26,7 @@ import { shareLegCalendar, canOfferCalendar } from '../api/calShare.js';
 import { updatePlanCtx } from './plan.js';
 import { logMsg } from '../ui/log.js';
 import { esc } from '../ui/fmt.js';
+import { gnistHtml } from '../ui/gnist.js';
 import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { reiselop, kartPunkter, kartUtsnitt } from '../ui/reiselop.js';
 import { flyAvDetaljHtml } from '../ui/flyFrist.js';
@@ -879,7 +880,7 @@ function _oppPanelHtml(c, m) {
       if (p.status !== 'feil') kropp += '<button type="button" class="sv-bytt" data-opp-utflukt="1">' + esc(OPP_TEKST.utflukt) + '</button>';
     }
   }
-  return '<div class="sv-opp" data-opp-nokkel="' + esc(nøkkel) + '"><button type="button" class="sv-opp-knapp' + (åpen ? ' åpen' : '') + '" data-opp-apne="1" data-opp-nokkel="' + esc(nøkkel) + '" aria-expanded="' + åpen + '" title="' + esc(OPP_TEKST.tittel(navn)) + '">' + esc(OPP_TEKST.knapp(navn)) + '</button>'
+  return '<div class="sv-opp" data-opp-nokkel="' + esc(nøkkel) + '"><button type="button" class="sv-opp-knapp' + (åpen ? ' åpen' : '') + '" data-opp-apne="1" data-opp-nokkel="' + esc(nøkkel) + '" aria-expanded="' + åpen + '" title="' + esc(OPP_TEKST.tittel(navn)) + '">' + gnistHtml(18) + '<span>' + esc(OPP_TEKST.knapp(navn)) + '</span></button>'
     + (åpen ? '<div class="sv-opp-panel" role="region" aria-label="' + esc(OPP_TEKST.tittel(navn)) + '">' + kropp + '</div>' : '') + '</div>';
 }
 /** Åpner detaljarket (underkort i kortformen) for rad `i` i ✦-listen; delt av radtrykk og kartikon (v1.218.684). */

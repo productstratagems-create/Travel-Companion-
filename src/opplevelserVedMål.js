@@ -8,7 +8,7 @@ import { smilefjesInfo } from './smilefjesVisning.js';
 
 export const OPP_MAKS = 5;
 export const OPP_TEKST = Object.freeze({
-  knapp: stedNavn => '✦ ved ' + stedNavn,
+  knapp: stedNavn => 'ved ' + stedNavn,   // gnisten tegnes foran som SVG (src/ui/gnist.js, v1.218.687)
   tittel: stedNavn => 'Opplevelser ved ' + stedNavn,
   henter: 'Leter etter opplevelser …',
   tom: stedNavn => 'Fant ingen opplevelser i nærheten av ' + stedNavn + '.',

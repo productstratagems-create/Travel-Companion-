@@ -55,7 +55,7 @@ describe('utseende', () => {
   });
   it('auto-reise: det viktigste av de andre får stor nål og fast lapp', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
-    expect(s).toContain('const viktigst = others.slice().sort(nærViktigFørst(s => stoppInfo(s.id)))[0];');
+    expect(s).toContain('const viktigst = _andre.slice().sort(nærViktigFørst(s => stoppInfo(s.id)))[0];');
     expect(s).toMatch(/viktig: s === viktigst/);
   });
   it('Tavla: per transportmiddel velges de viktigste innen gangavstand, ikke bare de nærmeste', () => {

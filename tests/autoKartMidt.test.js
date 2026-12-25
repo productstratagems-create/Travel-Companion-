@@ -21,7 +21,7 @@ describe('utgangskartet', () => {
     expect(mod.midtpunkt([])).toBe(null);
   });
   it('rammen: deg, stoppet og holdeplassene som er tegnet — uten speiling', () => {
-    expect(ramme).toContain('[userPos, _stop, ...others]');
+    expect(ramme).toContain('[userPos, _stop, ..._andre]');
     expect(ramme).not.toContain('speiletOm(');
     expect(ramme).toContain('_aMap.setView(midtpunkt(rammePts)');
   });

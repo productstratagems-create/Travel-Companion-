@@ -1667,3 +1667,11 @@ Kode: `stopHeadHtml` (chips i `.auto-stop-under`, `data-stop-toggle`), handler b
 Tester: `tests/toppSkisseA.test.js`, `nearbyFold` oppdatert (chip er søsken til navneknappen); mutanter M343–M348 (M343, M345, M346 fanget direkte; M344, M347, M348 overlevde først → testet og fanget).
 Ikke verifisert: på telefonen, i selve Reisekort-skjermen med ekte data (fixturen hadde ikke kortets sidemarginer).
 Onboarding: finner — chipsene står samlet; forstår — som før; verdi — navnet leses i sin helhet.
+
+## 271. Kategori-ikon foran hver opplevelse (v1.218.693)
+Ønske (skjerm 18:58): oppføringene må innledes med et ikon som symbol for kategorien.
+Nå: hver rad har et 20 px ikon i en lys sirkel foran teksten — sti (turruter), kopp (spisesteder), bygning (kultur/severdighet: kirker, museer), blad (natur, strandsoner, kvalitetsområder, friluftsliv), stjerne (annet). Samme ikon som kartmarkøren (`ikonFor`). Gjelder underkortet i Reisekort og panelet «ved <stopp>» på avgangsdetaljer/bytter; detaljarket er uendret. Ikonet er dekor (aria-hidden): kategorien står fortsatt i teksten.
+Kode: `src/ui/opplevelserRad.js` (én delt radbygger; de to kopiene i selected.js og underkortet er borte), `ikonHtml` i `ikoner.js`, CSS `.sv-opp-ikon`.
+Tester: `tests/opplevelserKategoriIkon.test.js`; mutanter M349–M354 alle fanget. Sett i Chromium 390 px lys/mørk med fem kategorier (ikon 20 px, ingen overlapp, lange navn bryter).
+Ikke verifisert: på telefonen, ekte data. «Stjerne» for «annet» kan leses som favoritt; si fra om du vil ha et nøytralt ikon.
+Onboarding: finner — ikonene er de samme som på kartet; forstår — kategori sett før tekst; verdi — raskere skanning av lista.

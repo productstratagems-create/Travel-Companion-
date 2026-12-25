@@ -52,5 +52,5 @@ describe('panel og ark', () => {
     expect(rot.querySelector('.uf-ark-smil svg.smil')).not.toBe(null); expect(rot.querySelector('.uf-ark-smil').textContent).toContain('tilsyn 12.03.2025');
     const rot2 = document.createElement('div'); byggOpplevelseArk(document, rot2, { ...arkDataFor(kafé(null)), smilefjes: null, fakta: [] }, {}); expect(rot2.querySelector('.uf-ark-smil')).toBe(null);
   });
-  it('kilde: raden tegner smilefjeset', () => { expect(readFileSync('src/views/selected.js', 'utf8')).toContain('smilefjesSvg(r.smil)'); });
+  it('kilde: raden tegner smilefjeset', () => { expect(readFileSync('src/ui/opplevelserRad.js', 'utf8')).toContain('smilefjesSvg(r.smil)'); });
 });

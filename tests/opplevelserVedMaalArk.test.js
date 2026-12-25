@@ -24,7 +24,7 @@ describe('arkDataFor', () => {
 describe('kilde', () => {
   it('rader er knapper med indeks, og klikk åpner arket', () => {
     const s = readFileSync('src/views/selected.js', 'utf8');
-    expect(s).toContain('class="sv-opp-lenke" data-opp-sted="');
+    expect(s).toContain("oppRadHtml(r, i, 'data-opp-sted')"); expect(readFileSync('src/ui/opplevelserRad.js', 'utf8')).toContain('class="sv-opp-lenke" \' + attr');
     expect(s).toContain("import('./utflukt/opplevelseark.js')");
     expect(s).toContain("handling: 'opplevelser-sted'");
   });

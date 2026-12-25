@@ -27,6 +27,7 @@ import { updatePlanCtx } from './plan.js';
 import { logMsg } from '../ui/log.js';
 import { esc } from '../ui/fmt.js';
 import { gnistHtml } from '../ui/gnist.js';
+import { oppRadHtml } from '../ui/opplevelserRad.js';
 import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { reiselop, kartPunkter, kartUtsnitt } from '../ui/reiselop.js';
 import { flyAvDetaljHtml } from '../ui/flyFrist.js';
@@ -38,7 +39,6 @@ import { rekkTekst, rekkLinje } from '../rekkLengerNed.js';
 import { endretFraRekk, endretMerkeHtml } from '../ui/endretSted.js';
 import { nesteSving, svingTekst, kursNå, SVING_PÅ } from '../gangSteg.js';
 import { stopsAhead, stoppValgHtml, flettLiveKall } from '../ui/stoppVelger.js';
-import { smilefjesSvg } from '../smilefjesVisning.js';
 import { nyIkonTilstand, tegnOppIkoner } from '../ui/opplevelserKart.js';
 import { loadFreq } from '../api/usage.js';
 import { hentOpplevelser } from '../api/opplevelserKilder.js';
@@ -875,7 +875,7 @@ function _oppPanelHtml(c, m) {
       const p = opplevelserForPanel(_opp.res, Infinity), vist = Math.min(_opp.vist || OPP_MAKS, p.rader.length), flere = p.rader.length - vist;
       kropp = p.status === 'feil' ? '<p class="sv-opp-merk">' + esc(OPP_TEKST.feil) + '</p> <button type="button" class="sv-bytt" data-opp-igjen="1">prøv igjen</button>'
         : p.status === 'tom' ? '<p class="sv-opp-merk">' + esc(OPP_TEKST.tom(navn)) + '</p>'
-        : '<ul class="sv-opp-liste">' + p.rader.slice(0, vist).map((r, i) => '<li><button type="button" class="sv-opp-lenke" data-opp-sted="' + i + '" aria-haspopup="dialog"><strong>' + esc(r.navn) + '</strong> <span>' + (r.smil ? smilefjesSvg(r.smil) + ' ' : '') + esc([r.hva, r.avstand, r.smil ? r.smil.tekst : null].filter(Boolean).join(' · ')) + '</span> <i aria-hidden="true">›</i></button></li>').join('') + '</ul>';
+        : '<ul class="sv-opp-liste">' + p.rader.slice(0, vist).map((r, i) => oppRadHtml(r, i, 'data-opp-sted')).join('') + '</ul>';
       // «VIS FLERE» (v1.218.689): det som alt er hentet, 5 om gangen, på brukerens trykk (siden skroller selv, så ingen skroll-utløser her).
       if (p.status === 'rader') kropp += flere > 0 ? '<button type="button" class="sv-bytt sv-opp-flere" data-opp-flere="1">' + esc(OPP_TEKST.flere(Math.min(flere, SIDE))) + '</button>' : p.rader.length > SIDE ? '<p class="ou-slutt">' + esc(OPP_TEKST.slutt(p.rader[p.rader.length - 1].avstand)) + '</p>' : '';
       if (p.delvis && p.status !== 'feil') kropp += '<p class="sv-opp-merk">' + esc(OPP_TEKST.delvis) + '</p>';

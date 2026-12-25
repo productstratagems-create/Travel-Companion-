@@ -157,6 +157,7 @@ import { fraTider, settFraTid, fraDatoer, settFraDatoTid, KLOKKESLETT_VALG } fro
 import { hjemStopp, gårHjemover, hjemDom, hjemFørsteEtapper, hjemRaskest, annetHjemStopp, hjemGange , hjemoverForslag, søkHjemStopp, lagreHjemoverFra, hjemReiser, hjemReiseFor, byttTekst, byttTillegg, videreLinjer, reiseForTur } from '../hjemover.js';
 import { navTo, oppdaterNav, onboardingBesvart, opphevOnboarding, show as visSkjerm } from '../ui/nav.js';
 import { gnistHtml } from '../ui/gnist.js';
+import { fokusFilterHtml } from '../ui/fokusFilter.js';
 import { retningPilHtml } from '../ui/retningPil.js';
 import { fokusKartAktiv, fokusBein } from '../ui/fokusKart.js';
 import { kortetsStopp, ankerSkjult, hodeEkstra } from '../ui/kortStopp.js';
@@ -1048,7 +1049,7 @@ export { retningsViktig } from '../api/stops.js';   // flyttet dit (v1.218.242):
 /** Avganger per stopp i valgt retning, fra tavlas avganger; null uten retningsvalg. */
 function _retningTelling(nå = Date.now()) {
   if (!_autoTavle || _atRetning === 'alle' || !_dirs || !_dirs.length || !_stop) return null;
-  return avgangerPerStopp(_iRetning(_dirs, nå), _stop.id, nå);
+  return avgangerPerStopp(_kortRetninger(nå), _stop.id, nå);   // filtrene styrer «beste stopp» (v1.218.699)
 }
 /** Kall per stopp-id i dirs, neste time: nabostoppets id eller stoppet ditt. Ren. */
 export function avgangerPerStopp(dirs, egetId, nå) {
@@ -2936,7 +2937,7 @@ function _renderWhere() {
     // påstigningen utenfor, står overskriften; reisen står som rad.
     const kandidat = viaReise && kanVisesHer(viaReise.id, _tavle() && _tavle().id, _dirs)
       ? (viaReise.id === _stop.id ? null : { id: viaReise.id, antall: Infinity, eget: 0 })
-      : (viaReise ? null : listeStoppKandidat(_iRetning(_dirs, nåW), _tavle().id, gangId, nåW, LISTE_TOPP, _stop.id));
+      : (viaReise ? null : listeStoppKandidat(_kortRetninger(nåW), _tavle().id, gangId, nåW, LISTE_TOPP, _stop.id));
     // Etter et trykk: venter reisesøket ennå, vent med svaret (ikke tell først
     // og rett opp etterpå — det ville gitt to bytter).
     if (straks && kv && kv.tps === 'henter') { _hurtigStraks = true; }
@@ -4394,7 +4395,7 @@ function _renderMap() {
     // Beina endres når en avgang går, ikke hvert sekund (ro).
     + '|e' + (!line && !kortLinje ? (_dirs || []).map(d => d.nextMs).join(',')
       // og når en avgang glipper fra rekkevidde: minuttet, bare når nettet vises
-      + '|' + Math.floor(Date.now() / 60000) + '|s' + [..._skjulteModi()].join() + '|l' + [..._skjulteLinjer()].join() + '|x' + _atEkstra.length + '|r' + (_autoTavle ? _atRetning : '-')
+      + '|' + Math.floor(Date.now() / 60000) + '|s' + [..._skjulteModi()].join() + '|l' + [..._skjulteLinjer()].join() + '|x' + _atEkstra.length + '|rv' + (_rekkevidde || '-') + ':' + (_område || '-') + '|r' + (_autoTavle ? _atRetning : '-')
       // Når plattformene kommer, starter beina ved sporene sine (v1.218.81).
       + '|p' + (_stop && Array.isArray(_plattformer(_stop.id)) ? _plattformer(_stop.id).length : '-') : '-');
   // Redraw when the content changed; re-fit when the content OR the frame
@@ -6703,7 +6704,16 @@ function _synligeRetninger(nå = Date.now(), alle = null) {
   const alleDirs = alle || (_atEkstra.length ? [..._dirs, ...groupDirections(_atEkstra, nå)] : _dirs);
   return utenSkjulteLinjerRetninger(filtrerRetninger(alleDirs, _skjulteModi()), _skjulteLinjer());
 }
-function _kortRetninger(nå = Date.now()) { return _iRetning(_synligeRetninger(nå), nå); }
+/** «Hvor langt» (rekkevidde/område) på én retning: samme regel som radene i lista (v1.218.699). Retninger uten kjent rekkevidde slippes gjennom, som i lista. */
+function _passerRekkeDir(d) {
+  if (!_rekkevidde || !d || !d.call || !harRekkevidde(_atRetning) || _atRetning === ETT_BYTTE_VALG /* ETT BYTTE (eksperiment) */) return true;
+  const t = _tavle(), here = (t && t.lat != null) ? { lat: t.lat, lon: t.lon } : null;
+  const x = radRekkevidde(d.call, here, d.frontText);
+  if (!passerRekkevidde(x.rekkevidde, _rekkevidde)) return false;
+  const skala = _rekkevidde === 'regionalt' || _rekkevidde === 'nasjonalt' ? _rekkevidde : null;
+  return skala && _område ? iOmrådeValg(x, skala, _område, _mineOmr) : true;
+}
+function _kortRetninger(nå = Date.now()) { return _iRetning(_synligeRetninger(nå), nå).filter(_passerRekkeDir); }
 /** Retningene ett hurtigvalg slipper gjennom — samme regel for lista og knappene (v1.218.282). */
 function _iValg(dirs, valg, nå = Date.now()) {
   if (valg === 'alle' || !dirs) return dirs;
@@ -7080,7 +7090,8 @@ function _tegnAutoTavle(body) {
     if (fase === 'framme') { if (!_etterAv.frammeTid) _etterAv.frammeTid = nå; if (nå > _etterAv.frammeTid + FRAMME_VIS_MS) { _etterAv = null; return ''; } }
     return fokusEtterHtml({ etter: e, nå, pos });
   })();
-  const _bodyHtml0 = _ovRkHtml + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  const _fokusFilterLinje = fokusPå() ? fokusFilterHtml({ tekst: filterTekstFor(alleDirs), rekkevidde: harRekkevidde(_atRetning) && _rekkevidde ? (REKKEVIDDE_TEKST[_rekkevidde] || '') : '' }, esc) : '';   // «Filter på» (v1.218.699)
+  const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen
@@ -7181,7 +7192,7 @@ function _tegnAutoTavle(body) {
   if (ETT_BYTTE) ettBytteKart(_aMap, L, { aktiv: _atRetning === ETT_BYTTE_VALG, pos: here, ramme: (b, o) => { if (!('_ebFør' in _aMap)) _aMap._ebFør = _aUserMoved; _aUserMoved = true; _aMap.removeLayer(_aLayer); _aMap.fitBounds(b, o); }, ferdig: () => { if (!_aMap) return; if (!_aMap.hasLayer(_aLayer)) _aLayer.addTo(_aMap); if ('_ebFør' in _aMap) { _aUserMoved = _aMap._ebFør; delete _aMap._ebFør; } _aFitKey = ''; _aKey = ''; _renderMap(); } }); // ETT BYTTE (eksperiment)
   rot.qa('[data-rekkevidde]').forEach(b => b.addEventListener('click', () => {
     _rekkevidde = _rekkevidde === b.dataset.rekkevidde ? null : b.dataset.rekkevidde;
-    _område = null;   // nytt skalavalg: gammelt områdevalg gjelder ikke lenger
+    _område = null; _aKey = '';   // nytt skalavalg: gammelt områdevalg gjelder ikke lenger; kartet følger lista (v1.218.699)
     try { storage.set(REKKEVIDDE_KEY, _rekkevidde || ''); noterValg(_rekkevidde || 'alle', false); } catch (_) {}
     _atRull = { vist: -1, tomme: 0 }; _renderBody();
   }));
@@ -7201,6 +7212,11 @@ function _tegnAutoTavle(body) {
   }));
   rot.qa('[data-steder-gruppe]').forEach(b => b.addEventListener('click', () => { skrivValgteGrupper(veksleGruppe(lesValgteGrupper(), b.dataset.stederGruppe)); _stederKart = null; _filterNy(); }));   // steder (v1.218.576)
   rot.qa('[data-fvis-alle]').forEach(b => b.addEventListener('click', () => { nullstillFilter(); _filterNy(); }));
+  rot.qa('[data-fokus-filter-av]').forEach(b => b.addEventListener('click', () => {   // Fokus: nullstill alle filtre, også «hvor langt» (v1.218.699)
+    nullstillFilter(); _rekkevidde = null; _område = null;
+    try { storage.set(REKKEVIDDE_KEY, ''); } catch (_) {}
+    _atRull = { vist: -1, tomme: 0 }; _filterNy();
+  }));
   rot.qa('[data-omr-husk]').forEach(b => b.addEventListener('click', () => {   // husk / glem området (v1.218.448)
     const id = b.dataset.omrHusk;
     _mineOmr = _mineOmr.includes(id) ? _mineOmr.filter(x => x !== id) : [..._mineOmr, id];

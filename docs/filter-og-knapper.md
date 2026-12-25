@@ -11,13 +11,14 @@ Status: **✔** lest i koden og bundet av test · **◐** lest i koden, ikke tes
 | Retning-hurtigvalg (mot sentrum, hjemover, …) | filtrerer rader | beina og symboler (`_iRetning`), nøkkel `|r` | ✔ |
 | «Flere avganger» (`_atEkstra`) | flere rader | **nå** med i beina/symboler; nøkkel `|x` | ✔ rettet v698 |
 | Sortering (`#auto-sort`) | rekkefølge | uendret (rekkefølge er ikke kartinnhold) | ◐ |
-| Rekkevidde/område (regionalt/nasjonalt) | filtrerer rader på endestopp | ingen tilsvarende filter på kartet | ✘ avgrenset: kartet bygger på retninger, ikke endestopp |
+| Rekkevidde/område (regionalt/nasjonalt) | filtrerer rader på endestopp | **nå** samme regel per retning (`_passerRekkeDir`, i `_kortRetninger`); nøkkel `|rv` | ✔ rettet v699 (retninger uten kjent rekkevidde slippes gjennom, som i lista; tallene på knappene regnes fortsatt før filteret) |
 | «7 ▾» (nabostopp) | åpner/lukker listen | kartet viser bare listede stopp (v697) | ◐ |
 | ✦ opplevelser | underkort | opplevelsesmarkører i eget lag | ◐ |
 | Fokus ◐ / «vis alt» ☰ | folder bort rader/filterlinja; kart filtreres til kortets stopp (v695–697) | | ✔ |
-| Filter mens Fokus er på | filterlinja (`#auto-fast`) er foldet, men filteret gjelder fortsatt | samme | ✘ åpen avgjørelse: skjult filter som virker uten at du ser det |
-| Kartbrytere (flere/skjul/vis/utvid/kartknapp) | | kart | ? ikke gjennomgått i denne runden |
+| Filter mens Fokus er på | filterlinja foldet; **nå** én dempet «Filter på · vis alt»-linje når noe er aktivt (`src/ui/fokusFilter.js`, i `FOKUS_ALDRI`) | samme retninger | ✔ rettet v699 |
+| Kartbrytere (skjul/vis/kartknapp/utvid) | | skjul/vis/kartknapp deler `settKartSkjult` og tegner på nytt; utvid er formsyklus | ◐ lest i koden, ikke testet på enhet |
+| «▸ N holdeplasser til … vis» (`#auto-map-flere`, `_visLike`) vs «7 ▾» (`_stopsShown`) | to brytere for beslektede ting (kartets like stopp / listas nabostopp) | i Reisekort tegnes bare listede stopp, så `_visLike` har liten kartvirkning | ✘ åpent: bør slås sammen — produktbeslutning |
 | ↻, ⋮, «bruk GPS igjen / endre» | oppdaterer/endrer posisjon | kart følger posisjon | ◐ |
-| Rangering av «beste stopp» (`_retningTelling`, `listeStoppKandidat`) | bruker `_iRetning(_dirs)` — uten transportmiddel/linjefilter | – | ✘ avgrenset: bestemmer hvilket stopp som er «best», ikke hva som vises; å la filtrene styre det er en produktbeslutning |
+| Rangering av «beste stopp» (`_retningTelling`, `listeStoppKandidat`) | **nå** `_kortRetninger` (filtre + rekkevidde styrer) | – | ✔ rettet v699 |
 
 Ikke verifisert herfra: ekte avganger, telefon, at tabellen er uttømmende (rader med ? og ✘ er det som gjenstår).

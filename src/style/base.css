@@ -11,6 +11,7 @@ html,body{
   min-height:100vh;
   min-height:100dvh;
   background:var(--bg-gradient);
+  background-color:var(--bg);   /* v1.218.703: heldekkende lerret under gradienten — iOS maler ikke `fixed`-bakgrunn ut til skjermkanten ved oppstart (hvit stripe under menyen) */
   background-attachment:fixed;
   color:var(--text);
   font-family:"JetBrains Mono",ui-monospace,monospace;

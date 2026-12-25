@@ -5,6 +5,7 @@
 html[data-theme="light"],
 html[data-theme="light"] body {
   background: linear-gradient(150deg, var(--bg) 0%, var(--surface-2) 100%);
+  background-color: var(--bg);   /* v1.218.703: se base.css */
   background-attachment: fixed;
   color: var(--text);
 }

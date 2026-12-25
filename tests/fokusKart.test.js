@@ -16,15 +16,18 @@ describe('Kartet i Fokus: bare det anbefalte (v1.218.695)', () => {
     expect(fokusKartAktiv({ ...ok, anbefalt: {} })).toBe(false);
     expect(fokusKartAktiv()).toBe(false);
   });
-  it('beina: bare den anbefalte avgangens minutt', () => {
+  it('beina: bare den anbefalte avgangens minutt, fra ankerstoppet', () => {
     const b = [{ id: 1, ms: A.ms + 5000 }, { id: 2, ms: A.ms + 600000 }];
-    expect(fokusBein(b, A).map(x => x.id)).toEqual([1]);
+    expect(fokusBein(b, { ...A, stoppId: 'S1' }, 'S1').map(x => x.id)).toEqual([1]);
   });
-  it('ingen passende bein eller ukjent tid: alle beholdes (kartet blir aldri uten linje)', () => {
+  it('går anbefalingen fra et ANNET stopp enn ankeret: ingen bein (de er ankerets, ikke kortets)', () => {
+    expect(fokusBein([{ id: 1, ms: A.ms }], A, 'S1')).toEqual([]);
+  });
+  it('ingen passende bein: tomt, ikke «alle» (relevant per kortet går foran aldri tomt)', () => {
     const b = [{ id: 2, ms: A.ms + 600000 }];
-    expect(fokusBein(b, A)).toEqual(b);
-    expect(fokusBein(b, { stoppId: 'S2' })).toEqual(b);
-    expect(fokusBein(null, A)).toEqual([]);
+    expect(fokusBein(b, { ...A, stoppId: 'S1' }, 'S1')).toEqual([]);
+    expect(fokusBein(b, { stoppId: 'S1' }, 'S1')).toEqual([]);
+    expect(fokusBein(null, A, 'S1')).toEqual([]);
   });
   it('hovedstoppet skjules bare når anbefalingen går fra et annet stopp', () => {
     expect(fokusSkjulHoved(true, A, { id: 'S1' })).toBe(true);
@@ -37,8 +40,9 @@ describe('Kartet i Fokus: bare det anbefalte (v1.218.695)', () => {
     expect(s).toContain("fokusKartAktiv({ fokus: fokusPå()");
     expect(s).toContain('const _andre = _fkAkt ? [] : others;');
     expect(s).toContain('_andre.forEach(s => {\n    if (s.lat == null) return;');
-    expect(s).toContain('if (_fkAkt) bein = fokusBein(bein, _anbKart);');
+    expect(s).toContain('if (_fkAkt) bein = fokusBein(bein, _anbKart, _stop && _stop.id);');
     expect(s).toContain("+ '|fk' + (_fkAkt ?");
     expect(s).toContain('if (_skjulHoved) {');
+    expect(s).toContain('[userPos, _skjulHoved ? _altStopp() : _stop, ..._andre]');   // rammen: deg + kortets stopp, ikke ankeret som er skjult
   });
 });

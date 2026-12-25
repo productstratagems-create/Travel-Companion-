@@ -55,7 +55,7 @@ Der data ikke finnes, kobles ikke utløseren; appen sier «ikke tilgjengelig» f
 3. **Av som standard.** Ny lagringsnøkkel må registreres i `src/storage.js` og slettes med «slett alt appen husker».
 
 ## Valgene (avgjort ved «bygg hele opplevelsen»)
-1. **Kartet:** står, men filtrert (v1.218.695): på Reisekort med en anbefaling viser det bare deg, stoppet anbefalingen går fra, gangruta dit og den anbefalte avgangens linje (`src/ui/fokusKart.js`). Andre stopp, andre linjer og hovedstoppet (når anbefalingen går fra et annet) tegnes ikke; «vis alt» gir hele kartet. Uten anbefaling, om bord og i bil-modus er kartet som før. Kartets ekstra brytere og verktøysøyle foldes som før.
+1. **Kartet:** står, men filtrert (v1.218.695): på Reisekort med en anbefaling viser det bare deg, stoppet anbefalingen går fra, gangruta dit og den anbefalte avgangens linje — den siste bare når anbefalingen går fra stoppet du står ved (linjene tegnes alltid fra ankeret; går kortet fra et annet stopp tegnes ingen, heller enn feil linje) (`src/ui/fokusKart.js`, v1.218.696). Rammen er deg + kortets stopp. Andre stopp, andre linjer og hovedstoppet (når anbefalingen går fra et annet) tegnes ikke; «vis alt» gir hele kartet. Uten anbefaling, om bord og i bil-modus er kartet som før. Kartets ekstra brytere og verktøysøyle foldes som før.
 2. **Aktivering:** knapp alene (menypunkt og innstilling). Fasen foreslår ikke og slår ikke på.
 3. **Navn:** «Fokusvisning».
 

@@ -31,7 +31,7 @@ describe('Kartet i Fokus: bare det anbefalte (v1.218.695)', () => {
   });
   it('auto.js bruker dem: andre stopp, bein og nøkkel følger Fokus', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
-    expect(s).toContain("fokusKartAktiv({ fokus: fokusPå()");
+    expect(s).toContain("fokusKartAktiv({ fokus: fokusFolder('v-auto')");
     expect(s).toContain('const _andre = _fkAkt ? others.filter(s => _ks.ids.has(s.id)');
     expect(s).toContain('_andre.forEach(s => {\n    if (s.lat == null) return;');
     expect(s).toContain('if (_fkAkt) bein = fokusBein(bein, _anbKart, _stop && _stop.id);');

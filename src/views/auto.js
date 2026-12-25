@@ -7119,15 +7119,17 @@ function _tegnAutoTavle(body) {
     : (rader.length ? '' : '');
   const _fastHtml = _reisekort ? filterDelKortHtml({ hånd: _hånd, åpen: _filterPanel, ikke: _ikkeRad, chips: [], panel: null }) : '';
   // RETNING OG TRANSPORT SOM IKONER (v1.218.669): to små knapper ved stoppnavnet (retning = ikon + valgt retning i ord) og panelet de åpner. Steder ved stoppet ligger som egen seksjon i transport-panelet.
-  const _stederSeksjon = _stSynlig ? '<div class="rk-panel-seksjon"><strong class="rk-panel-seksjon-tittel">Steder ved stoppet</strong>' + stederInnholdHtml(_stederValgt) + '</div>' : '';
+  // «Hvorfor: steder ved stoppet» er et eget panel (v1.218.702); før lå det som seksjon under transport.
   const _ingenValg = _transportDel ? '' : transportIngenValgTekst(filterValg(alleDirs), alleDirs.length);
-  const _transportInnhold = (_transportDel || (_ingenValg ? '<p class="rk-panel-merk">' + esc(_ingenValg) + '</p>' : '')) + _stederSeksjon;
+  const _transportInnhold = _transportDel || (_ingenValg ? '<p class="rk-panel-merk">' + esc(_ingenValg) + '</p>' : '');   // «hvordan»: bare transport (v1.218.702)
   const _ikonPanel = _filterPanel === 'retning' ? { id: 'retning', tittel: 'Retning', innhold: _retningInnhold }
-    : _filterPanel === 'transport' || (_filterPanel === 'steder' && _stSynlig) ? { id: 'transport', tittel: 'Transport og steder', innhold: _transportInnhold } : null;
+    : _filterPanel === 'transport' ? { id: 'transport', tittel: 'Hvordan: transport', innhold: _transportInnhold }
+    : _filterPanel === 'steder' && _stSynlig ? { id: 'steder', tittel: 'Hvorfor: steder ved stoppet', innhold: stederInnholdHtml(_stederValgt) } : null;
   const _ikonHtml = _reisekort
-    ? filterIkonerHtml({ åpen: _filterPanel === 'steder' ? 'transport' : _filterPanel,
+    ? filterIkonerHtml({ åpen: _filterPanel,
         retning: _retningInnhold ? { kort: _retTekst, full: 'Retning: ' + _retTekst, aktiv: _atRetning !== 'alle' || !!_rekkevidde } : null,
-        transport: _transportInnhold ? { full: 'Transportmidler, linjer og steder', aktiv: filterAktivt() || _stederValgt.length > 0 } : null })
+        transport: _transportInnhold ? { full: 'Hvordan: transportmidler og linjer', aktiv: filterAktivt() } : null,
+        steder: _stSynlig ? { full: 'Hvorfor: steder ved stoppet', aktiv: _stederValgt.length > 0 } : null })
       + (_ikonPanel ? filterPanelHtml({ ..._ikonPanel, hånd: _hånd }) : '')
     : '';
   const _ik = _el('auto-ikoner');

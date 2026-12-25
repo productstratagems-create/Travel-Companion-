@@ -1683,3 +1683,7 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .sv-opp-ikon{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin-top:.05rem;border-radius:50%;background:rgba(var(--accent-rgb),.14);color:var(--accent)}
 .sv-opp-ikon svg{flex:none;width:20px;height:20px}
 .sv-opp-tekst{display:flex;flex-direction:column;min-width:0}
+
+/* «Hvordan» og «hvorfor» (v1.218.702): SVG-ikoner i verktøyraden */
+.fi-knapp svg{width:18px;height:18px;display:block}
+.fi-knapp .fi-ikon{display:inline-flex;line-height:0}

@@ -43,10 +43,10 @@ describe('kobling', () => {
     expect(auto).toContain('...(_ik && _ikSkrevet ? _ik.querySelectorAll(sel) : [])');
     expect(auto).toMatch(/&& \(!_ik \|\| \(_ikonHtml === '' \? _ik\.innerHTML === '' : uendretTegning\(\{ sist: _ik\._sistHtml/);
   });
-  it('transport-panelet har «Steder ved stoppet» som egen seksjon, og transport-ikonet lyser også for steder', () => {
-    expect(auto).toContain("Steder ved stoppet</strong>' + stederInnholdHtml(_stederValgt)");
-    expect(auto).toContain('aktiv: filterAktivt() || _stederValgt.length > 0');
-    expect(auto).toContain("_filterPanel === 'steder' ? 'transport' : _filterPanel");
+  it('«Hvorfor: steder ved stoppet» er eget panel, og steder-ikonet lyser for steder (v1.218.702)', () => {
+    expect(auto).toContain("tittel: 'Hvorfor: steder ved stoppet', innhold: stederInnholdHtml(_stederValgt)");
+    expect(auto).toContain('aktiv: _stederValgt.length > 0');
+    expect(auto).toContain('aktiv: filterAktivt() }');
   });
   it('navnet krymper mot ikonene (tilpassNavn)', () => {
     expect(auto).toContain("document.getElementById('auto-ikoner')"); expect(auto).toContain('ir.bottom > rr.top && ir.top < rr.bottom');

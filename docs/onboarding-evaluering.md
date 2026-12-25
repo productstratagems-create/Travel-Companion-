@@ -299,3 +299,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 212 | 1.218.699 | «Filter på» i Fokus; filtre styrer beste stopp og kart. | Onboarding: mikrotekst «Filter på · vis alt» der filteret er skjult; finner: ja (står i Fokus), forstår: ja, verdi: ja. |
 | 213 | 1.218.700 | Kartet viser alt når «vis alt» er trykket. | Onboarding: ingen ny brukerflate. |
 | 214 | 1.218.701 | Aktivt retningsvalg synlig; «husk valget» fjernet; 2 t. | Onboarding: finner ja, forstår ja, verdi ja — mikrotekst «Viser bare: … · Vis alle». |
+| 215 | 1.218.702 | To knapper: hvordan (buss) og hvorfor (kopp). | Onboarding: ikon + tittel «Hvordan: …»/«Hvorfor: …»; finner ja, forstår ja, verdi ja. |

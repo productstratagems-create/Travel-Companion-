@@ -1634,3 +1634,11 @@ Kode: `opplevelserUnderkort.js` (vist, `lastMer`, IntersectionObserver, scroll-r
 Tester: `tests/opplevelserUendeligSkroll.test.js`; mutanter M318–M326: sju fanget direkte; M321/M326 overlevde først → tester skjerpet og fanget; M323 (nullstille `vist` ved «prøv igjen») er ekvivalent: knappen finnes bare i feiltilstand, der `vist` alltid er første side.
 Ikke verifisert: ekte skroll i telefon/Safari (IntersectionObserver er prøvd mot en forfalsket klasse; scroll-reserve i jsdom), ekte data.
 Onboarding: finner — skroll er det brukeren allerede gjør; forstår — sluttlinja sier når det er slutt; verdi — flere steder uten ekstra trykk.
+
+## 267. «Vis flere» i panelet ved stoppet (v1.218.689)
+Spørsmål (skjerm 15:06): hvordan hente flere resultater i panelet «✦ ved <stopp>» på avgangsdetaljene? Før: bare 5 og «Flere muligheter i Utflukt». Valgt av deg: en «Vis flere»-knapp.
+Nå: under de 5 radene står «Vis 5 flere» (siste runde «Vis N flere»); lista vokser på stedet av det som alt er hentet, kartikonene følger, og når alt er vist står «Det var alt vi fant, lengst ut ca. N m.» og Utflukt-knappen. ≤5 resultater: som før. Ny åpning starter på 5. Ingen skroll-utløser i panelet (siden skroller selv).
+Kode: `_opp.vist`, `data-opp-flere` i `selected.js`; `OPP_TEKST.flere`.
+Tester: `tests/opplevelserVisFlere.test.js`; mutanter M327–M333 alle fanget (M331 først ikke: test lagt til som åpner rad 8).
+Ikke verifisert: på telefon, ekte data.
+Onboarding: finner — knappen står der lista slutter; forstår — «Vis 5 flere»; verdi — flere steder uten å forlate skjermen.

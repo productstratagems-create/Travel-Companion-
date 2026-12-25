@@ -288,3 +288,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 201 | 1.218.688 | Uendelig skroll i opplevelser-underkortet. | Onboarding: skroll til bunnen gir flere; sluttlinje sier når det er slutt. |
 | 202 | 1.218.689 | «Vis flere» i panelet ved stoppet. | Onboarding: knapp under lista, sluttlinje når alt er vist. |
 | 203 | 1.218.690 | Underkort ugjennomsiktig; radtekst bryter linja. | Onboarding: ingen brukerflate (rettelse av lesbarhet). |
+| 204 | 1.218.691 | Toppen i Reisekort: segmentert verktøylinje, chips, pil mot stoppet. | Onboarding: samlet verktøylinje, pil viser retning romlig. |

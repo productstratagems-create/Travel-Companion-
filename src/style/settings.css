@@ -1656,3 +1656,20 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 /* Uendelig skroll i opplevelser-underkortet (v1.218.688): usynlig vakt og en rolig sluttlinje. */
 .ou-vakt{height:1px}
 .ou-slutt{margin:.6rem 0 .2rem;font-size:.8rem;color:var(--text-soft);text-align:center}
+/* TOPPEN I REISEKORT RYDDET (v1.218.691): én sammenhengende verktøylinje, chips med ramme, pil mot stoppet. */
+.auto-pil{flex:none;display:inline-block;vertical-align:-2px;margin-right:.35rem;color:var(--accent);transform-origin:50% 50%}
+/* Retning, transport og ⋮ som ÉN segmentert kontroll: knappene deles ramme, bare ytterkantene er runde. */
+#v-auto.reisekort #auto-ikoner{margin-left:.4rem;margin-right:0}
+#v-auto.reisekort .fi-rad{gap:0}
+#v-auto.reisekort .fi-rad .fi-knapp{border-radius:0;margin-left:-1px}
+#v-auto.reisekort .fi-rad .fi-knapp:first-child{border-radius:8px 0 0 8px;margin-left:0}
+#v-auto.reisekort .fi-rad .fi-knapp:last-child{border-radius:0}
+#v-auto.reisekort .auto-knapper{gap:0;margin-left:0}
+#v-auto.reisekort .auto-knapper .board-more-btn{border-radius:0 8px 8px 0;margin-left:-1px;min-height:32px;height:32px;padding-top:0;padding-bottom:0}
+#v-auto.reisekort .auto-knapper .board-more-btn:not(:last-child){border-radius:0}
+#v-auto.reisekort #auto-ikoner:empty + * , #v-auto.reisekort .auto-knapper .board-more-btn:only-child{border-radius:8px}
+/* «6 ▾» og ✦ er knapper, og ser ut som det: samme ramme og høyde (32 px, trykkflate 44). */
+#v-auto .auto-stop-more{display:inline-flex;align-items:center;min-height:32px;padding:0 .5rem;border:1px solid rgba(var(--border-rgb),.5);border-radius:8px;font-size:13px;letter-spacing:0;color:var(--text-soft)}
+.auto-opp{border:1px solid rgba(var(--border-rgb),.5);border-radius:8px;min-width:32px;min-height:32px;color:var(--text-soft);position:relative}
+.auto-opp::before{content:"";position:absolute;inset:-7px -4px}
+#v-auto .auto-stop-rad{align-items:center}

@@ -60,7 +60,7 @@ describe('retningTekst (v1.218.439)', () => {
     expect(retningTekst(f(30))).toBe(''); expect(retningTekst(f(300), { fart: true })).toBe(''); expect(retningTekst(f(300), { ombord: true })).toBe('');
     expect(retningTekst(f(300, null))).toBe(''); expect(retningTekst(null)).toBe('');
   });
-  it('Auto-stopphodet bruker den', () => { expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/retningTekst\(hvorErDu\(\)\.til\(stop\)/); });
+  it('Auto-stopphodet bruker den', () => { expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/hvorErDu\(\)\.til\(stop\)[\s\S]{0,160}retningTekst\(_f,/); });
 });
 
 describe('stopphodet viser retningen (v1.218.439)', () => {
@@ -73,6 +73,25 @@ describe('stopphodet viser retningen (v1.218.439)', () => {
     expect(h.replace(/<[^>]+>/g, ' ')).toMatch(/7 min å gå\s*·\s*mot øst/);
     expect(stopHeadHtml(stopp, 1, false, { walkMins: 7, iFart: true })).not.toContain('mot øst');
     expect(stopHeadHtml(stopp, 1, false, { walkMins: 7, ombordAt: Date.now() + 60000 })).not.toContain('mot øst');
+    state.homeLL = lagre.h; state.walkFromLL = lagre.w;
+  });
+});
+
+describe('pil mot stoppet (v1.218.691)', () => {
+  it('retningPilHtml: grader → rotasjon (normalisert), ingen grader → ingen pil', async () => {
+    const { retningPilHtml } = await import('../src/ui/retningPil.js');
+    for (const [g, ut] of [[0, 0], [45, 45], [90, 90], [180, 180], [270, 270], [359.6, 0], [-90, 270], [720, 0]]) expect(retningPilHtml(g)).toContain('rotate(' + ut + 'deg)');
+    expect(retningPilHtml(null)).toBe(''); expect(retningPilHtml(NaN)).toBe(''); expect(retningPilHtml(undefined)).toBe(''); expect(retningPilHtml(10)).toContain('aria-hidden="true"');
+  });
+  it('stopphodet: pila står foran faktalinja med samme grader som teksten, og bare når teksten står', async () => {
+    const { stopHeadHtml } = await import('../src/views/auto.js');
+    const lagre = { h: state.homeLL, w: state.walkFromLL };
+    state.homeLL = A; state.walkFromLL = null;
+    const stopp = { id: 'S', name: 'Torget', lat: 59.9, lon: 10.7589, distM: 500 };
+    const h = stopHeadHtml(stopp, 1, false, { walkMins: 7 });
+    expect(h).toContain('class="auto-pil"'); expect(h.indexOf('auto-pil')).toBeLessThan(h.indexOf('7 min å gå')); expect(h).toMatch(/data-grader="(8\d|9\d)"/);   // øst ≈ 90°
+    expect(stopHeadHtml(stopp, 1, false, { walkMins: 7, iFart: true })).not.toContain('auto-pil');
+    expect(stopHeadHtml(stopp, 1, false, { walkMins: 7, ombordAt: Date.now() + 60000 })).not.toContain('auto-pil');
     state.homeLL = lagre.h; state.walkFromLL = lagre.w;
   });
 });

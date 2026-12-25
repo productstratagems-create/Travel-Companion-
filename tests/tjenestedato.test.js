@@ -71,3 +71,20 @@ describe('kildeform', () => {
     expect(s.match(/medTjenestedato\(/g).length).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe('TOMT første svar (v1.218.705): turen finnes i et annet døgn', () => {
+  const kall = [{ expectedDepartureTime: '2026-12-10T00:33:00+01:00' }];
+  it('tomt uten dato → prøver i går og bruker det som stemmer (logg 26. des: «kall i turen 0»)', async () => {
+    const hent = vi.fn(async d => (d === '2026-12-09' ? kall : []));
+    const r = await medTjenestedato(hent, NÅ);
+    expect(r).toBe(kall); expect(hent.mock.calls.map(c => c[0])).toEqual([null, '2026-12-09']);
+  });
+  it('tomt også i går → prøver i morgen', async () => {
+    const hent = vi.fn(async d => (d === '2026-12-11' ? [{ expectedDepartureTime: '2026-12-10T03:00:00+01:00' }] : []));
+    expect((await medTjenestedato(hent, NÅ)).length).toBe(1);
+  });
+  it('alt tomt → tomt svar som før, uten å kaste; nettfeil (null) gir ingen ekstra spørringer', async () => {
+    expect(await medTjenestedato(async () => [], NÅ)).toEqual([]);
+    const hent = vi.fn(async () => null); expect(await medTjenestedato(hent, NÅ)).toBeNull(); expect(hent).toHaveBeenCalledTimes(1);
+  });
+});

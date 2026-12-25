@@ -302,3 +302,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 215 | 1.218.702 | To knapper: hvordan (buss) og hvorfor (kopp). | Onboarding: ikon + tittel «Hvordan: …»/«Hvorfor: …»; finner ja, forstår ja, verdi ja. |
 | 216 | 1.218.703 | Hvit stripe under menyen ved oppstart. | Onboarding: ingen brukerflate. |
 | 217 | 1.218.704 | Tomliste uten motsigelse og med én «Vis alle». | Onboarding: forstår ja (én sannhet); ingen ny brukerflate. |
+| 218 | 1.218.705 | «Hvor går du av?» etter midnatt (tjenestedøgn, tomt svar). | Onboarding: ingen ny brukerflate. |

@@ -24,7 +24,8 @@ export function datoKandidater(nå) { return [_oslo(nå - 24 * H), _oslo(nå + 2
  */
 export async function medTjenestedato(hent, nå, rettet) {
   const første = await hent(null);
-  if (!første || !første.length || stemmerMedNå(første, nå)) return første;
+  // TOMT SVAR ER OGSÅ «STEMMER IKKE» (v1.218.705): en tur etter midnatt finnes ikke i dagens døgn (logg 26. des 00:35: «kall i turen 0»); da prøves i går og i morgen. Feil/null (nett) gir ingen ekstra spørringer.
+  if (!første || stemmerMedNå(første, nå)) return første;
   for (const dato of datoKandidater(nå)) {
     let kall = null;
     try { kall = await hent(dato); } catch { /* en dato Entur ikke tar: prøv neste */ }

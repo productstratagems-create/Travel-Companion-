@@ -37,4 +37,11 @@ describe('opplevelsesrad → ark', () => {
     const under = document.querySelector('#rk-ark > .rk-under'); expect(under).not.toBe(null); expect(under.querySelector('#uf-ark-tittel').textContent).toBe('Parken');
     stopSelRefresh(); expect(document.querySelector('.rk-under')).toBe(null);
   });
+  it('spisested: raden har smilefjes og tilsynsdato', async () => {
+    state.sel = { quay: { id: 'QA' }, serviceJourney: { id: 'SJ11', estimatedCalls: [sp('NSR:A', 'A', 59.8), sp('NSR:C', 'Kolsås', 59.91)] }, _dir: { key: 'auto-tavle', from: 'A', stopId: 'NSR:A' } };
+    hent.mockResolvedValue({ liste: [{ navn: 'Sit Kafe Øya', lat: 59.9, lon: 10.7, luft: 600, under: ['spisested'], kat: [], kilder: [{ kilde: 'smilefjes' }], smilefjes: { ord: 'glad', dato: '2025-03-12' } }], status: { turrute: 'ok', miljodir: 'ok', wikidata: 'ok' } });
+    const mount = () => { document.getElementById('s-content').innerHTML = _opplevelserVedMålHtml(state.sel, state.sel._dir); };
+    mount(); document.querySelector('[data-opp-apne]').click(); await flush(); mount();
+    const rad = document.querySelector('[data-opp-sted]'); expect(rad.querySelector('svg.smil')).not.toBe(null); expect(rad.textContent).toContain('tilsyn 12.03.2025');
+  });
 });

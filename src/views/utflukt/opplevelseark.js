@@ -2,6 +2,7 @@
  *  kreditert bilde + Wikipedia-ingress når `berik` (hentBerikelse) svarer. Svikter henting, står det som er kjent — arket tomt for ingress sier det ikke som feil. */
 import { el } from '../pakkerDom.js';
 import { ikon } from './ikoner.js';
+import { smilefjesSvg } from '../../smilefjesVisning.js';
 import { byggOppslag, byggStedHandlinger } from './oppslag.js';
 
 export const OA = Object.freeze({ lukk: 'Lukk', gange: m => `${m} min å gå`, gangeFra: (m, fra) => `${m} min å gå fra ${fra}`, opphold: m => `ca. ${m} min der (et anslag)`, lesMer: 'Les mer på Wikipedia', laster: 'Henter bilde og tekst …',
@@ -16,11 +17,14 @@ export function byggOpplevelseArk(doc, rot, o, h) {
   const lukk = el(doc, 'button', { type: 'button', class: 'uf-rundknapp uf-ark-lukk', id: 'uf-ark-lukk', 'aria-label': OA.lukk }, ikon(doc, 'tilbake'));
   const fakta = [['stjerne', o.etikett], o.gåMin != null ? ['gange', o.gåFra ? OA.gangeFra(o.gåMin, o.gåFra) : OA.gange(o.gåMin)] : null, o.oppholdMin ? ['klokke', OA.opphold(o.oppholdMin)] : null,
     ['klokke', OA.åpning[ånøkkel] + (ånøkkel === 'åpen' && å.åpenTil ? ` (til ${klokke(å.åpenTil)})` : '')]].filter(Boolean);
+  // Spisested fra Mattilsynet (v1.218.683): smilefjeset som skiltet, med tilsynsdato. Utflukts egne ark har ikke feltet og er uendret.
+  const smil = o.smilefjes ? el(doc, 'p', { class: 'uf-ark-smil' }) : null;
+  if (smil) { smil.innerHTML = smilefjesSvg(o.smilefjes, 28); smil.append(' ', el(doc, 'span', { text: o.smilefjes.tekst })); }
   const kilder = el(doc, 'p', { class: 'uf-liten uf-ark-kilde', text: o.fakta.length ? `${OA.kilde}: ${o.fakta.join(' · ')}` : null });
   const lenke = el(doc, 'div', { class: 'uf-ark-lenker' });
   const ark = el(doc, 'section', { class: 'uf-ark', id: 'uf-ark', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'uf-ark-tittel' }, bildeBoks, lukk,
     el(doc, 'div', { class: 'uf-ark-innhold' }, el(doc, 'h3', { id: 'uf-ark-tittel', class: 'uf-ark-tittel', text: o.navn }),
-      el(doc, 'ul', { class: 'uf-meta uf-meta--detalj' }, fakta.map(([i, t]) => el(doc, 'li', {}, el(doc, 'span', { class: 'uf-meta-ikon' }, ikon(doc, i)), ' ', t))), tekstBoks, lenke, byggStedHandlinger(doc, o, h.onKart ? () => { lukkArk(); h.onKart(); } : null), byggOppslag(doc, o.lenker, null), kilder));
+      el(doc, 'ul', { class: 'uf-meta uf-meta--detalj' }, fakta.map(([i, t]) => el(doc, 'li', {}, el(doc, 'span', { class: 'uf-meta-ikon' }, ikon(doc, i)), ' ', t))), ...(smil ? [smil] : []), tekstBoks, lenke, byggStedHandlinger(doc, o, h.onKart ? () => { lukkArk(); h.onKart(); } : null), byggOppslag(doc, o.lenker, null), kilder));
   const lukkArk = () => { ark.remove(); doc.removeEventListener('keydown', esc); if (h.onLukk) h.onLukk(); };
   const esc = e => { if (e.key === 'Escape') lukkArk(); };
   lukk.addEventListener('click', lukkArk); doc.addEventListener('keydown', esc);

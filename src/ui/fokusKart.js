@@ -14,6 +14,3 @@ export function fokusBein(bein, anbefalt, ankerId) {
   const m = Math.floor(anbefalt.ms / 60000);
   return (bein || []).filter(b => Number.isFinite(b.ms) && Math.floor(b.ms / 60000) === m);
 }
-
-/** Hovedstoppets markør/lapp skjules når anbefalingen går fra et ANNET stopp (det tegnes som anbefalt stopp): kort og kart sier da det samme. */
-export const fokusSkjulHoved = (aktiv, anbefalt, stopp) => !!(aktiv && anbefalt && stopp && anbefalt.stoppId !== stopp.id);

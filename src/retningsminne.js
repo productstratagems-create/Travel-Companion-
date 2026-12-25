@@ -1,22 +1,21 @@
 /**
  * RETNINGSVALGETS MINNE (v1.218.518): hvor lenge et valg gjelder, og hva appen lærer av valgene. Ren — lagring og klokke injiseres.
  *  1. KORTLEVD VALG: «hjemover» eller «nært» valgt i går kveld skal ikke stå og tømme lista neste morgen uten at du vet det. Et valg gjelder i VALG_LEVETID_T timer
- *     (eller til du trykker «husk valget»); eldre, eller uten kjent alder, går tilbake til «alle».
+ *     ; eldre, eller uten kjent alder, går tilbake til «alle». («Husk valget» ble fjernet i v1.218.701: et valg som står i det uendelige tømte lista uten at noe sa hvorfor.)
  *  2. LÆRING (lokalt, ingen sporing): hvert valg av et formål logges (høyst LOGG_MAKS). Når det er minst LÆR_MIN_VALG valg i samme 2-timers vindu (±1) og samme dagtype,
  *     og ett formål har minst LÆR_ANDEL av dem, står det først i chip-raden. Bare REKKEFØLGE — aldri et forhåndsvalg (ro, ikke gjetting).
  * Tallene er hypoteser, ikke kalibrert mot ekte bruk (docs/retningschips.md).
  */
 import { erHelgLik } from './dagtype.js';
 
-export const VALG_LEVETID_T = 12;
+export const VALG_LEVETID_T = 2;
 export const LOGG_MAKS = 60;
 export const LÆR_MIN_VALG = 5;
 export const LÆR_ANDEL = 0.6;
 const T = 3_600_000;
 
-/** Gjelder et lagret valg fortsatt? `tid`: da det ble gjort (ms); `husk`: brukeren har bedt om at det huskes. Ukjent alder = utløpt. Ren. */
-export function levende({ tid, husk, nå = Date.now() }) {
-  if (husk) return true;
+/** Gjelder et lagret valg fortsatt? `tid`: da det ble gjort (ms). Ukjent alder = utløpt. Ren. */
+export function levende({ tid, nå = Date.now() }) {
   return Number.isFinite(tid) && nå - tid >= 0 && nå - tid <= VALG_LEVETID_T * T;
 }
 

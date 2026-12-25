@@ -158,6 +158,7 @@ import { hjemStopp, gårHjemover, hjemDom, hjemFørsteEtapper, hjemRaskest, anne
 import { navTo, oppdaterNav, onboardingBesvart, opphevOnboarding, show as visSkjerm } from '../ui/nav.js';
 import { gnistHtml } from '../ui/gnist.js';
 import { fokusFilterHtml } from '../ui/fokusFilter.js';
+import { aktivtValgHtml, aktivtValgTekst } from '../ui/aktivtValg.js';
 import { retningPilHtml } from '../ui/retningPil.js';
 import { fokusKartAktiv, fokusBein } from '../ui/fokusKart.js';
 import { kortetsStopp, ankerSkjult, hodeEkstra } from '../ui/kortStopp.js';
@@ -6405,9 +6406,9 @@ function _kontekstSøkOppdater(id, nå) {
    som et lag utenpå kategoriene — bare for de som oppdager muligheter (alle,
    målområdene, ett bytte), ikke for reiseoppgavene mot sentrum og hjemover. */
 export const REKKEVIDDE_KEY = 't.rekkevidde';
-export const VALG_TID_KEY = 't.retningValgTid', HUSK_KEY = 't.retningHusk', LOGG_KEY = 't.retningLogg';
-/** Gjelder lagrede retnings-/rekkeviddevalg fortsatt? (src/retningsminne.js: 12 timer, eller «husk valget»; ukjent alder = utløpt.) */
-export function valgLevende(nå = Date.now()) { try { return levende({ tid: Number(storage.get(VALG_TID_KEY)), husk: storage.get(HUSK_KEY) === '1', nå }); } catch { return false; } }
+export const VALG_TID_KEY = 't.retningValgTid', LOGG_KEY = 't.retningLogg';
+/** Gjelder lagrede retnings-/rekkeviddevalg fortsatt? (src/retningsminne.js: 2 timer; ukjent alder = utløpt.) */
+export function valgLevende(nå = Date.now()) { try { return levende({ tid: Number(storage.get(VALG_TID_KEY)), nå }); } catch { return false; } }
 export function lesLogg() { try { const v = JSON.parse(storage.get(LOGG_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
 /** Brukerens trykk på et retnings-/rekkeviddevalg: stempel tiden, og logg formålet (lokalt) så chippene kan lære rekkefølgen. */
 export function noterValg(valg, formål = false, nå = Date.now()) {
@@ -6506,13 +6507,10 @@ export function transportFoldHtml(dirs) {
   const tekst = filterTekstFor(dirs);
   return _foldDel({ klasse: ' auto-filterfold--transport' + (tekst ? ' auto-filterfold--aktiv' : ''), navn: 'transport', ikon: '⛭', tekst: tekst || 'transport', liten: 'velg', innhold: del });
 }
-/** «Husk valget» og «nullstill» (v1.218.518): vises bare når et valg ER aktivt. Et valg gjelder 12 timer, med mindre det huskes. Ren bortsett fra lagringen den leser. */
+/** «Vis alle» i retningspanelet (v1.218.701, før: «husk valget · nullstill · gjelder 12 t»): vises bare når et valg ER aktivt. Samme handling som linja over lista. */
 export function valgMinneHtml(retning = _atRetning, rekkevidde = _rekkevidde) {
   if ((!retning || retning === 'alle') && !rekkevidde) return '';
-  let husk = false; try { husk = storage.get(HUSK_KEY) === '1'; } catch { /* */ }
-  return '<div class="at-filter at-valgminne"><button type="button" class="auto-fra-knapp at-husk-valg' + (husk ? ' valgt' : '') + '" data-husk-valg="1" aria-pressed="' + husk + '">' + (husk ? '★ valget huskes' : '☆ husk valget') + '</button>'
-    + '<button type="button" class="auto-fra-knapp at-nullstill" data-nullstill-valg="1">nullstill</button>'
-    + '<small title="' + (husk ? 'Valget står til du nullstiller.' : 'Valget gjelder i 12 timer, så nullstilles det.') + '">' + (husk ? 'står til nullstilt' : 'gjelder 12 t') + '</small></div>';
+  return '<div class="at-filter at-valgminne"><button type="button" class="auto-fra-knapp at-nullstill" data-nullstill-valg="1">Vis alle</button></div>';
 }
 export const AT_RETNING_KEY = 't.autoTavleRetning';
 export function lagretRetning() {
@@ -7090,8 +7088,9 @@ function _tegnAutoTavle(body) {
     if (fase === 'framme') { if (!_etterAv.frammeTid) _etterAv.frammeTid = nå; if (nå > _etterAv.frammeTid + FRAMME_VIS_MS) { _etterAv = null; return ''; } }
     return fokusEtterHtml({ etter: e, nå, pos });
   })();
-  const _fokusFilterLinje = fokusFolder('v-auto') ? fokusFilterHtml({ tekst: filterTekstFor(alleDirs), rekkevidde: harRekkevidde(_atRetning) && _rekkevidde ? (REKKEVIDDE_TEKST[_rekkevidde] || '') : '' }, esc) : '';   // «Filter på» (v1.218.699)
-  const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  const _fokusFilterLinje = fokusFolder('v-auto') ? fokusFilterHtml({ tekst: filterTekstFor(alleDirs) }, esc) : '';   // «Filter på» (v1.218.699): transportmiddel/linje; retning og «hvor langt» står i linja under (v1.218.701)
+  const _aktivtValg = aktivtValgHtml({ tekst: aktivtValgTekst({ retning: _atRetning, retningTekst: _retningTekst(_atRetning), rekkevidde: harRekkevidde(_atRetning) ? _rekkevidde : null, rekkeTekst: REKKEVIDDE_TEKST[_rekkevidde] || '' }) }, esc);   // «Viser bare: …» (v1.218.701)
+  const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + _aktivtValg + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen
@@ -7109,7 +7108,7 @@ function _tegnAutoTavle(body) {
         k.forEach(r => ut.push(_kombiRadHtml(r, kombi.indexOf(r))));
         return ut.join('');
       })() + '</div>' + bunn
-    : merknad + hjemMerk + '<div class="dest-prev-empty">' + (skjulteNavn.length && _dirs.length ? 'alt herfra er skjult av filteret <button type="button" class="auto-fra-knapp" data-fvis-alle="1">vis alle</button>' : rekkeTall && _rekkevidde ? 'ingen avganger herfra går ' + (_rekkevidde === 'lokalt' ? 'bare nært' : _rekkevidde) + ' nå — trykk «' + REKKEVIDDE_TEKST[_rekkevidde] + '» igjen for alle' : (_atRetning !== 'alle' ? 'ingen avganger ' + _retningTekst(_atRetning) + ' herfra nå' : 'ingen avganger herfra den nærmeste timen')) + '</div>');
+    : merknad + hjemMerk + '<div class="dest-prev-empty">' + (skjulteNavn.length && _dirs.length ? 'alt herfra er skjult av filteret <button type="button" class="auto-fra-knapp" data-fvis-alle="1">vis alle</button>' : rekkeTall && _rekkevidde ? 'ingen avganger herfra går ' + (_rekkevidde === 'lokalt' ? 'bare nært' : _rekkevidde) + ' nå — trykk «' + REKKEVIDDE_TEKST[_rekkevidde] + '» igjen for alle' : (_atRetning !== 'alle' ? 'ingen avganger ' + _retningTekst(_atRetning) + ' herfra nå <button type="button" class="auto-fra-knapp" data-nullstill-valg="1">Vis alle</button>' : 'ingen avganger herfra den nærmeste timen')) + '</div>');
   const fast = _el('auto-fast');
   // FILTERRADEN V2 (v1.218.585, src/ui/filterRad.js): én chip-rad (retning · transport · steder), ETT panel som flyter over lista, og «N ikke rekker» som seksjonsrad; tittel/pil/«Ferdig» på tommelsiden (t.hånd).
   const _hånd = lastHånd(), _transportDel = filterDelHtml(alleDirs), _stSynlig = stederVelgerSynlig();
@@ -7234,9 +7233,8 @@ function _tegnAutoTavle(body) {
     if (c) c._flyAv = flyAvFraBein(c._allLegs || c._legs, nærmesteFlyplass(here));
     if (c && typeof window !== 'undefined' && window.tap) window.tap(c);
   }));
-  rot.qa('[data-husk-valg]').forEach(b => b.addEventListener('click', () => { try { storage.set(HUSK_KEY, storage.get(HUSK_KEY) === '1' ? '0' : '1'); } catch { /* */ } _renderBody(); }));
   rot.qa('[data-nullstill-valg]').forEach(b => b.addEventListener('click', () => {
-    _atRetning = 'alle'; _rekkevidde = null; _område = null; _lagreRetning('alle'); try { storage.set(REKKEVIDDE_KEY, ''); storage.set(HUSK_KEY, '0'); } catch { /* */ }
+    _atRetning = 'alle'; _rekkevidde = null; _område = null; _lagreRetning('alle'); try { storage.set(REKKEVIDDE_KEY, ''); } catch { /* */ }
     _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _renderBody(); _renderWhere(); _valgGjort();
   }));
   rot.qa('.at-retning [data-retning]').forEach(b => b.addEventListener('click', () => {

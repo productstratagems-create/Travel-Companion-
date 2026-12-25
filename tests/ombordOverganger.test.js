@@ -43,7 +43,7 @@ describe('Reisekort bruker det', () => {
   const s = readFileSync('src/views/auto.js', 'utf8');
   it('seksjonen settes først i lista, bare i Reisekort og ikke når en reise er startet', () => {
     expect(s).toMatch(/const _ovRkHtml = _reisekort \? _ovTurSeksjon\(nå\)/);
-    expect(s).toMatch(/const _bodyHtml0 = _ovRkHtml \+ _fokusFilterLinje \+ \(/);
+    expect(s).toMatch(/const _bodyHtml0 = _ovRkHtml \+ _fokusFilterLinje \+ _aktivtValg \+ \(/);
     expect(s).toMatch(/const k = state\.jny \? null : turK\(hentOmbord\(\)\);/);
   });
   it('egen cache, én henting per stopp og tur; feil sies', () => {

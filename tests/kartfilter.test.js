@@ -53,9 +53,9 @@ describe('filteret bor i kortet', () => {
     expect(r).toContain('data-fold="retning"'); expect(r).not.toContain('data-fmodus'); expect(r).not.toContain('uten t-bane');
     expect(transportFoldHtml(dirs)).not.toContain('data-fold="retning"');
   });
-  it('transportfolden tegnes ikke når det ikke er noe å velge; husk/nullstill hører til retningen', () => {
+  it('transportfolden tegnes ikke når det ikke er noe å velge; «Vis alle» hører til retningen', () => {
     expect(transportFoldHtml([dir('bus', '71', 'a')])).toBe('');
-    expect(valgMinneHtml('mot', null)).toContain('data-husk-valg');
+    expect(valgMinneHtml('mot', null)).toContain('data-nullstill-valg');
   });
   it('åpen/lukket for transportfolden huskes og er adskilt fra retningsfoldens', async () => {
     const { settFold } = await import('../src/ui/fold.js');

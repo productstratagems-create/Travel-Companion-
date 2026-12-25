@@ -1703,3 +1703,7 @@ Onboarding: «Filter på»-linja er mikrotekst der funksjonen bor (Fokus); ingen
 ## 278. Kartet i «vis alt» (v1.218.700)
 Rapportert med skjermbilde: kortet viste alt (☰ trykket), men kartet var filtrert som i Fokus — ingen linjer mot Trondheim/Steinkjer. Årsak: kartet leste `fokusPå()` (innstillingen), ikke «vis alt»-tilstanden. Rettet: `fokusFolder(visning)`; kartet og «Filter på»-linja bruker den. Mutanter M382–M384 fanget. **Ikke verifisert:** at dette er hele årsaken på telefonen (ikke kjørt mot ekte Trondheim-data); mangler linjene fortsatt i «vis alt», trengs et nytt skjermbilde.
 Onboarding: ingen ny brukerflate — ☰ gjør det knappen sier.
+
+## 279. Retningsvalget: synlig og enkelt (v1.218.701)
+Rapportert med skjermbilde: et gammelt valg («mot Trondheim sentrum») begrenset lista og kartet uten at noe sa det; «nullstill» løste det, men var ikke åpenbart. Nå: én linje over avgangene — «Viser bare: … · Vis alle» — når retning eller «hvor langt» begrenser (også i Fokus); tomlista nevner valget med «Vis alle»; panelraden «husk valget · nullstill · gjelder 12 t» er erstattet av «Vis alle»; valg utløper etter 2 t (var 12); «husk» er fjernet. Avvik fra svaret «til du bytter stopp»: valget slettes ikke ved stoppbytte (ping-pong, v1.218.284). Mutanter M385–M390 (+M387b etter at M387 overlevde og avslørte en svak test) fanget. **Ikke verifisert:** telefon/utseende; at 2 t er riktig lengde (hypotese).
+Onboarding: «Viser bare»-linja er mikrotekst der valget bor: finner (står over lista), forstår (sier hva som begrenser), verdi (ett trykk fri).

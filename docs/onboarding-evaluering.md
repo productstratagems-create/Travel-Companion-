@@ -298,3 +298,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 211 | 1.218.698 | Filtre virker likt i bunnkort og kart. | Onboarding: ingen ny brukerflate. |
 | 212 | 1.218.699 | «Filter på» i Fokus; filtre styrer beste stopp og kart. | Onboarding: mikrotekst «Filter på · vis alt» der filteret er skjult; finner: ja (står i Fokus), forstår: ja, verdi: ja. |
 | 213 | 1.218.700 | Kartet viser alt når «vis alt» er trykket. | Onboarding: ingen ny brukerflate. |
+| 214 | 1.218.701 | Aktivt retningsvalg synlig; «husk valget» fjernet; 2 t. | Onboarding: finner ja, forstår ja, verdi ja — mikrotekst «Viser bare: … · Vis alle». |

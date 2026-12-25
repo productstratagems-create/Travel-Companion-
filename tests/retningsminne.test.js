@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 vi.mock('leaflet', () => ({ default: {} })); vi.mock('leaflet-rotate', () => ({}));
 import { levende, leggTilLogg, lærtRekkefølge, VALG_LEVETID_T, LOGG_MAKS, LÆR_MIN_VALG, LÆR_ANDEL } from '../src/retningsminne.js';
 import { retningsvalg } from '../src/retningsvalg.js';
-import { lagretRetning, lagretRekkevidde, noterValg, lesLogg, valgMinneHtml, HUSK_KEY, VALG_TID_KEY, AT_RETNING_KEY, REKKEVIDDE_KEY } from '../src/views/auto.js';
+import { lagretRetning, lagretRekkevidde, noterValg, lesLogg, valgMinneHtml, VALG_TID_KEY, AT_RETNING_KEY, REKKEVIDDE_KEY } from '../src/views/auto.js';
 import { storage } from '../src/storage.js';
 
 const H = 3_600_000, MAN_MORGEN = new Date(2026, 11, 14, 7, 30).getTime(), LØR_KVELD = new Date(2026, 11, 19, 21, 30).getTime();
@@ -12,26 +12,25 @@ beforeEach(() => { localStorage.clear(); vi.useFakeTimers({ toFake: ['Date'] });
 afterEach(() => vi.useRealTimers());
 
 describe('levende (kortlevd valg)', () => {
-  it('11 t 59 min gjelder, 12 t 01 min er utløpt; «husk» overstyrer; ukjent alder/fremtidig tid er utløpt', () => {
+  it('1 t 59 min gjelder, 2 t 01 min er utløpt; «husk» finnes ikke lenger (v1.218.701); ukjent alder/fremtidig tid er utløpt', () => {
     expect(levende({ tid: MAN_MORGEN - (VALG_LEVETID_T * H - 60000), nå: MAN_MORGEN })).toBe(true);
     expect(levende({ tid: MAN_MORGEN - (VALG_LEVETID_T * H + 60000), nå: MAN_MORGEN })).toBe(false);
-    expect(levende({ tid: MAN_MORGEN - 99 * H, husk: true, nå: MAN_MORGEN })).toBe(true);
+    expect(levende({ tid: MAN_MORGEN - 99 * H, husk: true, nå: MAN_MORGEN })).toBe(false);
     expect(levende({ tid: NaN, nå: MAN_MORGEN })).toBe(false); expect(levende({ nå: MAN_MORGEN })).toBe(false); expect(levende({ tid: MAN_MORGEN + H, nå: MAN_MORGEN })).toBe(false);
-    expect(VALG_LEVETID_T).toBe(12);
+    expect(VALG_LEVETID_T).toBe(2);
   });
 });
 
 describe('lagret valg i Reisekort/Reise', () => {
-  it('REGRESJON: «nært» og «hjemover» valgt i går henger ikke igjen — nye valg gjelder, huskede gjør det alltid', () => {
+  it('REGRESJON: «nært» og «hjemover» valgt tidligere henger ikke igjen — nye valg gjelder i 2 timer', () => {
     storage.set(AT_RETNING_KEY, 'hjem'); storage.set(REKKEVIDDE_KEY, 'lokalt');
     expect(lagretRetning()).toBe('alle'); expect(lagretRekkevidde()).toBe(null);   // uten tidsstempel (gamle lagrede valg) = utløpt
     noterValg('hjem', true); expect(lagretRetning()).toBe('hjem'); expect(lagretRekkevidde()).toBe('lokalt');
-    vi.setSystemTime(MAN_MORGEN + 13 * H); expect(lagretRetning()).toBe('alle'); expect(lagretRekkevidde()).toBe(null);
-    storage.set(HUSK_KEY, '1'); expect(lagretRetning()).toBe('hjem'); expect(lagretRekkevidde()).toBe('lokalt');
+    vi.setSystemTime(MAN_MORGEN + 3 * H); expect(lagretRetning()).toBe('alle'); expect(lagretRekkevidde()).toBe(null);
   });
-  it('«husk valget» og «nullstill» vises bare når et valg er aktivt', () => {
-    expect(valgMinneHtml('alle', null)).toBe(''); const h = valgMinneHtml('hjem', null); expect(h).toContain('data-husk-valg'); expect(h).toContain('data-nullstill-valg'); expect(h).toMatch(/gjelder i 12 timer/);
-    storage.set(HUSK_KEY, '1'); expect(valgMinneHtml('alle', 'lokalt')).toMatch(/valget huskes|Valget står til du nullstiller/);
+  it('«Vis alle» i panelet vises bare når et valg er aktivt (ingen «husk valget»)', () => {
+    expect(valgMinneHtml('alle', null)).toBe(''); const h = valgMinneHtml('hjem', null); expect(h).not.toContain('data-husk-valg'); expect(h).toContain('data-nullstill-valg'); expect(h).toContain('Vis alle');
+    expect(valgMinneHtml('alle', 'lokalt')).toContain('Vis alle');
   });
 });
 

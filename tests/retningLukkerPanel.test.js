@@ -17,7 +17,7 @@ describe('lukker etter valg', () => {
     expect((a.match(/_renderWhere\(\); _valgGjort\(\);/g) || []).length).toBe(2);
     const hj = a.indexOf("if (b.dataset.retning === 'hjem' && !hjemStopp().length)"); const linje = a.slice(hj, a.indexOf('\n', hj));
     expect(linje).not.toContain('_valgGjort');
-    expect(a).toMatch(/data-husk-valg\]'\)\.forEach\(b => b\.addEventListener\('click', \(\) => \{[^\n]*_renderBody\(\); \}\)\);/);
+    expect(a).not.toContain('data-husk-valg');   // v1.218.701: «husk valget» er fjernet
     expect(a).toContain("setTimeout(() => k.classList.remove('fi-puls'), FILTER_PULS_MS)");
     expect(a).toContain("if (!lukkerEtterValg(_filterPanel)) return;\n  clearTimeout(_lukkTid);");   // flervalg-panel lukkes aldri av et valg
     expect(a).toContain("k.classList.add('fi-puls');");

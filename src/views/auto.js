@@ -4295,7 +4295,7 @@ function _renderMap() {
   // prioritet som kartets tema under.
   uthevAvgang(_aMap, _minAvgang(), _stop && _stop.id);
   // Linjene på plattformene i stasjonsblikket (v1.218.230).
-  settPlattformLinjer(_aMap, plattformLinjer(_iRetning(_dirs).map(d => d.call).filter(Boolean), _stop && _stop.id));
+  settPlattformLinjer(_aMap, plattformLinjer(_kortRetninger().map(d => d.call).filter(Boolean), _stop && _stop.id));
   // Formknappen skal alltid stå i søylen (v1.218.89). Sett mangle på telefonen
   // om bord; ikke gjenskapt i proben — så den settes inn igjen om den er borte.
   _sikreFormknapp();
@@ -4394,7 +4394,7 @@ function _renderMap() {
     // Beina endres når en avgang går, ikke hvert sekund (ro).
     + '|e' + (!line && !kortLinje ? (_dirs || []).map(d => d.nextMs).join(',')
       // og når en avgang glipper fra rekkevidde: minuttet, bare når nettet vises
-      + '|' + Math.floor(Date.now() / 60000) + '|s' + [..._skjulteModi()].join() + '|r' + (_autoTavle ? _atRetning : '-')
+      + '|' + Math.floor(Date.now() / 60000) + '|s' + [..._skjulteModi()].join() + '|l' + [..._skjulteLinjer()].join() + '|x' + _atEkstra.length + '|r' + (_autoTavle ? _atRetning : '-')
       // Når plattformene kommer, starter beina ved sporene sine (v1.218.81).
       + '|p' + (_stop && Array.isArray(_plattformer(_stop.id)) ? _plattformer(_stop.id).length : '-') : '-');
   // Redraw when the content changed; re-fit when the content OR the frame
@@ -4521,7 +4521,7 @@ function _renderMap() {
   // kuttet til 4–8 og var et andre, usynlig filter ved siden av lag-panelet.
   // De står igjen som rene funksjoner (foldet, ikke slettet), men kalles ikke.
   // Gå hit alene på kartet (v1.218.144): beina rundt stoppet tegnes ikke da.
-  let bein = sentrert && _stop && !_gåHitVis ? edderkoppBein(_iRetning(_dirs), _tavle().name, Date.now(), _kortRute && _kortRute.navn, _gang ? _gang.mins : null,
+  let bein = sentrert && _stop && !_gåHitVis ? edderkoppBein(_kortRetninger(), _tavle().name, Date.now(), _kortRute && _kortRute.navn, _gang ? _gang.mins : null,
     Infinity, { teller: _beinTeller, stopId: _tavle().id || null }) : [];
   _meldManglendeBein(sentrert && !_gåHitVis, bein, _beinTeller);   // skjult med vilje er ikke «kan ikke tegnes»
   // AV/PÅ PER TRANSPORTMIDDEL (v1.218.67), fra alle beina før filteret.
@@ -4580,7 +4580,7 @@ function _renderMap() {
   const _rkSym = new Map();
   if (_reisekort && _stop) {
     const _nåRk = Date.now(), _ids = new Set(), _alleRk = [_stop, ...others, _altStopp()].filter(x => x && x.id && Number.isFinite(x.lat) && !_ids.has(x.id) && _ids.add(x.id));
-    reisekortStopp({ stopper: _alleRk, dirs: _iRetning(_dirs), tavleStopp: _stop, anbefalt: _anbKart, gangMinFor: x => { const g = gangTil(x); return g ? g.mins : null; }, posisjon: lesPosisjon(_nåRk), nå: _nåRk })
+    reisekortStopp({ stopper: _alleRk, dirs: _kortRetninger(), tavleStopp: _stop, anbefalt: _anbKart, gangMinFor: x => { const g = gangTil(x); return g ? g.mins : null; }, posisjon: lesPosisjon(_nåRk), nå: _nåRk })
       .forEach(x => _rkSym.set(x.id, x));
     // Alternativstoppet har sjelden egne rader i tavla (avgangene kommer fra «rekk den lenger ned»): symbolet bygges av avgangene lappen allerede kjenner, med Reises «rekker».
     const _a = _altStopp();
@@ -6694,6 +6694,16 @@ function _iRetning(dirs, nå = Date.now()) {
   if (!_autoTavle) return dirs;
   return _iValg(dirs, _atRetning, nå);
 }
+/**
+ * RETNINGENE BUNNKORTET VISER (v1.218.698) — ÉN definisjon, lest av lista, anbefalingen, overskriften OG kartet: tavlas retninger (+ «flere avganger»), transportmiddel-filter, linjefilter, så hurtigvalget.
+ * Før leste kartet bare `_iRetning(_dirs)`: skjulte transportmidler/linjer og utvidelsen manglet, så symbolene sto igjen på kartet mens radene var borte.
+ * `alle`: retningene kortet allerede har bygd (identitet teller for «skjult av filteret»-teksten).
+ */
+function _synligeRetninger(nå = Date.now(), alle = null) {
+  const alleDirs = alle || (_atEkstra.length ? [..._dirs, ...groupDirections(_atEkstra, nå)] : _dirs);
+  return utenSkjulteLinjerRetninger(filtrerRetninger(alleDirs, _skjulteModi()), _skjulteLinjer());
+}
+function _kortRetninger(nå = Date.now()) { return _iRetning(_synligeRetninger(nå), nå); }
 /** Retningene ett hurtigvalg slipper gjennom — samme regel for lista og knappene (v1.218.282). */
 function _iValg(dirs, valg, nå = Date.now()) {
   if (valg === 'alle' || !dirs) return dirs;
@@ -6795,7 +6805,7 @@ function _tegnAutoTavle(body) {
   // Kartets filter (lag-panelet) gjelder lista også, og den sier det.
   const skjult = _skjulteModi();
   const alleDirs = _atEkstra.length ? [..._dirs, ...groupDirections(_atEkstra, nå)] : _dirs;
-  const synlige = utenSkjulteLinjerRetninger(filtrerRetninger(alleDirs, skjult), _skjulteLinjer());   // transportmiddel, så linje
+  const synlige = _synligeRetninger(nå, alleDirs);   // transportmiddel, så linje (én definisjon, også kartets: _kortRetninger)
   const etterModus = filtrerRetninger(alleDirs, skjult);
   const skjulteNavn = [...new Set(alleDirs.filter(d => !etterModus.includes(d)).map(d => filterModus(d.lines && d.lines[0] && d.lines[0].mode)))]
     .map(m => MODI_NAVN[m] || m);

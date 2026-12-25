@@ -43,7 +43,7 @@ import { nyIkonTilstand, tegnOppIkoner } from '../ui/opplevelserKart.js';
 import { loadFreq } from '../api/usage.js';
 import { hentOpplevelser } from '../api/opplevelserKilder.js';
 import { logEvent } from '../api/eventLog.js';
-import { målStopp, opplevelserForPanel, oppKartPunkter, stoppNøkkel, OPP_TEKST } from '../opplevelserVedMål.js';
+import { målStopp, opplevelserForPanel, oppKartPunkter, stoppNøkkel, OPP_TEKST, OPP_MAKS, SIDE } from '../opplevelserVedMål.js';
 import { kartForm, settKartForm } from '../ui/kartVerktoy.js';
 import { nesteFokus, fokusRamme, fokusTekst, FOKUS_IKON, KART_FOKUS, detaljFokusData } from '../ui/kartFokus.js';
 /** Avgangsdetalj-kartets form (v1.218.163), samme regel som Rute og Underveis. */
@@ -852,7 +852,7 @@ export function _hvorAvHtml(c, dir) {
   return '<div class="sv-hvor">' + knapp + '<div class="sv-liste">' + stoppValgHtml(stops, loadFreq('arr'), dir.toStopId) + '</div></div>';
 }
 /* OPPLEVELSER VED MÅLET (v1.218.678, easter egg): én liten knapp ved ankomsten. Henter først ved trykk (aldri av seg selv), viser inntil fem, sier tomt og feil hver for seg. */
-let _opp = { nøkkel: null, åpen: false, res: undefined, mål: null };   // res: undefined = ikke hentet, 'henter', ellers svaret (eller null ved feil)
+let _opp = { nøkkel: null, åpen: false, res: undefined, mål: null, vist: OPP_MAKS };   // res: undefined = ikke hentet, 'henter', ellers svaret (eller null ved feil)
 const _oppMål = (c, dir) => c ? målStopp(stopsAhead(c, dir && dir.from, Date.now(), (dir && dir.stopId) || null, _dirLL(dir)), { toStopId: dir && dir.toStopId, toName: dir && dir.to, toLat: dir && dir._toLat, toLon: dir && dir._toLon }) : null;
 const _oppNøkkel = (c, m) => ((c && c.serviceJourney && c.serviceJourney.id) || '') + '|' + (m ? m.id : '');
 export function _opplevelserVedMålHtml(c, dir) {
@@ -872,10 +872,12 @@ function _oppPanelHtml(c, m) {
   if (åpen) {
     if (_opp.res === 'henter' || _opp.res === undefined) kropp = '<p class="sv-opp-merk">' + esc(OPP_TEKST.henter) + '</p>';
     else {
-      const p = opplevelserForPanel(_opp.res);
+      const p = opplevelserForPanel(_opp.res, Infinity), vist = Math.min(_opp.vist || OPP_MAKS, p.rader.length), flere = p.rader.length - vist;
       kropp = p.status === 'feil' ? '<p class="sv-opp-merk">' + esc(OPP_TEKST.feil) + '</p> <button type="button" class="sv-bytt" data-opp-igjen="1">prøv igjen</button>'
         : p.status === 'tom' ? '<p class="sv-opp-merk">' + esc(OPP_TEKST.tom(navn)) + '</p>'
-        : '<ul class="sv-opp-liste">' + p.rader.map((r, i) => '<li><button type="button" class="sv-opp-lenke" data-opp-sted="' + i + '" aria-haspopup="dialog"><strong>' + esc(r.navn) + '</strong> <span>' + (r.smil ? smilefjesSvg(r.smil) + ' ' : '') + esc([r.hva, r.avstand, r.smil ? r.smil.tekst : null].filter(Boolean).join(' · ')) + '</span> <i aria-hidden="true">›</i></button></li>').join('') + '</ul>';
+        : '<ul class="sv-opp-liste">' + p.rader.slice(0, vist).map((r, i) => '<li><button type="button" class="sv-opp-lenke" data-opp-sted="' + i + '" aria-haspopup="dialog"><strong>' + esc(r.navn) + '</strong> <span>' + (r.smil ? smilefjesSvg(r.smil) + ' ' : '') + esc([r.hva, r.avstand, r.smil ? r.smil.tekst : null].filter(Boolean).join(' · ')) + '</span> <i aria-hidden="true">›</i></button></li>').join('') + '</ul>';
+      // «VIS FLERE» (v1.218.689): det som alt er hentet, 5 om gangen, på brukerens trykk (siden skroller selv, så ingen skroll-utløser her).
+      if (p.status === 'rader') kropp += flere > 0 ? '<button type="button" class="sv-bytt sv-opp-flere" data-opp-flere="1">' + esc(OPP_TEKST.flere(Math.min(flere, SIDE))) + '</button>' : p.rader.length > SIDE ? '<p class="ou-slutt">' + esc(OPP_TEKST.slutt(p.rader[p.rader.length - 1].avstand)) + '</p>' : '';
       if (p.delvis && p.status !== 'feil') kropp += '<p class="sv-opp-merk">' + esc(OPP_TEKST.delvis) + '</p>';
       if (p.status !== 'feil') kropp += '<button type="button" class="sv-bytt" data-opp-utflukt="1">' + esc(OPP_TEKST.utflukt) + '</button>';
     }
@@ -885,7 +887,7 @@ function _oppPanelHtml(c, m) {
 }
 /** Åpner detaljarket (underkort i kortformen) for rad `i` i ✦-listen; delt av radtrykk og kartikon (v1.218.684). */
 function _åpneOppSted(i) {
-  const p = opplevelserForPanel(_opp.res), r = p.rader[i]; if (!r) return;
+  const p = opplevelserForPanel(_opp.res, Infinity), r = p.rader[i]; if (!r) return;
   try { logEvent('kart', { handling: 'opplevelser-sted' }); } catch { /* */ }
   _oppValgt = i; _tegnOppKart();
   Promise.all([import('./utflukt/opplevelseark.js'), import('../api/opplevelserKilder.js'), import('../ui/underkort.js')]).then(([ark, kilder, uk]) => {
@@ -901,7 +903,7 @@ export function _testSelKart(m) { _selMap = m; _oppT = nyIkonTilstand(); _tegnOp
 export const _testOppLag = () => _oppT.lag;
 function _oppKartPunkter() {
   if (!_opp.åpen || !_opp.res || _opp.res === 'henter') return [];
-  return oppKartPunkter(opplevelserForPanel(_opp.res).rader);
+  return oppKartPunkter(opplevelserForPanel(_opp.res, Infinity).rader.slice(0, _opp.vist || OPP_MAKS));
 }
 function _tegnOppKart() {
   if (!_selMap) { _oppT = nyIkonTilstand(); return; }
@@ -918,13 +920,14 @@ if (typeof document !== 'undefined') {
     const t = e.target && e.target.closest ? e.target : null;
     const sted = t && state.sel && t.closest('[data-opp-sted]');
     if (sted) { _åpneOppSted(Number(sted.dataset.oppSted)); return; }
-    if (t && state.sel && t.closest('[data-opp-apne],[data-opp-igjen],[data-opp-utflukt]')) {
+    if (t && state.sel && t.closest('[data-opp-apne],[data-opp-igjen],[data-opp-utflukt],[data-opp-flere]')) {
       const c = state.sel, dir = c._dir, kn = t.closest('[data-opp-nokkel]'), m = (kn && _oppMålReg.get(kn.dataset.oppNokkel)) || _oppMål(c, dir); if (!m) return;
       if (t.closest('[data-opp-utflukt]')) { try { logEvent('kart', { handling: 'opplevelser-utflukt' }); } catch { /* */ } show('v-pakker'); return; }
+      if (t.closest('[data-opp-flere]')) { _opp.vist = (_opp.vist || OPP_MAKS) + SIDE; renderSelected(); return; }
       const nøkkel = _oppNøkkel(c, m);
       if (t.closest('[data-opp-igjen]')) { _oppHent(c, m); renderSelected(); return; }
       if (_opp.nøkkel === nøkkel && _opp.åpen) { _opp.åpen = false; renderSelected(); return; }
-      _opp = { nøkkel, åpen: true, res: undefined, mål: m }; try { logEvent('kart', { handling: 'opplevelser-ved-mål' }); } catch { /* */ }
+      _opp = { nøkkel, åpen: true, res: undefined, mål: m, vist: OPP_MAKS }; try { logEvent('kart', { handling: 'opplevelser-ved-mål' }); } catch { /* */ }
       _oppHent(c, m); renderSelected(); return;
     }
     if (!t || !state.sel || !state.sel._dir || state.sel._dir.key !== 'auto-tavle') return;

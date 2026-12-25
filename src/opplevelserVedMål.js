@@ -19,6 +19,7 @@ export const OPP_TEKST = Object.freeze({
   feil: 'Kunne ikke hente opplevelser nå — prøv igjen.',
   delvis: 'Ikke alle kilder svarte; lista kan være ufullstendig.',
   utflukt: 'Flere muligheter i Utflukt →',
+  flere: n => 'Vis ' + n + ' flere',
   slutt: avstand => 'Det var alt vi fant' + (avstand ? ', lengst ut ' + avstand : '') + '.',
 });
 

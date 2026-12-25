@@ -6,6 +6,7 @@ Status: **✔** lest i koden og bundet av test · **◐** lest i koden, ikke tes
 
 | kontroll | bunnkort (liste/anbefaling/overskrift) | kart | status |
 |---|---|---|---|
+| **Hvordan**-knappen (buss-ikon, v702): panelet «Hvordan: transport» med transportmidler og linjer; **Hvorfor**-knappen (kopp-ikon): «Hvorfor: steder ved stoppet» | egne paneler | – | ✔ v702 |
 | Transportmiddel-chips (`fmodus`) | skjuler rader og anbefaling | beina (alt før) **og nå** stoppsymboler/plattformlinjer | ✔ rettet v698 |
 | Linje-chips (`flinje`) | skjuler rader | beina (alt før) **og nå** symboler; nøkkelen tegner på nytt (manglet) | ✔ rettet v698 |
 | Retning-hurtigvalg (mot sentrum, hjemover, …) | filtrerer rader; «Viser bare: … · Vis alle» over lista (v701) | beina og symboler (`_iRetning`), nøkkel `|r` | ✔ |

@@ -284,3 +284,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 197 | 1.218.684 | ✦ på reiser med etapper + opplevelsesikoner på kartet. | Onboarding: ikonene kommer av seg selv når ✦ åpnes; type på ikonet; trykk åpner kortet. |
 | 198 | 1.218.685 | ✦ ved hvert bytte. | Onboarding: knappen står under bytte-raden og navngir stoppet; ett panel om gangen. |
 | 199 | 1.218.686 | ✦ ved avgangsstedet i Reisekort. | Onboarding: ✦ ved stoppnavnet, kjent fra avgangsdetaljene; underkort med liste → sted → tilbake. |
+| 200 | 1.218.687 | Gnisten tegnet som SVG i stedet for tegnet ✦. | Onboarding: tydeligere merke, samme tekst og plassering. |

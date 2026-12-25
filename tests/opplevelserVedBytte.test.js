@@ -49,7 +49,7 @@ describe('✦ ved bytte i selected.js', () => {
     mount(); expect(document.querySelectorAll('[data-opp-apne]').length).toBe(3);
     document.querySelector('#r2 [data-opp-apne]').click(); await flush(); mount();
     expect(hent).toHaveBeenCalledTimes(1); expect(hent.mock.calls[0][0]).toMatchObject({ navn: 'Stjørdal', lat: 63.47, lon: 11.0 });
-    expect(document.querySelectorAll('.sv-opp-panel').length).toBe(1); expect(document.querySelector('#r2 .sv-opp-panel')).not.toBe(null); expect(document.querySelector('#r2').textContent).toContain('✦ ved Stjørdal'); expect(document.querySelector('#r2').textContent).toContain('Fossen');
+    expect(document.querySelectorAll('.sv-opp-panel').length).toBe(1); expect(document.querySelector('#r2 .sv-opp-panel')).not.toBe(null); expect(document.querySelector('#r2').textContent).toContain('ved Stjørdal'); expect(document.querySelector('#r2').textContent).toContain('Fossen');
     document.querySelector('#r3 [data-opp-apne]').click(); await flush(); mount();   // flytter til målet
     expect(document.querySelectorAll('.sv-opp-panel').length).toBe(1); expect(document.querySelector('#r3 .sv-opp-panel')).not.toBe(null); expect(hent).toHaveBeenCalledTimes(2); expect(hent.mock.calls[1][0]).toMatchObject({ navn: 'Mortensrud', lat: 59.8 });
     document.querySelector('#r3 [data-opp-apne]').click(); mount(); expect(document.querySelectorAll('.sv-opp-panel').length).toBe(0);

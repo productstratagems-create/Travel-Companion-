@@ -1531,7 +1531,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .fi-ikon{font-size:15px}
 .fi-tekst{max-width:6.5rem;overflow:hidden;text-overflow:ellipsis}
 .sv-opp{margin:.1rem 0 .5rem}
-.sv-opp-knapp{display:inline-flex;align-items:center;min-height:32px;padding:0 .6rem;border-radius:8px;border:1px solid rgba(var(--border-rgb),.5);background:transparent;color:var(--text-soft);font:inherit;font-size:13px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-opp-knapp{display:inline-flex;align-items:center;gap:.4rem;min-height:32px;padding:0 .6rem;border-radius:8px;border:1px solid rgba(var(--border-rgb),.5);background:transparent;color:var(--text-soft);font:inherit;font-size:13px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sv-opp-knapp.åpen{border-color:var(--accent);color:var(--accent)}
 .sv-opp-panel{margin-top:.4rem;padding:.6rem .75rem;border:1px solid rgba(var(--border-rgb),.4);border-radius:12px}
 .sv-opp-liste{list-style:none;margin:0 0 .4rem;padding:0}.sv-opp-liste li{padding:.25rem 0;display:flex;flex-direction:column}.sv-opp-liste li span,.sv-opp-merk{font-size:.85rem;color:var(--text-soft)}
@@ -1649,3 +1649,7 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 /* Underkortets liste: tittel og rader (v1.218.686). */
 .ou{padding:0 1rem 1rem}
 .ou-tittel{margin:.2rem 0 .5rem;font-size:1rem}
+/* Gnisten er tegnet (v1.218.687): fast størrelse, arver tekstfargen. */
+.sv-opp-knapp .gnist,.auto-opp .gnist{flex:none;display:block}
+.sv-opp-knapp>span{overflow:hidden;text-overflow:ellipsis}
+.auto-opp{display:inline-flex;align-items:center;justify-content:center;min-width:2rem;min-height:2rem}

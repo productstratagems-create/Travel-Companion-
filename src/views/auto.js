@@ -156,6 +156,7 @@ import { storage } from '../storage.js';
 import { fraTider, settFraTid, fraDatoer, settFraDatoTid, KLOKKESLETT_VALG } from '../fraTider.js';
 import { hjemStopp, gårHjemover, hjemDom, hjemFørsteEtapper, hjemRaskest, annetHjemStopp, hjemGange , hjemoverForslag, søkHjemStopp, lagreHjemoverFra, hjemReiser, hjemReiseFor, byttTekst, byttTillegg, videreLinjer, reiseForTur } from '../hjemover.js';
 import { navTo, oppdaterNav, onboardingBesvart, opphevOnboarding, show as visSkjerm } from '../ui/nav.js';
+import { gnistHtml } from '../ui/gnist.js';
 import { åpneOpplevelserUnderkort } from '../ui/opplevelserUnderkort.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
 import { nesteReise, tilstand } from '../nesteReise.js';
@@ -1338,7 +1339,7 @@ export function stopHeadHtml(stop, count, open, extra) {
   // ✦ VED AVGANGSSTEDET (v1.218.686): en liten knapp ved siden av navnet (ikke inni toggle-knappen: knapp i knapp), bare når stoppet har koordinater og kalleren ber om det.
   const opp = extra && extra.opp && stop && Number.isFinite(stop.lat) && Number.isFinite(stop.lon)
     ? '<button type="button" class="auto-opp" data-opp-navn="' + name + '" data-opp-id="' + esc(stop.id || '') + '" data-opp-lat="' + stop.lat + '" data-opp-lon="' + stop.lon
-      + '" aria-label="Opplevelser ved ' + name + '" title="Opplevelser ved ' + name + '">\u2726</button>' : '';
+      + '" aria-label="Opplevelser ved ' + name + '" title="Opplevelser ved ' + name + '">' + gnistHtml(20) + '</button>' : '';
   const rad = h => (opp ? '<div class="auto-stop-rad">' + h + opp + '</div>' : h);
   if (!count) return rad('<div class="' + kl + '">' + head + '</div>') + under;
   return rad('<button class="' + kl + '" type="button" id="auto-stop-toggle"'

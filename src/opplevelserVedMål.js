@@ -45,7 +45,7 @@ export function ikonFor(o) {
   if (erSpisested(o) || h.includes('mat')) return 'kopp';
   if (h.includes('kultur') || h.includes('severdighet')) return 'bygning';
   if (h.includes('natur') || h.includes('friluftsliv') || h.includes('bading') || u.includes('park')) return 'blad';
-  return 'stjerne';
+  return 'pin';   // ukjent kategori: en nøytral kartnål, ikke en stjerne som kan leses som favoritt (v1.218.694)
 }
 /** Rader med koordinat som punkter for kartet: [{ i (radindeks), lat, lon, ikon, navn, ring }]. Ren. */
 export function oppKartPunkter(rader) {

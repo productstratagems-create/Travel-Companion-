@@ -35,11 +35,11 @@ describe('målStopp: reise med etapper', () => {
   });
 });
 describe('ikon per type', () => {
-  it('rute → sti; spisested → kopp; kultur/severdighet → bygning; natur/friluft/bading/park → blad; ellers stjerne', () => {
+  it('rute → sti; spisested → kopp; kultur/severdighet → bygning; natur/friluft/bading/park → blad; ellers kartnål', () => {
     expect(ikonFor({ rute: { type: 'Fotrute' }, hoved: ['natur'] })).toBe('sti'); expect(ikonFor({ under: ['spisested'], hoved: [] })).toBe('kopp'); expect(ikonFor({ hoved: ['mat'] })).toBe('kopp');
     expect(ikonFor({ hoved: ['kultur'] })).toBe('bygning'); expect(ikonFor({ hoved: ['severdighet'] })).toBe('bygning');
     for (const k of ['natur', 'friluftsliv', 'bading']) expect(ikonFor({ hoved: [k] })).toBe('blad'); expect(ikonFor({ hoved: [], under: ['park'] })).toBe('blad');
-    expect(ikonFor({ hoved: ['aktivitet'] })).toBe('stjerne'); expect(ikonFor(null)).toBe('stjerne');
+    expect(ikonFor({ hoved: ['aktivitet'] })).toBe('pin'); expect(ikonFor(null)).toBe('pin');
   });
   it('kartpunkter: bare rader med koordinat, med radindeks, ikon og ring', () => {
     const p = opplevelserForPanel({ liste: [{ navn: 'A', lat: 1, lon: 2, luft: 5, under: ['spisested'], hoved: [], kat: [], kilder: [], smilefjes: { ord: 'glad', dato: '2025-03-12' } }, { navn: 'B', luft: 9, under: [], hoved: ['natur'], kat: [], kilder: [] }], status: {} });

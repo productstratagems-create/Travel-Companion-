@@ -38,10 +38,11 @@ import { endretFraRekk, endretMerkeHtml } from '../ui/endretSted.js';
 import { nesteSving, svingTekst, kursNå, SVING_PÅ } from '../gangSteg.js';
 import { stopsAhead, stoppValgHtml, flettLiveKall } from '../ui/stoppVelger.js';
 import { smilefjesSvg } from '../smilefjesVisning.js';
+import { ikon } from './utflukt/ikoner.js';
 import { loadFreq } from '../api/usage.js';
 import { hentOpplevelser } from '../api/opplevelserKilder.js';
 import { logEvent } from '../api/eventLog.js';
-import { målStopp, opplevelserForPanel, OPP_TEKST } from '../opplevelserVedMål.js';
+import { målStopp, opplevelserForPanel, oppKartPunkter, OPP_TEKST } from '../opplevelserVedMål.js';
 import { kartForm, settKartForm } from '../ui/kartVerktoy.js';
 import { nesteFokus, fokusRamme, fokusTekst, FOKUS_IKON, KART_FOKUS, detaljFokusData } from '../ui/kartFokus.js';
 /** Avgangsdetalj-kartets form (v1.218.163), samme regel som Rute og Underveis. */
@@ -442,7 +443,7 @@ let _selMapKey = '';
 
 export function destroySelMap() {
   if (_selMap) { _selMap.remove(); _selMap = null; _selLayer = null; }
-  _selMapKey = '';
+  _selMapKey = ''; _oppLag = null; _oppSig = '';   // opplevelsesikonene følger kartet ned (v1.218.684)
   /* MARKØREN NULLES HER, OG BARE HER.
    *
    * Den ligger på `_selLayer`, som følger kartet ned — men referansen ville
@@ -851,7 +852,7 @@ export function _hvorAvHtml(c, dir) {
 }
 /* OPPLEVELSER VED MÅLET (v1.218.678, easter egg): én liten knapp ved ankomsten. Henter først ved trykk (aldri av seg selv), viser inntil fem, sier tomt og feil hver for seg. */
 let _opp = { nøkkel: null, åpen: false, res: undefined };   // res: undefined = ikke hentet, 'henter', ellers svaret (eller null ved feil)
-const _oppMål = (c, dir) => c ? målStopp(stopsAhead(c, dir && dir.from, Date.now(), (dir && dir.stopId) || null, _dirLL(dir)), { toStopId: dir && dir.toStopId, toName: dir && dir.to }) : null;
+const _oppMål = (c, dir) => c ? målStopp(stopsAhead(c, dir && dir.from, Date.now(), (dir && dir.stopId) || null, _dirLL(dir)), { toStopId: dir && dir.toStopId, toName: dir && dir.to, toLat: dir && dir._toLat, toLon: dir && dir._toLon }) : null;
 const _oppNøkkel = (c, m) => ((c && c.serviceJourney && c.serviceJourney.id) || '') + '|' + (m ? m.id : '');
 export function _opplevelserVedMålHtml(c, dir) {
   const m = _oppMål(c, dir); if (!m) return '';
@@ -871,6 +872,47 @@ export function _opplevelserVedMålHtml(c, dir) {
   return '<div class="sv-opp"><button type="button" class="sv-opp-knapp' + (åpen ? ' åpen' : '') + '" data-opp-apne="1" aria-expanded="' + åpen + '" title="' + esc(OPP_TEKST.tittel(navn)) + '">' + esc(OPP_TEKST.knapp(navn)) + '</button>'
     + (åpen ? '<div class="sv-opp-panel" role="region" aria-label="' + esc(OPP_TEKST.tittel(navn)) + '">' + kropp + '</div>' : '') + '</div>';
 }
+/** Åpner detaljarket (underkort i kortformen) for rad `i` i ✦-listen; delt av radtrykk og kartikon (v1.218.684). */
+function _åpneOppSted(i) {
+  const p = opplevelserForPanel(_opp.res), r = p.rader[i]; if (!r) return;
+  try { logEvent('kart', { handling: 'opplevelser-sted' }); } catch { /* */ }
+  _oppValgt = i; _tegnOppKart();
+  Promise.all([import('./utflukt/opplevelseark.js'), import('../api/opplevelserKilder.js'), import('../ui/underkort.js')]).then(([ark, kilder, uk]) => {
+    const kort = document.getElementById('rk-ark'), under = kort && document.getElementById('v-selected') && document.getElementById('v-selected').classList.contains('reisekort') ? uk.åpneUnderkort(kort, { onLukk: () => { _oppValgt = -1; _tegnOppKart(); } }) : null;
+    _underKort = under;
+    ark.byggOpplevelseArk(document, under ? under.rot : (document.getElementById('v-selected') || document.body), r.ark, { berik: o => kilder.hentBerikelse(o), onLukk: () => { if (under) under.lukk(); else { _oppValgt = -1; _tegnOppKart(); } } });
+  });
+}
+/* OPPLEVELSENE PÅ KARTET (v1.218.684): ett ikon per sted med koordinat, etter type; trykk åpner samme underkort som raden. Tegnes bare mens ✦-listen er åpen og svaret er her; kartet rammes én gang per åpning. */
+let _oppLag = null, _oppSig = '', _oppValgt = -1, _oppRammet = '';
+/** Bare for tester: setter kartet og tegner opplevelseslaget. */
+export function _testSelKart(m) { _selMap = m; _oppLag = null; _oppSig = ''; _oppRammet = ''; _tegnOppKart(); }
+export const _testOppLag = () => _oppLag;
+function _oppKartPunkter() {
+  if (!_opp.åpen || !_opp.res || _opp.res === 'henter') return [];
+  return oppKartPunkter(opplevelserForPanel(_opp.res).rader);
+}
+function _tegnOppKart() {
+  const fjern = () => { if (_oppLag) { try { _oppLag.remove(); } catch { /* */ } _oppLag = null; } _oppSig = ''; };
+  if (!_selMap) { _oppLag = null; _oppSig = ''; return; }
+  const pkt = _oppKartPunkter();
+  if (!pkt.length) { fjern(); _oppRammet = ''; return; }
+  const sig = pkt.map(x => x.i + x.ikon + x.lat + x.lon).join('|') + '#' + _oppValgt + '#' + (_selMap._leaflet_id || '');
+  if (sig === _oppSig && _oppLag) return;
+  fjern(); _oppSig = sig; _oppLag = L.layerGroup().addTo(_selMap);
+  pkt.forEach(x => {
+    const svg = ikon(document, x.ikon).outerHTML;
+    const m = L.marker([x.lat, x.lon], { icon: L.divIcon({ className: 'sv-opp-mark' + (x.i === _oppValgt ? ' valgt' : ''), html: '<span' + (x.ring ? ' style="--ring:' + x.ring + '"' : '') + '>' + svg + '</span>', iconSize: [30, 30], iconAnchor: [15, 15] }), title: x.navn, keyboard: true, zIndexOffset: x.i === _oppValgt ? 800 : 400 });
+    m.on('click', () => _åpneOppSted(x.i)); m.addTo(_oppLag);
+  });
+  // Én innramming per åpning: målstoppet og stedene. Kartet røres ikke igjen (brukeren eier det).
+  const nøkkel = (_opp.nøkkel || '') + '|åpen';
+  if (_oppRammet !== nøkkel) {
+    _oppRammet = nøkkel;
+    const mål = _oppMål(state.sel, state.sel && state.sel._dir);
+    ramme(_selMap, [...(mål ? [[mål.lat, mål.lon]] : []), ...pkt.map(x => [x.lat, x.lon])], ZOOM.NÆRHET, { animer: true });
+  }
+}
 function _oppHent(c, dir) {
   const m = _oppMål(c, dir); if (!m) return;
   _opp.res = 'henter'; const nøkkel = _opp.nøkkel;
@@ -880,17 +922,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', e => {
     const t = e.target && e.target.closest ? e.target : null;
     const sted = t && state.sel && t.closest('[data-opp-sted]');
-    if (sted) {
-      const p = opplevelserForPanel(_opp.res), r = p.rader[Number(sted.dataset.oppSted)]; if (!r) return;
-      try { logEvent('kart', { handling: 'opplevelser-sted' }); } catch { /* */ }
-      // UNDERKORT (v1.218.682): i kortformen åpner arket som et eget bunnkort INNE i avgangskortet; ellers som før.
-      Promise.all([import('./utflukt/opplevelseark.js'), import('../api/opplevelserKilder.js'), import('../ui/underkort.js')]).then(([ark, kilder, uk]) => {
-        const kort = document.getElementById('rk-ark'), under = kort && document.getElementById('v-selected') && document.getElementById('v-selected').classList.contains('reisekort') ? uk.åpneUnderkort(kort) : null;
-        _underKort = under;
-        ark.byggOpplevelseArk(document, under ? under.rot : (document.getElementById('v-selected') || document.body), r.ark, { berik: o => kilder.hentBerikelse(o), onLukk: under ? under.lukk : undefined });
-      });
-      return;
-    }
+    if (sted) { _åpneOppSted(Number(sted.dataset.oppSted)); return; }
     if (t && state.sel && t.closest('[data-opp-apne],[data-opp-igjen],[data-opp-utflukt]')) {
       const c = state.sel, dir = c._dir, m = _oppMål(c, dir); if (!m) return;
       if (t.closest('[data-opp-utflukt]')) { try { logEvent('kart', { handling: 'opplevelser-utflukt' }); } catch { /* */ } show('v-pakker'); return; }
@@ -1345,6 +1377,7 @@ export function renderSelected() {
   const _vert = (_vs.classList.contains('reisekort') && document.getElementById('rk-innhold')) || _vs;
   if (_al && _al.parentNode === _vert) _vert.insertBefore(ctaDiv, _al); else _vert.appendChild(ctaDiv);
   _renderSelMap(state.sel, dir.from, dir.to, now);
+  _tegnOppKart();   // opplevelsene ved målet på kartet (v1.218.684)
 }
 
 /**

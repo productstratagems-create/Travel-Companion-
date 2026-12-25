@@ -1596,3 +1596,11 @@ Data: Mattilsynets siste tilsyn per spisested, alt i appen (`public/data/smilefj
 Tester: `tests/smilefjesVisning.test.js`, utvidet `tests/opplevelserVedMaalArkKlikk.test.js`; mutanter M282–M289 (M287 viste seg ekvivalent: sammenslåingen tok alt med tilsynet, min duplikatlinje fjernet).
 Sett: sirklene i Chromium. Ikke verifisert: at karakterskalaen (0–1 glad, 2 strek, 3 sur) stemmer med Mattilsynets ekte data (docs/smilefjes.md: hypotese), og hele kortet med spisested på telefon.
 Onboarding: finner — sirkelen er gjenkjennbar fra skiltene; forstår — datoen sier hvor ferskt; verdi — velge spisested uten å søke.
+
+## 262. Opplevelser på reiser med etapper, og ikon per opplevelse på kartet (v1.218.684)
+Meldt (skjerm 12:13, 70 → F6 → T3 Hommelvik → Mortensrud): ✦-knappen manglet på reiser med etapper. Årsak (funnet ved lesing, gjenskapt i test): avgangen bærer første etapps stopp, men målet («Mortensrud») ligger på siste etappe; knappen krever et mål i listen og fikk ikke ett. Nå brukes reisens sluttmål (navn og koordinater fra reisesøket) når det ikke finnes i listen.
+Ønsket: opplevelsene på kartet med hvert sitt ikon. Nå: når ✦-listen er åpen og svaret er kommet, tegnes ett ikon per sted med koordinat: kopp = spisested (ring i smilefjesfarge), blad = natur/friluft/bading/park, søyler = kulturminne/severdighet, sti = turrute, stjerne = annet. Kartet rammes én gang per åpning rundt målstoppet og stedene. Trykk på ikonet åpner samme underkort som raden; valgt ikon er større. Lukkes listen eller byttes avgang, fjernes ikonene.
+Ikke gjort (ikke bedt om): ✦ ved hvert bytte på reisen; kun sluttmålet.
+Tester: `tests/opplevelserKartOgEtapper.test.js` (repro rød før endringen; ekte Leaflet-kart i jsdom), mutanter M290–M297 alle fanget.
+Sett i Chromium: ikonene (lys og mørk; første utgave var uleselig i mørk og ble rettet). Ikke verifisert: reisen i ekte data, og ikonenes lesbarhet ved lav zoom på telefon.
+Onboarding: finner — ikonene dukker opp av seg selv når ✦ er åpnet; forstår — type på ikonet, tittel ved trykk; verdi — se hvor stedene ligger i forhold til mål.

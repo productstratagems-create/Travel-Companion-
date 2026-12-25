@@ -43,6 +43,6 @@ describe('åpneUnderkort', () => {
 describe('kilde', () => {
   it('selected.js bruker underkortet i kortformen og lukker det når avgangen byttes', () => {
     const s = readFileSync('src/views/selected.js', 'utf8');
-    expect(s).toContain("import('../ui/underkort.js')"); expect(s).toContain('uk.åpneUnderkort(kort)'); expect(s).toMatch(/export function stopSelRefresh\(\) \{\n  _lukkUnderKort\(\);/);
+    expect(s).toContain("import('../ui/underkort.js')"); expect(s).toContain('uk.åpneUnderkort(kort, {'); expect(s).toMatch(/export function stopSelRefresh\(\) \{\n  _lukkUnderKort\(\);/);
   });
 });

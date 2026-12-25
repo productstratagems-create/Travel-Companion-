@@ -1634,3 +1634,8 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .smil{vertical-align:-.2em;flex:none}
 .sv-opp-lenke strong .smil{margin-right:.15rem}
 .uf-ark-smil{display:flex;align-items:center;gap:.4rem;margin:.2rem 0 .5rem;font-size:.9rem}
+/* Opplevelsene ved målet på kartet (v1.218.684): rund brikke med typeikon; ring i smilefjesfarge på spisesteder; valgt er litt større. */
+.sv-opp-mark{background:none;border:0}
+.sv-opp-mark span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:#1b2433;border:2px solid var(--ring,rgba(var(--accent-rgb),.9));box-shadow:0 1px 4px rgba(0,0,0,.45);box-sizing:border-box}
+.sv-opp-mark svg{width:16px;height:16px;display:block;stroke-width:2.2}
+.sv-opp-mark.valgt span{transform:scale(1.25);border-width:3px;background:rgba(var(--accent-rgb),.95);color:#fff}

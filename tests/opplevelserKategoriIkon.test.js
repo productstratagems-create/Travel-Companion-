@@ -17,7 +17,7 @@ const flush = () => new Promise(r => setTimeout(r, 20));
 const O = (navn, extra, i) => ({ navn, lat: 63.4 + i * 0.0003, lon: 10.8, luft: 100 + i * 50, under: [], hoved: [], kat: [], kilder: [{ kilde: 'wikidata' }], ...extra });
 const LISTE = [O('Homlastien', { rute: true }, 0), O('Stasjon Grill', { under: ['spisested'], smilefjes: { ord: 'glad', dato: '2025-03-12' }, kilder: [{ kilde: 'smilefjes' }] }, 1), O('Hommelvik kirke', { hoved: ['kultur'] }, 2), O('Hommelvik stasjonsfjære', { hoved: ['natur'] }, 3), O('Noe annet', {}, 4)];
 const RES = { liste: LISTE, status: { turrute: 'ok', miljodir: 'ok', wikidata: 'ok' } };
-const FORVENTET = { Homlastien: 'sti', 'Stasjon Grill': 'kopp', 'Hommelvik kirke': 'bygning', 'Hommelvik stasjonsfjære': 'blad', 'Noe annet': 'stjerne' };
+const FORVENTET = { Homlastien: 'sti', 'Stasjon Grill': 'kopp', 'Hommelvik kirke': 'bygning', 'Hommelvik stasjonsfjære': 'blad', 'Noe annet': 'pin' };
 beforeEach(() => { hent.mockReset(); document.body.innerHTML = ''; });
 
 describe('ikonHtml', () => {
@@ -50,4 +50,5 @@ describe('kategori → ikon, og lik kartmarkøren', () => {
     for (const b of rader) expect(b.querySelector('.sv-opp-ikon svg').getAttribute('class')).toContain('uf-ikon--' + FORVENTET[b.querySelector('strong').textContent]);
   });
 });
+describe('ukjent kategori', () => { it('får kartnål, aldri stjerne, i rad og kart', () => { expect(ikonFor({})).toBe('pin'); expect(ikonFor({ hoved: ['aktivitet'] })).not.toBe('stjerne'); expect(oppRadHtml({ navn: 'X', ikon: ikonFor({}) }, 0, 'data-x')).not.toContain('uf-ikon--stjerne'); }); });
 describe('CSS', () => { it('ikonet er en sirkel i aksentfarge, raden et rutenett', () => { const css = readFileSync('src/style/settings.css', 'utf8'); expect(css).toMatch(/\.sv-opp-ikon\{[^}]*border-radius:50%[^}]*color:var\(--accent\)/); expect(css).toContain('.sv-opp-lenke{display:grid;grid-template-columns:38px 1fr'); }); });

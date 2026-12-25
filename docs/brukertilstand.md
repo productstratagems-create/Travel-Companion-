@@ -1675,3 +1675,7 @@ Kode: `src/ui/opplevelserRad.js` (én delt radbygger; de to kopiene i selected.j
 Tester: `tests/opplevelserKategoriIkon.test.js`; mutanter M349–M354 alle fanget. Sett i Chromium 390 px lys/mørk med fem kategorier (ikon 20 px, ingen overlapp, lange navn bryter).
 Ikke verifisert: på telefonen, ekte data. «Stjerne» for «annet» kan leses som favoritt; si fra om du vil ha et nøytralt ikon.
 Onboarding: finner — ikonene er de samme som på kartet; forstår — kategori sett før tekst; verdi — raskere skanning av lista.
+
+## 272. Nøytralt ikon i stedet for stjerne (v1.218.694)
+Ønske: bytt stjerne-ikonet til et nøytralt ikon. Steder uten kjent kategori får nå en kartnål («et sted») i lista og på kartet, ikke stjerne (som kunne leses som favoritt). De andre kategoriene er uendret. Kode: `ikonFor` i `src/opplevelserVedMål.js`. Tester oppdatert + ny; mutant (tilbake til stjerne) fanget. Ikke verifisert: på telefonen.
+Onboarding: ingen ny brukerflate (ett symbol byttet; samme betydning «sted»).

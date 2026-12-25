@@ -11,6 +11,8 @@ import { describe, it, expect } from 'vitest';
 import { nearbyLabel, nearbyToggleHtml } from '../src/views/settings.js';
 import { stopHeadHtml } from '../src/views/auto.js';
 
+// «6 ▾» er en chip på faktalinja (v1.218.692), søsken til navneknappen: hele hodet parses som container.
+const parseAlle = (html) => { const el = document.createElement('div'); el.innerHTML = html; return el; };
 const parse = (html) => {
   const el = document.createElement('div');
   el.innerHTML = html;
@@ -66,12 +68,12 @@ describe('nearbyToggleHtml', () => {
   // box shipped unstyled in the first place.
   it('wears the same caret as the stop list on auto-reise', () => {
     const stop = { name: 'Mortensrud', distM: 500 };
-    const auto = parse(stopHeadHtml(stop, 7, false, {}));
+    const auto = parseAlle(stopHeadHtml(stop, 7, false, {}));
     const mine = parse(nearbyToggleHtml(7, false));
     const caretOf = (el) => el.querySelector('.auto-stop-more').textContent.trim().slice(-1);
     expect(caretOf(mine)).toBe(caretOf(auto));
 
-    const autoOpen = parse(stopHeadHtml(stop, 7, true, {}));
+    const autoOpen = parseAlle(stopHeadHtml(stop, 7, true, {}));
     const mineOpen = parse(nearbyToggleHtml(7, true));
     expect(caretOf(mineOpen)).toBe(caretOf(autoOpen));
     // And the two carets differ from each other, or the test says nothing.

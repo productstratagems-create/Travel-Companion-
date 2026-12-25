@@ -1325,31 +1325,28 @@ export function stopHeadHtml(stop, count, open, extra) {
   // The name in its own element so it can be given an ellipsis. It used to be
   // a bare text node beside the caret, which is also why a browser probe that
   // swept ELEMENTS could not see it overflow — it had no box of its own.
+  // NAVNET ALENE (v1.218.692): «6 ▾» og ✦ ligger som chips på faktalinja, ikke på navneraden — lange navn trunkeres ikke for chipsenes skyld.
   const head = '<span class="auto-stop-name">'
     + '<span class="auto-stop-label" title="' + name + '">' + name + '</span>'
-    + (count > 0
-      ? '<span class="auto-stop-more">' + (open ? '' : count + ' ')
-        + (open ? '▴' : '▾') + '</span>'
-      : '')
     + '</span>';
-  // FAKTA UNDER, UTENFOR NAVNET (v1.218.30). Kart- og sorteringsknappene
-  // flyter til høyre for overskriften; navnet står ved siden av dem, og
-  // faktaene inni navnet ble brutt i den smale spalten («5 min / gange»).
-  // Som egen blokk med clear:right starter de under knappene, i full bredde.
-  // Kompakt om bord (v1.218.69): avstanden til fots er ikke spørsmålet.
-  const under = facts && !(extra && extra.kompakt) ? '<div class="auto-stop-under">' + facts + '</div>' : '';
+  // FAKTA UNDER, UTENFOR NAVNET (v1.218.30). Kompakt om bord (v1.218.69): avstanden til fots er ikke spørsmålet.
   const kl = 'auto-stop' + (extra && extra.kompakt ? ' kompakt' : '');
-  // ✦ VED AVGANGSSTEDET (v1.218.686): en liten knapp ved siden av navnet (ikke inni toggle-knappen: knapp i knapp), bare når stoppet har koordinater og kalleren ber om det.
+  // ✦ VED AVGANGSSTEDET (v1.218.686): bare når stoppet har koordinater og kalleren ber om det.
   const opp = extra && extra.opp && stop && Number.isFinite(stop.lat) && Number.isFinite(stop.lon)
     ? '<button type="button" class="auto-opp" data-opp-navn="' + name + '" data-opp-id="' + esc(stop.id || '') + '" data-opp-lat="' + stop.lat + '" data-opp-lon="' + stop.lon
       + '" aria-label="Opplevelser ved ' + name + '" title="Opplevelser ved ' + name + '">' + gnistHtml(20) + '</button>' : '';
-  const rad = h => (opp ? '<div class="auto-stop-rad">' + h + opp + '</div>' : h);
-  if (!count) return rad('<div class="' + kl + '">' + head + '</div>') + under;
-  return rad('<button class="' + kl + '" type="button" id="auto-stop-toggle"'
-    + ' aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="auto-alts"'
+  const merKnapp = count > 0
+    ? '<button type="button" class="auto-stop-more" data-stop-toggle="1" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="auto-alts"'
+      + ' aria-label="' + count + ' holdeplasser i nærheten. Trykk for å ' + (open ? 'skjule' : 'vise') + '">' + (open ? '' : count + ' ') + (open ? '▴' : '▾') + '</button>' : '';
+  const chips = merKnapp || opp ? '<span class="auto-chips">' + merKnapp + opp + '</span>' : '';
+  const faktaDel = facts && !(extra && extra.kompakt) ? facts : '';
+  const under = faktaDel || chips ? '<div class="auto-stop-under">' + faktaDel + chips + '</div>' : '';
+  if (!count) return '<div class="' + kl + '">' + head + '</div>' + under;
+  return '<button class="' + kl + '" type="button" id="auto-stop-toggle"'
+    + ' data-stop-toggle="1" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="auto-alts"'
     + ' aria-label="' + name + ', ' + count + ' holdeplasser i nærheten.'
     + ' Trykk for å ' + (open ? 'skjule' : 'vise') + '">'
-    + head + '</button>') + under;
+    + head + '</button>' + under;
 }
 
 
@@ -3071,13 +3068,10 @@ function _renderWhere() {
   // alternatives have always worked. It is the STATE that cannot live here:
   // this innerHTML is rewritten once a second, so a class on the markup would
   // be wiped before the reader let go of the button. It lives in storage.
-  const toggle = _el('auto-stop-toggle');
-  if (toggle) {
-    toggle.addEventListener('click', () => {
-      _stopsShown = !_stopsShown;
-      _renderWhere();
-    });
-  }
+  el.querySelectorAll('[data-stop-toggle]').forEach(toggle => toggle.addEventListener('click', () => {   // navnet og «6 ▾»-chipen (v1.218.692)
+    _stopsShown = !_stopsShown;
+    _renderWhere();
+  }));
   // Bla langs linja (v1.218.47), og veien tilbake.
   const fE = el.querySelector('.fokus-etter'), fF = el.querySelector('.fokus-forrige'), fT = el.querySelector('.fokus-tilbake');
   if (fE) fE.addEventListener('click', () => { _fokusN++; _renderWhere(); _renderBody && _renderBody(); });

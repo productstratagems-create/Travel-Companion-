@@ -7108,7 +7108,7 @@ function _tegnAutoTavle(body) {
         k.forEach(r => ut.push(_kombiRadHtml(r, kombi.indexOf(r))));
         return ut.join('');
       })() + '</div>' + bunn
-    : merknad + hjemMerk + '<div class="dest-prev-empty">' + (skjulteNavn.length && _dirs.length ? 'alt herfra er skjult av filteret <button type="button" class="auto-fra-knapp" data-fvis-alle="1">vis alle</button>' : rekkeTall && _rekkevidde ? 'ingen avganger herfra går ' + (_rekkevidde === 'lokalt' ? 'bare nært' : _rekkevidde) + ' nå — trykk «' + REKKEVIDDE_TEKST[_rekkevidde] + '» igjen for alle' : (_atRetning !== 'alle' ? 'ingen avganger ' + _retningTekst(_atRetning) + ' herfra nå <button type="button" class="auto-fra-knapp" data-nullstill-valg="1">Vis alle</button>' : 'ingen avganger herfra den nærmeste timen')) + '</div>');
+    : merknad + (_atRetning === 'mot' ? '' : hjemMerk) + '<div class="dest-prev-empty">' + (skjulteNavn.length && _dirs.length ? 'alt herfra er skjult av filteret <button type="button" class="auto-fra-knapp" data-fvis-alle="1">vis alle</button>' : rekkeTall && _rekkevidde ? 'ingen avganger herfra går ' + (_rekkevidde === 'lokalt' ? 'bare nært' : _rekkevidde) + ' nå — trykk «' + REKKEVIDDE_TEKST[_rekkevidde] + '» igjen for alle' : (_atRetning !== 'alle' ? 'ingen avganger ' + _retningTekst(_atRetning) + ' herfra nå' : 'ingen avganger herfra den nærmeste timen')) + '</div>');
   const fast = _el('auto-fast');
   // FILTERRADEN V2 (v1.218.585, src/ui/filterRad.js): én chip-rad (retning · transport · steder), ETT panel som flyter over lista, og «N ikke rekker» som seksjonsrad; tittel/pil/«Ferdig» på tommelsiden (t.hånd).
   const _hånd = lastHånd(), _transportDel = filterDelHtml(alleDirs), _stSynlig = stederVelgerSynlig();

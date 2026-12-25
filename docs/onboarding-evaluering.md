@@ -301,3 +301,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 214 | 1.218.701 | Aktivt retningsvalg synlig; «husk valget» fjernet; 2 t. | Onboarding: finner ja, forstår ja, verdi ja — mikrotekst «Viser bare: … · Vis alle». |
 | 215 | 1.218.702 | To knapper: hvordan (buss) og hvorfor (kopp). | Onboarding: ikon + tittel «Hvordan: …»/«Hvorfor: …»; finner ja, forstår ja, verdi ja. |
 | 216 | 1.218.703 | Hvit stripe under menyen ved oppstart. | Onboarding: ingen brukerflate. |
+| 217 | 1.218.704 | Tomliste uten motsigelse og med én «Vis alle». | Onboarding: forstår ja (én sannhet); ingen ny brukerflate. |

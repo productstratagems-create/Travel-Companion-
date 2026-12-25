@@ -1715,3 +1715,8 @@ Onboarding: ikon + tilgjengelig tittel som sier spørsmålet; ingen introduksjon
 ## 281. Hvit stripe under menyen ved oppstart (v1.218.703)
 Meldt (skjerm 23:51): hvitt felt nederst etter app-start, borte først når man drar siden ned. Hypotese (ikke reprodusert, iOS-PWA finnes ikke i sandkassen): `html,body` hadde bare gradient med `background-attachment:fixed`, uten heldekkende farge under; iOS maler ikke det ut til skjermkanten før første gest. Rettelse: `background-color:var(--bg)` under gradienten, mørk og lys. Mutant: fjernet linje (mørk og lys) gir rød test. **Ikke verifisert:** på telefon. Består stripa: åpne appen på nytt fra hjemskjermen, og si fra — neste steg er `-webkit-fill-available`/`visualViewport`.
 Onboarding: ingen brukerflate (visuell feil ved oppstart rettet).
+
+## 282. Selvmotsigende tomliste: «Går av ved …» og «ingen avganger», og to «Vis alle» (v1.218.704)
+Meldt (skjerm 00:18, Hommelvik, «mot Trondheim sentrum»): «Går av ved Prinsens gate … framme 01:56» OG «ingen avganger mot Trondheim sentrum herfra nå», og to «Vis alle». Årsak: avstigningslinja leser ferdig reisesøk (kan gjelde senere avgang), lista leser tavlas nærmeste time — to kilder, to svar. Rettelse: tom liste for «mot sentrum» viser ikke avstigningslinja; «Vis alle» står bare i linja «Viser bare: …» (alltid synlig, også i Fokus), som nå bryter pent på smal skjerm.
+Ikke gjort (produktvalg): vise søkets senere reise («neste mot sentrum 01:56») i tomlista. Samme mønster for jobb/hjem er ikke undersøkt. Ikke verifisert på telefon/ekte data.
+Onboarding: forstår — én sannhet per skjerm; ingen ny brukerflate.

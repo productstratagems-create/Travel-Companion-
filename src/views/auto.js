@@ -184,7 +184,7 @@ import { lesOptimalisering } from '../anbefalingValg.js';
 import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
 import { fokusHandlingHtml } from '../ui/fokusHandling.js';
 import { fokusOmbordHtml } from '../ui/fokusOmbord.js';
-import { fokusPå, settVekk } from '../fokus.js';
+import { fokusPå, fokusFolder, settVekk } from '../fokus.js';
 import { vekkTikk } from '../ui/fokusVekk.js';
 import { avstigningPerTur, anbefaltPerTur, noterAnbefalt, slåOpp, slåOppEtter } from '../avstigningsanbefaling.js';
 import { lesPosisjon } from './reise/inngang.js';
@@ -4364,7 +4364,7 @@ function _renderMap() {
   else { _ombordFølg(_ombKart, userPos); _tegnOmbFokusKnapp(); }
   // KART = BUNNKORT (v1.218.697): `kortetsStopp` er stoppene kortet navngir (overskriftens og anbefalingens). I Fokus tegnes bare de; ankeret skjules når kortet ikke navngir det.
   const _ks = kortetsStopp({ ankerId: _stop && _stop.id, hodeId: _hodeStoppId, anbefaltId: _anbKart && _anbKart.stoppId });
-  const _fkAkt = fokusKartAktiv({ fokus: fokusPå(), reisekort: _reisekort, ombord: !!_ombKart, bil: !!_bilKart, anbefalt: _anbKart });
+  const _fkAkt = fokusKartAktiv({ fokus: fokusFolder('v-auto'), reisekort: _reisekort, ombord: !!_ombKart, bil: !!_bilKart, anbefalt: _anbKart });
   const _andre = _fkAkt ? others.filter(s => _ks.ids.has(s.id) && !(_stop && s.id === _stop.id)) : others;
   const _skjulHoved = ankerSkjult(_fkAkt, _ks, _stop && _stop.id);
   const _hodeE = _fkAkt || _reisekort ? hodeEkstra(_ks, _stop && _stop.id) : null;
@@ -7090,7 +7090,7 @@ function _tegnAutoTavle(body) {
     if (fase === 'framme') { if (!_etterAv.frammeTid) _etterAv.frammeTid = nå; if (nå > _etterAv.frammeTid + FRAMME_VIS_MS) { _etterAv = null; return ''; } }
     return fokusEtterHtml({ etter: e, nå, pos });
   })();
-  const _fokusFilterLinje = fokusPå() ? fokusFilterHtml({ tekst: filterTekstFor(alleDirs), rekkevidde: harRekkevidde(_atRetning) && _rekkevidde ? (REKKEVIDDE_TEKST[_rekkevidde] || '') : '' }, esc) : '';   // «Filter på» (v1.218.699)
+  const _fokusFilterLinje = fokusFolder('v-auto') ? fokusFilterHtml({ tekst: filterTekstFor(alleDirs), rekkevidde: harRekkevidde(_atRetning) && _rekkevidde ? (REKKEVIDDE_TEKST[_rekkevidde] || '') : '' }, esc) : '';   // «Filter på» (v1.218.699)
   const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket

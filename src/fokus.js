@@ -92,6 +92,8 @@ export function altValgt() { try { const v = JSON.parse(storage.get(FOKUS_ALT_KE
 function _skrivAlt(id, på) {
   try { const l = altValgt().filter(x => x !== id); if (på) l.push(id); if (l.length) storage.set(FOKUS_ALT_KEY, JSON.stringify(l)); else storage.remove(FOKUS_ALT_KEY); } catch { /* */ }
 }
+/** Filtrerer Fokus nå? På OG «vis alt» ikke trykket for visningen (v1.218.700). Kartet og «Filter på»-linja leser denne, ikke `fokusPå()`: i «vis alt» (☰) skal alt vises. */
+export function fokusFolder(visning) { return fokusPå() && !altValgt().includes(visning); }
 export function fokusPå() { try { return storage.get(FOKUS_KEY) === 'på'; } catch { return false; } }
 
 let _vis = null;   // visningen som vises nå

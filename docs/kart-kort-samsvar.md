@@ -13,6 +13,7 @@ Regel: kartet viser det bunnkortet viser — i Fokus og utenfor. Én definisjon 
 | «Du har valgt» / posisjon | blå prikk (valgt sted eller GPS) | samsvarer |
 | «Gå hit»-råd | gangrute + markør, uendret | samsvarer |
 | Filtre (transportmiddel, linje, hurtigvalg, flere avganger) | samme retninger som lista (`_kortRetninger`) — se `docs/filter-og-knapper.md` | rettet v698 |
+| Fokus + «vis alt» (☰) | hele lista (CSS `data-fokus-alt`) | **hele kartet** (`fokusFolder`, ikke `fokusPå`) | rettet v700 |
 | Fly / bil / om bord | egne temaer, uendret | avgrenset |
 | Rammen | deg + kortets stopp (Fokus); anbefalt linje rammes ikke inn (kartet zoomes ikke ut til Oslo S) | avgrenset |
 

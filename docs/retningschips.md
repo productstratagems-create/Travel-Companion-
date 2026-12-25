@@ -48,12 +48,12 @@ Rute/Auto-rute (`board.js`) bruker overskrifter «mot sentrum» og «andre retni
 
 | Regel | Tall |
 |---|---|
-| Et lagret retnings-/rekkeviddevalg gjelder så mange timer (eller til du trykker «husk valget»); eldre, eller uten kjent alder, går tilbake til «alle» | 12 t |
+| Et lagret retnings-/rekkeviddevalg gjelder så mange timer (v1.218.701: «husk valget» er fjernet); eldre, eller uten kjent alder, går tilbake til «alle» | 2 t |
 | Loggen over valgte formål (lokalt, slettes med «slett alt appen husker») rommer høyst | 60 valg |
 | Rekkefølgen læres først når det er minst så mange valg i samme 2-timers vindu (±1) og samme dagtype | 5 valg |
 | …og ett formål har minst denne andelen av dem | 60 % |
 
-Det lærte formålet står **først etter «alle»** — bare rekkefølge, **aldri et forhåndsvalg** (ro, ikke gjetting). Det aktive valget står alltid i foldlinja, og «husk valget»/«nullstill» står i folden bare når et valg er aktivt. Utenfor denne runden: formålsloggen mater ikke «beste stopp» eller profilspørsmålene ennå (valgt formål teller allerede i Reises stoppvalg via `retningTelling`).
+Det lærte formålet står **først etter «alle»** — bare rekkefølge, **aldri et forhåndsvalg** (ro, ikke gjetting). Det aktive valget står alltid i foldlinja, og over avgangslista står «Viser bare: … · Vis alle» når et valg begrenser (v1.218.701; «husk valget» og «nullstill» er fjernet). Utenfor denne runden: formålsloggen mater ikke «beste stopp» eller profilspørsmålene ennå (valgt formål teller allerede i Reises stoppvalg via `retningTelling`).
 
 ## 4c. Forslag til hjem fra vanene (`src/hjemforslag.js`, v1.218.519)
 
@@ -69,7 +69,7 @@ Det lærte formålet står **først etter «alle»** — bare rekkefølge, **ald
 - Tallene over er hypoteser fra tidligere runder, ikke kalibrert mot ekte bruk.
 - Sandkassen når ikke Entur eller geokoderen: hvorfor stopplisten mangler for enkelte avganger er ikke undersøkt mot ekte data.
 - **Reservesentrum fra geokoderen er ikke prøvd mot ekte API** (sandkassen når ikke geokoderen): søket `/search?text=<kommune>&layers=locality&size=1` og at treffets koordinat er et fornuftig sentrum er antagelser, vernet av navnesjekk og 25 km-grensen.
-- 12 t, 5 valg og 60 % er hypoteser; nedtoning av valg er per lagret valg (ett tidsstempel for retning og rekkevidde sammen).
+- 2 t, 5 valg og 60 % er hypoteser; nedtoning av valg er per lagret valg (ett tidsstempel for retning og rekkevidde sammen).
 
 ## 6. Testmatrise (`tests/retningsvalg.test.js`)
 
@@ -102,7 +102,7 @@ Steg 2 er chipen «mot flyplassen»; steg 3 hele reiser og «være der kl. …»
 - **Står bare når en flyplass er innen radius** (`nærmesteFlyplass`, 150 km fra tavlas/stoppets posisjon). Uten flyplass i nærheten finnes ingen chip (ingen rad å forklare). Med flyplass står den alltid, dempet med forklaringen «ingen herfra går mot flyplassen nå» når ingenting går dit.
 - Dommen er `flyDom` (`src/reiseoppgaver.js`): 'mot' | 'ukjent' (turens stoppliste mangler; filtreres aldri bort, som for sentrum) | null — regnet av den felles `retningMotPunkt` med flyplassens grenser (2,0 km «framme», 1,2 km gevinst). Teksten kommer fra `flyTekst` («mot Gardermoen», «mot Bodø lufthavn»).
 - Overlapp (en linje kan være både mot sentrum og mot flyplassen) avgjøres i presentasjonen: ingen relasjon fjernes i datagrunnlaget. «Andre retninger» er uendret (verken mot sentrum eller hjemover).
-- Valget lagres og er kortlevd som de andre (12 t). Hypoteser som i steg 1; chipen er ikke prøvd på telefon.
+- Valget lagres og er kortlevd som de andre (2 t). Hypoteser som i steg 1; chipen er ikke prøvd på telefon.
 
 ## Flyplass steg 3 (v1.218.561): hele reiser og «være ved flyplassen kl. …»
 - **Hva «mot flyplassen» betyr (rettet etter måling i den ekte appen):** linja må GÅ TIL flyplassen — nærmeste stopp på turen innen `FLY_NÆR_KM` = 5 km fra den (i tillegg til gevinstregelen). Med bare «kommer nærmere» ble T-bane 3 og buss 76 fra Mortensrud «mot Gardermoen» (de nærmer seg ca. 10 km på vei mot Oslo; flyplassen ligger 35 km videre). Ved sentrum er «nærmere» nok (byen er målet).

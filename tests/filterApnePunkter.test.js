@@ -22,7 +22,7 @@ describe('«Filter på» i Fokus (v1.218.699)', () => {
   });
   it('linja settes inn i Fokus fra samme filtertekst som filterlinja', () => {
     expect(s).toContain("const _fokusFilterLinje = fokusFolder('v-auto') ? fokusFilterHtml({ tekst: filterTekstFor(alleDirs)");
-    expect(s).toContain('const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + (');
+    expect(s).toContain('const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + _aktivtValg + (');
   });
 });
 

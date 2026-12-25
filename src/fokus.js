@@ -58,6 +58,7 @@ export const FOKUS_FOLD = Object.freeze({
 /** Symbolene på Fokus-knappen i arkets topplinje (v1.218.673): ◐ er også menyens symbol for fokusvisning; ☰ = hele lista. Hele ordlyden ligger i aria-label/title. */
 export const FOKUS_SYMBOL = Object.freeze({ fokus: '◐', alt: '☰' });
 export const FOKUS_ALDRI = Object.freeze([
+  '.at-aktivt-valg',    // «Viser bare: …»: et valg som begrenser lista skal aldri være usynlig (v1.218.701)
   '.fokus-filter',      // «Filter på»: skjult filter som virker skal aldri være usynlig (v1.218.699)
   '#auto-where',        // stoppet du er ved og gangtiden dit
   '#auto-her',          // posisjonsmeldinger: gammel, leter, avslått

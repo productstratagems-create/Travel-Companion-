@@ -8,7 +8,7 @@ Status: **✔** lest i koden og bundet av test · **◐** lest i koden, ikke tes
 |---|---|---|---|
 | Transportmiddel-chips (`fmodus`) | skjuler rader og anbefaling | beina (alt før) **og nå** stoppsymboler/plattformlinjer | ✔ rettet v698 |
 | Linje-chips (`flinje`) | skjuler rader | beina (alt før) **og nå** symboler; nøkkelen tegner på nytt (manglet) | ✔ rettet v698 |
-| Retning-hurtigvalg (mot sentrum, hjemover, …) | filtrerer rader | beina og symboler (`_iRetning`), nøkkel `|r` | ✔ |
+| Retning-hurtigvalg (mot sentrum, hjemover, …) | filtrerer rader; «Viser bare: … · Vis alle» over lista (v701) | beina og symboler (`_iRetning`), nøkkel `|r` | ✔ |
 | «Flere avganger» (`_atEkstra`) | flere rader | **nå** med i beina/symboler; nøkkel `|x` | ✔ rettet v698 |
 | Sortering (`#auto-sort`) | rekkefølge | uendret (rekkefølge er ikke kartinnhold) | ◐ |
 | Rekkevidde/område (regionalt/nasjonalt) | filtrerer rader på endestopp | **nå** samme regel per retning (`_passerRekkeDir`, i `_kortRetninger`); nøkkel `|rv` | ✔ rettet v699 (retninger uten kjent rekkevidde slippes gjennom, som i lista; tallene på knappene regnes fortsatt før filteret) |

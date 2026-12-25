@@ -281,3 +281,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 194 | 1.218.681 | Opplevelsesrader åpner detaljark. | Onboarding: finner via ›/understrek, forstår via arkets tittel, verdi: mer om stedet uten å forlate avgangen. |
 | 195 | 1.218.682 | Opplevelsesark som underkort. | Onboarding: håndtaket viser at kortet kan dras; avgangen forblir synlig bak. |
 | 196 | 1.218.683 | Smilefjes + tilsynsdato på spisesteder i ✦. | Onboarding: sirkelen er kjent fra skiltene; datoen sier hvor ferskt; ingen introduksjon. |
+| 197 | 1.218.684 | ✦ på reiser med etapper + opplevelsesikoner på kartet. | Onboarding: ikonene kommer av seg selv når ✦ åpnes; type på ikonet; trykk åpner kortet. |

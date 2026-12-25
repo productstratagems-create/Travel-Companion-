@@ -50,7 +50,7 @@ describe('ikon per type', () => {
 describe('kilde: kartlaget', () => {
   it('selected.js tegner ikon-laget, fjerner det med kartet og åpner underkortet fra ikonet', () => {
     const s = readFileSync('src/views/selected.js', 'utf8');
-    expect(s).toContain('_tegnOppKart();   // opplevelsene ved målet på kartet'); expect(s).toContain("m.on('click', () => _åpneOppSted(x.i))"); expect(s).toContain("_oppLag = null; _oppSig = '';");
+    expect(s).toContain('_tegnOppKart();   // opplevelsene ved målet på kartet'); expect(s).toContain('onKlikk: _åpneOppSted'); expect(s).toContain('_oppT = nyIkonTilstand();   // opplevelsesikonene følger kartet ned');
     expect(s).toContain('toLat: dir && dir._toLat');
   });
 });

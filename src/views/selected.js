@@ -38,7 +38,7 @@ import { endretFraRekk, endretMerkeHtml } from '../ui/endretSted.js';
 import { nesteSving, svingTekst, kursNå, SVING_PÅ } from '../gangSteg.js';
 import { stopsAhead, stoppValgHtml, flettLiveKall } from '../ui/stoppVelger.js';
 import { smilefjesSvg } from '../smilefjesVisning.js';
-import { ikon } from './utflukt/ikoner.js';
+import { nyIkonTilstand, tegnOppIkoner } from '../ui/opplevelserKart.js';
 import { loadFreq } from '../api/usage.js';
 import { hentOpplevelser } from '../api/opplevelserKilder.js';
 import { logEvent } from '../api/eventLog.js';
@@ -443,7 +443,7 @@ let _selMapKey = '';
 
 export function destroySelMap() {
   if (_selMap) { _selMap.remove(); _selMap = null; _selLayer = null; }
-  _selMapKey = ''; _oppLag = null; _oppSig = '';   // opplevelsesikonene følger kartet ned (v1.218.684)
+  _selMapKey = ''; _oppT = nyIkonTilstand();   // opplevelsesikonene følger kartet ned (v1.218.684)
   /* MARKØREN NULLES HER, OG BARE HER.
    *
    * Den ligger på `_selLayer`, som følger kartet ned — men referansen ville
@@ -894,34 +894,18 @@ function _åpneOppSted(i) {
   });
 }
 /* OPPLEVELSENE PÅ KARTET (v1.218.684): ett ikon per sted med koordinat, etter type; trykk åpner samme underkort som raden. Tegnes bare mens ✦-listen er åpen og svaret er her; kartet rammes én gang per åpning. */
-let _oppLag = null, _oppSig = '', _oppValgt = -1, _oppRammet = '';
+let _oppT = nyIkonTilstand(), _oppValgt = -1;
 /** Bare for tester: setter kartet og tegner opplevelseslaget. */
-export function _testSelKart(m) { _selMap = m; _oppLag = null; _oppSig = ''; _oppRammet = ''; _tegnOppKart(); }
-export const _testOppLag = () => _oppLag;
+export function _testSelKart(m) { _selMap = m; _oppT = nyIkonTilstand(); _tegnOppKart(); }
+export const _testOppLag = () => _oppT.lag;
 function _oppKartPunkter() {
   if (!_opp.åpen || !_opp.res || _opp.res === 'henter') return [];
   return oppKartPunkter(opplevelserForPanel(_opp.res).rader);
 }
 function _tegnOppKart() {
-  const fjern = () => { if (_oppLag) { try { _oppLag.remove(); } catch { /* */ } _oppLag = null; } _oppSig = ''; };
-  if (!_selMap) { _oppLag = null; _oppSig = ''; return; }
-  const pkt = _oppKartPunkter();
-  if (!pkt.length) { fjern(); _oppRammet = ''; return; }
-  const sig = pkt.map(x => x.i + x.ikon + x.lat + x.lon).join('|') + '#' + _oppValgt + '#' + (_selMap._leaflet_id || '');
-  if (sig === _oppSig && _oppLag) return;
-  fjern(); _oppSig = sig; _oppLag = L.layerGroup().addTo(_selMap);
-  pkt.forEach(x => {
-    const svg = ikon(document, x.ikon).outerHTML;
-    const m = L.marker([x.lat, x.lon], { icon: L.divIcon({ className: 'sv-opp-mark' + (x.i === _oppValgt ? ' valgt' : ''), html: '<span' + (x.ring ? ' style="--ring:' + x.ring + '"' : '') + '>' + svg + '</span>', iconSize: [30, 30], iconAnchor: [15, 15] }), title: x.navn, keyboard: true, zIndexOffset: x.i === _oppValgt ? 800 : 400 });
-    m.on('click', () => _åpneOppSted(x.i)); m.addTo(_oppLag);
-  });
-  // Én innramming per åpning: målstoppet og stedene. Kartet røres ikke igjen (brukeren eier det).
-  const nøkkel = (_opp.nøkkel || '') + '|åpen';
-  if (_oppRammet !== nøkkel) {
-    _oppRammet = nøkkel;
-    const mål = _opp.mål || _oppMål(state.sel, state.sel && state.sel._dir);
-    ramme(_selMap, [...(mål ? [[mål.lat, mål.lon]] : []), ...pkt.map(x => [x.lat, x.lon])], ZOOM.NÆRHET, { animer: true });
-  }
+  if (!_selMap) { _oppT = nyIkonTilstand(); return; }
+  const mål = _opp.mål || _oppMål(state.sel, state.sel && state.sel._dir);
+  tegnOppIkoner(_selMap, _oppT, _oppKartPunkter(), { valgt: _oppValgt, onKlikk: _åpneOppSted, ramNøkkel: (_opp.nøkkel || '') + '|åpen', mål: mål ? [mål.lat, mål.lon] : null });
 }
 function _oppHent(c, m) {
   if (!m) return;

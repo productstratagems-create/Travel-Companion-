@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const { hent, berik, logg } = vi.hoisted(() => ({ hent: vi.fn(), berik: vi.fn(() => Promise.resolve(null)), logg: vi.fn(() => true) }));
 vi.mock('../src/api/opplevelserKilder.js', () => ({ hentOpplevelser: hent, hentBerikelse: berik }));
 vi.mock('../src/api/eventLog.js', async imp => ({ ...(await imp()), logEvent: logg }));
-import { _opplevelserVedMålHtml } from '../src/views/selected.js';
+import { _opplevelserVedMålHtml, stopSelRefresh } from '../src/views/selected.js';
 import { state } from '../src/state.js';
 
 const sp = (id, name, lat) => ({ quay: { id: 'Q' + id, stopPlace: { id, name, latitude: lat, longitude: 10.7 } }, aimedArrivalTime: new Date(Date.now() + 600000).toISOString() });
@@ -25,5 +25,16 @@ describe('opplevelsesrad → ark', () => {
     expect(logg).toHaveBeenCalledWith('kart', { handling: 'opplevelser-sted' });
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(document.getElementById('uf-ark')).toBe(null); expect(document.querySelector('.sv-opp-panel')).not.toBe(null);
+  });
+  it('i kortformen åpner arket som underkort INNE i #rk-ark; byttes avgangen (stopSelRefresh), lukkes det', async () => {
+    document.body.innerHTML = '<div id="v-selected" class="reisekort"><section id="rk-ark"><div id="s-content"></div></section></div>';
+    Object.defineProperty(document.getElementById('rk-ark'), 'clientHeight', { value: 600 });
+    state.sel = { quay: { id: 'QA' }, serviceJourney: { id: 'SJ10', estimatedCalls: [sp('NSR:A', 'A', 59.8), sp('NSR:C', 'Kolsås', 59.91)] }, _dir: { key: 'auto-tavle', from: 'A', stopId: 'NSR:A' } };
+    hent.mockResolvedValue({ liste: [{ navn: 'Parken', lat: 59.9, lon: 10.7, luft: 120, under: ['park'], kat: [], kilder: [{ kilde: 'wikidata' }] }], status: { turrute: 'ok', miljodir: 'ok', wikidata: 'ok' } });
+    const mount = () => { document.getElementById('s-content').innerHTML = _opplevelserVedMålHtml(state.sel, state.sel._dir); };
+    mount(); document.querySelector('[data-opp-apne]').click(); await flush(); mount();
+    document.querySelector('[data-opp-sted]').click(); await flush();
+    const under = document.querySelector('#rk-ark > .rk-under'); expect(under).not.toBe(null); expect(under.querySelector('#uf-ark-tittel').textContent).toBe('Parken');
+    stopSelRefresh(); expect(document.querySelector('.rk-under')).toBe(null);
   });
 });

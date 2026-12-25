@@ -1580,3 +1580,11 @@ Ingen gangtid, åpningstid eller oppholdstid påstås (ukjent, ikke «stengt»).
 Tester: `tests/opplevelserVedMaalArk.test.js`, `tests/opplevelserVedMaalArkKlikk.test.js`; mutanter M269–M274 (M273 og M274 er ekvivalente: kartlenke uten koordinat er alt null, og arket er `position:fixed`, så forelder spiller ingen rolle).
 Sett i Chromium 390 px (mørk; rader og ark i en fikstur med ekte CSS, ikke i hele appen). Ikke verifisert: ekte bilder/ingress (Wikipedia/Commons nås ikke herfra) og kartlenkene.
 Onboarding: finner — › og understrek sier at radene kan trykkes; forstår — arket har tittel og tilbakeknapp; verdi — mer om stedet uten å forlate avgangen.
+
+## 260. Opplevelsesarket som underkort inne i bunnkortet (v1.218.682)
+Meldt (skjerm 11:58): arket (681) lå over hele skjermen, kuttet avgangshodet og lot Fokus-pillen dekke «Kilde». Ønsket: et nytt bunnkort som kan trekkes opp og ned INNENFOR det originale.
+Nå: i kortformen åpner trykk på en opplevelse et underkort inni avgangskortet, med eget håndtak. Hviler på ca. 60 % av kortet; dra opp (fyller det originale kortet, aldri utenfor), ned (viser avgangen bak); dras det godt under minimum, eller ‹/Esc/piltast ned, lukkes det og ✦-listen står. Det følger det originale kortet. Fokus-pillen skjules mens det er åpent. Byttes avgangen, lukkes det. Utenfor kortformen: som 681.
+Kode: `src/ui/underkort.js` (ren høyderegning + liten DOM), bruk i `src/views/selected.js`, CSS `.rk-under*` i settings.css.
+Tester: `tests/underkort.test.js`, utvidet `tests/opplevelserVedMaalArkKlikk.test.js`; mutanter M275–M281 (M279 først ikke fanget → test for at avgangsbytte lukker).
+Sett i Chromium 390 px, lys/mørk, tre høyder, i en fikstur med ekte CSS (ikke i hele appen). Ikke verifisert: fingerfølelsen på telefon, ekte bilder. Kjent: arkets egen Esc-lytter blir liggende etter lukking via dra (ufarlig, idempotent).
+Onboarding: finner — som før (rad › i ✦-listen); forstår — eget håndtak viser at kortet kan dras; verdi — avgangen forblir synlig bak.

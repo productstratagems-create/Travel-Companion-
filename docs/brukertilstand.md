@@ -1720,3 +1720,8 @@ Onboarding: ingen brukerflate (visuell feil ved oppstart rettet).
 Meldt (skjerm 00:18, Hommelvik, «mot Trondheim sentrum»): «Går av ved Prinsens gate … framme 01:56» OG «ingen avganger mot Trondheim sentrum herfra nå», og to «Vis alle». Årsak: avstigningslinja leser ferdig reisesøk (kan gjelde senere avgang), lista leser tavlas nærmeste time — to kilder, to svar. Rettelse: tom liste for «mot sentrum» viser ikke avstigningslinja; «Vis alle» står bare i linja «Viser bare: …» (alltid synlig, også i Fokus), som nå bryter pent på smal skjerm.
 Ikke gjort (produktvalg): vise søkets senere reise («neste mot sentrum 01:56») i tomlista. Samme mønster for jobb/hjem er ikke undersøkt. Ikke verifisert på telefon/ekte data.
 Onboarding: forstår — én sannhet per skjerm; ingen ny brukerflate.
+
+## 283. «Hvor går du av?» tom etter midnatt — tomt svar prøvde aldri andre døgn (v1.218.705)
+Fra loggen (00:35, Sørli, avgang 26. des 00:43): «kall i turen 0 … ider 0/0» og «sel live: 0 stopp»; de tre meldingene (00:03, 00:12, 00:35) var alle rett etter midnatt. Årsak: `medTjenestedato` returnerte et TOMT første svar umiddelbart; en tur etter midnatt finnes ikke i dagens tjenestedøgn (spørring uten dato), så i går/i morgen ble aldri prøvd (v1.218.424 dekket bare «svar finnes, men feil døgn»). Rettelse: tomt svar regnes som «stemmer ikke» og prøver i går og i morgen; nett-feil (null) gir ingen ekstra spørringer; alt tomt gir tomt som før.
+Tester: 3 nye i `tests/tjenestedato.test.js` (røde mot v704); mutanter M401–M403 fanget. **Ikke verifisert** mot ekte Entur (ikke nåbart herfra); forklarer loggen og alle tre meldingene. Tavlas egne kall spør også uten dato; består feilen: send ny logglinje.
+Onboarding: ingen ny brukerflate.

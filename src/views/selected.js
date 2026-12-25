@@ -42,7 +42,7 @@ import { ikon } from './utflukt/ikoner.js';
 import { loadFreq } from '../api/usage.js';
 import { hentOpplevelser } from '../api/opplevelserKilder.js';
 import { logEvent } from '../api/eventLog.js';
-import { målStopp, opplevelserForPanel, oppKartPunkter, OPP_TEKST } from '../opplevelserVedMål.js';
+import { målStopp, opplevelserForPanel, oppKartPunkter, stoppNøkkel, OPP_TEKST } from '../opplevelserVedMål.js';
 import { kartForm, settKartForm } from '../ui/kartVerktoy.js';
 import { nesteFokus, fokusRamme, fokusTekst, FOKUS_IKON, KART_FOKUS, detaljFokusData } from '../ui/kartFokus.js';
 /** Avgangsdetalj-kartets form (v1.218.163), samme regel som Rute og Underveis. */
@@ -851,12 +851,22 @@ export function _hvorAvHtml(c, dir) {
   return '<div class="sv-hvor">' + knapp + '<div class="sv-liste">' + stoppValgHtml(stops, loadFreq('arr'), dir.toStopId) + '</div></div>';
 }
 /* OPPLEVELSER VED MÅLET (v1.218.678, easter egg): én liten knapp ved ankomsten. Henter først ved trykk (aldri av seg selv), viser inntil fem, sier tomt og feil hver for seg. */
-let _opp = { nøkkel: null, åpen: false, res: undefined };   // res: undefined = ikke hentet, 'henter', ellers svaret (eller null ved feil)
+let _opp = { nøkkel: null, åpen: false, res: undefined, mål: null };   // res: undefined = ikke hentet, 'henter', ellers svaret (eller null ved feil)
 const _oppMål = (c, dir) => c ? målStopp(stopsAhead(c, dir && dir.from, Date.now(), (dir && dir.stopId) || null, _dirLL(dir)), { toStopId: dir && dir.toStopId, toName: dir && dir.to, toLat: dir && dir._toLat, toLon: dir && dir._toLon }) : null;
 const _oppNøkkel = (c, m) => ((c && c.serviceJourney && c.serviceJourney.id) || '') + '|' + (m ? m.id : '');
 export function _opplevelserVedMålHtml(c, dir) {
   const m = _oppMål(c, dir); if (!m) return '';
+  return _oppPanelHtml(c, m);
+}
+/** ✦ ved et bytte (v1.218.685): stoppet fra etappens `toPlace`. Uten koordinat ingen knapp. Ren nok til test. */
+export function _oppBytteHtml(c, b) {
+  if (!b || !Number.isFinite(b.lat) || !Number.isFinite(b.lon) || !b.navn) return '';
+  return '<div class="sv-opp-bytte">' + _oppPanelHtml(c, { id: stoppNøkkel({ id: b.id, lat: b.lat, lon: b.lon }), navn: b.navn, lat: b.lat, lon: b.lon }) + '</div>';
+}
+const _oppMålReg = new Map();   // nøkkel → mål, fylt ved tegning: klikk slår opp målet knappen hører til (sluttmål eller bytte)
+function _oppPanelHtml(c, m) {
   const nøkkel = _oppNøkkel(c, m), åpen = _opp.nøkkel === nøkkel && _opp.åpen, navn = visStopp(cleanName(m.navn));
+  _oppMålReg.set(nøkkel, m);
   let kropp = '';
   if (åpen) {
     if (_opp.res === 'henter' || _opp.res === undefined) kropp = '<p class="sv-opp-merk">' + esc(OPP_TEKST.henter) + '</p>';
@@ -869,7 +879,7 @@ export function _opplevelserVedMålHtml(c, dir) {
       if (p.status !== 'feil') kropp += '<button type="button" class="sv-bytt" data-opp-utflukt="1">' + esc(OPP_TEKST.utflukt) + '</button>';
     }
   }
-  return '<div class="sv-opp"><button type="button" class="sv-opp-knapp' + (åpen ? ' åpen' : '') + '" data-opp-apne="1" aria-expanded="' + åpen + '" title="' + esc(OPP_TEKST.tittel(navn)) + '">' + esc(OPP_TEKST.knapp(navn)) + '</button>'
+  return '<div class="sv-opp" data-opp-nokkel="' + esc(nøkkel) + '"><button type="button" class="sv-opp-knapp' + (åpen ? ' åpen' : '') + '" data-opp-apne="1" data-opp-nokkel="' + esc(nøkkel) + '" aria-expanded="' + åpen + '" title="' + esc(OPP_TEKST.tittel(navn)) + '">' + esc(OPP_TEKST.knapp(navn)) + '</button>'
     + (åpen ? '<div class="sv-opp-panel" role="region" aria-label="' + esc(OPP_TEKST.tittel(navn)) + '">' + kropp + '</div>' : '') + '</div>';
 }
 /** Åpner detaljarket (underkort i kortformen) for rad `i` i ✦-listen; delt av radtrykk og kartikon (v1.218.684). */
@@ -909,12 +919,12 @@ function _tegnOppKart() {
   const nøkkel = (_opp.nøkkel || '') + '|åpen';
   if (_oppRammet !== nøkkel) {
     _oppRammet = nøkkel;
-    const mål = _oppMål(state.sel, state.sel && state.sel._dir);
+    const mål = _opp.mål || _oppMål(state.sel, state.sel && state.sel._dir);
     ramme(_selMap, [...(mål ? [[mål.lat, mål.lon]] : []), ...pkt.map(x => [x.lat, x.lon])], ZOOM.NÆRHET, { animer: true });
   }
 }
-function _oppHent(c, dir) {
-  const m = _oppMål(c, dir); if (!m) return;
+function _oppHent(c, m) {
+  if (!m) return;
   _opp.res = 'henter'; const nøkkel = _opp.nøkkel;
   hentOpplevelser({ id: m.id, lat: m.lat, lon: m.lon, navn: m.navn }).then(r => r, () => null).then(r => { if (_opp.nøkkel === nøkkel) { _opp.res = r; renderSelected(); } });
 }
@@ -924,13 +934,13 @@ if (typeof document !== 'undefined') {
     const sted = t && state.sel && t.closest('[data-opp-sted]');
     if (sted) { _åpneOppSted(Number(sted.dataset.oppSted)); return; }
     if (t && state.sel && t.closest('[data-opp-apne],[data-opp-igjen],[data-opp-utflukt]')) {
-      const c = state.sel, dir = c._dir, m = _oppMål(c, dir); if (!m) return;
+      const c = state.sel, dir = c._dir, kn = t.closest('[data-opp-nokkel]'), m = (kn && _oppMålReg.get(kn.dataset.oppNokkel)) || _oppMål(c, dir); if (!m) return;
       if (t.closest('[data-opp-utflukt]')) { try { logEvent('kart', { handling: 'opplevelser-utflukt' }); } catch { /* */ } show('v-pakker'); return; }
       const nøkkel = _oppNøkkel(c, m);
-      if (t.closest('[data-opp-igjen]')) { _oppHent(c, dir); renderSelected(); return; }
+      if (t.closest('[data-opp-igjen]')) { _oppHent(c, m); renderSelected(); return; }
       if (_opp.nøkkel === nøkkel && _opp.åpen) { _opp.åpen = false; renderSelected(); return; }
-      _opp = { nøkkel, åpen: true, res: undefined }; try { logEvent('kart', { handling: 'opplevelser-ved-mål' }); } catch { /* */ }
-      _oppHent(c, dir); renderSelected(); return;
+      _opp = { nøkkel, åpen: true, res: undefined, mål: m }; try { logEvent('kart', { handling: 'opplevelser-ved-mål' }); } catch { /* */ }
+      _oppHent(c, m); renderSelected(); return;
     }
     if (!t || !state.sel || !state.sel._dir || state.sel._dir.key !== 'auto-tavle') return;
     if (t.closest('[data-sv-apne]')) { _svÅpen = !_svÅpen; renderSelected(); return; }
@@ -1120,6 +1130,7 @@ export function renderSelected() {
      * etappe to, og ingen dom om byttet. Se `ui/reiselop.js`. */
     journeyDetail = reiselop(c._allLegs || c._legs, {
       fra: dir.from, til: dir.to, ekstraMin: loadWalkBuffer(),
+      etterBytte: b => _oppBytteHtml(c, b),   // ✦ ved hvert bytte (v1.218.685)
       neste: _neste,
       // Trinnfri fra stoppestedsregisteret, når den er kjent. Spørsmålet
       // sendes første gang; svaret står ved neste oppfriskning.

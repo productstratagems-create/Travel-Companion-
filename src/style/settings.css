@@ -1639,3 +1639,5 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .sv-opp-mark span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:#1b2433;border:2px solid var(--ring,rgba(var(--accent-rgb),.9));box-shadow:0 1px 4px rgba(0,0,0,.45);box-sizing:border-box}
 .sv-opp-mark svg{width:16px;height:16px;display:block;stroke-width:2.2}
 .sv-opp-mark.valgt span{transform:scale(1.25);border-width:3px;background:rgba(var(--accent-rgb),.95);color:#fff}
+/* ✦ ved et bytte (v1.218.685): panelet står rett under bytte-raden i reiseplanen. */
+.sv-opp-bytte{margin:.1rem 0 .5rem .2rem}

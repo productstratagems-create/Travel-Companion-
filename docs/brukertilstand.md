@@ -1604,3 +1604,10 @@ Ikke gjort (ikke bedt om): ✦ ved hvert bytte på reisen; kun sluttmålet.
 Tester: `tests/opplevelserKartOgEtapper.test.js` (repro rød før endringen; ekte Leaflet-kart i jsdom), mutanter M290–M297 alle fanget.
 Sett i Chromium: ikonene (lys og mørk; første utgave var uleselig i mørk og ble rettet). Ikke verifisert: reisen i ekte data, og ikonenes lesbarhet ved lav zoom på telefon.
 Onboarding: finner — ikonene dukker opp av seg selv når ✦ er åpnet; forstår — type på ikonet, tittel ved trykk; verdi — se hvor stedene ligger i forhold til mål.
+
+## 263. ✦ ved hvert bytte på reisen (v1.218.685)
+Ønsket: ✦ ved hvert bytte, ikke bare sluttmålet. Nå: rett under hver bytte-rad i reiseplanen («Bytte på Hell · 7 min · … — god tid») står «✦ ved Hell». «Bli sittende» er ikke et bytte og får ingen. Trykk åpner samme liste (type, avstand, smilefjes + dato), samme detaljark som underkort og samme ikoner på kartet, innrammet rundt bytte-stoppet. Bare ett ✦-panel er åpent om gangen: trykker du ved et annet bytte eller ved målet, flyttes det. Ingenting hentes før trykk; stopp uten koordinater får ingen knapp. Ingen dom om hva du rekker (ventetiden står i raden over).
+Kode: `etterBytte`-krok i `src/ui/reiselop.js` (uten opsjon uendret HTML), `_oppBytteHtml`/`_oppPanelHtml` og et lite målregister i `src/views/selected.js`.
+Tester: `tests/opplevelserVedBytte.test.js`; mutanter M298–M304 (M302 viste at innrammingen manglet test, lagt til).
+Sett: bytte-rad med knapp og åpent panel i Chromium 390 px (mørk; fikstur med ekte CSS). Ikke verifisert: ekte reisedata og opplevelsesdata.
+Onboarding: finner — knappen står der byttet står; forstår — «✦ ved <stopp>» navngir stedet; verdi — se hva som finnes mens du venter.

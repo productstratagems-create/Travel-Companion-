@@ -1711,3 +1711,7 @@ Onboarding: «Viser bare»-linja er mikrotekst der valget bor: finner (står ove
 ## 280. «Hvordan» og «hvorfor» som to knapper (v1.218.702)
 Bestilt: «skilles i to knapper, den ene er hvordan, den andre hvorfor; finn gode ikoner». Raden ved stoppnavnet: ⇄ retning · buss (hvordan: transportmidler og linjer) · kaffekopp (hvorfor: steder ved stoppet, bare når slått på i Innstillinger); tannhjulet (⛭, ligner innstillinger) er borte. Egne paneler «Hvordan: transport» og «Hvorfor: steder ved stoppet»; hver knapp lyser for sitt eget filter. Mutanter M391–M395 (+M393b etter at M393 overlevde) fanget. **Ikke verifisert:** telefon; at buss/kopp er riktige ikoner for deg (smak; skjermbilde sendt av fikstur, ikke appen).
 Onboarding: ikon + tilgjengelig tittel som sier spørsmålet; ingen introduksjon (finner: ja, forstår: ja, verdi: ja).
+
+## 281. Hvit stripe under menyen ved oppstart (v1.218.703)
+Meldt (skjerm 23:51): hvitt felt nederst etter app-start, borte først når man drar siden ned. Hypotese (ikke reprodusert, iOS-PWA finnes ikke i sandkassen): `html,body` hadde bare gradient med `background-attachment:fixed`, uten heldekkende farge under; iOS maler ikke det ut til skjermkanten før første gest. Rettelse: `background-color:var(--bg)` under gradienten, mørk og lys. Mutant: fjernet linje (mørk og lys) gir rød test. **Ikke verifisert:** på telefon. Består stripa: åpne appen på nytt fra hjemskjermen, og si fra — neste steg er `-webkit-fill-available`/`visualViewport`.
+Onboarding: ingen brukerflate (visuell feil ved oppstart rettet).

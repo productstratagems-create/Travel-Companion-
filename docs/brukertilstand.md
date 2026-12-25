@@ -1611,3 +1611,11 @@ Kode: `etterBytte`-krok i `src/ui/reiselop.js` (uten opsjon uendret HTML), `_opp
 Tester: `tests/opplevelserVedBytte.test.js`; mutanter M298–M304 (M302 viste at innrammingen manglet test, lagt til).
 Sett: bytte-rad med knapp og åpent panel i Chromium 390 px (mørk; fikstur med ekte CSS). Ikke verifisert: ekte reisedata og opplevelsesdata.
 Onboarding: finner — knappen står der byttet står; forstår — «✦ ved <stopp>» navngir stedet; verdi — se hva som finnes mens du venter.
+
+## 264. ✦ ved avgangsstedet i Reisekort/Auto-tavla (v1.218.686)
+Spørsmål (skjerm 14:06): hvordan legge opplevelseslinken også ved avgangsstedet uten å rote til grensesnittet? Valgt av deg: en liten ✦ ved stoppnavnet, og listen i et underkort.
+Nå: en ✦ rett etter «6 ▾» i «Beste stopp herfra» (ingen ny rad, ingen tekst; aria-label/tittel «Opplevelser ved <stopp>»; bare i kortformen og bare når stoppet har koordinater). Trykk åpner et underkort i bunnkortet: «Ved Hommelvik stasjon», inntil fem steder (type, avstand, smilefjes + dato), ikoner på kartet. Trykk på et sted åpner stedet i samme underkort med ‹ tilbake til listen. ✦ igjen, dra ned eller Esc lukker alt. Byttes stopp eller slås kortet av, lukkes det. Ingenting hentes før trykk.
+Kode: `src/ui/opplevelserUnderkort.js` (liste → sted → tilbake), delt kartlag `src/ui/opplevelserKart.js` (avgangsdetaljene bruker det nå også: én definisjon), ✦ i `stopHeadHtml` (egen knapp ved siden av toggle-knappen, ikke inni den), delegert klikk i `auto.js`.
+Tester: `tests/opplevelserAvgangssted.test.js`; mutanter M305–M312 alle fanget (M312, lukking ved stoppbytte, dekkes bare av kildesjekk: selve tegnestien er for tung å kjøre i test).
+Sett: hodet i Chromium 390 px (✦ etter «6 ▾», lys/mørk). Ikke verifisert: åpent underkort på selve Reisekort-skjermen, ekte data, fingerfølelsen.
+Onboarding: finner — ✦ står ved stoppnavnet og er kjent fra avgangsdetaljene; forstår — tittel «Opplevelser ved …»; verdi — se hva som er ved stoppet før du går.

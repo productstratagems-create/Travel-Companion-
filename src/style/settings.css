@@ -1641,3 +1641,11 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .sv-opp-mark.valgt span{transform:scale(1.25);border-width:3px;background:rgba(var(--accent-rgb),.95);color:#fff}
 /* ✦ ved et bytte (v1.218.685): panelet står rett under bytte-raden i reiseplanen. */
 .sv-opp-bytte{margin:.1rem 0 .5rem .2rem}
+/* ✦ ved avgangsstedet i Reisekort/Auto-tavla (v1.218.686): liten knapp ved siden av stoppnavnet, ingen ny rad. */
+#v-auto .auto-stop-rad{display:flex;align-items:baseline;gap:.35rem;min-width:0}
+#v-auto .auto-stop-rad > .auto-stop{min-width:0;flex:0 1 auto}
+.auto-opp{flex:none;min-width:2rem;min-height:2rem;padding:0;font:inherit;font-size:1.05rem;line-height:1;color:var(--text-soft);background:none;border:0;border-radius:8px;cursor:pointer}
+.auto-opp:hover,.auto-opp:focus-visible{color:var(--text);background:rgba(var(--accent-rgb),.12)}
+/* Underkortets liste: tittel og rader (v1.218.686). */
+.ou{padding:0 1rem 1rem}
+.ou-tittel{margin:.2rem 0 .5rem;font-size:1rem}

@@ -155,7 +155,8 @@ import { innganger as _innganger, hentInnganger as _hentInnganger, valgtInngang 
 import { storage } from '../storage.js';
 import { fraTider, settFraTid, fraDatoer, settFraDatoTid, KLOKKESLETT_VALG } from '../fraTider.js';
 import { hjemStopp, gårHjemover, hjemDom, hjemFørsteEtapper, hjemRaskest, annetHjemStopp, hjemGange , hjemoverForslag, søkHjemStopp, lagreHjemoverFra, hjemReiser, hjemReiseFor, byttTekst, byttTillegg, videreLinjer, reiseForTur } from '../hjemover.js';
-import { navTo, oppdaterNav, onboardingBesvart, opphevOnboarding } from '../ui/nav.js';
+import { navTo, oppdaterNav, onboardingBesvart, opphevOnboarding, show as visSkjerm } from '../ui/nav.js';
+import { åpneOpplevelserUnderkort } from '../ui/opplevelserUnderkort.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
 import { nesteReise, tilstand } from '../nesteReise.js';
 import { nesteSvarFor, lærNesteSvar } from '../api/nesteSvar.js';
@@ -1334,12 +1335,17 @@ export function stopHeadHtml(stop, count, open, extra) {
   // Kompakt om bord (v1.218.69): avstanden til fots er ikke spørsmålet.
   const under = facts && !(extra && extra.kompakt) ? '<div class="auto-stop-under">' + facts + '</div>' : '';
   const kl = 'auto-stop' + (extra && extra.kompakt ? ' kompakt' : '');
-  if (!count) return '<div class="' + kl + '">' + head + '</div>' + under;
-  return '<button class="' + kl + '" type="button" id="auto-stop-toggle"'
+  // ✦ VED AVGANGSSTEDET (v1.218.686): en liten knapp ved siden av navnet (ikke inni toggle-knappen: knapp i knapp), bare når stoppet har koordinater og kalleren ber om det.
+  const opp = extra && extra.opp && stop && Number.isFinite(stop.lat) && Number.isFinite(stop.lon)
+    ? '<button type="button" class="auto-opp" data-opp-navn="' + name + '" data-opp-id="' + esc(stop.id || '') + '" data-opp-lat="' + stop.lat + '" data-opp-lon="' + stop.lon
+      + '" aria-label="Opplevelser ved ' + name + '" title="Opplevelser ved ' + name + '">\u2726</button>' : '';
+  const rad = h => (opp ? '<div class="auto-stop-rad">' + h + opp + '</div>' : h);
+  if (!count) return rad('<div class="' + kl + '">' + head + '</div>') + under;
+  return rad('<button class="' + kl + '" type="button" id="auto-stop-toggle"'
     + ' aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="auto-alts"'
     + ' aria-label="' + name + ', ' + count + ' holdeplasser i nærheten.'
     + ' Trykk for å ' + (open ? 'skjule' : 'vise') + '">'
-    + head + '</button>' + under;
+    + head + '</button>') + under;
 }
 
 
@@ -2987,9 +2993,11 @@ function _renderWhere() {
     : beste_for(merkelappMedRo(_sistMerkelapp, whereLabel(fart, picked.linjer, wH ? wH.dist : null, ikkeNærmest(hodeStopp, _stops()), gråPos), wH ? wH.dist : null, fart || gråPos));
   _sistMerkelapp = merkelapp;
   // På samme linje som merkelappen: når den forsvinner, flytter ingenting seg.
+  if (_oppU && _oppUStopp !== _oppUNøkkel(hodeStopp)) _lukkOppU();   // stoppet byttet: underkortet hører til det forrige (v1.218.686)
   const _html = (vn2 || '<div class="set-label">' + esc(merkelapp)
     + (foreløpig && !fart ? '<span class="avklar-linje" role="status"> · finner beste stopp …</span>' : '') + '</div>')
     + stopHeadHtml(hodeStopp, others.length, open, {
+      opp: _reisekort,   // ✦ ved avgangsstedet (v1.218.686): bare i kortformen, der underkortet har et kort å ligge i
       iFart: fart,
       // OM BORD (v1.218.48): avstanden til fots er ikke spørsmålet når toget
       // kjører dit. Stopphodet sier når toget er der.
@@ -5617,10 +5625,26 @@ function _valgGjort() {
     if (k) { k.classList.add('fi-puls'); setTimeout(() => k.classList.remove('fi-puls'), FILTER_PULS_MS); }
   }, FILTER_LUKK_MS);
 }
+/* ✦ VED AVGANGSSTEDET (v1.218.686): underkort med opplevelser ved stoppet i hodet. Ett om gangen; lukkes når stoppet byttes eller kortet slås av. */
+let _oppU = null, _oppUStopp = '';
+const _oppUNøkkel = s => s ? (s.id || '') + '|' + (Number.isFinite(s.lat) ? s.lat.toFixed(4) : '') + ',' + (Number.isFinite(s.lon) ? s.lon.toFixed(4) : '') : '';
+export function _lukkOppU() { if (_oppU) { const u = _oppU; _oppU = null; _oppUStopp = ''; u.lukk(); } }
 let _filterPanel = null;   // hvilket filterpanel som er åpent i kortformen (ikke lagret: lukket ved ny åpning av appen, v1.218.585)
 let _henter = false, _sistForsøk = 0, _feilTeller = 0, _loadSeq = 0, _tving = false, _tomtFor = null;
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) _tving = true; });
+  // ✦ ved avgangsstedet: delegert (hodet tegnes på nytt hvert sekund). Trykk åpner underkortet; trykk igjen lukker.
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('.auto-opp') : null; if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    if (_oppU) { _lukkOppU(); return; }
+    const stopp = { id: b.dataset.oppId || null, navn: b.dataset.oppNavn || '', lat: Number(b.dataset.oppLat), lon: Number(b.dataset.oppLon) };
+    try { logEvent('kart', { handling: 'opplevelser-avgangssted' }); } catch { /* */ }
+    _oppUStopp = _oppUNøkkel(stopp);
+    _oppU = åpneOpplevelserUnderkort({ kort: document.getElementById('rk-ark'), stopp, kart: () => _aMap,
+      onLukk: () => { _oppU = null; _oppUStopp = ''; },
+      utflukt: () => { try { logEvent('kart', { handling: 'opplevelser-utflukt' }); } catch { /* */ } visSkjerm('v-pakker'); } });
+  }, true);
   // Trykk utenfor filterraden lukker panelet (v1.218.585).
   document.addEventListener('click', e => { if (_filterPanel && e.target && !innenforFilter(e.target)) { _filterPanel = null; _renderBody(); } });
   document.addEventListener('keydown', e => { if (_filterPanel && e.key === 'Escape') { _filterPanel = null; _renderBody(); } });
@@ -6122,6 +6146,7 @@ export function settReisekort(på) {
   const ny = !!på;
   const byttet = ny !== _reisekort;
   _reisekort = ny;
+  if (!ny) _lukkOppU();
   if (typeof document !== 'undefined') { aktiverReisekort(_reisekort && !_onbSide && !state.posVenter); oppdaterAutoTittel(); }   // ikke mens onboarding-siden står (v1.218.407)
   if (byttet) { _aKey = ''; _aFitKey = ''; }
 }

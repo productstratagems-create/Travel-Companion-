@@ -1420,7 +1420,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .at-mer{font-size:12px;color:var(--text-soft)}
 /* Anbefalt rad = samme rad som resten (v1.218.425): rammen bor i kortet, ikke på raden. */
 .anb-kort .at-rad{width:100%;border:0;border-radius:0;background:none;box-shadow:none}
-.at-mer{display:block;margin-top:.1rem;white-space:nowrap}
+.at-mer{display:block;margin-top:.1rem;min-width:0;overflow-wrap:anywhere}   /* bryter linja (v1.218.690): nowrap tvang kolonnen bredere enn 1fr og teksten rant inn i klokkeslettet */
 
 .valgt-sted-spm{margin:.2rem 0 .4rem;padding:0 var(--gutter,16px)}
 .at-sted{display:block;margin-top:.1rem;font-size:12px;color:var(--text-soft)}
@@ -1624,7 +1624,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .sv-opp-lenke i{position:absolute;right:.2rem;top:50%;transform:translateY(-50%);font-style:normal;font-size:1.2rem;color:var(--text-soft)}
 .sv-opp-lenke:focus-visible{outline:2px solid rgba(var(--accent-rgb),.8);outline-offset:2px;border-radius:6px}
 /* UNDERKORT inne i avgangskortet (v1.218.682): opplevelsesarket som eget bunnkort med eget håndtak. Ligger i #rk-ark, så det følger kortet og aldri går utenfor det. */
-.rk-under{position:absolute;left:0;right:0;bottom:0;height:var(--ru-h,60%);z-index:6;display:flex;flex-direction:column;background:var(--card,var(--bg));color:var(--text);border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.35);overflow:hidden}
+.rk-under{position:absolute;left:0;right:0;bottom:0;height:var(--ru-h,60%);z-index:2000;isolation:isolate;display:flex;flex-direction:column;background:var(--card,var(--bg));color:var(--text);border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.35);overflow:hidden}
 .rk-under.rk-drar{user-select:none}
 .rk-under-handle{flex:none;display:flex;justify-content:center;align-items:center;width:100%;min-height:2rem;background:none;border:0;padding:.35rem 0 .2rem;cursor:grab;touch-action:none}
 .rk-under-innhold{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}

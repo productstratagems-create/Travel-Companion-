@@ -1642,3 +1642,11 @@ Kode: `_opp.vist`, `data-opp-flere` i `selected.js`; `OPP_TEKST.flere`.
 Tester: `tests/opplevelserVisFlere.test.js`; mutanter M327–M333 alle fanget (M331 først ikke: test lagt til som åpner rad 8).
 Ikke verifisert: på telefon, ekte data.
 Onboarding: finner — knappen står der lista slutter; forstår — «Vis 5 flere»; verdi — flere steder uten å forlate skjermen.
+
+## 268. Underkortet ugjennomsiktig og radtekst som ikke overlapper (v1.218.690)
+Meldt (skjerm 15:14/15:15): (1) opplevelseskortet ble gjennomsiktig når det ble dratt høyt opp — tavlas innhold lå over; (2) i «Andre alternativer» rant «13 min senere · 7 min kortere å gå» inn i klokkeslettet.
+Årsak: (1) underkortet hadde z-index 6 inni arket, innholdet har høyere; (2) `.at-mer{white-space:nowrap}` tvang kolonnen bredere enn tilgjengelig plass.
+Nå: underkortet har z-index 2000 og eget stablingsrom (dekker alt i arket); `.at-mer` bryter linja («13 min senere · 7 min / kortere å gå»). Målt i Chromium 390 px med appens CSS: høyre kant 264 px, klokkeslett fra 273 px, ingen overlapp (før: teksten gikk inn i klokka, som på skjermbildet).
+Tester: `tests/opplevelserKortOgRadCss.test.js` (kildetest på reglene; selve målingen er gjort manuelt), M334–M335 fanget.
+Ikke verifisert: underkortet dratt helt opp på telefonen (z-index er logisk utledet og målt kun for raden).
+Onboarding: ingen ny brukerflate (rettelse).

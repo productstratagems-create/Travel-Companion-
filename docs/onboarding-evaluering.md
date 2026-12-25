@@ -289,3 +289,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 202 | 1.218.689 | «Vis flere» i panelet ved stoppet. | Onboarding: knapp under lista, sluttlinje når alt er vist. |
 | 203 | 1.218.690 | Underkort ugjennomsiktig; radtekst bryter linja. | Onboarding: ingen brukerflate (rettelse av lesbarhet). |
 | 204 | 1.218.691 | Toppen i Reisekort: segmentert verktøylinje, chips, pil mot stoppet. | Onboarding: samlet verktøylinje, pil viser retning romlig. |
+| 205 | 1.218.692 | Topp-skisse A: navn alene, chips på faktalinja. | Onboarding: samme funksjoner, ryddigere plassering. |

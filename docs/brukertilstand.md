@@ -1659,3 +1659,11 @@ Kode: `src/ui/retningPil.js`, `stopHeadHtml` (pilGrader), CSS i `settings.css`.
 Tester: `tests/toppRyddet.test.js`, pil-tester i `tests/stoppFakta.test.js`; mutanter M336–M342 fanget. Sett i Chromium 390 px lys/mørk, to navnelengder, med appens CSS og ekte `stopHeadHtml`: ingen overlapp, pila peker østover for «mot øst».
 Ikke verifisert: på telefonen, i selve Reisekort-skjermen med ekte data.
 Onboarding: finner — knappene står samlet; forstår — pila viser retningen romlig; verdi — raskere å se hvor stoppet ligger.
+
+## 270. Toppen i Reisekort, skisse A (v1.218.692)
+Du valgte skisse A. Nå: navnet står alene på sin linje (full bredde, lange navn trunkeres ikke for chipsenes skyld); under står faktalinja (pil + «600 m · mot øst») til venstre og «6 ▾» og ✦ som like rammede chips til høyre. «6 ▾» er en egen knapp som åpner/lukker stopplista som før (navnet er fortsatt en toggle). Gangtiden blir i anbefalingskortet.
+KORREKSJON av tallene jeg ga: toppen er ca. 160 px høy, ikke 380 (jeg målte i skjermbildepiksler). A sparer bare ca. 15 px; gevinsten er ro og tydelighet. I fixturen i Chromium: navnet på egen linje, chips høyrejustert på faktalinja, lys og mørk, kort og langt navn.
+Kode: `stopHeadHtml` (chips i `.auto-stop-under`, `data-stop-toggle`), handler binder begge toggles, CSS `.auto-chips`.
+Tester: `tests/toppSkisseA.test.js`, `nearbyFold` oppdatert (chip er søsken til navneknappen); mutanter M343–M348 (M343, M345, M346 fanget direkte; M344, M347, M348 overlevde først → testet og fanget).
+Ikke verifisert: på telefonen, i selve Reisekort-skjermen med ekte data (fixturen hadde ikke kortets sidemarginer).
+Onboarding: finner — chipsene står samlet; forstår — som før; verdi — navnet leses i sin helhet.

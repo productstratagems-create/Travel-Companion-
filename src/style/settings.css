@@ -1673,3 +1673,8 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .auto-opp{border:1px solid rgba(var(--border-rgb),.5);border-radius:8px;min-width:32px;min-height:32px;color:var(--text-soft);position:relative}
 .auto-opp::before{content:"";position:absolute;inset:-7px -4px}
 #v-auto .auto-stop-rad{align-items:center}
+/* Skisse A (v1.218.692): navnet alene; «6 ▾» og ✦ som chips til høyre på faktalinja. */
+#v-auto .auto-stop-under{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .5rem;min-height:32px}
+#v-auto .auto-stop-under > .auto-stop-facts,#v-auto .auto-stop-under > .auto-way-note{flex:1 1 auto;min-width:0}
+.auto-chips{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
+#v-auto .auto-chips .auto-stop-more{background:none;cursor:pointer;font:inherit;font-size:13px}

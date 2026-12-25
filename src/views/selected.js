@@ -860,7 +860,7 @@ export function _opplevelserVedMålHtml(c, dir) {
       const p = opplevelserForPanel(_opp.res);
       kropp = p.status === 'feil' ? '<p class="sv-opp-merk">' + esc(OPP_TEKST.feil) + '</p> <button type="button" class="sv-bytt" data-opp-igjen="1">prøv igjen</button>'
         : p.status === 'tom' ? '<p class="sv-opp-merk">' + esc(OPP_TEKST.tom(navn)) + '</p>'
-        : '<ul class="sv-opp-liste">' + p.rader.map(r => '<li><strong>' + esc(r.navn) + '</strong> <span>' + esc([r.hva, r.avstand].filter(Boolean).join(' · ')) + '</span></li>').join('') + '</ul>';
+        : '<ul class="sv-opp-liste">' + p.rader.map((r, i) => '<li><button type="button" class="sv-opp-lenke" data-opp-sted="' + i + '" aria-haspopup="dialog"><strong>' + esc(r.navn) + '</strong> <span>' + esc([r.hva, r.avstand].filter(Boolean).join(' · ')) + '</span> <i aria-hidden="true">›</i></button></li>').join('') + '</ul>';
       if (p.delvis && p.status !== 'feil') kropp += '<p class="sv-opp-merk">' + esc(OPP_TEKST.delvis) + '</p>';
       if (p.status !== 'feil') kropp += '<button type="button" class="sv-bytt" data-opp-utflukt="1">' + esc(OPP_TEKST.utflukt) + '</button>';
     }
@@ -876,6 +876,14 @@ function _oppHent(c, dir) {
 if (typeof document !== 'undefined') {
   document.addEventListener('click', e => {
     const t = e.target && e.target.closest ? e.target : null;
+    const sted = t && state.sel && t.closest('[data-opp-sted]');
+    if (sted) {
+      const p = opplevelserForPanel(_opp.res), r = p.rader[Number(sted.dataset.oppSted)]; if (!r) return;
+      try { logEvent('kart', { handling: 'opplevelser-sted' }); } catch { /* */ }
+      Promise.all([import('./utflukt/opplevelseark.js'), import('../api/opplevelserKilder.js')]).then(([ark, kilder]) =>
+        ark.byggOpplevelseArk(document, document.getElementById('v-selected') || document.body, r.ark, { berik: o => kilder.hentBerikelse(o) }));
+      return;
+    }
     if (t && state.sel && t.closest('[data-opp-apne],[data-opp-igjen],[data-opp-utflukt]')) {
       const c = state.sel, dir = c._dir, m = _oppMål(c, dir); if (!m) return;
       if (t.closest('[data-opp-utflukt]')) { try { logEvent('kart', { handling: 'opplevelser-utflukt' }); } catch { /* */ } show('v-pakker'); return; }

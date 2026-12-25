@@ -221,7 +221,7 @@ describe('andre trinn tegnes og kobles (v1.218.447)', () => {
     expect(rekkeviddeRadHtml('regionalt', { lokalt: 0, regionalt: 3, nasjonalt: 0, områder: { skala: 'regionalt', valgt: null, liste } })).toContain('data-omr="k:3002"');
     const kode = readFileSync('src/views/auto.js', 'utf8');
     expect(kode).toMatch(/if \(skala && _område\) \{ const iO = x => iOmrådeValg\(x, skala, _område, _mineOmr\)/);
-    expect(kode).toMatch(/_område = null;   \/\/ nytt skalavalg/);
+    expect(kode).toMatch(/_område = null; _aKey = '';   \/\/ nytt skalavalg/);
     expect(kode).toMatch(/if \(!\(omrListe\.some\(o => o\.id === _område\) \|\| \(_område === MINE && omrListe\.some\(o => o\.mine\)\)\)\) _område = null;/);
   });
 });

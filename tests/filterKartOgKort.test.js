@@ -10,7 +10,7 @@ describe('Filter og knapper: samme retninger i bunnkort og kart (v1.218.698)', (
     expect(f).toContain('utenSkjulteLinjerRetninger(');
     expect(f).toContain('_skjulteLinjer()');
     expect(f).toContain('groupDirections(_atEkstra, nå)');
-    expect(fn('_kortRetninger')).toContain('_iRetning(_synligeRetninger(nå), nå)');
+    expect(fn('_kortRetninger')).toContain('_iRetning(_synligeRetninger(nå), nå).filter(_passerRekkeDir)');
   });
   it('bunnkortet leser definisjonen (synlige)', () => {
     expect(s).toContain('const synlige = _synligeRetninger(nå, alleDirs);');
@@ -25,7 +25,8 @@ describe('Filter og knapper: samme retninger i bunnkort og kart (v1.218.698)', (
     expect(r).not.toContain('_iRetning(_dirs)');
   });
   it('kartnøkkelen tegner på nytt når linjefilter, utvidelse eller hurtigvalg endres', () => {
-    expect(s).toContain("'|l' + [..._skjulteLinjer()].join() + '|x' + _atEkstra.length + '|r' + (_autoTavle ? _atRetning : '-')");
+    expect(s).toContain("'|l' + [..._skjulteLinjer()].join() + '|x' + _atEkstra.length + '|rv'");
+    expect(s).toContain("+ '|r' + (_autoTavle ? _atRetning : '-')");
     expect(s).toContain("'|s' + [..._skjulteModi()].join()");
   });
 });

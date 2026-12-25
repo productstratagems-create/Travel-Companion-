@@ -1572,3 +1572,11 @@ Nå: (1) live-kall flettes inn i de eksisterende (`flettLiveKall`): ider beholde
 Tester: `tests/stoppVelgerLive.test.js` (repro av id-løs tilstand + flett + posisjonsanker), mutanter M261–M268 alle felt. Én gammel test («uten id finnes ikke målet») endret bevisst.
 Ikke verifisert: på telefon med ekte Entur-data. Dette er funnet ved lesing av koden og gjenskapt i fikstur, men det forrige forsøket (679) var også en slik hypotese. Hvis feilen står igjen, send logglinjen «hvor går du av: ingen stopp …».
 Onboarding: ingen ny brukerflate.
+
+## 259. Opplevelsene ved målet åpner et detaljark (v1.218.681)
+Ønsket (skjerm 11:24, «✦ ved Marienborg stasjon»): hver opplevelse som lenke til en modal som bare viser den opplevelsen.
+Nå: hver rad i ✦-panelet er en knapp (understreket navn, › til høyre). Trykk åpner Utflukts eget detaljark (`byggOpplevelseArk`, gjenbrukt): navn, type og «ca. N m» fra stoppet, kilde, kartlenke og, først når arket åpnes, kreditert bilde og Wikipedia-ingress hvis stedet har det (ellers «Vi har ikke mer tekst om stedet»). Tilbake-knapp eller Esc lukker; panelet står åpent.
+Ingen gangtid, åpningstid eller oppholdstid påstås (ukjent, ikke «stengt»). `arkDataFor` i `src/opplevelserVedMål.js` er den ene oversettelsen fra opplevelse til arkform.
+Tester: `tests/opplevelserVedMaalArk.test.js`, `tests/opplevelserVedMaalArkKlikk.test.js`; mutanter M269–M274 (M273 og M274 er ekvivalente: kartlenke uten koordinat er alt null, og arket er `position:fixed`, så forelder spiller ingen rolle).
+Sett i Chromium 390 px (mørk; rader og ark i en fikstur med ekte CSS, ikke i hele appen). Ikke verifisert: ekte bilder/ingress (Wikipedia/Commons nås ikke herfra) og kartlenkene.
+Onboarding: finner — › og understrek sier at radene kan trykkes; forstår — arket har tittel og tilbakeknapp; verdi — mer om stedet uten å forlate avgangen.

@@ -27,12 +27,25 @@ export function målStopp(stopper, { toStopId = null, toName = '' } = {}) {
   return s ? { id: stoppNøkkel(s), navn: s.name, lat: s.lat, lon: s.lon } : null;
 }
 
+const KILDE_NAVN = { turrute: 'Kartverket', miljodir: 'Miljødirektoratet', wikidata: 'Wikidata', smilefjes: 'Mattilsynet' };
+/** Opplevelsen i arkets form (`byggOpplevelseArk`, v1.218.681): bare det appen alt vet. Avstanden står i typelinja («ca. 600 m», aldri en påstått gangtid), ingen åpningstid og ingen oppholdstid (ukjent, ikke «stengt»). Ren. */
+export function arkDataFor(o) {
+  const ok = o && Number.isFinite(o.lat) && Number.isFinite(o.lon);
+  return {
+    navn: o.navn, etikett: [hvaTekst(o), avstandTekst(o)].filter(Boolean).join(' · '),
+    fakta: [...new Set((o.kilder || []).map(c => KILDE_NAVN[c.kilde]).filter(Boolean))],
+    gåMin: null, oppholdMin: null, åpning: null,
+    koordinat: ok ? { lat: o.lat, lon: o.lon } : null, kartLenke: ok ? { type: 'sted', tekst: 'Åpne i kartapp', href: 'https://www.google.com/maps/search/?api=1&query=' + o.lat.toFixed(6) + ',' + o.lon.toFixed(6) } : null,
+    wikiTittel: o.wikiTittel || null, bildeFil: o.bildeFil || null, qid: o.qid || null,
+  };
+}
+
 /** @param res svaret fra hentOpplevelser (eller null/undefined = feil) @returns {{status:'rader'|'tom'|'feil', rader:Array, delvis:boolean}} Ren. */
 export function opplevelserForPanel(res, maks = OPP_MAKS) {
   if (!res || !Array.isArray(res.liste)) return { status: 'feil', rader: [], delvis: false };
   const k = res.status || {}, feilet = ['turrute', 'miljodir', 'wikidata'].filter(x => k[x] === 'feil').length;
   if (feilet === 3) return { status: 'feil', rader: [], delvis: false };
   const rader = res.liste.slice().sort((a, b) => (a.luft ?? Infinity) - (b.luft ?? Infinity)).slice(0, maks)
-    .map(o => ({ navn: o.navn, hva: hvaTekst(o), avstand: avstandTekst(o) }));
+    .map(o => ({ navn: o.navn, hva: hvaTekst(o), avstand: avstandTekst(o), ark: arkDataFor(o) }));
   return { status: rader.length ? 'rader' : 'tom', rader, delvis: feilet > 0 };
 }

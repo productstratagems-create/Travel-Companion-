@@ -1588,3 +1588,11 @@ Kode: `src/ui/underkort.js` (ren høyderegning + liten DOM), bruk i `src/views/s
 Tester: `tests/underkort.test.js`, utvidet `tests/opplevelserVedMaalArkKlikk.test.js`; mutanter M275–M281 (M279 først ikke fanget → test for at avgangsbytte lukker).
 Sett i Chromium 390 px, lys/mørk, tre høyder, i en fikstur med ekte CSS (ikke i hele appen). Ikke verifisert: fingerfølelsen på telefon, ekte bilder. Kjent: arkets egen Esc-lytter blir liggende etter lukking via dra (ufarlig, idempotent).
 Onboarding: finner — som før (rad › i ✦-listen); forstår — eget håndtak viser at kortet kan dras; verdi — avgangen forblir synlig bak.
+
+## 261. Spisesteder med Mattilsynets smilefjes og dato (v1.218.683)
+Ønsket: spisestedene presenteres med smilefjes etter Mattilsynets vurdering, med dato. Valgt (spørsmål): fargede sirkler som skiltene, og alltid dato med «eldre enn 2 år» etter to år.
+Nå: i ✦-listen står sirkelen (grønn glad, gul strek, rød sur) foran navnet, og linja under sier «spisested · ca. 600 m · tilsyn 12.03.2025» (+ «· eldre enn 2 år» når det er > 2 år). Samme sirkel og dato øverst i opplevelseskortet. Spisested uten tilsyn: grå sirkel med ? og «ikke tilsyn funnet», aldri et glad ansikt.
+Data: Mattilsynets siste tilsyn per spisested, alt i appen (`public/data/smilefjes`, `hentSmilefjes`), ingen nye nettkall. `src/smilefjesVisning.js` er den ene definisjonen av farge, dato og alder.
+Tester: `tests/smilefjesVisning.test.js`, utvidet `tests/opplevelserVedMaalArkKlikk.test.js`; mutanter M282–M289 (M287 viste seg ekvivalent: sammenslåingen tok alt med tilsynet, min duplikatlinje fjernet).
+Sett: sirklene i Chromium. Ikke verifisert: at karakterskalaen (0–1 glad, 2 strek, 3 sur) stemmer med Mattilsynets ekte data (docs/smilefjes.md: hypotese), og hele kortet med spisested på telefon.
+Onboarding: finner — sirkelen er gjenkjennbar fra skiltene; forstår — datoen sier hvor ferskt; verdi — velge spisested uten å søke.

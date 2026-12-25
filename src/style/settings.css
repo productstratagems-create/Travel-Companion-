@@ -1630,3 +1630,7 @@ html.view-kortflyt #onboard-chip{display:none!important}
 .rk-under-innhold{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 .rk-under .uf-ark{position:static;max-height:none;height:auto;box-shadow:none;border-radius:0;animation:none;background:none}
 html.rk-under-åpen .fokus-stripe{display:none!important}
+/* Smilefjes fra Mattilsynet (v1.218.683): sirkelen står på linje med teksten. */
+.smil{vertical-align:-.2em;flex:none}
+.sv-opp-lenke strong .smil{margin-right:.15rem}
+.uf-ark-smil{display:flex;align-items:center;gap:.4rem;margin:.2rem 0 .5rem;font-size:.9rem}

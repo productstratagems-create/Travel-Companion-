@@ -37,6 +37,7 @@ import { rekkTekst, rekkLinje } from '../rekkLengerNed.js';
 import { endretFraRekk, endretMerkeHtml } from '../ui/endretSted.js';
 import { nesteSving, svingTekst, kursNå, SVING_PÅ } from '../gangSteg.js';
 import { stopsAhead, stoppValgHtml, flettLiveKall } from '../ui/stoppVelger.js';
+import { smilefjesSvg } from '../smilefjesVisning.js';
 import { loadFreq } from '../api/usage.js';
 import { hentOpplevelser } from '../api/opplevelserKilder.js';
 import { logEvent } from '../api/eventLog.js';
@@ -862,7 +863,7 @@ export function _opplevelserVedMålHtml(c, dir) {
       const p = opplevelserForPanel(_opp.res);
       kropp = p.status === 'feil' ? '<p class="sv-opp-merk">' + esc(OPP_TEKST.feil) + '</p> <button type="button" class="sv-bytt" data-opp-igjen="1">prøv igjen</button>'
         : p.status === 'tom' ? '<p class="sv-opp-merk">' + esc(OPP_TEKST.tom(navn)) + '</p>'
-        : '<ul class="sv-opp-liste">' + p.rader.map((r, i) => '<li><button type="button" class="sv-opp-lenke" data-opp-sted="' + i + '" aria-haspopup="dialog"><strong>' + esc(r.navn) + '</strong> <span>' + esc([r.hva, r.avstand].filter(Boolean).join(' · ')) + '</span> <i aria-hidden="true">›</i></button></li>').join('') + '</ul>';
+        : '<ul class="sv-opp-liste">' + p.rader.map((r, i) => '<li><button type="button" class="sv-opp-lenke" data-opp-sted="' + i + '" aria-haspopup="dialog"><strong>' + esc(r.navn) + '</strong> <span>' + (r.smil ? smilefjesSvg(r.smil) + ' ' : '') + esc([r.hva, r.avstand, r.smil ? r.smil.tekst : null].filter(Boolean).join(' · ')) + '</span> <i aria-hidden="true">›</i></button></li>').join('') + '</ul>';
       if (p.delvis && p.status !== 'feil') kropp += '<p class="sv-opp-merk">' + esc(OPP_TEKST.delvis) + '</p>';
       if (p.status !== 'feil') kropp += '<button type="button" class="sv-bytt" data-opp-utflukt="1">' + esc(OPP_TEKST.utflukt) + '</button>';
     }

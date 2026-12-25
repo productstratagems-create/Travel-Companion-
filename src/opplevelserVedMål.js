@@ -4,6 +4,7 @@
  * Rene funksjoner; hentingen og tegningen ligger i selected.js.
  */
 import { hvaTekst, avstandTekst } from './opplevelser.js';
+import { smilefjesInfo } from './smilefjesVisning.js';
 
 export const OPP_MAKS = 5;
 export const OPP_TEKST = Object.freeze({
@@ -29,6 +30,9 @@ export function målStopp(stopper, { toStopId = null, toName = '' } = {}) {
 
 const KILDE_NAVN = { turrute: 'Kartverket', miljodir: 'Miljødirektoratet', wikidata: 'Wikidata', smilefjes: 'Mattilsynet' };
 /** Opplevelsen i arkets form (`byggOpplevelseArk`, v1.218.681): bare det appen alt vet. Avstanden står i typelinja («ca. 600 m», aldri en påstått gangtid), ingen åpningstid og ingen oppholdstid (ukjent, ikke «stengt»). Ren. */
+/** Er dette et spisested (Mattilsynets datasett eller typen)? Da vises smilefjeset, også når tilsynet mangler. Ren. */
+export const erSpisested = o => !!(o && (o.smilefjes || (o.kilder || []).some(c => c.kilde === 'smilefjes') || (o.under || []).includes('spisested')));
+
 export function arkDataFor(o) {
   const ok = o && Number.isFinite(o.lat) && Number.isFinite(o.lon);
   return {
@@ -36,6 +40,7 @@ export function arkDataFor(o) {
     fakta: [...new Set((o.kilder || []).map(c => KILDE_NAVN[c.kilde]).filter(Boolean))],
     gåMin: null, oppholdMin: null, åpning: null,
     koordinat: ok ? { lat: o.lat, lon: o.lon } : null, kartLenke: ok ? { type: 'sted', tekst: 'Åpne i kartapp', href: 'https://www.google.com/maps/search/?api=1&query=' + o.lat.toFixed(6) + ',' + o.lon.toFixed(6) } : null,
+    smilefjes: erSpisested(o) ? smilefjesInfo(o.smilefjes) : null,
     wikiTittel: o.wikiTittel || null, bildeFil: o.bildeFil || null, qid: o.qid || null,
   };
 }
@@ -46,6 +51,6 @@ export function opplevelserForPanel(res, maks = OPP_MAKS) {
   const k = res.status || {}, feilet = ['turrute', 'miljodir', 'wikidata'].filter(x => k[x] === 'feil').length;
   if (feilet === 3) return { status: 'feil', rader: [], delvis: false };
   const rader = res.liste.slice().sort((a, b) => (a.luft ?? Infinity) - (b.luft ?? Infinity)).slice(0, maks)
-    .map(o => ({ navn: o.navn, hva: hvaTekst(o), avstand: avstandTekst(o), ark: arkDataFor(o) }));
+    .map(o => ({ navn: o.navn, hva: hvaTekst(o), avstand: avstandTekst(o), smil: erSpisested(o) ? smilefjesInfo(o.smilefjes) : null, ark: arkDataFor(o) }));
   return { status: rader.length ? 'rader' : 'tom', rader, delvis: feilet > 0 };
 }

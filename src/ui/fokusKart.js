@@ -8,12 +8,11 @@ export function fokusKartAktiv({ fokus, reisekort, ombord, bil, anbefalt } = {})
   return !!(fokus && reisekort && !ombord && !bil && anbefalt && anbefalt.stoppId);
 }
 
-/** Beina som tegnes: bare den anbefalte avgangen (samme minutt). Finnes ingen slik, beholdes alle — et kart uten linje sier ikke hva det ikke vet. */
-export function fokusBein(bein, anbefalt) {
-  const alle = bein || [];
-  if (!anbefalt || !Number.isFinite(anbefalt.ms)) return alle;
-  const m = Math.floor(anbefalt.ms / 60000), de = alle.filter(b => Number.isFinite(b.ms) && Math.floor(b.ms / 60000) === m);
-  return de.length ? de : alle;
+/** Beina som tegnes (de går ALLTID fra ankerstoppet): bare den anbefalte avgangens linje, og bare når anbefalingen går fra ankeret. Går den fra et annet stopp, eller ingen bein matcher, tegnes ingen — kartet sier bare det kortet sier. */
+export function fokusBein(bein, anbefalt, ankerId) {
+  if (!anbefalt || anbefalt.stoppId !== ankerId || !Number.isFinite(anbefalt.ms)) return [];
+  const m = Math.floor(anbefalt.ms / 60000);
+  return (bein || []).filter(b => Number.isFinite(b.ms) && Math.floor(b.ms / 60000) === m);
 }
 
 /** Hovedstoppets markør/lapp skjules når anbefalingen går fra et ANNET stopp (det tegnes som anbefalt stopp): kort og kart sier da det samme. */

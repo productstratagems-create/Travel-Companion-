@@ -4521,7 +4521,7 @@ function _renderMap() {
   // T-banestrek ble tegnet — mens lista hadde T-bane 1. Lista og panelet
   // leser nå samme kilde.
   bein = utenSkjulteLinjerBein(filtrerBein(bein, _skjulteModi()), _skjulteLinjer());
-  if (_fkAkt) bein = fokusBein(bein, _anbKart);   // Fokus: bare den anbefalte avgangens linje (v1.218.695)
+  if (_fkAkt) bein = fokusBein(bein, _anbKart, _stop && _stop.id);   // Fokus: bare den anbefalte avgangens linje (v1.218.695)
   // UTGANGSRAMMEN (v1.218.80). Bestilt med skjermbilde: «la dette bli
   // default zoom og kartdetaljnivå» — deg, stoppet, gangruta og den nære
   // delen av hver linje, ikke hele byen. Beinas ende (6. stopp) trakk kartet
@@ -4532,7 +4532,7 @@ function _renderMap() {
   const _gvR = _gåHitVis && rådGjelder(_gåHit.get(_gåHitVis), userPos, _stop, metresBetween) ? _gåHit.get(_gåHitVis) : null;
   const gåRamme = gåHitRamme(userPos, _gvR && _gvR.råd);
   const rammePts = gåRamme ? gåRamme : sentrert
-    ? [userPos, _stop, ..._andre].filter(s => s && s.lat != null).map(s => [s.lat, s.lon])
+    ? [userPos, _skjulHoved ? _altStopp() : _stop, ..._andre].filter(s => s && s.lat != null).map(s => [s.lat, s.lon])
       .concat(utgangBeinPunkter(bein))
       .concat(walkPts || [])
       .concat(_atRetning === 'fly' && _flyKart ? flyRammePunkter(userPos, _flyKart.fly, _flyKart.av) : [])   // flyplassen i rammen bare når den er nær (≤ 12 km)

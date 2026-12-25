@@ -34,9 +34,9 @@ describe('Aktivt retningsvalg: synlig, enkelt, kortlevd (v1.218.701)', () => {
     expect(s).toContain('>Vis alle</button>');
   });
   it('linja er aldri foldet bort i Fokus', () => { expect(FOKUS_ALDRI).toContain('.at-aktivt-valg'); });
-  it('tomlista sier hvilket valg som begrenser, med «Vis alle»', () => {
+  it('tomlista sier hvilket valg som begrenser, uten egen «Vis alle» (den står i linja over, v1.218.704)', () => {
     const i = s.indexOf("'ingen avganger ' + _retningTekst(_atRetning) + ' herfra nå");
     expect(i).toBeGreaterThan(0);
-    expect(s.slice(i, i + 400)).toContain('data-nullstill-valg');
+    expect(s.slice(i, i + 200)).not.toContain('data-nullstill-valg');
   });
 });

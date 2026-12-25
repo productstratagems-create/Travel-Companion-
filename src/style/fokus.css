@@ -41,6 +41,6 @@ html[data-fokus-alt="v-auto"] #v-auto .fokus-handling,html[data-fokus-alt="v-aut
 .fokus-filter .auto-fra-knapp{margin-left:.4rem}
 
 /* «Viser bare: …» (v1.218.701) */
-.at-aktivt-valg{margin:.1rem 0 .5rem;font-size:.82rem;color:var(--text-dim,#94a3b8)}
+.at-aktivt-valg{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .4rem;margin:.1rem 0 .5rem;font-size:.82rem;color:var(--text-dim,#94a3b8)}
 .at-aktivt-valg b{color:var(--text,#e2e8f0);font-weight:600}
 .at-aktivt-valg .auto-fra-knapp{margin-left:.4rem}

@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'fs';
 import { STEDSGRUPPER, kategorierFor, stederVelgerSynlig, settStederVelger, gjeldendeGrupper, gruppeAv, kategorierFor, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering } from '../src/stedsgrupper.js';
-import { stederTilListe, hentStederVedStopp, hentOverpassGruppe, feilGrunn, erForbigående, stederCache, _tømStederCache, STEDER_MAKS, STEDER_FRIST_MS, OVERPASS_SERVERE } from '../src/api/stederVedStopp.js';
+import { kø, stederTilListe, hentStederVedStopp, hentOverpassGruppe, feilGrunn, erForbigående, stederCache, _tømStederCache, STEDER_MAKS, STEDER_FRIST_MS, OVERPASS_SERVERE } from '../src/api/stederVedStopp.js';
 import { stederFoldHtml } from '../src/views/auto.js';
 import { LAPP_PRIO, lappType } from '../src/ui/lappPlass.js';
 
-beforeEach(() => { localStorage.clear(); localStorage.setItem('__activeProfile', 'default'); _tømStederCache(); });
+beforeEach(() => { kø.avstandMs = 0; kø.vent = async () => {}; kø._hale = Promise.resolve(); kø._sist = 0; localStorage.clear(); localStorage.setItem('__activeProfile', 'default'); _tømStederCache(); });
 const sted = (name, amenity, dist, o = {}) => ({ name, amenity, dist, lat: 59.91 + dist / 1e5, lon: 10.8, osmId: 'n/' + name, ...o });
 const stopp = { id: 'NSR:Q1', lat: 59.91, lon: 10.8, name: 'Brynseng' };
 
@@ -110,7 +110,10 @@ describe('robust henting (v1.218.579)', () => {
     const ok = { ok: true, json: async () => ({ elements: [{ type: 'node', id: 1, lat: 59.91, lon: 10.8, tags: { name: 'Kaffeverket', amenity: 'cafe' } }] }) };
     const f1 = vi.fn().mockResolvedValueOnce({ ok: false, status: 429 }).mockResolvedValueOnce(ok);
     const r = await hentOverpassGruppe(59.91, 10.8, 'catering.cafe', 250, { fetchFn: f1 });
-    expect(f1.mock.calls.map(c => c[0])).toEqual([...OVERPASS_SERVERE]); expect(r[0].name).toBe('Kaffeverket');
+    expect(f1.mock.calls.map(c => c[0])).toEqual([OVERPASS_SERVERE[0], OVERPASS_SERVERE[0]]); expect(r[0].name)   // v1.218.708: 429 gir ett nytt forsøk på SAMME server først
+    ; const f3 = vi.fn().mockResolvedValueOnce({ ok: false, status: 429 }).mockResolvedValueOnce({ ok: false, status: 429 }).mockResolvedValueOnce(ok);
+    await hentOverpassGruppe(59.91, 10.8, 'catering.cafe', 250, { fetchFn: f3 }); expect(f3.mock.calls.map(c => c[0])).toEqual([OVERPASS_SERVERE[0], OVERPASS_SERVERE[0], OVERPASS_SERVERE[1]]);
+    expect(r[0].name).toBe('Kaffeverket');
     const f2 = vi.fn().mockResolvedValue({ ok: false, status: 400 });
     await expect(hentOverpassGruppe(59.91, 10.8, 'catering.cafe', 250, { fetchFn: f2 })).rejects.toMatchObject({ status: 400 }); expect(f2).toHaveBeenCalledTimes(1);
     expect(STEDER_FRIST_MS).toBe(25000);

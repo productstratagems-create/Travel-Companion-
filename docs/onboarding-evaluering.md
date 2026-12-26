@@ -305,3 +305,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 218 | 1.218.705 | «Hvor går du av?» etter midnatt (tjenestedøgn, tomt svar). | Onboarding: ingen ny brukerflate. |
 | 219 | 1.218.706 | Steder ved avstigningen for «hvorfor»-valget. | Onboarding: finner ja, forstår ja, verdi ja; linje der valget virker. |
 | 220 | 1.218.707 | Hvorfor-panelet viser tall, status og «vis på kartet». | Onboarding: finner ja, forstår ja, verdi ja; svar der du trykker. |
+| 221 | 1.218.708 | Overpass-kø, retry og lagret cache mot 429. | Onboarding: ingen ny brukerflate. |

@@ -7,6 +7,7 @@
  */
 import { byggOverpassQL, parseOverpassElements } from './places.js';
 import { kategorierFor, gruppeAv } from '../stedsgrupper.js';
+import { storage } from '../storage.js';
 
 export const STEDER_RADIUS_M = 250;
 export const STEDER_MAKS = 40;
@@ -16,11 +17,32 @@ export const STEDER_FRIST_MS = 25000;
 export const STEDER_SAMTIDIG = 3;
 export const OVERPASS_SERVERE = Object.freeze(['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']);
 const _cache = new Map();
+export const STEDER_LAGRE_NØKKEL = 't.stederCache', STEDER_LAGRE_MAKS = 30;
+const _lagLeser = () => { try { return JSON.parse(storage.get(STEDER_LAGRE_NØKKEL) || '{}') || {}; } catch { return {}; } };
+/** Svar som ikke er feil/delvis huskes også i `storage` (24 t, maks 30), så en omlasting ikke henter alt på nytt (v1.218.708). */
+function _lagre(k, v) {
+  if (v.status === 'feil' || v.delvis) return;
+  try {
+    const o = _lagLeser(); o[k] = v;
+    const ks = Object.keys(o).sort((a, b) => o[b].t - o[a].t).slice(0, STEDER_LAGRE_MAKS);
+    storage.set(STEDER_LAGRE_NØKKEL, JSON.stringify(Object.fromEntries(ks.map(x => [x, o[x]]))));
+  } catch { /* fullt lager: minnecachen holder */ }
+}
+/** FELLES KØ (v1.218.708): all Overpass-trafikk i appen går etter hverandre, minst `avstandMs` mellom start. 12 spørringer i en byge ga HTTP 429 («for mange forespørsler»). */
+export const kø = { avstandMs: 1000, vent: ms => new Promise(r => setTimeout(r, ms)), _hale: Promise.resolve(), _sist: 0 };
+export function ikøet(fn) {
+  const kjør = async () => { const d = kø.avstandMs - (Date.now() - kø._sist); if (d > 0) await kø.vent(d); kø._sist = Date.now(); return fn(); };
+  const p = kø._hale.then(kjør, kjør);
+  kø._hale = p.catch(() => {});
+  return p;
+}
 
 export const stederNøkkel = (stopp, ider) => (stopp && stopp.id ? stopp.id : '') + '|' + [...(ider || [])].sort().join(',');
 /** Siste kjente svar (eller null) uten å hente. Feil og delvise svar prøves igjen etter STEDER_FEIL_MS. */
 export function stederCache(stopp, ider, nå = Date.now()) {
-  const v = _cache.get(stederNøkkel(stopp, ider));
+  const k = stederNøkkel(stopp, ider);
+  let v = _cache.get(k);
+  if (!v) { const l = _lagLeser()[k]; if (l && Number.isFinite(l.t)) { _cache.set(k, l); v = l; } }
   if (!v) return null;
   return nå - v.t < (v.status === 'feil' || v.delvis ? STEDER_FEIL_MS : STEDER_CACHE_MS) ? v : null;
 }
@@ -55,7 +77,7 @@ export const erForbigående = e => !!e && (e.name === 'TimeoutError' || e.name =
 
 async function _post(url, ql, fetchFn) {
   const r = await fetchFn(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(ql), signal: AbortSignal.timeout(STEDER_FRIST_MS) });
-  if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status, retryAfter: Number(r.headers && r.headers.get && r.headers.get('Retry-After')) || null });
   const j = await r.json();   // ugyldig JSON kaster SyntaxError (forbigående → reserveserver)
   // Overpass sier fra i `remark` når spørringen ble avbrutt; uten elementer er det en feil, ikke «ingen steder» (v1.218.665).
   if (j && j.remark && /runtime error|timed out|out of memory/i.test(j.remark) && !(j.elements || []).length) throw Object.assign(new Error('overpass avbrutt'), { name: 'TimeoutError' });
@@ -66,11 +88,20 @@ export async function hentOverpassGruppe(lat, lon, catStr, radius, { fetchFn = (
   const ql = byggOverpassQL(lat, lon, catStr, radius, { timeout: 25, maks: STEDER_MAKS, kunNavngitte });
   if (!ql) return [];
   let siste;
-  for (const url of servere) {
-    try { return parseOverpassElements((await _post(url, ql, fetchFn)).elements, lat, lon, { reserveNavn: !kunNavngitte }); }
-    catch (e) { siste = e; if (!erForbigående(e)) break; }
-  }
-  throw siste;
+  return ikøet(async () => {
+    for (const url of servere) {
+      for (let forsøk = 0; forsøk < 2; forsøk++) {   // 429/503: vent (Retry-After, maks 10 s) og prøv SAMME server én gang til før reserveserveren (v1.218.708)
+        try { return parseOverpassElements((await _post(url, ql, fetchFn)).elements, lat, lon, { reserveNavn: !kunNavngitte }); }
+        catch (e) {
+          siste = e;
+          if (forsøk === 0 && e && (e.status === 429 || e.status === 503)) { await kø.vent(Math.min(10000, Math.max(1500, (e.retryAfter || 0) * 1000))); continue; }
+          break;
+        }
+      }
+      if (!erForbigående(siste)) break;
+    }
+    throw siste;
+  });
 }
 /** Henter (og cacher) stedene. `hent(lat, lon, kategoristreng, radius)` kalles ÉN gang per valgt gruppe og kan byttes i tester. */
 export async function hentStederVedStopp(stopp, ider, { radius = STEDER_RADIUS_M, hent = hentOverpassGruppe, nå = Date.now() } = {}) {
@@ -87,7 +118,7 @@ export async function hentStederVedStopp(stopp, ider, { radius = STEDER_RADIUS_M
   const v = alleFeilet || (noeFeilet && !steder.length)
     ? { status: 'feil', steder: [], t: nå, grunn: feilGrunn(feil[0]) }
     : { status: steder.length ? 'ok' : 'tom', steder, t: nå, ...(noeFeilet ? { delvis: true, grunn: feilGrunn(feil[0]) } : {}) };
-  _cache.set(k, v);
+  _cache.set(k, v); _lagre(k, v);
   return v;
 }
 export function _tømStederCache() { _cache.clear(); }

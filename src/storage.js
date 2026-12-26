@@ -61,6 +61,7 @@ const ALL_KEYS = [
   't.fokus',
   't.fokusAlt',
   't.stederVelger',    // v1.218.577: 'av' = stedsvelgeren er skjult fra grensesnittet (og laget er av); gruppevalget beholdes
+  't.stederCache',     // v1.218.708: stedssvar fra Overpass (24 t, maks 30), så en omlasting ikke henter alt på nytt og utløser 429
   't.stederGrupper',   // v1.218.576: gruppene i stederlaget (kaffe, mat, …); ingen valgt = laget er av
   // Ruter du har åpnet (v1.218.534): lokalt, slettes med «slett alt appen husker». Nivå 1.
   't.ruteValg',

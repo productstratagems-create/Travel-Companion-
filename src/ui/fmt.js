@@ -6,13 +6,11 @@ import { reisetidTekst } from './reisetid.js';
 
 /**
  * Format an integer number of minutes as inline text.
- * e.g. fmtMins(0) → 'nå', fmtMins(5) → '5 min', fmtMins(75) → '1t 15m'
+ * e.g. fmtMins(0) → 'nå', fmtMins(5) → '5 min', fmtMins(75) → '1 t 15 min'
  */
 export function fmtMins(m) {
   if (m <= 0) return 'nå';
-  if (m < 60) return m + ' min';
-  const h = Math.floor(m / 60), rm = m % 60;
-  return h + 't' + (rm > 0 ? ' ' + rm + 'm' : '');
+  return reisetidTekst(m);   // «5 min», «1 t», «1 t 15 min»: én skrivemåte (v1.218.721)
 }
 
 /**

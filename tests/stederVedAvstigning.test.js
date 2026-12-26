@@ -39,3 +39,27 @@ describe('koordinater følger avstigningen', () => {
     expect(avstigningMål({ status: 'avvik', anbefalt: { name: 'A', framme: 1, lat: 63.4, lon: 10.4 } })).toMatchObject({ lat: 63.4, lon: 10.4 });
   });
 });
+import { stederPanelStatusHtml, utenTallTekst } from '../src/ui/stederVedAvstigning.js';
+describe('panelets eget svar (v1.218.707)', () => {
+  it('ingenting valgt: sier hva valget gjør', () => { expect(stederPanelStatusHtml({ valgte: [] })).toContain('Velg hva du leter etter'); });
+  it('tall ved stoppet + «vis på kartet»', () => {
+    const h = stederPanelStatusHtml({ valgte: ['bar', 'kaffe'], v: { status: 'ok', steder: st }, anker });
+    expect(h).toContain('Ved Prinsens gate: kaffe 2 · bar 3'); expect(h).toContain('data-steder-kart="1"');
+  });
+  it('henter / ingen funnet / feil hver for seg, uten kartknapp', () => {
+    expect(stederPanelStatusHtml({ valgte: ['bar'], v: null, anker })).toContain('henter steder ved Prinsens gate');
+    const tom = stederPanelStatusHtml({ valgte: ['bar'], v: { status: 'tom', steder: [] }, anker });
+    expect(tom).toContain('ingen bar funnet ved Prinsens gate i OpenStreetMap'); expect(tom).not.toContain('data-steder-kart');
+    const f = stederPanelStatusHtml({ valgte: ['bar'], v: { status: 'feil', grunn: 'tidsavbrudd' }, anker });
+    expect(f).toContain('kunne ikke hente steder ved Prinsens gate (tidsavbrudd)'); expect(f).not.toContain('ingen bar funnet');
+  });
+  it('avstigningslinja legges under; én definisjon av ordene', () => {
+    expect(stederPanelStatusHtml({ valgte: ['bar'], v: null, anker, avLinje: '<i>AV</i>' })).toContain('<i>AV</i>');
+    expect(utenTallTekst({ status: 'ok', steder: st }, ['bar'], '')).toBeNull();
+  });
+  it('kilde: panelet bruker statusfunksjonen, chips har tall, og kartknappen sentrerer på nærhetstrinnet', () => {
+    expect(auto).toContain('stederPanelStatusHtml({'); expect(auto).toContain('data-steder-kart');
+    expect(auto).toMatch(/\[data-steder-kart\][\s\S]{0,400}ZOOM_TRINN\.NÆRHET/);
+    expect(auto).toContain('class="mode-pill-n"');
+  });
+});

@@ -1731,3 +1731,8 @@ Spørsmål (skjerm 01:03): «Hvordan kan valg her bidra til å finne de beste li
 Avvik fra planen (ærlig): linja står over lista (om anbefalingen), ikke på hver rad; rader med kjent vanlig mål er ikke tatt med — det krever koordinater per rad og flere hentinger, og er neste steg hvis dette treffer. Ingen omsortering, ingen «beste».
 Mutanter M404–M406. **Ikke verifisert:** Overpass/OpenStreetMap (nås ikke herfra), ekte data, telefon; tallene er OSM-dekning, ikke åpningstid.
 Onboarding: finner (linja står der valget virker), forstår (stedsnavn + tall), verdi (ser hva avstigningen gir).
+
+## 285. «Hvorfor»-panelet viser selv hva det fant (v1.218.707)
+Spørsmål (skjerm 11:06): «Hvor ser jeg resultater av «Hvorfor: steder ved stoppet»?» Funn: ingen gruppe var valgt, og selv med valg var resultatet usynlig — kartmarkører tegnes først fra zoom 16, status sto bare i den gamle folden, og linja fra v706 ligger i lista under panelet som flyter over den. Nå: i panelet får valgte chips tall ved stoppet du står ved, en statuslinje («Ved Mortensrud: bar 3 · kaffe 2», «henter …», «ingen funnet … i OpenStreetMap», «kunne ikke hente … (årsak)»), avstigningslinja under, og «vis på kartet» som sentrerer på stoppet i nærhetstrinnet (zoom 16, `kartRamme.ZOOM.NÆRHET`) — kartet er ditt etterpå. Ingenting valgt: panelet sier hva valget gjør. Ordene for «henter/ingen/feil» er én funksjon (`utenTallTekst`) for linja og panelet.
+Mutanter M408–M411. **Ikke verifisert:** Overpass/OSM og telefon (mock); tall er OSM-dekning, ikke åpningstid.
+Onboarding: finner/forstår/verdi — trykket gir svar der du trykker.

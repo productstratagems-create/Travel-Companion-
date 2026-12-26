@@ -112,7 +112,7 @@ import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, ruller
 import { merkFraAndreStopp } from '../stoppModi.js';
 import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
-import { stederVedAvstigningHtml, avstigningAnker, AV_HENT_MAKS } from '../ui/stederVedAvstigning.js';
+import { stederVedAvstigningHtml, avstigningAnker, AV_HENT_MAKS, stederPanelStatusHtml, tallPerGruppe } from '../ui/stederVedAvstigning.js';
 import { lesSkjulteModi, lesSkjulteLinjer } from '../kartfilter.js';
 import { journeyShapeCached, fetchJourneyShape } from '../api/entur.js';
 import { turForm } from '../ui/turForm.js';
@@ -6488,10 +6488,13 @@ export function stederMerk(v, status, grunn, delvis) {
   return !(v || []).length ? '' : status === 'tom' ? ' · ingen funnet i OpenStreetMap' : status === 'feil' ? ' · kunne ikke hente' + (grunn ? ' (' + grunn + ')' : '') : delvis ? ' · noen grupper kunne ikke hentes' : '';
 }
 /** Gruppechipsene og hintet — innholdet i foldens/panelets steder-del (v1.218.585). */
-export function stederInnholdHtml(valgte) {
+export function stederInnholdHtml(valgte, { v: svar = null, anker = null, avLinje = '' } = {}) {
   const v = valgte || [];
+  const tall = svar && svar.status !== 'feil' ? tallPerGruppe(svar.steder, v) : [];   // tall per valgt gruppe ved stoppet du står ved (v1.218.707)
+  const nGruppe = id => { const g = STEDSGRUPPER.find(x => x.id === id); const t = g && tall.find(x => x.kort === g.kort); return t ? ' <span class="mode-pill-n">' + t.n + '</span>' : ''; };
   return '<div class="auto-steder-chips" role="group" aria-label="Steder ved stoppet">' + STEDSGRUPPER.map(g => '<button type="button" class="mode-pill' + (v.includes(g.id) ? ' active' : '')
-    + '" data-steder-gruppe="' + g.id + '" aria-pressed="' + v.includes(g.id) + '">' + g.emoji + ' ' + esc(g.label) + '</button>').join('') + '</div><small class="auto-steder-hint">Skjul denne velgeren: Innstillinger → Posisjon og sted → steder ved stoppet.</small>';
+    + '" data-steder-gruppe="' + g.id + '" aria-pressed="' + v.includes(g.id) + '">' + g.emoji + ' ' + esc(g.label) + (v.includes(g.id) ? nGruppe(g.id) : '') + '</button>').join('') + '</div>'
+    + stederPanelStatusHtml({ valgte: v, v: svar, anker, avLinje }) + '<small class="auto-steder-hint">Skjul denne velgeren: Innstillinger → Posisjon og sted → steder ved stoppet.</small>';
 }
 export function stederFoldHtml(valgte, status = null, grunn = null, delvis = false) {
   if (!stederVelgerSynlig()) return '';   // skjult i Innstillinger (v1.218.577)
@@ -7138,9 +7141,10 @@ function _tegnAutoTavle(body) {
   // «Hvorfor: steder ved stoppet» er et eget panel (v1.218.702); før lå det som seksjon under transport.
   const _ingenValg = _transportDel ? '' : transportIngenValgTekst(filterValg(alleDirs), alleDirs.length);
   const _transportInnhold = _transportDel || (_ingenValg ? '<p class="rk-panel-merk">' + esc(_ingenValg) + '</p>' : '');   // «hvordan»: bare transport (v1.218.702)
+  const _panelAnker = (t => t && Number.isFinite(t.lat) && Number.isFinite(t.lon) ? { id: t.id, lat: t.lat, lon: t.lon, name: t.name } : null)(_tavle());   // stoppet du står ved (v1.218.707)
   const _ikonPanel = _filterPanel === 'retning' ? { id: 'retning', tittel: 'Retning', innhold: _retningInnhold }
     : _filterPanel === 'transport' ? { id: 'transport', tittel: 'Hvordan: transport', innhold: _transportInnhold }
-    : _filterPanel === 'steder' && _stSynlig ? { id: 'steder', tittel: 'Hvorfor: steder ved stoppet', innhold: stederInnholdHtml(_stederValgt) } : null;
+    : _filterPanel === 'steder' && _stSynlig ? { id: 'steder', tittel: 'Hvorfor: steder ved stoppet', innhold: stederInnholdHtml(_stederValgt, { v: _panelAnker && _stederValgt.length ? stederCache(_panelAnker, _stederValgt, nå) : null, anker: _panelAnker, avLinje: _avSteder }) } : null;
   const _ikonHtml = _reisekort
     ? filterIkonerHtml({ åpen: _filterPanel,
         retning: _retningInnhold ? { kort: _retTekst, full: 'Retning: ' + _retTekst, aktiv: _atRetning !== 'alle' || !!_rekkevidde } : null,
@@ -7228,6 +7232,9 @@ function _tegnAutoTavle(body) {
     skrivFilter(r.modi, r.linjer); _filterNy();
   }));
   rot.qa('[data-steder-gruppe]').forEach(b => b.addEventListener('click', () => { skrivValgteGrupper(veksleGruppe(lesValgteGrupper(), b.dataset.stederGruppe)); _stederKart = null; _filterNy(); }));   // steder (v1.218.576)
+  rot.qa('[data-steder-kart]').forEach(b => b.addEventListener('click', () => {   // «vis på kartet» (v1.218.707): sentrer på stoppet i nærhetstrinnet, der markørene tegnes; kartet er ditt etterpå
+    const t = _tavle(); if (_aMap && t && Number.isFinite(t.lat) && Number.isFinite(t.lon)) { _rammer(() => _aMap.setView([t.lat, t.lon], ZOOM_TRINN.NÆRHET, { animate: false })); _filterPanel = null; _renderBody(); }
+  }));
   rot.qa('[data-fvis-alle]').forEach(b => b.addEventListener('click', () => { nullstillFilter(); _filterNy(); }));
   rot.qa('[data-fokus-filter-av]').forEach(b => b.addEventListener('click', () => {   // Fokus: nullstill alle filtre, også «hvor langt» (v1.218.699)
     nullstillFilter(); _rekkevidde = null; _område = null;

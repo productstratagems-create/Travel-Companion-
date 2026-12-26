@@ -44,7 +44,7 @@ describe('kobling', () => {
     expect(auto).toMatch(/&& \(!_ik \|\| \(_ikonHtml === '' \? _ik\.innerHTML === '' : uendretTegning\(\{ sist: _ik\._sistHtml/);
   });
   it('«Hvorfor: steder ved stoppet» er eget panel, og steder-ikonet lyser for steder (v1.218.702)', () => {
-    expect(auto).toContain("tittel: 'Hvorfor: steder ved stoppet', innhold: stederInnholdHtml(_stederValgt)");
+    expect(auto).toContain("tittel: 'Hvorfor: steder ved stoppet', innhold: stederInnholdHtml(_stederValgt, {");
     expect(auto).toContain('aktiv: _stederValgt.length > 0');
     expect(auto).toContain('aktiv: filterAktivt() }');
   });

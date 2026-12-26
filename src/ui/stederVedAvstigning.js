@@ -18,10 +18,31 @@ export function tallPerGruppe(steder, valgte) {
 /** Linja under anbefalingen. `v`: svaret fra hentingen (null = ikke hentet ennå). Tom streng når ingenting er valgt eller avstigningen er ukjent. */
 export function stederVedAvstigningHtml({ anker, valgte, v }) {
   if (!anker || !(valgte || []).length) return '';
-  const ved = ' ved ' + esc(anker.name);
-  if (!v) return '<div class="at-filter at-steder-av">✦ henter steder' + ved + ' …</div>';
-  if (v.status === 'feil') return '<div class="at-filter at-steder-av">✦ kunne ikke hente steder' + ved + (v.grunn ? ' (' + esc(v.grunn) + ')' : '') + '</div>';
+  const ved = ' ved ' + esc(anker.name), ve = ved;
+  const uten = utenTallTekst(v, valgte, ve);
+  if (uten) return '<div class="at-filter at-steder-av">✦ ' + uten + '</div>';
   const tall = tallPerGruppe(v.steder, valgte).filter(x => x.n > 0);
-  if (!tall.length) return '<div class="at-filter at-steder-av">✦ ingen ' + esc(valgte.length ? tallPerGruppe([], valgte).map(x => x.kort).join(' / ') : '') + ' funnet' + ved + ' i OpenStreetMap</div>';
   return '<div class="at-filter at-steder-av">✦' + ved + ': ' + tall.map(x => esc(x.kort) + ' ' + x.n).join(' · ') + (v.delvis ? ' · noen grupper kunne ikke hentes' : '') + '</div>';
+}
+
+/** Ordene når hentingen ikke ga tall — én definisjon for linja over lista og panelet (v1.218.707). `ved` er allerede escapet. null = ingenting å si (ok med tall). */
+export function utenTallTekst(v, valgte, ved) {
+  if (!v) return 'henter steder' + ved + ' …';
+  if (v.status === 'feil') return 'kunne ikke hente steder' + ved + (v.grunn ? ' (' + esc(v.grunn) + ')' : '');
+  if (!tallPerGruppe(v.steder, valgte).some(x => x.n > 0)) return 'ingen ' + esc(tallPerGruppe([], valgte).map(x => x.kort).join(' / ')) + ' funnet' + ved + ' i OpenStreetMap';
+  return null;
+}
+
+/**
+ * «HVORFOR»-PANELETS EGET SVAR (v1.218.707). Trykker du en chip, skal noe skje i panelet: tall ved stoppet du står ved, hva som gikk galt, og en knapp som viser stedene på kartet
+ * (markører tegnes først fra zoom 16). Ingenting valgt: sier hva valget gjør. Ren.
+ */
+export function stederPanelStatusHtml({ valgte = [], v = null, anker = null, avLinje = '' } = {}) {
+  if (!valgte.length) return '<p class="auto-steder-status">Velg hva du leter etter, så viser vi hva som finnes ved stoppet og der turen går av.</p>';
+  const ved = anker ? ' ved ' + esc(anker.name) : '';
+  const uten = utenTallTekst(v, valgte, ved);
+  if (uten) return '<p class="auto-steder-status">' + uten + '</p>' + avLinje;
+  const tall = tallPerGruppe(v.steder, valgte).filter(x => x.n > 0);
+  return '<p class="auto-steder-status">Ved ' + esc(anker ? anker.name : 'stoppet') + ': ' + tall.map(x => esc(x.kort) + ' ' + x.n).join(' · ') + (v.delvis ? ' · noen grupper kunne ikke hentes' : '')
+    + (anker ? ' <button type="button" class="auto-fra-knapp" data-steder-kart="1">vis på kartet</button>' : '') + '</p>' + avLinje;
 }

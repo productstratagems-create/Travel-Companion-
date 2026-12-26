@@ -315,3 +315,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 228 | 1.218.715 | «Hva er det der?»-forhåndsvisningen i Innstillinger fjernet. | Onboarding: ingen ny flate (fjernet funksjon; arvtaker ☕ «Ved målet»). |
 | 229 | 1.218.716 | «Ved målet» i avgangsdetaljene (steder + vær ved målet + ✦). | Onboarding: finner middels (krever valgt ☕-gruppe), forstår ja, verdi ja. |
 | 230 | 1.218.718 | Automatisk reservekart når Stadia svarer «grense nådd». | Onboarding: ingen ny flate; kartet svikter ikke hvitt. |
+| 231 | 1.218.719 | «Ved målet» trinn 1 (halvlinje på raden) og 3 (ark i Underveis). | Onboarding: finner middels (dukker opp av seg selv etter ☕), forstår ja, verdi ja. |

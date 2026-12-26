@@ -1678,3 +1678,5 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 
 /* Reservekart (v1.218.718): Kartverkets lyse gråtone gjøres mørk i mørkt tema */
 :root:not([data-theme="light"]) .basemap-reserve{filter:invert(1) hue-rotate(180deg) brightness(.9)}
+/* Ved målet, trinn 1 (v1.218.719): dempet halvlinje på avgangsraden */
+.at-ank-steder{margin-left:.4rem;font-size:11px;color:var(--text-soft);white-space:nowrap}

@@ -134,5 +134,5 @@ export function stoppValgHtml(stopsInn, vanlige, valgtId) {
 export function radAnkomst(call, fra, vanlige, nå) {
   if (!call || !fra) return null;
   const mål = kjentMål(stopsAhead(call, fra.name, nå, fra.id || null), vanlige);
-  return mål && Number.isFinite(mål.at) ? { navn: mål.name, ms: mål.at } : null;
+  return mål && Number.isFinite(mål.at) ? { navn: mål.name, ms: mål.at, id: mål.id || null, lat: Number.isFinite(mål.lat) ? mål.lat : null, lon: Number.isFinite(mål.lon) ? mål.lon : null } : null;   // id/lat/lon (v1.218.719): raden slår opp «Ved målet» i cachen
 }

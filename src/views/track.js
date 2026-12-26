@@ -24,7 +24,8 @@ import { fetchBysykkel } from '../api/bysykkel.js';
 import { fetchScooters } from '../api/scooters.js';
 import { fetchWeather, forecastAt, weatherAdvice } from '../api/weather.js';
 import { fetchNearbyPlaces, placeEmoji, parseOpeningHours } from '../api/places.js';
-import { STED_CATS as PLACE_CATS, startGruppe, lesValgteGrupper } from '../stedsgrupper.js';
+import { STED_CATS as PLACE_CATS, startGruppe, lesValgteGrupper, gruppeAv } from '../stedsgrupper.js';
+import { åpneStedArk } from '../ui/vedMålet.js';
 /** Gruppen «Fremme ved» åpner med (v1.218.714): samme grupper som ☕ i Reisekort; den du valgte der, ellers etter klokka. */
 const timeCategory = () => PLACE_CATS.find(c => c.id === startGruppe(lesValgteGrupper())) || PLACE_CATS[0];
 import { logMsg } from '../ui/log.js';
@@ -1324,13 +1325,14 @@ function _placesSectionHtml() {
   });
   if (sP.label) return '<div class="hn-' + sP.kind + '">' + esc(sP.label) + '</div>';
   const at = _arrivalDate();
-  return _nearbyPlaces.map(p => {
+  return _nearbyPlaces.map((p, i) => {
     // Re-evaluate against arrival, not the cached departure-time result.
     const h = p.rawHours ? parseOpeningHours(p.rawHours, at) : p.hours;
     const hoursHtml = h
       ? '<span class="hn-place-hours' + (h.isOpen ? ' open' : ' closed') + '">' + esc(h.label) + '</span>'
       : '';
-    return '<div class="hn-place-row">'
+    // TRINN 3 (v1.218.719): trykk åpner samme lille ark som i Reisekort og avgangsdetaljene («Ved målet»).
+    return '<div class="hn-place-row" role="button" tabindex="0" data-ved-sted="' + i + '">'
       + '<span class="hn-place-emoji">' + p.emoji + '</span>'
       + '<span class="hn-place-main">'
       + '<span class="hn-place-name">' + esc(p.name) + '</span>'
@@ -1388,6 +1390,18 @@ function _weatherSectionHtml() {
   return '<div class="hn-weather-main">' + esc(værLinjeTekst(w, arrIso)) + '</div>';
 }
 
+// «Ved målet» i Underveis (v1.218.719): radene åpner samme ark som de andre to fasene. Slår opp i det som vises nå.
+if (typeof document !== 'undefined') {
+  const _åpneVedRad = e => {
+    const rad = e.target && e.target.closest && e.target.closest('#hn-places-content [data-ved-sted]');
+    if (!rad || !Array.isArray(_nearbyPlaces)) return;
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    const pl = _nearbyPlaces[Number(rad.dataset.vedSted)]; if (!pl) return;
+    e.preventDefault();
+    åpneStedArk(document, { ...pl, gruppe: gruppeAv(pl.amenity) }, (state.jny && state.jny.dest) || 'målet', rad);
+  };
+  document.addEventListener('click', _åpneVedRad); document.addEventListener('keydown', _åpneVedRad);
+}
 // Called when user taps a category pill
 window._switchPlacesCat = (catIdx) => {
   _placesCat = PLACE_CATS[catIdx];

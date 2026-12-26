@@ -131,7 +131,7 @@ describe('samme navn én gang (v1.218.191)', () => {
 import { radAnkomst } from '../src/ui/stoppVelger.js';
 describe('ankomst på tavleraden (v1.218.193)', () => {
   it('til et vanlig mål på turen', () => {
-    expect(radAnkomst(KALL, MRUD, [{ name: 'Jernbanetorget', count: 3 }], T)).toEqual({ navn: 'Jernbanetorget', ms: T + 34 * M });
+    expect(radAnkomst(KALL, MRUD, [{ name: 'Jernbanetorget', count: 3 }], T)).toMatchObject({ navn: 'Jernbanetorget', ms: T + 34 * M });   // + id/lat/lon fra v1.218.719 (raden slår opp «Ved målet»)
   });
   it('mål før påstigning eller ikke på turen: ingenting', () => {
     expect(radAnkomst(KALL, MRUD, [{ name: 'Hauketo' }, { name: 'Majorstuen' }], T)).toBe(null);

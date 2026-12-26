@@ -105,7 +105,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     + (x.mer ? '<span class="at-mer">' + esc(x.mer) + '</span>' : '')   // alternativkostnad (v1.218.423)
     + (x.innstilt ? '<span class="at-merk">innstilt</span>' : '')
     // ANKOMST (v1.218.193): bare til et vanlig mål på turen — samme ord som Rute («ank.»).
-    + (medAnk ? '<span class="at-ank">til ' + esc(x.ank.navn) + '</span>' : '')
+    + (medAnk ? '<span class="at-ank">til ' + esc(x.ank.navn) + '</span>' + (x.stederTekst ? '<span class="at-ank-steder">' + esc(x.stederTekst) + '</span>' : '') : '')   // «☕ 4 · 🍽 2» bare fra cachen (v1.218.719)
     // Fra et nabostopp i knutepunktet (v1.218.119): hvor du går om bord.
     // Rekkes den lenger ned, sier den linja hvor; «fra» ville sagt et sted du ikke går til.
     // FRA-STOPPET PÅ HVER RAD (v1.218.225). Rapportert: «Fra-stasjon er ikke

@@ -30,7 +30,7 @@ import { nivåTak, symbolNivå, ledigFlate } from '../ui/kartNivå.js';
 import { linjemerke, modusOrd } from '../ui/linjemerke.js';
 import { lappMedLogo } from '../ui/tilbyderlogo.js';
 import { esc, clk, clkDay } from '../ui/fmt.js';
-import { vedMåletHtml, synligeSteder, åpneStedArk } from '../ui/vedMålet.js';
+import { vedMåletHtml, synligeSteder, åpneStedArk, radStederTekst } from '../ui/vedMålet.js';
 import { fetchWeather } from '../api/weather.js';
 import { oppdatertTekst, OPPDATERT_GAMMEL_MIN } from '../oppdatert.js';
 import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
@@ -6928,6 +6928,7 @@ function _tegnAutoTavle(body) {
     [...del.ikke, ...del.rekker].forEach(x => {
       const fra = x.rekk ? { id: x.rekk.stopp.id, name: x.rekk.stopp.navn } : (x.call && x.call._fra ? x.call._fra : _stop);
       x.ank = radAnkomst(x.call, fra, vanlige, nå);
+      x.stederTekst = radStederTekst(x.ank, gjeldendeGrupper(), (st, v) => stederCache(st, v, nå));   // trinn 1: bare fra cachen, ingen henting (v1.218.719)
     });
   }
   // BAK DEG (v1.218.172): stopp du går bort fra, kommer etter — også når

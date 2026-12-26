@@ -32,3 +32,17 @@ describe('Takk til tjenestene (v1.218.711)', () => {
     expect(readFileSync('src/ui/nav.js', 'utf8')).toContain("getElementById('prefs-takk')");
   });
 });
+describe('Takk til tjenestene: meny, om appen og onboardingsidene (v1.218.712)', () => {
+  it('begge statiske sider har hver tjeneste (navn og url) — én definisjon', () => {
+    for (const f of ['public/install.html', 'public/privacy.html']) {
+      const h = readFileSync(f, 'utf8'); expect(h).toContain('id="tjenestene"');
+      for (const t of TAKK) { expect(h, f + ' ' + t.navn).toContain('<b>' + t.navn + '</b>'); expect(h, f + ' ' + t.url).toContain('href="' + t.url + '"'); }
+    }
+  });
+  it('♥ i hovedmenyen rett over innstillinger, og lenke i «om appen»; begge bundet og menyen lukkes', () => {
+    const h = readFileSync('index.html', 'utf8'), n = readFileSync('src/ui/nav.js', 'utf8');
+    expect(h.indexOf('id="takk-meny-btn"')).toBeGreaterThan(h.indexOf('id="fokus-btn"')); expect(h.indexOf('id="takk-meny-btn"')).toBeLessThan(h.indexOf('id="prefs-btn"'));
+    expect(h.indexOf('id="om-takk"')).toBeGreaterThan(h.indexOf('>om appen<'));
+    expect(n).toMatch(/takk-meny-btn[\s\S]{0,200}closeBoardMenu\(\);\s*åpneTakk/); expect(n).toContain("getElementById('om-takk')");
+  });
+});

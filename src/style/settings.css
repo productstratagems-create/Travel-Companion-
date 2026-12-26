@@ -1675,3 +1675,6 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .vm-navn{flex:1;overflow-wrap:anywhere}.vm-gå{font-size:12px;color:var(--text-soft)}
 /* Ved målet i avgangsdetaljene (v1.218.716) */
 .sv-ved-malet{margin:.4rem 0}.sv-ved-malet .vm{margin:.2rem 0 .4rem}
+
+/* Reservekart (v1.218.718): Kartverkets lyse gråtone gjøres mørk i mørkt tema */
+:root:not([data-theme="light"]) .basemap-reserve{filter:invert(1) hue-rotate(180deg) brightness(.9)}

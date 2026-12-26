@@ -9,7 +9,7 @@ const VERTER = [
   [/^(overpass-api\.de|overpass\.kumi\.systems)/, 'Overpass'], [/^valhalla1\.openstreetmap\.de/, 'Valhalla'], [/^api\.open-meteo\.com/, 'Open-Meteo'],
   [/^gbfs\.urbansharing\.com/, 'Oslo Bysykkel'], [/^(ws|wms|wfs)\.geonorge\.no/, 'Geonorge'], [/^query\.wikidata\.org/, 'Wikidata'],
   [/^(no\.wikipedia\.org|commons\.wikimedia\.org)/, 'Wikipedia/Commons'], [/^smilefjes\.mattilsynet\.no/, 'Mattilsynet'], [/^kart\.miljodirektoratet\.no/, 'Miljødirektoratet'],
-  [/^cache\.kartverket\.no/, 'Kartverket'],
+  [/^cache\.kartverket\.no/, 'Kartverket'], [/^tiles\.stadiamaps\.com/, 'Kartfliser (Stadia)'],
 ];
 /** Alle navn tabellen kan gi — «Takk til tjenestene» (ui/takkTjenester.js) bindes til denne, så listene ikke driver fra hverandre. */
 export const TJENESTE_NAVN = Object.freeze([...new Set(VERTER.map(v => v[1]))]);

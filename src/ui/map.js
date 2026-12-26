@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import { påReserve, RESERVE_URL, onKartLeverandør } from './kartReserve.js';
 import { corridorStyle } from './korridor.js';
 import { addCompass } from './mapCompass.js';
 import { onThemeChange, tokens } from './themeTokens.js';
@@ -48,6 +49,7 @@ const KEY = (typeof import.meta !== 'undefined' && import.meta.env
 const ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a> · © <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · © <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a>';
 
 export function currentTileUrl() {
+  if (påReserve()) return RESERVE_URL;   // Stadia svarer ikke (v1.218.718): Kartverkets gråtonekart
   const dark = document.documentElement.getAttribute('data-theme') !== 'light';
   const base = dark ? TILE.dark : TILE.light;
   return KEY ? base + '?api_key=' + encodeURIComponent(KEY) : base;
@@ -144,6 +146,7 @@ export function createMap(el, opts = {}) {
     maxZoom: 20,
   });
   const tiles = tileLayer().addTo(map);
+  if (påReserve()) queueMicrotask(retileMaps);   // et kart født mens Stadia er nede (v1.218.718)
   // Spor, plattformer og innganger på alle stasjoner, på alle kart (v1.218.59).
   if (opts.spor !== false) { sporLag().addTo(map); festStasjonslag(map, SPOR_ZOOM); }
   // Bottom-right on every map: thumb reach on a phone, and out of the way of
@@ -721,10 +724,18 @@ export function prikkStil(ps, manuell = false) {
 }
 
 /** Swap every live map onto the tile set matching the current theme. */
+export const RESERVE_KREDITT = '© <a href="https://www.kartverket.no/" target="_blank" rel="noopener">Kartverket</a> (reservekart)';
 export function retileMaps() {
-  const url = currentTileUrl();
-  _live.forEach(e => { if (e.tiles) e.tiles.setUrl(url); });
+  const url = currentTileUrl(), res = påReserve();
+  _live.forEach(e => {
+    if (!e.tiles) return;
+    e.tiles.options.maxNativeZoom = res ? 18 : undefined;   // Kartverket har ikke fliser over 18; Leaflet skalerer opp
+    e.tiles.setUrl(url);
+    const c = e.tiles.getContainer && e.tiles.getContainer(); if (c) c.classList.toggle('basemap-reserve', res);
+    const ac = e.map && e.map.attributionControl; if (ac && e._res !== res) { try { res ? ac.addAttribution(RESERVE_KREDITT) : ac.removeAttribution(RESERVE_KREDITT); } catch { /* */ } e._res = res; }
+  });
 }
+onKartLeverandør(retileMaps);
 
 // Swap basemaps the moment the theme does, so a light canvas never lingers
 // under a dark UI.

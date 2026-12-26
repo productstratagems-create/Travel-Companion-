@@ -11,7 +11,7 @@ export const TAKK = Object.freeze([
   { gruppe: 'Kart og rute', navn: 'Geonorge', url: 'https://www.geonorge.no', gir: 'Stedsnavn, kommuner, turløyper og turruter fra de nasjonale kartdataene.', logg: ['Geonorge'] },
   { gruppe: 'Kart og rute', navn: 'OpenStreetMap', url: 'https://www.openstreetmap.org', gir: 'Kartdata laget av frivillige over hele verden — grunnlaget for kart, gangruter og mange steder.', logg: ['Overpass'] },
   { gruppe: 'Kart og rute', navn: 'Valhalla', url: 'https://valhalla.github.io/valhalla/', gir: 'Gangruter og gangtid fra deg til stoppet, og trapper underveis.', logg: ['Valhalla'] },
-  { gruppe: 'Kart og rute', navn: 'Stadia Maps', url: 'https://stadiamaps.com', gir: 'Det rolige bakgrunnskartet, lyst og mørkt.', logg: [] },
+  { gruppe: 'Kart og rute', navn: 'Stadia Maps', url: 'https://stadiamaps.com', gir: 'Det rolige bakgrunnskartet, lyst og mørkt.', logg: ['Kartfliser (Stadia)'] },
   { gruppe: 'Kart og rute', navn: 'OpenRailwayMap', url: 'https://www.openrailwaymap.org', gir: 'Jernbanespor som kartlag.', logg: [] },
   { gruppe: 'Steder og opplevelser', navn: 'Geoapify', url: 'https://www.geoapify.com', gir: 'Steder ved stoppet: kaffe, mat, butikker og kultur.', logg: ['Geoapify'] },
   { gruppe: 'Steder og opplevelser', navn: 'Wikipedia og Wikimedia Commons', url: 'https://www.wikipedia.org', gir: 'Omtale og bilder av severdigheter og opplevelser.', logg: ['Wikipedia/Commons'] },

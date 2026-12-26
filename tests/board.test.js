@@ -1490,7 +1490,7 @@ describe('_stripSummary and long waits', () => {
 
   it('says hours once the wait passes an hour', () => {
     expect(_stripSummary({ trains: [t(1241), t(1209)], from: 'Storaas' }))
-      .toContain('20t 9m');
+      .toContain('20 t 9 min');
     expect(_stripSummary({ trains: [t(1209)], from: 'Storaas' }))
       .not.toContain('1209 min');
   });

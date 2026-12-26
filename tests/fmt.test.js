@@ -84,7 +84,7 @@ describe('fmtMins', () => {
   });
 
   it('formats hours', () => {
-    expect(fmtMins(60)).toBe('1t');
-    expect(fmtMins(95)).toBe('1t 35m');
+    expect(fmtMins(60)).toBe('1 t');
+    expect(fmtMins(95)).toBe('1 t 35 min');
   });
 });

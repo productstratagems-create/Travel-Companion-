@@ -143,9 +143,9 @@ describe('countdownText — one verdict, one consequence', () => {
     }
   });
 
-  // fmtMins keeps its contract: the tooltips say «1t 15m» and should.
+  // fmtMins: én skrivemåte med reisetid (v1.218.721), «1 t 15 min».
   it('leaves fmtMins alone', () => {
-    expect(fmtMins(75)).toBe('1t 15m');
+    expect(fmtMins(75)).toBe('1 t 15 min');
   });
 
   it('falls back to counting when there is no departure time to name', () => {

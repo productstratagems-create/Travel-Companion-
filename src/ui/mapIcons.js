@@ -1,4 +1,5 @@
 import { LINJE_FARGE, modusGlyf } from './linjemerke.js';
+import { gåOmTekstLinje } from './fmt.js';
 import L from 'leaflet';
 import { stoppNavnSynlig } from './kartNivå.js';
 
@@ -469,7 +470,7 @@ const _esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&
 /** Tekst på én avgangsbrikke: «linje · N min», «gå om N min» (rekker) eller «gå nå»; «rekker ikke» dempes av klassen, ikke av tekst. Ren. */
 export function avgTekst(a) {
   const tid = a && Number.isFinite(a.min) ? (a.min <= 0 ? 'nå' : a.min + ' min') : '';
-  const gå = a && !a.dempet && a.rekker === 'rekker' && Number.isFinite(a.gåOm) ? (a.gåOm <= 0 ? 'gå nå' : 'gå om ' + a.gåOm + ' min') : '';
+  const gå = a && !a.dempet && a.rekker === 'rekker' && Number.isFinite(a.gåOm) ? gåOmTekstLinje(a.gåOm) : '';
   return [a && a.linje, gå || tid].filter(Boolean).join(' · ');
 }
 /**

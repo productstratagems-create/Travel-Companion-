@@ -1742,3 +1742,9 @@ Meldt (skjerm 11:25): «✦ kunne ikke hente steder ved Storgata (for mange fore
 Tester: `tests/stederKo.test.js` (skrevet etter koden, ikke før) + `tests/steder.test.js` (reserveserver-testen endret bevisst: 429 gir nå retry på samme server først). Mutanter M412–M415.
 **Ikke verifisert:** Overpass nås ikke herfra; at byge er årsaken er en hypotese. Består meldingen, må kilden byttes (egen proxy) — eget valg. Ikke endret: «Du har valgt: …» var klippet øverst i bildet fordi lista var rullet.
 Onboarding: ingen ny brukerflate.
+
+## 287. Stedene fra Geoapify først, Overpass som reserve (v1.218.709)
+«Kunne ikke hente steder … for mange forespørsler» besto etter kø og retry (v708): den offentlige Overpass-serveren avviser oss. «Hvorfor»-valget henter nå fra Geoapify først (samme kategorier som stedsgruppene; nøkkel `VITE_GEOAPIFY_KEY`), og bruker Overpass (kø + retry) bare når Geoapify feiler eller nøkkel mangler. Et gyldig tomt Geoapify-svar er «ingen», ikke grunn til reserve. Begge feil → Geoapify-årsaken.
+Tester `tests/stederGeoapify.test.js` (skrevet sammen med koden); mutanter M416–M419.
+**Ikke verifisert:** verken Geoapify eller Overpass nås herfra. **Jeg vet ikke om secret `VITE_GEOAPIFY_KEY` er satt i repoet** — er den tom, går appen rett til Overpass og meldingen består (sjekk GitHub → Settings → Secrets, eller om steder i Utflukt virker).
+Onboarding: ingen ny brukerflate.

@@ -37,8 +37,7 @@ import { geocodePlace, geocodeDest, TRANSIT_CAT } from '../api/entur.js';
 import { hentTestPos, TEST_STEDER } from '../api/testPos.js';
 import { brukTestPos } from '../geo.js';
 import { oppdaterTestStripe } from '../ui/testStripe.js';
-import { makeSuggBtn, esc, venueDetailHtml, kategorierFor } from '../ui/fmt.js';
-import { fetchNearbyPlaces } from '../api/places.js';
+import { makeSuggBtn, esc, kategorierFor } from '../ui/fmt.js';
 import { renderRouteShortcuts, routeShortcuts, loadFavs } from '../ui/favs.js';
 import { loadReturn, saveReturn, clearReturn, reverseOf, suggestHHMM, returnWindow, skipToday } from '../api/returnTrip.js';
 import { loadSmartHist, glemVaner, vaneOversikt, glemVane, tripCount } from '../api/smart.js';
@@ -99,18 +98,8 @@ const VIA_KEY = 't.via';
 
 const TRANSIT_CATEGORIES = TRANSIT_CAT;
 
-const EXPLORE_CATS = [
-  { label: 'spise',  emoji: '🍽', amenities: ['catering.restaurant', 'catering.fast_food'] },
-  { label: 'kaffe',  emoji: '☕', amenities: ['catering.cafe', 'catering.bakery'] },
-  { label: 'kultur', emoji: '🏗', amenities: ['entertainment.museum', 'entertainment.cinema', 'entertainment.theatre', 'entertainment.arts_centre', 'education.library'] },
-  { label: 'handel', emoji: '🛍', amenities: ['commercial.clothing', 'commercial.shoes', 'commercial.sport', 'commercial.books', 'commercial.electronics', 'commercial.shopping_mall'] },
-  { label: 'drikke', emoji: '🍺', amenities: ['catering.bar', 'catering.pub'] },
-];
-
 let _depAbort = null, _arrAbort = null, _viaAbort = null, _wfAbort = null;
 let _depTimer = null, _arrTimer = null, _viaTimer = null, _wfTimer = null;
-let _destPreviewLL = null;
-let _destPreviewCatIdx = 0;
 
 const _depStopIds = new Map();
 const _arrStopIds = new Map();
@@ -293,117 +282,11 @@ function initPrefs() {
   });
 }
 
-const DEST_PEEK_KEY = 't.destPeek';
-
-/**
- * Is the reader interested in what is at the other end?
- *
- * Reported: this section should be collapsed so the reader can decide whether
- * it is relevant. It used to open itself the instant a destination was picked
- * and fetch immediately — so a screen whose whole job is choosing a route
- * spent height on five category chips and, when the places API was
- * unreachable, answered with "Kunne ikke laste steder."
- *
- * The answer is remembered, because being asked to choose the same thing
- * every time is not really choosing. Opening it once is a standing yes.
- */
-function _destPeekOn() {
-  return storage.get(DEST_PEEK_KEY) === '1';
-}
-function _setDestPeek(on) {
-  if (on) storage.set(DEST_PEEK_KEY, '1'); else storage.remove(DEST_PEEK_KEY);
-}
-
-/**
- * A destination now has coordinates: offer the section, or open it if the
- * reader has already said yes once.
- *
- * Nothing is fetched here. `_openDestPreview` is the only thing that reaches
- * the network, and it only runs when someone has asked to see this.
- */
-function _showDestPreview(lat, lon) {
-  _destPreviewLL = { lat, lon };
-  const toggle = document.getElementById('dest-prev-toggle');
-  if (toggle) toggle.style.display = _destPeekOn() ? 'none' : 'block';
-  if (_destPeekOn()) _openDestPreview();
-  else {
-    const panel = document.getElementById('dest-preview');
-    if (panel) panel.style.display = 'none';
-  }
-}
-
-function _openDestPreview() {
-  const panel = document.getElementById('dest-preview');
-  if (!panel || !_destPreviewLL) return;
-  panel.style.display = 'block';
-  const toggle = document.getElementById('dest-prev-toggle');
-  if (toggle) toggle.style.display = 'none';
-  _renderDestPills();
-  _fetchDestVenues();
-}
-
-function _hideDestPreview() {
-  const panel = document.getElementById('dest-preview');
-  const toggle = document.getElementById('dest-prev-toggle');
-  if (panel) panel.style.display = 'none';
-  if (toggle) toggle.style.display = _destPreviewLL ? 'block' : 'none';
-}
-
-function _renderDestPills() {
-  const el = document.getElementById('dest-prev-cats');
-  if (!el) return;
-  el.innerHTML = EXPLORE_CATS.map((c, i) =>
-    '<button class="dest-prev-cat' + (i === _destPreviewCatIdx ? ' active' : '') + '" data-idx="' + i + '">'
-    + c.emoji + ' ' + c.label + '</button>'
-  ).join('');
-  el.querySelectorAll('.dest-prev-cat').forEach(btn => {
-    btn.addEventListener('click', () => {
-      _destPreviewCatIdx = Number(btn.dataset.idx);
-      _renderDestPills();
-      _fetchDestVenues();
-    });
-  });
-}
-
-function _fetchDestVenues() {
-  // The guard sits at the network call, not at the call sites. "Nothing is
-  // fetched until the reader asks" is the property that matters here, and a
-  // property enforced by remembering to call things in the right order is a
-  // property that lasts until the next caller.
-  if (!_destPreviewLL || !_destPeekOn()) return;
-  const res = document.getElementById('dest-prev-results');
-  if (!res) return;
-  res.innerHTML = '<div class="dest-prev-loading">laster steder…</div>';
-  const cat = EXPLORE_CATS[_destPreviewCatIdx];
-  fetchNearbyPlaces(_destPreviewLL.lat, _destPreviewLL.lon, cat.amenities, 5)
-    .then(places => {
-      if (!places.length) {
-        res.innerHTML = '<div class="dest-prev-empty">Ingen ' + cat.label + 'steder funnet i nærheten.</div>';
-        return;
-      }
-      res.innerHTML = places.map(p => {
-        const distTxt = p.dist < 1000 ? p.dist + ' m' : (p.dist / 1000).toFixed(1) + ' km';
-        const hoursTxt = p.hours
-          ? '<span class="dest-prev-hours' + (p.hours.isOpen ? ' open' : ' closed') + '">'
-            + p.hours.label + '</span>'
-          : '';
-        return '<div class="dest-prev-row">'
-          + '<span class="dest-prev-emoji">' + p.emoji + '</span>'
-          + '<span class="dest-prev-main">'
-          + '<span class="dest-prev-name">' + esc(p.name) + '</span>'
-          + venueDetailHtml(p)
-          + '</span>'
-          + hoursTxt
-          + '<span class="dest-prev-dist">' + distTxt + '</span>'
-          + '</div>';
-      }).join('');
-    })
-    .catch(() => {
-      res.innerHTML = '<div class="dest-prev-empty">Kunne ikke laste steder.</div>';
-    });
-}
+/** v1.218.715: «hva er det der?»-forhåndsvisningen er fjernet; «Ved målet» (Reisekort, avgangsdetaljer, Underveis) svarer på det. Det lagrede valget ryddes bort. */
+export function ryddUtfaset() { try { storage.remove('t.destPeek'); } catch { /* */ } }
 
 export function initSettings() {
+  ryddUtfaset();
   initMemory();
   const depEl = document.getElementById('set-dep');
   const arrEl = document.getElementById('set-arr');
@@ -426,9 +309,7 @@ export function initSettings() {
 
     if (!q.length) {
       suggEl.innerHTML = '';
-      const added = _prependFreqToSugg(suggEl, inp, 'arr', '', _arrStopIds, p => {
-        if (p.lat && p.lon) _showDestPreview(p.lat, p.lon);
-      });
+      const added = _prependFreqToSugg(suggEl, inp, 'arr', '', _arrStopIds, () => {});
       suggEl.hidden = !added.size;
       return;
     }
@@ -444,9 +325,7 @@ export function initSettings() {
         if (!sugg || !i) return;
         _arrStopIds.clear();
         sugg.innerHTML = '';
-        const freqNames = _prependFreqToSugg(sugg, i, 'arr', q, _arrStopIds, p => {
-          if (p.lat && p.lon) _showDestPreview(p.lat, p.lon);
-        }, results);
+        const freqNames = _prependFreqToSugg(sugg, i, 'arr', q, _arrStopIds, () => {}, results);
         const fresh = results.filter(r => !freqNames.has(r.label.toLowerCase()));
         if (!fresh.length && !freqNames.size) { sugg.hidden = true; return; }
         fresh.forEach(r => {
@@ -456,7 +335,6 @@ export function initSettings() {
             i.value = r.label;
             sugg.hidden = true; sugg.innerHTML = '';
             syncClear('set-arr', 'set-arr-clear');
-            if (r.lat && r.lon) _showDestPreview(r.lat, r.lon);
           }));
         });
         sugg.hidden = false;
@@ -490,7 +368,6 @@ export function initSettings() {
         _arrStopIds.set(r.label, { id: r.id, lat: r.lat, lon: r.lon });
         if (inp) inp.value = r.label;
         syncClear('set-arr', 'set-arr-clear');
-        if (r.lat && r.lon) _showDestPreview(r.lat, r.lon);
       }).catch(() => {});
     });
   }
@@ -526,23 +403,10 @@ export function initSettings() {
         inp.value = '';
         btn.style.display = 'none';
         if (sugg) { sugg.hidden = true; sugg.innerHTML = ''; }
-        if (id === 'arr') {
-          _destPreviewLL = null;
-          _hideDestPreview();
-        }
         inp.focus();
       });
     }
   });
-
-  const destOpenBtn = document.getElementById('dest-prev-open');
-  if (destOpenBtn) {
-    destOpenBtn.addEventListener('click', () => { _setDestPeek(true); _openDestPreview(); });
-  }
-  const destCloseBtn = document.getElementById('dest-prev-close');
-  if (destCloseBtn) {
-    destCloseBtn.addEventListener('click', () => { _setDestPeek(false); _hideDestPreview(); });
-  }
 
   const viaAddBtn = document.getElementById('set-via-add');
   if (viaAddBtn) {
@@ -906,12 +770,6 @@ export function showSettings() {
   _highlightPrefs();
   renderProfileSwitcher();
 
-  const prevDir = config.dirs[2];
-  if (prevDir && prevDir._toLat && prevDir._toLon && loadDest()) {
-    _showDestPreview(prevDir._toLat, prevDir._toLon);
-  } else if (!_destPreviewLL) {
-    _hideDestPreview();
-  }
 }
 
 /**
@@ -1536,7 +1394,6 @@ function _renderFreqRow(elId, role) {
         if (entry && entry.lat) {
           const map = role === 'dep' ? _depStopIds : _arrStopIds;
           map.set(entry.name, { id: entry.stopId, lat: entry.lat, lon: entry.lon });
-          if (role === 'arr' && entry.lat) _showDestPreview(entry.lat, entry.lon);
         }
         const other = document.getElementById(role === 'dep' ? 'set-arr' : 'set-dep');
         if (other && !other.value) other.focus();

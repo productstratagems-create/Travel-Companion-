@@ -312,3 +312,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 225 | 1.218.712 | Takk til tjenestene i menyen, om appen, install- og personvernsiden. | Onboarding: finner ja, forstår ja, verdi lav men ærlig. |
 | 226 | 1.218.713 | «Ved målet» i Reisekort-panelet (vær + steder + ark). | Onboarding: finner middels (☕), forstår ja, verdi ja. |
 | 227 | 1.218.714 | Underveis «Fremme ved» med Reisekorts grupper. | Onboarding: finner ja, forstår ja (samme ord), verdi ja. |
+| 228 | 1.218.715 | «Hva er det der?»-forhåndsvisningen i Innstillinger fjernet. | Onboarding: ingen ny flate (fjernet funksjon; arvtaker ☕ «Ved målet»). |

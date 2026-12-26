@@ -8,6 +8,8 @@
 import { byggOverpassQL, parseOverpassElements } from './places.js';
 import { kategorierFor, gruppeAv } from '../stedsgrupper.js';
 import { storage } from '../storage.js';
+import config from '../config.js';
+import { haver } from '../geo.js';
 
 export const STEDER_RADIUS_M = 250;
 export const STEDER_MAKS = 40;
@@ -103,8 +105,34 @@ export async function hentOverpassGruppe(lat, lon, catStr, radius, { fetchFn = (
     throw siste;
   });
 }
+/** GEOAPIFY SOM HOVEDKILDE (v1.218.709): den offentlige Overpass-serveren svarte 429 selv med kø og retry. Geoapify bruker de samme kategoriene som stedsgruppene. Treffene får gruppens kategori (første av treffets kategorier gruppen kjenner, også underkategorier). Ren. */
+export function geoapifySteder(features, lat, lon) {
+  const ut = [];
+  for (const f of features || []) {
+    const p = f && f.properties; if (!p || !p.name) continue;
+    const cats = p.categories || [];
+    const amenity = cats.find(c => gruppeAv(c)) || cats.map(c => c.split('.').slice(0, 2).join('.')).find(c => gruppeAv(c));
+    const la = p.lat ?? (f.geometry && f.geometry.coordinates[1]), lo = p.lon ?? (f.geometry && f.geometry.coordinates[0]);
+    if (!amenity || !Number.isFinite(la) || !Number.isFinite(lo)) continue;
+    ut.push({ name: p.name, amenity, lat: la, lon: lo, dist: Math.round(haver(lat, lon, la, lo)), osmId: (p.datasource && p.datasource.raw && p.datasource.raw.osm_id ? 'geo/' + p.datasource.raw.osm_id : null) });
+  }
+  return ut;
+}
+async function _geoapify(lat, lon, catStr, radius, nøkkel, fetchGeo) {
+  const url = 'https://api.geoapify.com/v2/places?categories=' + encodeURIComponent(catStr) + '&filter=circle:' + lon.toFixed(6) + ',' + lat.toFixed(6) + ',' + radius
+    + '&bias=proximity:' + lon.toFixed(6) + ',' + lat.toFixed(6) + '&limit=' + STEDER_MAKS + '&apiKey=' + nøkkel;
+  const r = await fetchGeo(url, { signal: AbortSignal.timeout(STEDER_FRIST_MS) });
+  if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
+  return geoapifySteder((await r.json()).features, lat, lon);
+}
+/** Standardhenteren (v1.218.709): Geoapify når nøkkel finnes, ved feil Overpass (kø + retry). Begge feil → Geoapify-årsaken. Et gyldig tomt Geoapify-svar er «ingen», ikke grunn til reserve. */
+export async function hentGruppeMedKilder(lat, lon, catStr, radius, { nøkkel = config.api.geoapifyKey, fetchGeo = (typeof fetch === 'function' ? fetch : null), overpass = hentOverpassGruppe } = {}) {
+  if (!nøkkel) return overpass(lat, lon, catStr, radius);
+  try { return await _geoapify(lat, lon, catStr, radius, nøkkel, fetchGeo); }
+  catch (geoFeil) { try { return await overpass(lat, lon, catStr, radius); } catch { throw geoFeil; } }
+}
 /** Henter (og cacher) stedene. `hent(lat, lon, kategoristreng, radius)` kalles ÉN gang per valgt gruppe og kan byttes i tester. */
-export async function hentStederVedStopp(stopp, ider, { radius = STEDER_RADIUS_M, hent = hentOverpassGruppe, nå = Date.now() } = {}) {
+export async function hentStederVedStopp(stopp, ider, { radius = STEDER_RADIUS_M, hent = hentGruppeMedKilder, nå = Date.now() } = {}) {
   if (!stopp || !Number.isFinite(stopp.lat) || !Number.isFinite(stopp.lon) || !(ider || []).length) return { status: 'tom', steder: [], t: nå };
   const k = stederNøkkel(stopp, ider), c = stederCache(stopp, ider, nå);
   if (c) return c;

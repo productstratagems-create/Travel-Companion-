@@ -1155,6 +1155,9 @@ export function attachEventListeners() {
   document.getElementById('prefs-back').addEventListener('click', () => goBack('v-board'));
   // TAKK TIL TJENESTENE (v1.218.711): ♥ i headeren åpner en modal med tjenestene appen bygger på.
   { const t = document.getElementById('prefs-takk'); if (t) t.addEventListener('click', () => åpneTakk(document, t)); }
+  { const t = document.getElementById('om-takk'); if (t) t.addEventListener('click', () => åpneTakk(document, t)); }
+  // v1.218.712: også i hovedmenyen; menyen lukkes først, så modalen ikke åpnes bak den.
+  { const t = document.getElementById('takk-meny-btn'); if (t) t.addEventListener('click', () => { closeBoardMenu(); åpneTakk(document, document.getElementById('board-more-btn') || t); }); }
   // TESTING OG MÅLING (v1.218.416): undermenyen under Innstillinger.
   document.getElementById('prefs-test-btn').addEventListener('click', () => { window._showPrefs && window._showPrefs(); show('v-prefs-test'); });
   document.getElementById('prefs-test-back').addEventListener('click', () => goBack('v-prefs'));

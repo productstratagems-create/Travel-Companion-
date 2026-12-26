@@ -309,3 +309,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 222 | 1.218.709 | Geoapify som hovedkilde for steder ved stoppet. | Onboarding: ingen ny brukerflate. |
 | 223 | 1.218.710 | Tjenestelogg i Innstillinger. | Onboarding: finner ja, forstår ja, verdi ja (feilsøking). |
 | 224 | 1.218.711 | Takk til tjenestene (♥ i Innstillinger). | Onboarding: finner ja, forstår ja, verdi lav men ærlig (kreditering). |
+| 225 | 1.218.712 | Takk til tjenestene i menyen, om appen, install- og personvernsiden. | Onboarding: finner ja, forstår ja, verdi lav men ærlig. |

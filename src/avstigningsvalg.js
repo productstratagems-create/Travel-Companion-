@@ -68,12 +68,13 @@ export function sentrumAvstigning(mønstre) {
   const navn = av && av.toPlace && av.toPlace.name;
   if (!navn) return null;
   const gangMs = legs.slice(i + 1).reduce((a, l) => a + (legSlutt(l) - legStart(l) || 0), 0);
-  return { navn, gangMin: Math.round(gangMs / 60_000), framme: rad.t };
+  const til = av.toPlace;   // koordinatene brukes til «steder ved avstigningen» (v1.218.706)
+  return { navn, gangMin: Math.round(gangMs / 60_000), framme: rad.t, lat: Number.isFinite(til.latitude) ? til.latitude : null, lon: Number.isFinite(til.longitude) ? til.longitude : null };
 }
 /** Avstigningen kortet i Fokusvisning kan stå inne for: bare `avvik` (annet sted anbefalt) og `foretrukket` er en anbefaling; «fant ingen reise» og «ingen data» er det ikke. {navn, ms} eller null. Ren. */
 export function avstigningMål(v) {
   if (!v || !v.anbefalt || (v.status !== 'avvik' && v.status !== 'foretrukket')) return null;
-  return v.anbefalt.name && Number.isFinite(v.anbefalt.framme) ? { navn: v.anbefalt.name, ms: v.anbefalt.framme } : null;
+  return v.anbefalt.name && Number.isFinite(v.anbefalt.framme) ? { navn: v.anbefalt.name, ms: v.anbefalt.framme, lat: Number.isFinite(v.anbefalt.lat) ? v.anbefalt.lat : null, lon: Number.isFinite(v.anbefalt.lon) ? v.anbefalt.lon : null } : null;
 }
 export function sentrumAvstigningTekst(v, klokke) {
   if (!v) return '';

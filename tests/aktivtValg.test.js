@@ -28,7 +28,7 @@ describe('Aktivt retningsvalg: synlig, enkelt, kortlevd (v1.218.701)', () => {
   });
   it('auto.js: linja settes inn over lista, panelet har bare «Vis alle», husk-handler og -nøkkel er borte', () => {
     expect(s).toContain('const _aktivtValg = aktivtValgHtml(');
-    expect(s).toContain('_fokusFilterLinje + _aktivtValg + (');
+    expect(s).toContain('_fokusFilterLinje + _aktivtValg + _avSteder + (');
     expect(s).not.toContain('data-husk-valg');
     expect(s).not.toContain('HUSK_KEY');
     expect(s).toContain('>Vis alle</button>');

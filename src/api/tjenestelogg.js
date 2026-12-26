@@ -11,6 +11,8 @@ const VERTER = [
   [/^(no\.wikipedia\.org|commons\.wikimedia\.org)/, 'Wikipedia/Commons'], [/^smilefjes\.mattilsynet\.no/, 'Mattilsynet'], [/^kart\.miljodirektoratet\.no/, 'Miljødirektoratet'],
   [/^cache\.kartverket\.no/, 'Kartverket'],
 ];
+/** Alle navn tabellen kan gi — «Takk til tjenestene» (ui/takkTjenester.js) bindes til denne, så listene ikke driver fra hverandre. */
+export const TJENESTE_NAVN = Object.freeze([...new Set(VERTER.map(v => v[1]))]);
 /** Tjenestens navn for en adresse, ellers null (da logges ikke kallet). */
 export function tjenesteFor(url) {
   try { const u = new URL(url, 'https://x.invalid'); const k = u.host + u.pathname; const t = VERTER.find(([re]) => re.test(k)); return t ? t[1] : null; } catch { return null; }

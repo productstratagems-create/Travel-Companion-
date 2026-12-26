@@ -1,4 +1,5 @@
 import { visValgtStedSpm } from '../ui/valgtStedSpm.js';
+import { værLinjeTekst } from '../ui/værLinje.js';
 import { linjemerke } from '../ui/linjemerke.js';
 import { festLappRydding } from '../ui/lappPlass.js';
 import { ZOOM, ramme } from '../ui/kartRamme.js';
@@ -21,7 +22,7 @@ import { ankomstTekst, bytteTekst, transferMargin, PLATFORM_CHANGE_MINS, plattfo
 export { transferMargin, PLATFORM_CHANGE_MINS };
 import { fetchBysykkel } from '../api/bysykkel.js';
 import { fetchScooters } from '../api/scooters.js';
-import { fetchWeather, forecastAt, weatherAdvice, darknessNote } from '../api/weather.js';
+import { fetchWeather, forecastAt, weatherAdvice } from '../api/weather.js';
 import { fetchNearbyPlaces, timeCategory, PLACE_CATS, placeEmoji, parseOpeningHours } from '../api/places.js';
 import { logMsg } from '../ui/log.js';
 import { show, etterReise } from '../ui/nav.js';
@@ -1380,17 +1381,8 @@ function _weatherSectionHtml() {
   if (sV.label) return '<div class="hn-' + sV.kind + '">' + esc(sV.label) + '</div>';
   const w = _arrWeather;
   const arrIso = state.jny && state.jny.arrival && state.jny.arrival.time;
-  const fc = arrIso ? forecastAt(w.forecast, arrIso) : null;
-  const src = fc || w;
-  const main = (src.icon ? src.icon + ' ' : '') + src.temp + '°'
-    + (src.feels != null && Math.abs(src.feels - src.temp) >= 2 ? ' · føles som ' + src.feels + '°' : '')
-    + (src.wind >= 12 ? ' · ' + src.wind + ' m/s vind' : '')
-    + (src.precipProb != null && src.precipProb >= 20 ? ' · ' + src.precipProb + '% regn'
-       : src.precip >= 0.3 ? ' · ' + src.precip.toFixed(1) + ' mm' : '');
-  const dark = darknessNote(w, arrIso);
-  // No clothing advice here: the strip at the top of the tracking screen
-  // already carries it, and repeating it on one screen is noise.
-  return '<div class="hn-weather-main">' + main + (dark ? ' · ' + dark : '') + '</div>';
+  // No clothing advice here: the strip at the top of the tracking screen already carries it. Én definisjon med Reisekort («Ved målet»): ui/værLinje.js (v1.218.713).
+  return '<div class="hn-weather-main">' + esc(værLinjeTekst(w, arrIso)) + '</div>';
 }
 
 // Called when user taps a category pill

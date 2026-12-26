@@ -31,6 +31,15 @@ export function vedMåletHtml({ anker, valgte, v, vær = null, ankomstIso = null
   return '<section class="vm" aria-label="Ved målet">' + hode + '<div class="vm-rader">' + liste.map(stedRadHtml).join('') + '</div>'
     + '<p class="auto-steder-status">' + tall.map(x => esc(x.kort) + ' ' + x.n).join(' · ') + (v.delvis ? ' · noen grupper kunne ikke hentes' : '') + '</p></section>';
 }
+/** TRINN 1 (v1.218.719): halvlinja på avgangsraden, «☕ 4 · 🍽 2». BARE fra cachen — aldri en henting (ingen spørring som vokser med antall rader). Tom streng når svaret ikke er kjent, er feil/tomt, eller ingen grupper er valgt. */
+export function radStederTekst(ank, valgte, cacheFn) {
+  if (!ank || !ank.id || !Number.isFinite(ank.lat) || !Number.isFinite(ank.lon) || !(valgte || []).length) return '';
+  const v = cacheFn({ id: ank.id, lat: ank.lat, lon: ank.lon }, valgte);
+  if (!v || v.status === 'feil') return '';
+  const tall = tallPerGruppe(v.steder, valgte).filter(x => x.n > 0);
+  const g = id => (STEDSGRUPPER.find(x => x.kort === id) || {});
+  return tall.map(x => (g(x.kort).emoji || '') + ' ' + x.n).join(' · ');
+}
 /** Kartlenke for ett sted — en vanlig lenke, ingen sporing. */
 export const kartLenke = s => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.name + ' ' + (+s.lat.toFixed(5)) + ',' + (+s.lon.toFixed(5)));
 /** Bunnark for ett sted: navn, type, «N min å gå fra <mål>», «åpne i kartapp». Lukkes av Lukk, Esc og trykk utenfor; fokus tilbake til `tilbake`. Åpningstid og telefon står bare når kilden har dem. */

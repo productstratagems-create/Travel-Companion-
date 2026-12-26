@@ -19,7 +19,7 @@ const ASSET_CACHE = 'assets-' + VERSION;
 // v1 holds CARTO tiles, and the keyless ones among them carry a repeating
 // "API key required" watermark. cache-first would serve those forever, so the
 // name is bumped; the activate handler deletes any cache not named here.
-const TILE_CACHE  = 'tiles-v2';
+const TILE_CACHE  = 'tiles-v3';   // v3 (v1.218.718): bump så ingen gamle feilfliser overlever; Kartverket-reserven bruker samme cache
 const TILE_LIMIT  = 400;               // ~15 MB of 256px PNGs
 
 const SHELL = ['./', './index.html', './install.html', './privacy.html', './manifest.webmanifest', './icons/icon-192.png'];
@@ -101,7 +101,9 @@ self.addEventListener('fetch', e => {
 
   // Basemap tiles: immutable, and having them offline is most of what makes
   // the map useful in a tunnel.
-  if (url.hostname === 'tiles.stadiamaps.com') {
+  // Sjekkflisen (?probe=) går alltid til nettet og lagres aldri: den skal måle Stadia akkurat nå, ikke svare fra cachen.
+  if (url.searchParams.has('probe')) return;
+  if (url.hostname === 'tiles.stadiamaps.com' || (url.hostname === 'cache.kartverket.no' && /topograatone/.test(url.pathname))) {
     e.respondWith(cacheFirst(req, TILE_CACHE, trimTiles).catch(() => Response.error()));
     return;
   }

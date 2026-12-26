@@ -106,8 +106,8 @@ describe('«Av:» i handlingskortet (v1.218.645)', () => {
   it('avstigningMål: bare avvik og foretrukket er en anbefaling, og den trenger navn og tid', async () => {
     const { avstigningMål } = await import('../src/avstigningsvalg.js');
     const a = { id: 'X', name: 'Jernbanetorget', framme: NÅ + 60000 };
-    expect(avstigningMål({ status: 'avvik', anbefalt: a })).toEqual({ navn: 'Jernbanetorget', ms: NÅ + 60000 });
-    expect(avstigningMål({ status: 'foretrukket', anbefalt: a })).toEqual({ navn: 'Jernbanetorget', ms: NÅ + 60000 });
+    expect(avstigningMål({ status: 'avvik', anbefalt: a })).toEqual({ navn: 'Jernbanetorget', ms: NÅ + 60000, lat: null, lon: null });   // v1.218.706
+    expect(avstigningMål({ status: 'foretrukket', anbefalt: a })).toEqual({ navn: 'Jernbanetorget', ms: NÅ + 60000, lat: null, lon: null });   // v1.218.706
     for (const status of ['foretrukket-uten-reise', 'ingen-preferanse', 'ingen-data']) expect(avstigningMål({ status, anbefalt: a }), status).toBeNull();
     expect(avstigningMål({ status: 'avvik', anbefalt: { ...a, framme: null } })).toBeNull();
     expect(avstigningMål({ status: 'avvik', anbefalt: { ...a, name: '' } })).toBeNull();

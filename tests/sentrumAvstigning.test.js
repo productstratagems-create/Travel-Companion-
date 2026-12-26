@@ -10,7 +10,7 @@ const klokke = ms => 'k' + new Date(ms).getUTCMinutes();
 describe('sentrumAvstigning', () => {
   it('siste kollektivstopp og gangen etter', () => {
     const v = sentrumAvstigning([tur(leg('bus', 0, 20, 'Jernbanetorget'), leg('foot', 20, 27, 'Sentrum'))]);
-    expect(v).toEqual({ navn: 'Jernbanetorget', gangMin: 7, framme: Date.parse(t(27)) });
+    expect(v).toEqual({ navn: 'Jernbanetorget', gangMin: 7, framme: Date.parse(t(27)), lat: null, lon: null });   // v1.218.706: koordinater følger med (null her: fikstur uten koordinater)
     expect(sentrumAvstigningTekst(v, klokke)).toBe('Går av ved Jernbanetorget — 7 min gange til sentrum, framme k27.');
   });
   it('velger raskeste tur', () => {

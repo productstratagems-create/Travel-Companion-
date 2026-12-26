@@ -112,6 +112,7 @@ import { filterDelKortHtml, ikkeRadHtml, veksleFilterPanel, bindRullVakt, ruller
 import { merkFraAndreStopp } from '../stoppModi.js';
 import { STEDSGRUPPER, stederVelgerSynlig, gjeldendeGrupper, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering, emojiFor } from '../stedsgrupper.js';
 import { hentStederVedStopp, stederCache, stederNøkkel } from '../api/stederVedStopp.js';
+import { stederVedAvstigningHtml, avstigningAnker, AV_HENT_MAKS } from '../ui/stederVedAvstigning.js';
 import { lesSkjulteModi, lesSkjulteLinjer } from '../kartfilter.js';
 import { journeyShapeCached, fetchJourneyShape } from '../api/entur.js';
 import { turForm } from '../ui/turForm.js';
@@ -6455,6 +6456,18 @@ let _stederKart = null;   // { anker, steder, valgte }: stedene rundt stoppet ta
 const _stederBedt = new Map();   // nøkkel → når vi spurte (ÉN henting per stopp og gruppesett; feil prøves igjen etter 60 s)
 let _stederStatus = null, _stederGrunn = null, _stederDelvis = false;
 /** Henter (høyst én gang) og gir siste svar for stoppet tavla viser. Aldri per tikk: svaret kommer fra cachen, og kartet tegnes på nytt først når det er der. */
+/** «Steder ved avstigningen» (v1.218.706): cachet svar, ellers ÉN henting i gang (aldri flere samtidig), og tegn på nytt når den er ferdig. Gir svaret eller null (henter). */
+const _avHentet = new Map();
+function _stederVedAvHent(anker, valgte, nå) {
+  const c = stederCache(anker, valgte, nå);
+  if (c) return c;
+  const k = stederNøkkel(anker, valgte);
+  if (_avHentet.size >= AV_HENT_MAKS * 4 && !_avHentet.has(k)) return null;   // aldri ubegrenset
+  if (_avHentet.has(k) && nå - _avHentet.get(k) < 60000) return null;
+  _avHentet.set(k, nå);
+  hentStederVedStopp(anker, valgte).then(() => { _renderBody(); }).catch(() => { _renderBody(); });
+  return null;
+}
 function _stederOppdater(valgte, nå) {
   const t = _tavle(), anker = t && Number.isFinite(t.lat) && Number.isFinite(t.lon) ? { id: t.id, lat: t.lat, lon: t.lon, name: t.name } : null;
   if (!anker || !valgte.length) { _stederKart = null; _stederStatus = null; _stederGrunn = null; _stederDelvis = false; return; }
@@ -7055,9 +7068,12 @@ function _tegnAutoTavle(body) {
   // FOKUSVISNING, vekkelinja (v1.218.642): lista er foldet i Fokus, så en innstilt/uoppnåelig anbefaling sier ifra her.
   if (fokusPå()) { try { const _vr = vekkTikk(_fokusVekk, { anb, status: _radStatus, nå }); _fokusVekk = _vr.tilst; settVekk(_vr.melding); } catch { /* */ } } else if (_fokusVekk) { _fokusVekk = null; settVekk(null); }
   // «Av: …» i handlingskortet (Fokusvisning, v1.218.645): samme avstigning som linja «Gå av ved …» — kortet viser den bare i fasen der du velger (docs/fokusvisning.md).
-  const _avFokus = _atRetning === 'mot' ? (kv && Array.isArray(kv.tps) ? (v => v ? { navn: v.navn, ms: v.framme } : null)(sentrumAvstigning(kv.tps)) : null)
+  const _avFokus = _atRetning === 'mot' ? (kv && Array.isArray(kv.tps) ? (v => v ? { navn: v.navn, ms: v.framme, lat: v.lat, lon: v.lon } : null)(sentrumAvstigning(kv.tps)) : null)
     : _atRetning === 'jobb' ? (jobbSøk && jobbSøk.perMål ? avstigningMål(rangerAvstigning(jobbSøk.perMål, foretrukket('jobb'))) : null)
     : _atRetning === 'hjem' ? (hs && hs.perMål ? avstigningMål(rangerAvstigning(hs.perMål, foretrukket('hjem'))) : null) : null;
+  // STEDER VED AVSTIGNINGEN (v1.218.706): «hvorfor»-valget sier hva som finnes der den anbefalte turen går av. Bare kjent avstigning med koordinater, bare valgte grupper; én henting om gangen, cachet.
+  const _avAnker = avstigningAnker(_avFokus);
+  const _avSteder = _avAnker && _stederValgt.length ? stederVedAvstigningHtml({ anker: _avAnker, valgte: _stederValgt, v: _stederVedAvHent(_avAnker, _stederValgt, nå) }) : '';
   _avKart = _avFokus;   // kartet tegner den anbefalte linja til samme avstigning (v1.218.697)
   const _gangFokus = anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null;
   // OMBORD-KORTET i Fokusvisning (v1.218.646): du sitter på en bekreftet tur → når du går av, hvor, og hva som skjer etterpå. Erstatter handlingskortet (som gjelder før du er på).
@@ -7090,7 +7106,7 @@ function _tegnAutoTavle(body) {
   })();
   const _fokusFilterLinje = fokusFolder('v-auto') ? fokusFilterHtml({ tekst: filterTekstFor(alleDirs) }, esc) : '';   // «Filter på» (v1.218.699): transportmiddel/linje; retning og «hvor langt» står i linja under (v1.218.701)
   const _aktivtValg = aktivtValgHtml({ tekst: aktivtValgTekst({ retning: _atRetning, retningTekst: _retningTekst(_atRetning), rekkevidde: harRekkevidde(_atRetning) ? _rekkevidde : null, rekkeTekst: REKKEVIDDE_TEKST[_rekkevidde] || '' }) }, esc);   // «Viser bare: …» (v1.218.701)
-  const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + _aktivtValg + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + _aktivtValg + _avSteder + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen

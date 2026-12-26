@@ -1793,3 +1793,7 @@ Onboarding: mikrotekst, ingen ny flate; klokkeslett i stedet for et stort minutt
 ## 298. Én skrivemåte for timer (v1.218.721)
 Ønsket: «1 t 15 min» også i Underveis. `fmtMins` bruker nå reisetid-formatet, så Underveis («om 1 t 52 min»), tavlas tooltips/«neste om …», Utforsk-varighet og «passert for … siden» sier det samme som «gå om 2 t 15 min» og reisetid. Løser avviket i §297. Bevisst urørt: kompakte markører (stripe-etiketten «1t», tall/enhet-parene i selected.js). Tester `tests/fmtEnSkrivemaate.test.js`; `fmt`/`stopKey` oppdatert bevisst. **Ikke verifisert:** Underveis på telefon/bredden på stripa.
 Onboarding: ingen ny flate (mikrotekst).
+
+## 299. «Ved målet» uten rest-tall (v1.218.722)
+Rapportert (avgangsdetaljer): linja «bar 19» under de tre radene «ser overflødig ut». Fjernet fra `vedMåletHtml`: et tall uten handling (ingen «vis flere»). Beholdt: «noen grupper kunne ikke hentes» (si hva du ikke vet) og ordene fra `utenTallTekst`. ☕-panelet/«hvorfor» og halvlinja på avgangsraden er urørt — der er tallet svaret. Tester `tests/vedMålUtenTelling.test.js` (eksisterende tester krevde ikke formatet). Mutanter M456–M457. **Ikke verifisert:** ekte svar, telefon.
+Onboarding: ingen ny flate (mindre støy; ✦-knappen høyere opp).

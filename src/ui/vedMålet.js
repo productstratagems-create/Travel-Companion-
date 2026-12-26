@@ -27,9 +27,10 @@ export function vedMåletHtml({ anker, valgte, v, vær = null, ankomstIso = null
   const vl = værLinjeTekst(vær, ankomstIso);
   const hode = '<div class="vm-hode">Ved ' + esc(anker.name) + '</div>' + (vl ? '<div class="vm-vær">' + esc(vl) + '</div>' : '');
   if (uten) return '<section class="vm" aria-label="Ved målet">' + hode + '<p class="auto-steder-status">' + uten + '</p></section>';
-  const liste = synligeSteder(v.steder, valgte), tall = tallPerGruppe(v.steder, valgte).filter(x => x.n > 0);
+  const liste = synligeSteder(v.steder, valgte);
   return '<section class="vm" aria-label="Ved målet">' + hode + '<div class="vm-rader">' + liste.map(stedRadHtml).join('') + '</div>'
-    + '<p class="auto-steder-status">' + tall.map(x => esc(x.kort) + ' ' + x.n).join(' · ') + (v.delvis ? ' · noen grupper kunne ikke hentes' : '') + '</p></section>';
+    // «bar 19» fjernet (v1.218.722): et rest-tall uten handling. Bare «ikke hentet» står igjen (si hva du ikke vet).
+    + (v.delvis ? '<p class="auto-steder-status">noen grupper kunne ikke hentes</p>' : '') + '</section>';
 }
 /** TRINN 1 (v1.218.719): halvlinja på avgangsraden, «☕ 4 · 🍽 2». BARE fra cachen — aldri en henting (ingen spørring som vokser med antall rader). Tom streng når svaret ikke er kjent, er feil/tomt, eller ingen grupper er valgt. */
 export function radStederTekst(ank, valgte, cacheFn) {

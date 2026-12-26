@@ -56,6 +56,6 @@ describe('_opplevelserVedMålHtml', () => {
   });
   it('kilde: lat henting og én kobling mot Utflukt', () => {
     const s = readFileSync('src/views/selected.js', 'utf8');
-    expect(s).toContain("show('v-pakker')"); expect(s).toContain('+ _opplevelserVedMålHtml(c, dir)');
+    expect(s).toContain("show('v-pakker')"); expect(s).toContain('+ _vedMålSeksjonHtml(c, dir, arrT)'); expect(s).toContain('oppHtml = _opplevelserVedMålHtml(c, dir)');   // v1.218.716: ✦ sitter i «Ved målet»-seksjonen
   });
 });

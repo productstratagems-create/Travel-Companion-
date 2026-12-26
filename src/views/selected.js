@@ -19,6 +19,9 @@ import { uthevAvgang } from '../ui/stasjonslag.js';
 import { leggTil as leggTilVerktøy, sett as settVerktøy } from '../ui/kartVerktoy.js';
 import { quayLatLon, legShape, journeyPoints, _rowDest, påstigningTs, gåTilTekst } from '../api/adapt.js';
 import { fetchWeather, forecastAt, weatherAdvice } from '../api/weather.js';
+import { vedMåletHtml, synligeSteder, åpneStedArk } from '../ui/vedMålet.js';
+import { hentStederVedStopp, stederCache } from '../api/stederVedStopp.js';
+import { gjeldendeGrupper } from '../stedsgrupper.js';
 import { loadFavs, addTimedFav, removeFav } from '../ui/favs.js';
 import { placeName } from '../api/place.js';
 import { addLegToPlan, isLegInPlan , oppgraderPlanEtappe, reiser, kandidatReise, loadPlan, loadPlanKonkret, erIMaler } from '../api/plan.js';
@@ -855,6 +858,26 @@ export function _hvorAvHtml(c, dir) {
 let _opp = { nøkkel: null, åpen: false, res: undefined, mål: null, vist: OPP_MAKS };   // res: undefined = ikke hentet, 'henter', ellers svaret (eller null ved feil)
 const _oppMål = (c, dir) => c ? målStopp(stopsAhead(c, dir && dir.from, Date.now(), (dir && dir.stopId) || null, _dirLL(dir)), { toStopId: dir && dir.toStopId, toName: dir && dir.to, toLat: dir && dir._toLat, toLon: dir && dir._toLon }) : null;
 const _oppNøkkel = (c, m) => ((c && c.serviceJourney && c.serviceJourney.id) || '') + '|' + (m ? m.id : '');
+/* «VED MÅLET» I AVGANGSDETALJENE (v1.218.716, trinn 2): stedsgruppene du har valgt i Reisekort (☕) ved reisens mål, vær VED MÅLET ved ankomst, og ✦ opplevelser som siste rad. Henter først når du har valgt grupper;
+ * samme cache som Reisekort (stederVedStopp). Uten valgte grupper er alt som før (bare ✦). Været i `sel-weather` under er derimot der DU står, ikke målet — urørt. */
+const _vedVær = new Map();    // 'lat,lon' → { w } | 'henter'
+let _vedSteder = [];          // radene seksjonen viser nå, i rekkefølge (arket slår opp her)
+const _vedBedt = new Map();
+export function _vedMålSeksjonHtml(c, dir, arrT) {
+  const m = _oppMål(c, dir), oppHtml = _opplevelserVedMålHtml(c, dir), valgte = gjeldendeGrupper();
+  _vedSteder = [];
+  if (!m || !valgte.length) return oppHtml;
+  const nå = Date.now(), anker = { id: m.id, name: visStopp(cleanName(m.navn)), lat: m.lat, lon: m.lon };
+  let v = stederCache({ id: m.id, lat: m.lat, lon: m.lon }, valgte, nå);
+  if (!v) {
+    const k = m.id + '|' + valgte.join(','), t0 = _vedBedt.get(k);
+    if (!t0 || nå - t0 > 60000) { _vedBedt.set(k, nå); hentStederVedStopp({ id: m.id, lat: m.lat, lon: m.lon }, valgte).then(() => renderSelected()).catch(() => renderSelected()); }
+  }
+  const vk = m.lat.toFixed(2) + ',' + m.lon.toFixed(2), x = _vedVær.get(vk);
+  if (!x) { _vedVær.set(vk, 'henter'); fetchWeather(m.lat, m.lon).then(w => { _vedVær.set(vk, { w }); renderSelected(); }).catch(() => { _vedVær.set(vk, { feil: true }); }); }
+  if (v) _vedSteder = synligeSteder(v.steder, valgte);
+  return '<div class="sv-ved-malet" data-ved-malet="1">' + vedMåletHtml({ anker, valgte, v, vær: x && x !== 'henter' ? x.w || null : null, ankomstIso: arrT || null }) + oppHtml + '</div>';
+}
 export function _opplevelserVedMålHtml(c, dir) {
   const m = _oppMål(c, dir); if (!m) return '';
   return _oppPanelHtml(c, m);
@@ -918,6 +941,8 @@ function _oppHent(c, m) {
 if (typeof document !== 'undefined') {
   document.addEventListener('click', e => {
     const t = e.target && e.target.closest ? e.target : null;
+    const vedRad = t && state.sel && t.closest('[data-ved-sted]');   // «Ved målet» (v1.218.716): samme ark som i Reisekort
+    if (vedRad) { const s = _vedSteder[Number(vedRad.dataset.vedSted)], m = _oppMål(state.sel, state.sel._dir); if (s) åpneStedArk(document, s, m ? visStopp(cleanName(m.navn)) : 'målet', vedRad); return; }
     const sted = t && state.sel && t.closest('[data-opp-sted]');
     if (sted) { _åpneOppSted(Number(sted.dataset.oppSted)); return; }
     if (t && state.sel && t.closest('[data-opp-apne],[data-opp-igjen],[data-opp-utflukt],[data-opp-flere]')) {
@@ -1201,7 +1226,7 @@ export function renderSelected() {
     })
     // Rett under avgang/ankomst — der svaret hører hjemme (v1.218.181).
     + _hvorAvHtml(c, dir)
-    + _opplevelserVedMålHtml(c, dir)
+    + _vedMålSeksjonHtml(c, dir, arrT)
     + '<div class="sel-weather" id="sel-weather-content">' + _selWeatherHtml(arrT) + '</div>'
     + (departed
       ? '<div class="departed-banner">avgikk ' + clk(depTs) + ' · reisen er i gang</div>'

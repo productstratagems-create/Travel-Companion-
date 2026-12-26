@@ -558,6 +558,15 @@
   <div class="set-section">
     <div class="mem-why">For deg som tester appen eller hjelper oss å måle. Vanlige brukere trenger ikke noe her. Målingene lagres bare på denne telefonen.</div>
   </div>
+  <!-- TJENESTELOGG (v1.218.710): flyttet hit — måleverktøy hører i «testing og måling» (tests/innstillingerRydd). -->
+  <div class="set-section" id="tjenestelogg-seksjon">
+    <div class="set-label">hva tjenestene svarte (denne økta)</div>
+    <div class="mem-why">Status, svartid og størrelse per tjeneste. Ved feil står årsaken og noen få tegn av svaret. Ingen posisjon, ingen nøkkel og ingen svartekst fra vellykkede kall;
+      ingenting lagres, og alt er borte når appen lukkes. Kartfliser og sanntidsstrømmen logges ikke.</div>
+    <div id="tjenestelogg" class="mem-list"></div>
+    <div class="kb-actions"><button type="button" class="kb-btn" id="tjenestelogg-kopier">kopier som tekst</button>
+      <button type="button" class="kb-btn" id="tjenestelogg-tom">tøm</button></div>
+  </div>
   <!-- TESTPOSISJON (v1.218.46): et sted brukt i stedet for GPS, for å teste
        appen i andre områder. Ingenting fra testen lagres som vaner eller posisjon. -->
   <div class="set-section" id="testpos-sec">

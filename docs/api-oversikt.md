@@ -1,0 +1,21 @@
+# API-oversikt (v1.218.710)
+Hva appen bruker, og hva den gir. Status per tjeneste ses i Innstillinger → Tjenester (`src/api/tjenestelogg.js`).
+
+| Tjeneste | Gir |
+|---|---|
+| Entur reiseplanlegger (journey-planner v3) | avganger, turens stopp og tider, reiseforslag, sanntid, avvik |
+| Entur geokoder | stedssøk, «hvor er jeg» (reverse) |
+| Entur stoppesteder (stop-places) | stoppesteder, plattformer |
+| Entur sanntid (realtime v2/v1, WebSocket) | kjøretøyposisjoner, forsinkelse, fullsatthet (strømmen logges ikke) |
+| Entur mobilitet | delt mobilitet |
+| Geoapify (nøkkel) | steder ved stoppet (hovedkilde), Utflukt |
+| Overpass (to servere) | reserve for steder, bilstasjoner |
+| Valhalla | gangruter, gangtid, trapper |
+| Open-Meteo | vær |
+| Oslo Bysykkel (GBFS) | bysykkelstasjoner |
+| Geonorge (ws/wms/wfs) | stedsnavn, kommune, turløyper, turruter |
+| Wikidata, Wikipedia/Commons | severdigheter, omtale, bilder |
+| Mattilsynet | smilefjes |
+| Miljødirektoratet | friluftsområder |
+| Kartverket (fliser) | topografisk kart (fliser logges ikke) |
+| Stadia Maps, OpenRailwayMap | kartfliser (logges ikke) |

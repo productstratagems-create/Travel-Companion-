@@ -1748,3 +1748,8 @@ Onboarding: ingen ny brukerflate.
 Tester `tests/stederGeoapify.test.js` (skrevet sammen med koden); mutanter M416–M419.
 **Ikke verifisert:** verken Geoapify eller Overpass nås herfra. **Jeg vet ikke om secret `VITE_GEOAPIFY_KEY` er satt i repoet** — er den tom, går appen rett til Overpass og meldingen består (sjekk GitHub → Settings → Secrets, eller om steder i Utflukt virker).
 Onboarding: ingen ny brukerflate.
+
+## 288. Tjenestelogg i Innstillinger (v1.218.710)
+Bestilt: «logge responsene fra de ulike tjenestene på et oversiktlig vis i Innstillinger». Nå: seksjonen «Tjenester» øverst i Innstillinger → «testing og måling ›» (der måleverktøyene hører, `tests/innstillingerRydd`): én rad per tjeneste med prikk (grønn/rød), sist, status, tid, antall ok/feil; trykk åpner de siste 20 kallene (sti uten søkestreng, status, tid, størrelse, ved feil årsak og 300 tegn av svaret). «kopier som tekst» og «tøm». `window.fetch` pakkes én gang i `main.js`; svaret går uendret videre, kroppen leses bare ved feil. Ingen posisjon, nøkkel eller svartekst fra vellykkede kall; ingenting lagres. Fliser og sanntidsstrøm (ikke fetch) logges ikke. `docs/api-oversikt.md` har listen.
+Valg (AskUserQuestion): status, tid og størrelse. Tester `tests/tjenestelogg.test.js` (skrevet sammen med koden); mutanter M420–M423. **Ikke verifisert:** ekte svar fra tjenestene og telefon; fetch-innpakningen er det følsomme punktet.
+Onboarding: finner (Innstillinger → Tjenester), forstår (rad = tjeneste), verdi (se hvorfor noe feiler).

@@ -1,4 +1,6 @@
 import 'leaflet/dist/leaflet.css';
+import { installerTjenestelogg } from './api/tjenestelogg.js';
+installerTjenestelogg(window);   // tjenestelogg i Innstillinger (v1.218.710): pakker fetch én gang, før noe annet kaller nett
 import './style/fonts.css';
 import './style/tokens.css';
 import './style/base.css';

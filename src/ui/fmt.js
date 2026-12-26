@@ -1,3 +1,4 @@
+import { reisetidTekst } from './reisetid.js';
 /**
  * Shared time-duration formatters.
  * Convention: seconds < 1 min · minutes 1–59 · hours+minutes ≥ 1 h
@@ -92,6 +93,27 @@ export function dayPrefix(v, now) {
 /** HH:MM, with the day in front when it is not today. */
 export function clkDay(v, now) {
   return dayPrefix(v, now) + clk(v);
+}
+
+/**
+ * «GÅ OM N MIN» NÅR N ER STORT (v1.218.720). Rapportert: «gå om 340 min» og «gå om 435 min» på bytterader. Avgangens nedtelling slår alt om til klokkeslett fra
+ * NEDTELLING_MAKS_MIN (60); «når DU må gå» (avgang minus gangtid) fulgte ingen regel og sto i fem renderere. ÉN definisjon her:
+ * under 60 min som før («gå om 12 min», «gå nå»), 60–179 min «gå om 2 t 15 min» (samme skrivemåte som reisetid), fra GÅ_KLOKKE_MIN klokkeslett: «gå kl. 05:50» /
+ * «gå kl. i morgen 05:50». Klokkeslettet regnes fra `nå + gåOm·60000` (aldri ved å legge til timer), så døgnskifte og sommertid følger lokal dato.
+ * @returns {{ord: string, verdi: string, klokke: boolean}}
+ */
+export const GÅ_VARIGHET_MIN = 60, GÅ_KLOKKE_MIN = 180;
+export function gåOmDel(gåOm, nå = Date.now()) {
+  if (!Number.isFinite(gåOm)) return null;
+  if (gåOm <= 0) return { ord: 'gå nå', verdi: '', klokke: false };
+  if (gåOm >= GÅ_KLOKKE_MIN) return { ord: 'gå kl.', verdi: clkDay(nå + gåOm * 60000, nå), klokke: true };
+  if (gåOm >= GÅ_VARIGHET_MIN) return { ord: 'gå om', verdi: reisetidTekst(gåOm), klokke: false, stor: Math.floor(gåOm / 60) + ' t', under: gåOm % 60 ? (gåOm % 60) + ' min' : '' };   // stor/under: det smale tallet i radens venstre kolonne
+  return { ord: 'gå om', verdi: String(gåOm), klokke: false, min: true };
+}
+/** Hele linja som tekst: «gå nå», «gå om 12 min», «gå om 2 t 15 min», «gå kl. 05:50». */
+export function gåOmTekstLinje(gåOm, nå = Date.now()) {
+  const d = gåOmDel(gåOm, nå); if (!d) return '';
+  return d.ord === 'gå nå' ? 'gå nå' : d.ord + ' ' + d.verdi + (d.min ? ' min' : '');
 }
 
 /**

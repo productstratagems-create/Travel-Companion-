@@ -1680,3 +1680,6 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 :root:not([data-theme="light"]) .basemap-reserve{filter:invert(1) hue-rotate(180deg) brightness(.9)}
 /* Ved målet, trinn 1 (v1.218.719): dempet halvlinje på avgangsraden */
 .at-ank-steder{margin-left:.4rem;font-size:11px;color:var(--text-soft);white-space:nowrap}
+
+/* gå kl. / gå om 2 t 15 min i det store tallet (v1.218.720) */
+.hva-tall-klokke b{font-size:.78em;white-space:nowrap}

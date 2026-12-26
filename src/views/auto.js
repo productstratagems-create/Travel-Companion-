@@ -29,7 +29,7 @@ import { aktiverReisekort, reisekortBunn, reisekortDrar } from '../ui/reisekort.
 import { nivåTak, symbolNivå, ledigFlate } from '../ui/kartNivå.js';
 import { linjemerke, modusOrd } from '../ui/linjemerke.js';
 import { lappMedLogo } from '../ui/tilbyderlogo.js';
-import { esc, clk, clkDay } from '../ui/fmt.js';
+import { esc, clk, clkDay, gåOmDel, gåOmTekstLinje } from '../ui/fmt.js';
 import { vedMåletHtml, synligeSteder, åpneStedArk, radStederTekst } from '../ui/vedMålet.js';
 import { fetchWeather } from '../api/weather.js';
 import { oppdatertTekst, OPPDATERT_GAMMEL_MIN } from '../oppdatert.js';
@@ -2299,7 +2299,7 @@ export function nesteReiseHtml(h, besvart, o = {}) {
     const spor = c.quay && c.quay.publicCode;
     const gåMs = hit.ride.ms - (walkMins || 0) * 60_000;
     const gåMin = Math.round((gåMs - nå) / 60_000);
-    const gå = walkMins ? (gåMin <= 0 ? '<b class="neste-gaa-naa">gå nå</b>' : 'gå om ' + gåMin + ' min') : null;
+    const gå = walkMins ? (gåMin <= 0 ? '<b class="neste-gaa-naa">gå nå</b>' : gåOmTekstLinje(gåMin, nå)) : null;
     linje = 'til <b>' + esc(h.toName) + '</b> · '
       + linjemerke({ kode: ln.publicCode, farge: ln.presentation && ln.presentation.colour,
         tekst: ln.presentation && ln.presentation.textColour, linjeId: ln.id, modus: ln.transportMode })
@@ -6649,7 +6649,7 @@ export function kombiAvgang(r) {
 function _kombiRadHtml(r, i) {
   const merker = r.linjer.map(l => linjemerke({ kode: l.kode, farge: l.farge, tekst: l.tekst, modus: l.modus })).join('<span class="hva-pil">→</span>');
   return '<button type="button" class="at-kombi" data-kombi="' + i + '">'
-    + '<span class="hva-tall"><small>gå om</small><b>' + Math.max(0, r.gåOm) + '</b><small>min</small></span>'
+    + (d => '<span class="hva-tall' + (d.klokke ? ' hva-tall-klokke' : '') + '"><small>' + (d.ord === 'gå nå' ? '' : d.ord) + '</small><b>' + esc(d.ord === 'gå nå' ? 'gå nå' : d.stor || d.verdi) + '</b>' + (d.min ? '<small>min</small>' : d.under ? '<small>' + esc(d.under) + '</small>' : '') + '</span>')(gåOmDel(Math.max(0, r.gåOm)))
     + '<span class="hva-info"><span class="hva-l1">' + merker + (r.via ? ' via ' + esc(r.via) : '') + '</span>'
     + fraMerke(r.fra, r.gangMin)
     + '<span class="hva-l3">' + (r.bytter ? r.bytter + (r.bytter === 1 ? ' bytte' : ' bytter') : 'uten bytte') + r.fakta.filter(f => f !== 'ingen bytte').map(f => ' · ' + esc(f)).join('') + '</span></span>'

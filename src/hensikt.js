@@ -13,7 +13,7 @@
  * Ren.
  */
 import { ankomstMs } from './ankomst.js';
-import { clk } from './ui/fmt.js';
+import { clk, gåOmTekstLinje } from './ui/fmt.js';
 
 const _ms = t => (t == null ? null : typeof t === 'number' ? t : Date.parse(t));
 
@@ -54,7 +54,7 @@ export function hensiktLinje(h, nå, gåMs) {
     + ' → ' + h.mål + (h.ank != null ? ' ' + clk(h.ank) : '')];
   if (gåMs != null) {
     const min = Math.round((gåMs - nå) / 60000);
-    deler.push(min < 0 ? 'rekker ikke' : min === 0 ? 'gå nå' : 'gå om ' + min + ' min');
+    deler.push(min < 0 ? 'rekker ikke' : min === 0 ? 'gå nå' : gåOmTekstLinje(min, nå));
   }
   return deler.join(' · ');
 }

@@ -15,7 +15,7 @@ export function endretSted(x, nå) { return endretFraRekk(x && x.rekk, nå, x &&
  * og «rekker du den» med auto-reisens egen regel (`kanRekke`), så de to
  * aldri sier hvert sitt. Ren.
  */
-import { esc, clk, NEDTELLING_MAKS_MIN } from './fmt.js';
+import { esc, clk, NEDTELLING_MAKS_MIN, gåOmTekstLinje } from './fmt.js';
 import { plattformTekst } from '../bytte.js';
 import { kaiKode } from '../api/kaiKode.js';
 import { bestillTekst } from '../api/bestilling.js';
@@ -119,7 +119,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     // FLYPLASS (v1.218.565): stoppet på turen som ligger nærmest flyplassen, når «mot flyplassen» er valgt.
     + (x.flyAv ? '<span class="at-fly-av">' + esc(flyAvTekst(x.flyAv)) + '</span>' : '')
     // NÅR DU MÅ GÅ (v1.218.171), til fots.
-    + (!gåStort(x) && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) ? '<span class="at-gaa-om">' + (x.gåOm <= 0 ? 'gå nå' : 'gå om ' + x.gåOm + ' min') + '</span>' : '')
+    + (!gåStort(x) && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) ? '<span class="at-gaa-om">' + gåOmTekstLinje(x.gåOm, nå) + '</span>' : '')
     // «bak deg» står ikke lenger (v1.218.219): rapportert «hjelper ikke bruker».
     // Den sto på hver rad når du gikk bort fra stoppet — og sa ikke hva du skulle
     // gjøre. `x.bak` brukes fortsatt i rekkefølgen (tavleFrigjort).

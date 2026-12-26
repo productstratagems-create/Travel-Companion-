@@ -21,6 +21,7 @@ import { rangering, rangeringTekst, glemKnappebruk } from '../api/knappebruk.js'
 import { clearRecentDests } from '../api/recentDests.js';
 import { slettFortsett } from '../api/utfluktFortsett.js';
 import { loadConsent, saveConsent } from '../api/consent.js';
+import { sammendrag as tjenesteSammendrag, somTekst as tjenesteTekst, tøm as tømTjenester } from '../api/tjenestelogg.js';
 import { fikstaktRader, fikstaktStatistikk, slettFikstakt, oppdaterFikstaktSamtykke } from '../api/fikstakt.js';
 import { driftRader, driftStatistikk, slettDrift, oppdaterDrift } from '../api/driftmaling.js';
 import L from 'leaflet';
@@ -964,6 +965,24 @@ function _renderTurer() {
   el.querySelectorAll('.tur-slett').forEach(b => b.addEventListener('click', () => { slettTur(b.dataset.id); _renderTurer(); }));
 }
 
+/** TJENESTELOGGEN (v1.218.710): én rad per tjeneste (prikk, sist, antall), trykk åpner de siste kallene. Ren; alt escapes. */
+export function tjenesteloggHtml(liste) {
+  if (!liste || !liste.length) return '<div class="mem-row"><span class="mem-text">Ingen kall ennå denne økta.</span></div>';
+  const kl = ms => new Date(ms).toTimeString().slice(0, 8);
+  return liste.map(s => {
+    const sist = s.sist, ok = sist && sist.status >= 200 && sist.status < 300;
+    return '<details class="tl-rad"><summary><span class="tl-prikk ' + (ok ? 'ok' : 'feil') + '" aria-hidden="true"></span> <b>' + esc(s.navn) + '</b> <span class="mem-text">sist ' + esc(kl(sist.tid)) + ' · ' + esc(String(sist.status || 'ingen svar')) + ' · ' + esc(String(sist.ms)) + ' ms · ' + esc(String(s.ok)) + ' ok · ' + esc(String(s.feil)) + ' feil</span></summary>'
+      + s.kall.map(k => '<div class="mem-row"><span class="mem-when">' + esc(kl(k.tid)) + '</span><span class="mem-text">' + esc(k.metode) + ' ' + esc(k.sti) + ' → ' + esc(String(k.status || '–')) + ' · ' + esc(String(k.ms)) + ' ms' + (k.bytes != null ? ' · ' + esc(String(k.bytes)) + ' B' : '') + (k.feil ? ' · ' + esc(k.feil) : '') + (k.utdrag ? ' · «' + esc(k.utdrag) + '»' : '') + '</span></div>').join('') + '</details>';
+  }).join('');
+}
+function _renderTjenester() {
+  const el = document.getElementById('tjenestelogg');
+  if (!el) return;
+  el.innerHTML = tjenesteloggHtml(tjenesteSammendrag());
+  const k = document.getElementById('tjenestelogg-kopier'), t = document.getElementById('tjenestelogg-tom');
+  if (k) k.onclick = () => { try { navigator.clipboard.writeText(tjenesteTekst()).then(() => { k.textContent = 'kopiert'; setTimeout(() => { k.textContent = 'kopier som tekst'; }, 1500); }, () => {}); } catch { /* */ } };
+  if (t) t.onclick = () => { tømTjenester(); _renderTjenester(); };
+}
 /** GPS-takt, diagnostisk måling (v1.218.333): ALT som lagres vises som en rad; kopier som JSON (uten posisjoner) og slett. */
 export function fikstaktHtml(rader) {
   return rader.map(r => '<div class="mem-row"><span class="mem-when">' + esc(r.navn) + '</span><span class="mem-text">' + esc(r.verdi) + '</span></div>').join('');
@@ -1181,6 +1200,7 @@ export function renderMemory() {
   // tegnet, 2 synlige». Deferring one frame lets the layout settle
   // whatever order the caller used, rather than depending on it.
   _renderTurer();
+  _renderTjenester();
   _renderFikstakt();
   _renderDrift();
   _renderKnappebruk();

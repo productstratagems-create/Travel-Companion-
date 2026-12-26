@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const html = readFileSync('index.html', 'utf8');
 const del = id => { const a = html.indexOf('<div id="' + id + '"'); const b = html.indexOf('\n<!-- ══', a + 10); return html.slice(a, b > a ? b : undefined); };
 const prefs = del('v-prefs'), test = del('v-prefs-test');
-const MÅLE_IDER = ['testpos-sec', 'testpos-sok', 'testpos-av', 'mem-turer', 'mem-fikstakt', 'fikstakt-kopier', 'fikstakt-slett', 'mem-drift', 'drift-kopier', 'drift-slett', 'kb-list', 'kb-copy', 'kb-clear', 'kb-antall'];
+const MÅLE_IDER = ['testpos-sec', 'testpos-sok', 'testpos-av', 'mem-turer', 'tjenestelogg', 'tjenestelogg-kopier', 'tjenestelogg-tom', 'mem-fikstakt', 'fikstakt-kopier', 'fikstakt-slett', 'mem-drift', 'drift-kopier', 'drift-slett', 'kb-list', 'kb-copy', 'kb-clear', 'kb-antall'];
 
 describe('Innstillinger: test-ting i egen undermeny', () => {
   it('REPRODUKSJON: ingen test- eller måleverktøy i hovedlista; alle ligger i «testing og måling»', () => {

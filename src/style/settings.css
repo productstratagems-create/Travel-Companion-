@@ -1687,3 +1687,6 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 /* «Hvordan» og «hvorfor» (v1.218.702): SVG-ikoner i verktøyraden */
 .fi-knapp svg{width:18px;height:18px;display:block}
 .fi-knapp .fi-ikon{display:inline-flex;line-height:0}
+
+/* Tjenestelogg (v1.218.710) */
+.tl-rad{margin:.2rem 0}.tl-rad summary{cursor:pointer;list-style:none}.tl-prikk{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;background:#64748b;margin-right:.3rem}.tl-prikk.ok{background:#22c55e}.tl-prikk.feil{background:#ef4444}

@@ -19,3 +19,5 @@ Hva appen bruker, og hva den gir. Status per tjeneste ses i Innstillinger → Tj
 | Miljødirektoratet | friluftsområder |
 | Kartverket (fliser) | topografisk kart (fliser logges ikke) |
 | Stadia Maps, OpenRailwayMap | kartfliser (logges ikke) |
+
+Modalen «Takk til tjenestene» (♥ i toppen av Innstillinger, `src/ui/takkTjenester.js`) viser de samme tjenestene med en linje om hva du får. Testen binder listene sammen.

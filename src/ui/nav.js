@@ -1,4 +1,5 @@
 import { tellVist } from '../api/knappebruk.js';
+import { åpneTakk } from './takkModal.js';
 import config from '../config.js';
 import { state } from '../state.js';
 import { fokusVisning } from '../fokus.js';
@@ -1152,6 +1153,8 @@ export function attachEventListeners() {
   });
 
   document.getElementById('prefs-back').addEventListener('click', () => goBack('v-board'));
+  // TAKK TIL TJENESTENE (v1.218.711): ♥ i headeren åpner en modal med tjenestene appen bygger på.
+  { const t = document.getElementById('prefs-takk'); if (t) t.addEventListener('click', () => åpneTakk(document, t)); }
   // TESTING OG MÅLING (v1.218.416): undermenyen under Innstillinger.
   document.getElementById('prefs-test-btn').addEventListener('click', () => { window._showPrefs && window._showPrefs(); show('v-prefs-test'); });
   document.getElementById('prefs-test-back').addEventListener('click', () => goBack('v-prefs'));

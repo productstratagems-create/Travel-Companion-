@@ -308,3 +308,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 221 | 1.218.708 | Overpass-kø, retry og lagret cache mot 429. | Onboarding: ingen ny brukerflate. |
 | 222 | 1.218.709 | Geoapify som hovedkilde for steder ved stoppet. | Onboarding: ingen ny brukerflate. |
 | 223 | 1.218.710 | Tjenestelogg i Innstillinger. | Onboarding: finner ja, forstår ja, verdi ja (feilsøking). |
+| 224 | 1.218.711 | Takk til tjenestene (♥ i Innstillinger). | Onboarding: finner ja, forstår ja, verdi lav men ærlig (kreditering). |

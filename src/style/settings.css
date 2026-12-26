@@ -1690,3 +1690,11 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 
 /* Tjenestelogg (v1.218.710) */
 .tl-rad{margin:.2rem 0}.tl-rad summary{cursor:pointer;list-style:none}.tl-prikk{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;background:#64748b;margin-right:.3rem}.tl-prikk.ok{background:#22c55e}.tl-prikk.feil{background:#ef4444}
+
+/* Takk til tjenestene (v1.218.711) */
+.takk-bakgrunn{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.takk-ark{width:100%;max-width:34rem;max-height:80vh;max-height:80dvh;box-sizing:border-box;display:flex;flex-direction:column;background:var(--surface);border-radius:16px 16px 0 0;padding:1rem 1rem calc(.8rem + env(safe-area-inset-bottom))}
+.takk-topp{font-size:15px;padding-bottom:.5rem}.takk-innhold{overflow-y:auto;overscroll-behavior:contain;flex:1}
+.takk-ingress{margin:.2rem 0 .6rem;font-size:13px;color:var(--text-soft)}.takk-gruppe{margin:.8rem 0 .2rem;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.takk-rad{display:grid;gap:.1rem;padding:.45rem 0;border-top:1px solid rgba(var(--border-rgb),.3)}.takk-gir{font-size:12.5px;color:var(--text-soft)}.takk-lenke{font-size:12.5px;color:var(--accent)}
+.takk-lukk{margin-top:.6rem;min-height:48px;border-radius:10px;border:1px solid rgba(var(--border-rgb),.45);background:none;color:var(--text);font:inherit;font-size:14px;cursor:pointer}

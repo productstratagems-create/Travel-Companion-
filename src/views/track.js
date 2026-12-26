@@ -23,7 +23,10 @@ export { transferMargin, PLATFORM_CHANGE_MINS };
 import { fetchBysykkel } from '../api/bysykkel.js';
 import { fetchScooters } from '../api/scooters.js';
 import { fetchWeather, forecastAt, weatherAdvice } from '../api/weather.js';
-import { fetchNearbyPlaces, timeCategory, PLACE_CATS, placeEmoji, parseOpeningHours } from '../api/places.js';
+import { fetchNearbyPlaces, placeEmoji, parseOpeningHours } from '../api/places.js';
+import { STED_CATS as PLACE_CATS, startGruppe, lesValgteGrupper } from '../stedsgrupper.js';
+/** Gruppen «Fremme ved» åpner med (v1.218.714): samme grupper som ☕ i Reisekort; den du valgte der, ellers etter klokka. */
+const timeCategory = () => PLACE_CATS.find(c => c.id === startGruppe(lesValgteGrupper())) || PLACE_CATS[0];
 import { logMsg } from '../ui/log.js';
 import { show, etterReise } from '../ui/nav.js';
 import { _interpolateVehiclePos } from './board.js';

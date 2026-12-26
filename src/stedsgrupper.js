@@ -16,6 +16,20 @@ export const STEDSGRUPPER = Object.freeze([
 ]);
 const IDER = new Set(STEDSGRUPPER.map(g => g.id));
 
+/** Gruppene som chips med kategoristreng, i samme rekkefølge og med samme ord som ☕ i Reisekort — Underveis' «Fremme ved» bruker denne (v1.218.714), ikke et eget kategorisett. */
+export const STED_CATS = Object.freeze(STEDSGRUPPER.map(g => Object.freeze({ id: g.id, label: g.kort, emoji: g.emoji, amenities: g.kat.join(',') })));
+/** Hvilken gruppe som er åpen først når ingenting er valgt: kaffe om morgenen og ettermiddagen, mat til lunsj og middag, bar sent. Én tabell. */
+export function gruppeForTid(d = new Date()) {
+  const h = d.getHours();
+  if (h >= 7 && h < 10) return 'kaffe';
+  if (h >= 10 && h < 14) return 'mat';
+  if (h >= 14 && h < 17) return 'kaffe';
+  if (h >= 17 && h < 21) return 'mat';
+  if (h >= 21 || h < 2) return 'bar';
+  return 'mat';
+}
+/** Gruppen Underveis åpner med: den første du har valgt i Reisekort, ellers etter klokka. */
+export const startGruppe = (valgte, d = new Date()) => STED_CATS.find(c => (valgte || []).includes(c.id))?.id || gruppeForTid(d);
 /** Gruppen en kategori hører til, eller null. */
 export const gruppeAv = cat => (STEDSGRUPPER.find(g => g.kat.includes(cat)) || {}).id || null;
 /** Kategoristrengen (kommaseparert) for et sett grupper, i fast rekkefølge. */

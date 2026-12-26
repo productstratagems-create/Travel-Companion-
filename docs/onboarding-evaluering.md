@@ -310,3 +310,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 223 | 1.218.710 | Tjenestelogg i Innstillinger. | Onboarding: finner ja, forstår ja, verdi ja (feilsøking). |
 | 224 | 1.218.711 | Takk til tjenestene (♥ i Innstillinger). | Onboarding: finner ja, forstår ja, verdi lav men ærlig (kreditering). |
 | 225 | 1.218.712 | Takk til tjenestene i menyen, om appen, install- og personvernsiden. | Onboarding: finner ja, forstår ja, verdi lav men ærlig. |
+| 226 | 1.218.713 | «Ved målet» i Reisekort-panelet (vær + steder + ark). | Onboarding: finner middels (☕), forstår ja, verdi ja. |

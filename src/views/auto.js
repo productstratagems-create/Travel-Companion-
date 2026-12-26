@@ -30,6 +30,8 @@ import { nivåTak, symbolNivå, ledigFlate } from '../ui/kartNivå.js';
 import { linjemerke, modusOrd } from '../ui/linjemerke.js';
 import { lappMedLogo } from '../ui/tilbyderlogo.js';
 import { esc, clk, clkDay } from '../ui/fmt.js';
+import { vedMåletHtml, synligeSteder, åpneStedArk } from '../ui/vedMålet.js';
+import { fetchWeather } from '../api/weather.js';
 import { oppdatertTekst, OPPDATERT_GAMMEL_MIN } from '../oppdatert.js';
 import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { stoppLinjerLapp } from '../ui/stoppLapp.js';
@@ -6452,12 +6454,22 @@ export function rekkeviddeRadHtml(valgt, t) {
 export function merkRullbar(fold) {
   if (fold) fold.classList.toggle('rullbar', fold.scrollHeight > fold.clientHeight + 2);
 }
+let _avKartSteder = [];   // stedene «Ved målet» viser, i radenes rekkefølge (arket slår opp her)
 let _stederKart = null;   // { anker, steder, valgte }: stedene rundt stoppet tavla viser, til kartet (v1.218.576)
 const _stederBedt = new Map();   // nøkkel → når vi spurte (ÉN henting per stopp og gruppesett; feil prøves igjen etter 60 s)
 let _stederStatus = null, _stederGrunn = null, _stederDelvis = false;
 /** Henter (høyst én gang) og gir siste svar for stoppet tavla viser. Aldri per tikk: svaret kommer fra cachen, og kartet tegnes på nytt først når det er der. */
 /** «Steder ved avstigningen» (v1.218.706): cachet svar, ellers ÉN henting i gang (aldri flere samtidig), og tegn på nytt når den er ferdig. Gir svaret eller null (henter). */
 const _avHentet = new Map();
+/** Været ved avstigningen (v1.218.713): ÉN henting per sted (cache i weather.js), og tegn på nytt når det er der. */
+const _avVær = new Map();   // 'lat,lon' → { w } | { feil } | 'henter'
+function _avVærFor(a) {
+  if (!a) return null;
+  const k = a.lat.toFixed(2) + ',' + a.lon.toFixed(2), x = _avVær.get(k);
+  if (x && x !== 'henter') return x.w || null;
+  if (!x) { _avVær.set(k, 'henter'); fetchWeather(a.lat, a.lon).then(w => { _avVær.set(k, { w }); _renderBody(); }).catch(() => { _avVær.set(k, { feil: true }); }); }
+  return null;
+}
 function _stederVedAvHent(anker, valgte, nå) {
   const c = stederCache(anker, valgte, nå);
   if (c) return c;
@@ -6488,13 +6500,13 @@ export function stederMerk(v, status, grunn, delvis) {
   return !(v || []).length ? '' : status === 'tom' ? ' · ingen funnet i OpenStreetMap' : status === 'feil' ? ' · kunne ikke hente' + (grunn ? ' (' + grunn + ')' : '') : delvis ? ' · noen grupper kunne ikke hentes' : '';
 }
 /** Gruppechipsene og hintet — innholdet i foldens/panelets steder-del (v1.218.585). */
-export function stederInnholdHtml(valgte, { v: svar = null, anker = null, avLinje = '' } = {}) {
+export function stederInnholdHtml(valgte, { v: svar = null, anker = null, avLinje = '', vedMålet = '' } = {}) {
   const v = valgte || [];
   const tall = svar && svar.status !== 'feil' ? tallPerGruppe(svar.steder, v) : [];   // tall per valgt gruppe ved stoppet du står ved (v1.218.707)
   const nGruppe = id => { const g = STEDSGRUPPER.find(x => x.id === id); const t = g && tall.find(x => x.kort === g.kort); return t ? ' <span class="mode-pill-n">' + t.n + '</span>' : ''; };
   return '<div class="auto-steder-chips" role="group" aria-label="Steder ved stoppet">' + STEDSGRUPPER.map(g => '<button type="button" class="mode-pill' + (v.includes(g.id) ? ' active' : '')
     + '" data-steder-gruppe="' + g.id + '" aria-pressed="' + v.includes(g.id) + '">' + g.emoji + ' ' + esc(g.label) + (v.includes(g.id) ? nGruppe(g.id) : '') + '</button>').join('') + '</div>'
-    + stederPanelStatusHtml({ valgte: v, v: svar, anker, avLinje }) + '<small class="auto-steder-hint">Skjul denne velgeren: Innstillinger → Posisjon og sted → steder ved stoppet.</small>';
+    + stederPanelStatusHtml({ valgte: v, v: svar, anker, avLinje: vedMålet || avLinje }) + '<small class="auto-steder-hint">Skjul denne velgeren: Innstillinger → Posisjon og sted → steder ved stoppet.</small>';
 }
 export function stederFoldHtml(valgte, status = null, grunn = null, delvis = false) {
   if (!stederVelgerSynlig()) return '';   // skjult i Innstillinger (v1.218.577)
@@ -7077,6 +7089,10 @@ function _tegnAutoTavle(body) {
   // STEDER VED AVSTIGNINGEN (v1.218.706): «hvorfor»-valget sier hva som finnes der den anbefalte turen går av. Bare kjent avstigning med koordinater, bare valgte grupper; én henting om gangen, cachet.
   const _avAnker = avstigningAnker(_avFokus);
   const _avSteder = _avAnker && _stederValgt.length ? stederVedAvstigningHtml({ anker: _avAnker, valgte: _stederValgt, v: _stederVedAvHent(_avAnker, _stederValgt, nå) }) : '';
+  // «VED MÅLET» (v1.218.713): i «hvorfor»-panelet, samme spørsmål som Underveis' «Fremme ved» — tidlig, så snart avstigningen er kjent. Samme cache som linja over.
+  const _avSvar = _avAnker && _stederValgt.length ? stederCache(_avAnker, _stederValgt, nå) : null;
+  const _vedMålet = _avAnker && _stederValgt.length && _filterPanel === 'steder' ? vedMåletHtml({ anker: _avAnker, valgte: _stederValgt, v: _avSvar, vær: _avVærFor(_avAnker), ankomstIso: _avFokus && _avFokus.ms ? new Date(_avFokus.ms).toISOString() : null }) : '';
+  _avKartSteder = _avSvar ? synligeSteder(_avSvar.steder, _stederValgt) : [];
   _avKart = _avFokus;   // kartet tegner den anbefalte linja til samme avstigning (v1.218.697)
   const _gangFokus = anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null;
   // OMBORD-KORTET i Fokusvisning (v1.218.646): du sitter på en bekreftet tur → når du går av, hvor, og hva som skjer etterpå. Erstatter handlingskortet (som gjelder før du er på).
@@ -7144,7 +7160,7 @@ function _tegnAutoTavle(body) {
   const _panelAnker = (t => t && Number.isFinite(t.lat) && Number.isFinite(t.lon) ? { id: t.id, lat: t.lat, lon: t.lon, name: t.name } : null)(_tavle());   // stoppet du står ved (v1.218.707)
   const _ikonPanel = _filterPanel === 'retning' ? { id: 'retning', tittel: 'Retning', innhold: _retningInnhold }
     : _filterPanel === 'transport' ? { id: 'transport', tittel: 'Hvordan: transport', innhold: _transportInnhold }
-    : _filterPanel === 'steder' && _stSynlig ? { id: 'steder', tittel: 'Hvorfor: steder ved stoppet', innhold: stederInnholdHtml(_stederValgt, { v: _panelAnker && _stederValgt.length ? stederCache(_panelAnker, _stederValgt, nå) : null, anker: _panelAnker, avLinje: _avSteder }) } : null;
+    : _filterPanel === 'steder' && _stSynlig ? { id: 'steder', tittel: 'Hvorfor: steder ved stoppet', innhold: stederInnholdHtml(_stederValgt, { v: _panelAnker && _stederValgt.length ? stederCache(_panelAnker, _stederValgt, nå) : null, anker: _panelAnker, avLinje: _avSteder, vedMålet: _vedMålet }) } : null;
   const _ikonHtml = _reisekort
     ? filterIkonerHtml({ åpen: _filterPanel,
         retning: _retningInnhold ? { kort: _retTekst, full: 'Retning: ' + _retTekst, aktiv: _atRetning !== 'alle' || !!_rekkevidde } : null,
@@ -7232,6 +7248,9 @@ function _tegnAutoTavle(body) {
     skrivFilter(r.modi, r.linjer); _filterNy();
   }));
   rot.qa('[data-steder-gruppe]').forEach(b => b.addEventListener('click', () => { skrivValgteGrupper(veksleGruppe(lesValgteGrupper(), b.dataset.stederGruppe)); _stederKart = null; _filterNy(); }));   // steder (v1.218.576)
+  rot.qa('[data-ved-sted]').forEach(b => b.addEventListener('click', () => {   // «Ved målet» (v1.218.713): trykk på et sted åpner arket
+    const s = _avKartSteder[Number(b.dataset.vedSted)]; if (s && _avKart) åpneStedArk(document, s, _avKart.navn, b);
+  }));
   rot.qa('[data-steder-kart]').forEach(b => b.addEventListener('click', () => {   // «vis på kartet» (v1.218.707): sentrer på stoppet i nærhetstrinnet, der markørene tegnes; kartet er ditt etterpå
     const t = _tavle(); if (_aMap && t && Number.isFinite(t.lat) && Number.isFinite(t.lon)) { _rammer(() => _aMap.setView([t.lat, t.lon], ZOOM_TRINN.NÆRHET, { animate: false })); _filterPanel = null; _renderBody(); }
   }));

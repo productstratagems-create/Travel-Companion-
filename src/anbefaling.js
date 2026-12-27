@@ -99,6 +99,23 @@ export function gangForskjellTekst(rad, anbefalt) {
 
 /** Så mye tidligere framme en reise med bytte må være enn beste direkte for å vises som alternativ og for å bli «anbefalt» (v1.218.285/489). Én definisjon: reiseTil.js og Reise leser den herfra. */
 export const KOMBI_MIN_GEVINST_MIN = GEVINST_SAGT_MIN;
+/**
+ * RO PÅ ANBEFALINGEN, IKKE PÅ OVERSKRIFTEN (v1.218.727). Rapportert: «beste stopp herfra» sa Smørblomstvegen mens kortet sa «fra Slettaelva». `velgHodeStopp` holdt forrige stopp
+ * (ro, ≥ KOMBI_MIN_GEVINST_MIN tidligere framme for å bytte), men kortet fulgte rådataene — to svar på «hvor skal jeg gå?». Nå stabiliseres ANBEFALINGEN: går den anbefalte avgangen fra et annet
+ * stopp enn forrige, og forrige stopp har en avgang du rekker som ikke er `gevinstMin` min senere framme, står kortet på den (overskriften følger kortet). Ukjent ankomst på noen av dem, eller ingen
+ * slik avgang: uendret (følger anbefalingen, som før). Ren.
+ * @param anb          velgAnbefalt-resultatet (eller null) · @param rekker radene · @param forrigeStoppId stoppet overskriften navnga sist · @param stoppAv rad → stopp-id
+ */
+export function stabiliserAnbefalt(anb, rekker, forrigeStoppId, stoppAv, gevinstMin = KOMBI_MIN_GEVINST_MIN) {
+  if (!anb || !anb.rad || !forrigeStoppId || stoppAv(anb.rad) === forrigeStoppId) return anb;
+  const a = anb.rad.ank && anb.rad.ank.ms;
+  if (!Number.isFinite(a)) return anb;
+  const fra = (rekker || []).filter(x => _ok(x) && stoppAv(x) === forrigeStoppId && x.ank && Number.isFinite(x.ank.ms));
+  if (!fra.length) return anb;
+  const rad = fra.reduce((p, q) => (q.ank.ms < p.ank.ms ? q : p));
+  if (rad.ank.ms - a >= gevinstMin * 60_000) return anb;   // det nye er minst gevinstMin tidligere framme: bytt
+  return { ...anb, rad, alternativer: (rekker || []).filter(x => _ok(x) && x !== rad) };
+}
 
 /** Gangtiden står i anbefalt-kortet, så topplinja utelater den: kortet vises og gjelder samme stopp som overskriften (Reisekort iterasjon 6). Ren. */
 export function gangStårIKortet({ anbefaltStoppId, hodeStoppId } = {}) {

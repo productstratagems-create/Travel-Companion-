@@ -183,7 +183,7 @@ import { foldAttr } from '../ui/fold.js';
 import { velgAltRad } from '../altStopp.js';
 import { settKortStripeSkjult } from '../ui/chip.js';
 import { finnRadEl, visRadEl } from '../ui/radKart.js';
-import { velgAnbefalt, marginTekst, gjennomførbarhet, merTekst, gangStårIKortet, uendretTegning, anbefalingKartNøkkel, minuttNøkkel, anbefaltStoppForKart, gangRuterForKart } from '../anbefaling.js';
+import { velgAnbefalt, stabiliserAnbefalt, marginTekst, gjennomførbarhet, merTekst, gangStårIKortet, uendretTegning, anbefalingKartNøkkel, minuttNøkkel, anbefaltStoppForKart, gangRuterForKart } from '../anbefaling.js';
 import { lesOptimalisering } from '../anbefalingValg.js';
 import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
 import { fokusHandlingHtml } from '../ui/fokusHandling.js';
@@ -6980,7 +6980,8 @@ function _tegnAutoTavle(body) {
     rader.forEach(x => { x.dinReise = !!(_reisekort && jid && sammeTur(x.call && x.call.serviceJourney && x.call.serviceJourney.id, jid)); });
     settKortStripeSkjult(!!(hh && hh.fase === 'før' && rader.some(x => x.dinReise))); }
   // ANBEFALINGEN ØVERST (v1.218.423, bare kortformen): den anbefalte avgangen løftes ut av lista og over den, med forklart margin; de andre får alternativkostnad.
-  const anb = _reisekort && tilFots ? velgAnbefalt(del.rekker, lesOptimalisering()) : null;
+  const _stoppAvRad = x => (x && x.call && x.call._fra && x.call._fra.id) || (_stop && _stop.id);
+  const anb = _reisekort && tilFots ? stabiliserAnbefalt(velgAnbefalt(del.rekker, lesOptimalisering()), del.rekker, _hodeStoppId, _stoppAvRad) : null;   // ro på anbefalingen: kortet og «beste stopp herfra» sier ETT stopp (v1.218.727)
   // «BESTE STOPP HERFRA» følger den anbefalte avgangen (v1.218.495): hvilket stopp overskriften navngir bestemmes her, med ro (forrige beholdes til et annet er ≥ 3 min bedre). Leses av overskriften neste tegning.
   if (_reisekort && _stop) {
     const stoppAv = x => (x && x.call && x.call._fra && x.call._fra.id) || _stop.id;

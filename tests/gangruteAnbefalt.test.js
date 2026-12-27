@@ -17,7 +17,8 @@ describe('anbefaltStoppForKart', () => {
   it('null når raden går fra ankeret (ingenting å bytte) eller stedet mangler koordinat', () => {
     expect(anbefaltStoppForKart({ call: { _fra: { ...fra, id: 'S1' } }, gang: 2 }, 'S1', medKoord, () => null)).toBeNull();
     expect(anbefaltStoppForKart({ call: {}, gang: 2 }, 'S1', medKoord, () => null)).toBeNull();
-    expect(anbefaltStoppForKart({ call: { _fra: { id: 'S2', name: 'x' } } }, 'S1', medKoord, () => null)).toBeNull();
+    // v1.218.734 (bevisst endret): et annet stopp uten koordinater er «ukjent», ikke null — kartet tegner da ingen annen rute.
+    expect(anbefaltStoppForKart({ call: { _fra: { id: 'S2', name: 'x' } } }, 'S1', medKoord, () => null)).toMatchObject({ id: 'S2', ukjentKoord: true });
     expect(anbefaltStoppForKart(null, 'S1', medKoord, () => null)).toBeNull();
   });
 });

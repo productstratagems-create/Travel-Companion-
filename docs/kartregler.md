@@ -288,3 +288,6 @@ En buss- eller banelinje tegnes bare fra Enturs geometri: etappens egen `pointsO
 
 ## Kjøretøy på tavla: Enturs data eller ingen markør (v1.218.732)
 `plasserKjøretøy` (`src/api/forventetPos.js`) er den ene definisjonen. **Sanntid:** der Entur måler kjøretøyet; ligger målingen innen `snapDist` av Enturs linjeform settes den på formen med formens retning, ellers står den der den ble målt. **Uten sanntid:** bare langs Enturs form, eller ved et stopp / parkert ved første stopp (stoppets koordinater). Mellom to stopp uten form: ingen markør. Stoppkjeden (`path`) er bare relevansfilter og ramme, aldri kilde til en posisjon. «Din posisjon» snappes bare til Enturs form (`_bFormPts`). `_interpolateOnPath(..., { kjede:false })` gir null i stedet for rett strek; standard er uendret for Underveis og `track.js` (ikke omfattet ennå). Bundet av `tests/kjøretøyPosisjon.test.js`.
+
+## Påstigningen på kartet er avgangens eget kall (v1.218.733)
+Stoppet gangruta, «PÅ ·»-perla og linjas start tegnes fra er kallet avgangen går fra, funnet av `stoppIndeks` (`src/api/paastigning.js`): `quay.id` → `stopPlace.id` → eksakt navn, første treff (ved sløyfe: den med samme planlagte tid). Aldri delstreng, aldri «siste treff». Finnes det ikke, merkes etappen `utenPåstigning` og ingen gangrute tegnes til et gjettet stopp. Bundet av `tests/påstigningHørerTilAvgangen.test.js`.

@@ -5,7 +5,7 @@ import { STEG_TAK } from '../kartSteg.js';
 import config from '../config.js';
 import { erInnstilt } from '../innstilt.js';
 import { normJid } from '../api/queries.js';
-import { stopKey } from '../stopId.js';
+import { stoppIndeks } from '../api/paastigning.js';
 import { clk, clkDay, dayPrefix, countdownText } from '../ui/fmt.js';
 import { state, intervals } from '../state.js';
 import { posGråNå, walkInfo, walkMinsTo, minsToLeave, reachCls, haver, findArr, isWalkActive, walkFocus, loadWalkBuffer } from '../geo.js';
@@ -370,9 +370,8 @@ function _legEnds(leg) {
 // Was a fourth hand-rolled copy of the stop normaliser. The substring
 // matching below it is a looser rule with its own purpose and stays; only the
 // normalisation is now the shared one.
-const _ns = stopKey;
 
-function _depToRouteLegs(dep, fromName, toName) {
+export function _depToRouteLegs(dep, fromName, toName) {
   if (!dep) return null;
   if (dep._legs && dep._legs.length) {
     const legs = [];
@@ -383,15 +382,15 @@ function _depToRouteLegs(dep, fromName, toName) {
     for (const leg of dep._legs) {
       const calls = (leg.serviceJourney && leg.serviceJourney.estimatedCalls) || [];
       if (!calls.length) continue;
-      const fLow = _ns(fraOver || (leg.fromPlace && leg.fromPlace.name) || fromName);
+      // PÅSTIGNINGEN ER AVGANGENS EGET KALL (v1.218.733): id, så eksakt navn — aldri delstreng, aldri «siste treff» (`stoppIndeks`).
+      const fHva = fraOver
+        ? { stopPlaceId: dep._fra && dep._fra.id, navn: fraOver }
+        : { quayId: leg.fromPlace && leg.fromPlace.quay && leg.fromPlace.quay.id, navn: (leg.fromPlace && leg.fromPlace.name) || fromName };
       fraOver = null;
-      const tLow = _ns((leg.toPlace   && leg.toPlace.name)   || toName);
-      let fi = 0, ti = calls.length - 1;
-      calls.forEach((ca, i) => {
-        const nm = _ns(ca.quay && ca.quay.stopPlace && ca.quay.stopPlace.name);
-        if (nm && (nm.includes(fLow) || fLow.includes(nm))) fi = i;
-        if (nm && (nm.includes(tLow) || tLow.includes(nm)) && i >= fi) ti = i;
-      });
+      const fiFunnet = stoppIndeks(calls, fHva);
+      const fi = fiFunnet == null ? 0 : fiFunnet;
+      const tiFunnet = stoppIndeks(calls, { quayId: leg.toPlace && leg.toPlace.quay && leg.toPlace.quay.id, navn: (leg.toPlace && leg.toPlace.name) || toName }, fi);
+      const ti = tiFunnet == null ? calls.length - 1 : tiFunnet;
       const stops = calls.slice(fi, ti + 1).map(ca => {
         const sp = ca.quay && ca.quay.stopPlace;
         const ll = quayLatLon(ca.quay);
@@ -404,7 +403,7 @@ function _depToRouteLegs(dep, fromName, toName) {
       // with the same stroke — corridorStyle could not be asked a question
       // with no answer in hand.
       const lshape = legShape(leg);
-      legs.push({ stops, shape: lshape, pts: lshape || stops.map(st => [st.lat, st.lon]),
+      legs.push({ stops, shape: lshape, pts: lshape || stops.map(st => [st.lat, st.lon]), utenPåstigning: fiFunnet == null,
                   mode: leg.mode || null,
                   color: ll && ll.presentation && ll.presentation.colour ? '#' + ll.presentation.colour : null });
     }
@@ -412,13 +411,11 @@ function _depToRouteLegs(dep, fromName, toName) {
   }
   const calls = dep.serviceJourney && dep.serviceJourney.estimatedCalls;
   if (!calls || !calls.length) return null;
-  const fLow = _ns(fromName), tLow = _ns(toName);
-  let fi = 0, ti = calls.length - 1;
-  calls.forEach((ca, i) => {
-    const nm = _ns(ca.quay && ca.quay.stopPlace && ca.quay.stopPlace.name);
-    if (nm && (nm.includes(fLow) || fLow.includes(nm))) fi = i;
-    if (nm && (nm.includes(tLow) || tLow.includes(nm)) && i >= fi) ti = i;
-  });
+  const dq = dep.quay || null;
+  const fiFunnet = stoppIndeks(calls, { quayId: dq && dq.id, stopPlaceId: dq && dq.stopPlace && dq.stopPlace.id, navn: fromName, tid: dep.aimedDepartureTime });
+  const fi = fiFunnet == null ? 0 : fiFunnet;
+  const tiFunnet = stoppIndeks(calls, { navn: toName }, fi);
+  const ti = tiFunnet == null ? calls.length - 1 : tiFunnet;
   const stops = calls.slice(fi, ti + 1).map(ca => {
     const sp = ca.quay && ca.quay.stopPlace;
     const ll = quayLatLon(ca.quay);
@@ -430,7 +427,7 @@ function _depToRouteLegs(dep, fromName, toName) {
   const only = dep._legs && dep._legs[0];
   const shape = legShape(only);
   return [{
-    stops, shape, color,
+    stops, shape, color, utenPåstigning: fiFunnet == null,
     // LINJA SOM TEGNES ER LINJA TOGET GÅR PÅ, og den regnes her én gang.
     // Regnet vi den på nytt ved markøren, ville det vært to uttrykk som måtte
     // være enige — og v1.156.0 finnes fordi `_tRoutePts` ble satt som en
@@ -578,7 +575,7 @@ function _renderSelMap(dep, fromName, toName, now) {
   const rekk = dep && dep._rekkLengerNed;
   const påstigning = rekk ? { lat: rekk.stopp.lat, lon: rekk.stopp.lon, name: rekk.stopp.navn }
     : legs[0] && legs[0].stops && legs[0].stops[0];
-  const harPåstigning = !!(påstigning && påstigning.lat != null && påstigning.lon != null);
+  const harPåstigning = !!(påstigning && påstigning.lat != null && påstigning.lon != null && (rekk || !(legs[0] && legs[0].utenPåstigning)));
   const gå = hvorErDu().gangGjelder;
   const herfra = hvorErDu().ll;
   ensureApproach(gå && herfra && harPåstigning ? herfra : null,

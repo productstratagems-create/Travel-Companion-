@@ -329,3 +329,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 242 | 1.218.730 | Avstigningen finnes på turen kortet gjelder (byttestopp merkes). | Onboarding: ingen ny flate. |
 | 243 | 1.218.731 | Linjer tegnes bare fra Enturs geometri, ellers ingen strek. | Onboarding: ingen ny flate. |
 | 244 | 1.218.732 | Kjøretøy på tavla plasseres bare etter Enturs data, ellers ingen markør. | Onboarding: ingen ny flate. |
+| 245 | 1.218.733 | Gangrute og «PÅ» til avgangens eget stopp, ikke et nabostopp med likt navn. | Onboarding: ingen ny flate. |

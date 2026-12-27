@@ -1861,3 +1861,11 @@ Onboarding: ingen ny flate.
 **Ikke verifisert:** ekte sanntid og linjeform fra Entur (sandkassen når ikke api.entur.io). Mangler formen, ser du færre beregnede markører. Underveis og `track.js` bruker fortsatt stoppkjeden til beregnet posisjon — neste trinn.
 
 Onboarding: ingen ny flate.
+
+## 310. Gangruta går til stoppet avgangen går fra (v1.218.733)
+
+**Hva brukeren ser:** I avgangsdetaljene ender gangruta og «PÅ · …» på stoppet og plattformen kortet sier («Mortensrud · plattform E»), ikke på et nabostopp med nesten likt navn («Mortensrudkrysset»). Kan stoppet ikke identifiseres sikkert, tegnes ingen gangrute i stedet for en til feil sted.
+
+**Ikke verifisert:** de ekte Entur-dataene for linje 74 (sandkassen når ikke api.entur.io); årsaken er utledet fra koden og skjermbildet. Bilde 2 (anbefalt avgang fra Øgården, gangrute til Kantarellen) er et eget tilfelle og tas i neste utgivelse.
+
+Onboarding: ingen ny flate.

@@ -246,7 +246,7 @@ function _ltCls(rcls) {
 }
 
 /** @returns {{num: string|number, unit: string, lbl: string}} */
-function _hero(secsToLeave, depTs, now, rcls) {
+export function _hero(secsToLeave, depTs, now, rcls) {
   // Past the horizon the hero stops counting down and names the departure.
   // Derived from the bucket, like every other consequence of the horizon.
   if (rcls === 'r-far') {
@@ -265,7 +265,7 @@ function _hero(secsToLeave, depTs, now, rcls) {
     return { num: Math.floor(secsToLeave / 60), unit: 'min', lbl: 'til du bør gå' };
   }
   const h = Math.floor(secsToLeave / 3600), rm = Math.floor((secsToLeave % 3600) / 60);
-  return { num: h + 't', unit: rm > 0 ? rm + 'm' : '', lbl: 'til du bør gå' };
+  return { num: h + ' t', unit: rm > 0 ? rm + ' min' : '', lbl: 'til du bør gå' };
 }
 
 let _selWeather = null;

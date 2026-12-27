@@ -10,7 +10,7 @@
  * navnene, så ingen eksisterende leser måtte endres.
  */
 import { quayLatLon } from './adapt.js';
-import { _headingDeg, anchorDistances, pointAtDistance } from '../ui/path.js';
+import { _headingDeg, anchorDistances, pointAtDistance, projectOnPath } from '../ui/path.js';
 
 export function _callTime(call, arrival) {
   if (arrival) return call.expectedArrivalTime || call.aimedArrivalTime || call.expectedDepartureTime || call.aimedDepartureTime;
@@ -109,16 +109,18 @@ function ankerLangs(path, pts) {
   _ankerCache.set(path, { sig, d });
   return d;
 }
-export function _interpolateOnPath(calls, now, path) {
+/** `{ kjede: false }` (v1.218.732, tavla): når formen ikke kan bære svaret, null i stedet for en rett strek mellom stoppkoordinatene. Standard (`true`) er som før. */
+export function _interpolateOnPath(calls, now, path, { kjede = true } = {}) {
+  const fallback = kjede ? () => _interpolateVehiclePos(calls, now) : () => null;
   const pts = _callPoints(calls);
-  if (!pts || !path || path.length < 2) return _interpolateVehiclePos(calls, now);
+  if (!pts || !path || path.length < 2) return fallback();
   const d = ankerLangs(path, pts);
-  if (!d) return _interpolateVehiclePos(calls, now);
+  if (!d) return fallback();
   const at = (metres, fallbackFn) => {
     const p = pointAtDistance(path, metres);
     return p ? { lat: p.lat, lon: p.lon, heading: p.heading } : fallbackFn();
   };
-  const bail = () => _interpolateVehiclePos(calls, now);
+  const bail = fallback;
 
   if (now <= pts[0].dep) return d[0] == null ? bail() : at(d[0], bail);
   if (now > pts[pts.length - 1].arr) return null;
@@ -136,4 +138,43 @@ export function _interpolateOnPath(calls, now, path) {
   }
   const lastD = d[d.length - 1];
   return lastD == null ? bail() : at(lastD, bail);
+}
+
+/**
+ * Står kjøretøyet ved et stopp (mellom ankomst og avgang) eller parkert ved første stopp? Da er posisjonen stoppets koordinater (Enturs), uten noen strek mellom stopp. Ellers (mellom to stopp,
+ * eller turen er ferdig) null. Ren. (v1.218.732)
+ */
+export function _posVedStopp(calls, now) {
+  const pts = _callPoints(calls);
+  if (!pts) return null;
+  if (now <= pts[0].dep) return { lat: pts[0].lat, lon: pts[0].lon, heading: _headingDeg(pts[0].lat, pts[0].lon, pts[1].lat, pts[1].lon) };
+  if (now > pts[pts.length - 1].arr) return null;
+  for (let i = 1; i < pts.length; i++) {
+    if (now >= pts[i].arr && now <= pts[i].dep) {
+      const prev = pts[i - 1], cur = pts[i], after = pts[i + 1];
+      return { lat: cur.lat, lon: cur.lon, heading: after ? _headingDeg(cur.lat, cur.lon, after.lat, after.lon) : _headingDeg(prev.lat, prev.lon, cur.lat, cur.lon) };
+    }
+  }
+  return null;
+}
+
+/**
+ * ÉN DEFINISJON av hvor et kjøretøy tegnes på tavla (v1.218.732): Enturs data eller ingen markør.
+ *  - SANNTID: der Entur måler det. Ligger målingen innen `snapDist` av Enturs linjeform, settes den på formen med formens retning; ellers står den der den ble målt, med målt retning.
+ *  - UTEN SANNTID: bare når posisjonen kan regnes ut av noe ekte — langs Enturs form (tid mellom stoppene), eller ved et stopp/parkert (stoppets koordinater). Mellom to stopp uten form: null.
+ * `form` er bare Enturs geometri (aldri en kjede av stopp). Ren.
+ * @returns {{pos:{lat:number,lon:number}, bearing:number|null, estimert:boolean}|null}
+ */
+export function plasserKjøretøy({ live = null, sjc = [], now, form = null, snapDist = 0 } = {}) {
+  const harForm = Array.isArray(form) && form.length >= 2;
+  if (live) {
+    const pr = harForm ? projectOnPath(live, form) : null;
+    if (pr && pr.dist <= snapDist) {
+      const tangent = (pointAtDistance(form, pr.along) || {}).heading;
+      return { pos: { lat: pr.lat, lon: pr.lon }, bearing: tangent != null ? tangent : live.bearing, estimert: false };
+    }
+    return { pos: { lat: live.lat, lon: live.lon }, bearing: live.bearing, estimert: false };
+  }
+  const est = (harForm ? _interpolateOnPath(sjc, now, form, { kjede: false }) : null) || _posVedStopp(sjc, now);
+  return est ? { pos: { lat: est.lat, lon: est.lon }, bearing: est.heading != null ? est.heading : null, estimert: true } : null;
 }

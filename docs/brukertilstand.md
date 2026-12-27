@@ -1853,3 +1853,11 @@ Onboarding: ingen ny flate.
 **Ikke verifisert:** at Entur faktisk svarer med geometri for hver tur (sandkassen når ikke api.entur.io; stigen `ServiceJourney.pointsOnLink` → `journeyPattern.pointsOnLink` er kodens eget forsvar). Mangler formen, ser du bare prikker. Første sjekk på telefon etter deploy. Kjøretøy-posisjonering på tavla bruker fortsatt stoppkjeden til å plassere kjøretøy.
 
 Onboarding: ingen ny flate.
+
+## 309. Kjøretøy på tavla: Enturs data eller ingen markør (v1.218.732)
+
+**Hva brukeren ser:** Et kjøretøy med sanntid står der Entur måler det (på linja når målingen ligger på Enturs form). Uten sanntid vises kjøretøyet bare når posisjonen kan regnes ut langs Enturs linjeform, eller når det står ved et stopp. Mellom to stopp uten form vises ingen markør — raden, minuttene og «N stopp unna» står som før. «Din posisjon» flyttes ikke over på en strek mellom stopp.
+
+**Ikke verifisert:** ekte sanntid og linjeform fra Entur (sandkassen når ikke api.entur.io). Mangler formen, ser du færre beregnede markører. Underveis og `track.js` bruker fortsatt stoppkjeden til beregnet posisjon — neste trinn.
+
+Onboarding: ingen ny flate.

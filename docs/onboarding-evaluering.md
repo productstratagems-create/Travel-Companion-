@@ -327,3 +327,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 240 | 1.218.728 | Tidsrom-standarden i hele appen (varighetTekst, vakttest). | Onboarding: ingen ny flate. |
 | 241 | 1.218.729 | Avstigningen hører til den anbefalte turen (ikke raskeste i søket). | Onboarding: ingen ny flate. |
 | 242 | 1.218.730 | Avstigningen finnes på turen kortet gjelder (byttestopp merkes). | Onboarding: ingen ny flate. |
+| 243 | 1.218.731 | Linjer tegnes bare fra Enturs geometri, ellers ingen strek. | Onboarding: ingen ny flate. |

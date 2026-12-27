@@ -8,6 +8,6 @@ describe('når traseen kommer, tegnes kartet på nytt', () => {
     expect(a).toMatch(/_formTid = setTimeout\(\(\) => \{ _formTid = null; _aKey = ''; _renderMap\(\); _renderBody\(\); \}, FORM_SAMLE_MS\);/);
     expect(a).toMatch(/if \(_formTid\) return;/);
     expect(a).not.toMatch(/turForm\(.*, _renderBody\)/);
-    expect((a.match(/turForm\(.*, _formKom\)/g) || []).length).toBe(3);
+    expect((a.match(/turForm\(.*, _formKom\)/g) || []).length).toBe(6);
   });
 });

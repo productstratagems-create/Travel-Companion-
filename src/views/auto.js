@@ -36,7 +36,7 @@ import { oppdatertTekst, OPPDATERT_GAMMEL_MIN } from '../oppdatert.js';
 import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { stoppLinjerLapp } from '../ui/stoppLapp.js';
 import { stopKey } from '../stopId.js';
-import { stopsAhead, arriveText, kjentMål, radAnkomst } from '../ui/stoppVelger.js';
+import { stopsAhead, arriveText, kjentMål, radAnkomst, stoppVedAvstigning } from '../ui/stoppVelger.js';
 import { lesFokus, lagreFokus } from '../ui/kartValg.js';
 import { ZOOM as ZOOM_TRINN } from '../ui/kartRamme.js';
 import { rekkLengerNed, rekkTekst, rekkLinje } from '../rekkLengerNed.js';
@@ -5167,9 +5167,10 @@ export function rekkKall(call, rk) {
  * Fra: radens eget stopp (nabostoppet for `_fra`-rader). Til: et vanlig mål
  * turen stopper ved etter påstigning, ellers ingenting — da spør skjermen.
  */
-export function tavleDetaljDir(c, stopp, medKoord, vanlige, nå) {
+export function tavleDetaljDir(c, stopp, medKoord, vanlige, nå, avstigning = null) {
   const fra = (c && c._fra && medKoord(c._fra)) || stopp || {};
-  const mål = kjentMål(stopsAhead(c, fra.name, nå, fra.id || null), vanlige);
+  const stopp2 = stopsAhead(c, fra.name, nå, fra.id || null);
+  const mål = stoppVedAvstigning(stopp2, avstigning) || kjentMål(stopp2, vanlige);   // anbefalt avstigning (kortet sa den) slår vane (v1.218.725)
   return { key: 'auto-tavle', from: fra.name || '', stopId: fra.id || null,
     _fromLat: Number.isFinite(fra.lat) ? fra.lat : null, _fromLon: Number.isFinite(fra.lon) ? fra.lon : null,
     to: mål ? mål.name : null, toStopId: mål ? mål.id : null, _målKjent: !!mål };
@@ -7331,7 +7332,7 @@ function _tegnAutoTavle(body) {
   function _åpneRad(x) {
     const c = x.rekk ? rekkKall(x.call, x.rekk) : x.call;
     if (c && typeof window !== 'undefined' && window.tap) {
-      c._dir = tavleDetaljDir(c, _stop, medKoord, loadFreq('arr'), Date.now());
+      c._dir = tavleDetaljDir(c, _stop, medKoord, loadFreq('arr'), Date.now(), anb && x === anb.rad ? _avFokus : null);   // bare det anbefalte kortet bærer avstigningen
       c._flyAv = _atRetning === 'fly' && x.flyAv ? { ...x.flyAv } : null;   // FLYPLASS (v1.218.566): stoppet nærmest flyplassen følger med til avgangsdetaljene
       window.tap(c);
       return;

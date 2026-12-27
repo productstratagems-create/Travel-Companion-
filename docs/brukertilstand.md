@@ -1805,3 +1805,7 @@ Onboarding: ingen ny flate (mikrotekst).
 ## 301. Tidsrom-standarden i markørene (v1.218.724)
 Ønsket: «samme standard i markørene også». Avgangsdetaljenes store nedtelling: «2 t» over «15 min» (var «2t»/«15m»). Bussikonet på stripa: «1 t»…«9 t». **Ett bevisst avvik:** fra 10 t står «10t»–«23t» uten mellomrom, fordi ikonet har plass til tre tegn (`STRIP_LABEL_MAX`, testet) og «20 t» er fire; «1d» uendret. Tester `tests/tidsromMarkoerer.test.js`, `board.test.js` oppdatert bevisst; `_hero` eksportert for testen. Mutanter M461–M462. **Ikke verifisert:** telefon, ekte stripe.
 Onboarding: ingen ny flate (mikrotekst).
+
+## 302. Trykk på anbefalt kort velger anbefalt avstigning (v1.218.725)
+Rapportert: kortet sier «Går av ved Killengreens gate …», men trykket åpnet avgangsdetaljene med «ditt vanlige mål» eller «går du av et annet sted?». Nå: `tavleDetaljDir` tar avstigningen kortet navngir (`_avFokus`: mot sentrum, hjem, jobb) og velger det stoppet på turen (`stoppVedAvstigning`: navn, ellers nærmeste ≤ 150 m); ellers som før (vane, så spørsmålet). Bare det anbefalte kortet sender den; andre rader er uendret. Reprodusert som fikstur (vanlig mål Prostneset, kort Killengreens gate) før rettelsen. Tester `tests/anbefaltKortAvstigning.test.js` (`tavleDetaljer`-kildebindingen oppdatert bevisst); mutanter M463–M465. **Ikke verifisert:** ekte tur, skjermbilde, telefon; 150 m er en vurdering.
+Onboarding: finner ja (trykket gjør det kortet sa), forstår ja, verdi ja.

@@ -83,17 +83,22 @@ describe('drawStopLine', () => {
   ];
   beforeEach(() => { drawn.polys.length = 0; drawn.markers.length = 0; });
 
-  it('follows the stops in travel order', () => {
-    const { pts } = drawStopLine(layer, line, { color: '#f5a000' });
-    expect(pts).toEqual([[59.8617, 10.8285], [59.8644, 10.825], [59.871, 10.828], [59.879, 10.83]]);
+  // v1.218.731: GEOMETRI FRA ENTUR ELLER INGEN LINJE. Før fulgte linja stoppene i rekkefølge (rette streker); nå tegnes ingen strek uten Enturs form, bare prikkene.
+  it('draws NO line between stops without a real shape (v1.218.731)', () => {
+    const r = drawStopLine(layer, line, { color: '#f5a000' });
+    expect(r.pts).toEqual([]);
+    expect(r.drawn).toBe(false);
+    expect(drawn.polys.length).toBe(0);
   });
 
   // A stop without coordinates must be stepped over, not allowed to drag the
   // line to [0,0] — a missing kink is a small lie, a line through null island
   // is a large one.
   it('steps over a stop with no coordinates', () => {
-    const { pts } = drawStopLine(layer, [line[0], { name: 'ukjent' }, line[2]], {});
-    expect(pts).toEqual([[59.8617, 10.8285], [59.871, 10.828]]);
+    const shape = [[59.8617, 10.8285], [59.871, 10.828]];
+    const { pts } = drawStopLine(layer, [line[0], { name: 'ukjent' }, line[2]], { shape });
+    expect(pts).toEqual(shape);
+    expect(drawStopLine(layer, [line[0], { name: 'ukjent' }, line[2]], {}).pts).toEqual([]);
   });
 
   it('draws nothing when fewer than two stops can be placed', () => {
@@ -120,7 +125,7 @@ describe('drawStopLine', () => {
   // a chain of touching beads that was right in every number.
   it('drops the beads when they would touch', () => {
     const tight = (ll) => ({ x: ll[0] * 100, y: 0 });   // ~2.7px apart
-    const r = drawStopLine(layer, line, { color: '#f5a000', project: tight });
+    const r = drawStopLine(layer, line, { color: '#f5a000', project: tight, shape: [[59.8617, 10.8285], [59.879, 10.83]] });
     expect(r.drawn).toBe(true);           // the line still says where it goes
     expect(r.dots).toBe(false);
     expect(drawn.markers.length).toBe(0);
@@ -322,7 +327,7 @@ describe('drawing against a map with no view yet', () => {
   beforeEach(() => { drawn.polys = []; drawn.markers = []; });
 
   it('still draws the line when the projection throws', () => {
-    drawLeg({}, { mode: 'metro', colour: '#f5a000', stops: [
+    drawLeg({}, { mode: 'metro', colour: '#f5a000', pts: [[0, 0], [1, 1], [2, 2]], stops: [
       { lat: 0, lon: 0, name: 'A' }, { lat: 1, lon: 1, name: 'B' }, { lat: 2, lon: 2, name: 'C' },
     ] }, { project: boom });
     expect(drawn.polys.length).toBeGreaterThan(0);

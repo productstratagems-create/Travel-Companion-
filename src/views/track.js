@@ -216,7 +216,8 @@ function _legRoutePts(leg) {
     ? turForm(leg.journeyId, { lat: pts[0][0], lon: pts[0][1] },
       { lat: pts[pts.length - 1][0], lon: pts[pts.length - 1][1] }, renderTrack)
     : null;
-  return { pts: shape || hentet || pts, stops };
+  // `form` = bare Enturs geometri (etappens egen eller turens); `pts` er stoppkjeden som ramme (v1.218.731: kartet TEGNER bare `form`, aldri stoppkjeden).
+  return { pts: shape || hentet || pts, stops, form: shape || hentet || null };
 }
 
 function _trackMapStructKey(legs, fromIdx) {
@@ -259,7 +260,7 @@ function _renderTrackMap(now, cs, legs) {
   if (!wrap || !mapEl) return;
 
   const leg = cs.phase === 'riding' ? legs[cs.i] : null;
-  const { pts, stops } = leg ? _legRoutePts(leg) : { pts: [], stops: [] };
+  const { pts, stops, form } = leg ? _legRoutePts(leg) : { pts: [], stops: [], form: null };
 
   if (!leg || pts.length < 2) {
     wrap.style.display = 'none';
@@ -276,7 +277,7 @@ function _renderTrackMap(now, cs, legs) {
    *
    * To ting som hang sammen uten at noen hadde sagt det. Nå settes de her,
    * før avgjørelsen om å tegne. */
-  _tRoutePts = pts;
+  _tRoutePts = form;   // snappingen går bare mot Enturs form, aldri mot en stoppkjede
   _tSnapDist = leg.mode === 'bus' ? 25 : 50;
 
   /* KARTET ER ET SVAR, IKKE TAPET.
@@ -295,7 +296,7 @@ function _renderTrackMap(now, cs, legs) {
     // ETTER opprydningen: `_destroyTrackMap` nullstiller korridoren, og den
     // trengs uansett — stripen snapper posisjonen din til den for å kunne si
     // «din gps». Settes den før, blir den strøket her.
-    _tRoutePts = pts;
+    _tRoutePts = form;
     _tSnapDist = leg.mode === 'bus' ? 25 : 50;
     return;
   }
@@ -349,7 +350,7 @@ function _renderTrackMap(now, cs, legs) {
     // has known the answer since v1.96 — so the same bus was dotted on the
     // board and solid here, and a reader crossing between the two screens had
     // to re-learn the picture.
-    drawLeg(_tLayer, { mode: leg.mode, colour: lineColor, pts, stops: [] });
+    drawLeg(_tLayer, { mode: leg.mode, colour: lineColor, pts: form || [], stops: [] });
     const first = pts[0], last = pts[pts.length - 1];
     const allPts = pts.slice();
 
@@ -377,14 +378,14 @@ function _renderTrackMap(now, cs, legs) {
     // whole onward journey — not just the vehicle currently being ridden.
     for (let j = cs.i + 1; j < legs.length; j++) {
       const nextLeg = legs[j];
-      const { pts: nPts, stops: nStops } = _legRoutePts(nextLeg);
+      const { pts: nPts, stops: nStops, form: nForm } = _legRoutePts(nextLeg);
       if (nPts.length < 2) continue;
       const nColor = nextLeg.lineBg || '#7c2d12';
       // A FOURTH hand-rolled style lived here — `1,8` at weight 3, opacity
       // .35 — which is a bus's dash pattern by coincidence and a metro's by
       // nothing at all. `dim` keeps the distinction that matters (this is a
       // leg still to come) and drops the one that did not.
-      drawLeg(_tLayer, { mode: nextLeg.mode, colour: nColor, pts: nPts, stops: [] }, { dim: true });
+      drawLeg(_tLayer, { mode: nextLeg.mode, colour: nColor, pts: nForm || [], stops: [] }, { dim: true });
       addStopMarkers(nStops.slice(1, -1), nColor);
       allPts.push(...nPts);
     }

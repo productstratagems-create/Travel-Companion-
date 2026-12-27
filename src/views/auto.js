@@ -4696,8 +4696,9 @@ function _renderMap() {
     const start = beinFraStopp(b, _stop) ? beinStart(b, Array.isArray(_pl) ? _pl : [], _stop) : beinOrigo(b, _stops(), _stop);   // v1.218.392: fra stoppet raden går fra
     // Veien bussen kjører (v1.218.98), fra sporet ditt; rette streker uten form.
     const vei = turForm(b.jid, start, b.stopp[b.stopp.length - 1], _formKom);
+    // Bare Enturs form (v1.218.731): ingen oppdiktet startpunkt foran formen, ingen strek uten den.
     drawStopLine(g, [start, ...b.stopp], { color: b.farge, mode: normMode(b.modus), dots: false,
-      shape: vei ? [[start.lat, start.lon], ...vei] : null });
+      shape: vei || null });
     // ÉN LAPP, DEN VALGTE (v1.218.222). Rapportert: «krevende å forstå hva
     // lappene med linje/rutenummer i kartet egentlig betyr for bruker.» Bare
     // avgangen øverst i lista (den første) får lapp og full styrke; de andre
@@ -4838,7 +4839,10 @@ function _renderMap() {
     const { color, mode } = openLine({ call: _anbKall });
     const fraS = _stoppMedId(_anbKart.stoppId) || _stop;
     const fra = fraS && fraS.lat != null ? [{ name: fraS.name, lat: fraS.lat, lon: fraS.lon }] : [];
-    drawStopLine(_aLayer, fra.concat(_anbLinje), { color, mode: normMode(mode), project: (ll) => _aMap.latLngToContainerPoint(ll) });
+    const _anbJid = _anbKall && _anbKall.serviceJourney && _anbKall.serviceJourney.id;
+    const _anbAv = _anbLinje[_anbLinje.length - 1];
+    drawStopLine(_aLayer, fra.concat(_anbLinje), { color, mode: normMode(mode), project: (ll) => _aMap.latLngToContainerPoint(ll),
+      shape: fra.length && _anbAv ? turForm(_anbJid, fra[0], _anbAv, _formKom) : null });   // Enturs form, ellers bare prikker (v1.218.731)
     const slutt = _anbLinje[_anbLinje.length - 1];
     if (slutt && slutt.lat != null) {
       L.marker([slutt.lat, slutt.lon], { icon: makeStopIcon(normMode(mode), 0, { primary: true }), keyboard: false })
@@ -4857,7 +4861,8 @@ function _renderMap() {
       const bak = _bak;
       if (bak.length >= 2) {
         const g = L.layerGroup().addTo(_aLayer);
-        drawStopLine(g, bak, { color, mode: normMode(mode), dots: false });
+        drawStopLine(g, bak, { color, mode: normMode(mode), dots: false,
+          shape: turForm(_kortRute.call && _kortRute.call.serviceJourney && _kortRute.call.serviceJourney.id, bak[0], bak[bak.length - 1], _formKom) });
         g.eachLayer(l => l.setStyle && l.setStyle({ opacity: EDDERKOPP_REST_OPASITET }));
       }
     }
@@ -4868,6 +4873,7 @@ function _renderMap() {
     const fra = _tavle() && _tavle().lat != null ? [{ name: _tavle().name, lat: _tavle().lat, lon: _tavle().lon }] : [];
     drawStopLine(_aLayer, fra.concat(kortLinje), {
       color, mode: normMode(mode),
+      shape: fra.length ? turForm(_kortRute.call && _kortRute.call.serviceJourney && _kortRute.call.serviceJourney.id, fra[0], kortLinje[kortLinje.length - 1], _formKom) : null,   // Enturs form, ellers bare prikker (v1.218.731)
       project: (ll) => _aMap.latLngToContainerPoint(ll),
     });
     const mål = kortLinje[kortLinje.length - 1];

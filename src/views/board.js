@@ -1472,7 +1472,7 @@ function renderLineRoute(visibleDeps, vehicles) {
   // `exact` is whether this corridor is the line's real alignment or a chain
   // of straight chords between platform coordinates. Say it, rather than
   // drawing a guess at the same strength as an answer.
-  const style = corridorStyle(_depMode(c), color, { exact: !!shape });
+  const style = corridorStyle(_depMode(c), color, { exact: true });   // bare ekte form tegnes (v1.218.731)
 
   // The array's identity has to survive a tick, or the path measurement
   // memoised in ui/path.js misses every second and we pay a full sweep of a
@@ -1508,7 +1508,9 @@ function renderLineRoute(visibleDeps, vehicles) {
   // the app — drawLeg, drawStopLine, auto-reise — went through it. The board
   // called L.polyline directly in all four places, so the one map that is
   // always on top of a dark basemap was the one map without edges.
-  if (_bRoutePts.length >= 2) drawRoute(_bRouteLayer, _bRoutePts, style);
+  // GEOMETRI FRA ENTUR ELLER INGEN LINJE (v1.218.731): bare Enturs form tegnes; stoppkjeden foran/bak deg brukes til posisjonering, ikke som strek.
+  const _tegnForm = shape || (allStops[Math.min(boardIdx, hi)] && allStops[hi] ? turForm(c.serviceJourney.id, allStops[Math.min(boardIdx, hi)], allStops[hi], renderBoard) : null);   // turens form fra Entur når etappen ikke bar den
+  if (_tegnForm && _tegnForm.length >= 2) drawRoute(_bRouteLayer, _tegnForm, style);
 
   // Every other leg of the journey — changes and walks alike.
   //
@@ -1544,12 +1546,12 @@ function renderLineRoute(visibleDeps, vehicles) {
     const legShapePts = legShape(leg) || (legStops.length >= 2
       ? turForm(leg.serviceJourney && leg.serviceJourney.id, legStops[0], legStops[legStops.length - 1], renderBoard)
       : null);
-    const lp = legShapePts || legStops.map(st => [st.lat, st.lon]);
+    const lp = legShapePts || legStops.map(st => [st.lat, st.lon]);   // stoppkjeden brukes bare til posisjonering av kjøretøy, aldri til å tegne (v1.218.731)
     if (lp.length < 2) return;
     const ll = leg.serviceJourney && leg.serviceJourney.line;
     const lc = ll && ll.presentation && ll.presentation.colour
       ? '#' + ll.presentation.colour : color;
-    drawRoute(_bRouteLayer, lp, corridorStyle(leg.mode, lc, { exact: !!legShapePts }));
+    if (legShapePts) drawRoute(_bRouteLayer, lp, corridorStyle(leg.mode, lc, { exact: true }));   // GEOMETRI FRA ENTUR ELLER INGEN LINJE (v1.218.731)
     // First one wins, so a later leg on the same line never displaces the
     // primary corridor the board is actually about.
     if (ll && ll.publicCode && !paths.has(ll.publicCode)) {
@@ -1613,8 +1615,8 @@ function renderLineRoute(visibleDeps, vehicles) {
     // have the soonest departure — the same bus, two thicknesses, depending
     // on what else was selected.
     if (!ocShape) gjetninger.push(ol.publicCode);
-    drawRoute(_bRouteLayer, ocPts,
-      corridorStyle(_depMode(oc), ocColor, { exact: !!ocShape }));
+    if (ocShape) drawRoute(_bRouteLayer, ocPts,
+      corridorStyle(_depMode(oc), ocColor, { exact: true }));
     const entry = { path: _legPath(ocPts, key),
       snapDist: _depMode(oc) === 'bus' ? 25 : 50 };
     drawn.set(key, entry);

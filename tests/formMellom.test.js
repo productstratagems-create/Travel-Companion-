@@ -27,7 +27,7 @@ describe('formMellom', () => {
   });
   it('auto-reise, underveis og tavla spør samme definisjon (v1.218.99)', () => {
     const les = f => readFileSync(f, 'utf8');
-    expect((les('src/views/auto.js').match(/turForm\(/g) || []).length).toBe(3);
+    expect((les('src/views/auto.js').match(/turForm\(/g) || []).length).toBe(6);   // v1.218.731: 3 → 6 (Auto-kortets linjer, bak-strekningen og avstigningslinja spør nå Entur)
     expect(les('src/views/track.js')).toMatch(/turForm\(leg\.journeyId/);
     expect(les('src/views/board.js')).toMatch(/legShape\(leg\) \|\| \(legStops\.length >= 2\s*\? turForm\(/);
     // Bare et treff tegner på nytt.

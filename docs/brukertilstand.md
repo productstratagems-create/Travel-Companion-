@@ -1845,3 +1845,11 @@ Onboarding: ingen ny flate.
 **Ikke verifisert:** ekte Entur-svar (om søket inneholder avgangen); bytte-merket på telefon.
 
 Onboarding: ingen ny flate.
+
+## 308. Linjer tegnes bare fra Enturs geometri (v1.218.731)
+
+**Hva brukeren ser:** Buss- og T-banelinjer på kartet følger veien/sporet Entur oppgir. Har Entur ingen form for turen, tegnes ingen strek — stoppene står som prikker, og linja i lista er som før. Ingen rette streker mellom stopp og ingen ekstra stikk fra et annet punkt. På ringlinjer og sløyfer velges riktig passering.
+
+**Ikke verifisert:** at Entur faktisk svarer med geometri for hver tur (sandkassen når ikke api.entur.io; stigen `ServiceJourney.pointsOnLink` → `journeyPattern.pointsOnLink` er kodens eget forsvar). Mangler formen, ser du bare prikker. Første sjekk på telefon etter deploy. Kjøretøy-posisjonering på tavla bruker fortsatt stoppkjeden til å plassere kjøretøy.
+
+Onboarding: ingen ny flate.

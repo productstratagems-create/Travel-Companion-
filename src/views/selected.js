@@ -657,7 +657,7 @@ function _renderSelMap(dep, fromName, toName, now) {
   _selFrame = frame;
   _selGå = [];
 
-  legs.forEach(({ stops, pts: legPts, color, mode }, li) => {
+  legs.forEach(({ stops, pts: legPts, shape: entForm, color, mode }, li) => {   // `entForm` = Enturs geometri; `legPts` (stoppkjede) brukes ikke til å tegne (v1.218.731)
     const lc = color || tokens().accent;
     // Real alignment where the leg carried one; the stop chain otherwise. The
     // markers below still come from stops either way.
@@ -676,7 +676,7 @@ function _renderSelMap(dep, fromName, toName, now) {
     // which is the right answer and the reason that gate exists.
     drawLeg(_selLayer, {
       mode, colour: lc,
-      pts: legPts,
+      pts: entForm || [],
       stops,
     }, { project: ll => _selMap.latLngToContainerPoint(ll) });
 

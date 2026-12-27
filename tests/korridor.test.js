@@ -302,7 +302,7 @@ describe('tavla tegner med kanter', () => {
   /* Og at en gjetning blir SAGT. En akkord tegnet i stillhet, ved siden av et
    * svar, er hele saken denne utgivelsen handler om. */
   it('sier fra om linjene den måtte gjette', () => {
-    expect(src).toMatch(/exact: !!shape/);
+    expect(src).toMatch(/exact: true/);   // v1.218.731: bare ekte form tegnes, så stilen er alltid «exact»; gjetninger loggføres fortsatt
     expect(src).toMatch(/gjetninger/);
   });
 });

@@ -449,18 +449,21 @@ export function stopsReadable(points, minGap) {
 export function drawLeg(layer, leg, opts = {}) {
   const { dim = false, dots = true, project = null, onStopTap = null } = opts;
   const l = leg || {};
-  const pts = (l.pts && l.pts.length >= 2) ? l.pts
-    : (l.stops || []).filter(s => s && s.lat != null).map(s => [s.lat, s.lon]);
-  if (pts.length < 2) return [];
-
+  // GEOMETRI FRA ENTUR ELLER INGEN LINJE (v1.218.731): en buss- eller banelinje tegnes bare fra `pts` (Enturs `pointsOnLink`). Uten form tegnes ingen strek mellom stoppene — bare prikkene; rette
+  // streker mellom stopp var en oppdiktet vei. Gange (`foot`) har egne ruter og beholder stoppene som siste utvei.
+  const stopPts = (l.stops || []).filter(s => s && s.lat != null).map(s => [s.lat, s.lon]);
+  const linje = (l.pts && l.pts.length >= 2) ? l.pts : null;
+  const pts = l.mode === 'foot' ? (linje || stopPts) : (linje || []);
   if (l.mode === 'foot') {
+    if (pts.length < 2) return [];
     drawWalk(layer, pts);
     return pts;
   }
+  if (!linje && stopPts.length < 3) return [];
 
   const base = corridorStyle(l.mode, l.colour || '#7c2d12');
   const style = dim ? { ...base, opacity: base.opacity * 0.45 } : base;
-  drawRoute(layer, pts, style);
+  if (linje) drawRoute(layer, pts, style);
 
   // The beads, on the same terms everywhere: only the stops you pass through,
   // only when there is room to read them, and named on tap rather than always.
@@ -563,10 +566,11 @@ export function mergeNearby(items, project, minGapPx) {
 export function drawStopLine(layer, stops, opts = {}) {
   const { color = '#7c2d12', mode = null, shape = null, dots = true, project = null } = opts;
   const usable = (stops || []).filter(s => s && s.lat != null && s.lon != null);
-  const pts = (shape && shape.length >= 2) ? shape : usable.map(s => [s.lat, s.lon]);
-  if (pts.length < 2) return { pts: [], drawn: false };
+  // GEOMETRI FRA ENTUR ELLER INGEN LINJE (v1.218.731): bare `shape` (Enturs form) gir en strek. Uten den tegnes stoppene som prikker, aldri rette streker mellom dem (en oppdiktet vei).
+  const pts = (shape && shape.length >= 2) ? shape : [];
+  if (!pts.length && usable.length < 3) return { pts: [], drawn: false };
 
-  drawRoute(layer, pts, corridorStyle(mode, color));
+  if (pts.length) drawRoute(layer, pts, corridorStyle(mode, color));
 
   // The ends are the caller's business — it knows which one you board at and
   // which one the line is heading for, and those deserve louder markers than
@@ -582,7 +586,7 @@ export function drawStopLine(layer, stops, opts = {}) {
         .addTo(layer);
     });
   }
-  return { pts, drawn: true, dots: !!(dots && room) };
+  return { pts, drawn: pts.length >= 2, dots: !!(dots && room) };
 }
 
 /**

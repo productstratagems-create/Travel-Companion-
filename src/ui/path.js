@@ -157,6 +157,28 @@ export function _headingDeg(fromLat, fromLon, toLat, toLon) {
  */
 export const FORM_MAKS_AVVIK_M = 150;
 
+/** Minste strekning mellom påstigning og avstigning på formen; under den regnes `til` som samme passering som `fra`. */
+export const FORM_MIN_STRYK_M = 20;
+
+/**
+ * Første passering av `pos` langs formen (innenfor FORM_MAKS_AVVIK_M), fra segment `fraSeg` og med minst `minAlong` meter langs formen. Den passeringen er det nærmeste punktet i den første sammenhengende
+ * strekningen av segmenter innenfor toleransen — ikke det globalt nærmeste. Null når formen aldri kommer nær. Ren.
+ */
+export function førstePassering(pos, path, fraSeg = 0, minAlong = 0) {
+  const m = measurePath(path);
+  if (!pos || !m) return null;
+  let best = null;
+  for (let i = Math.max(0, Math.min(fraSeg, path.length - 2)); i < path.length - 1; i++) {
+    const proj = projectOnSegment(pos, path[i], path[i + 1]);
+    const dist = haver(pos.lat, pos.lon, proj.lat, proj.lon);
+    const along = m.cum[i] + haver(path[i][0], path[i][1], proj.lat, proj.lon);
+    if (dist <= FORM_MAKS_AVVIK_M && along >= minAlong) {
+      if (!best || dist < best.dist) best = { lat: proj.lat, lon: proj.lon, dist, segIdx: i, along };
+    } else if (best) break;   // passeringen er over
+  }
+  return best;
+}
+
 /**
  * Den delen av en linjeform som går fra `fra` til `til` (v1.218.98).
  *
@@ -175,10 +197,11 @@ export const FORM_MAKS_AVVIK_M = 150;
  */
 export function formMellom(shape, fra, til) {
   if (!Array.isArray(shape) || shape.length < 2 || !fra || !til) return null;
-  const a = projectOnPath(fra, shape);
-  if (!a || a.dist > FORM_MAKS_AVVIK_M) return null;
-  const b = projectOnPath(til, shape, a.segIdx);
-  if (!b || b.dist > FORM_MAKS_AVVIK_M || b.along < a.along) return null;
+  // REKKEFØLGE LANGS FORMEN (v1.218.731): første passering av `fra`, så første passering av `til` ETTER den. «Nærmeste punkt» ga feil passering på sløyfer og ringlinjer (et stopp linja besøker to ganger).
+  const a = førstePassering(fra, shape, 0, 0);
+  if (!a) return null;
+  const b = førstePassering(til, shape, a.segIdx, a.along + FORM_MIN_STRYK_M);
+  if (!b || b.along < a.along) return null;
   const midt = shape.slice(a.segIdx + 1, b.segIdx + 1);
   return [[a.lat, a.lon], ...midt, [b.lat, b.lon]];
 }

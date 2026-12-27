@@ -1829,3 +1829,11 @@ Onboarding: forstår — ett stoppnavn på skjermen; ingen ny flate.
 **Ikke verifisert:** hver skjerm på telefon; 3-timersgrensen for klokkeslett er en vurdering.
 
 Onboarding: ingen ny flate — samme tekst, én skrivemåte.
+
+## 306. Avstigningen hører til den anbefalte turen (v1.218.729)
+
+**Hva brukeren ser:** I Fokusvisning sto «Av Storgata» på en T3-avgang fordi avstigningen kom fra den raskeste turen i søket (en buss), ikke fra T3. Nå nevnes bare en avstigning som den anbefalte avgangen selv stopper ved; finnes det ingen, står det ingen «Av»-linje. Det rettet også kartlinja til avstigningen, «steder ved avstigningen» og målet ved trykk på kortet.
+
+**Ikke verifisert:** ekte Entur-svar for Mortensrud (om søket inneholder en T3-tur til sentrum når bussen er raskere; ellers står ingen «Av»). Linja «Går av ved …» utenfor Fokus beskriver fortsatt raskeste tur.
+
+Onboarding: ingen ny flate.

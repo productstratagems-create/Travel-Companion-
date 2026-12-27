@@ -76,7 +76,7 @@ import { erInnstilt } from '../innstilt.js';
 import { canCatch, catchable } from '../reiseberegning.js';
 import { retningDom, hjemoverDom, flyDom, jobboverDom, besteHjem } from '../reiseoppgaver.js';
 import { kontekstStopp, foretrukket } from '../reisekontekst.js';
-import { rangerAvstigning, avstigningTekst, sentrumAvstigning, sentrumAvstigningTekst, avstigningMål } from '../avstigningsvalg.js';
+import { rangerAvstigning, avstigningTekst, sentrumAvstigning, sentrumAvstigningTekst, avstigningMål, mønstreMedTur, avstigningGjelderTur } from '../avstigningsvalg.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
 import { nærmesteFlyplass, flyTekst, flyMål, stoppNærmestFlyplass, flyRammePunkter, flyAvTekst } from '../api/flyplasser.js';
@@ -7086,9 +7086,12 @@ function _tegnAutoTavle(body) {
   // FOKUSVISNING, vekkelinja (v1.218.642): lista er foldet i Fokus, så en innstilt/uoppnåelig anbefaling sier ifra her.
   if (fokusPå()) { try { const _vr = vekkTikk(_fokusVekk, { anb, status: _radStatus, nå }); _fokusVekk = _vr.tilst; settVekk(_vr.melding); } catch { /* */ } } else if (_fokusVekk) { _fokusVekk = null; settVekk(null); }
   // «Av: …» i handlingskortet (Fokusvisning, v1.218.645): samme avstigning som linja «Gå av ved …» — kortet viser den bare i fasen der du velger (docs/fokusvisning.md).
-  const _avFokus = _atRetning === 'mot' ? (kv && Array.isArray(kv.tps) ? (v => v ? { navn: v.navn, ms: v.framme, lat: v.lat, lon: v.lon } : null)(sentrumAvstigning(kv.tps)) : null)
-    : _atRetning === 'jobb' ? (jobbSøk && jobbSøk.perMål ? avstigningMål(rangerAvstigning(jobbSøk.perMål, foretrukket('jobb'))) : null)
-    : _atRetning === 'hjem' ? (hs && hs.perMål ? avstigningMål(rangerAvstigning(hs.perMål, foretrukket('hjem'))) : null) : null;
+  // AVSTIGNINGEN HØRER TIL DEN ANBEFALTE TUREN (v1.218.729): kortet «Av Storgata» på en T3 kom fra den raskeste turen i hele søket (en buss). Bare mønstre som inneholder anbefalt tur gjelder; ellers ingen påstand.
+  const _anbTurId = anb && anb.rad && anb.rad.call && anb.rad.call.serviceJourney && anb.rad.call.serviceJourney.id || null;
+  const _avFraSøk = (søk, id) => { const v = søk && søk.perMål ? rangerAvstigning(søk.perMål, foretrukket(id)) : null; return v && avstigningGjelderTur(v, søk.perMål, _anbTurId) ? avstigningMål(v) : null; };
+  const _avFokus = _atRetning === 'mot' ? (kv && Array.isArray(kv.tps) ? (v => v ? { navn: v.navn, ms: v.framme, lat: v.lat, lon: v.lon } : null)(sentrumAvstigning(mønstreMedTur(kv.tps, _anbTurId))) : null)
+    : _atRetning === 'jobb' ? _avFraSøk(jobbSøk, 'jobb')
+    : _atRetning === 'hjem' ? _avFraSøk(hs, 'hjem') : null;
   // STEDER VED AVSTIGNINGEN (v1.218.706): «hvorfor»-valget sier hva som finnes der den anbefalte turen går av. Bare kjent avstigning med koordinater, bare valgte grupper; én henting om gangen, cachet.
   const _avAnker = avstigningAnker(_avFokus);
   const _avSteder = _avAnker && _stederValgt.length ? stederVedAvstigningHtml({ anker: _avAnker, valgte: _stederValgt, v: _stederVedAvHent(_avAnker, _stederValgt, nå) }) : '';

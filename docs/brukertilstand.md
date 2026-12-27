@@ -1801,3 +1801,7 @@ Onboarding: ingen ny flate (mindre støy; ✦-knappen høyere opp).
 ## 300. Tidsrom-standarden på alternativ-radene og gangtidene (v1.218.723)
 Rapportert (Reisekort, «Andre alternativer»): «65 min senere». Nå «1 t 5 min senere» (og «… senere/tidligere framme»). Samme standard (`fmtMins`) på «+N min å gå»/«N min kortere å gå» (`anbefaling.js`), «fra X · N min å gå» (`endretSted.js`), fokusstripas gangtid/«N min igjen» (`fokusHandling.js`), `auto.js` walkMins og `gangTekst` (`visningsmodell.js`). Under en time er alt som før. Hvitelisten i `tests/reise/arkitektur.test.js` fikk `ui/fmt.js` (ren formatering, alt importert via anbefaling.js) — bevisst. Ikke rørt: Ved målet (250 m, aldri over en time) og kompakte markører. Tester `tests/tidsromStandard.test.js`; mutanter M458–M460. **Ikke verifisert:** ekte reiseforslag, telefon, skjermbilde.
 Onboarding: ingen ny flate (mikrotekst).
+
+## 301. Tidsrom-standarden i markørene (v1.218.724)
+Ønsket: «samme standard i markørene også». Avgangsdetaljenes store nedtelling: «2 t» over «15 min» (var «2t»/«15m»). Bussikonet på stripa: «1 t»…«9 t». **Ett bevisst avvik:** fra 10 t står «10t»–«23t» uten mellomrom, fordi ikonet har plass til tre tegn (`STRIP_LABEL_MAX`, testet) og «20 t» er fire; «1d» uendret. Tester `tests/tidsromMarkoerer.test.js`, `board.test.js` oppdatert bevisst; `_hero` eksportert for testen. Mutanter M461–M462. **Ikke verifisert:** telefon, ekte stripe.
+Onboarding: ingen ny flate (mikrotekst).

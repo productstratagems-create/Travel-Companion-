@@ -1446,9 +1446,10 @@ describe('_stripLabel', () => {
   });
 
   it('becomes hours from an hour, and days from a day', () => {
-    expect(_stripLabel(lead({ mins: 60 }))).toBe('1t');
+    expect(_stripLabel(lead({ mins: 60 }))).toBe('1 t');
     expect(_stripLabel(lead({ mins: 1209 }))).toBe('20t');   // the reported case
     expect(_stripLabel(lead({ mins: 1439 }))).toBe('23t');
+    expect(_stripLabel(lead({ mins: 599 }))).toBe('9 t'); expect(_stripLabel(lead({ mins: 600 }))).toBe('10t');   // v1.218.724: «20 t» er 4 tegn, ikonet tar 3
     expect(_stripLabel(lead({ mins: 1440 }))).toBe('1d');
   });
 
@@ -1456,8 +1457,8 @@ describe('_stripLabel', () => {
   // ninety minutes is a promise the departure keeps. Rounding up would have
   // the glyph claim more time than there is.
   it('floors rather than rounds, so it never overstates the wait', () => {
-    expect(_stripLabel(lead({ mins: 119 }))).toBe('1t');
-    expect(_stripLabel(lead({ mins: 90 }))).toBe('1t');
+    expect(_stripLabel(lead({ mins: 119 }))).toBe('1 t');
+    expect(_stripLabel(lead({ mins: 90 }))).toBe('1 t');
   });
 
   // The two things a reader acts on without thinking.

@@ -2325,6 +2325,8 @@ export function _stripLabel(lead) {
   const m = Number(lead.mins);
   if (!Number.isFinite(m)) return 'nå';
   if (m < 60) return String(m);
+  // «1 t»–«9 t» med mellomrom som tidsrom-standarden (v1.218.724); fra 10 t uten, fordi «20 t» er 4 tegn og ikonet har plass til STRIP_LABEL_MAX (3).
+  if (m < 600) return Math.floor(m / 60) + ' t';
   if (m < 1440) return Math.floor(m / 60) + 't';
   return Math.floor(m / 1440) + 'd';
 }

@@ -9,8 +9,8 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW)
 afterEach(() => vi.useRealTimers());
 describe('Ved målet (v1.218.713)', () => {
   it('rader: nærmeste per valgt gruppe, maks RADER_PER_GRUPPE, i gruppenes rekkefølge', () => {
-    const l = synligeSteder([S('a', 'mat', 50), S('b', 'mat', 60), S('c', 'mat', 70), S('d', 'mat', 80), S('e', 'kaffe', 10)], ['mat', 'kaffe']);
-    expect(l.map(s => s.name)).toEqual(['e', 'a', 'b', 'c']); expect(RADER_PER_GRUPPE).toBe(3);
+    const l = synligeSteder([S('a', 'mat', 50), S('b', 'mat', 60), S('c', 'mat', 70), S('d', 'mat', 80), S('e', 'kultur', 10)], ['mat', 'kultur']);
+    expect(l.map(s => s.name)).toEqual(['a', 'b', 'c', 'e']); expect(RADER_PER_GRUPPE).toBe(3);
   });
   it('html: «Ved <mål>», værlinje og tid å gå; escapes', () => {
     const vær = { temp: 3, feels: 0, forecast: [], icon: '' };

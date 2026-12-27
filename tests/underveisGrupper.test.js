@@ -10,10 +10,10 @@ describe('Underveis bruker Reisekorts grupper (v1.218.714)', () => {
   it('gruppeForTid: hele døgnet gir en kjent gruppe, og tabellen er den vi sier', () => {
     const ider = new Set(STEDSGRUPPER.map(g => g.id));
     for (let h = 0; h < 24; h++) expect(ider.has(gruppeForTid(kl(h)))).toBe(true);
-    expect([8, 11, 15, 19, 22, 4].map(h => gruppeForTid(kl(h)))).toEqual(['kaffe', 'mat', 'kaffe', 'mat', 'bar', 'mat']);
+    expect([8, 11, 15, 19, 22, 4].map(h => gruppeForTid(kl(h)))).toEqual(['mat', 'mat', 'mat', 'mat', 'mat', 'mat']);
   });
   it('startGruppe: første valgte fra Reisekort vinner, ellers klokka', () => {
-    expect(startGruppe(['kultur', 'bar'], kl(11))).toBe('bar'); expect(startGruppe([], kl(11))).toBe('mat'); expect(startGruppe(['ukjent'], kl(8))).toBe('kaffe');
+    expect(startGruppe(['kultur', 'mat'], kl(11))).toBe('mat'); expect(startGruppe([], kl(11))).toBe('mat'); expect(startGruppe(['ukjent'], kl(8))).toBe('mat');
   });
   it('kilde: track.js har ikke lenger egne kategorier', () => {
     const t = readFileSync('src/views/track.js', 'utf8');

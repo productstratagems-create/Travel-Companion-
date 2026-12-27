@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'fs';
-import { STEDSGRUPPER, kategorierFor, stederVelgerSynlig, settStederVelger, gjeldendeGrupper, gruppeAv, kategorierFor, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering } from '../src/stedsgrupper.js';
+import { STEDSGRUPPER, UTFASEDE_GRUPPER, kategorierFor, stederVelgerSynlig, settStederVelger, gjeldendeGrupper, gruppeAv, kategorierFor, lesValgteGrupper, skrivValgteGrupper, veksleGruppe, stederOppsummering } from '../src/stedsgrupper.js';
 import { kø, stederTilListe, hentStederVedStopp, hentOverpassGruppe, feilGrunn, erForbigående, stederCache, _tømStederCache, STEDER_MAKS, STEDER_FRIST_MS, OVERPASS_SERVERE } from '../src/api/stederVedStopp.js';
 import { stederFoldHtml } from '../src/views/auto.js';
 import { LAPP_PRIO, lappType } from '../src/ui/lappPlass.js';
@@ -10,18 +10,19 @@ const sted = (name, amenity, dist, o = {}) => ({ name, amenity, dist, lat: 59.91
 const stopp = { id: 'NSR:Q1', lat: 59.91, lon: 10.8, name: 'Brynseng' };
 
 describe('stedsgrupper', () => {
-  it('seks grupper; hver kategori hører til høyst én gruppe; gruppeAv/kategorierFor er konsistente', () => {
-    expect(STEDSGRUPPER).toHaveLength(6);
-    const alle = STEDSGRUPPER.flatMap(g => g.kat); expect(new Set(alle).size).toBe(alle.length);
+  it('to aktive grupper (mat, kultur) og fire utfasede som ikke er slettet; hver kategori hører til høyst én gruppe; gruppeAv/kategorierFor er konsistente', () => {
+    expect(STEDSGRUPPER.map(g => g.id)).toEqual(['mat', 'kultur']); expect(UTFASEDE_GRUPPER.map(g => g.id)).toEqual(['kaffe', 'bar', 'dagligvare', 'butikker']);
+    const alle = [...STEDSGRUPPER, ...UTFASEDE_GRUPPER].flatMap(g => g.kat); expect(new Set(alle).size).toBe(alle.length);
     expect(gruppeAv('catering.cafe')).toBe('kaffe'); expect(gruppeAv('commercial.supermarket')).toBe('dagligvare'); expect(gruppeAv('nonsens')).toBeNull();
     expect(kategorierFor(['kaffe'])).toBe('catering.cafe,catering.bakery');
   });
   it('lagring og veksling; ingen valgt = av', () => {
     expect(lesValgteGrupper()).toEqual([]);
-    skrivValgteGrupper(veksleGruppe([], 'mat')); skrivValgteGrupper(veksleGruppe(lesValgteGrupper(), 'kaffe'));
-    expect(lesValgteGrupper()).toEqual(['kaffe', 'mat']);   // fast rekkefølge
-    expect(stederOppsummering(lesValgteGrupper())).toBe('kaffe, mat');
-    expect(veksleGruppe(['kaffe'], 'kaffe')).toEqual([]); expect(veksleGruppe([], 'ukjent')).toEqual([]);
+    skrivValgteGrupper(veksleGruppe([], 'mat')); skrivValgteGrupper(veksleGruppe(lesValgteGrupper(), 'kultur'));
+    expect(lesValgteGrupper()).toEqual(['mat', 'kultur']);   // fast rekkefølge
+    expect(stederOppsummering(lesValgteGrupper())).toBe('mat, kultur');
+    expect(veksleGruppe(['kultur'], 'kultur')).toEqual([]); expect(veksleGruppe([], 'kaffe')).toEqual([]);   // utfaset gruppe kan ikke velges
+    expect(veksleGruppe(['kultur'], 'kultur')).toEqual([]); expect(veksleGruppe([], 'ukjent')).toEqual([]);
   });
 });
 
@@ -53,9 +54,9 @@ describe('folden og kartet', () => {
   it('summary: dempet «Steder · av», accent med grupper, og sier tom/feil', () => {
     const av = stederFoldHtml([], null);
     expect(av).toContain('data-fold="steder"'); expect(av).toContain('Steder · av'); expect(av).not.toContain('auto-filterfold--aktiv');
-    expect(av).toContain('data-steder-gruppe="kaffe"');
-    const på = stederFoldHtml(['kaffe', 'mat'], 'ok');
-    expect(på).toContain('auto-filterfold--aktiv'); expect(på).toContain('Steder · kaffe, mat'); expect(på).toContain('aria-pressed="true"');
+    expect(av).toContain('data-steder-gruppe="kultur"');
+    const på = stederFoldHtml(['mat', 'kultur'], 'ok');
+    expect(på).toContain('auto-filterfold--aktiv'); expect(på).toContain('Steder · mat, kultur'); expect(på).toContain('aria-pressed="true"');
     expect(stederFoldHtml(['mat'], 'tom')).toContain('ingen funnet i OpenStreetMap'); expect(stederFoldHtml(['mat'], 'feil')).toContain('kunne ikke hente');
   });
   it('lappene: steder taper for alt annet', () => {
@@ -73,12 +74,12 @@ describe('folden og kartet', () => {
 describe('skjul stedsvelgeren i Innstillinger (v1.218.577)', () => {
   it('standard synlig; skjult = ingen fold og ingen aktive grupper, men valget huskes', () => {
     expect(stederVelgerSynlig()).toBe(true);
-    skrivValgteGrupper(['kaffe', 'mat']);
-    expect(gjeldendeGrupper()).toEqual(['kaffe', 'mat']); expect(stederFoldHtml(['kaffe'], 'ok')).toContain('data-fold="steder"');
+    skrivValgteGrupper(['kultur', 'mat']);
+    expect(gjeldendeGrupper()).toEqual(['mat', 'kultur']); expect(stederFoldHtml(['kultur'], 'ok')).toContain('data-fold="steder"');
     settStederVelger(false);
-    expect(stederVelgerSynlig()).toBe(false); expect(gjeldendeGrupper()).toEqual([]); expect(stederFoldHtml(['kaffe'], 'ok')).toBe('');
-    expect(lesValgteGrupper()).toEqual(['kaffe', 'mat']);   // huskes
-    settStederVelger(true); expect(gjeldendeGrupper()).toEqual(['kaffe', 'mat']);
+    expect(stederVelgerSynlig()).toBe(false); expect(gjeldendeGrupper()).toEqual([]); expect(stederFoldHtml(['kultur'], 'ok')).toBe('');
+    expect(lesValgteGrupper()).toEqual(['mat', 'kultur']);   // huskes
+    settStederVelger(true); expect(gjeldendeGrupper()).toEqual(['mat', 'kultur']);
   });
   it('Innstillinger har valget, og auto.js leser det (laget er av når velgeren er skjult)', () => {
     expect(readFileSync('index.html', 'utf8')).toMatch(/id="pref-steder"[\s\S]*data-val="på"[\s\S]*data-val="av"/);

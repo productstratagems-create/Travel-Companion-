@@ -10,6 +10,8 @@ import { kategorierFor, gruppeAv } from '../stedsgrupper.js';
 import { storage } from '../storage.js';
 import config from '../config.js';
 import { haver } from '../geo.js';
+import { hentOpplevelser } from './opplevelserKilder.js';
+import { stoppNøkkel } from '../opplevelserVedMål.js';
 
 export const STEDER_RADIUS_M = 250;
 export const STEDER_MAKS = 40;
@@ -131,11 +133,44 @@ export async function hentGruppeMedKilder(lat, lon, catStr, radius, { nøkkel = 
   try { return await _geoapify(lat, lon, catStr, radius, nøkkel, fetchGeo); }
   catch (geoFeil) { try { return await overpass(lat, lon, catStr, radius); } catch { throw geoFeil; } }
 }
-/** Henter (og cacher) stedene. `hent(lat, lon, kategoristreng, radius)` kalles ÉN gang per valgt gruppe og kan byttes i tester. */
-export async function hentStederVedStopp(stopp, ider, { radius = STEDER_RADIUS_M, hent = hentGruppeMedKilder, nå = Date.now() } = {}) {
+/**
+ * STEDENE FRA ✦-LØPET (v1.218.726). Bestilt: «ustabilt med stedene under kaffekoppen, gjenbruker vi stedene under diamanten». ✦ (`hentOpplevelser`) har mat (Mattilsynets smilefjes-data, lagret i appen)
+ * og kultur (Wikidata o.l.), cachet per stopp i et døgn, hver kilde feiler for seg. Treffene som er mat eller kultur og innen `radius` blir ☕-stedene. Ren bortsett fra kallet.
+ * Status: smilefjes `mangler`/`feil` → mat er IKKE hentet (sagt som `delvis`/`feil`, aldri «ingen mat»); wikidata `feil` → kultur ikke hentet.
+ */
+export function stederFraOpplevelser(res, ider, radius = STEDER_RADIUS_M, nå = Date.now()) {
+  const ønsket = new Set(ider || []);
+  if (!res || !res.status) return { status: 'feil', steder: [], t: nå, grunn: 'ukjent' };
+  const manglerFor = { mat: res.status.smilefjes === 'feil' || res.status.smilefjes === 'mangler', kultur: res.status.wikidata === 'feil' };
+  const utilgjengelig = [...ønsket].filter(g => manglerFor[g]);
+  const sett = new Set(), steder = [];
+  for (const u of (res.liste || []).slice().sort((a, b) => (a.luft || 0) - (b.luft || 0))) {
+    if (!Number.isFinite(u.lat) || !Number.isFinite(u.lon) || !(u.luft <= radius)) continue;
+    for (const g of u.hoved || []) {
+      if (!ønsket.has(g) || manglerFor[g]) continue;
+      const sid = (u.kilder && u.kilder[0] && u.kilder[0].sid) || null, k = g + '|' + (sid || u.navn + '|' + u.lat.toFixed(4)); if (sett.has(k)) continue; sett.add(k);
+      steder.push({ name: u.navn, amenity: null, lat: u.lat, lon: u.lon, dist: Math.round(u.luft), osmId: sid, gruppe: g, ...(u.smilefjes ? { smilefjes: u.smilefjes } : {}) });
+    }
+  }
+  steder.sort((a, b) => a.dist - b.dist); steder.length = Math.min(steder.length, STEDER_MAKS);
+  const grunn = res.status.smilefjes === 'mangler' && manglerFor.mat && ønsket.has('mat') ? 'mangler data her' : 'ikke alle kilder svarte';
+  if (utilgjengelig.length === ønsket.size) return { status: 'feil', steder: [], t: nå, grunn };
+  return { status: steder.length ? 'ok' : 'tom', steder, t: nå, ...(utilgjengelig.length ? { delvis: true, grunn } : {}) };
+}
+/**
+ * Henter (og cacher) stedene fra ✦-løpet. `hent(lat, lon, kategoristreng, radius)` (den gamle Geoapify/Overpass-veien, FOLDET SAMMEN v1.218.726: bare når den sendes inn, i tester) kalles ÉN gang per valgt gruppe.
+ */
+export async function hentStederVedStopp(stopp, ider, { radius = STEDER_RADIUS_M, hent = null, hentOpp = hentOpplevelser, nå = Date.now() } = {}) {
   if (!stopp || !Number.isFinite(stopp.lat) || !Number.isFinite(stopp.lon) || !(ider || []).length) return { status: 'tom', steder: [], t: nå };
   const k = stederNøkkel(stopp, ider), c = stederCache(stopp, ider, nå);
   if (c) return c;
+  if (!hent) {
+    let v;
+    try { v = stederFraOpplevelser(await hentOpp({ id: stoppNøkkel(stopp), lat: stopp.lat, lon: stopp.lon, navn: stopp.name || stopp.navn || '' }, { nå }), ider, radius, nå); }
+    catch (e) { v = { status: 'feil', steder: [], t: nå, grunn: feilGrunn(e) }; }
+    _cache.set(k, v); _lagre(k, v);
+    return v;
+  }
   const rå = [], feil = [];
   for (let i = 0; i < ider.length; i += STEDER_SAMTIDIG) {
     const bit = ider.slice(i, i + STEDER_SAMTIDIG);

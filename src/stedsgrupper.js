@@ -7,33 +7,32 @@ import { storage } from './storage.js';
 
 export const STEDER_NØKKEL = 't.stederGrupper';
 export const STEDSGRUPPER = Object.freeze([
-  { id: 'kaffe', label: 'Kaffe & bakst', kort: 'kaffe', emoji: '☕', kat: ['catering.cafe', 'catering.bakery'] },
   { id: 'mat', label: 'Mat', kort: 'mat', emoji: '🍽', kat: ['catering.restaurant', 'catering.fast_food', 'catering.ice_cream'] },
+  { id: 'kultur', label: 'Kultur', kort: 'kultur', emoji: '🎭', kat: ['entertainment.museum', 'entertainment.cinema', 'entertainment.theatre', 'entertainment.arts_centre', 'education.library'] },
+]);
+/** UTFASET v1.218.726 (☕ henter nå fra ✦-løpet, som bare har mat og kultur). Står her, ikke slettet: kommer tilbake når en stabil kilde for dem finnes. Ikke brukt av appen. */
+export const UTFASEDE_GRUPPER = Object.freeze([
+  { id: 'kaffe', label: 'Kaffe & bakst', kort: 'kaffe', emoji: '☕', kat: ['catering.cafe', 'catering.bakery'] },
   { id: 'bar', label: 'Bar & pub', kort: 'bar', emoji: '🍺', kat: ['catering.bar', 'catering.pub', 'catering.biergarten'] },
   { id: 'dagligvare', label: 'Dagligvare & apotek', kort: 'dagligvare', emoji: '🛒', kat: ['commercial.supermarket', 'commercial.convenience', 'healthcare.pharmacy'] },
   { id: 'butikker', label: 'Butikker', kort: 'butikker', emoji: '🛍', kat: ['commercial.clothing', 'commercial.shoes', 'commercial.sport', 'commercial.books', 'commercial.electronics', 'commercial.shopping_mall', 'commercial.department_store', 'commercial.gift', 'commercial.jewelry'] },
-  { id: 'kultur', label: 'Kultur', kort: 'kultur', emoji: '🎭', kat: ['entertainment.museum', 'entertainment.cinema', 'entertainment.theatre', 'entertainment.arts_centre', 'education.library'] },
 ]);
 const IDER = new Set(STEDSGRUPPER.map(g => g.id));
+/** Alle kategorikartene (aktive + utfasede): tilordning kategori → gruppe og kategoristrenger for den gamle Geoapify/Overpass-veien bruker disse; grensesnittet bruker bare STEDSGRUPPER. */
+const ALLE = [...STEDSGRUPPER, ...UTFASEDE_GRUPPER];
 
 /** Gruppene som chips med kategoristreng, i samme rekkefølge og med samme ord som ☕ i Reisekort — Underveis' «Fremme ved» bruker denne (v1.218.714), ikke et eget kategorisett. */
 export const STED_CATS = Object.freeze(STEDSGRUPPER.map(g => Object.freeze({ id: g.id, label: g.kort, emoji: g.emoji, amenities: g.kat.join(',') })));
 /** Hvilken gruppe som er åpen først når ingenting er valgt: kaffe om morgenen og ettermiddagen, mat til lunsj og middag, bar sent. Én tabell. */
 export function gruppeForTid(d = new Date()) {
-  const h = d.getHours();
-  if (h >= 7 && h < 10) return 'kaffe';
-  if (h >= 10 && h < 14) return 'mat';
-  if (h >= 14 && h < 17) return 'kaffe';
-  if (h >= 17 && h < 21) return 'mat';
-  if (h >= 21 || h < 2) return 'bar';
-  return 'mat';
+  return 'mat';   // v1.218.726: bare mat og kultur finnes; kultur åpnes aldri av klokka (kaffe/bar er utfaset, `UTFASEDE_GRUPPER`)
 }
 /** Gruppen Underveis åpner med: den første du har valgt i Reisekort, ellers etter klokka. */
 export const startGruppe = (valgte, d = new Date()) => STED_CATS.find(c => (valgte || []).includes(c.id))?.id || gruppeForTid(d);
 /** Gruppen en kategori hører til, eller null. */
-export const gruppeAv = cat => (STEDSGRUPPER.find(g => g.kat.includes(cat)) || {}).id || null;
+export const gruppeAv = cat => (ALLE.find(g => g.kat.includes(cat)) || {}).id || null;
 /** Kategoristrengen (kommaseparert) for et sett grupper, i fast rekkefølge. */
-export const kategorierFor = ider => STEDSGRUPPER.filter(g => (ider || []).includes(g.id)).flatMap(g => g.kat).join(',');
+export const kategorierFor = ider => ALLE.filter(g => (ider || []).includes(g.id)).flatMap(g => g.kat).join(',');
 export const emojiFor = id => (STEDSGRUPPER.find(g => g.id === id) || {}).emoji || '🛍';
 
 /** Stedsvelgeren i grensesnittet (Innstillinger → «steder ved stoppet»): standard synlig; skjult = ingen fold og ingen lag, men gruppevalget huskes. */

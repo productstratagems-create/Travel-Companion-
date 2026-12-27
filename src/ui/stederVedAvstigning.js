@@ -38,11 +38,17 @@ export function utenTallTekst(v, valgte, ved) {
  * (markører tegnes først fra zoom 16). Ingenting valgt: sier hva valget gjør. Ren.
  */
 export function stederPanelStatusHtml({ valgte = [], v = null, anker = null, avLinje = '' } = {}) {
-  if (!valgte.length) return '<p class="auto-steder-status">Velg hva du leter etter, så viser vi hva som finnes ved stoppet og der turen går av.</p>';
-  const ved = anker ? ' ved ' + esc(anker.name) : '';
+  if (!valgte.length) return '<p class="auto-steder-status">Velg hva du leter etter, så viser vi hva som finnes ved ankomststedet og langs turen.</p>';
+  // v1.218.736: stedene gjelder ankomststedet og turen — ukjent ankomststed sies, i stedet for tall fra et annet stopp.
+  if (!anker) return '<p class="auto-steder-status">Velg en retning, så viser vi steder ved ankomststedet og langs turen.</p>' + avLinje;
+  const ved = ' ved ' + esc(anker.name);
   const uten = utenTallTekst(v, valgte, ved);
   if (uten) return '<p class="auto-steder-status">' + uten + '</p>' + avLinje;
-  const tall = tallPerGruppe(v.steder, valgte).filter(x => x.n > 0);
-  return '<p class="auto-steder-status">Ved ' + esc(anker ? anker.name : 'stoppet') + ': ' + tall.map(x => esc(x.kort) + ' ' + x.n).join(' · ') + (v.delvis ? ' · noen grupper kunne ikke hentes' : '')
-    + (anker ? ' <button type="button" class="auto-fra-knapp" data-steder-kart="1">vis på kartet</button>' : '') + '</p>' + avLinje;
+  const tallTekst = steder => tallPerGruppe(steder, valgte).filter(x => x.n > 0).map(x => esc(x.kort) + ' ' + x.n).join(' · ');
+  const alle = v.steder || [], vedS = alle.filter(p => p.rolle !== 'langs'), langs = alle.filter(p => p.rolle === 'langs');
+  const del = [];
+  if (vedS.length) del.push('Ved ' + esc(anker.name) + ': ' + tallTekst(vedS));
+  if (langs.length) del.push('Langs turen: ' + tallTekst(langs));
+  return '<p class="auto-steder-status">' + del.join(' · ') + (v.delvis ? ' · noen grupper kunne ikke hentes' : '')
+    + ' <button type="button" class="auto-fra-knapp" data-steder-kart="1">vis på kartet</button></p>' + avLinje;
 }

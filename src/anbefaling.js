@@ -13,6 +13,7 @@
  * tidligst-framme (standard, som før) · første-du-rekker · mest-margin (mest tid før du må gå). Ukjent verdi leses som standard. Lagringen ligger i anbefalingValg.js (denne er ren).
  */
 import { GEVINST_SAGT_MIN } from './terskler.js';
+import { fmtMins } from './ui/fmt.js';
 export const OPTIMALISER = Object.freeze(['tidligst-framme', 'første-du-rekker', 'mest-margin']);
 
 /** To raders framme-tid regnes som lik innenfor ett minutt (tiebreak på gange). */
@@ -85,7 +86,7 @@ export function merTekst(rad, anbefalt) {
   const harAnk = rad.ank && anbefalt.ank && Number.isFinite(rad.ank.ms) && Number.isFinite(anbefalt.ank.ms);
   const diff = Math.round(((harAnk ? rad.ank.ms - anbefalt.ank.ms : rad.ms - anbefalt.ms)) / 60000);
   let tid = '';
-  if (diff) tid = harAnk ? (diff > 0 ? diff + ' min senere framme' : -diff + ' min tidligere framme') : (diff > 0 ? diff + ' min senere' : '');   // en tidligere avgang er ingen «kostnad» (den går fra et annet stopp, og gangen dit er lengre)
+  if (diff) tid = harAnk ? (diff > 0 ? fmtMins(diff) + ' senere framme' : fmtMins(-diff) + ' tidligere framme') : (diff > 0 ? fmtMins(diff) + ' senere' : '');   // en tidligere avgang er ingen «kostnad» (den går fra et annet stopp, og gangen dit er lengre)
   return [tid, gangForskjellTekst(rad, anbefalt)].filter(Boolean).join(' · ');
 }
 
@@ -93,7 +94,7 @@ export function merTekst(rad, anbefalt) {
 export function gangForskjellTekst(rad, anbefalt) {
   if (!rad || !anbefalt || !Number.isFinite(rad.gang) || !Number.isFinite(anbefalt.gang)) return '';
   const d = Math.round(rad.gang - anbefalt.gang);
-  return d > 0 ? '+' + d + ' min å gå' : d < 0 ? -d + ' min kortere å gå' : '';
+  return d > 0 ? '+' + fmtMins(d) + ' å gå' : d < 0 ? fmtMins(-d) + ' kortere å gå' : '';
 }
 
 /** Så mye tidligere framme en reise med bytte må være enn beste direkte for å vises som alternativ og for å bli «anbefalt» (v1.218.285/489). Én definisjon: reiseTil.js og Reise leser den herfra. */

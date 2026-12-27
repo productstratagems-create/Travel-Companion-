@@ -10,7 +10,7 @@
  * `KORT_ELEMENTER` er den ene tabellen. Vet appen lite om konteksten (fase «orienterer»), står mest: du trenger hjelp til å velge. Statusord står bare ved AVVIK (usikkert / rekker ikke / innstilt);
  * i normaltilstand bærer heroen («gå nå», «gå om N») både handlingen og marginen. Ingen opplysning står to ganger (test).
  */
-import { esc, clk, NEDTELLING_MAKS_MIN } from './fmt.js';
+import { esc, clk, NEDTELLING_MAKS_MIN, fmtMins } from './fmt.js';
 import { gåStort, endretSted } from './tavleRad.js';
 import { linjemerke } from './linjemerke.js';
 import { plattformTekst } from '../bytte.js';
@@ -76,7 +76,7 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
   // Avgangstiden står bare når den ikke allerede ER heroen (ellers to like tall) og ikke ved innstilt.
   const visAvgang = vis.has('avgang') && !heroKlokke && !x.innstilt;
   const gangTekst = vis.has('gang') && gang && Number.isFinite(gang.mins) && !gang.ved
-    ? (fase === 'på vei' ? gang.mins + ' min igjen' : (gang.målt === false ? 'ca. ' : '') + gang.mins + ' min å gå') : '';
+    ? (fase === 'på vei' ? fmtMins(gang.mins) + ' igjen' : (gang.målt === false ? 'ca. ' : '') + fmtMins(gang.mins) + ' å gå') : '';
   const stedHtml = vis.has('sted') && fra ? '<span class="fh-ledd" data-el="sted"><b>' + esc(fra) + '</b></span>' : '';
   const gangHtml = gangTekst ? '<span class="fh-ledd" data-el="gang">' + esc(gangTekst) + '</span>' : '';
   const sporHtml = vis.has('spor') && sporTekst ? '<span class="fh-ledd" data-el="spor"><b>' + esc(sporTekst) + '</b></span>' : '';

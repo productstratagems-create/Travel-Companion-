@@ -12,6 +12,7 @@
  *   fase { fase, i, next, minIgjen }, fremdrift { next, left, at } (fra journeyStrip._journeyProgress for aktiv etappe), her {lat,lon}
  */
 import { rekker, SITUASJON as S } from './situasjon.js';
+import { fmtMins } from '../../ui/fmt.js';
 import { velgAnbefalt, KOMBI_MIN_GEVINST_MIN } from '../../anbefaling.js';
 import { oppdatertTekst } from '../../oppdatert.js';
 import { marginTekst } from '../../anbefaling.js';
@@ -55,7 +56,7 @@ export function posisjonTekst(p) {
 }
 
 /** «ca. 4 min å gå til X», eller «du er ved X» når gangtiden er under ett minutt. null uten gangtid. */
-export const gangTekst = (min, navn) => (min == null ? null : min <= 0 ? `du er ved ${navn}` : `ca. ${min} min å gå til ${navn}`);
+export const gangTekst = (min, navn) => (min == null ? null : min <= 0 ? `du er ved ${navn}` : `ca. ${fmtMins(min)} å gå til ${navn}`);
 /** Fakta-raden i neste handling: SPOR · GÅR hh:mm · GÅ OM n min / GÅ NÅ. Bare det vi vet: uten spor utelates sporet, uten rekker-grunnlag utelates «gå om». */
 const faktaRad = ({ spor, avgangMs, gåOm }) => [spor ? { etikett: 'spor', verdi: String(spor) } : null, Number.isFinite(avgangMs) ? { etikett: 'går', verdi: kl(avgangMs) } : null, gåOm ? { etikett: 'gå', verdi: gåOm.replace(/^gå /, '') } : null].filter(Boolean);
 const rekkerTekst = (r, gangMin, avgangMs, nå, p) => {

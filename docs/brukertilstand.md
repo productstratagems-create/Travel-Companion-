@@ -1797,3 +1797,7 @@ Onboarding: ingen ny flate (mikrotekst).
 ## 299. «Ved målet» uten rest-tall (v1.218.722)
 Rapportert (avgangsdetaljer): linja «bar 19» under de tre radene «ser overflødig ut». Fjernet fra `vedMåletHtml`: et tall uten handling (ingen «vis flere»). Beholdt: «noen grupper kunne ikke hentes» (si hva du ikke vet) og ordene fra `utenTallTekst`. ☕-panelet/«hvorfor» og halvlinja på avgangsraden er urørt — der er tallet svaret. Tester `tests/vedMålUtenTelling.test.js` (eksisterende tester krevde ikke formatet). Mutanter M456–M457. **Ikke verifisert:** ekte svar, telefon.
 Onboarding: ingen ny flate (mindre støy; ✦-knappen høyere opp).
+
+## 300. Tidsrom-standarden på alternativ-radene og gangtidene (v1.218.723)
+Rapportert (Reisekort, «Andre alternativer»): «65 min senere». Nå «1 t 5 min senere» (og «… senere/tidligere framme»). Samme standard (`fmtMins`) på «+N min å gå»/«N min kortere å gå» (`anbefaling.js`), «fra X · N min å gå» (`endretSted.js`), fokusstripas gangtid/«N min igjen» (`fokusHandling.js`), `auto.js` walkMins og `gangTekst` (`visningsmodell.js`). Under en time er alt som før. Hvitelisten i `tests/reise/arkitektur.test.js` fikk `ui/fmt.js` (ren formatering, alt importert via anbefaling.js) — bevisst. Ikke rørt: Ved målet (250 m, aldri over en time) og kompakte markører. Tester `tests/tidsromStandard.test.js`; mutanter M458–M460. **Ikke verifisert:** ekte reiseforslag, telefon, skjermbilde.
+Onboarding: ingen ny flate (mikrotekst).

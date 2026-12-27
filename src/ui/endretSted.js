@@ -3,7 +3,7 @@
  * ÉN framstilling for Reisekort/Auto-tavle, Reise, Rute, avgangsdetaljer og Auto-reise: ⚠ FØR det nye avgangsstedet (ikke-fylt blå sirkel som vanlig),
  * tidene på raden for det NYE stedet, forklaringen foldet under trekanten (trykk åpner den, uten å åpne raden). Ren (unntatt klikk-håndtereren).
  */
-import { esc, clk } from './fmt.js';
+import { esc, clk, fmtMins } from './fmt.js';
 import { rekkLinje } from '../rekkLengerNed.js';
 
 /** Fra-stoppet som merke: «⬤ Mortensrud · 12 min å gå». Én definisjon for tavlerad, kombinasjonsrad og endret sted. Ren. */
@@ -14,7 +14,7 @@ export function vedMerke(navn) {
 export function fraMerke(navn, gangMin, ca = false, gåKl = '') {
   // «fra X» og «· N min å gå» er hver sin udelelige gruppe (v1.218.596): flex-wrap kan bare bryte MELLOM gruppene, aldri mellom «fra» og navnet.
   return '<span class="at-fra at-fra-stopp"><span class="fra-ikon" aria-hidden="true"></span><span class="fra-navn">fra <b>' + esc(navn) + '</b></span>'
-    + (gangMin > 0 ? ' <span class="fra-gang">· ' + (ca ? 'ca. ' : '') + gangMin + ' min å gå</span>' : '') + (gåKl ? ' <span class="at-gaa-kl">· ' + esc(gåKl) + '</span>' : '') + '</span>';
+    + (gangMin > 0 ? ' <span class="fra-gang">· ' + (ca ? 'ca. ' : '') + fmtMins(Math.round(gangMin)) + ' å gå</span>' : '') + (gåKl ? ' <span class="at-gaa-kl">· ' + esc(gåKl) + '</span>' : '') + '</span>';
 }
 /**
  * @param rekk `{ stopp:{navn}, ms, gangMin, målt, fra }` fra `rekkLengerNed`

@@ -1869,3 +1869,11 @@ Onboarding: ingen ny flate.
 **Ikke verifisert:** de ekte Entur-dataene for linje 74 (sandkassen når ikke api.entur.io); årsaken er utledet fra koden og skjermbildet. Bilde 2 (anbefalt avgang fra Øgården, gangrute til Kantarellen) er et eget tilfelle og tas i neste utgivelse.
 
 Onboarding: ingen ny flate.
+
+## 311. Kartets gangrute følger kortets anbefalte stopp (v1.218.734)
+
+**Hva brukeren ser:** Kortet «fra Øgården · 15 min å gå» og kartets gangrute/rød prikk gjelder samme stopp. Kjenner appen ikke stoppets koordinater fra nærstopplista, brukes kaien avgangen går fra; finnes ikke de heller, tegnes ingen rute til et annet stopp (Kantarellen).
+
+**Ikke verifisert:** de ekte Entur-/nærstoppdataene for Øgården (sandkassen når ikke api.entur.io). Årsaken er utledet fra koden og skjermbildet; første sjekk på telefon etter deploy.
+
+Onboarding: ingen ny flate.

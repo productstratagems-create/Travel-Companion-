@@ -138,14 +138,25 @@ export function anbefalingKartNøkkel(a) {
  * Stoppet kartet skal gå til = stoppet KORTETS anbefalte avgang går fra (Reisekort iterasjon 12). Null når det er ankerstoppet (ingenting å bytte) eller stedet mangler koordinat.
  * `rad.rekk` («rekk den lenger ned») er det neste stoppet; ellers radens `call._fra`. Ren: `medKoord` og `målt` sendes inn.
  */
-export function anbefaltStoppForKart(rad, ankerId, medKoord, målt) {
+export function anbefaltStoppForKart(rad, ankerId, medKoord, målt, kaiKoord = null) {
   if (!rad) return null;
+  // v1.218.734: kortets stopp er et ANNET enn ankeret, men uten koordinater → `ukjentKoord` (ikke `null`, som betyr «ankerstoppet»). Kartet tegner da ingen annen rute i stedet (ikke «øverste alternativ»).
+  const ukjent = (id, name) => ({ id, name, ukjentKoord: true });
   if (rad.rekk && rad.rekk.stopp && rad.rekk.stopp.id) {
     const k = rad.rekk.stopp;
-    return k.id === ankerId || !Number.isFinite(k.lat) ? null : { id: k.id, name: k.navn, lat: k.lat, lon: k.lon, gangMin: rad.rekk.gangMin, målt: rad.rekk.målt };
+    if (k.id === ankerId) return null;
+    return !Number.isFinite(k.lat) ? ukjent(k.id, k.navn) : { id: k.id, name: k.navn, lat: k.lat, lon: k.lon, gangMin: rad.rekk.gangMin, målt: rad.rekk.målt };
   }
-  const f = rad.call && rad.call._fra, k = f && medKoord(f);
-  if (!k || k.id === ankerId) return null;
+  const f = rad.call && rad.call._fra;
+  if (!f) return null;
+  let k = medKoord(f);
+  if (!k || !Number.isFinite(k.lat)) {
+    // Kaien avgangen går fra har koordinater fra Entur selv (v1.218.734).
+    const kai = kaiKoord && rad.call ? kaiKoord(rad.call) : null;
+    k = kai && Number.isFinite(kai.lat) ? { id: f.id, name: f.name, lat: kai.lat, lon: kai.lon } : null;
+  }
+  if (!k) return f.id && f.id !== ankerId ? ukjent(f.id, f.name) : null;
+  if (k.id === ankerId) return null;
   return { id: k.id, name: k.name, lat: k.lat, lon: k.lon, gangMin: rad.gang, målt: målt(k) };
 }
 

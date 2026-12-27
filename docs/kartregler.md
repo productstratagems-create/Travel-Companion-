@@ -291,3 +291,6 @@ En buss- eller banelinje tegnes bare fra Enturs geometri: etappens egen `pointsO
 
 ## Påstigningen på kartet er avgangens eget kall (v1.218.733)
 Stoppet gangruta, «PÅ ·»-perla og linjas start tegnes fra er kallet avgangen går fra, funnet av `stoppIndeks` (`src/api/paastigning.js`): `quay.id` → `stopPlace.id` → eksakt navn, første treff (ved sløyfe: den med samme planlagte tid). Aldri delstreng, aldri «siste treff». Finnes det ikke, merkes etappen `utenPåstigning` og ingen gangrute tegnes til et gjettet stopp. Bundet av `tests/påstigningHørerTilAvgangen.test.js`.
+
+## Kartets gangrute er kortets anbefalte stopp — ellers ingen annen (v1.218.734)
+`anbefaltStoppForKart` finner koordinatene til kortets stopp i nærstopplista, ellers fra kaien avgangen går fra (`quayLatLon(call.quay)`). Mangler de helt, svarer den `ukjentKoord`, og kartet tegner ingen alternativrute i stedet for «øverste alternativ». Bundet av `tests/anbefaltStoppPåKartet.test.js`.

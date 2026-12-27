@@ -21,6 +21,7 @@
 import { metresBetween } from '../haversine.js';
 import { POS_HYST_M, snapPos, snapMin, roligVerdi, KART_RO_NULL_MS, KART_RO_BYTT_MS } from '../ui/kartHysterese.js';
 import { bilBehovHtml, forranSteder, kjøreretning, bilKartFra } from '../bilForan.js';
+import { quayLatLon } from '../api/adapt.js';
 import { hentBilSteder } from '../api/bilSteder.js';
 import { bilTilstand, bilTilbudHtml, bilKortHtml, BIL_KEY_JA, bilTving, settBilTving } from '../bilModus.js';
 import { visRetningsside, retningsKort, retningssideHtml, RETNING_SETT_KEY } from '../onboardingRetning.js';
@@ -7010,7 +7011,7 @@ function _tegnAutoTavle(body) {
     const r = _reisekort && anb && anb.rad, rk = r && r.rekk && r.rekk.stopp && r.rekk.stopp.id ? r.rekk : null;   // «rekk den lenger ned»: avgangen går fra det neste stoppet
     if (!r || !_stop) return null;
     return { call: r.call || null, k: { stoppId: rk ? rk.stopp.id : ((r.call && r.call._fra && r.call._fra.id) || _stop.id), ms: rk && Number.isFinite(rk.ms) ? rk.ms : r.ms },
-      as: anbefaltStoppForKart(anb.rad, _stop.id, medKoord, k => (gangTil(k) || {}).målt) };
+      as: anbefaltStoppForKart(anb.rad, _stop.id, medKoord, k => (gangTil(k) || {}).målt, c => quayLatLon(c && c.quay)) };
   })();
   const _roAnbV = roligVerdi(_roAnb, _råAnb, o => anbefalingKartNøkkel(o.k) + '|' + (o.as ? o.as.id : '-'), Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: KART_RO_BYTT_MS });
   _anbKart = _roAnbV ? _roAnbV.k : null;
@@ -7021,7 +7022,11 @@ function _tegnAutoTavle(body) {
   // KARTETS GANGRUTE FØLGER ANBEFALINGEN (v1.218.554): er det anbefalte stoppet et annet enn ankeret, er det alternativstoppet kartet tegner (rute, markør, lapp) — ikke «øverste alternativ».
   { const as = _roAnbV ? _roAnbV.as : null;
     const før = _atAlt && (_atAlt.id || _atAlt.name);
-    if (as) {
+    if (as && as.ukjentKoord) {
+      // KORTETS STOPP UTEN KOORDINATER (v1.218.734): kartet tegner ingen annen rute — ikke «øverste alternativ» i anbefalingens sted.
+      _altErAnbefalt = true; _atAlt = null;
+      if (før) { _aKey = ''; setTimeout(() => _renderMap(), 0); }
+    } else if (as) {
       as.avganger = avgangerFra(del.rekker, as.id || as.name);
       _atAlt = as; _altErAnbefalt = true;
       if (!as.målt) sikreGang(_gangFra(), as, { ferdig: () => { _aKey = ''; _renderMap(); _renderBody(); } });

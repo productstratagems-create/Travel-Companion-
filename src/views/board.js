@@ -55,7 +55,7 @@ import { hentStoppested, stoppestedKjent } from '../api/stoppested.js';
 import { SPOR_ZOOM, createMap, bindMapExpand, fitExpandedMap, drawRoute, drawWalk, userDot, corridorStyle, stopsReadable, mergeNearby, drawLeg, drawJourneyPoints, tømLag } from '../ui/map.js';
 import { snapToCorridor } from '../ui/corridor.js';
 import { _headingDeg, projectOnPath, pointAtDistance } from '../ui/path.js';
-import { _callTime, _callPoints, _interpolateVehiclePos, _interpolateOnPath } from '../api/forventetPos.js';
+import { _callTime, _callPoints, _interpolateVehiclePos, _interpolateOnPath, plasserKjøretøy } from '../api/forventetPos.js';
 // Flyttet til api/forventetPos.js (v1.198.0); eksportert videre her så
 // track.js, trainPosition.js og testene leser dem som før.
 export { _interpolateVehiclePos, _interpolateOnPath };
@@ -541,9 +541,11 @@ let _bRoutePts = null;
  * changes the route, which changes the key, which is the only thing that
  * ever made them agree again.
  */
-function _setRoutePts(pts, key) {
+let _bFormPts = null;   // bare Enturs linjeform (v1.218.732): det eneste «din posisjon» og kjøretøyene snappes til
+function _setRoutePts(pts, key, form = null) {
   _bRoutePts = pts;
   _bRoutePtsKey = key;
+  _bFormPts = pts && form && form.length >= 2 ? form : null;
 }
 let _bRouteSnapDist = null;
 let _shapeLogKey = null;
@@ -580,7 +582,7 @@ function _destroyBoardMap() {
 // realistic position on the line the user is looking for, instead of the
 // raw (sometimes noisy) GPS fix sitting just off it.
 function _snapToCorridor(pos) {
-  return snapToCorridor(pos, _bRoutePts, _bRouteSnapDist);
+  return _bFormPts ? snapToCorridor(pos, _bFormPts, _bRouteSnapDist) : null;
 }
 
 function _makeBikeIcon(bikes, ebikes) {
@@ -1480,10 +1482,10 @@ function renderLineRoute(visibleDeps, vehicles) {
   // actually changed.
   const ptsKey = lo + '|' + hi + '|' + (shape ? shape.length : 0) + '|'
     + (c.serviceJourney.id || '') + '|' + pts.length;
-  if (ptsKey !== _bRoutePtsKey) _setRoutePts(pts, ptsKey);
+  if (ptsKey !== _bRoutePtsKey) _setRoutePts(pts, ptsKey, shape);
 
   _bRouteSnapDist = isBus ? 25 : 50;
-  paths.set(ln.publicCode, { path: _bRoutePts, snapDist: _bRouteSnapDist });
+  paths.set(ln.publicCode, { path: _bRoutePts, snapDist: _bRouteSnapDist, form: shape || null });
 
   tømLag(_bRouteLayer);
 
@@ -1556,7 +1558,7 @@ function renderLineRoute(visibleDeps, vehicles) {
     // primary corridor the board is actually about.
     if (ll && ll.publicCode && !paths.has(ll.publicCode)) {
       paths.set(ll.publicCode, { path: _legPath(lp, 'leg|' + (leg.serviceJourney && leg.serviceJourney.id)),
-        snapDist: leg.mode === 'bus' ? 25 : 50 });
+        snapDist: leg.mode === 'bus' ? 25 : 50, form: legShapePts || null });
     }
     restPts.push(...lp);
   });
@@ -1618,7 +1620,7 @@ function renderLineRoute(visibleDeps, vehicles) {
     if (ocShape) drawRoute(_bRouteLayer, ocPts,
       corridorStyle(_depMode(oc), ocColor, { exact: true }));
     const entry = { path: _legPath(ocPts, key),
-      snapDist: _depMode(oc) === 'bus' ? 25 : 50 };
+      snapDist: _depMode(oc) === 'bus' ? 25 : 50, form: ocShape || null };
     drawn.set(key, entry);
     if (ol && ol.publicCode && !paths.has(ol.publicCode)) paths.set(ol.publicCode, entry);
   });
@@ -2754,18 +2756,15 @@ function renderVehicleMarkers(vehicles, paths) {
     // has been computed in three places and read in none since it was
     // introduced, so until now every fix was snapped however far it was,
     // which is how a marker ends up on a rail it is not on.
-    const projected = live && path ? projectOnPath(live, path) : null;
-    const snapped = projected && projected.dist <= (entry.snapDist || 0) ? projected : null;
-    const pos = live
-      ? (snapped ? { lat: snapped.lat, lon: snapped.lon } : live)
-      : (path ? _interpolateOnPath(sjc, now, path) : coarse) || coarse;
-    // Heading from the line the marker now sits on. A feed bearing that
-    // points away from the track it is drawn on reads as wrong even when the
-    // degrees are right.
-    const tangent = snapped ? (pointAtDistance(path, snapped.along) || {}).heading : null;
-    const bearing = live
-      ? (tangent != null ? tangent : live.bearing)
-      : (pos.heading != null ? pos.heading : coarse.heading);
+    // ENTURS DATA ELLER INGEN MARKØR (v1.218.732, `plasserKjøretøy`): målt posisjon settes bare på Enturs linjeform (ikke på en stoppkjede); uten sanntid vises kjøretøyet bare når posisjonen kan regnes
+    // ut langs Enturs form eller ved et stopp. `path` (stoppkjeden) er bare relevansfilteret over — ingen posisjon utledes av den.
+    const jid = c.serviceJourney && c.serviceJourney.id;
+    const kjent = jid ? journeyShapeCached(jid) : null;
+    if (jid && kjent === undefined) fetchJourneyShape(jid).then(pts => { if (pts && pts.length >= 2) renderBoard(); }).catch(() => {});
+    const plass = plasserKjøretøy({ live, sjc, now, form: kjent || (entry && entry.form) || null, snapDist: (entry && entry.snapDist) || 0 });
+    if (!plass) return;
+    const pos = plass.pos;
+    const bearing = plass.bearing;
     const color = ln.presentation && ln.presentation.colour ? '#' + ln.presentation.colour : '#7c2d12';
     const mode = _depMode(c);
     // The same name the row uses. "Linje 3 → Aker brygge" was the reported
@@ -2782,7 +2781,7 @@ function renderVehicleMarkers(vehicles, paths) {
       : (away ? away.label : 'beregnet fra rutetabellen');
     L.marker([pos.lat, pos.lon], { icon: makeVehicleIcon(mode, color, {
       bearing,
-      estimated: !live,
+      estimated: plass.estimert,
     }), ...VEHICLE_MARKER_OPTS })
       // The train's own line, not the global selection. With one line
       // selected the two happened to agree; with several, every marker would

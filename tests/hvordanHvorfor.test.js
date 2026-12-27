@@ -22,7 +22,7 @@ describe('«Hvordan» og «hvorfor» som to knapper (v1.218.702)', () => {
   it('auto.js: egne paneler — transport uten steder, steder uten transport; ingen sammenslåing', () => {
     expect(auto).not.toContain("_filterPanel === 'steder' ? 'transport' : _filterPanel");
     expect(auto).toContain("tittel: 'Hvordan: transport'");
-    expect(auto).toContain("tittel: 'Hvorfor: steder ved stoppet'");
+    expect(auto).toContain("tittel: 'Hvorfor: steder på turen'");   // v1.218.736 (bevisst endret)
     expect(auto).toContain('const _transportInnhold = _transportDel ||');
     expect(auto).not.toMatch(/_transportInnhold = [^\n]*_stederSeksjon/);
   });

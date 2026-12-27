@@ -332,3 +332,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 245 | 1.218.733 | Gangrute og «PÅ» til avgangens eget stopp, ikke et nabostopp med likt navn. | Onboarding: ingen ny flate. |
 | 246 | 1.218.734 | Kartets gangrute hører til kortets anbefalte stopp, ellers ingen. | Onboarding: ingen ny flate. |
 | 247 | 1.218.735 | Busslinjer: kant per strek og lengre streker. | Onboarding: ingen ny flate. |
+| 248 | 1.218.736 | Steder: ankomststed + langs turen, ikke beste stopp/GPS. | Onboarding: panelteksten sier hvor stedene gjelder. |

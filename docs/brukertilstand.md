@@ -1885,3 +1885,11 @@ Onboarding: ingen ny flate.
 **Ikke verifisert:** utseendet mot ekte kartfliser (sandkassen når ikke flisene); sett mot en jevn bakgrunn i 390 px lys og mørk.
 
 Onboarding: ingen ny flate.
+
+## 313. Steder gjelder ankomststedet og turen (v1.218.736)
+
+**Hva brukeren ser:** Kaffekoppen (mat, kultur …) viser hva som finnes der anbefalt tur går av og langs turen (høyst tre stopp underveis) — ikke rundt beste/nærmeste stopp eller din GPS-posisjon. Panelet heter «Hvorfor: steder på turen» og sier «Ved X: … · Langs turen: …». Er ankomststedet ikke kjent, står «Velg en retning, så viser vi steder ved ankomststedet og langs turen.»
+
+**Ikke verifisert:** ekte Overpass/Entur-svar (sandkassen når dem ikke); tre hentinger per tur går gjennom den felles køen. Første sjekk på telefon etter deploy.
+
+Onboarding: teksten i panelet sier nå hvor stedene gjelder (finner/forstår/verdi uendret ellers).

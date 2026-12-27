@@ -1006,3 +1006,6 @@ Skjermbilde fra Stenbråten, mot Gardermoen: tavla anbefalte FB10 fra Mortensrud
 
 ### Avstigningen finnes på turen (v1.218.730)
 `avstigningForTur(mønstre, turId)` (`src/avstigningsvalg.js`) er eneste definisjon av «avstigningen for en tur»: etappens eget `toPlace`, tid ved stoppet, `bytte` når en kollektivetappe følger. «Av …» i Fokus, kartlinja, steder ved avstigningen og linja «Går av ved …» (mot/hjem/jobb) bruker den når et anbefalt kort finnes; uten treff: ingen påstand. Uten anbefalt kort beskriver linja fortsatt raskeste tur. Binding: `tests/avstigningPåTuren.test.js`.
+
+## Steder (kaffekoppen) gjelder ankomststedet og turen (v1.218.736)
+«Steder» (mat, kultur …) forankres i avstigningen til anbefalt tur (`_avAnker`) og i høyst tre punkter langs turen (`langsTurenPunkter`, `src/ui/stederLangsTuren.js`), aldri i stoppet tavla viser og aldri i GPS-posisjonen. Svarene slås sammen (`slåSammenSteder`, rolle «ved»/«langs») og leses av panelet, chip-tallene og kartmarkørene. Ukjent avstigning: ingen steder, og panelet sier det. Bundet av `tests/stederLangsTuren.test.js`.

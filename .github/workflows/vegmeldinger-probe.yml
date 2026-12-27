@@ -1,0 +1,29 @@
+name: Vegmeldinger probe (Statens vegvesen DATEX II)
+
+# Fase 1 i docs/vegmeldinger.md: bare en måling mot det ekte API-et (sandkassen når det ikke). Kun manuell start,
+# ingen cron, committer ingenting. Krever repo-secrets VEGVESEN_BRUKER og VEGVESEN_PASSORD (bestilles hos datex@vegvesen.no).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/hent-vegmeldinger.mjs vegmeldinger-probe
+        env:
+          VEGVESEN_BRUKER: ${{ secrets.VEGVESEN_BRUKER }}
+          VEGVESEN_PASSORD: ${{ secrets.VEGVESEN_PASSORD }}
+      - name: Sammendrag i jobbsammendraget
+        if: always()
+        run: |
+          { echo '```json'; cat vegmeldinger-probe/sammendrag.json 2>/dev/null || echo '{}'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: vegmeldinger-probe, path: vegmeldinger-probe, retention-days: 7 }

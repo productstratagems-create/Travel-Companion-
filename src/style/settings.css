@@ -1683,3 +1683,19 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 
 /* gå kl. / gå om 2 t 15 min i det store tallet (v1.218.720) */
 .hva-tall-klokke b{font-size:.78em;white-space:nowrap}
+
+/* ══ BUNNKORTETS TOPP: FRA · REISEN · FOKUS (v1.218.737) ══
+   Fra (stoppet + hvor du står/har valgt) → Reisen (retning, transport, steder: én rad i full bredde) → Fokus (helheten: egen knapp med ord). Ledetekstene er pseudo-elementer: ingen ekstra DOM som tegnes på nytt hvert sekund. */
+#v-auto.reisekort #auto-her{margin:.1rem 0 .15rem}
+#v-auto.reisekort #auto-her:empty{display:none}
+#v-auto.reisekort #auto-ikoner{float:none;display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .5rem;margin:.4rem 0 .2rem}
+#v-auto.reisekort #auto-ikoner::before{content:'REISEN';flex:0 0 100%;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-soft)}
+#v-auto.reisekort #auto-ikoner .fi-rad{flex:1 1 auto;min-width:0}
+#v-auto.reisekort #auto-ikoner .fi-retning{flex:1 1 auto;min-width:0;justify-content:flex-start}
+#v-auto.reisekort #auto-ikoner .fi-retning .fi-tekst{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#v-auto.reisekort #auto-ikoner .fi-vis-alle{flex:none;min-height:44px;padding:0 .6rem;background:none;border:0;color:var(--accent);font:inherit;font-size:13px}
+#v-auto.reisekort #auto-where .set-label{font-size:11px;letter-spacing:.14em;color:var(--text-soft)}
+/* Fokus: en annen type kontroll enn filterknappene — tekst, fylt når den er på. Først i knappegruppa (↻ ⋮). */
+#auto-fokus{display:none}
+#v-auto.reisekort .auto-knapper #auto-fokus{display:inline-flex;align-items:center;border-radius:8px 0 0 8px!important;padding:0 .8rem!important;min-width:3.6rem;font-size:13px;letter-spacing:.04em;margin-left:0}
+#v-auto.reisekort #auto-fokus.på{background:var(--accent);color:var(--on-accent,#0a0806);border-color:var(--accent)}

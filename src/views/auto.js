@@ -1924,6 +1924,8 @@ export function bestFor(merkelapp, retning, tekst) {
 }
 // I kortformen står retningen i filterlinja rett under; da sier etiketten bare «beste stopp herfra» (ikke «mot Oslo sentrum» to ganger, v1.218.583).
 function beste_for(m) { return bestFor(m, _autoTavle && !_reisekort ? _atRetning : 'alle', _retningTekst(_atRetning)); }
+/** Sonen heter «fra» (v1.218.737): standardmerkelappen «beste stopp herfra» sier bare det sonen allerede heter. Tilstandsordene («du er ved», «nærmeste stopp», «neste stopp på …») sier noe sant om hvor du står og beholdes. Ren. */
+export function fraSoneMerke(merkelapp) { return merkelapp === 'beste stopp herfra' ? 'fra' : merkelapp; }
 export function merkelappMedRo(forrige, ny, avstandM, fart) {
   if (!fart && forrige === 'du er ved' && ny !== 'du er ved' && ny !== forrige
     && Number.isFinite(avstandM) && avstandM <= AT_STOP_M + MERKE_UT_M) return 'du er ved';
@@ -3004,9 +3006,10 @@ function _renderWhere() {
   const merkelapp = foreløpig && !fart ? 'nærmeste stopp'
     : beste_for(merkelappMedRo(_sistMerkelapp, whereLabel(fart, picked.linjer, wH ? wH.dist : null, ikkeNærmest(hodeStopp, _stops()), gråPos), wH ? wH.dist : null, fart || gråPos));
   _sistMerkelapp = merkelapp;
+  const merkelappVist = _reisekort ? fraSoneMerke(merkelapp) : merkelapp;   // «FRA» i kortformen (v1.218.737); tilstandsordene (du er ved, nærmeste stopp) beholdes
   // På samme linje som merkelappen: når den forsvinner, flytter ingenting seg.
   if (_oppU && _oppUStopp !== _oppUNøkkel(hodeStopp)) _lukkOppU();   // stoppet byttet: underkortet hører til det forrige (v1.218.686)
-  const _html = (vn2 || '<div class="set-label">' + esc(merkelapp)
+  const _html = (vn2 || '<div class="set-label">' + esc(merkelappVist)
     + (foreløpig && !fart ? '<span class="avklar-linje" role="status"> · finner beste stopp …</span>' : '') + '</div>')
     + stopHeadHtml(hodeStopp, others.length, open, {
       opp: _reisekort,   // ✦ ved avgangsstedet (v1.218.686): bare i kortformen, der underkortet har et kort å ligge i
@@ -7163,7 +7166,9 @@ function _tegnAutoTavle(body) {
     return fokusEtterHtml({ etter: e, nå, pos });
   })();
   const _fokusFilterLinje = fokusFolder('v-auto') ? fokusFilterHtml({ tekst: filterTekstFor(alleDirs) }, esc) : '';   // «Filter på» (v1.218.699): transportmiddel/linje; retning og «hvor langt» står i linja under (v1.218.701)
-  const _aktivtValg = aktivtValgHtml({ tekst: aktivtValgTekst({ retning: _atRetning, retningTekst: _retningTekst(_atRetning), rekkevidde: harRekkevidde(_atRetning) ? _rekkevidde : null, rekkeTekst: REKKEVIDDE_TEKST[_rekkevidde] || '' }) }, esc);   // «Viser bare: …» (v1.218.701)
+  const _aktivtTekst = aktivtValgTekst({ retning: _atRetning, retningTekst: _retningTekst(_atRetning), rekkevidde: harRekkevidde(_atRetning) ? _rekkevidde : null, rekkeTekst: REKKEVIDDE_TEKST[_rekkevidde] || '' });
+  // «Viser bare: …» (v1.218.701) står i kortformen ikke lenger i lista, men som «Vis alle» i Reisen-raden (v1.218.737): samme opplysning som retningsknappen, ikke to ganger.
+  const _aktivtValg = _reisekort ? '' : aktivtValgHtml({ tekst: _aktivtTekst }, esc);
   const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + _aktivtValg + _avSteder + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
@@ -7204,7 +7209,8 @@ function _tegnAutoTavle(body) {
     ? filterIkonerHtml({ åpen: _filterPanel,
         retning: _retningInnhold ? { kort: _retTekst, full: 'Retning: ' + _retTekst, aktiv: _atRetning !== 'alle' || !!_rekkevidde } : null,
         transport: _transportInnhold ? { full: 'Hvordan: transportmidler og linjer', aktiv: filterAktivt() } : null,
-        steder: _stSynlig ? { full: 'Hvorfor: steder på turen', aktiv: _stederValgt.length > 0 } : null })
+        steder: _stSynlig ? { full: 'Hvorfor: steder på turen', aktiv: _stederValgt.length > 0 } : null,
+        visAlle: !!_aktivtTekst })
       + (_ikonPanel ? filterPanelHtml({ ..._ikonPanel, hånd: _hånd }) : '')
     : '';
   const _ik = _el('auto-ikoner');

@@ -1893,3 +1893,11 @@ Onboarding: ingen ny flate.
 **Ikke verifisert:** ekte Overpass/Entur-svar (sandkassen når dem ikke); tre hentinger per tur går gjennom den felles køen. Første sjekk på telefon etter deploy.
 
 Onboarding: teksten i panelet sier nå hvor stedene gjelder (finner/forstår/verdi uendret ellers).
+
+## 314. Bunnkortets topp: Fra · Reisen · Fokus (v1.218.737)
+
+**Hva brukeren ser:** Toppen leses i reisens rekkefølge. «FRA»: stoppnavn, gangtid og retning, «7 ▾», ✦ og «Du har valgt: …· bruk GPS igjen · endre» samlet. «REISEN»: retning, transport og steder i én rad i full bredde, med «Vis alle» når et filter er på (den gamle «Viser bare»-linja i lista er borte). «Fokus»: egen knapp med ord øverst til høyre, adskilt fra filterknappene. «2 ikke rekker» står rett over kortene.
+
+**Ikke verifisert:** utseendet på ekte telefon (iOS-Safari, safe-area) og med ekte Entur-data; sett i 390 px lys og mørk i Chromium med appens CSS og en fikstur. Den faste toppen blir litt høyere når «Du har valgt …» vises (flyttet fra lista).
+
+Onboarding: Fokus har nå en synlig knapp med ord (finnes), «FRA»/«REISEN» sier hva sonene er (forstår); «Vis alle» står der filteret står.

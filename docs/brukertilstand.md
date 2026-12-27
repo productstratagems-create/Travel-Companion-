@@ -1909,3 +1909,11 @@ Onboarding: Fokus har nå en synlig knapp med ord (finnes), «FRA»/«REISEN» s
 **Ikke verifisert:** alt om Vegvesens svar (krever bestilt tilgang og én kjøring av workflowen).
 
 Onboarding: ingen brukerflate
+
+## 316. «Bussen nærmer seg», fase 1: måling av kjøretøydekning (v1.218.739)
+
+**Hva brukeren ser:** ingenting ennå. En manuell måling i GitHub Actions viser i hvilke områder Entur faktisk har ferske kjøretøyposisjoner knyttet til riktig avgang, så vi vet hvor «bussen er på vei, gå nå» kan sies ærlig, og hvor appen må si «ingen posisjon fra bussen».
+
+**Ikke verifisert:** alt om Enturs ekte svar (dekning, ferskhet, ID-samsvar, CORS). Første Actions-kjøring er målingen.
+
+Onboarding: ingen brukerflate

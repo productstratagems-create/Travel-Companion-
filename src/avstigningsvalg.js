@@ -63,6 +63,32 @@ export function mønstreMedTur(mønstre, turId) {
   return (mønstre || []).filter(tp => turIderI(tp).includes(turId));
 }
 
+/**
+ * ÉN DEFINISJON av «avstigningen for en tur» (v1.218.730): stoppet der DEN turen (etappen med `serviceJourney.id === turId`) går av for deg — alltid etappens eget `toPlace`, så stoppet finnes per
+ * konstruksjon på linja kortet gjelder. Blant mønstre som inneholder turen brukes det tidligst framme. `ms` = når etappen er ved stoppet (ikke reisens sluttankomst `framme`);
+ * `bytte` = en kollektivetappe følger (stoppet er et byttested, ikke endestoppet for reisen); `gangMin` = gangen etter, bare når ingen kollektivetappe følger. Ingen tur/treff → null. Ren.
+ * @returns {{navn:string, lat:number|null, lon:number|null, stoppId:string|null, ms:number, framme:number, bytte:boolean, gangMin:number|null}|null}
+ */
+export function avstigningForTur(mønstre, turId) {
+  const tp = besteMønster(mønstreMedTur(mønstre, turId));
+  if (!tp) return null;
+  const legs = tp.legs || [];
+  const i = legs.findIndex(l => l && l.mode && l.mode !== 'foot' && l.serviceJourney && l.serviceJourney.id === turId);
+  const l = legs[i], til = l && l.toPlace;
+  if (!til || !til.name) return null;
+  const etter = legs.slice(i + 1), bytte = etter.some(x => x && x.mode && x.mode !== 'foot');
+  const gangMs = bytte ? 0 : etter.reduce((a, x) => a + (legSlutt(x) - legStart(x) || 0), 0);
+  return { navn: til.name, lat: Number.isFinite(til.latitude) ? til.latitude : null, lon: Number.isFinite(til.longitude) ? til.longitude : null,
+    stoppId: (til.quay && til.quay.stopPlace && til.quay.stopPlace.id) || null, ms: legSlutt(l), framme: framme(tp), bytte, gangMin: bytte ? null : Math.round(gangMs / 60_000) };
+}
+
+/** Linja under kortene for en TUR (v1.218.730): «Går av ved X — N min gange til sentrum, framme 16:25.» eller, ved bytte, «Går av ved X for å bytte — der 16:10.». Tom uten avstigning. Ren. */
+export function turAvstigningTekst(v, klokke) {
+  if (!v) return '';
+  if (v.bytte) return 'Går av ved ' + v.navn + ' for å bytte — der ' + klokke(v.ms) + '.';
+  return 'Går av ved ' + v.navn + ' — ' + (v.gangMin > 0 ? varighetTekst(v.gangMin) + ' gange til sentrum, ' : '') + 'framme ' + klokke(v.framme) + '.';
+}
+
 /** hjem/jobb: avstigningen gjelder turen bare når det RANGERTE målets mønstre inneholder den. Ren. */
 export function avstigningGjelderTur(v, perMål, turId) {
   const m = v && v.anbefalt ? (perMål || []).find(x => x && x.mål && x.mål.id === v.anbefalt.id) : null;

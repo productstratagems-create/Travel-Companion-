@@ -28,7 +28,7 @@ describe('sentrumAvstigning', () => {
   });
   it('er koblet til «mot»-raden i auto.js', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
-    expect(s).toContain("_atRetning === 'mot' ? sentrumAvstigningHtml(kv)");
+    expect(s).toContain("_atRetning === 'mot' ? sentrumAvstigningHtml(kv, _anbTurId)");
     expect(s).toContain('sentrumAvstigning(kv.tps)');
   });
 });

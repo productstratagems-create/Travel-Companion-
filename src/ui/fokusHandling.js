@@ -81,7 +81,7 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
   const gangHtml = gangTekst ? '<span class="fh-ledd" data-el="gang">' + esc(gangTekst) + '</span>' : '';
   const sporHtml = vis.has('spor') && sporTekst ? '<span class="fh-ledd" data-el="spor"><b>' + esc(sporTekst) + '</b></span>' : '';
   const avHtml = vis.has('av') && av && av.navn && Number.isFinite(av.ms) && !x.innstilt && x.rekker
-    ? '<div class="fh-av" data-el="av"><small>Av</small> <b>' + esc(av.navn) + '</b> <span>' + esc(clk(av.ms)) + '</span></div>' : '';
+    ? '<div class="fh-av" data-el="av"><small>Av</small> <b>' + esc(av.navn) + '</b> <span>' + esc(clk(av.ms)) + '</span>' + (av.bytte ? ' <small>bytte</small>' : '') + '</div>' : '';
   const støtte = stedHtml + gangHtml + sporHtml;
 
   return '<section class="fokus-handling" data-fase="' + faseFor(fase) + '" aria-label="Din neste avgang">'

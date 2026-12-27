@@ -24,12 +24,12 @@ describe('én søkefunksjon for hjem og jobb', () => {
     expect(a).toMatch(/if \(id !== 'hjem'\) return;\n\s+post\.etapper = hjemFørsteEtapper/);
   });
   it('linjen leser konteksten sin egen preferanse — jobb ikke hjemmets', () => {
-    expect(a).toContain('function foretruketAvstigningHtml(hs, id)'); expect(a).toContain('rangerAvstigning(hs.perMål, foretrukket(id))');
-    expect(a).toContain("foretruketAvstigningHtml(jobbSøk, 'jobb')"); expect(a).toContain("foretruketAvstigningHtml(hs, 'hjem')");
+    expect(a).toContain('function foretruketAvstigningHtml(hs, id, turId = null)'); expect(a).toContain('rangerAvstigning(hs.perMål, foretrukket(id))');
+    expect(a).toContain("foretruketAvstigningHtml(jobbSøk, 'jobb', _anbTurId)"); expect(a).toContain("foretruketAvstigningHtml(hs, 'hjem', _anbTurId)");
     expect(a).not.toMatch(/foretrukket\('hjem'\), _klokke/);
   });
   it('jobbover viser ikke de hjem-spesifikke linjene («gå hjem», raskest fra annet stopp)', () => {
-    expect(a).toMatch(/const hjemMerk = _atRetning === 'mot' \? sentrumAvstigningHtml\(kv\) : _atRetning === 'jobb' \? jobbMerk :/);
+    expect(a).toMatch(/const hjemMerk = _atRetning === 'mot' \? sentrumAvstigningHtml\(kv, _anbTurId\) : _atRetning === 'jobb' \? jobbMerk :/);
     expect(a).toContain("const raskestHtml = _atRetning === 'hjem' ?");
   });
 });

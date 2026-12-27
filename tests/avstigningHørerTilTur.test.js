@@ -34,10 +34,9 @@ describe('avstigningen hører til den anbefalte turen (v1.218.729)', () => {
     expect(avstigningGjelderTur(null, perMål, 'SJ-T3')).toBe(false);
     expect(avstigningGjelderTur({ anbefalt: { id: 'M9' } }, perMål, 'SJ-T3')).toBe(false);
   });
-  it('kildebinding: _avFokus i auto.js bruker mønstreMedTur (mot) og avstigningGjelderTur (hjem/jobb)', () => {
-    const s = readFileSync('src/views/auto.js', 'utf8');
-    expect(s).toMatch(/sentrumAvstigning\(mønstreMedTur\(kv\.tps, _anbTurId\)\)/);
-    expect(s).toMatch(/avstigningGjelderTur\(v, søk\.perMål, _anbTurId\)/);
-    expect(s.split('\n').filter(l => /const _avFokus/.test(l) || /_atRetning === 'mot' \? \(kv && Array/.test(l)).join('\n')).not.toMatch(/sentrumAvstigning\(kv\.tps\)/);
+  it('kildebinding (v1.218.730 erstatter v729-bindingen): _avFokus bruker avstigningForTur, aldri raskeste turs sentrumAvstigning', () => {
+    const l = readFileSync('src/views/auto.js', 'utf8').split('\n').filter(x => /const _avFokus|const _avFraSøk/.test(x)).join('\n');
+    expect(l).toMatch(/avstigningForTur\(kv\.tps, _anbTurId\)/);
+    expect(l).not.toMatch(/sentrumAvstigning\(/);
   });
 });

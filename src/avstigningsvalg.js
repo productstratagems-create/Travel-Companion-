@@ -53,6 +53,22 @@ export function besteMønster(mønstre) {
   return rad ? rad.tp : null;
 }
 
+/** Turene (serviceJourney-id) en kollektivetappe i mønsteret kjører. Ren. */
+export const turIderI = tp => ((tp && tp.legs) || []).filter(l => l && l.mode && l.mode !== 'foot' && l.serviceJourney && l.serviceJourney.id).map(l => l.serviceJourney.id);
+
+/** ÉN DEFINISJON av «hører til turen» (v1.218.729): mønstrene der en kollektivetappe ER denne turen. En avstigning skal bare nevnes for en avgang når den kommer fra et mønster som inneholder avgangen —
+ *  ellers arver et T3-kort avstigningen til en buss (raskeste tur i hele søket). Ingen turId → ingen mønstre. Ren. */
+export function mønstreMedTur(mønstre, turId) {
+  if (!turId) return [];
+  return (mønstre || []).filter(tp => turIderI(tp).includes(turId));
+}
+
+/** hjem/jobb: avstigningen gjelder turen bare når det RANGERTE målets mønstre inneholder den. Ren. */
+export function avstigningGjelderTur(v, perMål, turId) {
+  const m = v && v.anbefalt ? (perMål || []).find(x => x && x.mål && x.mål.id === v.anbefalt.id) : null;
+  return !!m && mønstreMedTur(m.mønstre, turId).length > 0;
+}
+
 /**
  * MOT SENTRUM som intensjon (v1.218.613, kap. 8.1/8.2): hvor går du av, og hvor langt er det til sentrum? Raskeste tur (tidligst framme) blant turene til sentrumspunktet:
  * siste kollektivetappes sluttstopp + gangen etter den. Ingen vurdering av kvalitet (tilbud/knutepunkt) — bare det turen alt sier. Ren.

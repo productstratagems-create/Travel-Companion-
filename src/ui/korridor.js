@@ -61,11 +61,16 @@
  * is the axis the old numbers belonged on — alignment versus chord, not bus
  * versus rail.
  */
+/**
+ * v1.218.735 — `14 12` (var `8 12`). Rapportert: de røde stiplede busslinjene er utydelige. Med runde ender (vekt 4) er hver strek 18 px synlig (var 12) og gapet 8 px (som før): blekkandelen
+ * 18/26 ≈ 69 % (var 12/20 = 60 %), altså lengre streker uten at linja blir en hel strek med hakk (`10 7` ga 85 %, se over). Kanten under tegnes med SAMME dash (`drawRoute`).
+ */
+export const BUSS_DASH = '14 12';
 export function corridorStyle(mode, color, opts = {}) {
   const { exact = true } = opts;
   const base = {
     color, weight: 4, opacity: exact ? 0.85 : 0.6,
     lineCap: 'round', interactive: false,
   };
-  return mode === 'bus' ? { ...base, dashArray: '8 12' } : base;
+  return mode === 'bus' ? { ...base, dashArray: BUSS_DASH } : base;
 }

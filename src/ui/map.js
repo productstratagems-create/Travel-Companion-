@@ -331,10 +331,10 @@ export function drawRoute(layer, latlngs, opts = {}) {
   const { color, weight = 4, opacity = 0.85, dashArray = null, interactive = false } = opts;
   const ink = (getComputedStyle(document.documentElement)
     .getPropertyValue('--map-ink') || '').trim() || '#05070d';
-  L.polyline(latlngs, {
-    color: ink, weight: weight + 3, opacity: 0.35,
-    lineCap: 'round', lineJoin: 'round', interactive: false,
-  }).addTo(layer);
+  // KANT PER STREK (v1.218.735): en stiplet linje får en kant med SAMME dash, ikke et jevnt bånd under mellomrommene (det tok kontrasten fra de røde strekene). Hel linje: som før.
+  L.polyline(latlngs, dashArray
+    ? { color: ink, weight: weight + 4, opacity: 0.55, dashArray, lineCap: 'round', lineJoin: 'round', interactive: false }
+    : { color: ink, weight: weight + 3, opacity: 0.35, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(layer);
   return L.polyline(latlngs, {
     color, weight, opacity, dashArray,
     lineCap: 'round', lineJoin: 'round', interactive,

@@ -1877,3 +1877,11 @@ Onboarding: ingen ny flate.
 **Ikke verifisert:** de ekte Entur-/nærstoppdataene for Øgården (sandkassen når ikke api.entur.io). Årsaken er utledet fra koden og skjermbildet; første sjekk på telefon etter deploy.
 
 Onboarding: ingen ny flate.
+
+## 312. Busslinjer leses tydeligere på kartet (v1.218.735)
+
+**Hva brukeren ser:** Hver busstrek har sin egen kontrastkant og er lengre (18 px synlig, gap 8 px). Bussen er fortsatt stiplet, bane og tog hel strek. Flere linjer oppå hverandre skilles bedre, i lys og mørk modus.
+
+**Ikke verifisert:** utseendet mot ekte kartfliser (sandkassen når ikke flisene); sett mot en jevn bakgrunn i 390 px lys og mørk.
+
+Onboarding: ingen ny flate.

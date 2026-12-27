@@ -3,7 +3,7 @@
  * Hent-funksjonen er injiserbar (`hent`), så panelet kan prøves uten Entur.
  */
 import { el } from './pakkerDom.js';
-import { clk } from '../ui/fmt.js';
+import { clk, varighetTekst, gåOmTekstLinje } from '../ui/fmt.js';
 import { reiseKrav, grenser, vurderReiser, kjedeSøk, vurderKjede, reiseflytTekst, søkeTidspunkt, førsteMulige, gåOmMin } from '../reiseSjekk.js';
 import { nesteGjentak, gjentakTekst as gjTekst } from '../api/gjentak.js';
 import { planReiseFraTrip, settReiseType, reiseType, reiseGjentak, loadPlan, reiser } from '../api/plan.js';
@@ -80,8 +80,8 @@ export function monterSjekkPanel(doc, rot, legs, o = {}) {
   });
   const reiseKort = (r, tid, tittel) => {
     const boks = el(doc, 'div', { class: 'sjekk-reise' }, el(doc, 'strong', { text: tittel }),
-      el(doc, 'ol', { class: 'sjekk-etapper' }, r.etapper.map((e, i) => el(doc, 'li', { text: `${(e.modus === 'metro' ? 'T' : '') + e.kode}: ${e.fra} ${clk(e.avgMs)} → ${e.til} ${clk(e.ankMs)}${i < r.marginer.length ? ' · bytte ' + r.marginer[i] + ' min' : ''}` }))),
-      el(doc, 'p', { class: 'sjekk-fakta', text: `Ankomst ${clk(r.ankMs)} · reisetid ${r.reisetidMin} min (originalen ${krav.reisetidMin} min)${r.sammeLinjer ? '' : ' · annen rute enn originalen'}` }));
+      el(doc, 'ol', { class: 'sjekk-etapper' }, r.etapper.map((e, i) => el(doc, 'li', { text: `${(e.modus === 'metro' ? 'T' : '') + e.kode}: ${e.fra} ${clk(e.avgMs)} → ${e.til} ${clk(e.ankMs)}${i < r.marginer.length ? ' · bytte ' + varighetTekst(r.marginer[i]) : ''}` }))),
+      el(doc, 'p', { class: 'sjekk-fakta', text: `Ankomst ${clk(r.ankMs)} · reisetid ${varighetTekst(r.reisetidMin)} (originalen ${varighetTekst(krav.reisetidMin)})${r.sammeLinjer ? '' : ' · annen rute enn originalen'}` }));
     return boks;
   };
   const visSvar = (v, tid, grunnlag, gg = g) => {
@@ -185,8 +185,8 @@ export async function monterHurtig(doc, rot, legs, o = {}) {
   if (res.status === 'går' || res.status === 'ikke-rimelig') {
     const r = res.status === 'går' ? res.beste : res.nærmeste, rimelig = res.status === 'går';
     const gåOm = gåOmMin({ avgMs: r.avgMs, nå, gangMin: fm.gangMin });
-    svar.append(el(doc, 'p', { class: 'sjekk-melding ' + (rimelig ? 'sjekk-ja' : 'sjekk-nei'), role: 'status', text: (rimelig ? 'Første mulige: ' : 'Nærmeste forslag (ikke helt rimelig): ') + clk(r.avgMs) + ' → framme ' + clk(r.ankMs) + (gåOm != null ? ' · gå om ' + gåOm + ' min' : '') }),
-      el(doc, 'ol', { class: 'sjekk-etapper' }, r.etapper.map((e, i) => el(doc, 'li', { text: `${(e.modus === 'metro' ? 'T' : '') + e.kode}: ${e.fra} ${clk(e.avgMs)} → ${e.til} ${clk(e.ankMs)}${i < r.marginer.length ? ' · bytte ' + r.marginer[i] + ' min' : ''}` }))));
+    svar.append(el(doc, 'p', { class: 'sjekk-melding ' + (rimelig ? 'sjekk-ja' : 'sjekk-nei'), role: 'status', text: (rimelig ? 'Første mulige: ' : 'Nærmeste forslag (ikke helt rimelig): ') + clk(r.avgMs) + ' → framme ' + clk(r.ankMs) + (gåOm != null ? ' · ' + gåOmTekstLinje(gåOm) : '') }),
+      el(doc, 'ol', { class: 'sjekk-etapper' }, r.etapper.map((e, i) => el(doc, 'li', { text: `${(e.modus === 'metro' ? 'T' : '') + e.kode}: ${e.fra} ${clk(e.avgMs)} → ${e.til} ${clk(e.ankMs)}${i < r.marginer.length ? ' · bytte ' + varighetTekst(r.marginer[i]) : ''}` }))));
     if (!rimelig) svar.append(el(doc, 'ul', { class: 'sjekk-feil' }, r.feil.map(f => el(doc, 'li', { text: f }))));
     const handl = el(doc, 'div', { class: 'sjekk-handlinger' }, knapp('Åpne', () => { const k = kombiKall({ tp: r.tp }); if (k) (o.åpne ? o.åpne(r.tp) : (typeof window !== 'undefined' && window.tap && window.tap(k))); }));
     if (gen && rimelig) handl.append(knapp('Lagre som planlagt reise', b => { const id = planReiseFraTrip(r.tp); b.textContent = id ? 'Lagret som enkeltreise ✓' : 'Allerede i planen'; b.disabled = true; if (id && o.lagret) o.lagret(id); }, 'sjekk-primær'));

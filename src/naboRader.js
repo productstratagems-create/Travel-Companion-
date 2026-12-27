@@ -5,6 +5,7 @@
  * innen gangavstand, til samme mål, står mellom dine egne og sier
  * «fra Kantarellen · 13 min å gå». Lista selv er sammenligningen. Ren.
  */
+import { varighetTekst } from './ui/fmt.js';
 import { stopKey } from './stopId.js';
 import { REKK_EKSTRA_MIN, REKK_MAKS_MIN } from './rekkLengerNed.js';
 
@@ -51,5 +52,5 @@ export function naboRaderFra(adapterte, nabo, egneJourneyIds) {
 /** Linja på raden. Én tekst. */
 export function naboTekst(c) {
   const f = c && c._fra;
-  return f ? 'fra ' + f.name + (Number.isFinite(f.gangMin) ? ' · ' + (f.målt === false ? 'ca. ' : '') + f.gangMin + ' min å gå' : '') : null;
+  return f ? 'fra ' + f.name + (Number.isFinite(f.gangMin) ? ' · ' + (f.målt === false ? 'ca. ' : '') + varighetTekst(f.gangMin) + ' å gå' : '') : null;
 }

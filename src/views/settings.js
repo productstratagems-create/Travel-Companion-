@@ -37,7 +37,7 @@ import { geocodePlace, geocodeDest, TRANSIT_CAT } from '../api/entur.js';
 import { hentTestPos, TEST_STEDER } from '../api/testPos.js';
 import { brukTestPos } from '../geo.js';
 import { oppdaterTestStripe } from '../ui/testStripe.js';
-import { makeSuggBtn, esc, kategorierFor } from '../ui/fmt.js';
+import { makeSuggBtn, esc, kategorierFor, varighetTekst } from '../ui/fmt.js';
 import { renderRouteShortcuts, routeShortcuts, loadFavs } from '../ui/favs.js';
 import { loadReturn, saveReturn, clearReturn, reverseOf, suggestHHMM, returnWindow, skipToday } from '../api/returnTrip.js';
 import { loadSmartHist, glemVaner, vaneOversikt, glemVane, tripCount } from '../api/smart.js';
@@ -725,7 +725,7 @@ export function showSettings() {
         const mins = w ? w.mins : null;
         return '<button class="nearby-btn" data-name="' + s.name + '">'
           + '<span class="nearby-name">' + s.name + '</span>'
-          + (mins != null ? '<span class="nearby-dist">' + mins + ' min</span>' : '')
+          + (mins != null ? '<span class="nearby-dist">' + varighetTekst(mins) + '</span>' : '')
           + '</button>';
       }).join('');
       nearbyList.style.display = _nearbyOpen ? 'block' : 'none';

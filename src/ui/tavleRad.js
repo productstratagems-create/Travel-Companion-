@@ -15,7 +15,7 @@ export function endretSted(x, nå) { return endretFraRekk(x && x.rekk, nå, x &&
  * og «rekker du den» med auto-reisens egen regel (`kanRekke`), så de to
  * aldri sier hvert sitt. Ren.
  */
-import { esc, clk, NEDTELLING_MAKS_MIN, gåOmTekstLinje } from './fmt.js';
+import { esc, clk, NEDTELLING_MAKS_MIN, gåOmTekstLinje, varighetTekst } from './fmt.js';
 import { plattformTekst } from '../bytte.js';
 import { kaiKode } from '../api/kaiKode.js';
 import { bestillTekst } from '../api/bestilling.js';
@@ -80,7 +80,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
   const medAnk = !!(x.ank && Number.isFinite(x.ank.ms) && !x.innstilt);
   return '<button type="button" class="at-rad' + (x.rekker ? '' : ' at-rekker-ikke') + (x.best ? ' at-best' : '') + (x.innstilt ? ' at-innstilt' : '') + (x.dinReise ? ' at-din' : '') + '" data-i="' + i + '"'
     + (l.code && Number.isFinite(x0.ms) ? ' data-linje="' + esc(String(l.code)) + '" data-ms="' + x0.ms + '"' : '')   // kart ↔ rad (v1.218.553): brikken på kartet bærer det samme
-    + ' aria-label="' + esc((l.code || '') + ' mot ' + (x.d.frontText || '') + ', ' + (min < 1 ? 'nå' : min >= NEDTELLING_MAKS_MIN ? 'kl. ' + clk(x.ms) : 'om ' + min + ' min')
+    + ' aria-label="' + esc((l.code || '') + ' mot ' + (x.d.frontText || '') + ', ' + (min < 1 ? 'nå' : min >= NEDTELLING_MAKS_MIN ? 'kl. ' + clk(x.ms) : 'om ' + varighetTekst(min))
       + (medAnk ? ', framme ' + clk(x.ank.ms) + (reisetidMin(x.ms, x.ank.ms) ? ', reisetid ' + reisetidTekst(reisetidMin(x.ms, x.ank.ms)) : '') : '')
       + (spor ? ', spor ' + spor : '') + (x.innstilt ? ', innstilt' : x.rekker ? '' : ', rekker ikke')
       + (rutetid ? ', etter rutetid' : '') + (tittel ? ', avvik: ' + tittel : '')) + '"'

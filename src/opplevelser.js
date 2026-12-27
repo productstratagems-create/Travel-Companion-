@@ -15,6 +15,7 @@
  * Sognsvann (vann, badeplass, friluftsområde). Modellen skiller dem — se
  * `opplevelse()` og rapportens §8.
  */
+import { varighetTekst } from './ui/fmt.js';
 import { legStart, legSlutt } from './etappetid.js';
 import { metresBetween } from './haversine.js';
 import { scoreOpplevelse, trinnFor, erKirke } from './opplevelserScore.js';
@@ -228,7 +229,7 @@ export function hvaTekst(o) {
 }
 /** Avstanden i radens språk. Gangtid bare når den er målt; ellers «ca. N m» — aldri en påstått gangtid. Ren. */
 export function avstandTekst(o, gang) {
-  if (gang && Number.isFinite(gang.min)) return gang.min <= 1 ? 'ved stoppet' : gang.min + ' min å gå';
+  if (gang && Number.isFinite(gang.min)) return gang.min <= 1 ? 'ved stoppet' : varighetTekst(gang.min) + ' å gå';
   if (o.luft <= 100) return 'ved stoppet';
   return 'ca. ' + Math.round(o.luft / 50) * 50 + ' m';
 }
@@ -363,12 +364,12 @@ export const TILGANG_GRENSER = Object.freeze({ enkel: Object.freeze({ reiseMin: 
 export function tilgang(reise, gang, grenser = TILGANG_GRENSER) {
   if (!reise || !gang || gang.kilde !== 'målt') return { ord: 'ukjent', verdier: reise ? reiseVerdier(reise) + ', gange ikke målt' : 'ingen reise i søket' };
   if (reise.bestilling) return { ord: 'ukjent', verdier: reiseVerdier(reise) + ', bestillingstransport' };
-  const v = reiseVerdier(reise) + ', ' + gang.min + ' min gange';
+  const v = reiseVerdier(reise) + ', ' + varighetTekst(gang.min) + ' gange';
   const innen = gr => reise.min <= gr.reiseMin && reise.bytter <= gr.bytter && gang.min <= gr.gangMin;
   return { ord: innen(grenser.enkel) ? 'enkel' : innen(grenser.mulig) ? 'mulig' : 'krevende', verdier: v };
 }
 const reiseVerdier = r => varighet(r.min) + ', ' + (r.bytter === 0 ? 'uten bytte' : r.bytter + (r.bytter === 1 ? ' bytte' : ' bytter'));
-export const varighet = m => (m >= 60 ? Math.floor(m / 60) + ' t ' + (m % 60) + ' min' : m + ' min');
+export const varighet = m => varighetTekst(m);   // v1.218.728: én definisjon (fmt.js)
 
 const _oslo = (ms, o) => new Date(ms).toLocaleString('nb-NO', { timeZone: 'Europe/Oslo', ...o });
 export const klokke = ms => _oslo(ms, { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
@@ -394,7 +395,7 @@ export function kortData(o, g, punkter = [], berik = null) {
     lesMer: (berik && berik.ingress && berik.ingress.url) || null,
     lat: o.lat, lon: o.lon,
     reise: reise ? { tekst: varighet(reise.min) + ' · ' + (reise.bytter === 0 ? 'uten bytte' : reise.bytter + (reise.bytter === 1 ? ' bytte' : ' bytter')), bestilling: reise.bestilling } : null,
-    gang: gang.kilde === 'målt' ? { tekst: gang.min + ' min', type: 'målt' }
+    gang: gang.kilde === 'målt' ? { tekst: varighetTekst(gang.min), type: 'målt' }
       // Under 100 m i luftlinje: «ved stoppet» (sett: «ca. 0 m»).
       : gang.kilde === 'luftlinje' ? (gang.luftM <= 100 ? { tekst: 'ved stoppet', type: 'luftlinje' } : { tekst: 'ca. ' + Math.round(gang.luftM / 50) * 50 + ' m', type: 'luftlinje' }) : { tekst: '–', type: 'ingen' },
     framme: (t => (t ? 'framme ca. ' + klokke(t.framme) : null))(samletTid(g)),

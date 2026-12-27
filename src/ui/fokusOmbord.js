@@ -4,7 +4,7 @@
  * «Så …» (bytte eller gange etter avstigningen) står bare når appen har sett reisen som anbefalte akkurat dette stoppet (src/avstigningsanbefaling.js, `slåOppEtter`); ellers står ingenting.
  * Ingen opplysning står to ganger: neste stopp vises bare når det ikke ER avstigningen. Presentasjon av det appen vet — ingen ny regel. Ren.
  */
-import { esc, clk } from './fmt.js';
+import { esc, clk, varighetTekst } from './fmt.js';
 import { linjemerke } from './linjemerke.js';
 import { underveisStatus } from '../ombordStatus.js';
 import { stoppIgjenTekst } from './stoppOrd.js';
@@ -35,7 +35,7 @@ export function fokusOmbordHtml({ k, nå, ofte = [], etter = null } = {}) {
 /** «Så …»: bytte (linje, retning, gange mellom) eller gange til målet. Tom når mønsteret ikke sier noe. Ren. */
 export function sTekst(e) {
   if (!e) return '';
-  const gang = e.gangMin ? e.gangMin + ' min gange' : '';
+  const gang = e.gangMin ? varighetTekst(e.gangMin) + ' gange' : '';
   if (e.bytte) {
     const b = 'bytt til ' + [e.bytte.kode, e.bytte.front ? 'mot ' + e.bytte.front : ''].filter(Boolean).join(' ');
     return 'Så: ' + b.trim() + (gang ? ' · ' + gang : '');

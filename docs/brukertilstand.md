@@ -1817,3 +1817,15 @@ Onboarding: forstår — valgene kaffe/bar/dagligvare/butikker forsvinner (si fr
 ## 304. «Beste stopp herfra» = stoppet på det anbefalte kortet (v1.218.727)
 Rapportert: overskriften sa Smørblomstvegen mens kortet sa «fra Slettaelva». Årsak: `velgHodeStopp` har ro (≥ 3 min bedre for å bytte), men kortet fulgte rådataene — to svar på «hvor skal jeg gå?». Rettet ved å legge roen på ANBEFALINGEN: `stabiliserAnbefalt` (`src/anbefaling.js`) holder kortet på avgangen fra forrige stopp til en annen er minst `KOMBI_MIN_GEVINST_MIN` tidligere framme (eller forrige ikke rekkes / mangler ankomst); overskriften, gangtid og kart leser det stabiliserte kortet. Radene fra andre stopp er uendret (merket «fra X»). Reprodusert som fikstur før rettelsen. Tester `tests/anbefaltRo.test.js`; mutanter M469–M471. **Ikke verifisert:** ekte Entur-svar fra Tromsø, hvor ofte stoppene bytter (3 min er den eksisterende terskelen), skjerm, telefon.
 Onboarding: forstår — ett stoppnavn på skjermen; ingen ny flate.
+
+## 305. Tidsrom-standarden i hele appen (v1.218.728)
+
+**Hva brukeren ser:** Overalt der et tidsrom kan bli 60 min eller mer står det nå «1 t 5 min» (aldri «65 min» eller «1t 05m»): kartlapper og gåtid, «gå N min til …», bytter, fokusvisningene, reiseløpet, Reise-visningen, Underveis (byttetid, forsinkelse, stripa), Utforsk, nabo-lister, anbefalingstekstene («margin», «går du om …»), «for N min siden», planleggingsnedtellingen. «Gå om» følger samme regel overalt: under 60 min «gå om N min», 60–179 «gå om 1 t 30 min», fra 3 timer klokkeslett. Under en time er alt som før.
+
+**Én definisjon:** `varighetTekst(min)` i `src/ui/fmt.js` (→ `fmtMins` → `reisetidTekst`); `opplevelser.varighet` og Reise-visningens `reisetidTekst`/`omMin`/`gåOmTekst` er avledet. Vakt: `tests/tidsromHeleAppen.test.js` feiler på rå «+ ' min'» utenfor en navngitt unntaksliste med grunn.
+
+**Bevisst uendret:** `position.js`, `opplevelserScore.js`, `svarKontrakt.js` (rene moduler som ikke får importere ui/), pakke-laget og utflukt (egen skrivemåte), `reiseSjekk.js`/`nettverksutforsker.js` (diagnostikktekst), sekunder i planleggingsnedtellingen, bussikonet (tre tegn), margin-lista «2 og 4 min», `track.js` stor «2 t» + liten «15 min» i to spenn.
+
+**Ikke verifisert:** hver skjerm på telefon; 3-timersgrensen for klokkeslett er en vurdering.
+
+Onboarding: ingen ny flate — samme tekst, én skrivemåte.

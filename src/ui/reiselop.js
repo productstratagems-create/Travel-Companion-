@@ -24,7 +24,7 @@
  * Ren funksjon: data inn, HTML ut. Prøves uten DOM.
  */
 import { linjemerke } from './linjemerke.js';
-import { esc, clk as klokke } from './fmt.js';
+import { esc, clk as klokke, varighetTekst } from './fmt.js';
 import { legShape, legEnds } from '../api/adapt.js';
 import { reachCls } from '../geo.js';
 import { haver } from '../haversine.js';
@@ -183,7 +183,7 @@ export function rykerHtml(nx, kode, arrMs, tid, sted) {
   if (!Number.isFinite(nx.dep)) return '';
   const ekstra = Number.isFinite(nx.ankCa) && Number.isFinite(arrMs) ? Math.round((nx.ankCa - arrMs) / MIN) : null;
   return '<span class="rl-ryker">Ryker byttet' + hvor + ': neste ' + esc(kode || '') + ' kl. ' + tid(nx.dep)
-    + (Number.isFinite(nx.ankCa) ? ' → framme ca. ' + tid(nx.ankCa) + (ekstra != null ? ' (+' + ekstra + ' min)' : '') : '')
+    + (Number.isFinite(nx.ankCa) ? ' → framme ca. ' + tid(nx.ankCa) + (ekstra != null ? ' (+' + varighetTekst(ekstra) + ')' : '') : '')
     + '</span>';
 }
 
@@ -203,7 +203,7 @@ export function reiselop(alle, o) {
     const m = min(fra(førGang[0]), til(førGang[førGang.length - 1]));
     const pl = plattformTekst(f.fromEstimatedCall && f.fromEstimatedCall.quay
       && f.fromEstimatedCall.quay.publicCode, f.mode);
-    deler.push('<div class="rl-gange">Gå' + (m != null ? ' ' + m + ' min' : '')
+    deler.push('<div class="rl-gange">Gå' + (m != null ? ' ' + varighetTekst(m) : '')
       + ' til ' + esc(visStopp(legEnds(f).fra)) + (pl ? ' · ' + esc(pl) : '') + '</div>');
   }
 
@@ -263,8 +263,8 @@ export function reiselop(alle, o) {
     const rundt = omvei(l.toPlace, neste.l.fromPlace, gange);
     deler.push('<div class="rl-bytte ' + (dom ? _DOM_KLASSE[dom] : '') + '" data-rl="b' + k + '">'
       + 'Bytte på ' + esc(visStopp(e.til))
-      + (vent != null ? ' · ' + vent + ' min' : '')
-      + (gåMin ? ' · gå ' + gåMin + ' min' + (m ? ' (ca ' + m + ' m)' : '') : '')
+      + (vent != null ? ' · ' + varighetTekst(vent) : '')
+      + (gåMin ? ' · gå ' + varighetTekst(gåMin) + (m ? ' (ca ' + m + ' m)' : '') : '')
       + ((annetSted || nyPl) ? ' til ' : '')
       + (annetSted ? esc(visStopp(nyttSted)) + (nyPl ? ' · ' : '') : '')
       + (nyPl ? esc(nyPl) : '')
@@ -292,7 +292,7 @@ export function reiselop(alle, o) {
   const etterGang = legs.slice(sist.i + 1);
   if (etterGang.length) {
     const m = min(fra(etterGang[0]), til(etterGang[etterGang.length - 1]));
-    deler.push('<div class="rl-gange">Gå' + (m != null ? ' ' + m + ' min' : '')
+    deler.push('<div class="rl-gange">Gå' + (m != null ? ' ' + varighetTekst(m) : '')
       + ' til ' + esc(visStopp(opt.til || legEnds(etterGang[etterGang.length - 1]).til)) + '</div>');
   }
   return '<div class="reiselop">' + deler.join('') + '</div>';

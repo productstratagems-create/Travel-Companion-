@@ -2,7 +2,7 @@ import { state } from '../state.js';
 import { besteStoppNå } from '../besteStopp.js';
 import { saveWeekendMode } from '../geo.js';
 import { show } from '../ui/nav.js';
-import { esc, clk, clkDay, fmtMins } from '../ui/fmt.js';
+import { esc, clk, clkDay, fmtMins, varighetTekst } from '../ui/fmt.js';
 import { bindPlaceInput } from '../ui/suggest.js';
 import { parseAsk } from '../api/askParse.js';
 import { geocodeDest, fetchTrip } from '../api/entur.js';
@@ -182,7 +182,7 @@ function _rowHtml(dep, now) {
     + (s.durationMins != null ? '<span class="exp-dur">' + esc(fmtMins(s.durationMins)) + '</span>' : '')
     + '</div>'
     + '<div class="exp-row-bot">' + badges + bytt
-    + (s.walkMins != null ? '<span class="exp-walk">' + s.walkMins + ' min gange</span>' : '')
+    + (s.walkMins != null ? '<span class="exp-walk">' + varighetTekst(s.walkMins) + ' gange</span>' : '')
     + (s.cancelled ? '<span class="dep-cancelled">innstilt</span>' : '')
     + '</div>'
     + '</button>';

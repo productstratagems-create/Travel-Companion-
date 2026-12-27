@@ -3,6 +3,7 @@
  * Denne modulen gir 1): neste stopp og når turen er der, og avstigningen — stoppet du pleier å reise til på denne turen (`ofte`, navnene i `loadFreq('arr')`), ellers turens siste stopp.
  * Ren; ordene kommer fra src/ui/stoppOrd.js (én betegnelse). Appen vet ikke hvor DU skal av uten et kjent mål, og sier hvilket det er («Av ved …» / «Siste stopp …»).
  */
+import { varighetTekst } from './ui/fmt.js';
 import { stopperFram } from './api/ombord.js';
 import { stopKey } from './stopId.js';
 import { NESTE_STOPP, stoppIgjenTekst } from './ui/stoppOrd.js';
@@ -22,7 +23,7 @@ export function underveisStatus({ k, nå, ofte = [] } = {}) {
 /** Teksten på to linjer. `klokke(ms)` → «09:58». Ren. */
 export function underveisTekst(s, klokke) {
   if (!s) return null;
-  const nå = s.neste.minTil < 1 ? 'nå' : 'om ' + s.neste.minTil + ' min';
+  const nå = s.neste.minTil < 1 ? 'nå' : 'om ' + varighetTekst(s.neste.minTil);
   const igjen = stoppIgjenTekst(s.av.stoppIgjen);
   return { neste: NESTE_STOPP[0].toUpperCase() + NESTE_STOPP.slice(1) + ': ' + s.neste.name + ' · ' + nå,
     av: (s.av.sluttstopp ? 'Siste stopp ' : 'Av ved ') + s.av.name + ' ' + klokke(s.av.at) + (s.av.stoppIgjen > 1 ? ' · ' + igjen : '') };

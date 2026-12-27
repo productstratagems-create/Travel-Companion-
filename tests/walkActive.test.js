@@ -97,7 +97,7 @@ describe('grå prikk dømmer ikke (v1.218.180)', () => {
   });
   it('ingen målesetning ved siden av gangtida — «ca.» i stedet', () => {
     const b = readFileSync('src/views/board.js', 'utf8');
-    expect(b).toMatch(/\(usikker \? 'ca\. ' : ''\) \+ wk\.mins \+ ' min gange'/);
+    expect(b).toMatch(/\(usikker \? 'ca\. ' : ''\) \+ varighetTekst\(wk\.mins\) \+ ' gange'/);   // v1.218.728: tidsrom-standarden (varighetTekst) i stedet for rå «N min»
     expect(b).not.toMatch(/\+ \(note \? ' · ' \+ note : ''\)/);
   });
 });

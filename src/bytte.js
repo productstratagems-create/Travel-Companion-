@@ -22,13 +22,14 @@
  * EN BLADMODUL. Den importerer bare `stopKey`, så den kan prøves uten
  * `track.js` og alt den drar med seg.
  */
+import { varighetTekst } from './ui/fmt.js';
 import { stopKey } from './stopId.js';
 
 const id = s => String(s || '');
 
 /** «4 min å gå», eller ingenting når gangen ikke er kjent eller er null. */
 function _gang(min) {
-  return Number.isFinite(min) && min > 0 ? ' · ' + min + ' min å gå' : '';
+  return Number.isFinite(min) && min > 0 ? ' · ' + varighetTekst(min) + ' å gå' : '';
 }
 
 /**

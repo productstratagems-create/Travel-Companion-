@@ -1,5 +1,5 @@
 import { LINJE_FARGE, modusGlyf } from './linjemerke.js';
-import { gåOmTekstLinje } from './fmt.js';
+import { gåOmTekstLinje, fmtMins, varighetTekst } from './fmt.js';
 import L from 'leaflet';
 import { stoppNavnSynlig } from './kartNivå.js';
 
@@ -469,7 +469,7 @@ export function vendorColour(operator) {
 const _esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** Tekst på én avgangsbrikke: «linje · N min», «gå om N min» (rekker) eller «gå nå»; «rekker ikke» dempes av klassen, ikke av tekst. Ren. */
 export function avgTekst(a) {
-  const tid = a && Number.isFinite(a.min) ? (a.min <= 0 ? 'nå' : a.min + ' min') : '';
+  const tid = a && Number.isFinite(a.min) ? (a.min <= 0 ? 'nå' : fmtMins(a.min)) : '';
   const gå = a && !a.dempet && a.rekker === 'rekker' && Number.isFinite(a.gåOm) ? gåOmTekstLinje(a.gåOm) : '';
   return [a && a.linje, gå || tid].filter(Boolean).join(' · ');
 }
@@ -493,7 +493,7 @@ export function stoppEtikettHtml(e, nivå) {
   const visGang = full || nivå >= 1;
   // STOPPNAVNET (v1.218.486): fra samme trinn som gåtid (`stoppNavnSynlig`, ui/kartNivå.js), over gåtid: «hvor» før «når». Stille prikker (uten tilbud) har ingen lapper og dermed intet navn.
   const navn = tb.length && e && e.navn && stoppNavnSynlig(nivå) ? '<span class="rs-mark-navn">' + _esc(e.navn) + '</span>' : '';
-  const gang = visGang && tb.length && Number.isFinite(tb[0].gangMin) ? '<span class="rs-mark-gang">' + (tb[0].gangMin <= 0 ? 'ved stoppet' : 'gåtid: ' + tb[0].gangMin + ' min') + '</span>' : '';
+  const gang = visGang && tb.length && Number.isFinite(tb[0].gangMin) ? '<span class="rs-mark-gang">' + (tb[0].gangMin <= 0 ? 'ved stoppet' : 'gåtid: ' + varighetTekst(tb[0].gangMin)) + '</span>' : '';
   // GÅTID PÅ ØVERSTE LINJE, AVGANGENE UNDER (v1.218.384): «gå 8 min» var tvetydig ved siden av «73 · 2 min»; nå står «gåtid: 8 min» alene, og linje + minutter ligger på linja under.
   if (glyfer) return '<div class="rs-mark rs-mark--tilbud' + (e && e.anbefalt ? ' rs-mark--anbefalt' : '') + (e && e.mål ? ' rs-mark--mål' : '') + (!full ? ' rs-mark--n' + nivå : '') + '">' + navn + '<span class="rs-mark-rad"><span class="rs-mark-glyfer">' + glyfer + '</span>' + gang + '</span>' + (brikker ? '<span class="rs-mark-avgr">' + brikker + '</span>' : '') + '</div>';
   const hode = '<span class="rs-mark-prikk"></span>';

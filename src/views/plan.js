@@ -9,7 +9,7 @@ import { logMsg } from '../ui/log.js';
 import { monterSjekkPanel } from './reiseSjekkPanel.js';
 import { ordnReiser, standardÅpen, søkeTekst, treffer, SØK_FRA_ANTALL } from '../planOversikt.js';
 import { foldÅpen, settFold } from '../ui/fold.js';
-import { clk, clkDay } from '../ui/fmt.js';
+import { clk, clkDay, fmtMins } from '../ui/fmt.js';
 import { state } from '../state.js';
 import { show, updateHeader, navTo } from '../ui/nav.js';
 import { confirmTap } from '../ui/confirm.js';
@@ -25,7 +25,7 @@ function pad(n) { return String(n).padStart(2, '0'); }
 function fmtCountdown(ms) {
   const m = Math.floor(ms / 60000);
   const s = Math.floor((ms % 60000) / 1000);
-  if (m >= 60) return Math.floor(m / 60) + 't ' + pad(m % 60) + 'm';
+  if (m >= 60) return fmtMins(m);   // 60 min og over: samme skrivemåte som resten (v1.218.728); under en time teller sekundene med
   if (m >= 1) return m + ' min ' + pad(s) + 's';
   return s + 's';
 }

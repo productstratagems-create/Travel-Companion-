@@ -13,7 +13,7 @@
  * tidligst-framme (standard, som før) · første-du-rekker · mest-margin (mest tid før du må gå). Ukjent verdi leses som standard. Lagringen ligger i anbefalingValg.js (denne er ren).
  */
 import { GEVINST_SAGT_MIN } from './terskler.js';
-import { fmtMins } from './ui/fmt.js';
+import { fmtMins, varighetTekst } from './ui/fmt.js';
 export const OPTIMALISER = Object.freeze(['tidligst-framme', 'første-du-rekker', 'mest-margin']);
 
 /** To raders framme-tid regnes som lik innenfor ett minutt (tiebreak på gange). */
@@ -49,15 +49,15 @@ export function marginTekst({ gåOm, buf = 0, målt = true, posGrå = false, ved
   // `min` = minutter margin du har lagt inn (tallet i den lukkede folden, Reisekort iterasjon 2); null når vi ikke kan stå inne for et tall (anslått gangtid, grå posisjon, ukjent, stram). Ukjent er ikke 0.
   if (posGrå) return { tone: 'usikker', tekst: 'Posisjonen er gammel — marginen er usikker.', min: null };
   // VED STOPPET (v1.218.552): ingen gange å ha margin på; det som gjelder er tiden til avgang. Bufferen din er ikke en margin når ingen går.
-  if (ved && Number.isFinite(minTilAvgang)) return { tone: 'ok', tekst: minTilAvgang < 1 ? 'Du står ved stoppet — avgangen går nå.' : 'Du står ved stoppet — avgangen går om ' + minTilAvgang + ' min.', min: null, ved: true };
+  if (ved && Number.isFinite(minTilAvgang)) return { tone: 'ok', tekst: minTilAvgang < 1 ? 'Du står ved stoppet — avgangen går nå.' : 'Du står ved stoppet — avgangen går om ' + varighetTekst(minTilAvgang) + '.', min: null, ved: true };
   if (!målt) return { tone: 'usikker', tekst: 'Gangtiden er anslått — marginen er usikker.', min: null };
   if (!Number.isFinite(gåOm)) return { tone: 'usikker', tekst: 'Vi vet ikke gangtiden ennå.', min: null };
   if (gåOm < 0) return { tone: 'stram', tekst: 'Stramt: du må løpe for å rekke den.', min: null };
   const ekstra = Math.max(0, Math.round(buf));
-  if (gåOm === 0) return { tone: ekstra >= 1 ? 'ok' : 'stram', tekst: ekstra >= 1 ? 'Gå nå — du rekker med ca. ' + ekstra + ' min margin.' : 'Stramt: gå nå.', min: ekstra >= 1 ? ekstra : null };
+  if (gåOm === 0) return { tone: ekstra >= 1 ? 'ok' : 'stram', tekst: ekstra >= 1 ? 'Gå nå — du rekker med ca. ' + varighetTekst(ekstra) + ' margin.' : 'Stramt: gå nå.', min: ekstra >= 1 ? ekstra : null };
   return ekstra >= 1
-    ? { tone: 'ok', tekst: 'Går du om ' + gåOm + ' min, rekker du med ca. ' + ekstra + ' min margin.', min: ekstra }
-    : { tone: 'ok', tekst: 'Går du om ' + gåOm + ' min, rekker du akkurat — ingen ekstra margin.', min: 0 };
+    ? { tone: 'ok', tekst: 'Går du om ' + varighetTekst(gåOm) + ', rekker du med ca. ' + varighetTekst(ekstra) + ' margin.', min: ekstra }
+    : { tone: 'ok', tekst: 'Går du om ' + varighetTekst(gåOm) + ', rekker du akkurat — ingen ekstra margin.', min: 0 };
 }
 
 /**

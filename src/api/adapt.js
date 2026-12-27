@@ -1,4 +1,5 @@
 import { haver } from '../haversine.js';
+import { varighetTekst } from '../ui/fmt.js';
 import { decodePolyline } from '../ui/polyline.js';
 import { normMode } from './stopCats.js';
 // Quays carry their own coordinates (the actual platform), distinct from
@@ -423,5 +424,5 @@ export function påstigningTs(c) {
 export function gåTilTekst(c) {
   const g = c && c._gåTil;
   if (!g || !g.navn) return null;
-  return 'gå ' + (g.min != null ? g.min + ' min ' : '') + 'til ' + g.navn;
+  return 'gå ' + (g.min != null ? varighetTekst(g.min) + ' ' : '') + 'til ' + g.navn;
 }

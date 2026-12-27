@@ -324,3 +324,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 237 | 1.218.725 | Trykk på anbefalt kort velger anbefalt avstigning. | Onboarding: ja — målet står valgt, uten ekstra spørsmål. |
 | 238 | 1.218.726 | ☕-stedene fra ✦-løpet; grupper redusert til mat og kultur. | Onboarding: forstår — utfasede grupper forsvinner stille fra filteret. |
 | 239 | 1.218.727 | Overskriften «beste stopp herfra» og anbefalt kort sier samme stopp. | Onboarding: forstår ja — ett navn; ingen ny flate. |
+| 240 | 1.218.728 | Tidsrom-standarden i hele appen (varighetTekst, vakttest). | Onboarding: ingen ny flate. |

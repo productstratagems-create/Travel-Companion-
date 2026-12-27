@@ -13,6 +13,12 @@ export function fmtMins(m) {
   return reisetidTekst(m);   // «5 min», «1 t», «1 t 15 min»: én skrivemåte (v1.218.721)
 }
 
+/** Et tidsrom i minutter (gangtid, ventetid, margin …) som tekst: «0 min» under ett minutt, ellers `fmtMins` («5 min», «1 t 5 min»). EN definisjon for all rå «N min» i appen (v1.218.728). */
+export function varighetTekst(m) {
+  const r = Math.round(m);
+  return !Number.isFinite(r) || r < 1 ? '0 min' : fmtMins(r);
+}
+
 /**
  * A countdown, or the clock time when counting down is the wrong form.
  *

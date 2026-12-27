@@ -7,6 +7,7 @@
  * Bare data raden alt har: turens kall etter ditt stopp, med tid og sted.
  * Ingen søk. Ren.
  */
+import { varighetTekst } from './ui/fmt.js';
 import { stopKey } from './stopId.js';
 
 /** Hvor mye lenger du går enn til ditt eget stopp, før det ikke er et råd. */
@@ -58,7 +59,7 @@ export function rekkLengerNed(kall, fra, slutt, gangTil, egenGang, nå) {
 
 /** Linja på raden. Én tekst for Rute og Auto-tavle. */
 export function rekkTekst(r, klokke) {
-  return 'rekk den på ' + r.stopp.navn + ' ' + klokke(r.ms) + ' · ' + (r.målt === false ? 'ca. ' : '') + r.gangMin + ' min å gå';
+  return 'rekk den på ' + r.stopp.navn + ' ' + klokke(r.ms) + ' · ' + (r.målt === false ? 'ca. ' : '') + varighetTekst(r.gangMin) + ' å gå';
 }
 
 /**

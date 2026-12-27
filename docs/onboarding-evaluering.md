@@ -322,3 +322,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 235 | 1.218.723 | Tidsrom-standarden på «senere»-tekst og gangtider. | Onboarding: ingen ny flate. |
 | 236 | 1.218.724 | Tidsrom-standarden i markørene (stripe-ikon, nedtelling). | Onboarding: ingen ny flate. |
 | 237 | 1.218.725 | Trykk på anbefalt kort velger anbefalt avstigning. | Onboarding: ja — målet står valgt, uten ekstra spørsmål. |
+| 238 | 1.218.726 | ☕-stedene fra ✦-løpet; grupper redusert til mat og kultur. | Onboarding: forstår — utfasede grupper forsvinner stille fra filteret. |

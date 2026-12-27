@@ -35,7 +35,7 @@ describe('steder: Geoapify først, Overpass som reserve (v1.218.709)', () => {
 });
 import { readFileSync } from 'node:fs';
 describe('standardhenteren', () => {
-  it('hentStederVedStopp bruker Geoapify-først-henteren som standard', () => {
-    expect(readFileSync('src/api/stederVedStopp.js', 'utf8')).toContain('hent = hentGruppeMedKilder, nå');
+  it('hentStederVedStopp bruker ✦-løpet som standard; Geoapify-først-henteren er foldet sammen (v1.218.726), bare når den sendes inn', () => {
+    expect(readFileSync('src/api/stederVedStopp.js', 'utf8')).toContain('hent = null, hentOpp = hentOpplevelser');
   });
 });

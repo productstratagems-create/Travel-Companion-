@@ -1,0 +1,26 @@
+name: Kjøretøy-probe (Enturs sanntidsposisjoner)
+
+# Fase 1 i «Bussen nærmer seg» (docs/kjøretøydekning.md): en måling av dekning, ferskhet, ID-samsvar og CORS mot det ekte API-et
+# (sandkassen når ikke api.entur.io). Kun manuell start, ingen cron, committer ingenting. Ingen secrets trengs.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  maal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/maal-kjoretoy.mjs kjoretoy-probe
+      - name: Sammendrag i jobbsammendraget
+        if: always()
+        run: |
+          { echo '```json'; cat kjoretoy-probe/sammendrag.json 2>/dev/null || echo '{}'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: kjoretoy-probe, path: kjoretoy-probe, retention-days: 7 }

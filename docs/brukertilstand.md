@@ -1901,3 +1901,11 @@ Onboarding: teksten i panelet sier nå hvor stedene gjelder (finner/forstår/ver
 **Ikke verifisert:** utseendet på ekte telefon (iOS-Safari, safe-area) og med ekte Entur-data; sett i 390 px lys og mørk i Chromium med appens CSS og en fikstur. Den faste toppen blir litt høyere når «Du har valgt …» vises (flyttet fra lista).
 
 Onboarding: Fokus har nå en synlig knapp med ord (finnes), «FRA»/«REISEN» sier hva sonene er (forstår); «Vis alle» står der filteret står.
+
+## 315. Veimeldinger: probe mot Statens vegvesen (v1.218.738)
+
+**Hva brukeren ser:** ingenting ennå. Dette er fase 1: en manuell måling i GitHub Actions som viser hva Vegvesens DATEX-tjeneste faktisk leverer, før vi bygger visningen på raden og kartet.
+
+**Ikke verifisert:** alt om Vegvesens svar (krever bestilt tilgang og én kjøring av workflowen).
+
+Onboarding: ingen brukerflate

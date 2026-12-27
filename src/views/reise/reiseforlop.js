@@ -1,4 +1,5 @@
 /** REISE: reiseforløpet (DOM): hele reisen i kronologisk rekkefølge, aktiv etappe fremhevet, tidligere og kommende synlige. Snarveier (mot sentrum/hjemover) i DISCOVER. */
+import { varighetTekst } from '../../ui/fmt.js';
 import { el } from '../pakkerDom.js';
 import { linjemerke } from '../../ui/linjemerke.js';
 import { tavleRadHtml } from '../../ui/tavleRad.js';
@@ -12,7 +13,7 @@ function etappe(doc, r) {
     el(doc, 'div', { class: 'rs-etappe-tekst' },
       el(doc, 'div', { class: 'rs-etappe-topp' }, badge(doc, r.linje), ' ', el(doc, 'strong', { text: r.mot ? `mot ${r.mot}` : `${r.fra} → ${r.til}` }), r.status === 'aktiv' ? el(doc, 'span', { class: 'rs-nå', text: 'nå' }) : null),
       el(doc, 'div', { class: 'rs-etappe-tid', text: [r.fra && r.til ? `${r.fra} ${r.fraKl || ''} → ${r.til} ${r.tilKl || ''}`.replace(/\s+/g, ' ').trim() : [r.fraKl, r.tilKl].filter(Boolean).join(' → '), r.spor ? `spor ${r.spor}` : null].filter(Boolean).join(' · ') }),
-      r.gåEtterMin != null ? el(doc, 'div', { class: 'rs-etappe-gang', text: `${r.gåEtterMin} min å gå etterpå` }) : null));
+      r.gåEtterMin != null ? el(doc, 'div', { class: 'rs-etappe-gang', text: `${varighetTekst(r.gåEtterMin)} å gå etterpå` }) : null));
 }
 
 export function fyllForløp(doc, rot, forløp, vekt, h) {

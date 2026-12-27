@@ -1,3 +1,4 @@
+import { varighetTekst } from '../ui/fmt.js';
 import { stopKey } from '../stopId.js';
 /**
  * What underveis knows about its own data — and when it knows nothing.
@@ -90,7 +91,7 @@ export function liveness(o) {
     // «ingen nytt på 9 min», not «ingen nytt på for 9 min siden»: the
     // preposition is already in the sentence, so this one takes the duration
     // bare while «sist …» above takes the whole phrase.
-    return mk('borte', ageMs, ageMins, 'ingen nytt på ' + ageMins + ' min');
+    return mk('borte', ageMs, ageMins, 'ingen nytt på ' + varighetTekst(ageMins));
   }
 
   if (ageMs > STALE_AFTER_MS) {
@@ -113,7 +114,7 @@ function mk(kind, ageMs, ageMins, label) {
  */
 export function agoText(mins) {
   if (!Number.isFinite(mins) || mins <= 0) return 'nå nettopp';
-  return 'for ' + mins + ' min siden';
+  return 'for ' + varighetTekst(mins) + ' siden';
 }
 
 /**

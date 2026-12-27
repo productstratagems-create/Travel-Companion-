@@ -46,7 +46,7 @@ import { lastHånd } from '../haand.js';
 import { RUTE_KART_FORMER } from './board.js';
 import { renderAlertsInto } from '../ui/alerts.js';
 import { liveness, legCancelled } from '../api/liveness.js';
-import { fmtMins, makeSuggBtn, esc, venueDetailHtml } from '../ui/fmt.js';
+import { fmtMins, varighetTekst, makeSuggBtn, esc, venueDetailHtml } from '../ui/fmt.js';
 import L from 'leaflet';
 import { tokens, alpha } from '../ui/themeTokens.js';
 import { fetchWalkRoute } from '../api/route.js';
@@ -783,7 +783,7 @@ export function connAlertHtml(legs, i, extraMins) {
   // «2 min byttetid» about a change it had judged comfortable.
   return '<div class="conn-alert conn-alert-risk">'
     + esc(nextLeg.lineCode) + ' venter'
-    + (tx.margin > 0 ? ' · ' + tx.margin + ' min byttetid' : '')
+    + (tx.margin > 0 ? ' · ' + varighetTekst(tx.margin) + ' byttetid' : '')
     + (nextLeg.quay ? ' · Spor ' + esc(nextLeg.quay) : '')
     + '</div>';
 }
@@ -1595,7 +1595,7 @@ function _mobilitySectionHtml() {
       + '<span class="mob-meta">' + meta.join(' · ') + '</span>'
       + '</div>'
       + '<div class="mob-time' + (isBest ? ' mob-time-best' : '') + '">'
-      + '<span class="mob-total">' + o.total + ' min</span>'
+      + '<span class="mob-total">' + varighetTekst(o.total) + '</span>'
       + (o.rideT > 0 ? '<span class="mob-breakdown">' + o.walkT + 'g + ' + o.rideT + 'r</span>' : '')
       + '</div>'
       + '</button>';
@@ -1960,7 +1960,7 @@ export function renderTrack() {
       nEl.innerHTML = (() => {
         if (ml < 60) return ml + '<span class="cnt-unit">min</span>';
         const h = Math.floor(ml / 60), rm = ml % 60;
-        return h + 't<span class="cnt-unit">' + (rm > 0 ? rm + 'm' : '') + '</span>';
+        return h + ' t<span class="cnt-unit">' + (rm > 0 ? rm + ' min' : '') + '</span>';
       })();
       nEl.className = 'track-num' + (mLeft <= 2 ? ' urgent' : '');
       lEl.textContent = isLastLeg ? 'til ankomst'
@@ -1984,7 +1984,7 @@ export function renderTrack() {
       nEl.innerHTML = (() => {
         if (md < 60) return md + '<span class="cnt-unit">min</span>';
         const h = Math.floor(md / 60), rm = md % 60;
-        return h + 't<span class="cnt-unit">' + (rm > 0 ? rm + 'm' : '') + '</span>';
+        return h + ' t<span class="cnt-unit">' + (rm > 0 ? rm + ' min' : '') + '</span>';
       })();
       nEl.className = 'track-num' + (mToDep <= 1 ? ' urgent' : '');
       lEl.textContent = 'til avgang';
@@ -2246,7 +2246,7 @@ export function renderTrack() {
       headerHtml = '<div class="ct-detail">'
         + linjemerke({ kode: leg.lineCode, farge: leg.lineBg, tekst: leg.lineFg, linjeId: leg.lineRef, modus: leg.mode })
         + (leg.frontText ? '<span class="ct-dest">' + leg.frontText + '</span>' : '')
-        + (nextLegDelayMins > 1 ? '<span class="ct-delay-tag">+' + nextLegDelayMins + ' min</span>' : '')
+        + (nextLegDelayMins > 1 ? '<span class="ct-delay-tag">+' + varighetTekst(nextLegDelayMins) + '</span>' : '')
         + '</div>'
         + '<div class="ct-detail ct-detail-2">'
         + (leg.quay ? '<span class="ct-quay">spor ' + leg.quay + '</span>' : '')
@@ -2318,7 +2318,7 @@ export function renderTrack() {
         + '</div>'
         + '<div class="alight-card-meta">'
         + (nextLeg.quay ? '<span class="alight-platform">Spor ' + nextLeg.quay + '</span>' : '')
-        + (depClk ? '<span>avg ' + depClk + (delayMins > 1 ? ' <span class="alight-delayed">+' + delayMins + ' min</span>' : '') + '</span>' : '')
+        + (depClk ? '<span>avg ' + depClk + (delayMins > 1 ? ' <span class="alight-delayed">+' + varighetTekst(delayMins) + '</span>' : '') + '</span>' : '')
         + '</div>'
         + '</div>';
     }
@@ -2380,7 +2380,7 @@ export function renderTrack() {
       + '<div class="alight-card-dest-name">' + esc(displayStn(state.jny.dest)) + '</div>'
       + (arrQuay ? '<div class="alight-quay">spor ' + esc(arrQuay) + '</div>' : '')
       + (walkMins !== null
-        ? '<div class="alight-walk">🚶 ' + walkMins + ' min gangavstand</div>'
+        ? '<div class="alight-walk">🚶 ' + varighetTekst(walkMins) + ' gangavstand</div>'
         : '')
       + (weatherSnippet
         ? '<div class="alight-weather">' + weatherSnippet + '</div>'

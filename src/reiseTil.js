@@ -5,6 +5,7 @@
  * framme. Fakta på radene («ingen bytte», «minst gange»), ingen rangering —
  * «ingen dom» (docs/onboarding-forslag.md). Ren.
  */
+import { varighetTekst } from './ui/fmt.js';
 import { adaptTripPattern } from './api/adapt.js';
 import { legStart, legSlutt, framme } from './etappetid.js';
 import { SLAKK_FORSLAG_MIN } from './terskler.js';
@@ -86,9 +87,9 @@ export function kombiRader(rader, o = {}) {
   const ut = kol.filter(r => r.bytter >= 1 && (best == null || r.ank <= best - Math.max(krav, 1) || (slakk > 0 && r.ank <= best + slakk))).map(r => {
     const raskere = best == null ? null : Math.round((best - r.ank) / 60000);
     const fakta = r.fakta.filter(f => f !== 'minst gange');
-    if (raskere != null && raskere >= (slakk > 0 ? KOMBI_MIN_GEVINST_MIN : 1)) fakta.push(raskere + ' min raskere');
+    if (raskere != null && raskere >= (slakk > 0 ? KOMBI_MIN_GEVINST_MIN : 1)) fakta.push(varighetTekst(raskere) + ' raskere');
     else if (raskere != null && slakk > 0 && raskere > -KOMBI_MIN_GEVINST_MIN) fakta.push('omtrent like tidlig framme');   // innen 3 min: ingen dom (v1.218.285: «2 min raskere» var støy)
-    else if (raskere != null && slakk > 0) fakta.push(-raskere + ' min senere');
+    else if (raskere != null && slakk > 0) fakta.push(varighetTekst(-raskere) + ' senere');
     if (best == null) fakta.push('eneste vei dit');
     return { ...r, fakta };
   });

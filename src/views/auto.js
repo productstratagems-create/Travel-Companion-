@@ -29,7 +29,7 @@ import { aktiverReisekort, reisekortBunn, reisekortDrar } from '../ui/reisekort.
 import { nivåTak, symbolNivå, ledigFlate } from '../ui/kartNivå.js';
 import { linjemerke, modusOrd } from '../ui/linjemerke.js';
 import { lappMedLogo } from '../ui/tilbyderlogo.js';
-import { esc, clk, clkDay, gåOmDel, gåOmTekstLinje, fmtMins } from '../ui/fmt.js';
+import { esc, clk, clkDay, gåOmDel, gåOmTekstLinje, fmtMins, varighetTekst } from '../ui/fmt.js';
 import { vedMåletHtml, synligeSteder, åpneStedArk, radStederTekst } from '../ui/vedMålet.js';
 import { fetchWeather } from '../api/weather.js';
 import { oppdatertTekst, OPPDATERT_GAMMEL_MIN } from '../oppdatert.js';
@@ -1193,7 +1193,7 @@ export function _setStopsOpen(v) { _stopsShown = !!v; }
  */
 /** Seconds as something to read: «40 s», «3 min». */
 function _etaOrd(sec) {
-  return sec < 90 ? Math.round(sec / 10) * 10 + ' s' : Math.round(sec / 60) + ' min';
+  return sec < 90 ? Math.round(sec / 10) * 10 + ' s' : varighetTekst(Math.round(sec / 60));
 }
 
 export function stopHeadHtml(stop, count, open, extra) {
@@ -2063,7 +2063,7 @@ function _ovTurSeksjon(nå) {
   _ovGrenerNå = { stoppId: st.id, rader: v.ov.rader };
   // Sporene til overgangene (hurtigbufret, én gang per tur) — kartet tegner grenene når de er der; nøkkelen får 's' da.
   v.ov.rader.forEach(r => { if (r.c.journeyId && journeyShapeCached(r.c.journeyId) === undefined) fetchJourneyShape(r.c.journeyId).catch(() => {}); });
-  return '<div class="ov-rk"><div class="ov-rk-tittel">Bytte ved ' + esc(st.name) + ' · om ' + v.minTil + ' min</div>' + overgangerHtml(v.ov, st.name, true) + '</div>';
+  return '<div class="ov-rk"><div class="ov-rk-tittel">Bytte ved ' + esc(st.name) + ' · om ' + varighetTekst(v.minTil) + '</div>' + overgangerHtml(v.ov, st.name, true) + '</div>';
 }
 
 /* «RASKERE HVIS DU GÅR AV HER» (src/raskere.js). Hentet én gang per neste
@@ -2185,7 +2185,7 @@ export function gåHitRamme(userPos, råd) {
 /** Kortene: bare der rådet er et annet stopp enn de du ser. */
 export function gåHitKortHtml(liste, nå) {
   return liste.map(({ id, navn, råd }) => {
-    const gå = råd.gangMin <= 0 ? 'gå til ' : 'gå ' + råd.gangMin + ' min til ';
+    const gå = råd.gangMin <= 0 ? 'gå til ' : 'gå ' + varighetTekst(råd.gangMin) + ' til ';
     const how = gå + råd.stoppNavn + (råd.spor ? ' · spor ' + råd.spor : '');
     // Målet står alt som kortets tittel.
     const ta = rådReiseTekst(råd, null, clk);
@@ -2239,10 +2239,10 @@ export function raskereHtml(svar) {
   const til = f && f.mode === 'foot' && første.fromPlace && første.fromPlace.name;
   const gåMin = til && f.expectedStartTime && f.expectedEndTime
     ? Math.round((new Date(f.expectedEndTime) - new Date(f.expectedStartTime)) / 60000) : null;
-  const gå = til && til !== svar.navn ? ' (gå ' + (gåMin != null ? gåMin + ' min ' : '') + 'til ' + esc(til) + ')' : '';
+  const gå = til && til !== svar.navn ? ' (gå ' + (gåMin != null ? varighetTekst(gåMin) + ' ' : '') + 'til ' + esc(til) + ')' : '';
   return '<div class="rask-rad">raskere å gå av på ' + esc(svar.navn) + ': '
     + '<b>' + esc(ln) + '</b> ' + går + gå + (legs.length > 1 ? ' (' + (legs.length - 1) + ' bytte)' : '')
-    + ' → ' + esc(svar.mål) + ' ' + clk(svar.r.framMs) + ' · <b>' + svar.r.sparerMin + ' min tidligere</b></div>';
+    + ' → ' + esc(svar.mål) + ' ' + clk(svar.r.framMs) + ' · <b>' + varighetTekst(svar.r.sparerMin) + ' tidligere</b></div>';
 }
 
 /* LINJER OG VIKTIGHET hentes her, én gang per holdeplass, for HELE lista —
@@ -4004,7 +4004,7 @@ export function halvveis(pts) {
 
 export function gangLapp(s) {
   const w = walkMinsTo(s);
-  return s.name + (w ? ' · ' + w.mins + ' min' : (s.distM != null ? ' · ' + s.distM + ' m' : ''));
+  return s.name + (w ? ' · ' + varighetTekst(w.mins) : (s.distM != null ? ' · ' + s.distM + ' m' : ''));
 }
 
 /* SKJULT KART huskes i `t.autoKart` (v1.218.4). Følger profilen (ALL_KEYS). */
@@ -4829,7 +4829,7 @@ function _renderMap() {
     if (h && Number.isFinite(h.lat) && !(x && (x.tilbud || x.anbefalt) && _andre.includes(h))) {
       const w = walkMinsTo(h);
       L.marker([h.lat, h.lon], { icon: makeStopIcon(normMode((h.modes || [])[0]), (h.modes || []).length, { primary: true }), keyboard: false })
-        .bindTooltip(esc((h.name || '') + (w && Number.isFinite(w.mins) ? ' · ' + (w.målt === false ? 'ca. ' : '') + w.mins + ' min' : '')), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
+        .bindTooltip(esc((h.name || '') + (w && Number.isFinite(w.mins) ? ' · ' + (w.målt === false ? 'ca. ' : '') + varighetTekst(w.mins) : '')), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
         .addTo(_aLayer);
     }
   }
@@ -4903,7 +4903,7 @@ function _renderMap() {
   // bare går til stoppet — etter siste veivalg.
   if (_pilleVis) {
     L.marker(pillePunkt(walkPts, _tre.veivalg), { icon: L.divIcon({ className: 'gang-pille-anker', html: '', iconSize: [1, 1] }), keyboard: false, interactive: false })
-      .bindTooltip('🚶 ' + (_gm.målt === false ? 'ca. ' : '') + _gm.mins + ' min', { permanent: true, direction: 'center', className: 'map-label gang-pille' })
+      .bindTooltip('🚶 ' + (_gm.målt === false ? 'ca. ' : '') + varighetTekst(_gm.mins), { permanent: true, direction: 'center', className: 'map-label gang-pille' })
       .addTo(_aLayer);
   }
   _tre.veivalg.forEach(v => L.marker(v, { icon: L.divIcon({ className: 'veivalg-merke', html: '<span></span>', iconSize: [16, 16], iconAnchor: [8, 8] }), keyboard: false, interactive: false })
@@ -4915,11 +4915,11 @@ function _renderMap() {
   }
   if (_gr && Number.isFinite(_gr.lat)) {
     L.marker([_gr.lat, _gr.lon], { icon: makeStopIcon(normMode(_gr.modus), 1, { primary: true }) })
-      .bindTooltip(esc(_gr.stoppNavn + (_gr.spor ? ' · spor ' + _gr.spor : '') + ' · ' + _gr.gangMin + ' min'), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
+      .bindTooltip(esc(_gr.stoppNavn + (_gr.spor ? ' · spor ' + _gr.spor : '') + ' · ' + varighetTekst(_gr.gangMin)), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
       .addTo(_aLayer);
   }
   if (_alt && userPos && Number.isFinite(_alt.lat)) {
-    const gm = Number.isFinite(_alt.gangMin) ? ' · ' + (_alt.målt === false ? 'ca. ' : '') + _alt.gangMin + ' min' : '';
+    const gm = Number.isFinite(_alt.gangMin) ? ' · ' + (_alt.målt === false ? 'ca. ' : '') + varighetTekst(_alt.gangMin) : '';
     // SAMME LAPP SOM STOPPET DITT (v1.218.238). Spurt: «Hvorfor er det ikke
     // samme info på lappen ved Stenbråten som ved Mortensrud?» Én definisjon:
     // navn · gangtid, og linjene derfra med den førstes «gå om» (stoppLinjerLapp).
@@ -6321,14 +6321,14 @@ export function gåHjemHtml(hs, gangTilStopp) {
   const g = hs && hs.gange;
   if (!g) return '';
   const hjem = (hjemStopp()[0] || {}).name || 'hjem';
-  return '<div class="at-gaa-hjem">\u{1F6B6} gå hjem: ca. ' + esc(String((gangTilStopp || 0) + g.gangMin)) + ' min til ' + esc(hjem) + ' — raskere enn å vente på en avgang</div>';
+  return '<div class="at-gaa-hjem">\u{1F6B6} gå hjem: ca. ' + esc(varighetTekst((gangTilStopp || 0) + g.gangMin)) + ' til ' + esc(hjem) + ' — raskere enn å vente på en avgang</div>';
 }
 /** «Raskest hjem» fra et annet stopp — én definisjon, tavla og Auto-reise (v1.218.156). */
 function raskestHjemHtml(hs, nær, linjerHer) {
   const rk = hs && hs.raskest;
   if (!annetHjemStopp(rk, nær, linjerHer)) return '';
   return '<button type="button" class="at-raskest" data-pin="' + esc(rk.fraId) + '">raskest hjem: '
-    + esc((rk.gangMin > 0 ? 'gå ' + rk.gangMin + ' min til ' : 'fra ') + rk.fraNavn + ' · linje ' + rk.kode + (Number.isFinite(rk.går) ? ' · går ' + clk(rk.går) : '')) + ' →</button>';
+    + esc((rk.gangMin > 0 ? 'gå ' + varighetTekst(rk.gangMin) + ' til ' : 'fra ') + rk.fraNavn + ' · linje ' + rk.kode + (Number.isFinite(rk.går) ? ' · går ' + clk(rk.går) : '')) + ' →</button>';
 }
 /**
  * Seksjonenes rekkefølge i Auto-reise (v1.218.156): fra kl. 14 og gjennom
@@ -8194,7 +8194,7 @@ export function kortHtml(x, n) {
   const ln = (o.d.lines && o.d.lines[0]) || {};
   // «gå om N min» — det kortet manglet: det sa når toget går, ikke når DU går.
   // Over en time fram (et valgt tidspunkt): klokkeslett, ikke «gå om 1068 min» (v1.218.136).
-  const gå = Number.isFinite(o.gåMin) ? (o.gåMin <= 0 ? ' · gå nå' : o.gåMin > 60 ? ' · gå ' + clk(Date.now() + o.gåMin * 60_000) : ' · gå om ' + o.gåMin + ' min') : '';
+  const gå = Number.isFinite(o.gåMin) ? (o.gåMin <= 0 ? ' · gå nå' : ' · ' + gåOmTekstLinje(o.gåMin)) : '';
   const how = 'mot ' + o.d.frontText + (q ? ' · ' + q : '') + ' · går ' + clk(o.ms) + gå;
   // Ordene for en skjermleser. Et merke er en farge, og en forskjell som bare
   // er en farge er en forskjell halve lesergruppa ikke har.

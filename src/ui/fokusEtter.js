@@ -3,7 +3,7 @@
  * strekk (siste gange, N min igjen) og framme. Presentasjon av det appen allerede har lagret (`derEtter`) og posisjonen den har — ingen ny regel. Uten posisjon, eller med grå prikk,
  * står bare det appen vet fra reisesøket (opprinnelig gangtid), aldri «ved» eller «framme». Ren.
  */
-import { esc, clk } from './fmt.js';
+import { esc, clk, varighetTekst } from './fmt.js';
 
 export const FRAMME_M = 40;       // innen så langt fra målet er du framme
 export const VED_M = 120;         // = AT_STOP_M (api/approach.js), bundet av test
@@ -33,7 +33,7 @@ export function fokusEtterHtml({ etter, nå, pos = null } = {}) {
   const fase = etterFase({ etter, nå, pos });
   if (!fase) return '';
   const ok = pos && !pos.grå && Number.isFinite(pos.igjenMin);
-  const gang = etter.gangMin ? etter.gangMin + ' min gange' : '';
+  const gang = etter.gangMin ? varighetTekst(etter.gangMin) + ' gange' : '';
   let hvor = 'Du gikk av ved <b>' + esc(etter.stopp.name) + '</b>', hero = '', rad = '', stram = false;
   if (fase === 'framme') { hvor = 'Du er framme'; hero = '<b>' + esc(etter.mål) + '</b>'; }
   else if (fase === 'strekk') {
@@ -47,8 +47,8 @@ export function fokusEtterHtml({ etter, nå, pos = null } = {}) {
       stram = gåNå;
       hero = gåNå ? '<b>gå nå</b>' : '<small>bytt til</small><b>' + esc(b.kode) + '</b>' + (b.front ? '<small>mot ' + esc(b.front) + '</small>' : '');
       if (gåNå) rad += ledd('til ' + b.kode + (b.front ? ' mot ' + b.front : ''));
-      rad += [b.ms != null ? (fase === 'ved' ? 'du er ved stoppet · går ' : 'går ') + clk(b.ms) + (min != null && min >= 0 ? ' · om ' + min + ' min' : '') : '',
-        b.spor ? 'spor ' + b.spor : '', fase === 'ved' ? '' : (ok ? pos.igjenMin + ' min å gå' : gang)].filter(Boolean).map(ledd).join('');
+      rad += [b.ms != null ? (fase === 'ved' ? 'du er ved stoppet · går ' : 'går ') + clk(b.ms) + (min != null && min >= 0 ? ' · om ' + varighetTekst(min) : '') : '',
+        b.spor ? 'spor ' + b.spor : '', fase === 'ved' ? '' : (ok ? varighetTekst(pos.igjenMin) + ' å gå' : gang)].filter(Boolean).map(ledd).join('');
     }
   }
   return '<section class="fokus-etter fokus-ombord' + '' + '" data-fase="etter" data-etter="' + fase + '" aria-label="Etter avstigning">'

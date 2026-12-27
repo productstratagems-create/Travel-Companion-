@@ -1,6 +1,6 @@
 import { linjemerke } from '../ui/linjemerke.js';
 import config from '../config.js';
-import { clk, clkDay } from '../ui/fmt.js';
+import { clk, clkDay, varighetTekst } from '../ui/fmt.js';
 import { state, intervals } from '../state.js';
 import { fetchJourneyMeta } from '../api/entur.js';
 import { joinJourney } from '../journey.js';
@@ -73,7 +73,7 @@ function _resultHtml(meta) {
     + '<span class="tb-dest">' + esc(meta.dest || '') + '</span>'
     + (meta.cancelled
       ? '<span class="dep-cancelled">innstilt</span>'
-      : meta.delayMins > 1 ? '<span class="dep-tag">+' + meta.delayMins + ' min</span>' : '')
+      : meta.delayMins > 1 ? '<span class="dep-tag">+' + varighetTekst(meta.delayMins) + '</span>' : '')
     + '</div>'
     + '<button class="spec-track-btn" id="spec-track" type="button">spor denne reisen →</button>'
     + '<div class="spec-stops">' + rows + '</div>';

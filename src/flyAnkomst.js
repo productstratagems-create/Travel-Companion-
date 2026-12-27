@@ -5,7 +5,7 @@
  * APPEN ANTAR INGENTING om innsjekk eller sikkerhetskontroll og kjenner ikke flytiden: tiden brukeren skriver ER tiden hun må være ved flyplassen. Ren.
  */
 import { reiseRader } from './reiseTil.js';
-import { clk } from './ui/fmt.js';
+import { clk, varighetTekst } from './ui/fmt.js';
 
 /** Hvor mange timer FØR fristen hvert framover-søk starter (de nærmeste først i tid): 4 søk. */
 export const FLY_VINDU_TIMER = [4, 2.5, 1.5, 1];
@@ -60,5 +60,5 @@ export function fristDato(ms, nå = Date.now()) {
 /** «Reis senest kl. 07:00 — framme 07:35 · 25 min før» (med dato foran klokka når den ikke er i dag). Ren. */
 export function senestTekst(r, nå = Date.now()) {
   if (!r || !Number.isFinite(r.avgangMs) || !Number.isFinite(r.ankMs)) return '';
-  return 'Reis senest ' + fristDato(r.avgangMs, nå) + 'kl. ' + clk(r.avgangMs) + ' — framme ' + clk(r.ankMs) + (Number.isFinite(r.margMin) ? ' · ' + r.margMin + ' min før' : '');
+  return 'Reis senest ' + fristDato(r.avgangMs, nå) + 'kl. ' + clk(r.avgangMs) + ' — framme ' + clk(r.ankMs) + (Number.isFinite(r.margMin) ? ' · ' + varighetTekst(r.margMin) + ' før' : '');
 }

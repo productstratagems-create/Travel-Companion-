@@ -10,6 +10,7 @@
  * «ETT BYTTE (eksperiment)» i src/views/auto.js.
  */
 import { utforsk } from '../nettverksutforsker.js';
+import { varighetTekst, gåOmTekstLinje } from '../ui/fmt.js';
 import { ettByttePer, ettByttVeier, kommunerI, oftest, reiseSammendrag, FASETTER, FASETT_NAVN, listerHolder } from '../ettBytte.js';
 /** Knappene som vises (v1.218.320): bare retning og kommune. De andre fasettene er fortsatt kode, men ikke valg. */
 export const FASETTER_VIST = Object.freeze(['retning', 'kommune']);
@@ -269,7 +270,7 @@ export function forhåndHtml(r, esc, nå = Date.now()) {
   const be = _forhBerik.get(o.navn), k = kortData(o, null, [], be), hvorfor = k.hvorfor;
   const avst = k.gang.type === 'målt' ? k.gang.tekst + ' å gå' : k.gang.tekst === 'ved stoppet' ? 'opplevelsen ligger ved stoppet' : k.gang.tekst + ' i luftlinje';
   const plan = sjekkReise(sted.id, nå);
-  const reise = plan ? plan.linjer.map(l => l.kode).join(' → ') + (plan.fra ? ' fra ' + plan.fra : '') + ' · ' + (plan.gåOm <= 0 ? 'går nå' : 'gå om ' + plan.gåOm + ' min') : 'trykk for å se reisen dit';
+  const reise = plan ? plan.linjer.map(l => l.kode).join(' → ') + (plan.fra ? ' fra ' + plan.fra : '') + ' · ' + (plan.gåOm <= 0 ? 'går nå' : gåOmTekstLinje(plan.gåOm)) : 'trykk for å se reisen dit';
   return '<div class="eb-forh" role="button" tabindex="0" data-eb-forh="' + esc(r.retning + '|' + sted.id + '|' + o.navn) + '"><div class="eb-forh-tekst"><div class="eb-forh-merke">' + esc(grunn.etikett) + (gruppe ? ' i ' + esc(gruppe.toLowerCase()) : '') + '</div>'
     + '<div class="eb-forh-navn">' + esc(o.navn) + '</div>'
     + '<div class="eb-forh-hva">' + esc(k.hva) + '</div>'
@@ -293,7 +294,7 @@ export function katVelgerHtml(esc) {
 /** «Ingen reise» sier hva søket var — aldri «utilgjengelig» (presisering, 25.11). */
 export function ingenReiseTekst(s) {
   return 'ingen kollektivreise i søket ' + søkTekst(s.søkt) + ' — det betyr ikke at stedet ikke kan nås'
-    + (s.gangHele ? ' · gange hele veien: ' + s.gangHele.min + ' min (' + (s.gangHele.m / 1000).toFixed(1).replace('.', ',') + ' km, Entur)' : '');
+    + (s.gangHele ? ' · gange hele veien: ' + varighetTekst(s.gangHele.min) + ' (' + (s.gangHele.m / 1000).toFixed(1).replace('.', ',') + ' km, Entur)' : '');
 }
 /* VALGT OPPLEVELSE — én tilstand for liste og kart (§18). */
 let _valgtOppl = null;   // { stedId, navn }

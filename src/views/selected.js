@@ -64,7 +64,7 @@ function _tegnSelFokus() {
     tekst: utsnitt ? 'hele reisen' : fokusTekst(_selFokus, false).replace(/^\S+\s/, ''), aktiv: _selFokus !== 'oversikt' });
 }
 import { renderAlertsInto } from '../ui/alerts.js';
-import { fmtMins } from '../ui/fmt.js';
+import { fmtMins, varighetTekst } from '../ui/fmt.js';
 import L from 'leaflet';
 import { createMap, bindMapExpand, fitExpandedMap, drawRoute, drawWalk, userDot, drawLeg, fitPadding } from '../ui/map.js';
 import { tokens } from '../ui/themeTokens.js';
@@ -159,7 +159,7 @@ export function sammendragHtml(o) {
       + '<span class="ss-sted">' + esc(til || '') + '</span>'
       + (ankSpor ? '<span class="ss-spor">' + esc(ankSpor) + '</span>' : '')
       + '<span class="ss-tid">' + clk(ank) + '</span>'
-      + (Number.isFinite(min) ? '<span class="ss-min">' + min + ' min</span>' : '')
+      + (Number.isFinite(min) ? '<span class="ss-min">' + varighetTekst(min) + '</span>' : '')
       + '</div>'
     : '';
   const b = bl ? beleggTekst(bl) : null;
@@ -208,7 +208,7 @@ function _retningHtml(dir, rekk) {
     + '<span class="sel-heading-arrow" style="transform:rotate(' + Math.round(r.deg) + 'deg)"'
     + ' aria-hidden="true">↑</span>'
     + '<span class="sel-heading-dist">' + dist + '</span>'
-    + '<span class="sel-heading-walk">' + r.mins + ' min å gå</span>'
+    + '<span class="sel-heading-walk">' + varighetTekst(r.mins) + ' å gå</span>'
     + '</div>'
     // NESTE SVING (v1.218.192, src/gangSteg.js): bare ved beslutningspunkter.
     + _svingHtml(rekk);
@@ -265,7 +265,7 @@ export function _hero(secsToLeave, depTs, now, rcls) {
     return { num: Math.floor(secsToLeave / 60), unit: 'min', lbl: 'til du bør gå' };
   }
   const h = Math.floor(secsToLeave / 3600), rm = Math.floor((secsToLeave % 3600) / 60);
-  return { num: h + ' t', unit: rm > 0 ? rm + ' min' : '', lbl: 'til du bør gå' };
+  return { num: h + ' t', unit: rm > 0 ? varighetTekst(rm) : '', lbl: 'til du bør gå' };
 }
 
 let _selWeather = null;
@@ -1557,7 +1557,7 @@ function _refreshSelDisplay() {
       html = '<div class="jny-status-bar jny-status-cancelled">Avgangen er innstilt</div>';
     } else {
       if (meta.delayMins >= 2) {
-        html += '<div class="jny-status-bar jny-status-delay">+' + meta.delayMins + ' min forsinkelse</div>';
+        html += '<div class="jny-status-bar jny-status-delay">+' + varighetTekst(meta.delayMins) + ' forsinkelse</div>';
       }
       if (meta.quay && origQuay && meta.quay !== origQuay) {
         html += '<div class="jny-status-bar jny-status-quay">Spor endret til ' + meta.quay + '</div>';

@@ -18,6 +18,7 @@
  * linjen merket «GÅ LENGER (eksperiment)» i src/views/auto.js og
  * innstillingen (index.html #pref-gangalt, src/views/settings.js).
  */
+import { varighetTekst } from './ui/fmt.js';
 import { storage } from './storage.js';
 
 export const GANG_ALTERNATIV = true;
@@ -75,7 +76,7 @@ export function gangAlternativRader(rader, { gangTak = GANG_ALT_STANDARD, mot: s
     const min = Math.round((r.ank - mot.ank) / 60000);
     const bytter = mot.bytter - r.bytter;
     // Ett minutt er avrunding, ikke en forskjell: «samme ankomst som …»; ellers «N min senere/tidligere enn …».
-    const tid = Math.abs(min) <= 1 ? 'samme ankomst som ' : min > 0 ? min + ' min senere enn ' : -min + ' min tidligere enn ';
+    const tid = Math.abs(min) <= 1 ? 'samme ankomst som ' : min > 0 ? varighetTekst(min) + ' senere enn ' : varighetTekst(-min) + ' tidligere enn ';
     const færre = r.bytter === 0 ? '' : (bytter === 1 ? 'ett bytte færre' : bytter + ' bytter færre') + ' · ';
     ut.push({ ...r, gangMin: gang, gangAlternativ: true, fakta: [færre + tid + linjeTekst(mot)] });
   }

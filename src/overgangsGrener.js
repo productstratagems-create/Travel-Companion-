@@ -7,6 +7,7 @@
  *
  * Ren: ingen DOM, intet nett, ingen views. Sporene kommer inn som en funksjon (jid → polylinje | undefined).
  */
+import { varighetTekst } from './ui/fmt.js';
 import { projectOnPath, measurePath, pointAtDistance } from './ui/path.js';
 import { retningGrader, kompassOrd } from './stoppFakta.js';
 
@@ -63,5 +64,5 @@ export function grenerFra({ stopp, rader, spor } = {}) {
 /** Lappen på grenen: linjene (første du rekker først), retning og tid til den første; farge-klassen følger den første. Ren. */
 export function grenLapp(g) {
   const m = g.medlemmer, første = m[0];
-  return { tekst: m.map(x => x.linje).join(' · ') + ' · ' + g.retning + ' · om ' + Math.max(0, første.mins) + ' min', rcls: første.rcls };
+  return { tekst: m.map(x => x.linje).join(' · ') + ' · ' + g.retning + ' · om ' + varighetTekst(Math.max(0, første.mins)), rcls: første.rcls };
 }

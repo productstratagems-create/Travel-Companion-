@@ -40,7 +40,7 @@ import { pruneHidden } from '../ui/alerts.js';
 import { loadFavs } from '../ui/favs.js';
 import { pickUsual, usualState, finnFavAvgang } from '../api/usual.js';
 import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
-import { fmtMins, esc, clk, clkDay, dayPrefix, countdownText, NEDTELLING_MAKS_MIN } from '../ui/fmt.js';
+import { fmtMins, esc, clk, clkDay, dayPrefix, countdownText, NEDTELLING_MAKS_MIN, varighetTekst } from '../ui/fmt.js';
 import L from 'leaflet';
 import { fetchBysykkel } from '../api/bysykkel.js';
 import { fetchScooters }    from '../api/scooters.js';
@@ -783,7 +783,7 @@ function renderBoardMap(pos, modes) {
       const gp = (g.gangPunkter && g.gangPunkter.length) ? g.gangPunkter : (pos ? [[pos.lat, pos.lon], [g.lat, g.lon]] : []);
       if (gp.length) drawWalk(_bLayer, gp);
       L.marker([g.lat, g.lon], { icon: makeStopIcon(normMode(g.modus), 1, { primary: true }) })
-        .bindTooltip(esc(g.stoppNavn + ' · ' + g.gangMin + ' min'), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
+        .bindTooltip(esc(g.stoppNavn + ' · ' + varighetTekst(g.gangMin)), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
         .addTo(_bLayer);
       pts.push([g.lat, g.lon]);
     }
@@ -1994,7 +1994,7 @@ export function radRekkLengerNed(c, dir, nå) {
 function ruteStoppLapp(name, cluster, dir) {
   const c0 = cluster[0], w = walkMinsTo(c0);
   const avg = cluster.flatMap(s => ruteAvgangerFra(state.deps, String(s.id).split('|')[0], dir && dir.stopId));
-  return esc(name) + (w ? ' · ' + (w.målt === false ? 'ca. ' : '') + w.mins + ' min' : '') + stoppLinjerLapp(avg, w ? w.mins : null, Date.now());
+  return esc(name) + (w ? ' · ' + (w.målt === false ? 'ca. ' : '') + varighetTekst(w.mins) : '') + stoppLinjerLapp(avg, w ? w.mins : null, Date.now());
 }
 /** Rutas avganger per påstigningsstopp neste time; null uten reiser. Ren. */
 export function ruteTelling(deps, egetId, nå) {
@@ -2512,7 +2512,7 @@ function renderLineStrip(visibleDeps) {
       + (n > 1 ? '<i>+' + (n - 1) + '</i>' : '');
     const title = lead.departed
       ? (n > 1 ? n + ' tog har gått, siste ' : '')
-        + (lead.ago < 1 ? (n > 1 ? 'nå' : 'går nå') : 'for ' + lead.ago + ' min siden')
+        + (lead.ago < 1 ? (n > 1 ? 'nå' : 'går nå') : 'for ' + varighetTekst(lead.ago) + ' siden')
       : n > 1
       ? (() => {
           const codes = [...new Set(cl.items.map(t => t.line).filter(Boolean))];
@@ -2542,10 +2542,10 @@ function renderLineStrip(visibleDeps) {
     // INGEN TEKST PÅ SKINNA (v1.218.104): et hakk over den, under brikkene.
     // Teksten står i sin egen linje under, i motsatt ende av stoppnavnet.
     + (duPos != null ? '<span class="ls-walk" style="left:' + _stripPct(duPos).toFixed(2) + '%"'
-      + ' title="du rekker avganger om ' + gangMin + ' min eller mer"></span>' : '')
+      + ' title="du rekker avganger om ' + varighetTekst(gangMin) + ' eller mer"></span>' : '')
     + '</div>'
     + '<div class="ls-ends">'
-    + (duPos != null ? '<span class="ls-walk-tekst">┆ du · ' + gangMin + ' min gange</span>' : '')
+    + (duPos != null ? '<span class="ls-walk-tekst">┆ du · ' + varighetTekst(gangMin) + ' gange</span>' : '')
     + '<span class="ls-end-from" style="left:' + _stripPct(0).toFixed(2) + '%">'
     + esc(data.from || '') + '</span></div>';
 
@@ -2917,7 +2917,7 @@ function renderWalkSummary() {
      * noen en helt annen vei. */
     const st = _sted();
     const adkomst = st && st.tilgang.kind !== 'vet-ikke' ? st.tilgang.ord : null;
-    el.textContent = (fromLabel ? fromLabel + ' · ' : '') + (usikker ? 'ca. ' : '') + wk.mins + ' min gange'
+    el.textContent = (fromLabel ? fromLabel + ' · ' : '') + (usikker ? 'ca. ' : '') + varighetTekst(wk.mins) + ' gange'
       + (adkomst ? ' · ' + adkomst : '');
     el.className = usikker ? 'usikker' : '';
     el.style.display = 'block';
@@ -2937,7 +2937,7 @@ function renderWalkSummary() {
     const ns = nearStopMatch(dir.stopId, dir.from) || besteStoppNå();
     if (posGrå(ps) && hvorErDu().gps && ns && ps.kind !== 'avslatt') {
       const w = walkMinsTo(ns);
-      if (w) { el.textContent = ns.name + ' · ca. ' + w.mins + ' min gange'; el.className = 'usikker'; el.style.display = 'block'; return; }
+      if (w) { el.textContent = ns.name + ' · ca. ' + varighetTekst(w.mins) + ' gange'; el.className = 'usikker'; el.style.display = 'block'; return; }
     }
     el.textContent = ps.label;
     el.className = '';
@@ -3236,7 +3236,7 @@ function renderRuteGåHit() {
   else if (v.kind === 'ingen') html = '<span class="rute-gaa-tekst">ingen reise funnet herfra</span>';
   else {
     const r = v.råd;
-    const gå = r.gangMin <= 0 ? 'ved ' : r.gangMin + ' min å gå til ';
+    const gå = r.gangMin <= 0 ? 'ved ' : varighetTekst(r.gangMin) + ' å gå til ';
     const ta = rådReiseTekst(r, dir.to, clk);
     const egen = egetAlternativ(boardRowDeps(state.deps, _pages, loadModes(), _lineOn), dir, isWalkActive(dir), Date.now());
     // Sammenlignet, ikke antatt (v1.218.175).
@@ -3252,7 +3252,7 @@ function renderRuteGåHit() {
     else if (dom === 'bedre') html = '<span class="rute-gaa-tekst">\u{1F6B6} <strong>raskere herfra:</strong> ' + esc(gå + r.stoppNavn) + (r.spor ? ' · spor ' + esc(r.spor) : '') + '</span>'
       + '<span class="rute-gaa-ta">' + esc(ta + ' · ' + fr + ' — ' + egenTxt) + '</span>' + bruk;
     else html = '<span class="rute-gaa-tekst">' + (dom === 'likt' ? esc(r.stoppNavn) + ' er et alternativ' : 'alternativ: ' + esc(r.stoppNavn))
-      + ' · ' + esc(r.gangMin + ' min å gå') + '</span>'
+      + ' · ' + esc(varighetTekst(r.gangMin) + ' å gå') + '</span>'
       + '<span class="rute-gaa-ta">' + esc(ta + ' · ' + fr + ' — ' + egenTxt) + '</span>'
       + bruk.replace('rute-gaa-bruk', 'rute-gaa-bruk rute-gaa-stille');
   }
@@ -3705,17 +3705,17 @@ export function renderBoard() {
 
     const xferCount = c._transfers && c._transfers.length;
 
-    const minsLabel = isNow ? 'nå' : mins < 60 ? mins + ' min' : Math.floor(mins / 60) + ' t' + (mins % 60 > 0 ? ' ' + mins % 60 + ' m' : '');
+    const minsLabel = isNow ? 'nå' : fmtMins(mins);
     // "av på X" rather than "mot X" when the row names the alighting stop —
     // otherwise a screen reader is told the line goes somewhere it does not,
     // which is the whole bug, said out loud.
     const destPhrase = walkMins
-      ? ' av på ' + dest + ' og ' + walkMins + ' min gange'
+      ? ' av på ' + dest + ' og ' + varighetTekst(walkMins) + ' gange'
       : ' mot ' + dest;
     const bruddA11y = !erInnstilt(c) && c._brudd
       ? ', videreforbindelse innstilt' + (c._brudd.sted ? ' ved ' + c._brudd.sted : '') : '';
     const a11yLabel0 = departed
-      ? lc + destPhrase + ', gikk ' + agoMins + ' min siden'
+      ? lc + destPhrase + ', gikk ' + varighetTekst(agoMins) + ' siden'
         + (quay !== '?' ? ', spor ' + quay : '')
       : lc + destPhrase + ', avgang om ' + minsLabel + (quay !== '?' ? ', spor ' + quay : '');
     const a11yLabel = a11yLabel0 + (railDuration ? ', reisetid ' + railDuration : '') + bruddA11y;
@@ -3768,7 +3768,7 @@ export function renderBoard() {
       // Ruta du valgte som «også via» (innstillinger), sagt der den står.
       + (c._via ? '<span class="dep-tag">via ' + esc(c._via) + '</span>' : '')
       + (rq.changed ? '<span class="dep-tag">spor endret</span>' : '')
-      + (walkMins ? '<span class="dep-tag">+ ' + walkMins + ' min gange</span>' : '')
+      + (walkMins ? '<span class="dep-tag">+ ' + varighetTekst(walkMins) + ' gange</span>' : '')
       /* «BYTTE INNSTILT» I STEDET FOR «1 BYTTE», IKKE VED SIDEN AV.
        *
        * Første utgave la «videreforbindelse innstilt · Hauketo skole» inn
@@ -3782,7 +3782,7 @@ export function renderBoard() {
         ? '<span class="dep-cancelled" title="videreforbindelse innstilt'
           + (c._brudd.sted ? ' ved ' + esc(c._brudd.sted) : '') + '">bytte innstilt</span>'
         : (xferCount ? '<span class="dep-tag">' + xferCount + (xferCount === 1 ? ' bytte' : ' bytter') + '</span>' : ''))
-      + (delayed ? '<span class="dep-tag">+' + delayMins + ' min</span>' : '')
+      + (delayed ? '<span class="dep-tag">+' + varighetTekst(delayMins) + '</span>' : '')
       + (_atPlatform(c) ? '<span class="dep-tag dep-tag-at">står på perrongen</span>' : '')
       + (c.realtime === false ? '<span class="dep-tag dep-tag-soft">kun rutetid</span>' : '')
       + (c.cancellation ? '<span class="dep-cancelled">innstilt</span>' : '')

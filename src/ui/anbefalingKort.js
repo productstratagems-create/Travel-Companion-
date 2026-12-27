@@ -3,7 +3,7 @@
  * (`tavleRadHtml`, v1.218.425): én visning av en avgang i alle Reisekort-lister. Ren.
  */
 import { faseTittel } from '../kontekstFase.js';
-import { esc, clk } from './fmt.js';
+import { esc, clk, varighetTekst } from './fmt.js';
 import { tavleRadHtml } from './tavleRad.js';
 import { foldAttr } from './fold.js';
 
@@ -11,7 +11,7 @@ import { foldAttr } from './fold.js';
 export function margeTone(tone, min = null, ved = false) {
   if (tone === 'ok') {
     if (ved) return { ikon: '✓', tekst: 'Ved stoppet' };
-    if (Number.isFinite(min) && min >= 1) return { ikon: '✓', tekst: min + ' min margin' };
+    if (Number.isFinite(min) && min >= 1) return { ikon: '✓', tekst: varighetTekst(min) + ' margin' };
     if (min === 0) return { ikon: '✓', tekst: 'Rekker akkurat' };
     return { ikon: '✓', tekst: 'God margin' };
   }

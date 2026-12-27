@@ -5,6 +5,7 @@
  * `AVVIK_MIN` er en HYPOTESE (samme tall som `HJEM_SLAKK_MIN`: et forslag som er mer enn så mye senere framme regnes ikke som et godt forslag); ikke kalibrert mot ekte bruk.
  * Foreløpig bare «framme når»; gangtid videre, knutepunktsverdi og tilbud kommer når datagrunnlaget finnes (kap. 8.2). Rent: søkesvarene sendes inn.
  */
+import { varighetTekst } from './ui/fmt.js';
 import { HJEM_SLAKK_MIN } from './hjemover.js';
 import { framme, legStart, legSlutt } from './etappetid.js';
 
@@ -40,7 +41,7 @@ export function rangerAvstigning(perMål, foretrukket, { terskelMin = AVVIK_MIN 
 export function avstigningTekst(v, klokke) {
   if (!v) return '';
   const f = v.foretrukket, a = v.anbefalt;
-  if (v.status === 'avvik') return 'Gå av ved ' + a.name + ' — framme ' + klokke(a.framme) + ', ' + v.forskjellMin + ' min tidligere enn ved foretrukne ' + f.name + ' (' + klokke(f.framme) + ').';
+  if (v.status === 'avvik') return 'Gå av ved ' + a.name + ' — framme ' + klokke(a.framme) + ', ' + varighetTekst(v.forskjellMin) + ' tidligere enn ved foretrukne ' + f.name + ' (' + klokke(f.framme) + ').';
   if (v.status === 'foretrukket') return 'Går av ved ' + f.name + ' (din foretrukne) — framme ' + klokke(f.framme) + '.';
   if (v.status === 'foretrukket-uten-reise') return 'Fant ingen reise til foretrukne ' + f.name + ' herfra nå.';
   return '';
@@ -78,5 +79,5 @@ export function avstigningMål(v) {
 }
 export function sentrumAvstigningTekst(v, klokke) {
   if (!v) return '';
-  return 'Går av ved ' + v.navn + ' — ' + (v.gangMin > 0 ? v.gangMin + ' min gange til sentrum, ' : '') + 'framme ' + klokke(v.framme) + '.';
+  return 'Går av ved ' + v.navn + ' — ' + (v.gangMin > 0 ? varighetTekst(v.gangMin) + ' gange til sentrum, ' : '') + 'framme ' + klokke(v.framme) + '.';
 }

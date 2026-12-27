@@ -3,7 +3,7 @@
  * Ren (HTML-strenger) + ett lite bunnark (DOM via `doc`). Gjenbruker `utenTallTekst` (ordene for henter/ingen/feil) og `værLinjeTekst`; ingen egen kilde.
  */
 import { STEDSGRUPPER } from '../stedsgrupper.js';
-import { esc } from './fmt.js';
+import { esc, varighetTekst } from './fmt.js';
 import { utenTallTekst, tallPerGruppe } from './stederVedAvstigning.js';
 import { værLinjeTekst } from './værLinje.js';
 
@@ -14,7 +14,7 @@ export const gåMin = m => Math.max(1, Math.round(m / GÅ_M_PER_MIN));
 /** Rad-markup for ett sted: emoji, navn, «N min å gå». Trykk åpner arket (`data-ved-sted` = indeks i listen). */
 export function stedRadHtml(s, i) {
   const g = STEDSGRUPPER.find(x => x.id === s.gruppe);
-  return '<button type="button" class="vm-rad" data-ved-sted="' + i + '"><span class="vm-ikon" aria-hidden="true">' + (g ? g.emoji : '•') + '</span><span class="vm-navn">' + esc(s.name) + '</span><span class="vm-gå">' + gåMin(s.dist || 0) + ' min å gå</span></button>';
+  return '<button type="button" class="vm-rad" data-ved-sted="' + i + '"><span class="vm-ikon" aria-hidden="true">' + (g ? g.emoji : '•') + '</span><span class="vm-navn">' + esc(s.name) + '</span><span class="vm-gå">' + varighetTekst(gåMin(s.dist || 0)) + ' å gå</span></button>';
 }
 /** Stedene som vises (de nærmeste per valgt gruppe, i valgt rekkefølge) — én liste, også det arket slår opp i. */
 export function synligeSteder(steder, valgte) {
@@ -49,7 +49,7 @@ export function åpneStedArk(doc, s, fra, tilbake) {
   const g = STEDSGRUPPER.find(x => x.id === s.gruppe);
   const bakgrunn = doc.createElement('div'); bakgrunn.className = 'takk-bakgrunn'; bakgrunn.id = 'vm-bakgrunn';
   const ark = doc.createElement('div'); ark.className = 'takk-ark'; ark.setAttribute('role', 'dialog'); ark.setAttribute('aria-modal', 'true'); ark.setAttribute('aria-labelledby', 'vm-tittel'); ark.tabIndex = -1;
-  ark.innerHTML = '<div class="takk-topp"><strong id="vm-tittel">' + esc(s.name) + '</strong></div><div class="takk-innhold"><p class="takk-gir">' + (g ? g.emoji + ' ' + esc(g.label) + ' · ' : '') + gåMin(s.dist || 0) + ' min å gå fra ' + esc(fra) + ' (' + Math.round(s.dist || 0) + ' m)</p>'
+  ark.innerHTML = '<div class="takk-topp"><strong id="vm-tittel">' + esc(s.name) + '</strong></div><div class="takk-innhold"><p class="takk-gir">' + (g ? g.emoji + ' ' + esc(g.label) + ' · ' : '') + varighetTekst(gåMin(s.dist || 0)) + ' å gå fra ' + esc(fra) + ' (' + Math.round(s.dist || 0) + ' m)</p>'
     + (s.hours && s.hours.label ? '<p class="takk-gir">' + esc(s.hours.label) + '</p>' : '') + '<a class="takk-lenke" href="' + esc(kartLenke(s)) + '" target="_blank" rel="noopener noreferrer">åpne i kartapp</a></div><button type="button" class="takk-lukk" data-vm-lukk="1">Lukk</button>';
   const lukk = () => { bakgrunn.remove(); doc.removeEventListener('keydown', esc2, true); if (tilbake && tilbake.focus) try { tilbake.focus(); } catch { /* */ } };
   const esc2 = e => { if (e.key === 'Escape') { e.stopPropagation(); lukk(); } };

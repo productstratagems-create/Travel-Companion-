@@ -76,7 +76,7 @@ import { erInnstilt } from '../innstilt.js';
 import { canCatch, catchable } from '../reiseberegning.js';
 import { retningDom, hjemoverDom, flyDom, jobboverDom, besteHjem } from '../reiseoppgaver.js';
 import { kontekstStopp, foretrukket } from '../reisekontekst.js';
-import { rangerAvstigning, avstigningTekst, sentrumAvstigning, sentrumAvstigningTekst, avstigningMål, mønstreMedTur, avstigningGjelderTur } from '../avstigningsvalg.js';
+import { rangerAvstigning, avstigningTekst, sentrumAvstigning, sentrumAvstigningTekst, avstigningMål, mønstreMedTur, avstigningGjelderTur, avstigningForTur, turAvstigningTekst } from '../avstigningsvalg.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
 import { nærmesteFlyplass, flyTekst, flyMål, stoppNærmestFlyplass, flyRammePunkter, flyAvTekst } from '../api/flyplasser.js';
@@ -6306,14 +6306,22 @@ export function retningHjemDom(d, walkMins, now, liste) {
   return hjemoverDom(d, { gang: walkMins, nå: now, hjemListe: liste, fraNavn: _tavle() && _tavle().name,
     hjemSøk: (_stop && _hjemSøk.get(_stop.id)) || null });
 }
+/** Avstigningen for turen blant det rangerte målets mønstre (hjem/jobb), eller null (v1.218.730). */
+function _avFraRangert(søk, v, turId) {
+  const m = v && v.anbefalt && søk && søk.perMål ? søk.perMål.find(x => x && x.mål && x.mål.id === v.anbefalt.id) : null;
+  return m ? avstigningForTur(m.mønstre, turId) : null;
+}
 /** AVSTIGNING (v1.218.610, src/avstigning.js): foretrukket avstigning mot det appen ser — en dempet linje, bare når du har valgt en preferanse. */
-function foretruketAvstigningHtml(hs, id) {
-  const t = hs && hs.perMål ? avstigningTekst(rangerAvstigning(hs.perMål, foretrukket(id)), _klokke) : '';
+function foretruketAvstigningHtml(hs, id, turId = null) {
+  const v = hs && hs.perMål ? rangerAvstigning(hs.perMål, foretrukket(id)) : null;
+  // Med anbefalt tur (v1.218.730): bare en avstigning som turen selv stopper ved; byttestopp sies som bytte.
+  const tur = turId && v ? _avFraRangert(hs, v, turId) : null;
+  const t = turId ? (!v || !v.anbefalt || !tur ? '' : tur.bytte ? turAvstigningTekst(tur, _klokke) : avstigningTekst(v, _klokke)) : v ? avstigningTekst(v, _klokke) : '';
   return t ? '<div class="at-filter at-avstigning">' + esc(t) + '</div>' : '';
 }
 /** MOT SENTRUM (v1.218.613): hvor du går av og gangen videre, fra turene til sentrum appen alt har søkt. */
-function sentrumAvstigningHtml(kv) {
-  const t = kv && Array.isArray(kv.tps) ? sentrumAvstigningTekst(sentrumAvstigning(kv.tps), _klokke) : '';
+function sentrumAvstigningHtml(kv, turId = null) {
+  const t = kv && Array.isArray(kv.tps) ? (turId ? turAvstigningTekst(avstigningForTur(kv.tps, turId), _klokke) : sentrumAvstigningTekst(sentrumAvstigning(kv.tps), _klokke)) : '';
   return t ? '<div class="at-filter at-avstigning">' + esc(t) + '</div>' : '';
 }
 /** «Gå hjem» når det er raskest (v1.218.158) — tavla og Auto-reise. */
@@ -7044,12 +7052,13 @@ function _tegnAutoTavle(body) {
   const nærHjem = _stop ? knutepunkt(_stop, _stops()) : [];
   const linjerHer = new Set(synlige.flatMap(d => (d.lines || []).map(l => l.id)).filter(Boolean));
   const raskestHtml = _atRetning === 'hjem' ? raskestHjemHtml(hs, nærHjem, linjerHer) : '';
+  const _anbTurId = anb && anb.rad && anb.rad.call && anb.rad.call.serviceJourney && anb.rad.call.serviceJourney.id || null;   // turen kortet gjelder: avstigningslinjene under hører til den (v1.218.730)
   // Avstigningslinjen for jobbover (v1.218.612): samme vurdering som for hjem, uten de hjem-spesifikke «gå hjem»/«raskest fra annet stopp».
   const jobbSøk = _atRetning === 'jobb' && _stop && foretrukket('jobb') ? _kontekstSøk.jobb.get(_stop.id) : null;
   const jobbMerk = !jobbSøk ? '' : jobbSøk.henter ? '<div class="at-filter">leter etter reiser til jobb …</div>'
-    : jobbSøk.feil ? '<div class="at-filter">fant ikke reiser til jobb herfra</div>' : foretruketAvstigningHtml(jobbSøk, 'jobb');
-  const hjemMerk = _atRetning === 'mot' ? sentrumAvstigningHtml(kv) : _atRetning === 'jobb' ? jobbMerk : _atRetning !== 'hjem' || !hs ? '' : hs.henter ? '<div class="at-filter">leter etter reiser hjem med bytte …</div>'
-    : hs.feil ? '<div class="at-filter">fant ikke reiser hjem med bytte herfra — viser bare direkte</div>' : (gåHjemHtml(hs, gang) || raskestHtml) + foretruketAvstigningHtml(hs, 'hjem');
+    : jobbSøk.feil ? '<div class="at-filter">fant ikke reiser til jobb herfra</div>' : foretruketAvstigningHtml(jobbSøk, 'jobb', _anbTurId);
+  const hjemMerk = _atRetning === 'mot' ? sentrumAvstigningHtml(kv, _anbTurId) : _atRetning === 'jobb' ? jobbMerk : _atRetning !== 'hjem' || !hs ? '' : hs.henter ? '<div class="at-filter">leter etter reiser hjem med bytte …</div>'
+    : hs.feil ? '<div class="at-filter">fant ikke reiser hjem med bytte herfra — viser bare direkte</div>' : (gåHjemHtml(hs, gang) || raskestHtml) + foretruketAvstigningHtml(hs, 'hjem', _anbTurId);
   _noterAvstigningVist(_atRetning, { kv, hs, jobbSøk }, nå);   // anbefalt avstigning per tur (v1.218.644): ingenting vises, bare husket
   const merknad = skjulteNavn.length ? '<div class="at-filter">skjult av filteret: ' + esc(skjulteNavn.join(', ')) + '</div>' : '';
   const ikkeHtml = del.ikke.length
@@ -7087,9 +7096,9 @@ function _tegnAutoTavle(body) {
   if (fokusPå()) { try { const _vr = vekkTikk(_fokusVekk, { anb, status: _radStatus, nå }); _fokusVekk = _vr.tilst; settVekk(_vr.melding); } catch { /* */ } } else if (_fokusVekk) { _fokusVekk = null; settVekk(null); }
   // «Av: …» i handlingskortet (Fokusvisning, v1.218.645): samme avstigning som linja «Gå av ved …» — kortet viser den bare i fasen der du velger (docs/fokusvisning.md).
   // AVSTIGNINGEN HØRER TIL DEN ANBEFALTE TUREN (v1.218.729): kortet «Av Storgata» på en T3 kom fra den raskeste turen i hele søket (en buss). Bare mønstre som inneholder anbefalt tur gjelder; ellers ingen påstand.
-  const _anbTurId = anb && anb.rad && anb.rad.call && anb.rad.call.serviceJourney && anb.rad.call.serviceJourney.id || null;
-  const _avFraSøk = (søk, id) => { const v = søk && søk.perMål ? rangerAvstigning(søk.perMål, foretrukket(id)) : null; return v && avstigningGjelderTur(v, søk.perMål, _anbTurId) ? avstigningMål(v) : null; };
-  const _avFokus = _atRetning === 'mot' ? (kv && Array.isArray(kv.tps) ? (v => v ? { navn: v.navn, ms: v.framme, lat: v.lat, lon: v.lon } : null)(sentrumAvstigning(mønstreMedTur(kv.tps, _anbTurId))) : null)
+  const _tilAv = v => v ? { navn: v.navn, ms: v.ms, lat: v.lat, lon: v.lon, bytte: v.bytte } : null;
+  const _avFraSøk = (søk, id) => { const v = søk && søk.perMål ? rangerAvstigning(søk.perMål, foretrukket(id)) : null; return v && avstigningMål(v) && _anbTurId ? _tilAv(_avFraRangert(søk, v, _anbTurId)) : null; };
+  const _avFokus = _atRetning === 'mot' ? (kv && Array.isArray(kv.tps) && _anbTurId ? _tilAv(avstigningForTur(kv.tps, _anbTurId)) : null)
     : _atRetning === 'jobb' ? _avFraSøk(jobbSøk, 'jobb')
     : _atRetning === 'hjem' ? _avFraSøk(hs, 'hjem') : null;
   // STEDER VED AVSTIGNINGEN (v1.218.706): «hvorfor»-valget sier hva som finnes der den anbefalte turen går av. Bare kjent avstigning med koordinater, bare valgte grupper; én henting om gangen, cachet.

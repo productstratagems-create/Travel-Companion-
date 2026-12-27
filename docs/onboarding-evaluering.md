@@ -326,3 +326,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 239 | 1.218.727 | Overskriften «beste stopp herfra» og anbefalt kort sier samme stopp. | Onboarding: forstår ja — ett navn; ingen ny flate. |
 | 240 | 1.218.728 | Tidsrom-standarden i hele appen (varighetTekst, vakttest). | Onboarding: ingen ny flate. |
 | 241 | 1.218.729 | Avstigningen hører til den anbefalte turen (ikke raskeste i søket). | Onboarding: ingen ny flate. |
+| 242 | 1.218.730 | Avstigningen finnes på turen kortet gjelder (byttestopp merkes). | Onboarding: ingen ny flate. |

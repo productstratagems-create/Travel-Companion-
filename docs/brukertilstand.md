@@ -1837,3 +1837,11 @@ Onboarding: ingen ny flate — samme tekst, én skrivemåte.
 **Ikke verifisert:** ekte Entur-svar for Mortensrud (om søket inneholder en T3-tur til sentrum når bussen er raskere; ellers står ingen «Av»). Linja «Går av ved …» utenfor Fokus beskriver fortsatt raskeste tur.
 
 Onboarding: ingen ny flate.
+
+## 307. Avstigningen finnes på turen kortet gjelder (v1.218.730)
+
+**Hva brukeren ser:** Et kort sier bare «Av …» ved et stopp som selve linja/turen stopper ved. I en reise med bytte står byttestoppet («Av Bogerud · bytte», tid der), ikke et stopp på neste linje. Linja «Går av ved …» under kortene følger den anbefalte avgangen. Fant søket ingen reise med akkurat den avgangen, står ingen avstigning.
+
+**Ikke verifisert:** ekte Entur-svar (om søket inneholder avgangen); bytte-merket på telefon.
+
+Onboarding: ingen ny flate.

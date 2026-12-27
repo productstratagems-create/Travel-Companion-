@@ -1003,3 +1003,6 @@ Skjermbilde fra Stenbråten, mot Gardermoen: tavla anbefalte FB10 fra Mortensrud
 
 ## Avstigningen hører til den anbefalte turen (v1.218.729)
 «Av …» på kortet, kartlinja til avstigningen, steder ved avstigningen og trykk på anbefalt kort leser samme `_avFokus`. Den hentes bare fra mønstre som inneholder den anbefalte avgangens tur (`mønstreMedTur`, `avstigningGjelderTur` i `src/avstigningsvalg.js`) — aldri fra «raskeste tur i hele søket». Finnes ingen slik tur: ingen avstigning (stillhet, ikke et annet kjøretøys stopp). Bundet av `tests/avstigningHørerTilTur.test.js`. Linja «Går av ved …» under kortene (ikke Fokus) beskriver fortsatt den raskeste turen, med den ordlyden.
+
+### Avstigningen finnes på turen (v1.218.730)
+`avstigningForTur(mønstre, turId)` (`src/avstigningsvalg.js`) er eneste definisjon av «avstigningen for en tur»: etappens eget `toPlace`, tid ved stoppet, `bytte` når en kollektivetappe følger. «Av …» i Fokus, kartlinja, steder ved avstigningen og linja «Går av ved …» (mot/hjem/jobb) bruker den når et anbefalt kort finnes; uten treff: ingen påstand. Uten anbefalt kort beskriver linja fortsatt raskeste tur. Binding: `tests/avstigningPåTuren.test.js`.

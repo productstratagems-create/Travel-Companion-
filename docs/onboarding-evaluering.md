@@ -319,3 +319,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 232 | 1.218.720 | «Gå om» over 3 timer vises som klokkeslett. | Onboarding: ingen ny flate (mikrotekst). |
 | 233 | 1.218.721 | Én skrivemåte for timer («1 t 15 min») i Underveis og resten. | Onboarding: ingen ny flate (mikrotekst). |
 | 234 | 1.218.722 | Rest-tallet «bar 19» fjernet fra «Ved målet». | Onboarding: ingen ny flate. |
+| 235 | 1.218.723 | Tidsrom-standarden på «senere»-tekst og gangtider. | Onboarding: ingen ny flate. |

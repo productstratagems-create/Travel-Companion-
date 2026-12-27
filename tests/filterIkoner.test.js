@@ -31,9 +31,11 @@ describe('filterIkonerHtml', () => {
   });
 });
 describe('kobling', () => {
-  it('#auto-ikoner står i #auto-topp før #auto-where, og foldes aldri i Fokus', () => {
-    const i = html.indexOf('id="auto-ikoner"'); expect(i).toBeGreaterThan(html.indexOf('id="auto-topp"'));
-    expect(i).toBeLessThan(html.indexOf('id="auto-where"'));
+  it('#auto-ikoner (Reisen) står under Fra (#auto-where og #auto-her) og over #auto-fast, og foldes aldri i Fokus', () => {
+    // v1.218.737 (bevisst endret): var «i #auto-topp før #auto-where» (flytende til høyre); nå en egen rad under Fra
+    const i = html.indexOf('id="auto-ikoner"'); expect(i).toBeGreaterThan(html.indexOf('id="auto-where"'));
+    expect(i).toBeGreaterThan(html.indexOf('id="auto-her"'));
+    expect(i).toBeLessThan(html.indexOf('id="auto-fast"'));
     expect(FOKUS_ALDRI).toContain('#auto-ikoner');
     for (const v of Object.values(FOKUS_FOLD)) for (const sel of v) expect(sel.includes('auto-ikoner')).toBe(false);
   });

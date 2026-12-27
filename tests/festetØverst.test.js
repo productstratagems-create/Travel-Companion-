@@ -9,7 +9,7 @@ const regel = start => css.split('\n').find(l => l.startsWith(start)) || '';
 describe('filterlinja og «ikke rekker» i den faste toppen (v1.218.532)', () => {
   it('#auto-fast finnes i HTML og flyttes av reisekort.js inn i topplinja (ikke rullefeltet)', () => {
     expect(html).toContain('<div id="auto-fast"></div>');
-    expect(rkKilde).toMatch(/topp: n => n\.id === 'auto-topp' \|\| n\.id === 'auto-fast'/);
+    expect(rkKilde).toMatch(/topp: n => n\.id === 'auto-topp' \|\| n\.id === 'auto-her' \|\| n\.id === 'auto-ikoner' \|\| n\.id === 'auto-fast'/);   // v1.218.737 (bevisst endret): Fra → Reisen i den faste toppen
   });
   it('auto.js tegner filterlinja og ikke-folden i #auto-fast i kortform, ikke i lista', () => {
     expect(auto).toMatch(/const _fastHtml = _reisekort \? filterDelKortHtml\(\{ hånd: _hånd, åpen: _filterPanel, ikke: _ikkeRad,/);   // v1.218.585: chip-rad + panel + «ikke rekker»-rad

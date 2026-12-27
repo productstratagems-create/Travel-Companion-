@@ -152,3 +152,6 @@ Ikke verifisert: mot ekte turer; Enturs koordinater og spor på etappene; terske
 `#auto-ikoner` (retning som ikon + valgt retning i ord, transport som ikon, og panelet de åpner) står i `FOKUS_ALDRI`: anbefalingen skal alltid si hva den gjelder. Chip-raden i `#auto-fast` er erstattet av disse.
 
 **Kartet og «vis alt» (v1.218.700):** «vis alt» (☰) er en egen tilstand per visning (`altValgt`). Kartet og «Filter på»-linja leser `fokusFolder(visning)` = Fokus på og ikke «vis alt»; i «vis alt» viser kartet alt, som uten Fokus.
+
+## Fokus-knappen i kortet (v1.218.737)
+Fokus (helheten: fra, reisen og til) har en egen knapp med ordet «Fokus» først i knappegruppa øverst til høyre i bunnkortet (`#auto-fokus`, bundet i `src/fokus.js`): samme bryter som «fokusvisning» i Mer-menyen, `aria-pressed` og fylt når den er på. ☰/◐ ved siden av («vis alt» / «skjul igjen») er en annen ting og står som før.

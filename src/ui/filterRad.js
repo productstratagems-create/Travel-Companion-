@@ -131,7 +131,7 @@ export const chipsManglerIDom = (el, html) => !!el && typeof html === 'string' &
  * @param retning   { kort, full?, aktiv } eller null (tegnes ikke)
  * @param transport { full?, aktiv } eller null
  */
-export function filterIkonerHtml({ retning = null, transport = null, steder = null, åpen = null } = {}) {
+export function filterIkonerHtml({ retning = null, transport = null, steder = null, åpen = null, visAlle = false } = {}) {
   const knapp = (id, klasse, aktiv, full, innhold) => {
     const er = åpen === id;
     return '<button type="button" class="fi-knapp ' + klasse + (aktiv ? ' aktiv' : '') + (er ? ' åpen' : '') + '" data-filterpanel="' + id + '" aria-expanded="' + er + '" aria-controls="rk-panel"'
@@ -142,5 +142,7 @@ export function filterIkonerHtml({ retning = null, transport = null, steder = nu
   // HVORDAN og HVORFOR (v1.218.702): to knapper i stedet for ett tannhjul. Hvordan = transportmidler og linjer (buss), hvorfor = steder ved stoppet (kaffekopp). Tegnede SVG-ikoner (samme som kategoriikonene), ingen tekst.
   if (transport) ut.push(knapp('transport', 'fi-transport', transport.aktiv, transport.full, '<span class="fi-ikon" aria-hidden="true">' + ikonHtml('buss', 18) + '</span>'));
   if (steder) ut.push(knapp('steder', 'fi-steder', steder.aktiv, steder.full, '<span class="fi-ikon" aria-hidden="true">' + ikonHtml('kopp', 18) + '</span>'));
-  return ut.length ? '<div class="fi-rad" role="toolbar" aria-label="Retning og transport">' + ut.join('') + '</div>' : '';
+  // «VIS ALLE» I REISEN-RADEN (v1.218.737): erstatter «Viser bare: …»-linja nede i lista; nullstiller retning/«hvor langt» (samme handling, `data-nullstill-valg`).
+  const alle = visAlle && ut.length ? '<button type="button" class="fi-vis-alle" data-nullstill-valg="1">Vis alle</button>' : '';
+  return ut.length ? '<div class="fi-rad" role="toolbar" aria-label="Retning og transport">' + ut.join('') + '</div>' + alle : '';
 }

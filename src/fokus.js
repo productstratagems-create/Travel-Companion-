@@ -103,6 +103,8 @@ function _oppdaterUi(doc = document) {
   const på = fokusPå(), alt = _rot(doc).getAttribute('data-fokus-alt') === _vis && !!_vis;
   const knapp = doc.getElementById && doc.getElementById('fokus-btn');
   if (knapp) { knapp.innerHTML = '<span class="bmi-ic">◐</span>fokusvisning · ' + (på ? 'på' : 'av'); knapp.setAttribute('aria-pressed', String(på)); }
+  const kortKnapp = doc.getElementById && doc.getElementById('auto-fokus');   // Fokus-knappen i kortet (v1.218.737): samme tilstand som «fokusvisning» i Mer
+  if (kortKnapp) { kortKnapp.setAttribute('aria-pressed', String(på)); kortKnapp.classList.toggle('på', på); kortKnapp.title = 'Fokusvisning · ' + (på ? 'på' : 'av'); }
   doc.querySelectorAll && doc.querySelectorAll('#pref-fokus .pref-btn').forEach(b => b.classList.toggle('active', b.dataset.val === (på ? 'på' : 'av')));
   const s = doc.getElementById && doc.getElementById('fokus-stripe');
   if (s) {   // lang form (flytende) sier hele setningen; kortformen i arkets topplinje er «Fokus»/«Alt», hele ordlyden ligger i aria-label/title (v1.218.672)
@@ -188,6 +190,8 @@ export function initFokus(doc = typeof document !== 'undefined' ? document : nul
   }
   const knapp = doc.getElementById('fokus-btn');
   if (knapp && !knapp._bundet) { knapp._bundet = true; knapp.addEventListener('click', () => { settFokus(!fokusPå(), doc); lukkMeny(); }); }
+  const kortKnapp = doc.getElementById('auto-fokus');   // v1.218.737: den samme bryteren, som egen knapp med ord i kortet
+  if (kortKnapp && !kortKnapp._bundet) { kortKnapp._bundet = true; kortKnapp.addEventListener('click', () => settFokus(!fokusPå(), doc)); }
   doc.querySelectorAll('#pref-fokus .pref-btn').forEach(b => { if (!b._bundet) { b._bundet = true; b.addEventListener('click', () => settFokus(b.dataset.val === 'på', doc)); } });
   const w = doc.defaultView;
   if (w && !w._fokusRkBundet) { w._fokusRkBundet = true; w.addEventListener('rk-endret', () => plasserFokus(doc)); }   // kortet slås på/av: knappen flyttes dit den hører hjemme

@@ -27,7 +27,8 @@ describe('Aktivt retningsvalg: synlig, enkelt, kortlevd (v1.218.701)', () => {
     expect(levende({ tid: NaN, nå })).toBe(false);
   });
   it('auto.js: linja settes inn over lista, panelet har bare «Vis alle», husk-handler og -nøkkel er borte', () => {
-    expect(s).toContain('const _aktivtValg = aktivtValgHtml(');
+    // v1.218.737 (bevisst endret): i kortformen tegnes linja ikke lenger; «Vis alle» står i Reisen-raden (filterIkonerHtml)
+    expect(s).toContain("const _aktivtValg = _reisekort ? '' : aktivtValgHtml(");
     expect(s).toContain('_fokusFilterLinje + _aktivtValg + _avSteder + (');
     expect(s).not.toContain('data-husk-valg');
     expect(s).not.toContain('HUSK_KEY');

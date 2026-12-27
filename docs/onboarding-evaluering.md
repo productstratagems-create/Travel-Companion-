@@ -333,3 +333,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 246 | 1.218.734 | Kartets gangrute hører til kortets anbefalte stopp, ellers ingen. | Onboarding: ingen ny flate. |
 | 247 | 1.218.735 | Busslinjer: kant per strek og lengre streker. | Onboarding: ingen ny flate. |
 | 248 | 1.218.736 | Steder: ankomststed + langs turen, ikke beste stopp/GPS. | Onboarding: panelteksten sier hvor stedene gjelder. |
+| 249 | 1.218.737 | Bunnkortets topp i tre soner: Fra, Reisen, Fokus. | Onboarding: Fokus-knapp med ord; «FRA»/«REISEN» merker sonene; «Vis alle» i Reisen-raden. |

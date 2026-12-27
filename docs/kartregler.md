@@ -297,3 +297,6 @@ Stoppet gangruta, «PÅ ·»-perla og linjas start tegnes fra er kallet avgangen
 
 ## Busslinjer: lange streker med kant per strek (v1.218.735)
 Bussen er stiplet (`BUSS_DASH = '14 12'`, `src/ui/korridor.js`); bane er hel strek. `drawRoute` legger en kontrastkant under med SAMME dash og lineCap, vekt+4 og dekning 0,55 — ikke et jevnt bånd som fyller mellomrommene. Hel linje har kanten som før. Bundet av `tests/busslinjeKant.test.js`.
+
+## Bunnkortets topp: Fra · Reisen · Fokus (v1.218.737)
+Rekkefølge i den faste toppen: **Fra** (`#auto-where` + `#auto-her`: stoppet, gangtid, retning, «7 ▾», ✦, hvor du står/har valgt), **Reisen** (`#auto-ikoner`: retning, transport, steder i én rad med «Vis alle» når et filter er på), «N ikke rekker» (`#auto-fast`). Fokus er en egen knapp (`#auto-fokus`). Ledetekstene «FRA»/«REISEN» er merkelapp og CSS-pseudo-element. Bundet av `tests/bunnkortSoner.test.js`.

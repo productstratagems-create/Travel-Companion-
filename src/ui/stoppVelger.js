@@ -84,6 +84,22 @@ export function arriveText(st) {
 }
 
 /**
+ * AVSTIGNINGEN KORTET SA (v1.218.725): stoppet på turen som er «Går av ved X». Navn (stopKey) først, ellers nærmeste stopp innen AVSTIGNING_NÆR_M når
+ * avstigningen har koordinater. Null når turen ikke stopper der — da gjetter ikke skjermen.
+ * @param stops stopsAhead(...) · @param av {navn, lat?, lon?}
+ */
+export const AVSTIGNING_NÆR_M = 150;
+export function stoppVedAvstigning(stops, av) {
+  if (!av || !av.navn || !(stops || []).length) return null;
+  const n = stops.find(s => s && stopKey(s.name) === stopKey(av.navn));
+  if (n) return n;
+  if (!Number.isFinite(av.lat) || !Number.isFinite(av.lon)) return null;
+  let best = null, bd = Infinity;
+  for (const s of stops) { if (!s || !Number.isFinite(s.lat) || !Number.isFinite(s.lon)) continue; const d = haver(av.lat, av.lon, s.lat, s.lon); if (d < bd) { bd = d; best = s; } }
+  return best && bd <= AVSTIGNING_NÆR_M ? best : null;
+}
+
+/**
  * DET APPEN ALT VET OM MÅLET (v1.218.181): et av dine vanlige mål som turen
  * faktisk stopper ved etter påstigningen. Mest brukt vinner. Null ellers —
  * da spør skjermen, den gjetter ikke.

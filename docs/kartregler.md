@@ -294,3 +294,6 @@ Stoppet gangruta, «PÅ ·»-perla og linjas start tegnes fra er kallet avgangen
 
 ## Kartets gangrute er kortets anbefalte stopp — ellers ingen annen (v1.218.734)
 `anbefaltStoppForKart` finner koordinatene til kortets stopp i nærstopplista, ellers fra kaien avgangen går fra (`quayLatLon(call.quay)`). Mangler de helt, svarer den `ukjentKoord`, og kartet tegner ingen alternativrute i stedet for «øverste alternativ». Bundet av `tests/anbefaltStoppPåKartet.test.js`.
+
+## Busslinjer: lange streker med kant per strek (v1.218.735)
+Bussen er stiplet (`BUSS_DASH = '14 12'`, `src/ui/korridor.js`); bane er hel strek. `drawRoute` legger en kontrastkant under med SAMME dash og lineCap, vekt+4 og dekning 0,55 — ikke et jevnt bånd som fyller mellomrommene. Hel linje har kanten som før. Bundet av `tests/busslinjeKant.test.js`.

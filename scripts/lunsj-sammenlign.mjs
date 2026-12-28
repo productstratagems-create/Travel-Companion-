@@ -1,35 +1,34 @@
-// Før/etter for lunsjkandidater (v1.218.743): dagens rekkefølge (kontrollrekkefølge) mot et FORESLÅTT tie-break som IKKE er aktivert i appen.
-// Fiksturer (konstruerte, ikke live: sandkassen når ikke Overpass/Geoapify). Kjør: node scripts/lunsj-sammenlign.mjs
+// Beslutningskvalitet før/etter (v1.218.744): gammel rekkefølge (åpningstid › nærmest, kjøkken ignorert) mot ny (dokumentert kjøkken/lunsj, kjøkken mot HELE stoppet).
+// KONSTRUERTE fiksturer, ikke live (sandkassen når ikke Overpass/Geoapify). Kjør: node scripts/lunsj-sammenlign.mjs
 import { kontrollrekkefølge } from '../src/pakker/lunsj.js';
-import { lunsjVurdering, lunsjFakta } from '../src/pakker/lunsjVurdering.js';
+import { åpningVedMåltid } from '../src/pakker/apning.js';
+import { lunsjVurdering, KJØKKEN_MISLIKT } from '../src/pakker/lunsjVurdering.js';
 
-const ANKOMST = new Date('2026-01-05T11:00:00Z');   // mandag 12:00 norsk tid
+const ANKOMST = Date.parse('2026-01-05T12:00:00Z'), OPPHOLD = 45;   // mandag 13:00 norsk tid, 45 min
 const k = (navn, distM, sted) => ({ sted: { name: navn, ...sted }, områder: [{ id: 'a', type: 'opplevelse', distM }], rawHours: sted.rawHours || null });
+const ÅPEN = 'Mo-Su 09:00-22:00';
 const UTFLUKTER = {
-  'Ranheim (by)': [
-    k('Kafé Nord', 120, { rawHours: 'Mo-Su 09:00-22:00', kitchenHours: 'Mo-Su 17:00-21:00', capacity: 90, reservation: true, sources: 2 }),
-    k('Bakeriet', 260, { rawHours: 'Mo-Fr 07:00-17:00', lunch: true, kitchenHours: 'Mo-Fr 11:00-15:00', outdoor: true }),
-    k('Pizza Ranheim', 310, { rawHours: 'Mo-Su 12:00-22:00' }),
-    k('Gatekjøkken', 90, {}),
-  ],
-  'Tretten (bygd)': [
-    k('Bygdekro', 800, { rawHours: 'Mo-Su 11:00-20:00', lunch: true }),
-    k('Kiosk', 300, { rawHours: 'Mo-Su 10:00-18:00' }),
-  ],
-  'Oslo (kant)': [
-    k('Hjørnet', 150, { rawHours: 'Mo-Su 10:00-23:00', capacity: 120, menuUrl: 'x', sources: 2 }),
-    k('Lunsjbaren', 400, { rawHours: 'Mo-Fr 10:00-16:00', lunch: true, kitchenHours: 'Mo-Fr 11:00-15:00', capacity: 30 }),
-    k('Steakhouse', 200, { rawHours: 'Mo-Su 16:00-23:00', kitchenHours: 'Mo-Su 16:00-22:00', capacity: 150, reservation: true }),
-  ],
+  'by A': [k('Kafé Nord', 120, { rawHours: ÅPEN, kitchenHours: 'Mo-Su 17:00-21:00', capacity: 90, reservation: true }), k('Bakeriet', 260, { rawHours: ÅPEN, lunch: true, kitchenHours: 'Mo-Su 11:00-15:00' }), k('Pizza', 310, { rawHours: ÅPEN }), k('Gatekjøkken', 90, {})],
+  'by B': [k('Hjørnet', 150, { rawHours: ÅPEN, capacity: 120, menuUrl: 'https://x.no/m' }), k('Lunsjbaren', 400, { rawHours: ÅPEN, lunch: true, kitchenHours: 'Mo-Fr 11:00-15:00' }), k('Steakhouse', 200, { rawHours: ÅPEN, kitchenHours: 'Mo-Su 16:00-22:00' })],
+  'bygd': [k('Kiosk', 300, { rawHours: ÅPEN }), k('Bygdekro', 800, { rawHours: ÅPEN, lunch: true })],
+  'kun åpen': [k('Alfa', 100, { rawHours: ÅPEN }), k('Beta', 200, { rawHours: ÅPEN })],
+  'kjøkken stenger tidlig': [k('Rask', 80, { rawHours: ÅPEN, kitchenHours: 'Mo-Su 10:00-13:05' }), k('Rolig', 500, { rawHours: ÅPEN, kitchenHours: 'Mo-Su 10:00-15:00' })],
 };
-const rang = v => ({ høy: 0, middels: 1, ukjent: 2, lav: 3 }[v.lunsjegnet.nivå]);
-const ut = [];
+const gammelRekkefølge = c => c.slice().sort((a, b) => (a.rawHours ? 0 : 1) - (b.rawHours ? 0 : 1) || Math.min(...a.områder.map(x => x.distM)) - Math.min(...b.områder.map(x => x.distM)) || a.sted.name.localeCompare(b.sted.name));
+const velg = (liste, medKjøkken) => liste.find(c => { const å = åpningVedMåltid(c.rawHours, ANKOMST, OPPHOLD); if (å.status !== 'åpen') return false; return !medKjøkken || !KJØKKEN_MISLIKT.has(lunsjVurdering(c.sted, { ankomstMs: ANKOMST, oppholdMin: OPPHOLD }).lunsjegnet.kjøkken.status); });
+const M = { gammel: { n: 0, kjøkkenHele: 0, tilbud: 0, svakt: 0 }, ny: { n: 0, kjøkkenHele: 0, tilbud: 0, svakt: 0 } }; let endret = 0, nyttSignal = 0; const rader = [];
 for (const [navn, kand] of Object.entries(UTFLUKTER)) {
-  const i = kontrollrekkefølge(kand), vur = new Map(i.map(c => [c.sted.name, lunsjVurdering(c.sted, { ankomst: ANKOMST })]));
-  const f = i.slice().sort((a, b) => rang(vur.get(a.sted.name)) - rang(vur.get(b.sted.name)));   // stabil: ellers samme rekkefølge som i dag
-  ut.push('### ' + navn, '| # | i dag | foreslått tie-break | lunsjegnet | popularitet | ark-tekst |', '|---|---|---|---|---|---|');
-  i.forEach((c, n) => { const v = vur.get(c.sted.name), flyttet = f[n].sted.name !== c.sted.name;
-    ut.push(`| ${n + 1} | ${c.sted.name} | ${f[n].sted.name}${flyttet ? ' ⇄' : ''} | ${v.lunsjegnet.nivå} (${v.lunsjegnet.belegg.join(', ') || '–'}) | ${v.popularitet.nivå} | ${lunsjFakta(c.sted, { ankomst: ANKOMST }).join(' · ')} |`); });
-  ut.push('');
+  const g = velg(gammelRekkefølge(kand), false), n = velg(kontrollrekkefølge(kand), true);
+  for (const [nøkkel, v] of [['gammel', g], ['ny', n]]) { if (!v) continue; const r = lunsjVurdering(v.sted, { ankomstMs: ANKOMST, oppholdMin: OPPHOLD }); const m = M[nøkkel];
+    m.n++; if (r.lunsjegnet.kjøkken.status === 'åpent_hele_stoppet') m.kjøkkenHele++; if (v.sted.lunch === true) m.tilbud++; if (r.datagrunnlag.nivå === 'lav') m.svakt++; }
+  if (g && n && g.sted.name !== n.sted.name) { endret++; nyttSignal++; }
+  rader.push(`| ${navn} | ${g ? g.sted.name : '–'} | ${n ? n.sted.name : '–'} |${g && n && g.sted.name !== n.sted.name ? ' ⇄' : ''}`);
 }
-console.log(ut.join('\n'));
+const p = (a, n) => (n ? Math.round(100 * a / n) + ' %' : '–');
+console.log('| utflukt | valgt i dag | valgt nå | |\n|---|---|---|---|\n' + rader.join('\n') + '\n');
+console.log('| mål | i dag | nå |\n|---|---|---|');
+console.log(`| valgt sted har kjøkken åpent hele stoppet | ${p(M.gammel.kjøkkenHele, M.gammel.n)} | ${p(M.ny.kjøkkenHele, M.ny.n)} |`);
+console.log(`| valgt sted har dokumentert lunsjtilbud | ${p(M.gammel.tilbud, M.gammel.n)} | ${p(M.ny.tilbud, M.ny.n)} |`);
+console.log(`| valgt sted har svakt datagrunnlag | ${p(M.gammel.svakt, M.gammel.n)} | ${p(M.ny.svakt, M.ny.n)} |`);
+console.log(`| utflukter der nytt signal endret valget | – | ${endret} av ${Object.keys(UTFLUKTER).length} |`);
+console.log('| ekstra gangrutekall | – | 0 (samme antall kandidater kontrolleres; målt i tests/pakker/lunsjRangering.test.js) |');

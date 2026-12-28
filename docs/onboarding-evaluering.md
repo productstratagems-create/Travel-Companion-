@@ -340,3 +340,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 253 | 1.218.741 | Bussen nærmer seg, fase 2: ren modell (bussForhold). | Onboarding: ingen brukerflate |
 | 254 | 1.218.742 | Bussen nærmer seg, fase 3: linje på anbefalt-kortet. | Onboarding: dempet linje i radens språk; ingen ny kontroll; vises bare der data finnes. |
 | 255 | 1.218.743 | Lunsjgrunnlag: «hvorfor dette stedet» i spisestedarket fra eksisterende OSM-felt. | Onboarding: korte fakta i arket, ingen introduksjon; ærlig «Begrenset informasjon» ved tom data. |
+| 256 | 1.218.744 | Lunsjvurdering v2: kjøkken mot hele stoppet, «Har lunsjtilbud», liten aktiv rangering. | Onboarding: samme korte fakta i arket, ærligere ordlyd; ingen ny kontroll. |

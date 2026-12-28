@@ -1,98 +1,111 @@
-// v1.218.743 — lunsjegnethet og popularitet som to separate vurderinger, av data vi alt mottar. Manglende data er «ukjent», aldri «lav».
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+// v1.218.744 — lunsjvurdering v2: kjøkkenet mot HELE stoppet, tre separate vurderinger, ærlig språk, samme grunnlag i valg og tekst.
+import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { lunsjVurdering, lunsjFakta } from '../src/pakker/lunsjVurdering.js';
+import { lunsjVurdering, lunsjFakta, kjøkkenVedStopp, trygtMenyUrl } from '../src/pakker/lunsjVurdering.js';
+import { kontrollrekkefølge } from '../src/pakker/lunsj.js';
 import { parseOverpassElements, mergePlaces } from '../src/api/places.js';
 
-const MAN_12 = new Date('2026-01-05T11:00:00Z');   // mandag 12:00 norsk tid
-beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(MAN_12); });
-afterEach(() => vi.useRealTimers());
-const v = (s, o = {}) => lunsjVurdering(s, { ankomst: MAN_12, ...o });
+const MIN = 60000, KL13 = Date.parse('2026-01-05T12:00:00Z');   // mandag 13:00 norsk tid
+const v = (s, o = {}) => lunsjVurdering(s, { ankomstMs: KL13, oppholdMin: 45, ...o });
 
-describe('lunsjegnethet', () => {
-  it('serverer lunsj + kjøkken åpent → høy', () => {
-    const r = v({ lunch: true, kitchenHours: 'Mo-Fr 11:00-20:00' });
-    expect(r.lunsjegnet.nivå).toBe('høy');
-    expect(r.lunsjegnet.belegg).toEqual(expect.arrayContaining(['serverer lunsj', 'kjøkkenet er åpent']));
+describe('kjøkkenet mot hele lunsjstoppet, ikke bare ankomsten', () => {
+  it('A stenger 13:05 → for tidlig; B stenger 15:00 → hele stoppet; C ukjent → nøytral', () => {
+    expect(kjøkkenVedStopp({ kitchenHours: 'Mo-Su 10:00-13:05' }, KL13, 45).status).toBe('stenger_for_tidlig');
+    expect(kjøkkenVedStopp({ kitchenHours: 'Mo-Su 10:00-15:00' }, KL13, 45)).toMatchObject({ status: 'åpent_hele_stoppet', til: '15:00' });
+    expect(kjøkkenVedStopp({}, KL13, 45).status).toBe('ukjent');
+    expect(v({ lunch: true, kitchenHours: 'Mo-Su 10:00-13:05' }).lunsjegnet.nivå).toBe('lav');
+    expect(v({ lunch: true, kitchenHours: 'Mo-Su 10:00-15:00' }).lunsjegnet.nivå).toBe('høy');
+    expect(v({ lunch: true }).lunsjegnet.nivå).toBe('middels');
   });
-  it('lite ukjent sted med lunsjtilbud er egnet selv uten popularitetstegn', () => {
-    const r = v({ lunch: true });
-    expect(r.lunsjegnet.nivå).toBe('middels'); expect(r.popularitet.nivå).toBe('ukjent');
+  it('kjøkken som åpner kort etter ankomst er ikke «åpent»', () => {
+    expect(kjøkkenVedStopp({ kitchenHours: 'Mo-Su 13:15-22:00' }, KL13, 45)).toMatchObject({ status: 'åpner_etter_ankomst', fra: '13:15' });
   });
-  it('åpent, men kjøkkenet stengt → lav, med årsak', () => {
-    const r = v({ rawHours: 'Mo-Su 10:00-23:00', kitchenHours: 'Mo-Su 17:00-21:00', lunch: true });
-    expect(r.lunsjegnet.nivå).toBe('lav'); expect(r.lunsjegnet.belegg).toContain('kjøkkenet er stengt ved ankomst');
+  it('åpningstid over midnatt', () => {
+    const kveld = Date.parse('2026-01-05T22:00:00Z');   // 23:00 norsk tid
+    expect(kjøkkenVedStopp({ kitchenHours: 'Mo-Su 18:00-02:00' }, kveld, 45).status).toBe('åpent_hele_stoppet');
   });
-  it('eksplisitt lunch=no → lav; manglende data → ukjent, ikke lav', () => {
+  it('opphold endres: samme sted, samme ankomst, lengre stopp → annet utfall', () => {
+    const s = { kitchenHours: 'Mo-Su 10:00-14:00' };
+    expect(kjøkkenVedStopp(s, KL13, 45).status).toBe('åpent_hele_stoppet'); expect(kjøkkenVedStopp(s, KL13, 90).status).toBe('stenger_for_tidlig');
+  });
+  it('åpent, men kjøkkentid ukjent: ikke «kjøkken åpent», og heller ikke diskvalifisert', () => {
+    const r = v({ rawHours: 'Mo-Su 10:00-23:00' }); expect(r.lunsjegnet.nivå).toBe('ukjent'); expect(r.lunsjegnet.kjøkken.status).toBe('ukjent');
+  });
+  it('lunch=no → lav; tidsbestemt/ukjent lunch-verdi blir ikke «ja»', () => {
     expect(v({ lunch: false }).lunsjegnet.nivå).toBe('lav');
-    expect(v({}).lunsjegnet.nivå).toBe('ukjent'); expect(v({}).sikkerhet).toBe('lav');
+    const [p] = parseOverpassElements([{ type: 'node', id: 9, lat: 63.4, lon: 10.4, tags: { name: 'X', amenity: 'cafe', lunch: 'Mo-Fr 11:00-14:00' } }], 63.4, 10.4);
+    expect(p.lunch).toBeNull();
   });
 });
 
-describe('popularitet er en annen vurdering enn lunsjegnethet', () => {
-  it('populært sted uten dokumentert lunsjtilbud: popularitet noe, lunsjegnethet ukjent', () => {
-    const r = v({ capacity: 120, reservation: true, menuUrl: 'https://x.no/meny', sources: 2 });
-    expect(r.popularitet.nivå).toBe('noe'); expect(r.lunsjegnet.nivå).not.toBe('høy');
-    expect(r.lunsjegnet.belegg.join()).not.toMatch(/kapasitet|reserv/);
+describe('tre vurderinger, ikke en blanding', () => {
+  it('kapasitet, reservasjon, nettside og antall kilder gir ikke popularitet (de er datagrunnlag)', () => {
+    const r = v({ capacity: 200, reservation: true, menuUrl: 'https://x.no/meny', website: 'https://x.no', sources: 3 });
+    expect(r.popularitet.nivå).toBe('ukjent'); expect(r.popularitet.belegg).toEqual([]); expect(r.datagrunnlag.kjent).toEqual(expect.arrayContaining(['sitteplasser', 'reservasjon', 'meny']));
   });
-  it('mange vurderinger med lav snitt: sterkt popularitetstegn, snittet står for seg og løfter ikke lunsjegnethet', () => {
+  it('mange vurderinger med lav snitt: sterkt popularitetstegn, snittet står for seg, lunsjegnethet uberørt', () => {
     const r = v({ vurderinger: { antall: 900, snitt: 2.1 } });
     expect(r.popularitet.nivå).toBe('sterk'); expect(r.popularitet.belegg.join()).toMatch(/2,1/); expect(r.lunsjegnet.nivå).toBe('ukjent');
   });
-  it('få vurderinger med høy snitt blir ikke «sterk»', () => {
-    expect(v({ vurderinger: { antall: 4, snitt: 5 } }).popularitet.nivå).toBe('begrenset');
+  it('få vurderinger med høy snitt er ikke «sterk»', () => { expect(v({ vurderinger: { antall: 4, snitt: 5 } }).popularitet.nivå).toBe('begrenset'); });
+  it('gammel check_date senker datagrunnlaget', () => {
+    const felt = { lunch: true, kitchenHours: 'Mo-Su 10:00-15:00', rawHours: 'Mo-Su 10:00-15:00', capacity: 40, reservation: true };
+    expect(v({ ...felt, sjekket: '2026-01-01' }).datagrunnlag.nivå).toBe('høy'); expect(v({ ...felt, sjekket: '2018-03-01' }).datagrunnlag.nivå).not.toBe('høy');
   });
-  it('ingen tall er konstruert: resultatet har ingen score', () => {
-    expect(JSON.stringify(v({ lunch: true, capacity: 80 }))).not.toMatch(/score|poeng|stjerne/i);
-  });
-  it('gammel check_date nedgraderer sikkerheten og nevnes', () => {
-    const ny = v({ lunch: true, kitchenHours: 'Mo-Fr 11:00-20:00', capacity: 40, reservation: true, sjekket: '2026-01-01' }),
-      gammel = v({ lunch: true, kitchenHours: 'Mo-Fr 11:00-20:00', capacity: 40, reservation: true, sjekket: '2018-03-01' });
-    expect(ny.sikkerhet).toBe('høy'); expect(gammel.sikkerhet).not.toBe('høy'); expect(gammel.lunsjegnet.belegg.join()).toMatch(/2018/);
-  });
+  it('ingen score i resultatet', () => { expect(JSON.stringify(v({ lunch: true, capacity: 80 }))).not.toMatch(/score|poeng|stjerne/i); });
 });
 
-describe('lunsjFakta: inntil tre korte opplysninger, ærlig om det vi ikke vet', () => {
-  const f = (s, o) => lunsjFakta(s, { ankomst: MAN_12, ...o });
-  it('rekkefølge og tak på tre', () => {
-    expect(f({ lunch: true, kitchenHours: 'Mo-Fr 11:00-20:00', outdoor: true, reservation: true })).toEqual(['Serverer lunsj', 'Kjøkkenet er åpent til 20:00', 'Har uteservering']);
+describe('språket: «Har lunsjtilbud», aldri «Serverer lunsj»', () => {
+  const f = (s, o = {}) => lunsjFakta(s, { ankomstMs: KL13, oppholdMin: 45, ...o });
+  it('generelt lunsjtilbud sies som tilbud', () => { expect(f({ lunch: true })).toEqual(['Har lunsjtilbud']); });
+  it('ingen tekst sier «Serverer lunsj»', () => {
+    for (const s of [{ lunch: true }, { lunch: true, kitchenHours: 'Mo-Su 10:00-15:00' }, {}]) expect(f(s).join(' ')).not.toMatch(/Serverer lunsj/);
   });
-  it('kjøkken stengt sies, ikke skjules', () => {
-    expect(f({ kitchenHours: 'Mo-Su 17:00-21:00' })).toContain('Kjøkkenet er stengt når du kommer');
+  it('kjøkken: hele stoppet / for tidlig / åpner etter / stengt', () => {
+    expect(f({ kitchenHours: 'Mo-Su 10:00-15:00' })[0]).toBe('Kjøkkenet er åpent hele lunsjstoppet (til 15:00)');
+    expect(f({ kitchenHours: 'Mo-Su 10:00-13:05' })[0]).toMatch(/stenger 13:05 – for tidlig/);
+    expect(f({ kitchenHours: 'Mo-Su 13:15-22:00' })[0]).toMatch(/åpner 13:15 – etter at du kommer/);
+    expect(f({ kitchenHours: 'Mo-Su 17:00-21:00' })[0]).toBe('Kjøkkenet er stengt når du kommer');
   });
-  it('nesten ingen data → én ærlig linje; ingen «dårlig»', () => {
+  it('tak på tre; tom data → én ærlig linje; ingen popularitetspåstand', () => {
+    expect(f({ lunch: true, kitchenHours: 'Mo-Su 10:00-15:00', outdoor: true, reservation: true })).toHaveLength(3);
     expect(f({})).toEqual(['Begrenset informasjon tilgjengelig']);
+    expect(f({ capacity: 200, sources: 3, reservation: true }).join(' ')).not.toMatch(/★|populær|travelt|best/i);
   });
-  it('ingen stjerner, ingen popularitetspåstand, ingen «travelt»', () => {
-    expect(f({ capacity: 200, sources: 3, menuUrl: 'x', reservation: true }).join(' ')).not.toMatch(/★|populær|travelt|full|best/i);
+  it('meny vises bare som trygg https-lenke, aldri hentet', () => {
+    expect(trygtMenyUrl('https://x.no/meny')).toBe(true); expect(trygtMenyUrl('javascript:alert(1)')).toBe(false); expect(trygtMenyUrl('http://x.no')).toBe(false);
+    expect(f({ menuUrl: 'javascript:alert(1)' })).toEqual(['Begrenset informasjon tilgjengelig']);
   });
 });
 
-describe('OSM-feltene leses fra begge kilder og slås sammen', () => {
+describe('rangeringen leser det samme grunnlaget', () => {
+  const k = (navn, sted, distM) => ({ sted: { name: navn, ...sted }, områder: [{ id: 'a', type: 'opplevelse', distM }], rawHours: sted.rawHours || null });
+  it('innenfor kjent åpningstid: dokumentert kjøkken/lunsj foran bare «åpen»; ukjent nøytral; popularitet teller ikke', () => {
+    const r = kontrollrekkefølge([k('Nær og åpen', { rawHours: 'Mo-Su 09:00-22:00' }, 100), k('Fjernere med lunsj', { rawHours: 'Mo-Su 09:00-22:00', lunch: true }, 400),
+      k('Stor og populær', { rawHours: 'Mo-Su 09:00-22:00', capacity: 300, vurderinger: { antall: 900, snitt: 4.8 } }, 50)]);
+    expect(r.map(x => x.sted.name)).toEqual(['Fjernere med lunsj', 'Stor og populær', 'Nær og åpen']);
+  });
+  it('kjent åpningstid går fortsatt foran (hovedrekkefølgen er uendret)', () => {
+    expect(kontrollrekkefølge([k('Uten tider med lunsj', { lunch: true }, 50), k('Med tider', { rawHours: 'Mo-Su 09:00-22:00' }, 500)]).map(x => x.sted.name)[0]).toBe('Med tider');
+  });
+  it('kildebinding: planlegg forkaster på kjøkkenet, arket bruker samme modul', () => {
+    const p = readFileSync('src/pakker/planlegg.js', 'utf8'), t = readFileSync('src/pakker/turmodell.js', 'utf8');
+    expect(p).toMatch(/kjøkkenVedStopp\(L, ank, måltidMin\)/); expect(p).toMatch(/KJØKKEN_STENGER_FØR_MÅLTID_FERDIG/); expect(t).toMatch(/lunsjFakta\(/);
+  });
+});
+
+describe('OSM-feltene fra begge kilder', () => {
   const el = (id, tags, lat = 63.43) => ({ type: 'node', id, lat, lon: 10.4, tags: { name: 'Kafé Nord', amenity: 'cafe', ...tags } });
   it('Overpass: lunch, kjøkkentid, kapasitet, reservasjon, meny, sjekket', () => {
     const [p] = parseOverpassElements([el(1, { lunch: 'yes', 'opening_hours:kitchen': 'Mo-Fr 11:00-15:00', capacity: '60', indoor_seating: 'yes', reservation: 'recommended', 'website:menu': 'https://nord.no/meny', check_date: '2025-06-01', brand: 'Nord' })], 63.43, 10.4);
     expect(p).toMatchObject({ lunch: true, kitchenHours: 'Mo-Fr 11:00-15:00', capacity: 60, indoorSeating: true, reservation: true, menuUrl: 'https://nord.no/meny', sjekket: '2025-06-01', brand: 'Nord' });
   });
-  it('ukjente/ugyldige verdier blir null, ikke «nei»', () => {
-    const [p] = parseOverpassElements([el(2, { capacity: 'mange', reservation: 'no' })], 63.43, 10.4);
-    expect(p.capacity).toBeNull(); expect(p.lunch).toBeNull(); expect(p.reservation).toBe(false);
+  it('ugyldige verdier blir null (ukjent), lunch=no blir false', () => {
+    const [a, b] = parseOverpassElements([el(2, { capacity: 'mange', reservation: 'no' }), el(3, { lunch: 'no' }, 63.5)], 63.43, 10.4);
+    expect(a.capacity).toBeNull(); expect(a.lunch).toBeNull(); expect(a.reservation).toBe(false); expect(b.lunch).toBe(false);
   });
-  it('lunch=no er «serverer ikke» (false), lunch:buffet er «ja»', () => {
-    const [a, b] = parseOverpassElements([el(3, { lunch: 'no' }), el(4, { 'lunch:buffet': 'yes' }, 63.5)], 63.43, 10.4);
-    expect(a.lunch).toBe(false); expect(b.lunch).toBe(true);
-  });
-  it('duplikater fra to kilder: feltene fylles fra den som har dem', () => {
-    const a = { name: 'Kafé Nord', _norm: 'kafenord', lat: 63.43, lon: 10.4, dist: 50, osmId: 'n/1', lunch: null }, b = { ...a, osmId: 'n/1', lunch: true, capacity: 60, kitchenHours: 'Mo-Fr 11:00-15:00' };
-    const [m] = mergePlaces([[a], [b]]); expect(mergePlaces([[a], [b]])).toHaveLength(1);
-    expect(m).toMatchObject({ lunch: true, capacity: 60, kitchenHours: 'Mo-Fr 11:00-15:00', sources: 2 });
-  });
-});
-
-describe('gjennom profil og ark', () => {
-  it('planlegg.profilFra bærer de nye feltene; matSted gir «hvorfor»', () => {
-    const s = readFileSync('src/pakker/planlegg.js', 'utf8'), t = readFileSync('src/pakker/turmodell.js', 'utf8'), m = readFileSync('src/views/utflukt/matark.js', 'utf8');
-    expect(s).toMatch(/p\.lunsj = /); expect(s).toMatch(/p\.kjøkkentid = /);
-    expect(t).toMatch(/lunsjFakta\(/); expect(m).toMatch(/s\.hvorfor/);
+  it('duplikater fra to kilder: feltene fylles', () => {
+    const a = { name: 'Kafé Nord', _norm: 'kafenord', lat: 63.43, lon: 10.4, dist: 50, osmId: 'n/1', lunch: null }, b = { ...a, lunch: true, capacity: 60, kitchenHours: 'Mo-Fr 11:00-15:00' };
+    const m = mergePlaces([[a], [b]]); expect(m).toHaveLength(1); expect(m[0]).toMatchObject({ lunch: true, capacity: 60, kitchenHours: 'Mo-Fr 11:00-15:00', sources: 2 });
   });
 });

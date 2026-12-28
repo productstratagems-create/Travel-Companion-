@@ -99,3 +99,10 @@ describe('chippen har ingen understrek (v1.218.748)', () => {
     expect(m).toBeTruthy(); expect(m[0]).not.toMatch(/underline/);
   });
 });
+
+describe('chippen har ingen aksentfarget kant (v1.218.749)', () => {
+  it('.rad-retning-lenke setter ikke border-color', () => {
+    const m = readFileSync('src/style/settings.css', 'utf8').match(/\.rad-retning-lenke\{[^}]*\}/);
+    expect(m).toBeTruthy(); expect(m[0]).not.toMatch(/border-color/);
+  });
+});

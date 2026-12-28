@@ -34,6 +34,23 @@ export function filtrerRetning(dirs, valg, gruppe, hjem = () => false, område =
   return dirs;
 }
 
+/**
+ * RETNINGS-CHIPEN PÅ KORTET (v1.218.740): når «alle» er valgt, hvilken retningsknapp hører denne avgangen til? ÉN id, den mest personlige:
+ * hjemover › jobbover › mot flyplassen › mot sentrum › målområde › andre retninger. `null` når vi ikke vet retningen (stillhet, ikke gjetting).
+ * Bruker NØYAKTIG de samme dommene som `filtrerRetning` (`p` = ett element av `retningsvalg({per})`), så chippen og knappen aldri er uenige. Ren.
+ */
+export function retningMerke(d, p) {
+  if (!d || !p) return null;
+  if (p.hjem && p.hjem(d)) return 'hjem';
+  if (p.jobb && p.jobb(d)) return 'jobb';
+  if (p.fly && p.fly(d) === 'mot') return 'fly';
+  const g = p.gruppe ? p.gruppe(d) : null;
+  if (g === 'ukjent') return null;
+  if (g === MOT_SENTRUM) return 'mot';
+  const o = p.område ? p.område(d) : null;
+  return o || 'andre';
+}
+
 const kode = d => d && d.lines && d.lines[0] && d.lines[0].code;
 const unik = l => [...new Set(l.filter(Boolean))];
 

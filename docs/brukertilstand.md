@@ -1917,3 +1917,11 @@ Onboarding: ingen brukerflate
 **Ikke verifisert:** alt om Enturs ekte svar (dekning, ferskhet, ID-samsvar, CORS). Første Actions-kjøring er målingen.
 
 Onboarding: ingen brukerflate
+
+## 317. Retnings-chip på hvert kort med «alle» (v1.218.740)
+
+**Hva brukeren ser:** med «alle» valgt sier hvert avgangskort med en liten etikett hvilken retning det tilhører (hjemover, jobbover, mot flyplassen, mot sentrum, et målområde eller andre retninger), i anbefalt-kortet i margin-raden og ellers nederst til høyre. Velger du en retning, forsvinner etikettene. Vet appen ikke retningen, står det ingen etikett.
+
+**Ikke verifisert:** ekte Entur-avganger og iPhone-Safari; sett i 390 px lys og mørk med fikstur og appens CSS. Rader får en linje ekstra høyde når etiketten vises.
+
+Onboarding: chippen bruker retningsknappenes egne ord, så brukeren kan koble kortet til knappen uten forklaring.

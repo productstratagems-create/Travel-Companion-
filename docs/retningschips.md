@@ -127,3 +127,6 @@ Jobbover har fra v1.218.612 samme avstigningsvurdering som hjemover (`src/avstig
 
 
 «Mot sentrum» viser fra v1.218.613 én dempet linje: «Går av ved X — N min gange til sentrum, framme HH:MM» (`sentrumAvstigning`, `src/avstigningsvalg.js`), avledet av turene til sentrumspunktet. Påvirker ikke rangeringen.
+
+## Retnings-chip på kortet (v1.218.740)
+Med «alle» valgt og retningsraden synlig står en liten etikett nederst til høyre på hvert avgangskort (og i anbefalt-kortets margin-rad foran ▾): hvilken retningsknapp avgangen hører til. Én id per avgang, `retningMerke` i `src/retningsvalg.js`, prioritet hjemover › jobbover › mot flyplassen › mot sentrum › målområde › andre retninger; ukjent retning gir ingen chip. Teksten er knappens egen (`_retningTekst`). Med en valgt retning vises den ikke. Bundet av `tests/retningMerke.test.js` (chippen ⇔ `filtrerRetning` slipper avgangen gjennom).

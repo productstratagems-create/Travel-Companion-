@@ -79,7 +79,7 @@ import { retningDom, hjemoverDom, flyDom, jobboverDom, besteHjem } from '../reis
 import { kontekstStopp, foretrukket } from '../reisekontekst.js';
 import { rangerAvstigning, avstigningTekst, sentrumAvstigning, sentrumAvstigningTekst, avstigningMål, mønstreMedTur, avstigningGjelderTur, avstigningForTur, turAvstigningTekst } from '../avstigningsvalg.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
-import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg } from '../retningsvalg.js';
+import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg, retningMerke } from '../retningsvalg.js';
 import { nærmesteFlyplass, flyTekst, flyMål, stoppNærmestFlyplass, flyRammePunkter, flyAvTekst } from '../api/flyplasser.js';
 import { flyAvFraBein } from '../flyAvReise.js';
 import { gangTilPerrong } from '../stasjon.js';
@@ -7165,6 +7165,10 @@ function _tegnAutoTavle(body) {
     if (fase === 'framme') { if (!_etterAv.frammeTid) _etterAv.frammeTid = nå; if (nå > _etterAv.frammeTid + FRAMME_VIS_MS) { _etterAv = null; return ''; } }
     return fokusEtterHtml({ etter: e, nå, pos });
   })();
+  // RETNINGS-CHIPEN PÅ KORTET (v1.218.740): med «alle» valgt sier hvert kort hvilken retningsknapp det hører til (samme dommer som knappene, `retningMerke`); med et valgt retning står den ikke (Reisen-raden sier det).
+  const _visMerke = _reisekort && harBegge && _atRetning === 'alle';
+  const _merkeP = _per([]).per[0];
+  [...del.rekker, ...del.ikke].forEach(x => { if (!x || !x.d) return; const id = _visMerke ? retningMerke(x.d, _merkeP) : null; x.retningMerke = id ? _retningTekst(id) : ''; });
   const _fokusFilterLinje = fokusFolder('v-auto') ? fokusFilterHtml({ tekst: filterTekstFor(alleDirs) }, esc) : '';   // «Filter på» (v1.218.699): transportmiddel/linje; retning og «hvor langt» står i linja under (v1.218.701)
   const _aktivtTekst = aktivtValgTekst({ retning: _atRetning, retningTekst: _retningTekst(_atRetning), rekkevidde: harRekkevidde(_atRetning) ? _rekkevidde : null, rekkeTekst: REKKEVIDDE_TEKST[_rekkevidde] || '' });
   // «Viser bare: …» (v1.218.701) står i kortformen ikke lenger i lista, men som «Vis alle» i Reisen-raden (v1.218.737): samme opplysning som retningsknappen, ikke to ganger.

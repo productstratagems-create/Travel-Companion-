@@ -1985,3 +1985,11 @@ Onboarding: kant og farge sier trykkbar; ingen ny kontroll.
 **Hva brukeren ser:** chippene på radene har den dempede standardkanten; teksten er fortsatt i aksentfarge. Oppførselen er uendret.
 
 Onboarding: aksentfarget tekst sier trykkbar; ingen ny kontroll.
+
+## 326. Linja på kartet også med «alle» (v1.218.750)
+
+**Hva brukeren ser:** med «alle» valgt tegnes den anbefalte linja (f.eks. 74) fra stoppet du går til og til endestoppet, i linjas farge, med lappen «endestopp · Jernbanetorget». Med valgt retning er det som før («av her · …»).
+
+**Ikke verifisert:** mot ekte Entur-form (sandkassen når ikke Entur); lang linje kan gå utenfor bildet.
+
+Onboarding: linja står der brukeren allerede ser på kartet, med egen lapp; ingen introduksjon.

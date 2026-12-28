@@ -300,3 +300,6 @@ Bussen er stiplet (`BUSS_DASH = '14 12'`, `src/ui/korridor.js`); bane er hel str
 
 ## Bunnkortets topp: Fra · Reisen · Fokus (v1.218.737)
 Rekkefølge i den faste toppen: **Fra** (`#auto-where` + `#auto-her`: stoppet, gangtid, retning, «7 ▾», ✦, hvor du står/har valgt), **Reisen** (`#auto-ikoner`: retning, transport, steder i én rad med «Vis alle» når et filter er på), «N ikke rekker» (`#auto-fast`). Fokus er en egen knapp (`#auto-fokus`). Ledetekstene «FRA»/«REISEN» er merkelapp og CSS-pseudo-element. Bundet av `tests/bunnkortSoner.test.js`.
+
+## Linja på kartet også med «alle» (v1.218.750)
+Den anbefalte avgangens linje tegnes til avstigningen når den er kjent (mot sentrum, jobb, hjem), ellers til linjas endestopp (`endestoppFor`: siste stopp etter påstigningen, avgangens egne kall), med lappen «endestopp · navn» mot «av her · navn». Kartrammen endres ikke (§4/§5); linja kan fortsette utenfor bildet. Uten Enturs form tegnes bare stoppene (§ linjegeometri). Bundet av `tests/anbefaltLinjeAlle.test.js`.

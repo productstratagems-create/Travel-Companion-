@@ -1713,7 +1713,7 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .at-rad > .rad-buss{grid-column:1 / -1;font-size:12px;color:var(--text-soft);line-height:1.25}
 
 /* Retnings-chippen er en lenke (v1.218.747): ser trykkbar ut, ~32 px trykkflate uten å vokse visuelt (usynlig utvidelse), tydelig fokus. */
-.rad-retning-lenke{cursor:pointer;position:relative;border-color:var(--accent,#4f8cff);color:var(--accent,#4f8cff);text-decoration:underline;text-underline-offset:2px;-webkit-tap-highlight-color:transparent}
+.rad-retning-lenke{cursor:pointer;position:relative;border-color:var(--accent,#4f8cff);color:var(--accent,#4f8cff);-webkit-tap-highlight-color:transparent}
 .rad-retning-lenke::before{content:"";position:absolute;inset:-6px -4px}
 .rad-retning-lenke:focus-visible{outline:2px solid var(--accent,#4f8cff);outline-offset:2px}
 .rad-retning-lenke:active{opacity:.7}

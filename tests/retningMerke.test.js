@@ -92,3 +92,10 @@ describe('chippen er en lenke som virker som retningsknappen (v1.218.747)', () =
     expect(s).toMatch(/e\.key === 'Enter' \|\| e\.key === ' '/);
   });
 });
+
+describe('chippen har ingen understrek (v1.218.748)', () => {
+  it('.rad-retning-lenke har ikke text-decoration:underline', () => {
+    const css = readFileSync('src/style/settings.css', 'utf8'), m = css.match(/\.rad-retning-lenke\{[^}]*\}/);
+    expect(m).toBeTruthy(); expect(m[0]).not.toMatch(/underline/);
+  });
+});

@@ -133,3 +133,4 @@ Med «alle» valgt og retningsraden synlig står en liten etikett nederst til h�
 
 ## Chippen er en lenke (v1.218.747)
 Retnings-chippen på radene velger retningen, nøyaktig som knappen i menyen: begge kaller `_velgRetning(id)` i `src/views/auto.js` (valget lagres; «hjem» uten stopp åpner forslag/innstilling). Chippen er `span role="button"` med `data-retning-valg` (raden er selv en `<button>`, så den kan ikke nøstes), tastatur Enter/mellomrom, og trykket stopper raden og folden. En chip uten tilsvarende knapp i menyen er ren tekst. Ikke prøvd med ekte berøring på telefon.
+Uten understrek (v1.218.748): kanten og aksentfargen sier at chippen er trykkbar.

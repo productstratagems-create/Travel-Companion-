@@ -1973,3 +1973,9 @@ Onboarding: tittelen sier ærlig hva kortet er; ingen ny kontroll.
 **Ikke verifisert:** ekte berøring på telefon; klikk mot ekte avganger (bare kildetester og emulert utseende).
 
 Onboarding: chippen ser ut som noe som kan trykkes og gjør det samme som knappen den er lik; ingen introduksjon.
+
+## 324. Retnings-chippen uten understrek (v1.218.748)
+
+**Hva brukeren ser:** chippene på radene har ikke lenger understrek; aksentfarget kant og tekst viser at de kan trykkes. Oppførselen er uendret.
+
+Onboarding: kant og farge sier trykkbar; ingen ny kontroll.

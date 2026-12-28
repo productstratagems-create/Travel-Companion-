@@ -139,6 +139,8 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
       : '<span class="at-klokke">' + (x.klokkeOrd && min < NEDTELLING_MAKS_MIN ? '<small class="at-klokke-ord">går</small>' : '') + (min >= NEDTELLING_MAKS_MIN ? '' : esc(clk(x.ms)))
         + (rutetid ? '<small class="at-rutetid">rutetid</small>' : '') + '</span>')
     + '<span class="at-spor">' + (spor ? '<small>' + (plattformTekst('x', l.mode) || 'spor').split(' ')[0] + '</small>' + esc(spor) : '') + '</span>'
+    // RETNINGS-CHIPEN (v1.218.740): med «alle» valgt, hvilken retningsknapp raden hører til — liten, nederst til høyre. Står i anbefalt-kortets margin-rad i stedet når den finnes (`retningMerkeISummary`): aldri to steder.
+    + (x.retningMerke && !x.retningMerkeISummary ? '<span class="rad-retning">' + esc(x.retningMerke) + '</span>' : '')
     + '</button>';
 }
 

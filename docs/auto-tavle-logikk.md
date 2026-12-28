@@ -1009,3 +1009,6 @@ Skjermbilde fra Stenbråten, mot Gardermoen: tavla anbefalte FB10 fra Mortensrud
 
 ## Steder (kaffekoppen) gjelder ankomststedet og turen (v1.218.736)
 «Steder» (mat, kultur …) forankres i avstigningen til anbefalt tur (`_avAnker`) og i høyst tre punkter langs turen (`langsTurenPunkter`, `src/ui/stederLangsTuren.js`), aldri i stoppet tavla viser og aldri i GPS-posisjonen. Svarene slås sammen (`slåSammenSteder`, rolle «ved»/«langs») og leses av panelet, chip-tallene og kartmarkørene. Ukjent avstigning: ingen steder, og panelet sier det. Bundet av `tests/stederLangsTuren.test.js`.
+
+## Retnings-chip på radene (v1.218.740)
+Visningen av hvilken retning en rad hører til, med «alle» valgt (`_visMerke` i `src/views/auto.js`; definisjonen `retningMerke` i `src/retningsvalg.js`, samme dommer som knappene). Rangering og utvalg er uendret.

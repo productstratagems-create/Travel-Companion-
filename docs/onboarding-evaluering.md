@@ -336,3 +336,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 249 | 1.218.737 | Bunnkortets topp i tre soner: Fra, Reisen, Fokus. | Onboarding: Fokus-knapp med ord; «FRA»/«REISEN» merker sonene; «Vis alle» i Reisen-raden. |
 | 250 | 1.218.738 | Veimeldinger fase 1: probe mot Vegvesen DATEX (workflow + skript, ingen UI). | Onboarding: ingen brukerflate |
 | 251 | 1.218.739 | Bussen nærmer seg, fase 1: måling av kjøretøydekning (workflow + skript, ingen UI). | Onboarding: ingen brukerflate |
+| 252 | 1.218.740 | Retnings-chip på kortene når «alle» er valgt. | Onboarding: samme ord som retningsknappene; vises bare med «alle». |

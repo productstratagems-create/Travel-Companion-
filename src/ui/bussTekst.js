@@ -21,3 +21,12 @@ export function bussTekst(f) {
   if (f.tilstand === 'ingen') return 'Ingen posisjon fra denne bussen';
   return '';
 }
+
+/** Kort form for vanlige avgangsrader (v1.218.745): bare nærmer/ved/passert. «Ingen posisjon» og skjult gir tom tekst: på tolv rader ville det vært støy. */
+export function bussKortTekst(f) {
+  if (!f) return '';
+  if (f.tilstand === 'nærmer') { const a = avstandTekst(f.avstandM); return a ? 'Bussen ' + a + ' unna' : ''; }
+  if (f.tilstand === 'ved') return 'Bussen er ved stoppet';
+  if (f.tilstand === 'passert') return 'Bussen har passert';
+  return '';
+}

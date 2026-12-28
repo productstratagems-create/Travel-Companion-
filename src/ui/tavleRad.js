@@ -141,6 +141,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     + '<span class="at-spor">' + (spor ? '<small>' + (plattformTekst('x', l.mode) || 'spor').split(' ')[0] + '</small>' + esc(spor) : '') + '</span>'
     // RETNINGS-CHIPEN (v1.218.740): med «alle» valgt, hvilken retningsknapp raden hører til — liten, nederst til høyre. Står i anbefalt-kortets margin-rad i stedet når den finnes (`retningMerkeISummary`): aldri to steder.
     + (x.retningMerke && !x.retningMerkeISummary ? '<span class="rad-retning">' + esc(x.retningMerke) + '</span>' : '')
+    + (x.bussKort ? '<span class="rad-buss">' + esc(x.bussKort) + '</span>' : '')   // «Bussen 1,8 km unna» (v1.218.745): bare der Entur har fersk posisjon
     + '</button>';
 }
 

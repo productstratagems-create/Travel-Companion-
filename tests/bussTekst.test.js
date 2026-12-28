@@ -1,7 +1,7 @@
 // v1.218.742 — «Bussen nærmer seg», fase 3: teksten og at den bare står på anbefalt-kortet.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bussTekst } from '../src/ui/bussTekst.js';
+import { bussTekst, bussKortTekst } from '../src/ui/bussTekst.js';
 import { anbefalingKortHtml } from '../src/ui/anbefalingKort.js';
 import { tavleRadHtml } from '../src/ui/tavleRad.js';
 
@@ -52,12 +52,34 @@ describe('visningen: bare anbefalt-kortet, under raden, over folden', () => {
 describe('auto.js: én rad, bare kortformen, ingen feed per rad', () => {
   const s = readFileSync('src/views/auto.js', 'utf8');
   it('bussTekst settes bare på anbefalt-raden i kortformen', () => {
-    expect(s).toMatch(/_reisekort && anb && anb\.rad/);
-    expect(s).toMatch(/anb\.rad\.bussTekst = /);
-    expect((s.match(/livePosFeed\(/g) || []).length).toBe(1);
+    expect(s).toMatch(/BUSSEN NÆRMER SEG[\s\S]{0,900}if \(_reisekort\) \{/);
+    expect(s).toMatch(/anbRad\.bussTekst = bussTekst\(fRo\)/);
+    expect((s.match(/livePosFeed\(/g) || []).length).toBe(1);   // v745: fortsatt ÉN kallsted (hjelpefunksjonen), ikke per rad
   });
   it('ro: tilstandsbytte må holde før teksten bytter', () => {
-    expect(s).toMatch(/roligVerdi\(_roBuss,/);
-    expect(s).toMatch(/if \(_roBuss\.jid !== jid\) \{ for \(const k of Object\.keys\(_roBuss\)\) delete _roBuss\[k\]/);   // ny avgang nullstiller roen
+    expect(s).toMatch(/roligVerdi\(_roBuss\[jid\]/);
+    expect(s).toMatch(/for \(const k of Object\.keys\(_roBuss\)\) if \(!synlige\.has\(k\)\) delete _roBuss\[k\]/);   // ro per tur; ryddes når turen ikke er synlig
+  });
+});
+
+describe('flere rader (v1.218.745): kort tekst, tak og tidsgrense', () => {
+  const t = (tilstand, avstandM = null) => bussKortTekst({ tilstand, avstandM });
+  it('kort tekst per tilstand; ingen/skjult/ukjent er tom', () => {
+    expect(t('nærmer', 1840)).toBe('Bussen 1,8 km unna'); expect(t('ved')).toBe('Bussen er ved stoppet'); expect(t('passert', 300)).toBe('Bussen har passert');
+    expect(t('ingen')).toBe(''); expect(t('skjult')).toBe(''); expect(bussKortTekst(null)).toBe('');
+  });
+  it('tavleRad tegner .rad-buss bare når bussKort finnes', () => {
+    expect(tavleRadHtml(rad({ bussKort: 'Bussen 1,8 km unna' }), NÅ, 0)).toContain('<span class="rad-buss">Bussen 1,8 km unna</span>');
+    expect(tavleRadHtml(rad({ bussKort: '' }), NÅ, 0)).not.toContain('rad-buss');
+  });
+  it('anbefalt-kortet tegner ikke korttekst (teksten står ikke to ganger)', () => {
+    const h = anbefalingKortHtml({ a: { rad: rad({ bussTekst: 'Bussen er ved stoppet', bussKort: 'Bussen er ved stoppet' }), grunn: 'første-du-rekker', alternativer: [] }, i: 0, margin: { tone: 'ok', tekst: 'ok', min: 6 }, nå: NÅ });
+    expect((h.match(/Bussen er ved stoppet/g) || []).length).toBe(1);
+  });
+  const s = readFileSync('src/views/auto.js', 'utf8'), tr = readFileSync('src/terskler.js', 'utf8');
+  it('kilde: tak på linjer og tidsgrense kommer fra terskler.js, anbefalt linje først, ingen «ingen» på vanlige rader', () => {
+    expect(tr).toMatch(/export const BUSS_MAKS_LINJER = 4;/); expect(tr).toMatch(/export const BUSS_RADER_INNEN_MIN = 20;/);
+    expect(s).toMatch(/linjer\.size >= BUSS_MAKS_LINJER/); expect(s).toMatch(/x\.ms - nå <= BUSS_RADER_INNEN_MIN \* 60000/);
+    expect(s).toMatch(/x\.bussKort = bussKortTekst\(/);
   });
 });

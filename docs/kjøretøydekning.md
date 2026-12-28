@@ -16,3 +16,6 @@ Ren modell: `bussForhold({live, form, stopp, minTilAvgang, linjeHarPosisjon})` �
 
 ## Fase 3 (v1.218.742): visningen
 `src/ui/bussTekst.js` (ren) gjør `bussForhold` om til én dempet linje under anbefalt-kortets rad (`.anb-buss`), bare på anbefalt-kortet. Avrunding: under 1 km til 50 m, 1–2 km til 100 m, over 2 km til 500 m. `skjult` (Oslo, uten form, avgang langt fram) = ingenting. Tilstandsbytte må holde i 3 s (`roligVerdi`), og roen nullstilles når anbefalt avgang byttes. `src/views/auto.js` abonnerer med `livePosFeed` bare på linja til den anbefalte avgangen. Ikke verifisert: ekte live posisjoner og linjeformer.
+
+## Flere rader (v1.218.745)
+Vanlige avgangsrader får en kort linje («Bussen 1,8 km unna» / «er ved stoppet» / «har passert») når avgangen går innen `BUSS_RADER_INNEN_MIN` (20 min) og Entur har fersk posisjon for akkurat den bussen. Til sammen høyst `BUSS_MAKS_LINJER` (4) ulike linjer abonneres på, anbefalt linje alltid med, så spørringene ikke vokser med tettheten. «Ingen posisjon» vises bare på anbefalt-kortet. Roen holdes per tur (3 s). Begge tall er hypoteser (`src/terskler.js`). Ikke verifisert: ekte posisjoner/former, og ny måling kveld/helg gjenstår.

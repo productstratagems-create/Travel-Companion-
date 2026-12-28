@@ -1708,3 +1708,6 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 
 /* BUSSEN NÆRMER SEG (v1.218.742): én dempet linje under anbefalt-kortets rad. Tom = ikke tegnet. */
 .anb-buss{padding:0 .8rem .45rem;font-size:13px;color:var(--text-soft);line-height:1.3}
+
+/* BUSSEN NÆRMER SEG på vanlige rader (v1.218.745): én dempet linje nederst i raden, over hele bredden. */
+.at-rad > .rad-buss{grid-column:1 / -1;font-size:12px;color:var(--text-soft);line-height:1.25}

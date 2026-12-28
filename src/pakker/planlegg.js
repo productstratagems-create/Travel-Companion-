@@ -16,6 +16,7 @@ import { mønsterTider } from './monster.js';
 import { velgRetur } from './retur.js';
 import { åpningVedMåltid } from './apning.js';
 import { kontrollrekkefølge } from './lunsj.js';
+import { kjøkkenVedStopp, KJØKKEN_MISLIKT } from './lunsjVurdering.js';
 import { oppholdFor, erInnendørs } from './opphold.js';
 import { vurderGrenser } from './grenser.js';
 
@@ -109,6 +110,10 @@ export async function planlegg(scenario, valg, kilder) {
     lunsj = (typeof valg.lunsj === 'function' ? await valg.lunsj() : valg.lunsj) || lunsj;
     logg.søkt = true; logg.stederKall = lunsj.stederKall ?? (lunsj.telling || []).length; logg.kandidatTelling = lunsj.telling || []; logg.feilOmråder = lunsj.feilOmråder || [];
     const kand = kontrollrekkefølge(lunsj.kandidater || []);
+    // DEKNING MÅLT, IKKE ANTATT (v1.218.744): bare tall per felt, ingen navn, koordinater eller historikk.
+    { const F = { åpningstid: 'rawHours', kjøkkentid: 'kitchenHours', lunsj: 'lunch', uteservering: 'outdoor', kapasitet: 'capacity', reservasjon: 'reservation', meny: 'menuUrl' }, d = { kandidater: kand.length, felt: {}, medNyttSignal: 0 };
+      for (const [n, f] of Object.entries(F)) d.felt[n] = kand.filter(k => k.sted[f] != null && k.sted[f] !== '').length;
+      d.medNyttSignal = kand.filter(k => ['kitchenHours', 'lunch', 'reservation', 'menuUrl', 'capacity'].some(f => k.sted[f] != null && k.sted[f] !== '')).length; logg.dekning = d; }
     logg.kandidater = kand.length;
     const arrP1ForV3 = async () => { const g = await rute(A, p1); if (!g.ok) return { feil: 'GANGRUTE_MANGLER_A_STOPP1' }; if (g.min > maksGang) return { feil: 'GANG_FOR_LANG_A_STOPP1', min: g.min };
       const arr = klar + g.min * MIN, e2 = await byggKol('E2', p1, p2, { søkMs: arr + buf * MIN, minAvgang: arr }); return e2.status === 'ok' ? { g, arr, e2 } : { feil: 'V3_E2_' + e2.status.toUpperCase(), e2 }; };
@@ -138,6 +143,8 @@ export async function planlegg(scenario, valg, kilder) {
         }
         const åpning = åpningVedMåltid(k.rawHours, ank, måltidMin);
         if (åpning.status === 'stengt' || åpning.status === 'stenger-for-tidlig') { forkast(k, v, åpning.status === 'stengt' ? 'STENGT_VED_ANKOMST' : 'STENGER_FØR_MÅLTID_FERDIG', { gåMin: r1.min, åpning: åpning.label }); continue; }
+        const kjk = kjøkkenVedStopp(L, ank, måltidMin);   // kjøkkenet mot HELE måltidet (v1.218.744): dokumentert stengt/for tidlig/åpner etter ⇒ forkastet; ukjent er nøytralt
+        if (KJØKKEN_MISLIKT.has(kjk.status)) { forkast(k, v, { stengt: 'KJØKKEN_STENGT_VED_ANKOMST', stenger_for_tidlig: 'KJØKKEN_STENGER_FØR_MÅLTID_FERDIG', åpner_etter_ankomst: 'KJØKKEN_ÅPNER_ETTER_ANKOMST' }[kjk.status], { gåMin: r1.min }); continue; }
         g3 = v === 'V1' ? await rute(L, p1) : await rute(L, B);
         if (!g3.ok) { manglerRute++; forkast(k, v, 'GANGRUTE_MANGLER', { etappe: v === 'V1' ? 'lunsj→stopp1' : 'lunsj→B' }); continue; }
         if (g3.min > maksGang) { forkast(k, v, 'GANG_FOR_LANG', { gåMin: g3.min, etappe: v === 'V1' ? 'lunsj→stopp1' : 'lunsj→B' }); continue; }

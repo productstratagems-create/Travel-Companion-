@@ -1942,10 +1942,10 @@ Onboarding: ingen brukerflate
 
 Onboarding: dempet linje i radens eget språk, ingen ny knapp; verdien kommer der data finnes.
 
-## 320. Lunsjgrunnlag: hvorfor dette stedet (v1.218.743)
+## 320. Lunsjgrunnlag: hvorfor dette stedet (v1.218.743, rettet i v1.218.744)
 
-**Hva brukeren ser:** i spisestedarket står inntil tre korte opplysninger fra kartdata: «Serverer lunsj», «Kjøkkenet er åpent til 15:00» / «stengt når du kommer», «Har uteservering», «Bord kan reserveres», «Meny på nett», ellers «Begrenset informasjon tilgjengelig». Ingen stjerner eller popularitetspåstander. Rekkefølgen på forslagene er uendret. Se `docs/lunsjgrunnlag.md`.
+**Hva brukeren ser:** i spisestedarket inntil tre korte opplysninger fra kartdata: «Har lunsjtilbud», «Kjøkkenet er åpent hele lunsjstoppet (til 15:00)» / «stenger 13:05 – for tidlig for hele stoppet» / «åpner … – etter at du kommer» / «stengt når du kommer», «Har uteservering», «Bord kan reserveres», «Meny på nett», ellers «Begrenset informasjon tilgjengelig». «Serverer lunsj» sies aldri. Valget: et sted med dokumentert kjøkken/lunsjtilbud kontrolleres foran bare «åpen», og et sted med dokumentert stengt/for tidlig stengt kjøkken foreslås ikke; ukjent er nøytralt. Se `docs/lunsjgrunnlag.md`.
 
-**Ikke verifisert:** ekte dekning av taggene (antatt lav), live kilder. Google Places: anbefalt ikke integrert nå.
+**Ikke verifisert:** ekte dekning (målingen `lunsj.dekning` finnes, men er ikke kjørt mot ekte kilder), live kilder, Googles prissider.
 
 Onboarding: korte fakta i arket der stedet bor, ingen ny kontroll; tom data sier det ærlig.

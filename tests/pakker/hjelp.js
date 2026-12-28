@@ -8,7 +8,7 @@ export const scenario = (o = {}) => lagScenario({ start: START, ...RAMME_VERDIER
 /** Stoppene konstruerteKilder.retninger() gir for START (samme tall som fixturen). */
 export const STOPP = [0, 1, 2].map(i => ({ id: 'NSR:StopPlace:90' + (i + 1), navn: 'Sørstopp ' + (i + 1), ...[{ lat: START.lat - 0.06, lon: START.lon + 0.02 }, { lat: START.lat - 0.09, lon: START.lon + 0.05 }, { lat: START.lat - 0.12, lon: START.lon + 0.03 }][i] }));
 export const ved = (p, dLat = 0.001, dLon = 0.001) => ({ lat: p.lat + dLat, lon: p.lon + dLon });
-export const kafé = (navn, p, o = {}) => ({ name: navn, ...ved(p, o.dLat ?? 0.001, o.dLon ?? 0.001), dist: o.dist ?? 100, osmId: o.osmId ?? 'n/' + navn, ...(o.rawHours !== undefined ? { rawHours: o.rawHours } : { rawHours: 'Mo-Su 08:00-22:00' }) });
+export const kafé = (navn, p, o = {}) => ({ name: navn, ...ved(p, o.dLat ?? 0.001, o.dLon ?? 0.001), dist: o.dist ?? 100, osmId: o.osmId ?? 'n/' + navn, ...(o.rawHours !== undefined ? { rawHours: o.rawHours } : { rawHours: 'Mo-Su 08:00-22:00' }), ...(o.kitchenHours ? { kitchenHours: o.kitchenHours } : {}), ...(o.lunch !== undefined ? { lunch: o.lunch } : {}) });
 export const turrute = (navn, stopp, o = {}) => ({ navn, ...ved(stopp, 0.002, 0.002), luft: 300, rute: { type: 'Fotrute', betydning: '2' }, kat: [], hoved: ['friluftsliv'], under: ['turrute'], kilder: [{ kilde: 'turrute' }], sitelinks: 0, ...o });
 export const museum = (navn, stopp) => ({ navn, ...ved(stopp, 0.002, 0.002), luft: 300, kat: [{ sterk: true }], hoved: ['kultur'], under: ['museum'], kilder: [{ kilde: 'wikidata' }, { kilde: 'osm' }], sitelinks: 12 });
 

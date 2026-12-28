@@ -34,6 +34,7 @@ export function slåSammenLunsj(områder) {
         ek.kilder.push({ område: o.id, osmId: s.osmId || null });
         // Åpningstid og identitet beholdes fra den som har dem (aldri overskrevet av en som mangler).
         if (!ek.rawHours && s.rawHours) { ek.rawHours = s.rawHours; ek.sted = { ...ek.sted, rawHours: s.rawHours }; }
+        for (const f of ['kitchenHours', 'lunch', 'outdoor', 'capacity', 'reservation', 'menuUrl', 'cuisine']) if (ek.sted[f] == null && s[f] != null) ek.sted = { ...ek.sted, [f]: s[f] };
         if (!ek.sted.osmId && s.osmId) ek.sted = { ...ek.sted, osmId: s.osmId };
       } else {
         rad.nye++;
@@ -46,6 +47,8 @@ export function slåSammenLunsj(områder) {
 }
 
 /** Rekkefølgen kandidatene kontrolleres i: kjent åpningstid først, så nærmest et søkeområde (luftlinje — KUN rekkefølge). */
+/** Dokumentert lunsjgrunnlag (kjøkkentid eller lunsjtilbud) i stedet for bare «restauranten er åpen». Ukjent er nøytralt (v1.218.744). */
+const lunsjDokumentert = k => (k.sted.kitchenHours || k.sted.lunch === true ? 0 : 1);
 export function kontrollrekkefølge(kandidater) {
-  return (kandidater || []).slice().sort((a, b) => (a.rawHours ? 0 : 1) - (b.rawHours ? 0 : 1) || Math.min(...a.områder.map(x => x.distM)) - Math.min(...b.områder.map(x => x.distM)) || normNavn(a.sted.name).localeCompare(normNavn(b.sted.name)));
+  return (kandidater || []).slice().sort((a, b) => (a.rawHours ? 0 : 1) - (b.rawHours ? 0 : 1) || lunsjDokumentert(a) - lunsjDokumentert(b) || Math.min(...a.områder.map(x => x.distM)) - Math.min(...b.områder.map(x => x.distM)) || normNavn(a.sted.name).localeCompare(normNavn(b.sted.name)));
 }

@@ -3228,6 +3228,12 @@ export function kortRuteStopp(call, fraNavn, mål) {
   return i < 0 ? null : s.slice(0, i + 1);
 }
 
+/** Linjas endestopp for en avgang: siste stopp etter påstigningen, fra avgangens egne kall (v1.218.750). Ingen gjetting: null uten kall eller stopp. */
+export function endestoppFor(call, fraNavn) {
+  const s = call ? stopsAhead(call, fraNavn) : null;
+  return Array.isArray(s) && s.length ? s[s.length - 1] : null;
+}
+
 export function openLine(dir) {
   const ln = dir && dir.call && dir.call.serviceJourney && dir.call.serviceJourney.line;
   const raw = (dir && dir.lines && dir.lines[0] && dir.lines[0].colour)
@@ -4388,11 +4394,13 @@ function _renderMap() {
   const _skjulHoved = ankerSkjult(_fkAkt, _ks, _stop && _stop.id);
   const _hodeE = _fkAkt || _reisekort ? hodeEkstra(_ks, _stop && _stop.id) : null;
   // Linja kortet nevner (anbefalt avgang, til avstigningen kortet navngir), når ingen reise er valgt og du ikke sitter på: stoppene framover, som kortlinja.
-  const _anbLinje = (_reisekort && !_open && !_gåHitVis && !_ombKart && !_bilKart && !kortLinje && _anbKall && _anbKart && _avKart && _avKart.navn && _stop)
-    ? kortRuteStopp(_anbKall, (_stoppMedId(_anbKart.stoppId) || _stop).name, { name: _avKart.navn }) : null;
+  // Avstigningen når den er kjent, ellers linjas endestopp (v1.218.750: «alle» har ingen avstigning, men linja finnes).
+  const _anbMål = _avKart && _avKart.navn ? { name: _avKart.navn, avstigning: true } : endestoppFor(_anbKall, _anbKart && (_stoppMedId(_anbKart.stoppId) || _stop || {}).name);
+  const _anbLinje = (_reisekort && !_open && !_gåHitVis && !_ombKart && !_bilKart && !kortLinje && _anbKall && _anbKart && _anbMål && _stop)
+    ? kortRuteStopp(_anbKall, (_stoppMedId(_anbKart.stoppId) || _stop).name, _anbMål) : null;
   const key = mapKey(_stop, _kp, _andre, walkPts, openKey(_open, line))
     + '|fk' + (_fkAkt ? (_skjulHoved ? 2 : 1) : 0)
-    + '|ks' + [..._ks.ids].join(',') + '|al' + (_anbLinje ? _anbLinje.length + ':' + _avKart.navn : '-')
+    + '|ks' + [..._ks.ids].join(',') + '|al' + (_anbLinje ? _anbLinje.length + ':' + (_anbMål.avstigning ? 'a' : 'e') + _anbMål.name : '-')
     // GANGMINUTTENE I NØKKELEN (v1.218.232). Rapportert: «gangtid til
     // Mortensrud er nevnt to ganger og med ulik gangtid — 12 og 11 min.»
     // Overskriften tegnes hvert sekund; kartets lapper bare når nøkkelen
@@ -4861,7 +4869,7 @@ function _renderMap() {
     const slutt = _anbLinje[_anbLinje.length - 1];
     if (slutt && slutt.lat != null) {
       L.marker([slutt.lat, slutt.lon], { icon: makeStopIcon(normMode(mode), 0, { primary: true }), keyboard: false })
-        .bindTooltip(esc('av her · ' + (slutt.name || '')), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
+        .bindTooltip(esc((_anbMål.avstigning ? 'av her · ' : 'endestopp · ') + (slutt.name || '')), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
         .addTo(_aLayer);
     }
   }

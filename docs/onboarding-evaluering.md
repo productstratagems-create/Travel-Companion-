@@ -346,3 +346,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 259 | 1.218.747 | Retnings-chipene på radene er lenker som velger retningen. | Onboarding: lenkelook, samme valg som menyen; ingen introduksjon. |
 | 260 | 1.218.748 | Retnings-chippen uten understrek. | Onboarding: kant og aksentfarge sier trykkbar; ingen ny kontroll. |
 | 261 | 1.218.749 | Retnings-chippen uten aksentfarget kant. | Onboarding: aksentfarget tekst sier trykkbar; ingen ny kontroll. |
+| 262 | 1.218.750 | Linja til endestopp på kartet med «alle». | Onboarding: linja og lappen «endestopp» står på kartet; ingen introduksjon. |

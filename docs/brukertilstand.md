@@ -1925,3 +1925,11 @@ Onboarding: ingen brukerflate
 **Ikke verifisert:** ekte Entur-avganger og iPhone-Safari; sett i 390 px lys og mørk med fikstur og appens CSS. Rader får en linje ekstra høyde når etiketten vises.
 
 Onboarding: chippen bruker retningsknappenes egne ord, så brukeren kan koble kortet til knappen uten forklaring.
+
+## 318. «Bussen nærmer seg», fase 2: modellen (v1.218.741)
+
+**Hva brukeren ser:** ingenting ennå. Dette er den rene regnemodellen som svarer på «hvor er DEN bussen i forhold til stoppet mitt»: langs Enturs linjeform, med tilstandene nærmer / ved stoppet / passert / ingen posisjon / ikke vist. I områder uten data (Ruter, T-bane, trikk) vil ingenting vises når visningen kommer.
+
+**Ikke verifisert:** at modellen stemmer med ekte busser og ekte linjeformer (fiksturer er konstruerte); fase 3 viser den på anbefalt-kortet.
+
+Onboarding: ingen brukerflate

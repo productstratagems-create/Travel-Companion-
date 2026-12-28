@@ -1979,3 +1979,9 @@ Onboarding: chippen ser ut som noe som kan trykkes og gjør det samme som knappe
 **Hva brukeren ser:** chippene på radene har ikke lenger understrek; aksentfarget kant og tekst viser at de kan trykkes. Oppførselen er uendret.
 
 Onboarding: kant og farge sier trykkbar; ingen ny kontroll.
+
+## 325. Retnings-chippen uten aksentfarget kant (v1.218.749)
+
+**Hva brukeren ser:** chippene på radene har den dempede standardkanten; teksten er fortsatt i aksentfarge. Oppførselen er uendret.
+
+Onboarding: aksentfarget tekst sier trykkbar; ingen ny kontroll.

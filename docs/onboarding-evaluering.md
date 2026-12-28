@@ -345,3 +345,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 258 | 1.218.746 | «Neste du rekker» i stedet for «Anbefalt» med «alle» retninger. | Onboarding: tittelen sier hva kortet er; ingen ny kontroll. |
 | 259 | 1.218.747 | Retnings-chipene på radene er lenker som velger retningen. | Onboarding: lenkelook, samme valg som menyen; ingen introduksjon. |
 | 260 | 1.218.748 | Retnings-chippen uten understrek. | Onboarding: kant og aksentfarge sier trykkbar; ingen ny kontroll. |
+| 261 | 1.218.749 | Retnings-chippen uten aksentfarget kant. | Onboarding: aksentfarget tekst sier trykkbar; ingen ny kontroll. |

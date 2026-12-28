@@ -1015,3 +1015,6 @@ Visningen av hvilken retning en rad hører til, med «alle» valgt (`_visMerke` 
 
 ## Busslinja på anbefalt-kortet (v1.218.742)
 Teksten «Bussen er … unna · på vei hit» / «ved stoppet» / «har passert stoppet» / «Ingen posisjon fra denne bussen» (`src/ui/bussTekst.js`, modell `src/bussForhold.js`). Påvirker hverken rangering eller anbefaling; bare visning.
+
+## Busslinje på flere rader (v1.218.745)
+`x.bussKort` på rader innen 20 min, maks 4 linjer, anbefalt-kortet har sin egen (`x.bussTekst`) og raden i kortet tegner ikke korttekst. Påvirker ikke utvalg eller rekkefølge.

@@ -1949,3 +1949,11 @@ Onboarding: dempet linje i radens eget språk, ingen ny knapp; verdien kommer de
 **Ikke verifisert:** ekte dekning (målingen `lunsj.dekning` finnes, men er ikke kjørt mot ekte kilder), live kilder, Googles prissider.
 
 Onboarding: korte fakta i arket der stedet bor, ingen ny kontroll; tom data sier det ærlig.
+
+## 321. «Bussen nærmer seg» på flere rader (v1.218.745)
+
+**Hva brukeren ser:** vanlige avgangsrader (ikke bare anbefalt) får én dempet linje nederst, «Bussen 1,8 km unna» / «Bussen er ved stoppet» / «Bussen har passert», når avgangen går innen 20 min og Entur har fersk posisjon for akkurat den bussen. Høyst fire ulike linjer følges. Ingenting i Oslo (Ruter, T-bane, trikk) eller der posisjonen er gammel. «Ingen posisjon» står bare på anbefalt-kortet.
+
+**Ikke verifisert:** ekte live posisjoner og linjeformer; hvor mange rader som får tekst i bruk; ny måling kveld/helg.
+
+Onboarding: dempet linje i radens språk, ingen ny kontroll; vises bare der data finnes.

@@ -17,3 +17,6 @@ export const BUSS_VED_STOPP_M = 50;
 export const BUSS_PÅ_FORM_M = 150;
 /** «Ingen posisjon fra denne bussen» sies bare når avgangen er innen så mange minutter og linja ellers har fersk posisjon; lenger fram har bussen ikke startet, og vi tier. */
 export const BUSS_INGEN_INNEN_MIN = 10;
+/** Hypotese (v1.218.745): vanlige avgangsrader får busslinje bare når avgangen går innen så mange minutter, og bare for så mange ulike linjer (ingen spørring vokser med tettheten). */
+export const BUSS_RADER_INNEN_MIN = 20;
+export const BUSS_MAKS_LINJER = 4;

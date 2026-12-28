@@ -81,7 +81,8 @@ import { rangerAvstigning, avstigningTekst, sentrumAvstigning, sentrumAvstigning
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg, retningMerke } from '../retningsvalg.js';
 import { bussForhold } from '../bussForhold.js';
-import { bussTekst } from '../ui/bussTekst.js';
+import { bussTekst, bussKortTekst } from '../ui/bussTekst.js';
+import { BUSS_RADER_INNEN_MIN, BUSS_MAKS_LINJER } from '../terskler.js';
 import { livePosFeed, livePosition } from '../api/vehicles.js';
 import { nærmesteFlyplass, flyTekst, flyMål, stoppNærmestFlyplass, flyRammePunkter, flyAvTekst } from '../api/flyplasser.js';
 import { flyAvFraBein } from '../flyAvReise.js';
@@ -7169,22 +7170,34 @@ function _tegnAutoTavle(body) {
     if (fase === 'framme') { if (!_etterAv.frammeTid) _etterAv.frammeTid = nå; if (nå > _etterAv.frammeTid + FRAMME_VIS_MS) { _etterAv = null; return ''; } }
     return fokusEtterHtml({ etter: e, nå, pos });
   })();
-  // BUSSEN NÆRMER SEG (v1.218.742): den anbefalte avgangens egen buss i forhold til stoppet, langs Enturs form. Bare anbefalt-kortet, bare der Entur har posisjon (ingen Ruter/T-bane/trikk): ellers står ingenting.
-  if (_reisekort && anb && anb.rad) {
-    const r = anb.rad, sj = r.call && r.call.serviceJourney, jid = sj && sj.id, lineRef = sj && sj.line && sj.line.id;
-    let f = null;
-    if (jid && lineRef) {
-      const pos = livePosFeed(lineRef);   // dedupet per linje: én strøm/poll for den anbefalte linja, ikke per rad
-      const live = livePosition(pos, jid, nå);
-      const harPos = [...pos.keys()].some(k => livePosition(pos, k, nå));
-      const form = journeyShapeCached(jid);
+  // BUSSEN NÆRMER SEG (v1.218.742, flere rader v1.218.745): hver raders egen buss i forhold til stoppet, langs Enturs form. Anbefalt-kortet først (full tekst), så vanlige rader med avgang innen BUSS_RADER_INNEN_MIN (kort tekst), til sammen
+  // høyst BUSS_MAKS_LINJER ulike linjer (anbefalt alltid med) så spørringene ikke vokser med tettheten. Der Entur ikke har posisjon (Ruter, T-bane, trikk, gammel feed) står ingenting.
+  if (_reisekort) {
+    const anbRad = anb && anb.rad, linjer = new Set(), synlige = new Set();
+    [...del.rekker, ...del.ikke].forEach(x => { if (x) x.bussKort = ''; });
+    if (anbRad) anbRad.bussTekst = '';
+    const bussForholdFor = r => {
+      const sj = r.call && r.call.serviceJourney, jid = sj && sj.id, lineRef = sj && sj.line && sj.line.id;
+      if (!jid || !lineRef) return { jid, f: null };
+      const pos = livePosFeed(lineRef);   // dedupet per linje: én strøm/poll per linje
+      const live = livePosition(pos, jid, nå), harPos = [...pos.keys()].some(k => livePosition(pos, k, nå)), form = journeyShapeCached(jid);
       if (form === undefined) fetchJourneyShape(jid).then(p => { if (p && p.length >= 2) _renderBody(); }).catch(() => {});
       const st = r.rekk ? { lat: r.rekk.stopp.lat, lon: r.rekk.stopp.lon } : (r.call && r.call._fra ? medKoord(r.call._fra) : _stop);
-      f = bussForhold({ live, form: form || null, stopp: st && Number.isFinite(st.lat) ? st : null, minTilAvgang: (r.ms - nå) / 60000, linjeHarPosisjon: harPos });
+      return { jid, f: bussForhold({ live, form: form || null, stopp: st && Number.isFinite(st.lat) ? st : null, minTilAvgang: (r.ms - nå) / 60000, linjeHarPosisjon: harPos }) };
+    };
+    const rader = [anbRad, ...[...del.rekker, ...del.ikke].filter(x => x && x !== anbRad && x.ms - nå <= BUSS_RADER_INNEN_MIN * 60000).sort((a, b) => a.ms - b.ms)];
+    for (const x of rader) {
+      if (!x) continue;
+      const ref = x.call && x.call.serviceJourney && x.call.serviceJourney.line && x.call.serviceJourney.line.id;
+      if (!ref) continue;
+      if (!linjer.has(ref)) { if (linjer.size >= BUSS_MAKS_LINJER) continue; linjer.add(ref); }
+      const { jid, f } = bussForholdFor(x);
+      if (!jid) continue;
+      synlige.add(jid);
+      const fRo = roligVerdi(_roBuss[jid] || (_roBuss[jid] = {}), f, o => o.tilstand + '|' + Math.round((o.avstandM || 0) / 100), nå, { nullMs: KART_RO_NULL_MS, byttMs: 3000 });
+      if (x === anbRad) anbRad.bussTekst = bussTekst(fRo); else x.bussKort = bussKortTekst(fRo);
     }
-    if (_roBuss.jid !== jid) { for (const k of Object.keys(_roBuss)) delete _roBuss[k]; _roBuss.jid = jid; }   // en annen avgang: aldri forrige busstekst (ro gjelder én buss)
-    const fRo = roligVerdi(_roBuss, f, o => o.tilstand + '|' + Math.round((o.avstandM || 0) / 100), nå, { nullMs: KART_RO_NULL_MS, byttMs: 3000 });
-    anb.rad.bussTekst = bussTekst(fRo);
+    for (const k of Object.keys(_roBuss)) if (!synlige.has(k)) delete _roBuss[k];
   }
   // RETNINGS-CHIPEN PÅ KORTET (v1.218.740): med «alle» valgt sier hvert kort hvilken retningsknapp det hører til (samme dommer som knappene, `retningMerke`); med et valgt retning står den ikke (Reisen-raden sier det).
   const _visMerke = _reisekort && harBegge && _atRetning === 'alle';

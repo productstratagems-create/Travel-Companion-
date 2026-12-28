@@ -21,7 +21,7 @@ export function margeTone(tone, min = null, ved = false) {
 /**
  * @param {object} o { a: velgAnbefalt-resultat, i: data-i for raden, margin: marginTekst, nå, gang: {mins, målt}|null (gangen til stoppet raden går fra) }
  */
-export function anbefalingKortHtml({ a, i, margin, nå, meld, gang = null, fase = '', tittel = '' }) {   // tittel: «Neste du rekker» når det ikke finnes en felles destinasjon å anbefale mot (v1.218.746)
+export function anbefalingKortHtml({ a, i, margin, nå, meld, gang = null, fase = '', tittel = '', avUkjent = '' }) {   // tittel: «Neste du rekker» når det ikke finnes en felles destinasjon å anbefale mot (v1.218.746)
   if (!a || !a.rad) return '';
   const x = a.rad, ank = x.ank && Number.isFinite(x.ank.ms) ? x.ank.ms : null;
   const grunn = a.grunn === 'mest-margin' ? 'Mest tid før du må gå av avgangene du rekker.' : a.grunn === 'tidligst-framme' && ank != null ? 'Tidligst framme (' + clk(ank) + ') av avgangene du rekker.' : 'Første avgang du rekker' + (ank != null ? ', framme ' + clk(ank) : '') + '.';
@@ -32,6 +32,7 @@ export function anbefalingKortHtml({ a, i, margin, nå, meld, gang = null, fase 
     + '<div class="anb-topp"><span class="anb-tittel">' + (fT || tittel || 'Anbefalt akkurat nå') + '</span></div>'   // ÉN gang (v1.218.567): «★ anbefalt»-merket sa det samme som tittelen
     // ÉN FELLES AVGANGSVISNING (v1.218.425): samme rad som resten av lista (tavleRadHtml), ikke et eget oppsett: gå om · linje · retning · fra stopp · framme/går/reisetid · spor.
     + tavleRadHtml(gang && Number.isFinite(gang.mins) ? { ...x, bussKort: '', best: false, retningMerkeISummary: iSummary, gang: gang.mins, gangVises: true, gangCa: gang.målt === false, gangVed: gang.ved === true } : { ...x, bussKort: '', best: false, retningMerkeISummary: iSummary }, nå, i, meld)   // gangtiden i selve kortet (v1.218.542): «fra Bøler · 2 min å gå», «ca.» når den er anslått
+    + (avUkjent ? '<div class="anb-av-ukjent">' + esc(avUkjent) + '</div>' : '')   // avstigningen vi ikke vet (v1.218.752): sier det, i stedet for å tie
     + (x.bussTekst ? '<div class="anb-buss">' + esc(x.bussTekst) + '</div>' : '')   // «Bussen er 1,8 km unna · på vei hit» (v1.218.742): bare anbefalt-kortet, bare der Entur har posisjon
     // MARGIN OG BEGRUNNELSE FOLDET (v1.218.537, bestilt): lukket som standard og husket (`foldAttr`). Tonen (✓ / ! / ?) står i summary, så en stram eller usikker margin ikke skjules.
     // FOLDEN STÅR BARE NÅR DEN SIER NOE (v1.218.567, bestilt: «liten verdi … bør det kuttes?»): en stram eller usikker margin, eller en anbefaling som ikke er den første du rekker (da er «hvorfor» ikke åpenbart). OK-margin på første avgang sier kortet allerede: «gå om N min» og «gå kl.».

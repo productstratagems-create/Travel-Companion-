@@ -108,6 +108,7 @@ import { filterVekt } from '../ombordForvekt.js';
 import { kontekstFase, faseInput, roligFase } from '../kontekstFase.js';
 import { tikkAktiv, avgjørUtfall, rydd, normaliserLogg } from '../anbefalingsregnskap.js';
 import { sikkerhetFra } from '../svarKontrakt.js';
+import { avstigningTilstand } from '../avstigningUkjent.js';
 import { vurderAvstigning, leggTilAv, ryddAv, AV_VENT_MS } from '../avstigningsregnskap.js';
 import { ombordKart } from '../ombordKart.js';
 import { grenerFra, grenLapp } from '../overgangsGrener.js';
@@ -1906,6 +1907,7 @@ const _roAnb = {}, _roGangG = {}, _roGangA = {}, _roFly = {}, _roFase = {};   //
 let _flyKart = null;   // { fly, av }: flyplassen og stoppet på anbefalt/første rad som ligger nærmest den — til kartet, med ro (v1.218.566)   // ro-tilstand for det som flimret (v1.218.558)
 let _anbKart = null;   // kortets anbefalte avgang {stoppId, ms}: kartet støtter den (v1.218.545)
 let _anbKall = null;   // kortets anbefalte avgang (call), med samme ro som _anbKart: kartet tegner linja (v1.218.697)
+const _avLeterFra = { nøkkel: '', ms: 0 };   // når «leter» begynte, per retning+stopp (ro, v1.218.752)
 let _avKart = null;    // avstigningen kortet navngir (Av: …), kartets endepunkt for anbefalt linje (v1.218.697)
 let _hodeStoppId = null;   // stoppet overskriften navngir (anbefalt avgangs stopp), satt i _renderBody (v1.218.495)
 /* TAVLA STÅR NÅR OVERSKRIFTEN FLYTTES (v1.218.283). Rapportert med opptak:
@@ -7156,6 +7158,13 @@ function _tegnAutoTavle(body) {
     _stederOppdater(_avAnker, langs, _stederValgt, nå); }
   const _vedMålet = _avAnker && _stederValgt.length && _filterPanel === 'steder' ? vedMåletHtml({ anker: _avAnker, valgte: _stederValgt, v: _avSvar, vær: _avVærFor(_avAnker), ankomstIso: _avFokus && _avFokus.ms ? new Date(_avFokus.ms).toISOString() : null }) : '';
   _avKartSteder = _avSvar ? synligeSteder(_avSvar.steder, _stederValgt) : [];
+  // AVSTIGNINGEN VI IKKE VET (v1.218.752): jobbover/hjemover sier hva som mangler i stedet for å tie. «Leter» først etter 1,5 s (ro).
+  const _avSøk = _atRetning === 'jobb' ? jobbSøk : _atRetning === 'hjem' ? hs : null;
+  const _avV = _avSøk && _avSøk.perMål && _atRetning !== 'alle' ? rangerAvstigning(_avSøk.perMål, foretrukket(_atRetning)) : null;
+  const _avNøkkel = _atRetning + '|' + (_stop && _stop.id);
+  if (_avLeterFra.nøkkel !== _avNøkkel || _avSøk) { _avLeterFra.nøkkel = _avNøkkel; _avLeterFra.ms = nå; }
+  const _avTil = avstigningTilstand({ retning: _atRetning, harForetrukket: !!foretrukket(_atRetning), søkFinnes: !!(_avSøk && _avSøk.perMål), v: _avV, kjent: !!_avFokus, ventetMs: nå - _avLeterFra.ms });
+  const _avUkjent = _avTil ? _avTil.tekst : '';
   _avKart = _avFokus;   // kartet tegner den anbefalte linja til samme avstigning (v1.218.697)
   const _gangFokus = anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null;
   // OMBORD-KORTET i Fokusvisning (v1.218.646): du sitter på en bekreftet tur → når du går av, hvor, og hva som skjer etterpå. Erstatter handlingskortet (som gjelder før du er på).
@@ -7223,7 +7232,7 @@ function _tegnAutoTavle(body) {
   const _aktivtTekst = aktivtValgTekst({ retning: _atRetning, retningTekst: _retningTekst(_atRetning), rekkevidde: harRekkevidde(_atRetning) ? _rekkevidde : null, rekkeTekst: REKKEVIDDE_TEKST[_rekkevidde] || '' });
   // «Viser bare: …» (v1.218.701) står i kortformen ikke lenger i lista, men som «Vis alle» i Reisen-raden (v1.218.737): samme opplysning som retningsknappen, ikke to ganger.
   const _aktivtValg = _reisekort ? '' : aktivtValgHtml({ tekst: _aktivtTekst }, esc);
-  const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + _aktivtValg + _avSteder + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, tittel: _ikkeSammeReise ? 'Neste du rekker' : '', a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + _aktivtValg + _avSteder + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus, avUkjent: _avUkjent }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, tittel: _ikkeSammeReise ? 'Neste du rekker' : '', a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld, avUkjent: _avUkjent }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen

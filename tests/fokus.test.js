@@ -169,7 +169,7 @@ describe('menypunktet, innstillingen og «vis alt»-linja', () => {
 describe('koblingen i Auto-tavle/Reisekort', () => {
   const src = readFileSync('src/views/auto.js', 'utf8');
   it('handlingsboksen settes inn bare når Fokus er på og det finnes en anbefaling, med kortets egne inndata', () => {
-    expect(src).toMatch(/\(anb && fokusPå\(\) \? fokusHandlingHtml\(\{ a: anb, gang: _gangFokus, margin: marginTekst\(_margInn\), nå, fase: _fasePå, av: _avFokus \}\) : ''\)/);
+    expect(src).toMatch(/\(anb && fokusPå\(\) \? fokusHandlingHtml\(\{ a: anb, gang: _gangFokus, margin: marginTekst\(_margInn\), nå, fase: _fasePå, av: _avFokus, avUkjent: _avUkjent \}\) : ''\)/);
     expect(src).toMatch(/const _gangFokus = anbGang \? \{ \.\.\.anbGang, ved: Number\.isFinite\(anbGang\.dist\) && anbGang\.dist <= AT_STOP_M \} : null;/);
   });
   it('visningen melder seg til Fokus ved hvert skjermbytte, og main.js starter det', () => {

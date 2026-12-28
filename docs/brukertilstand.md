@@ -2001,3 +2001,11 @@ Onboarding: linja står der brukeren allerede ser på kartet, med egen lapp; ing
 **Ikke verifisert:** ekte telefon; eldre tester som låste «gå om/gå nå» som stor tekst er oppdatert bevisst.
 
 Onboarding: appen gir tallene (avgang, gangtid, margin), brukeren avgjør; ingen introduksjon.
+
+## 328. Avstigningen sier hva den ikke vet (v1.218.752)
+
+**Hva brukeren ser:** i jobbover og hjemover står det en dempet linje på anbefalt-kortet (og i fokusboksen) når «Av: …» ikke er kjent: «Velg hvor du går av mot jobb», «Leter etter hvor du går av …», «Fant ingen reise hjem herfra» eller «Vet ikke hvor denne går av …». Kjent avstigning er uendret.
+
+**Ikke verifisert:** ekte søk mot Entur, så hvilken av de fire som traff på skjermbildet er ukjent. Valg av jobbstopp er ikke koblet til linja (bare tekst).
+
+Onboarding: linja står der «Av» ville stått og sier hva som mangler; ingen introduksjon.

@@ -348,3 +348,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 261 | 1.218.749 | Retnings-chippen uten aksentfarget kant. | Onboarding: aksentfarget tekst sier trykkbar; ingen ny kontroll. |
 | 262 | 1.218.750 | Linja til endestopp på kartet med «alle». | Onboarding: linja og lappen «endestopp» står på kartet; ingen introduksjon. |
 | 263 | 1.218.751 | Avgangen som hovedtall; «gå nå/gå om» ikke lenger stor kommando, margin som fakta. | Onboarding: fakta i stedet for kommando; ingen introduksjon. |
+| 264 | 1.218.752 | Avstigning som sier hva den ikke vet (jobbover/hjemover). | Onboarding: linja sier hva som mangler der «Av» ville stått; ingen introduksjon. |

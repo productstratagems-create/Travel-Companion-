@@ -49,7 +49,7 @@ export function fokusStatus(x, margin) {
 }
 
 /** @param {{a:object, gang?:{mins:number,målt?:boolean,ved?:boolean}|null, margin?:object|null, nå:number, fase?:string, av?:{navn:string, ms:number}|null}} o */
-export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '', av = null }) {
+export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '', av = null, avUkjent = '' }) {
   if (!a || !a.rad) return '';
   if (fase === 'ombord') return '';   // eget kort (skive 2); lista under står som før
   const vis = new Set(kortElementer(fase));
@@ -81,6 +81,7 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
   const sporHtml = vis.has('spor') && sporTekst ? '<span class="fh-ledd" data-el="spor"><b>' + esc(sporTekst) + '</b></span>' : '';
   const avHtml = vis.has('av') && av && av.navn && Number.isFinite(av.ms) && !x.innstilt && x.rekker
     ? '<div class="fh-av" data-el="av"><small>Av</small> <b>' + esc(av.navn) + '</b> <span>' + esc(clk(av.ms)) + '</span>' + (av.bytte ? ' <small>bytte</small>' : '') + '</div>' : '';
+  const avUkjentHtml = !avHtml && avUkjent && vis.has('av') ? '<div class="fh-av-ukjent" data-el="av-ukjent">' + esc(avUkjent) + '</div>' : '';
   const støtte = stedHtml + gangHtml + sporHtml;
 
   return '<section class="fokus-handling" data-fase="' + faseFor(fase) + '" aria-label="Din neste avgang">'
@@ -89,6 +90,6 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
     + (st ? '<div class="fh-status ' + st.klasse + '" data-el="status">' + esc(st.tekst) + '</div>' : '')
     + (stor ? '<div class="fh-tall' + (stram ? ' fh-stram' : '') + '" data-el="hero">' + stor + '</div>' : '')
     + (støtte ? '<div class="fh-rad">' + støtte + '</div>' : '')
-    + avHtml
+    + avHtml + avUkjentHtml
     + '</section>';
 }

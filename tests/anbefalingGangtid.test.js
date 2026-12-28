@@ -22,7 +22,7 @@ describe('anbefalt-kortet viser gangtiden', () => {
     expect(kort({ mins: NaN, målt: true }).querySelector('.at-fra-stopp').textContent).not.toMatch(/min å gå/);
   });
   it('«gå om» (handling) og «min å gå» (årsak) står i samme kort', () => {
-    const d = kort({ mins: 2, målt: true }); expect(d.querySelector('.at-min-gaa').textContent).toContain('3'); expect(d.querySelector('.anb-kort').textContent).toContain('2 min å gå');
+    const d = kort({ mins: 2, målt: true }); expect(d.querySelector('.at-margin').textContent).toBe('3 min margin'); expect(d.querySelector('.anb-kort').textContent).toContain('2 min å gå');
   });
   it('vanlige rader er uendret: gangtiden vises bare når raden går fra et ANNET stopp', () => {
     const vanlig = document.createElement('div'); vanlig.innerHTML = tavleRadHtml(rad({ gang: 4 }), nå, 0, null);

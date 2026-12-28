@@ -68,7 +68,6 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
   let stor = '', heroKlokke = false;
   if (!x.innstilt) {
     if (gåStort(x) && x.gangVed) stor = min < 1 ? '<b>går nå</b>' : '<small>går om</small><b>' + min + '</b><small>min</small>';
-    else if (gåStort(x)) stor = x.gåOm <= 0 ? '<b>gå nå</b>' : '<small>gå om</small><b>' + x.gåOm + '</b><small>min</small>';
     else if (min >= NEDTELLING_MAKS_MIN) { stor = '<b>' + esc(clk(x.ms)) + '</b>'; heroKlokke = true; }
     else stor = min < 1 ? '<b>nå</b>' : '<small>avgang om</small><b>' + min + '</b><small>min</small>';
   }

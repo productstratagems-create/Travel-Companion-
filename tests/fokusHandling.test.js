@@ -30,7 +30,7 @@ describe('KONTEKSTSTYRT: hver opplysning står bare i fasen der den svarer på e
     const h = kort({ fase: '' });
     expect(els(h)).toEqual(expect.arrayContaining(['tog', 'hero', 'avgang', 'sted', 'gang', 'spor', 'av']));
     const t = tekst(h);
-    expect(t).toContain('Kolsås'); expect(t).toMatch(/gå om\s*3\s*min/); expect(t).toContain(clk(NÅ + 8 * 60000));
+    expect(t).toContain('Kolsås'); expect(t).not.toMatch(/gå om|gå nå/); expect(t).toMatch(/avgang om\s*8\s*min/); expect(t).toContain(clk(NÅ + 8 * 60000));
     expect(t).toContain('Mortensrud'); expect(t).toContain('5 min å gå'); expect(t).toContain('plattform 1');
     expect(t).toContain('Jernbanetorget'); expect(t).toContain(clk(AV.ms));
     expect(h).toContain('aria-label="Din neste avgang"');
@@ -91,7 +91,7 @@ describe('statusord bare ved AVVIK; heroen bærer normaltilstanden', () => {
   });
   it('stram margin: heroen får advarselsfargen (ord + farge, aldri farge alene)', () => {
     const h = kort({ fase: '', rad: { gåOm: -1 }, m: { gåOm: -1 } });
-    expect(h).toMatch(/class="fh-tall fh-stram"/); expect(tekst(h)).toContain('gå nå');
+    expect(h).toMatch(/class="fh-tall fh-stram"/); expect(tekst(h)).not.toContain('gå nå');
     expect(kort({ fase: '' })).not.toContain('fh-stram');
   });
   it('usikker margin: «Usikkert om du rekker» i alle faser, aldri «Rekker»', () => {

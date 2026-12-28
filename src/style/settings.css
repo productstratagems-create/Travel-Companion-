@@ -1082,6 +1082,7 @@ html[data-theme="light"] .at-min-klokke{color:var(--text-muted)}
   border-radius:10px;padding:.55rem .7rem;margin:.3rem 0 .5rem}
 /* Til fots (v1.218.171): når du må gå, og den beste raden. */
 :is(#v-auto, #v-reise) .at-gaa-om{display:block;font-size:.78rem;font-weight:600;color:var(--accent)}
+.at-margin{color:var(--muted,inherit);font-weight:500}
 :is(#v-auto, #v-reise) .at-bak{display:block;font-size:.74rem;color:var(--muted)}
 :is(#v-auto, #v-reise) .at-rad.at-best{box-shadow:inset 3px 0 0 var(--accent);background:rgba(var(--accent-rgb),.07)}
 :is(#v-auto, #v-reise) .at-rekk{display:block;font-size:.78rem;font-weight:600;color:var(--accent)}

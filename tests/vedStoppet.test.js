@@ -27,7 +27,7 @@ describe('anbefalt-kortet ved stoppet', () => {
   it('ikke ved stoppet: som før («fra Bøler · N min å gå», «gå om»)', () => {
     const d = kort({ mins: 6, målt: true, ved: false });
     expect(d.querySelector('.at-fra-stopp').textContent).toContain('fra Bøler · 6 min å gå');
-    expect(d.querySelector('.at-min-gaa').textContent).toMatch(/gå om/);
+    expect(d.querySelector('.at-min-gaa')).toBeNull(); expect(d.querySelector('.at-margin').textContent).toMatch(/margin/);
     expect(kort({ mins: 6, målt: true }).querySelector('.at-fra-stopp').textContent).toContain('fra Bøler');
   });
   it('auto.js avleder «ved» fra den ene grensen AT_STOP_M på målt avstand', () => {

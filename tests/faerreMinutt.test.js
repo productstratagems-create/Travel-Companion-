@@ -7,11 +7,12 @@ const minutter = h => (h.replace(/<[^>]+>/g, ' ').match(/\d+\s*min/g) || []);
 describe('ett minutt-tall per kort', () => {
   it('før-bildet: «14 MIN», «12 min å gå» og «gå om 2 min» — nå bare «gå om 2 min»', () => {
     const h = tavleRadHtml(x(), nå, 0);
-    expect(h).toMatch(/at-min-gaa"><small>gå om<\/small>2<small>min<\/small>/);
-    expect(minutter(h)).toEqual(['2 min']);
+    expect(h).not.toMatch(/at-min-gaa|gå om<\/small>/);   // v1.218.751: ingen kommando i storteksten; avgangen er hovedtallet
+    expect(h).toMatch(/class="at-min">14<small>min<\/small>/);
+    expect(h).toMatch(/at-margin">2 min margin</);
   });
   it('gå nå', () => {
-    expect(tavleRadHtml(x({ gåOm: 0 }), nå, 0)).toMatch(/at-min-gaa"><small><\/small>gå nå/);
+    expect(tavleRadHtml(x({ gåOm: 0 }), nå, 0)).toMatch(/at-margin">ingen margin</); expect(tavleRadHtml(x({ gåOm: 0 }), nå, 0)).not.toMatch(/gå nå/);
   });
   it('uten gangtid (om bord / i fart): nedtelling til avgang som før', () => {
     expect(gåStort(x({ gåOm: null }))).toBe(false);

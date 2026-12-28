@@ -1993,3 +1993,11 @@ Onboarding: aksentfarget tekst sier trykkbar; ingen ny kontroll.
 **Ikke verifisert:** mot ekte Entur-form (sandkassen når ikke Entur); lang linje kan gå utenfor bildet.
 
 Onboarding: linja står der brukeren allerede ser på kartet, med egen lapp; ingen introduksjon.
+
+## 327. Avgangen er hovedtallet, ikke en kommando (v1.218.751)
+
+**Hva brukeren ser:** «GÅ NÅ» / «GÅ OM 1 MIN» er borte fra storteksten på radene. Det store tallet er bussens avgang («13 min»); under står gangtid og margin som fakta i vanlig skrift («12 min å gå · 1 min margin», «ingen margin»). Rekker du den ikke, står «rekker ikke» som før. Fokusboksen har samme avgangstall. Ved stoppet er det uendret («går om N min» om bussen). Alarm/kalender sier fortsatt «gå nå» (ikke endret).
+
+**Ikke verifisert:** ekte telefon; eldre tester som låste «gå om/gå nå» som stor tekst er oppdatert bevisst.
+
+Onboarding: appen gir tallene (avgang, gangtid, margin), brukeren avgjør; ingen introduksjon.

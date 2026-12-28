@@ -1896,6 +1896,11 @@ export function ikkeNærmest(stopp, alle) {
   return (alle || []).some(s => s && s.id !== stopp.id && Number.isFinite(s.distM) && s.distM < stopp.distM - 30);
 }
 let _listeRo = null, _listeValgt = null, _hurtigStraks = false;
+/** Velger en retning: knappene i menyen og chippene på radene gjør nøyaktig dette (v1.218.747, én definisjon). Hjem uten stopp er et spørsmål (forslag fra vanene, ellers innstillingen). */
+function _velgRetning(id) {
+  if (id === 'hjem' && !hjemStopp().length) { if (!visHjemForslag({ ja: () => { _atRetning = 'hjem'; _lagreRetning('hjem'); _renderBody(); _renderWhere(); }, nei: tilHjemoverInnstilling })) tilHjemoverInnstilling(); return; }
+  _atRetning = id; _lagreRetning(_atRetning); _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _hurtigStraks = true; _listeValgt = null; _renderBody(); _renderWhere(); _valgGjort();
+}
 const _roBuss = {};   // ro for «bussen er … unna» (v1.218.742)
 const _roAnb = {}, _roGangG = {}, _roGangA = {}, _roFly = {}, _roFase = {};   // _roFase: fasen i anbefalt-kortet (v1.218.597)
 let _flyKart = null;   // { fly, av }: flyplassen og stoppet på anbefalt/første rad som ligger nærmest den — til kartet, med ro (v1.218.566)   // ro-tilstand for det som flimret (v1.218.558)
@@ -7205,7 +7210,7 @@ function _tegnAutoTavle(body) {
   // RETNINGS-CHIPEN PÅ KORTET (v1.218.740): med «alle» valgt sier hvert kort hvilken retningsknapp det hører til (samme dommer som knappene, `retningMerke`); med et valgt retning står den ikke (Reisen-raden sier det).
   const _visMerke = _reisekort && harBegge && _atRetning === 'alle';
   const _merkeP = _per([]).per[0];
-  [...del.rekker, ...del.ikke].forEach(x => { if (!x || !x.d) return; const id = _visMerke ? retningMerke(x.d, _merkeP) : null; x.retningMerke = id ? _retningTekst(id) : ''; });
+  [...del.rekker, ...del.ikke].forEach(x => { if (!x || !x.d) return; const id = _visMerke ? retningMerke(x.d, _merkeP) : null; x.retningMerke = id ? _retningTekst(id) : ''; x.retningMerkeId = id && knappValg.includes(id) ? id : ''; });
   const _fokusFilterLinje = fokusFolder('v-auto') ? fokusFilterHtml({ tekst: filterTekstFor(alleDirs) }, esc) : '';   // «Filter på» (v1.218.699): transportmiddel/linje; retning og «hvor langt» står i linja under (v1.218.701)
   const _aktivtTekst = aktivtValgTekst({ retning: _atRetning, retningTekst: _retningTekst(_atRetning), rekkevidde: harRekkevidde(_atRetning) ? _rekkevidde : null, rekkeTekst: REKKEVIDDE_TEKST[_rekkevidde] || '' });
   // «Viser bare: …» (v1.218.701) står i kortformen ikke lenger i lista, men som «Vis alle» i Reisen-raden (v1.218.737): samme opplysning som retningsknappen, ikke to ganger.
@@ -7369,11 +7374,14 @@ function _tegnAutoTavle(body) {
   }));
   rot.qa('.at-retning [data-retning]').forEach(b => b.addEventListener('click', () => {
     if (_hjemHold.brukt) { _hjemHold.brukt = false; return; }   // langt trykk er ikke et valg
-    // Uten stopp valgt er hjemover et spørsmål: hva er hjem? Svaret står i innstillinger.
-    // FORSLAG FRA VANENE (v1.218.519): finnes det et sannsynlig hjem, spør appen først («Er … hjemme?»); ellers som før.
-    if (b.dataset.retning === 'hjem' && !hjemStopp().length) { if (!visHjemForslag({ ja: () => { _atRetning = 'hjem'; _lagreRetning('hjem'); _renderBody(); _renderWhere(); }, nei: tilHjemoverInnstilling })) tilHjemoverInnstilling(); return; }
-    _atRetning = b.dataset.retning; _lagreRetning(_atRetning); _atGrense = TAVLE_SIDE; _atRull = { vist: -1, tomme: 0 }; _hurtigStraks = true; _listeValgt = null; _renderBody(); _renderWhere(); _valgGjort();
+    _velgRetning(b.dataset.retning);   // hjem uten stopp: forslag fra vanene (v1.218.519) eller innstillingen, inni _velgRetning
   }));
+  // Chippene på radene (v1.218.747): samme valg som knappen i menyen; trykket åpner ikke raden eller folden under.
+  rot.qa('[data-retning-valg]').forEach(c => {
+    const gå = e => { e.preventDefault(); e.stopPropagation(); _velgRetning(c.dataset.retningValg); };
+    c.addEventListener('click', gå);
+    c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') gå(e); });
+  });
   _hjemLangtTrykk(body); if (fast) _hjemLangtTrykk(fast);
   rot.qa('[data-filterpanel]').forEach(b => b.addEventListener('click', () => { _filterPanel = veksleFilterPanel(_filterPanel, b.dataset.filterpanel); _renderBody(); const åpen = document.querySelector('#auto-fast .rk-fchip.åpen'); if (åpen && åpen.scrollIntoView) åpen.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }));   // chipen du åpnet rulles inn i synsfeltet (v1.218.660)
   rot.qa('[data-filterpanel-lukk]').forEach(b => b.addEventListener('click', () => { _filterPanel = null; _renderBody(); }));

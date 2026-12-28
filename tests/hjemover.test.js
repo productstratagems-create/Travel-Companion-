@@ -36,7 +36,7 @@ describe('filteret', () => {
   // v1.218.147: knappen står alltid; uten stopp tar et trykk deg til innstillingen.
   it('uten stopp valgt spør appen først (forslag fra vanene, v1.218.519), ellers sender et trykk på hjemover deg til innstillingen', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
-    expect(a).toMatch(/if \(b\.dataset\.retning === 'hjem' && !hjemStopp\(\)\.length\) \{ if \(!visHjemForslag\(/); expect(a).toMatch(/\)\) tilHjemoverInnstilling\(\); return; \}/); expect(a).toMatch(/nei: tilHjemoverInnstilling/);
+    expect(a).toMatch(/if \(id === 'hjem' && !hjemStopp\(\)\.length\) \{ if \(!visHjemForslag\(/); expect(a).toMatch(/\)\) tilHjemoverInnstilling\(\); return; \}/); expect(a).toMatch(/nei: tilHjemoverInnstilling/);
   });
 });
 

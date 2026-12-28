@@ -24,6 +24,13 @@ import { linjemerke } from './linjemerke.js';
 export const TAVLE_PER_RETNING = 3;
 export const TAVLE_MAKS = 12;
 
+/** Retnings-chipen (v1.218.740). Med id (v1.218.747) er den en lenke som velger retningen som knappen i menyen — `span role=button`, ikke `<button>`: raden den står i er selv en knapp. Ren. */
+export function retningChipHtml(tekst, id, ekstraKlasse = '') {
+  const k = 'rad-retning' + (ekstraKlasse ? ' ' + ekstraKlasse : '');
+  return id ? '<span class="' + k + ' rad-retning-lenke" role="button" tabindex="0" data-retning-valg="' + esc(id) + '" aria-label="Vis bare ' + esc(tekst) + '">' + esc(tekst) + '</span>'
+    : '<span class="' + k + '">' + esc(tekst) + '</span>';
+}
+
 /**
  * @param {Array} dirs groupDirections-rader
  * @param {number} nå
@@ -140,7 +147,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
         + (rutetid ? '<small class="at-rutetid">rutetid</small>' : '') + '</span>')
     + '<span class="at-spor">' + (spor ? '<small>' + (plattformTekst('x', l.mode) || 'spor').split(' ')[0] + '</small>' + esc(spor) : '') + '</span>'
     // RETNINGS-CHIPEN (v1.218.740): med «alle» valgt, hvilken retningsknapp raden hører til — liten, nederst til høyre. Står i anbefalt-kortets margin-rad i stedet når den finnes (`retningMerkeISummary`): aldri to steder.
-    + (x.retningMerke && !x.retningMerkeISummary ? '<span class="rad-retning">' + esc(x.retningMerke) + '</span>' : '')
+    + (x.retningMerke && !x.retningMerkeISummary ? retningChipHtml(x.retningMerke, x.retningMerkeId) : '')
     + (x.bussKort ? '<span class="rad-buss">' + esc(x.bussKort) + '</span>' : '')   // «Bussen 1,8 km unna» (v1.218.745): bare der Entur har fersk posisjon
     + '</button>';
 }

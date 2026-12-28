@@ -4,7 +4,7 @@
  */
 import { faseTittel } from '../kontekstFase.js';
 import { esc, clk, varighetTekst } from './fmt.js';
-import { tavleRadHtml } from './tavleRad.js';
+import { tavleRadHtml, retningChipHtml } from './tavleRad.js';
 import { foldAttr } from './fold.js';
 
 /** Ikon og korttekst for marginens tone: én definisjon (summary i lukket fold og ikonet i den åpne raden). Med tall (`min`, fra `marginTekst`): «4 min margin» / «Rekker akkurat»; uten: tonen alene. Stram og usikker viser aldri tall. Ren. */
@@ -37,7 +37,7 @@ export function anbefalingKortHtml({ a, i, margin, nå, meld, gang = null, fase 
     // FOLDEN STÅR BARE NÅR DEN SIER NOE (v1.218.567, bestilt: «liten verdi … bør det kuttes?»): en stram eller usikker margin, eller en anbefaling som ikke er den første du rekker (da er «hvorfor» ikke åpenbart). OK-margin på første avgang sier kortet allerede: «gå om N min» og «gå kl.».
     + (visFold ? '<details class="anb-mer"' + foldAttr('anbefaling') + '><summary>'
     + (margin ? (() => { const t = margeTone(margin.tone, margin.min, margin.ved); return '<span class="anb-ikon anb-' + esc(margin.tone) + '" aria-hidden="true">' + t.ikon + '</span><span class="anb-mer-tekst">' + t.tekst + '</span>'; })() : '<span class="anb-mer-tekst">Hvorfor anbefalt?</span>')
-    + (iSummary ? '<span class="rad-retning rad-retning-sum">' + esc(merke) + '</span>' : '')
+    + (iSummary ? retningChipHtml(merke, x.retningMerkeId, 'rad-retning-sum') : '')
     + '</summary>'
     + (margin ? '<div class="anb-margin anb-' + esc(margin.tone) + '"><span class="anb-ikon" aria-hidden="true">' + margeTone(margin.tone).ikon + '</span>' + esc(margin.tekst) + '</div>' : '')
     + '<div class="anb-hvorfor"><b>Hvorfor anbefalt?</b> ' + esc(grunn) + '</div>'

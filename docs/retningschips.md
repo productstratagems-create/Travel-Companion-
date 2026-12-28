@@ -130,3 +130,6 @@ Jobbover har fra v1.218.612 samme avstigningsvurdering som hjemover (`src/avstig
 
 ## Retnings-chip på kortet (v1.218.740)
 Med «alle» valgt og retningsraden synlig står en liten etikett nederst til høyre på hvert avgangskort (og i anbefalt-kortets margin-rad foran ▾): hvilken retningsknapp avgangen hører til. Én id per avgang, `retningMerke` i `src/retningsvalg.js`, prioritet hjemover › jobbover › mot flyplassen › mot sentrum › målområde › andre retninger; ukjent retning gir ingen chip. Teksten er knappens egen (`_retningTekst`). Med en valgt retning vises den ikke. Bundet av `tests/retningMerke.test.js` (chippen ⇔ `filtrerRetning` slipper avgangen gjennom).
+
+## Chippen er en lenke (v1.218.747)
+Retnings-chippen på radene velger retningen, nøyaktig som knappen i menyen: begge kaller `_velgRetning(id)` i `src/views/auto.js` (valget lagres; «hjem» uten stopp åpner forslag/innstilling). Chippen er `span role="button"` med `data-retning-valg` (raden er selv en `<button>`, så den kan ikke nøstes), tastatur Enter/mellomrom, og trykket stopper raden og folden. En chip uten tilsvarende knapp i menyen er ren tekst. Ikke prøvd med ekte berøring på telefon.

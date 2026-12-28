@@ -67,3 +67,28 @@ describe('bare med «alle» og bare i kortformen (auto.js er eneste sted)', () =
     expect(s).toMatch(/x\.retningMerke = id \? _retningTekst\(id\) : '';/);
   });
 });
+
+describe('chippen er en lenke som virker som retningsknappen (v1.218.747)', () => {
+  const H = o => tavleRadHtml(rad({ retningMerke: 'mot Nyjordet', ...o }), NÅ, 0);
+  it('med id: role=button, tabindex, data-retning-valg og beskrivende aria-label; ikke en nøstet <button>', () => {
+    const h = H({ retningMerkeId: 'nyjordet' });
+    expect(h).toContain('class="rad-retning rad-retning-lenke" role="button" tabindex="0" data-retning-valg="nyjordet" aria-label="Vis bare mot Nyjordet"');
+    expect(h.match(/<button/g).length).toBe(1);   // bare raden selv
+  });
+  it('uten id: ren tekst som før', () => {
+    const h = H({}); expect(h).toContain('class="rad-retning">mot Nyjordet<'); expect(h).not.toContain('data-retning-valg');
+  });
+  it('anbefalt-kortets summary-chip er også lenke; id og tekst escapes', () => {
+    const a = { rad: rad({ retningMerke: 'mot "A"', retningMerkeId: 'a"b' }), grunn: 'første-du-rekker', alternativer: [] };
+    const h = anbefalingKortHtml({ a, i: 0, margin: { tone: 'stram', tekst: 'Stram margin', min: 0 }, nå: NÅ });
+    expect(h).toContain('rad-retning-sum rad-retning-lenke" role="button" tabindex="0" data-retning-valg="a&quot;b"'); expect(h).not.toContain('a"b"');
+  });
+  const s = readFileSync('src/views/auto.js', 'utf8');
+  it('én felles _velgRetning for knapper og chipper; chipen stopper raden; id bare når knappen finnes', () => {
+    expect(s).toMatch(/function _velgRetning\(id\)/);
+    expect((s.match(/_velgRetning\(/g) || []).length).toBeGreaterThanOrEqual(3);
+    expect(s).toMatch(/x\.retningMerkeId = id && knappValg\.includes\(id\) \? id : ''/);
+    expect(s).toMatch(/\[data-retning-valg\][\s\S]{0,400}stopPropagation\(\)[\s\S]{0,80}preventDefault\(\)|\[data-retning-valg\][\s\S]{0,400}preventDefault\(\)[\s\S]{0,80}stopPropagation\(\)/);
+    expect(s).toMatch(/e\.key === 'Enter' \|\| e\.key === ' '/);
+  });
+});

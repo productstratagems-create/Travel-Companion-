@@ -1965,3 +1965,11 @@ Onboarding: dempet linje i radens språk, ingen ny kontroll; vises bare der data
 **Ikke verifisert:** ekte avganger; sett bare i tester.
 
 Onboarding: tittelen sier ærlig hva kortet er; ingen ny kontroll.
+
+## 323. Retnings-chippene er lenker (v1.218.747)
+
+**Hva brukeren ser:** trykk på «mot Nyjordet» (chippen på en rad, med «alle» valgt) filtrerer tavla til den retningen, som knappen i menyen: valget lagres og chippene forsvinner. Trykket åpner ikke raden. Chippen ser trykkbar ut (understrek, aksentfarge) og kan nås med tastatur.
+
+**Ikke verifisert:** ekte berøring på telefon; klikk mot ekte avganger (bare kildetester og emulert utseende).
+
+Onboarding: chippen ser ut som noe som kan trykkes og gjør det samme som knappen den er lik; ingen introduksjon.

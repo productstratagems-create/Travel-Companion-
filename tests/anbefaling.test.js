@@ -73,7 +73,7 @@ describe('kortet i auto.js', () => {
 describe('én felles avgangsvisning (v1.218.425)', () => {
   it('REPRODUKSJON: anbefalingskortet bruker tavleRadHtml, ikke egen rutenett-rad', () => {
     const k = readFileSync('src/ui/anbefalingKort.js', 'utf8');
-    expect(k).toMatch(/import \{ tavleRadHtml \} from '\.\/tavleRad\.js'/);
+    expect(k).toMatch(/import \{ tavleRadHtml, retningChipHtml \} from '\.\/tavleRad\.js'/);
     expect(k).toMatch(/tavleRadHtml\(/);
     expect(k).not.toMatch(/class="at-rad anb-rad"/);
     expect(k).not.toMatch(/anb-gaa|anb-tider|anb-spor/);

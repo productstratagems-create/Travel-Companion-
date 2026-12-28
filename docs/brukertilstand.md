@@ -1941,3 +1941,11 @@ Onboarding: ingen brukerflate
 **Ikke verifisert:** ekte live posisjoner og linjeformer (sandkassen når ikke Entur); sett i 390 px lys/mørk med fikstur. Dekningen er målt én gang (morgen).
 
 Onboarding: dempet linje i radens eget språk, ingen ny knapp; verdien kommer der data finnes.
+
+## 320. Lunsjgrunnlag: hvorfor dette stedet (v1.218.743)
+
+**Hva brukeren ser:** i spisestedarket står inntil tre korte opplysninger fra kartdata: «Serverer lunsj», «Kjøkkenet er åpent til 15:00» / «stengt når du kommer», «Har uteservering», «Bord kan reserveres», «Meny på nett», ellers «Begrenset informasjon tilgjengelig». Ingen stjerner eller popularitetspåstander. Rekkefølgen på forslagene er uendret. Se `docs/lunsjgrunnlag.md`.
+
+**Ikke verifisert:** ekte dekning av taggene (antatt lav), live kilder. Google Places: anbefalt ikke integrert nå.
+
+Onboarding: korte fakta i arket der stedet bor, ingen ny kontroll; tom data sier det ærlig.

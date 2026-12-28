@@ -18,6 +18,7 @@ export function byggMatArk(doc, rot, s, h = {}) {
   const ark = el(doc, 'section', { class: 'uf-ark', id: 'uf-ark', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'uf-ark-tittel' }, lukk,
     el(doc, 'div', { class: 'uf-ark-innhold' }, el(doc, 'h3', { id: 'uf-ark-tittel', class: 'uf-ark-tittel', text: s.navn || 'Lunsj' }),
       el(doc, 'ul', { class: 'uf-meta uf-meta--detalj' }, fakta.map(([i, t]) => el(doc, 'li', {}, el(doc, 'span', { class: 'uf-meta-ikon' }, ikon(doc, i)), ' ', t))),
+      s.hvorfor && s.hvorfor.length ? el(doc, 'ul', { class: 'uf-egenskaper uf-hvorfor', 'aria-label': 'Om lunsjstedet' }, s.hvorfor.map(t => el(doc, 'li', { class: 'uf-egenskap', text: t }))) : null,
       s.egenskaper && s.egenskaper.length ? el(doc, 'ul', { class: 'uf-egenskaper', 'aria-label': 'Egenskaper' }, s.egenskaper.map(t => el(doc, 'li', { class: 'uf-egenskap', text: t }))) : null,
       byggStedHandlinger(doc, s, h.onKart ? () => { lukkArk(); h.onKart(); } : null), byggOppslag(doc, s.lenker, å.rå), el(doc, 'p', { class: 'uf-liten uf-ark-kilde', text: MA.kilde })));
   const lukkArk = () => { ark.remove(); doc.removeEventListener('keydown', esc); if (h.onLukk) h.onLukk(); };

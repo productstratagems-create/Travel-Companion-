@@ -81,9 +81,9 @@ export function gjennomførbarhet(inn) {
 }
 
 /** «10 min senere framme» / «6 min senere» (mot anbefalt) for en alternativ rad: kort nok til å stå på én linje under raden. Tom når forskjellen er under ett minutt. Ren. */
-export function merTekst(rad, anbefalt) {
+export function merTekst(rad, anbefalt, { utenFramme = false } = {}) {   // utenFramme: ingen felles destinasjon («alle» retninger, v1.218.746): framme-tider er til ulike steder og sammenlignes ikke
   if (!rad || !anbefalt) return '';
-  const harAnk = rad.ank && anbefalt.ank && Number.isFinite(rad.ank.ms) && Number.isFinite(anbefalt.ank.ms);
+  const harAnk = !utenFramme && rad.ank && anbefalt.ank && Number.isFinite(rad.ank.ms) && Number.isFinite(anbefalt.ank.ms);
   const diff = Math.round(((harAnk ? rad.ank.ms - anbefalt.ank.ms : rad.ms - anbefalt.ms)) / 60000);
   let tid = '';
   if (diff) tid = harAnk ? (diff > 0 ? fmtMins(diff) + ' senere framme' : fmtMins(-diff) + ' tidligere framme') : (diff > 0 ? fmtMins(diff) + ' senere' : '');   // en tidligere avgang er ingen «kostnad» (den går fra et annet stopp, og gangen dit er lengre)

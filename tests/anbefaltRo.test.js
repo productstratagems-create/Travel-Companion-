@@ -32,6 +32,6 @@ describe('anbefalingen har ro, overskriften følger kortet (v1.218.727)', () => 
     expect(stabiliserAnbefalt(null, rekker, 'SMØR', stoppAv)).toBeNull();
   });
   it('kilde: auto.js stabiliserer anbefalingen som kortet og overskriften leser', () => {
-    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/const anb = _reisekort && tilFots \? stabiliserAnbefalt\(velgAnbefalt\(del\.rekker, lesOptimalisering\(\)\), del\.rekker, _hodeStoppId, _stoppAvRad\)/);
+    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/const anb = _reisekort && tilFots \? stabiliserAnbefalt\(velgAnbefalt\(del\.rekker, _krit\), del\.rekker, _hodeStoppId, _stoppAvRad\)/);
   });
 });

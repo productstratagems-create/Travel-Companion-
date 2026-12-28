@@ -1957,3 +1957,11 @@ Onboarding: korte fakta i arket der stedet bor, ingen ny kontroll; tom data sier
 **Ikke verifisert:** ekte live posisjoner og linjeformer; hvor mange rader som får tekst i bruk; ny måling kveld/helg.
 
 Onboarding: dempet linje i radens språk, ingen ny kontroll; vises bare der data finnes.
+
+## 322. «Neste du rekker» med «alle» retninger (v1.218.746)
+
+**Hva brukeren ser:** med «alle» retninger står toppkortet som «Neste du rekker» (første avgang du rekker), ikke «Anbefalt akkurat nå», og alternativene sammenlignes ikke på framme-tid på tvers av retninger. Velger du retning blir det «Anbefalt akkurat nå» som før.
+
+**Ikke verifisert:** ekte avganger; sett bare i tester.
+
+Onboarding: tittelen sier ærlig hva kortet er; ingen ny kontroll.

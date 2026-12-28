@@ -7014,7 +7014,10 @@ function _tegnAutoTavle(body) {
     settKortStripeSkjult(!!(hh && hh.fase === 'før' && rader.some(x => x.dinReise))); }
   // ANBEFALINGEN ØVERST (v1.218.423, bare kortformen): den anbefalte avgangen løftes ut av lista og over den, med forklart margin; de andre får alternativkostnad.
   const _stoppAvRad = x => (x && x.call && x.call._fra && x.call._fra.id) || (_stop && _stop.id);
-  const anb = _reisekort && tilFots ? stabiliserAnbefalt(velgAnbefalt(del.rekker, lesOptimalisering()), del.rekker, _hodeStoppId, _stoppAvRad) : null;   // ro på anbefalingen: kortet og «beste stopp herfra» sier ETT stopp (v1.218.727)
+  // MED «ALLE» RETNINGER FINNES INGEN FELLES DESTINASJON (v1.218.746): framme-tidene er til ulike steder, så «tidligst framme» sammenligner ikke samme reise. Da er kortet «Neste du rekker», ikke en anbefaling.
+  const _ikkeSammeReise = _reisekort && harBegge && _atRetning === 'alle';
+  const _krit = _ikkeSammeReise && lesOptimalisering() === 'tidligst-framme' ? 'første-du-rekker' : lesOptimalisering();
+  const anb = _reisekort && tilFots ? stabiliserAnbefalt(velgAnbefalt(del.rekker, _krit), del.rekker, _hodeStoppId, _stoppAvRad) : null;   // ro på anbefalingen: kortet og «beste stopp herfra» sier ETT stopp (v1.218.727)
   // «BESTE STOPP HERFRA» følger den anbefalte avgangen (v1.218.495): hvilket stopp overskriften navngir bestemmes her, med ro (forrige beholdes til et annet er ≥ 3 min bedre). Leses av overskriften neste tegning.
   if (_reisekort && _stop) {
     const stoppAv = x => (x && x.call && x.call._fra && x.call._fra.id) || _stop.id;
@@ -7053,7 +7056,7 @@ function _tegnAutoTavle(body) {
       _altErAnbefalt = false; _atAlt = _atAltVelg;
       _aKey = ''; setTimeout(() => _renderMap(), 0);
     } }
-  if (anb) anb.alternativer.forEach(x => { x.mer = merTekst(x, anb.rad); });
+  if (anb) anb.alternativer.forEach(x => { x.mer = merTekst(x, anb.rad, { utenFramme: _ikkeSammeReise }); });
   // Stoppet ditt står på radene som går derfra også (v1.218.225, fraMerke).
   rader.forEach(x => { x.herNavn = _tavle() && _tavle().name; });
   // Blandet liste (v1.218.286): finnes «framme» på noen rader, sier de andre «går».
@@ -7207,7 +7210,7 @@ function _tegnAutoTavle(body) {
   const _aktivtTekst = aktivtValgTekst({ retning: _atRetning, retningTekst: _retningTekst(_atRetning), rekkevidde: harRekkevidde(_atRetning) ? _rekkevidde : null, rekkeTekst: REKKEVIDDE_TEKST[_rekkevidde] || '' });
   // «Viser bare: …» (v1.218.701) står i kortformen ikke lenger i lista, men som «Vis alle» i Reisen-raden (v1.218.737): samme opplysning som retningsknappen, ikke to ganger.
   const _aktivtValg = _reisekort ? '' : aktivtValgHtml({ tekst: _aktivtTekst }, esc);
-  const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + _aktivtValg + _avSteder + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + _aktivtValg + _avSteder + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, tittel: _ikkeSammeReise ? 'Neste du rekker' : '', a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen

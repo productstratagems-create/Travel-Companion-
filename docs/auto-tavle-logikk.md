@@ -1018,3 +1018,6 @@ Teksten «Bussen er … unna · på vei hit» / «ved stoppet» / «har passert 
 
 ## Busslinje på flere rader (v1.218.745)
 `x.bussKort` på rader innen 20 min, maks 4 linjer, anbefalt-kortet har sin egen (`x.bussTekst`) og raden i kortet tegner ikke korttekst. Påvirker ikke utvalg eller rekkefølge.
+
+## «Neste du rekker» med «alle» retninger (v1.218.746)
+Med flere retninger og «alle» valgt finnes ingen felles destinasjon: framme-tidene er til ulike steder. Kortet heter da «Neste du rekker», velger første avgang du rekker (aldri «tidligst framme» på tvers av retninger; «mest margin» er brukerens eget valg og står), og alternativene sier bare «N min senere» (ikke «senere framme»). Med valgt retning er alt som før («Anbefalt akkurat nå»). Én regel: `_ikkeSammeReise` i `src/views/auto.js`.

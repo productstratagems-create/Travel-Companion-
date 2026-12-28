@@ -1933,3 +1933,11 @@ Onboarding: chippen bruker retningsknappenes egne ord, så brukeren kan koble ko
 **Ikke verifisert:** at modellen stemmer med ekte busser og ekte linjeformer (fiksturer er konstruerte); fase 3 viser den på anbefalt-kortet.
 
 Onboarding: ingen brukerflate
+
+## 319. «Bussen nærmer seg», fase 3: linja på anbefalt-kortet (v1.218.742)
+
+**Hva brukeren ser:** der Entur har fersk posisjon for akkurat den anbefalte bussen, står én dempet linje under «fra …· N min å gå»: «Bussen er 1,8 km unna · på vei hit», «Bussen er ved stoppet», «Bussen har passert stoppet», eller «Ingen posisjon fra denne bussen» (bare når linja ellers har posisjon og avgangen er innen 10 min). I Oslo (Ruter, T-bane, trikk) og når appen ikke kan sette bussen på linjeformen står ingenting. Teksten bytter først når den har holdt i 3 sekunder.
+
+**Ikke verifisert:** ekte live posisjoner og linjeformer (sandkassen når ikke Entur); sett i 390 px lys/mørk med fikstur. Dekningen er målt én gang (morgen).
+
+Onboarding: dempet linje i radens eget språk, ingen ny knapp; verdien kommer der data finnes.

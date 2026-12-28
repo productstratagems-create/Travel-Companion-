@@ -13,3 +13,6 @@ Ikke verifisert: alt om Enturs ekte svar (stigen v2+delay → v2 → v1 er uprø
 
 ## Fase 2 (v1.218.741): `src/bussForhold.js`
 Ren modell: `bussForhold({live, form, stopp, minTilAvgang, linjeHarPosisjon})` → `nærmer | ved | passert | ingen | skjult`. Avstand langs Enturs form; `skjult` = ingenting vises (området leverer ikke, uten form, posisjon ikke på formen, avgang for langt fram); `ingen` bare når linja ellers har fersk posisjon og avgangen er innen 10 min. Beslutning (produkteier): i områder uten data (Oslo) vises ingenting. Terskler i `src/terskler.js` (hypoteser). Fiksturene i `tests/bussForhold.test.js` er konstruerte med feltformen fra målingen — probe-artefaktet (`utvalg.json`) kunne ikke hentes fra sandkassen. Fase 3 (visning på anbefalt-kortet) er ikke bygget.
+
+## Fase 3 (v1.218.742): visningen
+`src/ui/bussTekst.js` (ren) gjør `bussForhold` om til én dempet linje under anbefalt-kortets rad (`.anb-buss`), bare på anbefalt-kortet. Avrunding: under 1 km til 50 m, 1–2 km til 100 m, over 2 km til 500 m. `skjult` (Oslo, uten form, avgang langt fram) = ingenting. Tilstandsbytte må holde i 3 s (`roligVerdi`), og roen nullstilles når anbefalt avgang byttes. `src/views/auto.js` abonnerer med `livePosFeed` bare på linja til den anbefalte avgangen. Ikke verifisert: ekte live posisjoner og linjeformer.

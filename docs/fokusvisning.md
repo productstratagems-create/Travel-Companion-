@@ -110,7 +110,7 @@ Status per utløser fra dokumentet:
 | GPS usikker | dekket: `#auto-her`-meldingene foldes aldri, og handlingsboksen sier «Usikkert om du rekker» |
 | Fremme | dekket: Underveis' «ankommet»-kort og «hva nå?»-panel foldes aldri |
 | Nærmer seg holdeplassen | ikke koblet (egen linje ville dublert handlingsboksens «gå om»/«ved stoppet») |
-| Bussen nærmer seg | **ikke koblet:** kjøretøyposisjoner dekker ikke Ruter/T-bane/trikk, og er ikke prøvd mot ekte data |
+| Bussen nærmer seg | **delvis (v1.218.742):** en dempet linje på anbefalt-kortet («Bussen er 1,8 km unna · på vei hit») der Entur har fersk posisjon for akkurat denne bussen; ingenting i Ruter/T-bane/trikk-området. Ikke koblet til Fokus-handlingskortet, og ikke prøvd mot ekte live data |
 
 Ikke verifisert: ekte innstillinger og plattformbytter (kun fiksturer med to tikk); linja er sett på skjermen mot fikstur (lys og mørk), ikke i en ekte tur. Tidsgrensen og plasseringen (over «vis alt») er valg jeg tok, ikke målt.
 

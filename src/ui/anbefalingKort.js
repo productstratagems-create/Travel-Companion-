@@ -32,6 +32,7 @@ export function anbefalingKortHtml({ a, i, margin, nå, meld, gang = null, fase 
     + '<div class="anb-topp"><span class="anb-tittel">' + (fT || 'Anbefalt akkurat nå') + '</span></div>'   // ÉN gang (v1.218.567): «★ anbefalt»-merket sa det samme som tittelen
     // ÉN FELLES AVGANGSVISNING (v1.218.425): samme rad som resten av lista (tavleRadHtml), ikke et eget oppsett: gå om · linje · retning · fra stopp · framme/går/reisetid · spor.
     + tavleRadHtml(gang && Number.isFinite(gang.mins) ? { ...x, best: false, retningMerkeISummary: iSummary, gang: gang.mins, gangVises: true, gangCa: gang.målt === false, gangVed: gang.ved === true } : { ...x, best: false, retningMerkeISummary: iSummary }, nå, i, meld)   // gangtiden i selve kortet (v1.218.542): «fra Bøler · 2 min å gå», «ca.» når den er anslått
+    + (x.bussTekst ? '<div class="anb-buss">' + esc(x.bussTekst) + '</div>' : '')   // «Bussen er 1,8 km unna · på vei hit» (v1.218.742): bare anbefalt-kortet, bare der Entur har posisjon
     // MARGIN OG BEGRUNNELSE FOLDET (v1.218.537, bestilt): lukket som standard og husket (`foldAttr`). Tonen (✓ / ! / ?) står i summary, så en stram eller usikker margin ikke skjules.
     // FOLDEN STÅR BARE NÅR DEN SIER NOE (v1.218.567, bestilt: «liten verdi … bør det kuttes?»): en stram eller usikker margin, eller en anbefaling som ikke er den første du rekker (da er «hvorfor» ikke åpenbart). OK-margin på første avgang sier kortet allerede: «gå om N min» og «gå kl.».
     + (visFold ? '<details class="anb-mer"' + foldAttr('anbefaling') + '><summary>'

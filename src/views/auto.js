@@ -80,6 +80,9 @@ import { kontekstStopp, foretrukket } from '../reisekontekst.js';
 import { rangerAvstigning, avstigningTekst, sentrumAvstigning, sentrumAvstigningTekst, avstigningMål, mønstreMedTur, avstigningGjelderTur, avstigningForTur, turAvstigningTekst } from '../avstigningsvalg.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
 import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg, retningMerke } from '../retningsvalg.js';
+import { bussForhold } from '../bussForhold.js';
+import { bussTekst } from '../ui/bussTekst.js';
+import { livePosFeed, livePosition } from '../api/vehicles.js';
 import { nærmesteFlyplass, flyTekst, flyMål, stoppNærmestFlyplass, flyRammePunkter, flyAvTekst } from '../api/flyplasser.js';
 import { flyAvFraBein } from '../flyAvReise.js';
 import { gangTilPerrong } from '../stasjon.js';
@@ -1892,6 +1895,7 @@ export function ikkeNærmest(stopp, alle) {
   return (alle || []).some(s => s && s.id !== stopp.id && Number.isFinite(s.distM) && s.distM < stopp.distM - 30);
 }
 let _listeRo = null, _listeValgt = null, _hurtigStraks = false;
+const _roBuss = {};   // ro for «bussen er … unna» (v1.218.742)
 const _roAnb = {}, _roGangG = {}, _roGangA = {}, _roFly = {}, _roFase = {};   // _roFase: fasen i anbefalt-kortet (v1.218.597)
 let _flyKart = null;   // { fly, av }: flyplassen og stoppet på anbefalt/første rad som ligger nærmest den — til kartet, med ro (v1.218.566)   // ro-tilstand for det som flimret (v1.218.558)
 let _anbKart = null;   // kortets anbefalte avgang {stoppId, ms}: kartet støtter den (v1.218.545)
@@ -7165,6 +7169,23 @@ function _tegnAutoTavle(body) {
     if (fase === 'framme') { if (!_etterAv.frammeTid) _etterAv.frammeTid = nå; if (nå > _etterAv.frammeTid + FRAMME_VIS_MS) { _etterAv = null; return ''; } }
     return fokusEtterHtml({ etter: e, nå, pos });
   })();
+  // BUSSEN NÆRMER SEG (v1.218.742): den anbefalte avgangens egen buss i forhold til stoppet, langs Enturs form. Bare anbefalt-kortet, bare der Entur har posisjon (ingen Ruter/T-bane/trikk): ellers står ingenting.
+  if (_reisekort && anb && anb.rad) {
+    const r = anb.rad, sj = r.call && r.call.serviceJourney, jid = sj && sj.id, lineRef = sj && sj.line && sj.line.id;
+    let f = null;
+    if (jid && lineRef) {
+      const pos = livePosFeed(lineRef);   // dedupet per linje: én strøm/poll for den anbefalte linja, ikke per rad
+      const live = livePosition(pos, jid, nå);
+      const harPos = [...pos.keys()].some(k => livePosition(pos, k, nå));
+      const form = journeyShapeCached(jid);
+      if (form === undefined) fetchJourneyShape(jid).then(p => { if (p && p.length >= 2) _renderBody(); }).catch(() => {});
+      const st = r.rekk ? { lat: r.rekk.stopp.lat, lon: r.rekk.stopp.lon } : (r.call && r.call._fra ? medKoord(r.call._fra) : _stop);
+      f = bussForhold({ live, form: form || null, stopp: st && Number.isFinite(st.lat) ? st : null, minTilAvgang: (r.ms - nå) / 60000, linjeHarPosisjon: harPos });
+    }
+    if (_roBuss.jid !== jid) { for (const k of Object.keys(_roBuss)) delete _roBuss[k]; _roBuss.jid = jid; }   // en annen avgang: aldri forrige busstekst (ro gjelder én buss)
+    const fRo = roligVerdi(_roBuss, f, o => o.tilstand + '|' + Math.round((o.avstandM || 0) / 100), nå, { nullMs: KART_RO_NULL_MS, byttMs: 3000 });
+    anb.rad.bussTekst = bussTekst(fRo);
+  }
   // RETNINGS-CHIPEN PÅ KORTET (v1.218.740): med «alle» valgt sier hvert kort hvilken retningsknapp det hører til (samme dommer som knappene, `retningMerke`); med et valgt retning står den ikke (Reisen-raden sier det).
   const _visMerke = _reisekort && harBegge && _atRetning === 'alle';
   const _merkeP = _per([]).per[0];

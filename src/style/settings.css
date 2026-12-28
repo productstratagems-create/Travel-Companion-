@@ -1705,3 +1705,6 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .rad-retning{display:inline-flex;align-items:center;max-width:60%;padding:0 .45rem;height:20px;border:1px solid rgba(var(--border-rgb),.5);border-radius:8px;font-size:11px;line-height:1;letter-spacing:.02em;color:var(--text-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .anb-mer > summary .rad-retning-sum{margin-left:auto;flex:0 1 auto}
 .anb-mer > summary:has(.rad-retning-sum)::after{margin-left:.5rem}
+
+/* BUSSEN NÆRMER SEG (v1.218.742): én dempet linje under anbefalt-kortets rad. Tom = ikke tegnet. */
+.anb-buss{padding:0 .8rem .45rem;font-size:13px;color:var(--text-soft);line-height:1.3}

@@ -431,7 +431,7 @@ describe('Spisestedark (lunsjen)', () => {
   });
   it('sted med bare navn: ark med åpningstid og kartlenke, uten tomme rader eller «ukjent» for manglende felt', async () => {
     await åpneTur({}); rot.querySelector('.uf-tid-rad--mat button.uf-tid-tittel--knapp').click(); const ark = $('uf-ark');
-    expect(ark.querySelectorAll('.uf-oppslag a')).toHaveLength(1); expect(ark.querySelector('.uf-egenskaper')).toBeNull(); expect(ark.textContent).not.toMatch(/ukjent/i); expect(ark.querySelectorAll('li').length).toBeLessThanOrEqual(4);   // gange, opphold, åpningstid (+ ev. type)
+    expect(ark.querySelectorAll('.uf-oppslag a')).toHaveLength(1); expect(ark.querySelector('.uf-egenskaper:not(.uf-hvorfor)')).toBeNull(); expect(ark.querySelector('.uf-hvorfor').textContent).toBe('Begrenset informasjon tilgjengelig'); /* v1.218.743: én ærlig linje i stedet for ingenting */ expect(ark.textContent).not.toMatch(/ukjent/i); expect(ark.querySelectorAll('li').length).toBeLessThanOrEqual(5);   // gange, opphold, åpningstid (+ ev. type)
   });
   it('ukjent åpningstid: arket sier det, viser råteksten ordrett og har kartlenken; Escape og lukkeknapp lukker; tidslinjen står igjen', async () => {
     await åpneTur({ rawHours: 'Mo-Fr sunrise-sunset; PH off' }); rot.querySelector('.uf-tid-rad--mat button.uf-tid-tittel--knapp').click();

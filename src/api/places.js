@@ -230,7 +230,8 @@ function _isSamePlace(a, b) {
 // fill gaps, nudge the kept record to the nearest known coordinates, and bump
 // a `sources` count usable as a quality/confidence signal.
 export const DETAIL_KEYS = ['rawHours', 'website', 'phone', 'wheelchair', 'toilets',
-  'outdoor', 'takeaway', 'cuisine', 'indoorLevel', 'address'];
+  'outdoor', 'takeaway', 'cuisine', 'indoorLevel', 'address',
+  'lunch', 'kitchenHours', 'capacity', 'indoorSeating', 'reservation', 'menuUrl', 'brand', 'sjekket'];
 
 export function mergePlaces(lists) {
   const out = [];
@@ -311,6 +312,15 @@ function _extractDetails(t) {
     takeaway:    yes(t.takeaway) ? true : null,
     cuisine:     first('cuisine'),
     indoorLevel: first('level'),
+    // Lunsjgrunnlag (v1.218.743): mottatt fra begge kilder alt, men kastet. Manglende/uforståelig verdi er null (ukjent), aldri «nei».
+    lunch:         t.lunch === 'no' ? false : (yes(t.lunch) || yes(t['lunch:menu']) || yes(t['lunch:buffet']) ? true : null),
+    kitchenHours:  first('opening_hours:kitchen'),
+    capacity:      /^\d{1,5}$/.test(String(t.capacity || '').trim()) ? Number(t.capacity) : null,
+    indoorSeating: t.indoor_seating === 'no' ? false : (yes(t.indoor_seating) ? true : null),
+    reservation:   t.reservation === 'no' ? false : (t.reservation && t.reservation !== 'no' ? true : null),
+    menuUrl:       first('website:menu', 'contact:menu', 'menu:url'),
+    brand:         first('brand'),
+    sjekket:       /^\d{4}(-\d\d){0,2}$/.test(String(t.check_date || '')) ? String(t.check_date) : null,
     address:     [first('addr:street'), first('addr:housenumber')].filter(Boolean).join(' ') || null,
   };
 }

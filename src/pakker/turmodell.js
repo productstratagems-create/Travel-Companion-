@@ -17,6 +17,7 @@ const MODUS = Object.freeze({ bus: 'buss', coach: 'ekspressbuss', rail: 'tog', m
 import { åpningsLenker, gangLenke, stedLenke } from './lenker.js';
 import { cuisineLabel } from '../kjokken.js';
 import { stedNøkkel } from './stedScore.js';
+import { lunsjFakta } from './lunsjVurdering.js';
 const stor = t => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 /** Transportformene i en pakke i rekkefølge, uten duplikater, «gange» sist: «Buss, tog og gange». Ukjent modus → «kollektiv». */
 export function transportEtiketter(etapper) {
@@ -52,6 +53,7 @@ function matSted(p, e, i) {
   const navn = m.navn || (e.opphold && e.opphold.navn) || null, kp = e.fra && Number.isFinite(e.fra.lat) && Number.isFinite(e.fra.lon) ? { lat: e.fra.lat, lon: e.fra.lon } : null, kjøkken = cuisineLabel(pr.kjøkken), type = kjøkken || (pr.type ? pr.type : null);
   return { navn, ...(type ? { type } : {}), ...(gå != null ? { gåMin: gå, gåFra: før.fra ? før.fra.navn : null } : {}), oppholdMin: Math.round(e.varighetMin || 0),
     åpning: { status: å.status || null, åpenTil: å.åpenTil || null, rå: typeof å.rå === 'string' && å.rå.trim() ? å.rå.trim() : null },
+    hvorfor: lunsjFakta({ lunch: pr.lunsj, kitchenHours: pr.kjøkkentid, outdoor: pr.uteservering, reservation: pr.reservasjon, menuUrl: pr.menyUrl }, { ankomst: new Date(e.start) }),   // hvorfor stedet passer: ≤3 korte, etterprøvbare fakta (v1.218.743)
     egenskaper: EGENSKAPER.filter(([n]) => pr[n]).map(([, t]) => t), ...(k.adresse ? { adresse: k.adresse } : {}),
     lenker: åpningsLenker({ navn, lat: e.fra && e.fra.lat, lon: e.fra && e.fra.lon, website: k.nettside, phone: k.telefon }), koordinat: kp, kartLenke: stedLenke({ navn, ...(kp || {}) }) };
 }

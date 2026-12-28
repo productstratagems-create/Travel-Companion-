@@ -65,6 +65,8 @@ export function gåKlokkeTekst(avgangMs, gangMin, ca = false) {
   if (!Number.isFinite(avgangMs) || !Number.isFinite(gangMin)) return '';
   return 'gå ' + (ca ? 'ca. ' : '') + 'kl. ' + clk(avgangMs - gangMin * 60000);
 }
+/** Marginen etter gangen som faktum («3 min margin»), aldri som kommando. Én definisjon for rad og fokusboks. */
+export function margTekst(gåOm) { return gåOm <= 0 ? 'ingen margin' : varighetTekst(gåOm) + ' margin'; }
 export function gåStort(x) {
   return !!(x && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) && x.gåOm < NEDTELLING_MAKS_MIN);
 }
@@ -99,8 +101,6 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     + (gåStort(x) && x.gangVed
       // VED STOPPET (v1.218.551): du skal ikke gå noe sted; det store tallet er tiden til avgang.
       ? '<span class="at-min at-min-gaa"><small>' + (min < 1 ? '' : 'går om') + '</small>' + (min < 1 ? 'går nå' : min) + (min < 1 ? '' : '<small>min</small>') + '</span>'
-      : gåStort(x)
-      ? '<span class="at-min at-min-gaa"><small>' + (x.gåOm <= 0 ? '' : 'gå om') + '</small>' + (x.gåOm <= 0 ? 'gå nå' : x.gåOm) + (x.gåOm <= 0 ? '' : '<small>min</small>') + '</span>'
       // Klokkeslett fra NEDTELLING_MAKS_MIN, som tavla (v1.218.111).
       : min >= NEDTELLING_MAKS_MIN
       ? '<span class="at-min at-min-klokke">' + esc(clk(x.ms)) + '</span>'
@@ -127,6 +127,8 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     + (x.flyAv ? '<span class="at-fly-av">' + esc(flyAvTekst(x.flyAv)) + '</span>' : '')
     // NÅR DU MÅ GÅ (v1.218.171), til fots.
     + (!gåStort(x) && x.rekker && !x.innstilt && Number.isFinite(x.gåOm) ? '<span class="at-gaa-om">' + gåOmTekstLinje(x.gåOm, nå) + '</span>' : '')
+    // MARGINEN SOM FAKTA (v1.218.751): avgangen er det store tallet; tiden du har igjen etter gangen står i vanlig skrift, ikke som kommando.
+    + (gåStort(x) && !x.gangVed ? '<span class="at-gaa-om at-margin">' + margTekst(x.gåOm) + '</span>' : '')
     // «bak deg» står ikke lenger (v1.218.219): rapportert «hjelper ikke bruker».
     // Den sto på hver rad når du gikk bort fra stoppet — og sa ikke hva du skulle
     // gjøre. `x.bak` brukes fortsatt i rekkefølgen (tavleFrigjort).

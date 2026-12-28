@@ -98,10 +98,10 @@ describe('Reise: gjenoppretting midt i en reise (startet utenfra, f.eks. i Under
   });
   it('radLi (= tavleRadHtml): rekker + gå om → stort «gå om N»; «rekker ikke» → dempet + merke; «gå nå»; ukjent: ingen gå-om/ikke-merke; 0 min = «nå»', () => {
     const r = (o) => radLi(document, { id: 'x', linje: { code: '300', bg: '#e60000', fg: '#fff', mode: 'bus' }, mot: 'Jernbanetorget', ms: NÅ + 8 * 60000, nå: NÅ, min: 8, gåOmMin: null, rekker: 'vet-ikke', spor: null, ...o });
-    const ok = r({ rekker: 'rekker', gåOmMin: 3 }); expect(ok.querySelector('.at-min-gaa').textContent).toMatch(/gå om\s*3/); expect(ok.querySelector('.at-rekker-ikke')).toBeNull();
+    const ok = r({ rekker: 'rekker', gåOmMin: 3 }); expect(ok.querySelector('.at-min-gaa')).toBeNull(); expect(ok.querySelector('.at-margin').textContent).toBe('3 min margin'); expect(ok.querySelector('.at-rekker-ikke')).toBeNull();
     const ikke = r({ rekker: 'rekker-ikke' }); expect(ikke.querySelector('.at-rad').classList.contains('at-rekker-ikke')).toBe(true); expect(ikke.querySelector('.at-merk').textContent).toBe('rekker ikke');
-    const nå = r({ rekker: 'rekker', gåOmMin: 0 }); expect(nå.querySelector('.at-min-gaa').textContent).toBe('gå nå');
-    const ukjent = r({}); expect(ukjent.querySelector('.at-min-gaa')).toBeNull(); expect(ukjent.querySelector('.at-rekker-ikke')).toBeNull();
+    const nå = r({ rekker: 'rekker', gåOmMin: 0 }); expect(nå.querySelector('.at-margin').textContent).toBe('ingen margin');
+    const ukjent = r({}); expect(ukjent.querySelector('.at-margin')).toBeNull(); expect(ukjent.querySelector('.at-rekker-ikke')).toBeNull();
     const nu = r({ ms: NÅ, min: 0 }); expect(nu.querySelector('.at-min').textContent).toBe('nå');
     const ank = r({ til: 'Stortinget', frammeMs: NÅ + 30 * 60000, fra: 'Mortensrud', gangMin: 10 }); expect(ank.querySelector('.at-ank').textContent).toBe('til Stortinget'); expect(ank.querySelector('.at-fra').textContent).toMatch(/fra Mortensrud · 10 min å gå/); expect(ank.querySelector('.at-klokke-ank').textContent).toMatch(/framme/);
   });

@@ -2119,3 +2119,11 @@ Onboarding: ingen ny kontroll; flaten er uendret
 **Ikke verifisert:** live (kjøres av deg); om Bryn/Helsfyr nås (stoppoppslaget dekker 850 m); tidsbruk på mobilnett; skjermbilde (bare fremdriftslinja er ny).
 
 Onboarding: ingen ny kontroll; flaten er uendret
+
+## 343. Møteplanleggeren: samlet tid underveis med frist (v1.218.767)
+
+**Hva brukeren ser:** med «senest kl. …» er toppgrunnen «minst samlet tid underveis» (reise + venting), og hvert forslag har tallet «samlet tid underveis N min» i bunnlinja. Steder med lang reise velges ikke lenger bare fordi ventetiden er kort. Uten frist uendret.
+
+**Ikke verifisert:** live (kjøres av deg); svakt tredjevalg fjernes ikke.
+
+Onboarding: ingen ny kontroll; flaten er uendret

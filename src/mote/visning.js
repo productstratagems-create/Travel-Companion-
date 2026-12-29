@@ -51,7 +51,7 @@ export function moteResultatHtml(res) {
   const ut = res.alternativer.map((a, i) => '<div class="mote-alt"><div class="mote-alt-h"><b>' + esc(a.navn) + '</b>' + (stedType(a) ? ' <span class="mote-type">' + esc(stedType(a)) + '</span>' : '') + ' · felles ankomst ' + kl(a.v.møteMs) + '</div>'
     + '<div class="mote-grunn">' + esc(a.grunner.join(' · ')) + '</div>'
     + a.v.deltakere.map(d => '<div class="mote-d">' + esc(deltakerLinje(d)) + '</div>').join('')
-    + '<div class="mote-sum">lengste reise ' + mintekst(a.v.lengsteReiseMin) + ' · samlet venting ' + mintekst(a.v.samletVentMin) + ' · samlet gange ' + mintekst(a.v.samletGangMin)
+    + '<div class="mote-sum">lengste reise ' + mintekst(a.v.lengsteReiseMin) + ' · samlet venting ' + mintekst(a.v.samletVentMin) + ' · samlet tid underveis ' + mintekst(a.v.samletTidMin) + ' · samlet gange ' + mintekst(a.v.samletGangMin)
     + ' · ' + a.v.bytterTotalt + ' bytter' + (a.v.tynnesteMargin != null ? ' · tynneste byttemargin ' + mintekst(a.v.tynnesteMargin) : '') + '</div>'
     + '<button type="button" class="mote-kopi pref-btn" data-mote-kopi="' + i + '">Kopier tekst</button></div>');
   const rest = res.vurderte.filter(v => v.v.status !== STATUS.OK).map(v => '<div class="mote-vetikke">' + esc(v.navn) + ': ' + (v.v.status === STATUS.UMULIG ? 'rekker ikke fram innen fristen for ' + esc(v.v.umulige.join(', ')) : 'vet ikke (ingen svar for ' + esc(v.v.ukjente.join(', ')) + ')') + '</div>');

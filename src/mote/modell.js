@@ -95,7 +95,8 @@ export function vurderKandidat(deltakere, { fristMs = null } = {}) {
   return {
     status: STATUS.OK, deltakere: rader, møteMs,
     lengsteReiseMin: Math.max(...rader.map(d => d.k.reiseMin)), samletReiseMin: rader.reduce((s, d) => s + d.k.reiseMin, 0),
-    samletVentMin: rader.reduce((s, d) => s + d.ventMin, 0), samletGangMin: rader.reduce((s, d) => s + d.k.gangMin, 0),
+    samletVentMin: rader.reduce((s, d) => s + d.ventMin, 0), samletTidMin: rader.reduce((s, d) => s + d.k.reiseMin + d.ventMin, 0),   // fra hver går til møtet: reise + venting (én definisjon)
+    samletGangMin: rader.reduce((s, d) => s + d.k.gangMin, 0),
     bytterTotalt: rader.reduce((s, d) => s + d.k.bytter, 0), tynnesteMargin: marginer.length ? Math.min(...marginer) : null,
     tynnesteStartMargin: Math.min(...rader.map(d => d.k.startMargin)),
   };
@@ -108,8 +109,8 @@ export const KRITERIER = Object.freeze([
   { id: 'tryggest', tekst: 'tryggest margin', verdi: v => -(v.tynnesteMargin == null ? 999 : v.tynnesteMargin) },
 ]);
 
-/** Med frist er alle felles ankomst lik fristen: «tidligst» er en uavgjort og byttes mot «minst samlet venting». */
-export function kriterierFor(frist) { return frist ? KRITERIER.map(k => (k.id === 'tidligst' ? { id: 'venting', tekst: 'minst samlet venting', verdi: v => v.samletVentMin } : k)) : KRITERIER; }
+/** Med frist er alle felles ankomst lik fristen: «tidligst» er en uavgjort og byttes mot «minst samlet tid underveis» (reise + venting; v767 — bare venting valgte steder med 55–58 min reise). */
+export function kriterierFor(frist) { return frist ? KRITERIER.map(k => (k.id === 'tidligst' ? { id: 'tid', tekst: 'minst samlet tid underveis', verdi: v => v.samletTidMin } : k)) : KRITERIER; }
 
 /** Opptil tre alternativer, hvert med grunnen til at det er med. Samme sted som vinner flere kriterier slås sammen; resten fylles opp etter «tidligst» (med frist: etter minst venting). */
 export function alternativer(vurderte, maks = 3, { frist = false } = {}) {
@@ -121,7 +122,7 @@ export function alternativer(vurderte, maks = 3, { frist = false } = {}) {
     const e = valgt.get(best.id) || { ...best, grunner: [] };
     e.grunner.push(k.tekst); valgt.set(best.id, e);
   }
-  const rang = frist ? (a, b) => a.v.samletVentMin - b.v.samletVentMin : (a, b) => a.v.møteMs - b.v.møteMs;
-  for (const x of [...ok].sort(rang)) { if (valgt.size >= maks) break; if (!valgt.has(x.id)) valgt.set(x.id, { ...x, grunner: [frist ? 'neste minste venting' : 'neste tidligste'] }); }
+  const rang = frist ? (a, b) => a.v.samletTidMin - b.v.samletTidMin : (a, b) => a.v.møteMs - b.v.møteMs;
+  for (const x of [...ok].sort(rang)) { if (valgt.size >= maks) break; if (!valgt.has(x.id)) valgt.set(x.id, { ...x, grunner: [frist ? 'neste minste tid underveis' : 'neste tidligste'] }); }
   return [...valgt.values()].slice(0, maks).sort(rang);
 }

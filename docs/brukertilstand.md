@@ -2175,3 +2175,11 @@ Onboarding: forslagene dukker opp der du skriver; ingen egen introduksjon
 **Ikke verifisert:** selve kartet i ekte app (Entur/fliser/GPS nås ikke herfra), hvordan flere linjer ser ut oppå hverandre, lyst tema.
 
 Onboarding: kartet sier nå det samme som kortene; ingen egen introduksjon
+
+## 350. Fokus-kartets knapp ⇥/⇤ virker (v1.218.774)
+
+**Hva brukeren ser:** ⇥ rammer inn ankomsten, ⇤ tar deg tilbake til deg + avgangsstedet — uansett hva som tidligere er valgt på den skjulte kartfokus-knappen. Vet appen ikke hvor linja ender, står det «Ankomst ukjent for denne linja» i kartet i stedet for stillhet.
+
+**Ikke verifisert:** at dette er hele årsaken til at knappen ikke virket (funnet i koden, ikke observert); ekte kart. Prøv: åpne Fokus-kartet og trykk ⇥ to ganger.
+
+Onboarding: knappen gjør det den lover; ingen egen introduksjon

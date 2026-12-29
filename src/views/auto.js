@@ -171,7 +171,7 @@ import { gnistHtml } from '../ui/gnist.js';
 import { fokusFilterHtml, fokusRetningHtml } from '../ui/fokusFilter.js';
 import { aktivtValgHtml, aktivtValgTekst } from '../ui/aktivtValg.js';
 import { retningPilHtml } from '../ui/retningPil.js';
-import { fokusKartAktiv, fokusBein, ankomstRamme, avgangRamme, sideTekst, nesteSide } from '../ui/fokusKart.js';
+import { kartRammeValg, ANKOMST_UKJENT_TEKST, fokusKartAktiv, fokusBein, ankomstRamme, avgangRamme, sideTekst, nesteSide } from '../ui/fokusKart.js';
 import { kortetsStopp, ankerSkjult, hodeEkstra } from '../ui/kortStopp.js';
 import { åpneOpplevelserUnderkort } from '../ui/opplevelserUnderkort.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
@@ -3813,7 +3813,7 @@ function _tegnSideKnapp(aktiv, harMål) {
   if (!_aMap) return;
   if (!_sideKontroll) {
     leggTilVerktøy(_aMap, 'side', { påTrykk: () => {
-      if (!_sideHarMål) return;
+      if (!_sideHarMål) { try { const pop = L.popup({ closeButton: false, autoClose: true, className: 'map-label' }).setLatLng(_aMap.getCenter()).setContent(ANKOMST_UKJENT_TEKST).openOn(_aMap); setTimeout(() => { try { _aMap && _aMap.closePopup(pop); } catch { /* kartet er borte */ } }, 2500); } catch { /* ingen lapp uten kart */ } return; }   // sier hva vi ikke vet (v1.218.774)
       _kartSide = nesteSide(_kartSide);
       _aUserMoved = false; _aFitKey = ''; _aKey = ''; _renderMap();
     } }).id = 'auto-map-side';
@@ -4487,7 +4487,7 @@ function _renderMap() {
   const _gvF = _gåHitVis && _gåHit.get(_gåHitVis);
   const _rKey0 = (_ombKart ? 'om:' + _ombKart.nøkkel + '|' : '') + (_bilKart ? 'bil:' + _bilKart.nøkkel + '|' : '') + (_atRetning === 'fly' && _flyKart ? 'fly|' : '') + rammeNøkkel({ stoppId: _stop && _stop.id, åpen: (openKey(_open, line) || {}).id, kort: kortLinje ? (_kortRute.id || _kortRute.navn) : null,
     gåHit: _gvF && _gvF.råd ? _gåHitVis + ':' + _gvF.at : null, fokus: fokusSignatur(_kartFokus, _fokusData()), størrelse: sizeKey, gangTil: _altStopp() ? (_altStopp().id || _altStopp().name) + (gangRuteTil(_altStopp()) ? ':r' : '') : null });
-  const rKey = _rKey0 + '|anb:' + (_fkAkt && _anbKart ? _anbKart.stoppId : '') + (_fkAkt ? _anbListe.map(e => '+' + e.k.stoppId).join('') : '');   // anbefalt stopp skifter = ny innramming (v1.218.758)
+  const rKey = _rKey0 + (_ankomstAkt ? '|side:ankomst' : '') + '|anb:' + (_fkAkt && _anbKart ? _anbKart.stoppId : '') + (_fkAkt ? _anbListe.map(e => '+' + e.k.stoppId).join('') : '');   // anbefalt stopp skifter = ny innramming (v1.218.758)
   // Ute av rammen: går du ut av utsnittet (og ikke har rørt kartet), rammes det inn igjen.
   const ute = !!(userPos && _aFitKey && !_aMap.getBounds().pad(-0.05).contains([userPos.lat, userPos.lon]));
   const fitStale = !_aUserMoved && (_aFitKey !== rKey || ute);
@@ -4625,7 +4625,8 @@ function _renderMap() {
       .concat(walkPts || [])
       .concat(_atRetning === 'fly' && _flyKart ? flyRammePunkter(userPos, _flyKart.fly, _flyKart.av) : [])   // flyplassen i rammen bare når den er nær (≤ 12 km)
     : pts;
-  const _fr = _kartFokus !== 'oversikt' ? fokusRamme(_kartFokus, _fokusData()) : null;
+  const _rv = kartRammeValg({ fkAkt: _fkAkt, side: _kartSide, harAnkomst: !!_ankomstPts, kartFokus: _kartFokus });   // ÉN forrang (v1.218.774): i Fokus styrer ⇥ siden, ikke et skjult kartfokus
+  const _fr = _rv === 'kartfokus' ? fokusRamme(_kartFokus, _fokusData()) : null;
   if (_fr && fitStale) { _aFitKey = rKey; _rammFokus(_fr); }
   if (_kartFokus !== 'oversikt') _tegnFokusKnapp(_fr && _fr.ukjent);
   if (!_fr && rammePts.length && fitStale) {

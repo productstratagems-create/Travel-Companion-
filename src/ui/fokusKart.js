@@ -45,3 +45,14 @@ export function avgangRamme({ du = null, anbefalt = null, hode = null, gang = nu
   (gang || []).forEach(p => { if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) pts.push([p[0], p[1]]); });
   return { pts, maksZoom: ZOOM.GANG };
 }
+
+/**
+ * HVILKET KARTBILDE GJELDER? (v1.218.774) — ÉN definisjon av forrangen. I Fokus-kartet er kartfokus-knappen (spor/gang/…) skjult, men et gammelt, husket valg ble
+ * likevel brukt FØR avgang/ankomst-knappen, så ⇥ «gjorde ingenting». Nå: i Fokus styrer siden alltid; utenfor Fokus som før (kartfokus vinner). Ren.
+ * @returns {'ankomst'|'avgang'|'kartfokus'|'standard'}
+ */
+export function kartRammeValg({ fkAkt = false, side = 'avgang', harAnkomst = false, kartFokus = 'oversikt' } = {}) {
+  if (fkAkt) return side === 'ankomst' && harAnkomst ? 'ankomst' : 'avgang';   // ankomst uten kjent linje gir aldri et tomt kart
+  return kartFokus !== 'oversikt' ? 'kartfokus' : 'standard';
+}
+export const ANKOMST_UKJENT_TEKST = 'Ankomst ukjent for denne linja';

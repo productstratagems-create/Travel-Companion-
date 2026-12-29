@@ -36,7 +36,8 @@ describe('koblingen (kildebinding)', () => {
   });
   it('nullstilling, trykk-vakt og ramme er bundet', () => {
     expect(s).toContain("if (_sideNøkkel !== _sideAnb) { _sideAnb = _sideNøkkel; _kartSide = 'avgang'; }");
-    expect(s).toContain('if (!_sideHarMål) return;');
+    expect(s).toContain('if (!_sideHarMål) { try { const pop = L.popup(');   // v1.218.774: vakten sier «ankomst ukjent» i stedet for å tie
+    expect(s).toContain('ANKOMST_UKJENT_TEKST).openOn(_aMap)');
     expect(s).toContain('const rammePts = _ankomstAkt ? _ankomstPts.pts : _avgR ? _avgR.pts : gåRamme');
   });
   it('ankomst rammer inn med ankomstRamme og aldri etter at du har rørt kartet uten trykk', () => {

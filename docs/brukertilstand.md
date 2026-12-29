@@ -2167,3 +2167,11 @@ Onboarding: ingen ny brukerflate; ett skjult tak fjernet
 **Ikke verifisert:** ekte Entur-forslag (stubbet i skjermbildet `docs/mote-validering/mobil-390-autocomplete.png`), iPhone-tastaturet foran lista, lyst tema. Blur-forsinkelsen (mutant M707) er ikke atferdsbundet av test; verdisjekken i `løs` beskytter valget uansett.
 
 Onboarding: forslagene dukker opp der du skriver; ingen egen introduksjon
+
+## 349. Fokus «alle»: kartet viser alle anbefalte reiser (v1.218.773)
+
+**Hva brukeren ser:** like mange reiser på kartet som kort: hver linje i sin farge fra påstigning til endestopp, stoppene merket, gangrute til hvert anbefalt stopp, og kartet rammer inn alt. Én valgt retning: som før.
+
+**Ikke verifisert:** selve kartet i ekte app (Entur/fliser/GPS nås ikke herfra), hvordan flere linjer ser ut oppå hverandre, lyst tema.
+
+Onboarding: kartet sier nå det samme som kortene; ingen egen introduksjon

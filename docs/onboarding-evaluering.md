@@ -369,3 +369,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 282 | 1.218.770 | Fokus med «alle»: ett kort per retning med retningschip nederst til høyre. Finner/forstår/verdi: ja — samme chip som vanlige kort. | Onboarding: samme chip som vanlige kort; ingen egen introduksjon |
 | 283 | 1.218.771 | Fokus «alle»: taket på tre retningskort fjernet. Finner/forstår/verdi: ja — alle retninger står der. | Onboarding: ingen ny brukerflate; ett skjult tak fjernet |
 | 284 | 1.218.772 | Møteplanleggeren: autocomplete på stedfeltene. Finner/forstår/verdi: ja — forslag dukker opp mens du skriver. | Onboarding: forslagene dukker opp der du skriver; ingen egen introduksjon |
+| 285 | 1.218.773 | Fokus «alle»: kartet viser alle anbefalte reiser (en per retning). Finner/forstår/verdi: ja — kartet og kortene sier det samme. | Onboarding: kartet sier det samme som kortene; ingen egen introduksjon |

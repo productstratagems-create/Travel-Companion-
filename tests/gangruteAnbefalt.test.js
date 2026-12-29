@@ -40,7 +40,7 @@ describe('auto.js bruker dem', () => {
   const k = readFileSync('src/views/auto.js', 'utf8');
   it('alternativstoppet og rutene følger kortets anbefaling', () => {
     expect(k).toMatch(/_atAlt = as; _altErAnbefalt = true;/);
-    expect(k).toMatch(/anbefaltStoppForKart\(anb\.rad, _stop\.id, medKoord, /);
+    expect(k).toMatch(/anbefaltStoppForKart\(an\.rad, _stop\.id, medKoord, /);
     expect(k).toMatch(/const _ruter = gangRuterForKart\(\{ ankerRute: walkPts, altRute: [^\n]*anbefalt: _altErAnbefalt, gåHitRute: /);
   });
 });

@@ -34,7 +34,7 @@ describe('Kartet i Fokus: bare det anbefalte (v1.218.695)', () => {
     expect(s).toContain("fokusKartAktiv({ fokus: fokusFolder('v-auto')");
     expect(s).toContain('const _andre = _fkAkt ? others.filter(s => _ks.ids.has(s.id)');
     expect(s).toContain('_andre.forEach(s => {\n    if (s.lat == null) return;');
-    expect(s).toContain('if (_fkAkt) bein = fokusBein(bein, _anbKart, _stop && _stop.id);');
+    expect(s).toContain('if (_fkAkt) bein = fokusBein(bein, [_anbKart, ..._anbListe.map(e => e.k)], _stop && _stop.id);');   // v1.218.773: alle anbefalte reiser
     expect(s).toContain("+ '|fk' + (_fkAkt ?");
     expect(s).toContain('if (_skjulHoved) {');
     expect(s).toContain('[userPos, ...(_skjulHoved ? [..._ks.ids].map(_stoppMedId) : [_stop]), ..._andre]');   // rammen: deg + kortets stopp, ikke ankeret som er skjult

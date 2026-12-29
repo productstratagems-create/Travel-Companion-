@@ -372,3 +372,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 285 | 1.218.773 | Fokus «alle»: kartet viser alle anbefalte reiser (en per retning). Finner/forstår/verdi: ja — kartet og kortene sier det samme. | Onboarding: kartet sier det samme som kortene; ingen egen introduksjon |
 | 286 | 1.218.774 | Fokus-kartets avgang/ankomst-knapp: forrang og «ankomst ukjent»-lapp. Finner/forstår/verdi: ja — knappen svarer alltid. | Onboarding: knappen svarer alltid; ingen egen introduksjon |
 | 287 | 1.218.775 | Fokus «ingen du rekker»: én forklarende linje per retning (for sent / ingenting går), modus ut av lista, skjult i «vis alt». Finner/forstår/verdi: ja — sier hva det betyr. | Onboarding: teksten forklarer seg selv; ingen egen introduksjon |
+| 288 | 1.218.776 | Retningschipen flyttet fra nederst til øverst til høyre på kort og rader. Finner/forstår/verdi: ja — retningen sees først. | Onboarding: chipen er den samme, bare flyttet; ingen ny introduksjon |

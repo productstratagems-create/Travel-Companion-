@@ -174,3 +174,6 @@ Veksler mellom **avgang** (deg + anbefalt avgangssted + gangruta) og **ankomst**
 
 ### «Ingen du rekker» sier hvorfor (v1.218.775)
 Retninger uten kort får hver sin dempede linje (`ingenTekst`, `src/ui/fokusRetninger.js`): «Mot Oslo sentrum: neste går 00:05 — du rekker den ikke (3 min for sent)» (en avgang finnes, men du rekker den ikke; minutter bare når gåOm er kjent) eller «Mot Gardermoen: ingen avganger herfra nå» (ingenting går; egen forklaring for hjemover/jobbover). Modusen «ett bytte unna» er ikke en retning og står ikke i lista. Linjene skjules i «vis alt», som kortene. Skjermbilde: `docs/mobil-390-fokus-ingen.png` (fiktive data). Ikke verifisert: «for sent»-minuttene mot ekte gangtid/klokke; «nå» betyr appens avgangsvindu, ikke hele dagen.
+
+### Retningschipen øverst til høyre (v1.218.776)
+Chipen («hjemover», «mot Nyjordet») står øverst til høyre: på anbefalt-kortets tittellinje, over linjeraden på Fokus-kortene (`.fh-topp`) og i hjørnet av listerader (`.at-rad > .rad-retning`, absolutt plassert). Aldri to steder; fortsatt trykkbar. Skjermbilde: `docs/mobil-390-chip-topp.png` (fiktive data). Ikke verifisert: lange chiptekster ved siden av klokkeslett på ekte telefon.

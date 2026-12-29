@@ -2191,3 +2191,11 @@ Onboarding: knappen gjør det den lover; ingen egen introduksjon
 **Ikke verifisert:** minuttene mot ekte avganger og gangtid.
 
 Onboarding: teksten forklarer seg selv; ingen egen introduksjon
+
+## 352. Retningschipen øverst til høyre (v1.218.776)
+
+**Hva brukeren ser:** retningschipen står øverst til høyre på alle kort som har den (anbefalt-kort, Fokus-kort, listerader), ikke nederst.
+
+**Ikke verifisert:** lange chiptekster på ekte telefon.
+
+Onboarding: chipen er den samme, bare flyttet; ingen ny introduksjon

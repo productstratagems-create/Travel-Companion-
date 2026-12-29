@@ -2151,3 +2151,11 @@ Onboarding: feilen står der du skriver (finner: ja, forstår: ja, verdi: ja); i
 **Ikke verifisert:** ekte avganger/retningsdom, skjermhøyde på telefonen (tre kort fyller skjermen), lyst tema; kartet følger fortsatt ett kort.
 
 Onboarding: chipen er den samme som på vanlige kort og kan trykkes for å velge retningen; ingen egen introduksjon
+
+## 347. Fokus «alle»: ingen begrensning på antall retningskort (v1.218.771)
+
+**Hva brukeren ser:** ett kort for hver retning du har avgang i, uten «N retninger til». Flere enn skjermen rommer: du ruller. Rekkefølgen er fast.
+
+**Ikke verifisert:** hvor mange retninger som faktisk finnes på et ekte knutepunkt, og skrolling på telefon.
+
+Onboarding: ingen ny brukerflate; ett skjult tak fjernet

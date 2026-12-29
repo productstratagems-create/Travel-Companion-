@@ -361,3 +361,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 274 | 1.218.762 | Møteplanleggeren: live-resultater i valideringsrapporten (ingen brukerflate). | Onboarding: ingen brukerflate |
 | 275 | 1.218.763 | Møteplanleggeren: frist-søk og gange alene (rettelser; ingen ny kontroll). | Onboarding: ingen ny kontroll; flaten er uendret |
 | 276 | 1.218.764 | Møteplanleggeren: gangtid anslått fra avstand (ingen ny kontroll). | Onboarding: ingen ny kontroll; flaten er uendret |
+| 277 | 1.218.765 | Møteplanleggeren: kandidatgenerering (ingen ny kontroll; stedstype ved navnet). | Onboarding: ingen ny kontroll; flaten er uendret |

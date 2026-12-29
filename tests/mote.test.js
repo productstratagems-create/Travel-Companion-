@@ -63,7 +63,7 @@ describe('motoren: etappevis og begrenset', () => {
   it('grensene sies høyt og holdes: maks deltakere og møtesteder', async () => {
     const reiser = vi.fn(async () => [reise({ d: 10, a: 30 })]);
     const r = await planlegg({ deltakere: [...D, ...D], kandidater: K(9), klarMs: KLAR, reiser });
-    expect(r.begrenset).toBe(true); expect(MAKS_DELTAKERE).toBe(3); expect(MAKS_KANDIDATER).toBe(5); expect(FØRSTE_PASS).toBe(3);
+    expect(r.begrenset).toBe(true); expect(MAKS_DELTAKERE).toBe(3); expect(MAKS_KANDIDATER).toBe(6); expect(FØRSTE_PASS).toBe(3);
     expect(reiser.mock.calls.length).toBe(MAKS_DELTAKERE * FØRSTE_PASS);   // 3 personer × 3 møtesteder, ikke 4 × 3
   });
   it('en feilet søk blir «ukjent», ikke krasj', async () => {

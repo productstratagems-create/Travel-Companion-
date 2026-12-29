@@ -5,7 +5,8 @@
 import { esc, varighetTekst } from '../ui/fmt.js';
 import { STATUS } from './modell.js';
 import { planlegg } from './motor.js';
-import { sentreForDeltakere } from './kandidater.js';
+import { kandidaterForDeltakere } from './kandidater.js';
+import { fetchNearbyStops } from '../api/stops.js';
 import { geocodePlace, fetchTripFra } from '../api/entur.js';
 import { storage } from '../storage.js';
 import { loadWalkSpeed, SPEED_MPN } from '../geo.js';
@@ -30,6 +31,8 @@ const kl = ms => (Number.isFinite(ms) ? new Date(ms).toLocaleTimeString('nb-NO',
 const mintekst = varighetTekst;   // én definisjon for tidsrom (tidsromHeleAppen)
 
 /** Én deltakers linje, i radens språk. */
+/** Hva slags sted forslaget er, i klartekst (ingen dom om at det er best). */
+export function stedType(a) { return a.gruppe === 'egen' ? 'nær ' + (a.hvem || 'en av dere') : a.gruppe === 'knutepunkt' ? 'knutepunkt mellom dere' : a.gruppe === 'sentrum' ? 'sentrum' : ''; }
 export function deltakerLinje(d) {
   const k = d.k;
   if (k.status !== STATUS.OK) return d.navn + ': ' + (k.status === STATUS.UMULIG ? 'rekker ikke fram innen fristen' : 'vet ikke (' + (k.grunn || 'ingen data') + ')');
@@ -45,7 +48,7 @@ export function delingsTekst(alt) {
 /** Resultatet: opptil tre alternativer med komponentene og grunnen; det vi ikke vet, står som «vet ikke». */
 export function moteResultatHtml(res) {
   if (!res) return '';
-  const ut = res.alternativer.map((a, i) => '<div class="mote-alt"><div class="mote-alt-h"><b>' + esc(a.navn) + '</b> · felles ankomst ' + kl(a.v.møteMs) + '</div>'
+  const ut = res.alternativer.map((a, i) => '<div class="mote-alt"><div class="mote-alt-h"><b>' + esc(a.navn) + '</b>' + (stedType(a) ? ' <span class="mote-type">' + esc(stedType(a)) + '</span>' : '') + ' · felles ankomst ' + kl(a.v.møteMs) + '</div>'
     + '<div class="mote-grunn">' + esc(a.grunner.join(' · ')) + '</div>'
     + a.v.deltakere.map(d => '<div class="mote-d">' + esc(deltakerLinje(d)) + '</div>').join('')
     + '<div class="mote-sum">lengste reise ' + mintekst(a.v.lengsteReiseMin) + ' · samlet venting ' + mintekst(a.v.samletVentMin) + ' · samlet gange ' + mintekst(a.v.samletGangMin)
@@ -84,7 +87,8 @@ export function åpneMøte(doc = document) {
       deltakere.push({ navn: r.navn || 'Person ' + (i + 1), fra });
     }
     if (deltakere.length < 2) { ut.textContent = 'Legg inn minst to startsteder.'; return; }
-    const kandidater = sentreForDeltakere(deltakere);
+    ut.textContent = 'Leter etter møtesteder …';
+    const gen = await kandidaterForDeltakere(deltakere, { stoppNær: (la, lo) => fetchNearbyStops(la, lo) }), kandidater = gen.kandidater;
     const eget = ark.querySelector('#mote-mål').value.trim(); if (eget) { const p = await stedFraTekst(eget).catch(() => null); if (p) kandidater.unshift({ id: 'eget', navn: p.label || eget, pos: { lat: p.lat, lon: p.lon } }); }
     const frist = Number(sel.value) || null;
     siste = await planlegg({ deltakere, kandidater, klarMs: Date.now(), fristMs: frist, gangMpm: SPEED_MPN[loadWalkSpeed()] || SPEED_MPN.middels, reiser: (fra, til, ms, n) => fetchTripFra(fra, til, ms, n) });

@@ -1734,3 +1734,4 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .mote-finn { width: 100%; margin: 10px 0; padding: 12px; font-size: 16px; border-radius: 10px; }
 .mote-alt { border: 1px solid rgba(128,128,128,.35); border-radius: 12px; padding: 10px; margin: 10px 0; }
 .mote-d { font-size: 14px; margin: 4px 0; }
+.mote-type { font-size: 12px; opacity: .75; font-weight: 400; }

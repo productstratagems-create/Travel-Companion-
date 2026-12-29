@@ -2103,3 +2103,11 @@ Onboarding: ingen ny kontroll; flaten er uendret
 **Ikke verifisert:** live (kjøres på nytt av deg); anslaget bruker luftlinje × 1,3 og brukerens gangfart.
 
 Onboarding: ingen ny kontroll; flaten er uendret
+
+## 341. Møteplanleggeren: kandidatgenerering (v1.218.765)
+
+**Hva brukeren ser:** forslagene er ulike steder i stedet for tre nesten like punkter: nær hver deltaker («nær Kari»), et knutepunkt mellom dere («knutepunkt mellom dere») og sentrum. Typen står dempet ved stedsnavnet, uten dom om hva som er best. Uten stopp i nærheten faller appen tilbake til sentrum (der det finnes), ellers tom liste.
+
+**Ikke verifisert:** ekte stoppoppslag og om Bryn/Helsfyr dukker opp (kjøres live av deg); lyst tema.
+
+Onboarding: ingen ny kontroll; flaten er uendret

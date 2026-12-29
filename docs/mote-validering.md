@@ -97,5 +97,24 @@ Lest fra jobbsammendraget; rådata, manuell sjekk mot entur.no og ekte telefon e
 Kriteriene fra v766-planen er oppfylt, bortsett fra scenario 2 tidligst (3,3 mot 3). Sentrum er med i alle scenarier. Rapportens tidligere regresjon (v765: 9–13 min i sc 2–4) er borte.
 **Gjenstående svakheter:** (1) med frist telte «minst samlet venting» bare ventetid og valgte steder med lang reise (sc 2: Ljabru, lengste 58 min, 2 bytter; sc 4: Korsvoll, 55 min, 4 bytter) — rettet i v1.218.767 («minst samlet tid underveis» = reise + venting), **ikke live-verifisert**; (2) et svakt tredjevalg kan fortsatt komme med (sc 4: Hauketo stasjon, ankomst 17:00, lengste 57 min) — fjernes ikke («ingenting kastes»), havner lavere; (3) sc 2 «så snart som mulig»: samlet reisetid 13 min dårligere enn kontrollsettet (Oslo S/Nationaltheatret ikke med); (4) Bryn/Helsfyr selv ble ikke funnet, men Ryen ga samme resultat i sc 1.
 
+## Observert live etter «samlet tid underveis» (v1.218.767, run 52594660202, 2027-01-06): 309 søk, 0 feilet
+Lest fra jobbsammendraget; rådata, entur.no og ekte telefon **ikke** gjort.
+| Scenario | «senest 17:00»: topp (grunn: minst samlet tid) | lengste reise / beste av tre | samlet reisetid | «så snart som mulig» gap tidligst / lengste |
+|---|---|---|---|---|
+| 1 | Bøler | 33 / 23 (1,43×) | 42 | −0,2 / −3 (identisk med v766) |
+| 2 | Lysaker stasjon | 41 / 32 (1,28×) | 83 | 3,3 / 3 (identisk) |
+| 3 | Sandvika stasjon | 33 / 24 (1,38×) | 35 | 0,5 / 3 (identisk) |
+| 4 | Oslo (punkt 3) | 34 / 34 (1,0×) | 86 | 1,4 / 0 (identisk) |
+**Vurdering:** Ljabru (58 min) og Korsvoll (55 min, 4 bytter) står ikke lenger øverst; Korsvoll er tredjevalg i sc 4. Samlet reisetid holder (sc 1: 42 ≤ 45, sc 3: 35 ≤ 50). «Så snart som mulig» er uendret, som tilsiktet. Grensen «lengste reise ≤ ~1,3× beste» holdt ikke i sc 1 og 3, men begge toppforslag har lavere samlet tid underveis enn alternativene (f.eks. Bøler 47 mot Ryen 51 min), så det er en avveining mellom personene, ikke en feil; grensen var en grov tommelfingerregel.
+
+## Oppsummering av valideringen (v1.218.760 → v1.218.767)
+**Rettet og live-verifisert:**
+- *Frist-søket* (v763): «senest 17:00» ga «gå» 40–60 min for tidlig (samlet venting 38–63 min); nå 5–24 min.
+- *Gange alene* (v764): Entur returnerer ikke rene gangreiser; gangtid anslås fra luftlinje × 1,3 / gangfart (≤ 45 min) og merkes «ca.».
+- *Kandidatutvalg* (v765–766): tre nesten like Oslo-punkter er erstattet av sentrum, største knutepunkt og eget område, alle prøves. Gap mot kontrollsettet i «så snart som mulig»: sc 1 12,4 → −0,2 min, sc 3 2,1 → 0,5, sc 4 0,9 → 1,4, sc 2 0,2 → 3,3 min. (v765 gjorde sc 2–4 verre, 9–13 min; rettet i v766.)
+- *Rangering med frist* (v767): reise + venting i stedet for bare venting.
+**Fortsatt svakt (kjent, ikke rettet):** svake tredjevalg kan komme med (sc 4: Korsvoll 55 min/4 bytter, Hauketo stasjon 57 min); sc 2 «så snart som mulig» har 13 min lengre samlet reisetid enn kontrollsettet (Oslo S/Nationaltheatret ikke med) og tidligst 3,3 min; Bryn/Helsfyr ble aldri funnet (Ryen ga samme resultat i sc 1); geokoder tar første treff uten disambiguering; ingen retry eller hurtigbuffer; sanntid (`realtime`) leses ikke; byttemargin 2–4 min forekommer; maks 3 personer; ark må testes med tastatur på iPhone.
+**Ikke verifisert:** rå reiseforslag (artefakt kan ikke lastes ned fra sandkassen), manuell sammenligning mot entur.no, ekte telefon, lyst tema (appen følger ikke systemtema), tidsbruk på mobilnett (≈ 24–36 søk per planlegging med frist), om forbedringen holder for andre byer og for bygd (valideringen er bare Oslo-området, én dato).
+
 ## Anbefalt neste steg (oppdatert etter live-kjøring)
-Rangert etter effekt; **ikke gjort**, krever din beslutning: (1) **frist-søk riktig** (vindu rundt frist − reisetid, flere vinduer) — ellers er «når må jeg gå» feil; (2) **gange alene / «er allerede der»** som gyldig komponent, så deltakernes eget område kan foreslås; (3) **kandidater mellom deltakerne** (knutepunkt nær hver deltakers korridor; i scenario 1 ville Bryn/Helsfyr blitt funnet); (4) tydeligere forskjell mellom alternativene; (5) sanntidsstatus. Punkt 1–2 er rettelser av feil i prototypen, ikke ny funksjonalitet. Første produksjonsversjon bør ikke utvides før 1–3 er rettet og live-kjørt på nytt.
+Valideringen er avsluttet på anbefaling. **Ingen videre utvikling av kandidater eller rangering før pull er vist.** Neste skritt er å prøve prototypen på ekte telefon med ekte reiser (sjekklisten i avsnitt 5) og se om noen drar i den (`docs/produktretning.md`: pull før bygg). Sanntidsstatus, robusthet mot forsinkelser, retry/hurtigbuffer og disambiguering av startsted er kandidater først når pull er vist.

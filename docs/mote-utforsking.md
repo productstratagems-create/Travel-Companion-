@@ -27,6 +27,8 @@ Første runde: 3 møtesteder; resten (opptil 5) bare om ingen holder. Tak: 3 per
 
 **Kandidater (v1.218.765, `kandidaterForDeltakere`):** hver deltakers eget nærmeste stopp (≤ 3), knutepunkt nær punkter langs linja mellom deltakerne (≤ 2, bane/T-bane foran trikk foran buss), nærmeste bysentrum (≤ 1); ≥ 600 m mellom kandidatene; rangert på spredning, ikke på «best». Tak 6 kandidater, første runde de 3 mest spredte. Pluss ≤ 5–6 stoppoppslag (`fetchNearbyStops`). Uten stopp i nærheten: tilbakefall til sentrum, ellers tom, og sagt.
 
+**Rettet i v1.218.766:** utvalg etter spredning ga ytterkanter og mistet sentrum. Nå etter rolle: sentrum først (aldri bort på 600 m-regelen), så største knutepunkt (transportmiddelvekt, antall moduser, minst omvei; 7 søkepunkter langs linja), så en deltakers eget område, så resten. **Alle** opptil 6 prøves alltid (etappevis utvidelse fjernet). Budsjett: 2 personer med frist 24 søk (uten frist 12), 3 personer 36 / 18, pluss ≈ 10 stoppoppslag. Verste tid ≈ 6 × to sekvensielle søk à ≤ 10 s; fremdrift vises («Leter … 3 av 6»).
+
 Bygd uten sentre innen rekkevidde: ingen forslag, appen sier det; arrangøren legger til et møtested selv.
 
 ## 5. Simulerte caser (fiktive, `tests/moteCaser.test.js`)

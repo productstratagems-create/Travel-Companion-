@@ -91,7 +91,7 @@ export function åpneMøte(doc = document) {
     const gen = await kandidaterForDeltakere(deltakere, { stoppNær: (la, lo) => fetchNearbyStops(la, lo) }), kandidater = gen.kandidater;
     const eget = ark.querySelector('#mote-mål').value.trim(); if (eget) { const p = await stedFraTekst(eget).catch(() => null); if (p) kandidater.unshift({ id: 'eget', navn: p.label || eget, pos: { lat: p.lat, lon: p.lon } }); }
     const frist = Number(sel.value) || null;
-    siste = await planlegg({ deltakere, kandidater, klarMs: Date.now(), fristMs: frist, gangMpm: SPEED_MPN[loadWalkSpeed()] || SPEED_MPN.middels, reiser: (fra, til, ms, n) => fetchTripFra(fra, til, ms, n) });
+    siste = await planlegg({ deltakere, kandidater, klarMs: Date.now(), fristMs: frist, gangMpm: SPEED_MPN[loadWalkSpeed()] || SPEED_MPN.middels, fremdrift: (i, n) => { ut.textContent = 'Leter … ' + i + ' av ' + n; }, reiser: (fra, til, ms, n) => fetchTripFra(fra, til, ms, n) });
     ut.innerHTML = moteResultatHtml(siste);
     ut.querySelectorAll('[data-mote-kopi]').forEach(b => { b.onclick = () => { try { navigator.clipboard.writeText(delingsTekst(siste.alternativer[Number(b.dataset.moteKopi)])); b.textContent = 'Kopiert'; } catch { b.textContent = 'Kunne ikke kopiere'; } }; });
   };

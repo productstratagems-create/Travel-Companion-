@@ -5,6 +5,7 @@
  */
 import { SENTRA } from '../api/centre.js';
 import { haver } from '../haversine.js';
+import { modusVekt } from '../api/stops.js';
 
 export const REKKEVIDDE_KM = 80;
 const km = (a, b) => haver(a.lat, a.lon, b.lat, b.lon) / 1000;
@@ -27,29 +28,46 @@ export function geografiskMidtpunkt(deltakere) {
   return { lat: deltakere.reduce((s, d) => s + d.fra.lat, 0) / n, lon: deltakere.reduce((s, d) => s + d.fra.lon, 0) / n };
 }
 
-/* KANDIDATGENERERING (v1.218.765). Validert live: tre statiske Oslo-punkter innen 1,2 km ga tre nesten like forslag, og deltakernes egne områder og knutepunktene mellom dem ble aldri prøvd.
- * Pool: (1) hver deltakers eget nærmeste stopp, (2) knutepunkt nær punkter langs linja mellom deltakerne, (3) nærmeste bysentrum fra SENTRA. Utvalg etter SPREDNING, ikke «beste»:
- * ingen dom om hva som er best — motoren og modellen vurderer. Én definisjon, brukt av appen og valideringsverktøyet. Stoppoppslaget (`stoppNær`) er injisert (appen: `fetchNearbyStops`). */
-export const MAKS_EGNE = 3, MAKS_KNUTEPUNKT = 2, MAKS_SENTRUM = 1, MIN_AVSTAND_M = 600;
-/** Lavere = bedre knutepunkt: bane og T-bane foran trikk foran buss og andre. */
+/* KANDIDATGENERERING (v1.218.765, rettet v1.218.766). Live (v765): utvalg etter SPREDNING ga ytterkanter og mistet sentrum (gap 9–13 min i tre av fire scenarier). Nå etter ROLLE:
+ * sentrum først (aldri bort på avstandsregelen), så det største knutepunktet nær veien mellom deltakerne, så en deltakers eget område, deretter resten. Ingen dom om hva som er best —
+ * modellen vurderer; dette er bare hvilke steder som blir prøvd. Én definisjon, brukt av appen og valideringsverktøyet. Stoppoppslaget (`stoppNær`) er injisert (appen: `fetchNearbyStops`). */
+export const MAKS_EGNE = 3, MAKS_KNUTEPUNKT = 2, MAKS_SENTRUM = 1, MIN_AVSTAND_M = 600, ANTALL_SØKEPUNKT = 7;
+/** Lavere = bedre: bane og T-bane foran trikk foran buss og andre (brukes for egne områder). */
 const MODUS_RANG = { rail: 0, metro: 0, tram: 1 };
 const rang = s => ((s.mode || s.modus) in MODUS_RANG ? MODUS_RANG[s.mode || s.modus] : 2);
 const m = (a, b) => haver(a.lat, a.lon, b.lat, b.lon);
-/** Beste stopp i en liste: høyest rang, så nærmest `dist` (eller punktet). */
+/** Beste stopp i en liste: høyest rang, så nærmest punktet. */
 function beste(stopp, punkt) {
   return [...(stopp || [])].filter(s => Number.isFinite(s.lat) && Number.isFinite(s.lon))
     .sort((a, b) => rang(a) - rang(b) || m(a, punkt) - m(b, punkt) || String(a.id).localeCompare(String(b.id)))[0] || null;
 }
-/** Søkepunkter langs linja mellom deltakerne. To: 1/3, 1/2, 2/3. Tre: midten av hvert par og tyngdepunktet (bare et SØKEPUNKT, aldri en kandidat). */
+/** Geokoderen gir én rad per transportmiddel per stopp (`<id>|<modus>`): samle til ett knutepunkt med alle modusene det betjener. */
+export function samleKnutepunkt(rader) {
+  const per = new Map();
+  for (const r of rader || []) {
+    if (!Number.isFinite(r.lat) || !Number.isFinite(r.lon)) continue;
+    const nøkkel = String(r.id).split('|')[0];
+    const e = per.get(nøkkel) || { id: nøkkel, name: r.name, lat: r.lat, lon: r.lon, moduser: [] };
+    if (r.mode && !e.moduser.includes(r.mode)) e.moduser.push(r.mode);
+    per.set(nøkkel, e);
+  }
+  return [...per.values()];
+}
+/** Størst knutepunkt først: transportmiddelvekt (`modusVekt`), så antall moduser, så minst samlet luftlinje til deltakerne (minst omvei — tie-break, ikke «midtpunktet er best»). */
+export function rangerKnutepunkt(knutepunkt, deltakere) {
+  const sum = k => deltakere.reduce((s, d) => s + m(d.fra, k), 0);
+  return [...knutepunkt].sort((a, b) => modusVekt(b.moduser) - modusVekt(a.moduser) || b.moduser.length - a.moduser.length || sum(a) - sum(b) || String(a.id).localeCompare(String(b.id)));
+}
+/** Søkepunkter langs linja mellom deltakerne. To: ANTALL_SØKEPUNKT likt fordelt mellom dem (ikke endepunktene). Tre eller flere: midten av hvert par og tyngdepunktet (bare et SØKEPUNKT, aldri en kandidat). */
 export function søkepunkter(deltakere) {
   const p = deltakere.map(d => d.fra), mix = (a, b, t) => ({ lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t });
-  if (p.length === 2) return [1 / 3, 1 / 2, 2 / 3].map(t => mix(p[0], p[1], t));
+  if (p.length === 2) return Array.from({ length: ANTALL_SØKEPUNKT }, (_, i) => mix(p[0], p[1], (i + 1) / (ANTALL_SØKEPUNKT + 1)));
   const ut = [];
   for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) ut.push(mix(p[i], p[j], 0.5));
   if (p.length >= 3) ut.push({ lat: p.reduce((s, x) => s + x.lat, 0) / p.length, lon: p.reduce((s, x) => s + x.lon, 0) / p.length });
   return ut;
 }
-/** Rekkefølge etter spredning: neste er den som ligger lengst fra alle valgte. Første runde (de tre første) spenner dermed over ulike steder. */
+/** Rekkefølge etter spredning (v765; beholdt, men IKKE brukt av `kandidaterForDeltakere` siden v766 — den ga ytterkanter). */
 export function spredningsrekkefølge(liste) {
   const rest = [...liste], ut = [];
   if (!rest.length) return ut;
@@ -63,29 +81,25 @@ export function spredningsrekkefølge(liste) {
 }
 /**
  * @param stoppNær async (lat, lon) → [{ id, name, lat, lon, mode, dist }]  (appen: fetchNearbyStops)
- * @returns { kandidater:[{id, navn, pos, gruppe:'egen'|'knutepunkt'|'sentrum', hvem?}], ingenStopp:[navn], tilbakefall:boolean }
+ * @returns { kandidater:[{id, navn, pos, gruppe:'sentrum'|'knutepunkt'|'egen', hvem?}] i prøverekkefølge, ingenStopp:[navn], tilbakefall:boolean }
  */
 export async function kandidaterForDeltakere(deltakere, { stoppNær, sentra = SENTRA, rekkeviddeKm = REKKEVIDDE_KM } = {}) {
   const oppslag = async p => { try { return (await stoppNær(p.lat, p.lon)) || []; } catch { return []; } };
-  const ingenStopp = [], egne = [], knutep = [];
+  const ingenStopp = [], egne = [];
   const lagStopp = (gruppe, s, ekstra = {}) => ({ id: gruppe + ':' + s.id, navn: s.name, pos: { lat: s.lat, lon: s.lon }, gruppe, modus: s.mode || null, ...ekstra });
   for (const d of deltakere.slice(0, MAKS_EGNE)) { const s = beste(await oppslag(d.fra), d.fra); if (s) egne.push(lagStopp('egen', s, { hvem: d.navn })); else ingenStopp.push(d.navn); }
-  const funn = [];
-  for (const p of søkepunkter(deltakere)) { const s = beste(await oppslag(p), p); if (s) funn.push(lagStopp('knutepunkt', s)); }
-  // Utvalget av knutepunkt: de med best rang først (bane/T-bane), så størst spredning fra egne og fra hverandre.
-  const valgtPos = () => [...egne, ...knutep].map(k => k.pos);
-  const rest = [...funn].sort((a, b) => a.id.localeCompare(b.id));
-  while (knutep.length < MAKS_KNUTEPUNKT && rest.length) {
-    const p = valgtPos();
-    const ok = rest.map(k => ({ k, v: p.length ? Math.min(...p.map(q => m(q, k.pos))) : Infinity })).filter(x => x.v >= MIN_AVSTAND_M);
-    if (!ok.length) break;
-    const sp = v => (v === Infinity ? 1e12 : v);
-    ok.sort((a, b) => rang(a.k) - rang(b.k) || sp(b.v) - sp(a.v));
-    knutep.push(ok[0].k); rest.splice(rest.indexOf(ok[0].k), 1);
-  }
+  const rader = [];
+  for (const p of søkepunkter(deltakere)) rader.push(...await oppslag(p));
+  const hubber = rangerKnutepunkt(samleKnutepunkt(rader), deltakere);
   const sentrum = sentreForDeltakere(deltakere, { maks: MAKS_SENTRUM, sentra, rekkeviddeKm }).map(s => ({ id: s.id, navn: s.navn, pos: s.pos, gruppe: 'sentrum' }));
-  const alle = [];
-  for (const k of [...egne, ...knutep, ...sentrum]) if (alle.every(a => m(a.pos, k.pos) >= MIN_AVSTAND_M)) alle.push(k);
-  if (!alle.length) return { kandidater: sentreForDeltakere(deltakere, { sentra, rekkeviddeKm }).map(s => ({ ...s, gruppe: 'sentrum' })), ingenStopp, tilbakefall: true };
-  return { kandidater: spredningsrekkefølge(alle), ingenStopp, tilbakefall: !egne.length && !knutep.length };
+  // Prioritetsrekkefølge: sentrum → største knutepunkt → egne områder. Den som ligger nærmere enn MIN_AVSTAND_M en høyere prioritert, faller (sentrum faller aldri).
+  const valgt = [...sentrum], ledig = k => valgt.every(a => m(a.pos, k.pos) >= MIN_AVSTAND_M);
+  const knutep = [];
+  for (const h of hubber) { if (knutep.length >= MAKS_KNUTEPUNKT) break; const k = lagStopp('knutepunkt', { ...h, mode: [...h.moduser].sort((a, b) => modusVekt([b]) - modusVekt([a]))[0] }); if (ledig(k)) { valgt.push(k); knutep.push(k); } }
+  const egneValgt = [];
+  for (const e of egne) if (ledig(e)) { valgt.push(e); egneValgt.push(e); }
+  if (!knutep.length && !egneValgt.length) return { kandidater: sentreForDeltakere(deltakere, { sentra, rekkeviddeKm }).map(s => ({ ...s, gruppe: 'sentrum' })), ingenStopp, tilbakefall: true };
+  // Prøverekkefølge: sentrum, største knutepunkt, første egne område, så resten.
+  const ut = [...sentrum, ...knutep.slice(0, 1), ...egneValgt.slice(0, 1), ...knutep.slice(1), ...egneValgt.slice(1)];
+  return { kandidater: ut, ingenStopp, tilbakefall: false };
 }

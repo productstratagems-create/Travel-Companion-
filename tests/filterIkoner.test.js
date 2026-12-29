@@ -49,7 +49,7 @@ describe('kobling', () => {
     // v1.218.736 (bevisst endret): panelet heter «steder på turen»
     expect(auto).toContain("tittel: 'Hvorfor: steder på turen', innhold: stederInnholdHtml(_stederValgt, {");
     expect(auto).toContain('aktiv: _stederValgt.length > 0');
-    expect(auto).toContain('aktiv: filterAktivt() }');
+    expect(auto).toContain('aktiv: filterAktivt() || _sporValgt.spor.length > 0 }');   // v1.218.756: spor lyser transportikonet
   });
   it('navnet krymper mot ikonene (tilpassNavn)', () => {
     expect(auto).toContain("document.getElementById('auto-ikoner')"); expect(auto).toContain('ir.bottom > rr.top && ir.top < rr.bottom');

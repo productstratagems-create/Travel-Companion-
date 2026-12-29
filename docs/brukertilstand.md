@@ -2031,3 +2031,11 @@ Onboarding: knappen har ord, ikke symbol; retningen står i ord; ingen introduks
 **Hva brukeren ser:** de to knappene øverst til høyre er de samme som før Fokus-toppen ble foldet: ◐ (vis alt; ☰ når alt vises) og «Fokus» (av/på). «Vis alt»-ordknappen fra v1.218.754 er fjernet. Toppen folder seg som i v1.218.754.
 
 Onboarding: ingen ny kontroll; kjente knapper.
+
+## 332. Spor som filter (v1.218.756)
+
+**Hva brukeren ser:** i transportpanelet står en «Spor»-rad med piller (1, 2, …) når avgangene går fra minst to spor. Valgte spor viser bare avganger derfra; avganger uten kjent spor beholdes med «spor ukjent» og telles i «Filter på»-linja. «vis alle» nullstiller. Valget gjelder bare dette stoppet.
+
+**Ikke verifisert:** ekte spordata og telefon.
+
+Onboarding: sporpillene står i det eksisterende transportpanelet; ingen introduksjon.

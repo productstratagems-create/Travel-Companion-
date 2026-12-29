@@ -352,3 +352,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 265 | 1.218.753 | Rettelse: lista tegnes igjen for alle retninger. | Onboarding: ingen brukerflate (feilrettelse). |
 | 266 | 1.218.754 | Fokus folder toppen; «Vis alt»-knapp med ord; retning som linje. | Onboarding: knapp med ord gjenoppretter; ingen introduksjon. |
 | 267 | 1.218.755 | Fokus-knappene tilbake til ◐ og «Fokus». | Onboarding: ingen ny kontroll; kjente knapper. |
+| 268 | 1.218.756 | Spor som filter i transportpanelet; ukjent spor beholdes. | Onboarding: piller i eksisterende panel; ingen introduksjon. |

@@ -34,6 +34,7 @@ describe('anbefalt-kortet viser gangtiden', () => {
     const a = fs.readFileSync('src/views/auto.js', 'utf8');
     expect(a).toMatch(/const anbGang = _anbPerr \? \{ mins: _anbPerr\.mins, målt: true, dist: _anbPerr\.dist \} : anb \? _gangMålt\(/);   // v1.218.560: inne på stasjonen = perrongen, ellers som før
     expect(a).toContain('gang: anbGang ? { ...anbGang, ved:');   // v1.218.551: samme anbGang, med «ved stoppet» avledet av den
-    expect(a).toContain('målt: (anbGang || {}).målt !== false');   // marginen leser den samme
+    expect(a).toContain('målt: (g || {}).målt !== false');   // marginen leser den samme (v1.218.770: `_margFor(rad, gang)`, ett navn for alle kort)
+    expect(a).toContain('const _margInn = anb ? _margFor(anb.rad, anbGang) : null;');
   });
 });

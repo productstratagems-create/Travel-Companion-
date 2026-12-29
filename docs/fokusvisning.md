@@ -161,3 +161,7 @@ Med Fokus på og handlingsboksen vist foldes REISEN-raden (`#auto-ikoner`) og «
 
 ## Kartknapp: avgang ⇄ ankomst (v1.218.757)
 Kartverktøysøylen er foldet i Fokus, men én knapp (`#auto-map-side`) står igjen når Fokus-kartet er aktivt (anbefaling vist): «avgang» (som før: deg, stoppet, gangruta, linja ut) ⇄ «ankomst» (de siste ≤ 4 stoppene inn mot avstigningen eller endestoppet, `ankomstRamme` i `src/ui/fokusKart.js`). Uten kjent linje/mål er knappen merket «ankomst ukjent» og gjør ingenting. Ny anbefaling gir «avgang» igjen. Trykk ramer inn på nytt også etter at du har rørt kartet; ellers er kartet ditt. Bundet av `tests/fokusKartSide.test.js`.
+
+## Fokus med «alle» retninger: ett kort per retning (v1.218.770)
+
+Med «alle» valgt og Fokus på står ett handlingskort per retning (`src/ui/fokusRetninger.js`, `anbefalingerPerRetning`): gruppert på samme retningsdom som chipen (`retningMerkeId`), i retningsknappenes rekkefølge, hver med sin første-du-rekker. Retningschipen (`retningChipHtml`) står nederst til høyre og velger retningen ved trykk. Maks 3 kort; resten i foldet «N retninger til» (husket). Retninger uten avgang du rekker: dempet linje «Ingen du rekker: …». Ukjent retning filtreres ikke bort (kort uten chip, sist). Én valgt retning: ett kort uten chip, som før. Fase og «Av» står bare på det globale anbefalte kortet; kartet følger fortsatt det ene `anb` (ikke endret). Ikke verifisert: ekte retningsdom/avganger, telefonhøyde (tre kort fyller en 390 px-skjerm: `docs/mobil-390-fokus-retninger.png`, fiktive data), lyst tema.

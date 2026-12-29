@@ -2079,3 +2079,11 @@ Onboarding: forsøk bak innstilling; forklaring står i innstillingsteksten; ing
 **Ikke verifisert:** alle ekte Entur-tall, manuell sammenligning og test på ekte telefon (ikke kjørt).
 
 Onboarding: ingen brukerflate
+
+## 338. Møteplanleggeren: live-resultater (v1.218.762)
+
+**Hva brukeren ser:** ingenting nytt i appen. Valideringsrapporten har fått ekte Entur-tall for de fire scenariene og bekreftede feil (frist-søket gir «gå» altfor tidlig; en deltakers eget område kan ikke foreslås; alternativene er nesten like).
+
+**Ikke verifisert:** rå reiseforslag (artefakt ikke lest), manuell sammenligning mot entur.no og ekte telefon.
+
+Onboarding: ingen brukerflate

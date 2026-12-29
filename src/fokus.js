@@ -24,7 +24,7 @@ export const FOKUS_FOLD = Object.freeze({
     '#auto-fast',                             // filterlinje og «N avganger du ikke rekker»
     '.set-section:has(> #auto-manual)',       // «skriv hvor du skal»
     '#auto-map-flere', '#auto-map-skjul',     // kartets ekstra brytere
-    '.kart-verktøy',                          // kartlag og verktøysøyle
+    '.kart-verktøy .kv-knapp:not(#auto-map-side)',   // kartlag og verktøysøyle; bare avgang ⇄ ankomst-knappen står igjen (v1.218.757)
     '#auto-body:has(.fokus-handling) .at-liste',
     '#auto-body:has(.fokus-handling) .anb-andre',
     '#auto-body:has(.fokus-handling) .anb-kort',      // erstattet av handlingsboksen (samme tall)

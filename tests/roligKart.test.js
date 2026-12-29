@@ -38,6 +38,6 @@ describe('justeringen din står', () => {
   it('justeringen nullstilles bare av handlinger du gjør', () => {
     const resets = (s.match(/_aUserMoved = false/g) || []).length;
     // reset av kartet, fokus «oversikt», åpen retning, to «beste holdeplass»-trykk
-    expect(resets).toBe(6);   // deklarasjonen + reset av kartet, «oversikt», åpen retning, to holdeplass-trykk
+    expect(resets).toBe(7);   // deklarasjonen + (v1.218.757: + trykk på avgang⇄ankomst-knappen, en handling du gjør) reset av kartet, «oversikt», åpen retning, to holdeplass-trykk
   });
 });

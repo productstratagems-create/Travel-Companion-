@@ -171,7 +171,7 @@ import { gnistHtml } from '../ui/gnist.js';
 import { fokusFilterHtml, fokusRetningHtml } from '../ui/fokusFilter.js';
 import { aktivtValgHtml, aktivtValgTekst } from '../ui/aktivtValg.js';
 import { retningPilHtml } from '../ui/retningPil.js';
-import { fokusKartAktiv, fokusBein } from '../ui/fokusKart.js';
+import { fokusKartAktiv, fokusBein, ankomstRamme, sideTekst, nesteSide } from '../ui/fokusKart.js';
 import { kortetsStopp, ankerSkjult, hodeEkstra } from '../ui/kortStopp.js';
 import { åpneOpplevelserUnderkort } from '../ui/opplevelserUnderkort.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
@@ -3162,7 +3162,7 @@ let _aOpenKey = null;
 /** Test seam: module state, and a test must be able to clear it. */
 export function _resetAutoMap() {
   if (_aMap) { try { _aMap.remove(); } catch (_) {} }
-  _aMap = null; _aLayer = null; _fokusKontroll = null; _kartFokus = 'oversikt'; _aKey = ''; _aFitKey = ''; _aUserMoved = false;
+  _aMap = null; _aLayer = null; _fokusKontroll = null; _sideKontroll = null; _kartSide = 'avgang'; _sideAnb = ''; _kartFokus = 'oversikt'; _aKey = ''; _aFitKey = ''; _aUserMoved = false;
   _aOpenKey = null; _linePicked = null;
 }
 export function _autoMap() { return _aMap; }
@@ -3803,6 +3803,21 @@ function _rammFokus(r) {
   }
 }
 const _FOKUS_IKON = FOKUS_IKON;
+// KARTKNAPPEN I FOKUS (v1.218.757): avgang ⇄ ankomst. Bare mens Fokus-kartet er aktivt; ny anbefaling tilbake til «avgang»; ankomst uten kjent linje/mål gjettes aldri.
+let _kartSide = 'avgang', _sideKontroll = null, _sideHarMål = false, _sideAnb = '';
+function _tegnSideKnapp(aktiv, harMål) {
+  if (!_aMap) return;
+  if (!_sideKontroll) {
+    leggTilVerktøy(_aMap, 'side', { påTrykk: () => {
+      if (!_sideHarMål) return;
+      _kartSide = nesteSide(_kartSide);
+      _aUserMoved = false; _aFitKey = ''; _aKey = ''; _renderMap();
+    } }).id = 'auto-map-side';
+    _sideKontroll = true;
+  }
+  _sideHarMål = harMål;
+  settVerktøy(_aMap, 'side', { ikon: _kartSide === 'ankomst' ? '\u21E4' : '\u21E5', tekst: sideTekst(_kartSide, harMål), skjult: !aktiv, aktiv: _kartSide === 'ankomst' && harMål, merket: !harMål });
+}
 function _tegnFokusKnapp(ukjent) {
   if (!_aMap) return;
   // En firkant i verktøysøylen (v1.218.72), som de andre knappene. Ikonet
@@ -4407,8 +4422,14 @@ function _renderMap() {
   const _anbMål = _avKart && _avKart.navn ? { name: _avKart.navn, avstigning: true } : endestoppFor(_anbKall, _anbKart && (_stoppMedId(_anbKart.stoppId) || _stop || {}).name);
   const _anbLinje = (_reisekort && !_open && !_gåHitVis && !_ombKart && !_bilKart && !kortLinje && _anbKall && _anbKart && _anbMål && _stop)
     ? kortRuteStopp(_anbKall, (_stoppMedId(_anbKart.stoppId) || _stop).name, _anbMål) : null;
+  // Ny anbefaling = tilbake til avgangsfokus; knappen vises bare i Fokus-kartet (v1.218.757).
+  const _sideNøkkel = _anbKart ? _anbKart.stoppId + '|' + Math.floor((_anbKart.ms || 0) / 60000) : '';
+  if (_sideNøkkel !== _sideAnb) { _sideAnb = _sideNøkkel; _kartSide = 'avgang'; }
+  const _ankomstPts = _fkAkt && _anbLinje && _anbLinje.length ? ankomstRamme(_anbLinje) : null;
+  _tegnSideKnapp(_fkAkt, !!_ankomstPts);
+  const _ankomstAkt = _kartSide === 'ankomst' && !!_ankomstPts;
   const key = mapKey(_stop, _kp, _andre, walkPts, openKey(_open, line))
-    + '|fk' + (_fkAkt ? (_skjulHoved ? 2 : 1) : 0)
+    + '|fk' + (_fkAkt ? (_skjulHoved ? 2 : 1) : 0) + (_ankomstAkt ? 'A' : '')
     + '|ks' + [..._ks.ids].join(',') + '|al' + (_anbLinje ? _anbLinje.length + ':' + (_anbMål.avstigning ? 'a' : 'e') + _anbMål.name : '-')
     // GANGMINUTTENE I NØKKELEN (v1.218.232). Rapportert: «gangtid til
     // Mortensrud er nevnt to ganger og med ulik gangtid — 12 og 11 min.»
@@ -4577,7 +4598,7 @@ function _renderMap() {
   // stoppet den ender ved — ikke stoppet du står ved og beina rundt det.
   const _gvR = _gåHitVis && rådGjelder(_gåHit.get(_gåHitVis), userPos, _stop, metresBetween) ? _gåHit.get(_gåHitVis) : null;
   const gåRamme = gåHitRamme(userPos, _gvR && _gvR.råd);
-  const rammePts = gåRamme ? gåRamme : sentrert
+  const rammePts = _ankomstAkt ? _ankomstPts.pts : gåRamme ? gåRamme : sentrert
     ? [userPos, ...(_skjulHoved ? [..._ks.ids].map(_stoppMedId) : [_stop]), ..._andre].filter(s => s && s.lat != null).map(s => [s.lat, s.lon])
       .concat(utgangBeinPunkter(bein))
       .concat(walkPts || [])

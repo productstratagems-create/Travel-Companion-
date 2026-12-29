@@ -363,3 +363,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 276 | 1.218.764 | Møteplanleggeren: gangtid anslått fra avstand (ingen ny kontroll). | Onboarding: ingen ny kontroll; flaten er uendret |
 | 277 | 1.218.765 | Møteplanleggeren: kandidatgenerering (ingen ny kontroll; stedstype ved navnet). | Onboarding: ingen ny kontroll; flaten er uendret |
 | 278 | 1.218.766 | Møteplanleggeren: utvalg etter rolle, alle steder prøves, fremdrift (ingen ny kontroll). | Onboarding: ingen ny kontroll; flaten er uendret |
+| 279 | 1.218.767 | Møteplanleggeren: samlet tid underveis med frist (ingen ny kontroll; ett tall i bunnlinja). | Onboarding: ingen ny kontroll; flaten er uendret |

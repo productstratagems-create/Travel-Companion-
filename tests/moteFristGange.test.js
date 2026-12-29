@@ -37,11 +37,11 @@ describe('frist: seneste avgang som fortsatt rekker fram (feil 1)', () => {
     const r = await søkDeltaker(async () => { throw new Error('nett'); }, {}, {}, { klarMs: KLAR, fristMs: FRIST });
     expect(r.tps).toBeNull();
   });
-  it('med frist er «tidligst felles ankomst» ikke en grunn; «minst samlet venting» er det', () => {
+  it('med frist er «tidligst felles ankomst» ikke en grunn; «minst samlet tid underveis» er det', () => {
     const k = (ank, venting) => ({ status: STATUS.OK, ank: T0 + ank * MIN, reiseMin: 20, gangMin: 5, bytter: 0, margin: null, startMargin: 5 });
     const v = a => ({ id: 'x' + a, navn: 'X' + a, v: vurderKandidat([{ navn: 'A', k: k(a) }, { navn: 'B', k: k(a + 5) }], { fristMs: FRIST }) });
     const alt = alternativer([v(100), v(110)], 3, { frist: true });
-    expect(alt.flatMap(a => a.grunner)).not.toContain('tidligst felles ankomst'); expect(alt.flatMap(a => a.grunner)).toContain('minst samlet venting');
+    expect(alt.flatMap(a => a.grunner)).not.toContain('tidligst felles ankomst'); expect(alt.flatMap(a => a.grunner)).toContain('minst samlet tid underveis');
   });
   it('planlegg bruker søkDeltaker: to søk per person med frist', async () => {
     const reiser = framover();
@@ -101,5 +101,30 @@ describe('gange anslått fra avstand når Entur ikke svarer med rene gangreiser 
   it('planlegg: deltaker 600 m fra møtestedet blir til fots uten at Entur gir gangreise', async () => {
     const r = await planlegg({ deltakere: [{ navn: 'A', fra: { lat: 59.9, lon: 10.7 } }, { navn: 'B', fra: { lat: 59.95, lon: 10.8 } }], kandidater: [{ id: 'k', navn: 'K', pos: { lat: 59.9054, lon: 10.7 } }], klarMs: KLAR, gangMpm: 80, reiser: async () => [reise({ gå: 3, d: 8, a: 60 })] });
     expect(r.alternativer[0].v.deltakere[0].k.tilFots).toBe(true);
+  });
+});
+describe('v1.218.767: med frist teller reise + venting (samlet tid underveis), ikke bare venting', () => {
+  const k = (reiseMin, ank) => ({ status: STATUS.OK, ank: FRIST - ank * MIN, gåKl: FRIST - (ank + reiseMin) * MIN, linjer: [], reiseMin, gangMin: 5, bytter: 0, margin: null, startMargin: 5 });
+  /** Samme to personer; A: lang reise men liten venting, B: kort reise men mer venting. */
+  const sted = (id, [r1, v1], [r2, v2]) => ({ id, navn: id, v: vurderKandidat([{ navn: 'P', k: k(r1, v1) }, { navn: 'Q', k: k(r2, v2) }], { fristMs: FRIST }) });
+  const A = sted('A', [58, 3], [55, 5]), B = sted('B', [32, 12], [30, 14]);
+  it('definisjonen: samletTidMin = samlet reise + samlet venting', () => { for (const x of [A, B]) expect(x.v.samletTidMin).toBe(x.v.samletReiseMin + x.v.samletVentMin); });
+  it('REPRODUKSJON: A har minst venting (8 mot 26) men mest tid (121 mot 88) — B vinner nå', () => {
+    expect(A.v.samletVentMin).toBeLessThan(B.v.samletVentMin);
+    const alt = alternativer([A, B], 3, { frist: true });
+    expect(alt[0].id).toBe('B'); expect(alt.find(a => a.id === 'B').grunner).toContain('minst samlet tid underveis');
+    expect(alt.flatMap(a => a.grunner)).not.toContain('minst samlet venting');
+  });
+  it('fyll-rekkefølgen med frist følger tid (tredje sted)', () => {
+    const C = sted('C', [40, 10], [40, 10]), alt = alternativer([A, B, C], 3, { frist: true });
+    expect(alt.map(a => a.id)).toEqual(['B', 'C', 'A']);
+  });
+  it('uten frist er kriteriene som før (tidligst/kortest/tryggest) og tid brukes ikke', () => {
+    const alt = alternativer([A, B], 3, { frist: false }); expect(alt.flatMap(a => a.grunner).join()).not.toMatch(/tid underveis/);
+  });
+  it('visningen viser samlet tid underveis', async () => {
+    const { moteResultatHtml } = await import('../src/mote/visning.js');
+    const alt = alternativer([A, B], 3, { frist: true });
+    expect(moteResultatHtml({ alternativer: alt, vurderte: [A, B], kall: 4, utvidet: false, begrenset: false })).toMatch(/samlet tid underveis \d+/);
   });
 });

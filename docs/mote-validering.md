@@ -86,5 +86,16 @@ Skjermbilde (fiktive data): `docs/mote-validering/mobil-390-kandidater.png`.
 ## Observert live etter kandidatgenerering (v1.218.765, run 52576671323): blandet
 Sc 1 «så snart som mulig» ble bedre (gap 12,4 → 7,2 min; Bøler 16:33), men sc 2–4 ble klart verre (tidligst 0,2/2,1/0,9 → 9,1/9,9/12,9 min; lengste reise opptil 15 min dårligere, 55 min og 4 bytter i sc 4). Tolkning (fra kandidatlistene): spredning ga ytterkanter, sentrum falt ut (600 m-regel) eller kom sist, og utvidelsen kjørte aldri. v1.218.766 velger etter rolle (sentrum → største knutepunkt → eget område) og prøver alle; **ikke live-verifisert**. Kriterium for neste kjøring: sc 2–4 gap tidligst ≤ 3 og lengste ≤ 5 min; sc 1 < 7,2 min; senest-modus samlet reisetid ikke dårligere enn v764 (sc 1 ≤ 45, sc 3 ≤ 50).
 
+## Observert live etter utvalg etter rolle (v1.218.766, run 52579787343, 2027-01-06): 309 søk, 0 feilet
+Lest fra jobbsammendraget; rådata, manuell sjekk mot entur.no og ekte telefon er **ikke** gjort.
+| Scenario | «så snart som mulig»: gap tidligst / lengste (min) | «senest 17:00»: samlet reisetid, appens topp |
+|---|---|---|
+| 1 Mortensrud + Majorstuen | **−0,2 / −3** (Ryen 16:26 = Bryn i kontrollsettet; var 7,2 / 9) | 42 (Bøler), 39 (Ryen) — krav ≤ 45 ✓ |
+| 2 Grorud + Lysaker + Nordstrand | 3,3 / 3 (var 9,1 / 4) — 0,3 min over kravet ≤ 3 | 83–105 |
+| 3 Sandvika + Lillestrøm | 0,5 / 3 (var 9,9 / 12) | 39 (Lillestrøm stasjon) — krav ≤ 50 ✓ |
+| 4 Hauketo + Kjelsås + Bekkestua | 1,4 / 0 (var 12,9 / 11) | 86–116 |
+Kriteriene fra v766-planen er oppfylt, bortsett fra scenario 2 tidligst (3,3 mot 3). Sentrum er med i alle scenarier. Rapportens tidligere regresjon (v765: 9–13 min i sc 2–4) er borte.
+**Gjenstående svakheter:** (1) med frist telte «minst samlet venting» bare ventetid og valgte steder med lang reise (sc 2: Ljabru, lengste 58 min, 2 bytter; sc 4: Korsvoll, 55 min, 4 bytter) — rettet i v1.218.767 («minst samlet tid underveis» = reise + venting), **ikke live-verifisert**; (2) et svakt tredjevalg kan fortsatt komme med (sc 4: Hauketo stasjon, ankomst 17:00, lengste 57 min) — fjernes ikke («ingenting kastes»), havner lavere; (3) sc 2 «så snart som mulig»: samlet reisetid 13 min dårligere enn kontrollsettet (Oslo S/Nationaltheatret ikke med); (4) Bryn/Helsfyr selv ble ikke funnet, men Ryen ga samme resultat i sc 1.
+
 ## Anbefalt neste steg (oppdatert etter live-kjøring)
 Rangert etter effekt; **ikke gjort**, krever din beslutning: (1) **frist-søk riktig** (vindu rundt frist − reisetid, flere vinduer) — ellers er «når må jeg gå» feil; (2) **gange alene / «er allerede der»** som gyldig komponent, så deltakernes eget område kan foreslås; (3) **kandidater mellom deltakerne** (knutepunkt nær hver deltakers korridor; i scenario 1 ville Bryn/Helsfyr blitt funnet); (4) tydeligere forskjell mellom alternativene; (5) sanntidsstatus. Punkt 1–2 er rettelser av feil i prototypen, ikke ny funksjonalitet. Første produksjonsversjon bør ikke utvides før 1–3 er rettet og live-kjørt på nytt.

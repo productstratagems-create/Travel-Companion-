@@ -1,7 +1,7 @@
 /** v1.218.760: møtemodellen — komponenter, ingen totalscore, ukjent ≠ umulig. FIKTIVE data (tests/moteFikstur.js). */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { deltakerKomponenter, vurderKandidat, alternativer, byttemargin, STATUS, KRITERIER } from '../src/mote/modell.js';
-import { planlegg, MAKS_DELTAKERE, MAKS_KANDIDATER, FØRSTE_PASS } from '../src/mote/motor.js';
+import { planlegg, MAKS_DELTAKERE, MAKS_KANDIDATER } from '../src/mote/motor.js';
 import { sentreForDeltakere, geografiskMidtpunkt } from '../src/mote/kandidater.js';
 import { reise, T0, m } from './moteFikstur.js';
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(T0); });
@@ -47,24 +47,25 @@ describe('vurderKandidat og alternativer (ingen totalscore)', () => {
     expect(KRITERIER.length).toBe(3);
   });
 });
-describe('motoren: etappevis og begrenset', () => {
+describe('motoren: alle møtesteder, begrenset', () => {
   const D = [{ navn: 'A', fra: { lat: 59.9, lon: 10.7 } }, { navn: 'B', fra: { lat: 59.95, lon: 10.8 } }];
   const K = n => Array.from({ length: n }, (_, i) => ({ id: 'k' + i, navn: 'K' + i, pos: { lat: 59.9 + i / 100, lon: 10.75 } }));
-  it('første pass: bare 3 møtesteder × deltakere; ingen utvidelse når ett holder', async () => {
+  it('v766: ALLE møtesteder prøves (også når det første holder) — ellers blir sentrum aldri prøvd', async () => {
     const reiser = vi.fn(async () => [reise({ d: 10, a: 30 })]);
     const r = await planlegg({ deltakere: D, kandidater: K(5), klarMs: KLAR, reiser });
-    expect(reiser).toHaveBeenCalledTimes(3 * 2); expect(r.kall).toBe(6); expect(r.utvidet).toBe(false);
+    expect(reiser).toHaveBeenCalledTimes(5 * 2); expect(r.kall).toBe(10); expect(r.utvidet).toBe(false);
   });
-  it('utvider til resten bare når ingen i første pass er gjennomførbar', async () => {
-    let n = 0; const reiser = vi.fn(async (fra, til) => (til.lat > 59.92 ? [reise({ d: 10, a: 30 })] : (n++, [])));
-    const r = await planlegg({ deltakere: D, kandidater: K(5), klarMs: KLAR, reiser });
-    expect(r.utvidet).toBe(true); expect(reiser).toHaveBeenCalledTimes(5 * 2); expect(r.alternativer.length).toBeGreaterThan(0);
+  it('fremdrift kalles etter hvert møtested, og en feil i den stopper ikke søket', async () => {
+    const f = vi.fn(); await planlegg({ deltakere: D, kandidater: K(4), klarMs: KLAR, reiser: async () => [reise({ d: 10, a: 30 })], fremdrift: f });
+    expect(f.mock.calls).toEqual([[1, 4], [2, 4], [3, 4], [4, 4]]);
+    const r = await planlegg({ deltakere: D, kandidater: K(2), klarMs: KLAR, reiser: async () => [reise({ d: 10, a: 30 })], fremdrift: () => { throw new Error('x'); } });
+    expect(r.vurderte.length).toBe(2);
   });
   it('grensene sies høyt og holdes: maks deltakere og møtesteder', async () => {
     const reiser = vi.fn(async () => [reise({ d: 10, a: 30 })]);
     const r = await planlegg({ deltakere: [...D, ...D], kandidater: K(9), klarMs: KLAR, reiser });
-    expect(r.begrenset).toBe(true); expect(MAKS_DELTAKERE).toBe(3); expect(MAKS_KANDIDATER).toBe(6); expect(FØRSTE_PASS).toBe(3);
-    expect(reiser.mock.calls.length).toBe(MAKS_DELTAKERE * FØRSTE_PASS);   // 3 personer × 3 møtesteder, ikke 4 × 3
+    expect(r.begrenset).toBe(true); expect(MAKS_DELTAKERE).toBe(3); expect(MAKS_KANDIDATER).toBe(6);
+    expect(reiser.mock.calls.length).toBe(MAKS_DELTAKERE * MAKS_KANDIDATER);   // 3 personer × 6 møtesteder, ikke 4 × 9
   });
   it('en feilet søk blir «ukjent», ikke krasj', async () => {
     const r = await planlegg({ deltakere: D, kandidater: K(1), klarMs: KLAR, reiser: async () => { throw new Error('nett'); } });

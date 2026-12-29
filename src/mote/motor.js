@@ -1,13 +1,13 @@
 /**
  * MØTEMOTOREN (v1.218.760): rekkefølgen av søk, ikke ruting. Reisesøket (`reiser(fra, til, atMs, n)`) kommer fra kalleren (appen: `fetchTripFra`), som `velgRetur` tar `kollektiv`.
- * Etappevis for å begrense Entur-kall: første pass bare de `FØRSTE_PASS` første møtestedene; hele resten bare hvis ingen av dem er gjennomførbar. Kall = deltakere × møtesteder prøvd (med frist opptil to søk hver).
+ * Alle (≤ MAKS_KANDIDATER) møtesteder prøves, i prioritetsrekkefølge (etappevis utvidelse fjernet i v1.218.766). Kall = deltakere × møtesteder prøvd (med frist opptil to søk hver).
  */
 import { reiseRader } from '../reiseTil.js';
 import { legStart } from '../etappetid.js';
 import { haver } from '../haversine.js';
 import { deltakerKomponenter, vurderKandidat, alternativer, STATUS } from './modell.js';
 
-export const MAKS_DELTAKERE = 3, MAKS_KANDIDATER = 6, FØRSTE_PASS = 3, REISER_PER_SØK = 4;
+export const MAKS_DELTAKERE = 3, MAKS_KANDIDATER = 6, REISER_PER_SØK = 4;
 
 export const FRIST_BUFFER_MIN = 10, FRIST_REISETID_TILLEGG_MIN = 5;
 
@@ -48,11 +48,7 @@ export async function planlegg(o) {
   const deltakere = (o.deltakere || []).slice(0, MAKS_DELTAKERE), kandidater = (o.kandidater || []).slice(0, MAKS_KANDIDATER);
   const begrenset = (o.deltakere || []).length > MAKS_DELTAKERE || (o.kandidater || []).length > MAKS_KANDIDATER;
   const vurderte = [];
-  for (const kd of kandidater.slice(0, FØRSTE_PASS)) vurderte.push(await prøv(kd, deltakere, o));
-  let utvidet = false;
-  if (!vurderte.some(v => v.v.status === STATUS.OK) && kandidater.length > FØRSTE_PASS) {
-    utvidet = true;
-    for (const kd of kandidater.slice(FØRSTE_PASS)) vurderte.push(await prøv(kd, deltakere, o));
-  }
-  return { alternativer: alternativer(vurderte, 3, { frist: Number.isFinite(o.fristMs) }), vurderte, kall: vurderte.length * deltakere.length, utvidet, begrenset };
+  // v1.218.766: ALLE (≤ MAKS_KANDIDATER) prøves, i prioritetsrekkefølge. Den etappevise utvidelsen (v760) lot aldri sentrum bli prøvd når første runde var gjennomførbar.
+  for (const [i, kd] of kandidater.entries()) { vurderte.push(await prøv(kd, deltakere, o)); if (typeof o.fremdrift === 'function') { try { o.fremdrift(i + 1, kandidater.length); } catch { /* visning skal ikke stoppe søket */ } } }
+  return { alternativer: alternativer(vurderte, 3, { frist: Number.isFinite(o.fristMs) }), vurderte, kall: vurderte.length * deltakere.length, utvidet: false, begrenset };
 }

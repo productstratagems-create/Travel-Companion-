@@ -2111,3 +2111,11 @@ Onboarding: ingen ny kontroll; flaten er uendret
 **Ikke verifisert:** ekte stoppoppslag og om Bryn/Helsfyr dukker opp (kjøres live av deg); lyst tema.
 
 Onboarding: ingen ny kontroll; flaten er uendret
+
+## 342. Møteplanleggeren: utvalg etter rolle (v1.218.766)
+
+**Hva brukeren ser:** sentrum og det største knutepunktet nær veien mellom dere kommer alltid med, sammen med et sted nær en av dere; alle opptil seks prøves hver gang. Under søket står «Leter … 3 av 6». Søket tar noe lenger tid enn før.
+
+**Ikke verifisert:** live (kjøres av deg); om Bryn/Helsfyr nås (stoppoppslaget dekker 850 m); tidsbruk på mobilnett; skjermbilde (bare fremdriftslinja er ny).
+
+Onboarding: ingen ny kontroll; flaten er uendret

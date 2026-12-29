@@ -10,7 +10,8 @@ import { fetchNearbyStops } from '../api/stops.js';
 import { geocodePlace, fetchTripFra } from '../api/entur.js';
 import { storage } from '../storage.js';
 import { loadWalkSpeed, SPEED_MPN } from '../geo.js';
-import { løsSted, statusTekst, samme, posisjonsFeil } from './stedvalg.js';
+import { løsSted, statusTekst, samme, posisjonsFeil, utenforDekning } from './stedvalg.js';
+import { bindPlaceInput, BLUR_MS } from '../ui/suggest.js';
 
 export const MOTE_KEY = 't.moteForsøk';
 export const moteForsøk = () => { try { return storage.get(MOTE_KEY) === '1'; } catch { return false; } };
@@ -67,11 +68,11 @@ const minPos = () => new Promise(ok => { try { navigator.geolocation.getCurrentP
 export function åpneMøte(doc = document) {
   if (doc.getElementById('mote-ark')) return;
   const ark = doc.createElement('div'); ark.id = 'mote-ark'; ark.className = 'mote-ark';
-  const rad = i => '<div class="mote-rad"><div class="mote-rad-i"><input class="mote-navn" maxlength="40" placeholder="Navn" value="' + (i === 0 ? 'Meg' : '') + '"><input class="mote-sted" maxlength="120" autocomplete="off" placeholder="' + (i === 0 ? 'Startsted (tom = min posisjon)' : 'Startsted (adresse eller sted)') + '"></div><div class="mote-status" aria-live="polite"></div></div>';
+  const rad = i => '<div class="mote-rad"><div class="mote-rad-i"><input class="mote-navn" maxlength="40" placeholder="Navn" value="' + (i === 0 ? 'Meg' : '') + '"><input class="mote-sted" maxlength="120" autocomplete="off" placeholder="' + (i === 0 ? 'Startsted (tom = min posisjon)' : 'Startsted (adresse eller sted)') + '"></div><div class="sugg-list" hidden></div><div class="mote-status" aria-live="polite"></div></div>';
   ark.innerHTML = '<div class="mote-boks"><div class="mote-topp"><b>Møteplanlegger (forsøk)</b><button type="button" id="mote-lukk" class="pref-btn">Lukk</button></div>'
     + '<div class="mote-hint">Skriv inn hvor hver person starter. Ingenting deles; du kopierer teksten selv.</div>' + [0, 1, 2].map(rad).join('')
     + '<label class="mote-lab">Frist <select id="mote-frist"><option value="">så snart som mulig</option></select></label>'
-    + '<div class="mote-felt"><input id="mote-mål" class="mote-sted" maxlength="120" autocomplete="off" placeholder="Eget møtested (valgfritt)"><div class="mote-status" aria-live="polite"></div></div>'
+    + '<div class="mote-felt"><input id="mote-mål" class="mote-sted" maxlength="120" autocomplete="off" placeholder="Eget møtested (valgfritt)"><div class="sugg-list" hidden></div><div class="mote-status" aria-live="polite"></div></div>'
     + '<button type="button" id="mote-finn" class="mote-finn pref-btn">Finn møtested</button>'
     + '<div id="mote-ut" class="mote-ut"></div></div>';
   doc.body.appendChild(ark);
@@ -118,7 +119,16 @@ export function åpneMøte(doc = document) {
   }
   [...radEl.map(stedInput), mål].forEach(inp => {
     inp.addEventListener('input', () => { inp._res = null; inp._valgt = null; statusEl(inp).textContent = ''; inp.removeAttribute('aria-invalid'); oppdaterFinn(); sjekkLike(); });
-    inp.addEventListener('blur', () => { if (inp.value.trim()) løs(inp); });
+    // AUTOCOMPLETE (v1.218.772): samme løkke som resten av appen (debounce, foreldede svar, blur-forsinkelse). Valg = løst sted, uten nytt søk.
+    const sugg = (inp.closest('.mote-rad') || inp.closest('.mote-felt')).querySelector('.sugg-list');
+    bindPlaceInput(inp, sugg, q => geocodePlace(q), r => {
+      inp.value = r.label || inp.value;
+      const ut = utenforDekning(r);
+      inp._res = ut ? { status: 'utenfor', valgt: r } : { status: 'ok', valgt: r, alternativer: [] }; inp._valgt = ut ? null : r;
+      tegn(inp); sjekkLike(); oppdaterFinn();
+    });
+    // Blur løser fritekst først etter at et trykk på et forslag har fått lande (ellers overstyrer første treff valget).
+    inp.addEventListener('blur', () => { setTimeout(() => { if (inp.value.trim() && !inp._res) løs(inp); }, BLUR_MS + 50); });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (inp.value.trim()) løs(inp); } });
   });
   const feilPå = (inp, tekst) => { const el = statusEl(inp); el.textContent = ''; const t = doc.createElement('span'); t.className = 'mote-st-feil'; t.textContent = tekst; el.appendChild(t); inp.setAttribute('aria-invalid', 'true'); try { inp.focus(); } catch { /* ingen fokus i testmiljø */ } };

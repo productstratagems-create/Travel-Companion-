@@ -9,7 +9,7 @@ import { T0 } from './moteFikstur.js';
 const T = (label, lat, lon) => ({ label, lat, lon, category: [] });
 const flush = () => new Promise(r => setTimeout(r, 0));
 const felt = () => [...document.querySelectorAll('#mote-ark .mote-rad')].map(r => ({ navn: r.querySelector('.mote-navn'), sted: r.querySelector('.mote-sted'), st: r.querySelector('.mote-status') }));
-const skriv = async (inp, tekst, blur = true) => { inp.value = tekst; inp.dispatchEvent(new Event('input')); if (blur) { inp.dispatchEvent(new Event('blur')); await flush(); await flush(); } };
+const skriv = async (inp, tekst, blur = true) => { inp.value = tekst; inp.dispatchEvent(new Event('input')); if (blur) { inp.dispatchEvent(new Event('blur')); await new Promise(r => setTimeout(r, 260)); await flush(); } };
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(T0); document.body.innerHTML = ''; _nullstillStedCache(); geocodePlace.mockReset(); fetchTripFra.mockClear(); åpneMøte(document); });
 afterEach(() => vi.useRealTimers());
 describe('stedfeltene sier hva de forstod', () => {
@@ -28,7 +28,7 @@ describe('stedfeltene sier hva de forstod', () => {
     geocodePlace.mockResolvedValue([T('Bekkestua stasjon', 59.9161, 10.5878)]); await skriv(f[1].sted, 'Bekkestua stasjon'); expect(document.getElementById('mote-finn').disabled).toBe(false); expect(f[1].sted.getAttribute('aria-invalid')).toBe(null);
   });
   it('for kort tekst gir beskjed uten oppslag', async () => {
-    const f = felt(); await skriv(f[1].sted, 'ab'); expect(f[1].st.textContent).toMatch(/minst 3 tegn/); expect(geocodePlace).not.toHaveBeenCalled();
+    const f = felt(); await skriv(f[1].sted, 'a'); expect(f[1].st.textContent).toMatch(/minst 3 tegn/); expect(geocodePlace).not.toHaveBeenCalled();
   });
   it('ny tekst sletter løsningen (ikke et gammelt treff på ny tekst)', async () => {
     geocodePlace.mockResolvedValue([T('Oslo S', 59.91, 10.75)]); const f = felt(); await skriv(f[1].sted, 'Oslo S'); expect(f[1].st.textContent).toContain('✓');
@@ -64,5 +64,35 @@ describe('«Finn møtested»', () => {
     geocodePlace.mockResolvedValue([T('Majorstuen', 59.93, 10.71)]); await skriv(f[1].sted, 'Majorstuen');
     document.getElementById('mote-finn').click(); await flush(); await flush();
     expect(f[0].st.textContent).toMatch(/avslått/); Object.defineProperty(navigator, 'geolocation', { configurable: true, value: orig });
+  });
+});
+
+describe('autocomplete (v1.218.772)', () => {
+  const vent = ms => new Promise(r => setTimeout(r, ms));
+  const lister = () => [...document.querySelectorAll('#mote-ark .sugg-list')];
+  it('forslag dukker opp mens du skriver; ett trykk velger (✓, ingen ekstra søk ved «Finn», blur overstyrer ikke)', async () => {
+    geocodePlace.mockResolvedValue([T('Lillestrøm stasjon, Lillestrøm', 59.9556, 11.0497), T('Lillestrøm skole', 59.94, 11.02)]);
+    const f = felt(); f[1].sted.value = 'Lilles'; f[1].sted.dispatchEvent(new Event('input')); await vent(320);
+    const l = lister()[1]; expect(l.hidden).toBe(false); expect(l.querySelectorAll('.sugg-btn').length).toBe(2);
+    l.querySelectorAll('.sugg-btn')[1].click();
+    expect(f[1].sted.value).toBe('Lillestrøm skole'); expect(f[1].st.textContent).toContain('✓ Lillestrøm skole'); expect(l.hidden).toBe(true);
+    f[1].sted.dispatchEvent(new Event('blur')); await vent(260);   // første treff skal IKKE overstyre valget
+    expect(f[1].st.textContent).toContain('✓ Lillestrøm skole'); expect(f[1].sted._valgt.label).toBe('Lillestrøm skole');
+    const før = geocodePlace.mock.calls.length; await skriv(f[0].sted, 'Oslo S'); expect(geocodePlace.mock.calls.length).toBeGreaterThan(før);
+  });
+  it('også «Eget møtested» har forslag; forslag utenfor Norge blir ikke gyldig valg', async () => {
+    geocodePlace.mockResolvedValue([T('Paris, Frankrike', 48.85, 2.35)]);
+    const m = document.getElementById('mote-mål'); m.value = 'Par'; m.dispatchEvent(new Event('input')); await vent(320);
+    const l = lister()[3]; expect(l.querySelectorAll('.sugg-btn').length).toBe(1); l.querySelector('.sugg-btn').click();
+    expect(document.querySelector('#mote-ark .mote-felt .mote-status').textContent).toMatch(/utenfor Norge/); expect(m._valgt).toBe(null); expect(document.getElementById('mote-finn').disabled).toBe(true);
+  });
+  it('uten valg gjelder fritekst-valideringen som før (blur → første treff + «Ikke riktig?»)', async () => {
+    geocodePlace.mockResolvedValue([T('Bekkestua stasjon', 59.9161, 10.5878), T('Bekkestua skole', 59.92, 10.6)]);
+    const f = felt(); await skriv(f[1].sted, 'Bekkestua'); expect(f[1].st.textContent).toContain('✓ Bekkestua stasjon'); expect(f[1].st.textContent).toContain('Ikke riktig?');
+  });
+  it('forlater du feltet før svaret kommer, åpnes ikke lista etterpå', async () => {
+    geocodePlace.mockResolvedValue([T('Bekkestua stasjon', 59.9161, 10.5878)]);
+    const f = felt(); f[0].sted.value = 'Bekkes'; f[0].sted.dispatchEvent(new Event('input')); f[0].sted.dispatchEvent(new Event('blur')); await vent(420);
+    expect(lister()[0].hidden).toBe(true);
   });
 });

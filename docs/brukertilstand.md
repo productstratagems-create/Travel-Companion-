@@ -2159,3 +2159,11 @@ Onboarding: chipen er den samme som på vanlige kort og kan trykkes for å velge
 **Ikke verifisert:** hvor mange retninger som faktisk finnes på et ekte knutepunkt, og skrolling på telefon.
 
 Onboarding: ingen ny brukerflate; ett skjult tak fjernet
+
+## 348. Møteplanleggeren: autocomplete på steder og adresser (v1.218.772)
+
+**Hva brukeren ser:** mens du skriver i et stedfelt (også «Eget møtested») dukker opptil 5 forslag opp under feltet; ett trykk velger og viser «✓ …». Skriver du fritt, virker valideringen som før. Lista åpnes ikke lenger hvis du forlater feltet før svaret kommer (gjelder alle steder i appen som bruker forslagslista).
+
+**Ikke verifisert:** ekte Entur-forslag (stubbet i skjermbildet `docs/mote-validering/mobil-390-autocomplete.png`), iPhone-tastaturet foran lista, lyst tema. Blur-forsinkelsen (mutant M707) er ikke atferdsbundet av test; verdisjekken i `løs` beskytter valget uansett.
+
+Onboarding: forslagene dukker opp der du skriver; ingen egen introduksjon

@@ -33,6 +33,8 @@ Første runde: 3 møtesteder; resten (opptil 5) bare om ingen holder. Tak: 3 per
 
 **Stedfeltene (v1.218.769, `src/mote/stedvalg.js`):** hvert felt løses ved forlatt felt/Enter (ett oppslag, hurtigbuffer per tekst) og sier hva appen forstod («✓ …») med de andre treffene (klynge 300 m, ≤ 3) som ett-trykks valg. Egne tekster for: for kort/lang/tegn, fant ikke, nettfeil (bufres ikke), utenfor Norge (blokkerer), samme sted som en annen (sagt, blokkerer ikke), navn uten startsted, eget møtested som ikke finnes (blokkerer; var ignorert stille), min posisjon avslått / utilgjengelig / for lang tid. «Finn» er sperret til alle utfylte felt er gyldige og gjenbruker løsningene (ingen ekstra kall).
 
+**Autocomplete (v1.218.772):** hvert stedfelt bruker `bindPlaceInput` (`src/ui/suggest.js`, samme løkke som resten av appen) mot `geocodePlace`: opptil 5 forslag fra 2 tegn, ett trykk = løst sted (✓, ingen nytt søk ved «Finn»; utenfor Norge blir ikke gyldig). Fritekst uten valg valideres ved forlatt felt som før, men først etter at et trykk har fått lande. Lista åpnes ikke etter at du har forlatt feltet (rettelse i `suggest.js`, gjelder alle skjermer).
+
 Bygd uten sentre innen rekkevidde: ingen forslag, appen sier det; arrangøren legger til et møtested selv.
 
 ## 5. Simulerte caser (fiktive, `tests/moteCaser.test.js`)

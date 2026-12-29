@@ -30,6 +30,8 @@ export function gruppeForTid(d = new Date()) {
 /** Gruppen Underveis åpner med: den første du har valgt i Reisekort, ellers etter klokka. */
 export const startGruppe = (valgte, d = new Date()) => STED_CATS.find(c => (valgte || []).includes(c.id))?.id || gruppeForTid(d);
 /** Gruppen en kategori hører til, eller null. */
+/** Kategoriene for en gruppe, AKTIV ELLER UTFASET (v1.218.759). Bil-modus trenger kaffe/dagligvare/butikker selv om grensesnittet ved stoppet har fått dem utfaset; én definisjon, ingen egen kopi. Ukjent id: []. */
+export const kategorierForGruppe = id => ((ALLE.find(g => g.id === id) || {}).kat || []);
 export const gruppeAv = cat => (ALLE.find(g => g.kat.includes(cat)) || {}).id || null;
 /** Kategoristrengen (kommaseparert) for et sett grupper, i fast rekkefølge. */
 export const kategorierFor = ider => ALLE.filter(g => (ider || []).includes(g.id)).flatMap(g => g.kat).join(',');

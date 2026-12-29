@@ -2055,3 +2055,11 @@ Onboarding: knappen står i kartets vanlige knappesøyle og sier hva et trykk gj
 **Ikke verifisert:** ekte kart med live data (bare rene tester); hvorfor stoppet manglet i nærstopplista.
 
 Onboarding: ingen ny kontroll; kartet viser det kortet sier.
+
+## 335. Bil-modus: kaffe, dagligvare og shopping virker igjen (v1.218.759)
+
+**Hva brukeren ser:** ☕ Kaffe, 🛒 Dagligvare og 🛍 Shopping i bil-modus gir igjen de tre nærmeste stedene foran deg, i stedet for tomt eller feil treff. Mat, drivstoff og lading er uendret.
+
+**Ikke verifisert:** ekte Overpass-treff (nås ikke fra sandkassen).
+
+Onboarding: ingen ny kontroll; chipsene fantes og virker igjen.

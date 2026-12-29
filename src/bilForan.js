@@ -3,10 +3,10 @@
  * Luftlinje, ikke kjøretid, og ingen «beste»-dom: bare nærmest. Kjenner appen ikke kjøreretningen, står «rundt deg», ikke «foran». Ren; sammensettingen står i src/views/auto.js.
  */
 import { esc } from './ui/fmt.js';
-import { STEDSGRUPPER } from './stedsgrupper.js';
+import { kategorierForGruppe } from './stedsgrupper.js';
 import { haver } from './haversine.js';
 
-const gruppeKat = id => (STEDSGRUPPER.find(g => g.id === id) || { kat: [] }).kat;
+const gruppeKat = kategorierForGruppe;   // aktive + utfasede (v1.218.759): kaffe/dagligvare/butikker er utfaset i grensesnittet, ikke i bil
 /** Behovene, i fast rekkefølge. Mat/kaffe/dagligvare/butikker bruker samme kategorier som «steder ved stoppet» (én definisjon). */
 export const BIL_BEHOV = Object.freeze([
   { id: 'drivstoff', emoji: '⛽', tekst: 'Drivstoff', kat: ['service.vehicle.fuel'], navnløse: true },

@@ -1,16 +1,36 @@
 /**
  * MØTEMOTOREN (v1.218.760): rekkefølgen av søk, ikke ruting. Reisesøket (`reiser(fra, til, atMs, n)`) kommer fra kalleren (appen: `fetchTripFra`), som `velgRetur` tar `kollektiv`.
- * Etappevis for å begrense Entur-kall: første pass bare de `FØRSTE_PASS` første møtestedene; hele resten bare hvis ingen av dem er gjennomførbar. Kall = deltakere × møtesteder prøvd.
+ * Etappevis for å begrense Entur-kall: første pass bare de `FØRSTE_PASS` første møtestedene; hele resten bare hvis ingen av dem er gjennomførbar. Kall = deltakere × møtesteder prøvd (med frist opptil to søk hver).
  */
+import { reiseRader } from '../reiseTil.js';
+import { legStart } from '../etappetid.js';
 import { deltakerKomponenter, vurderKandidat, alternativer, STATUS } from './modell.js';
 
 export const MAKS_DELTAKERE = 3, MAKS_KANDIDATER = 5, FØRSTE_PASS = 3, REISER_PER_SØK = 4;
 
+export const FRIST_BUFFER_MIN = 10, FRIST_REISETID_TILLEGG_MIN = 5;
+
+/**
+ * Ett søk per person og møtested — ÉN definisjon (også brukt av valideringsverktøyet). Uten frist: ett søk fra «klar». Med frist: Entur søker bare FRAMOVER, så et søk ved «klar» gir
+ * de første avgangene, ikke de seneste. Derfor et andre søk ved `frist − reisetid − buffer`, der reisetid = korteste reise i første svar + tillegg. Svarene slås sammen.
+ * @returns { tps, fristSøk? } — `tps` null når første søk feilet; `fristSøk:'bare første'` når bare det andre søket feilet (sies i visningen).
+ */
+export async function søkDeltaker(reiser, fra, til, { klarMs, fristMs = null }) {
+  let første;
+  try { første = await reiser(fra, til, klarMs, REISER_PER_SØK); } catch { return { tps: null }; }
+  if (!Number.isFinite(fristMs) || !Array.isArray(første)) return { tps: første };
+  const kol = reiseRader(første, klarMs, null).filter(r => r.type === 'kollektiv' && r.tp);
+  if (!kol.length) return { tps: første };
+  const reiseMs = Math.min(...kol.map(r => r.ank - legStart(r.tp.legs[0])));
+  const andreMs = fristMs - reiseMs - (FRIST_REISETID_TILLEGG_MIN + FRIST_BUFFER_MIN) * 60000;
+  if (!(andreMs > klarMs)) return { tps: første };
+  try { return { tps: [...første, ...(await reiser(fra, til, andreMs, REISER_PER_SØK) || [])] }; } catch { return { tps: første, fristSøk: 'bare første' }; }
+}
+
 async function prøv(kandidat, deltakere, o) {
   const k = await Promise.all(deltakere.map(async d => {
-    let tps = null;
-    try { tps = await o.reiser(d.fra, kandidat.pos, o.klarMs, REISER_PER_SØK); } catch { tps = null; }
-    return { navn: d.navn, k: deltakerKomponenter(tps, { klarMs: o.klarMs, fristMs: o.fristMs }) };
+    const { tps, fristSøk } = await søkDeltaker(o.reiser, d.fra, kandidat.pos, { klarMs: o.klarMs, fristMs: o.fristMs });
+    return { navn: d.navn, k: deltakerKomponenter(tps, { klarMs: o.klarMs, fristMs: o.fristMs, fristSøk }) };
   }));
   return { id: kandidat.id, navn: kandidat.navn, v: vurderKandidat(k, { fristMs: o.fristMs }) };
 }
@@ -29,5 +49,5 @@ export async function planlegg(o) {
     utvidet = true;
     for (const kd of kandidater.slice(FØRSTE_PASS)) vurderte.push(await prøv(kd, deltakere, o));
   }
-  return { alternativer: alternativer(vurderte), vurderte, kall: vurderte.length * deltakere.length, utvidet, begrenset };
+  return { alternativer: alternativer(vurderte, 3, { frist: Number.isFinite(o.fristMs) }), vurderte, kall: vurderte.length * deltakere.length, utvidet, begrenset };
 }

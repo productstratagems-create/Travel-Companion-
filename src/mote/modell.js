@@ -4,7 +4,7 @@
  *
  * Tre begreper holdes fra hverandre, som ellers i appen:  ok (beregnet av kilden)  ·  ukjent (søket feilet/svarte tomt — vi vet ikke)  ·  umulig (BEKREFTET: ingen reise når fram innen fristen).
  */
-import { reiseRader } from '../reiseTil.js';
+import { reiseRader, GÅ_MAKS_MIN } from '../reiseTil.js';
 import { legStart, legSlutt, framme } from '../etappetid.js';
 
 export const MIN = 60_000;
@@ -40,14 +40,35 @@ export function komponenterAvRad(rad, klarMs) {
  * Valget for én person mot ett møtested. Uten frist: den som er framme tidligst. Med frist: den som går SENEST og fortsatt er framme innen fristen (minst venting).
  * @param tps reisesøket (tripPatterns) eller null når søket feilet · @returns komponenter med `status`
  */
-export function deltakerKomponenter(tps, { klarMs, fristMs = null }) {
+export function deltakerKomponenter(tps, { klarMs, fristMs = null, fristSøk = null }) {
   if (!Array.isArray(tps)) return { status: STATUS.UKJENT, grunn: 'søket feilet' };
+  const medFrist = Number.isFinite(fristMs);
   const rader = reiseRader(tps, klarMs, null).filter(r => r.type === 'kollektiv' && r.tp);
-  if (!rader.length) return { status: STATUS.UKJENT, grunn: 'ingen reiser i svaret' };
-  const gyldige = Number.isFinite(fristMs) ? rader.filter(r => r.ank <= fristMs) : rader;
-  if (!gyldige.length) return { status: STATUS.UMULIG, grunn: 'ingen reise rekker fram innen fristen', tidligstAnk: Math.min(...rader.map(r => r.ank)) };
-  const valgt = Number.isFinite(fristMs) ? gyldige.reduce((a, b) => (legStart(b.tp.legs[0]) > legStart(a.tp.legs[0]) ? b : a)) : gyldige.reduce((a, b) => (b.ank < a.ank ? b : a));
-  return komponenterAvRad(valgt, klarMs);
+  const fot = gangAlene(tps, klarMs, fristMs);
+  if (!rader.length && !fot) return { status: STATUS.UKJENT, grunn: 'ingen reiser i svaret' };
+  const gyldige = medFrist ? rader.filter(r => r.ank <= fristMs) : rader;
+  const valgt = !gyldige.length ? null : medFrist ? gyldige.reduce((a, b) => (legStart(b.tp.legs[0]) > legStart(a.tp.legs[0]) ? b : a)) : gyldige.reduce((a, b) => (b.ank < a.ank ? b : a));
+  const kol = valgt ? komponenterAvRad(valgt, klarMs) : null;
+  // Gange alene velges bare når den er innen GÅ_MAKS_MIN og ikke lengre enn kollektivreisen (én regel, her).
+  const k = fot && (!kol || fot.reiseMin <= kol.reiseMin) ? fot : kol;
+  if (!k) return { status: STATUS.UMULIG, grunn: 'ingen reise rekker fram innen fristen', tidligstAnk: rader.length ? Math.min(...rader.map(r => r.ank)) : null };
+  return fristSøk ? { ...k, fristSøk } : k;
+}
+
+/** Korteste reise som bare er gange (alle ben `foot`), innen GÅ_MAKS_MIN. Med frist går du `frist − varighet` (gange kan starte når som helst, men ikke før `klarMs`). */
+function gangAlene(tps, klarMs, fristMs) {
+  let best = null;
+  for (const tp of tps) {
+    const legs = (tp && tp.legs) || [];
+    if (!legs.length || legs.some(l => !l.mode || l.mode !== 'foot')) continue;
+    const dur = legSlutt(legs[legs.length - 1]) - legStart(legs[0]);
+    if (!Number.isFinite(dur) || dur < 0 || min(dur) > GÅ_MAKS_MIN) continue;
+    if (!best || dur < best) best = dur;
+  }
+  if (best == null) return null;
+  const gå = Number.isFinite(fristMs) ? fristMs - best : klarMs;
+  if (gå < klarMs) return null;
+  return { status: STATUS.OK, ank: gå + best, gåKl: gå, avgKl: null, reiseMin: min(best), gangMin: min(best), bytter: 0, linjer: [], fra: null, margin: null, startMargin: min(gå - klarMs), tilFots: true };
 }
 
 /** Gruppen mot ett møtested. Aldri en totalscore: hvert tall står for seg. */
@@ -74,16 +95,20 @@ export const KRITERIER = Object.freeze([
   { id: 'tryggest', tekst: 'tryggest margin', verdi: v => -(v.tynnesteMargin == null ? 999 : v.tynnesteMargin) },
 ]);
 
-/** Opptil tre alternativer, hvert med grunnen til at det er med. Samme sted som vinner flere kriterier slås sammen; resten fylles opp etter «tidligst». */
-export function alternativer(vurderte, maks = 3) {
+/** Med frist er alle felles ankomst lik fristen: «tidligst» er en uavgjort og byttes mot «minst samlet venting». */
+export function kriterierFor(frist) { return frist ? KRITERIER.map(k => (k.id === 'tidligst' ? { id: 'venting', tekst: 'minst samlet venting', verdi: v => v.samletVentMin } : k)) : KRITERIER; }
+
+/** Opptil tre alternativer, hvert med grunnen til at det er med. Samme sted som vinner flere kriterier slås sammen; resten fylles opp etter «tidligst» (med frist: etter minst venting). */
+export function alternativer(vurderte, maks = 3, { frist = false } = {}) {
   const ok = vurderte.filter(v => v.v.status === STATUS.OK);
   const valgt = new Map();
-  for (const k of KRITERIER) {
+  for (const k of kriterierFor(frist)) {
     if (!ok.length) break;
     const best = ok.reduce((a, b) => (k.verdi(b.v) < k.verdi(a.v) ? b : a));
     const e = valgt.get(best.id) || { ...best, grunner: [] };
     e.grunner.push(k.tekst); valgt.set(best.id, e);
   }
-  for (const x of [...ok].sort((a, b) => a.v.møteMs - b.v.møteMs)) { if (valgt.size >= maks) break; if (!valgt.has(x.id)) valgt.set(x.id, { ...x, grunner: ['neste tidligste'] }); }
-  return [...valgt.values()].slice(0, maks).sort((a, b) => a.v.møteMs - b.v.møteMs);
+  const rang = frist ? (a, b) => a.v.samletVentMin - b.v.samletVentMin : (a, b) => a.v.møteMs - b.v.møteMs;
+  for (const x of [...ok].sort(rang)) { if (valgt.size >= maks) break; if (!valgt.has(x.id)) valgt.set(x.id, { ...x, grunner: [frist ? 'neste minste venting' : 'neste tidligste'] }); }
+  return [...valgt.values()].slice(0, maks).sort(rang);
 }

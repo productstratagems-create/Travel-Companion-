@@ -359,3 +359,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 272 | 1.218.760 | Møteplanlegger (forsøk), av som standard. | Onboarding: bak innstilling med forklaring; ingen introduksjon før den slås på. |
 | 273 | 1.218.761 | Validering av møteplanleggeren (verktøy og rapport, ingen brukerflate). | Onboarding: ingen brukerflate |
 | 274 | 1.218.762 | Møteplanleggeren: live-resultater i valideringsrapporten (ingen brukerflate). | Onboarding: ingen brukerflate |
+| 275 | 1.218.763 | Møteplanleggeren: frist-søk og gange alene (rettelser; ingen ny kontroll). | Onboarding: ingen ny kontroll; flaten er uendret |

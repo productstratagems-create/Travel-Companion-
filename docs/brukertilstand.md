@@ -2025,3 +2025,9 @@ Onboarding: ingen brukerflate (rettelse av en feil).
 **Merk:** kompasslinja («mot sørøst») står fortsatt (den er en del av gangtid-linja). **Ikke verifisert:** på ekte telefon.
 
 Onboarding: knappen har ord, ikke symbol; retningen står i ord; ingen introduksjon.
+
+## 331. Fokus-knappene som før (v1.218.755)
+
+**Hva brukeren ser:** de to knappene øverst til høyre er de samme som før Fokus-toppen ble foldet: ◐ (vis alt; ☰ når alt vises) og «Fokus» (av/på). «Vis alt»-ordknappen fra v1.218.754 er fjernet. Toppen folder seg som i v1.218.754.
+
+Onboarding: ingen ny kontroll; kjente knapper.

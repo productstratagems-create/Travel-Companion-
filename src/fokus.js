@@ -59,8 +59,6 @@ export const FOKUS_FOLD = Object.freeze({
 
 /** Symbolene på Fokus-knappen i arkets topplinje (v1.218.673): ◐ er også menyens symbol for fokusvisning; ☰ = hele lista. Hele ordlyden ligger i aria-label/title. */
 export const FOKUS_SYMBOL = Object.freeze({ fokus: '◐', alt: '☰' });
-/** Ordene på knappen i kortformen (v1.218.754): «Vis alt» gjenoppretter vanlig visning, «Skjul» går tilbake til Fokus. Symbolene over brukes ikke lenger der. */
-export const FOKUS_ORD = Object.freeze({ fokus: 'Vis alt', alt: 'Skjul' });
 export const FOKUS_ALDRI = Object.freeze([
   '.at-aktivt-valg',    // «Viser bare: …»: et valg som begrenser lista skal aldri være usynlig (v1.218.701)
   '.fokus-filter',      // «Filter på»: skjult filter som virker skal aldri være usynlig (v1.218.699)
@@ -113,7 +111,7 @@ function _oppdaterUi(doc = document) {
   const s = doc.getElementById && doc.getElementById('fokus-stripe');
   if (s) {   // lang form (flytende) sier hele setningen; kortformen i arkets topplinje er «Fokus»/«Alt», hele ordlyden ligger i aria-label/title (v1.218.672)
     const tekst = alt ? 'skjul igjen' : 'vis alt', full = 'Fokusvisning · ' + tekst;
-    s.innerHTML = '<span class="fs-lang">' + full + '</span><span class="fs-kort" aria-hidden="true">' + (alt ? FOKUS_ORD.alt : FOKUS_ORD.fokus) + '</span>';
+    s.innerHTML = '<span class="fs-lang">' + full + '</span><span class="fs-kort" aria-hidden="true">' + (alt ? FOKUS_SYMBOL.alt : FOKUS_SYMBOL.fokus) + '</span>';
     s.setAttribute('aria-pressed', String(alt)); s.setAttribute('aria-label', full); s.title = full;
   }
 }

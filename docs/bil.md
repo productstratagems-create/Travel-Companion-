@@ -26,3 +26,6 @@ Innstillinger → «bil-modus»: **Auto** (som før) eller **Alltid på** (`t.bi
 
 ## Feilgrunner (v1.218.665)
 «tidsavbrudd», «nettverk», «for mange forespørsler», «serverfeil (HTTP n)», «avvist (HTTP n)», «ugyldig svar fra serveren». Ugyldig svar og avbrutt spørring (`remark`) prøves på reserveserveren før appen gir opp.
+
+## Rettet: kaffe, dagligvare og shopping (v1.218.759)
+Siden v1.218.726 hadde ☕ Kaffe, 🛒 Dagligvare og 🛍 Shopping null kategorier i bil-modus: `gruppeKat` leste bare de aktive stedsgruppene, mens de tre var flyttet til `UTFASEDE_GRUPPER` (utfasingen gjaldt «steder ved stoppet», ikke bil). Søket gikk da ut med tom kategoristreng. Nå leser bil `kategorierForGruppe` (`src/stedsgrupper.js`, aktive + utfasede, én definisjon). Grensesnittet ved stoppet er uendret (bare mat og kultur). Bundet av `tests/bilBehovKategorier.test.js`. Ikke verifisert: ekte Overpass-treff for kategoristrengene.

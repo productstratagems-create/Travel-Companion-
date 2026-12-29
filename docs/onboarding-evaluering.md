@@ -355,3 +355,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 268 | 1.218.756 | Spor som filter i transportpanelet; ukjent spor beholdes. | Onboarding: piller i eksisterende panel; ingen introduksjon. |
 | 269 | 1.218.757 | Kartknapp i Fokus: avgang ⇄ ankomst. | Onboarding: knapp i vanlig søyle med tekst; ingen introduksjon. |
 | 270 | 1.218.758 | Fokus-kartet rammer anbefalt avgangssted. | Onboarding: kartet viser stedet kortet nevner; ingen ny kontroll. |
+| 271 | 1.218.759 | Bil-behov: kaffe/dagligvare/shopping virker igjen. | Onboarding: ingen ny kontroll; chipsene virker igjen. |

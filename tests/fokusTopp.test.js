@@ -1,7 +1,7 @@
 /** v1.218.754: Fokus på + anbefaling: toppen viser bare det nødvendige; én knapp med ord gjenoppretter vanlig visning. */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { fokusSelektorer, FOKUS_ORD, FOKUS_ALDRI } from '../src/fokus.js';
+import { fokusSelektorer, FOKUS_ALDRI } from '../src/fokus.js';
 import { fokusRetningHtml } from '../src/ui/fokusFilter.js';
 const sel = fokusSelektorer('v-auto');
 describe('toppen foldes bare når handlingsboksen står', () => {
@@ -24,6 +24,9 @@ describe('fokusRetningHtml', () => {
     expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/fokusRetningHtml\(_atRetning !== 'alle' \? _retningTekst\(_atRetning\) : ''/);
   });
 });
-describe('knappen sier hva den gjør', () => {
-  it('ord, ikke symbol', () => { expect(FOKUS_ORD).toEqual({ fokus: 'Vis alt', alt: 'Skjul' }); });
+describe('knappene er de to Fokus alltid hadde (v1.218.755)', () => {
+  it('kortformen bruker symbolene ◐/☰, ikke ord', () => {
+    const s = readFileSync('src/fokus.js', 'utf8');
+    expect(s).toContain('(alt ? FOKUS_SYMBOL.alt : FOKUS_SYMBOL.fokus)'); expect(s).not.toMatch(/FOKUS_ORD/);
+  });
 });

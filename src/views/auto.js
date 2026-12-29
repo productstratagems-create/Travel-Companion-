@@ -171,7 +171,7 @@ import { gnistHtml } from '../ui/gnist.js';
 import { fokusFilterHtml, fokusRetningHtml } from '../ui/fokusFilter.js';
 import { aktivtValgHtml, aktivtValgTekst } from '../ui/aktivtValg.js';
 import { retningPilHtml } from '../ui/retningPil.js';
-import { fokusKartAktiv, fokusBein, ankomstRamme, sideTekst, nesteSide } from '../ui/fokusKart.js';
+import { fokusKartAktiv, fokusBein, ankomstRamme, avgangRamme, sideTekst, nesteSide } from '../ui/fokusKart.js';
 import { kortetsStopp, ankerSkjult, hodeEkstra } from '../ui/kortStopp.js';
 import { åpneOpplevelserUnderkort } from '../ui/opplevelserUnderkort.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
@@ -4470,8 +4470,9 @@ function _renderMap() {
   }
   // Rammen følger det du har bedt om, ikke klokka (v1.218.150).
   const _gvF = _gåHitVis && _gåHit.get(_gåHitVis);
-  const rKey = (_ombKart ? 'om:' + _ombKart.nøkkel + '|' : '') + (_bilKart ? 'bil:' + _bilKart.nøkkel + '|' : '') + (_atRetning === 'fly' && _flyKart ? 'fly|' : '') + rammeNøkkel({ stoppId: _stop && _stop.id, åpen: (openKey(_open, line) || {}).id, kort: kortLinje ? (_kortRute.id || _kortRute.navn) : null,
+  const _rKey0 = (_ombKart ? 'om:' + _ombKart.nøkkel + '|' : '') + (_bilKart ? 'bil:' + _bilKart.nøkkel + '|' : '') + (_atRetning === 'fly' && _flyKart ? 'fly|' : '') + rammeNøkkel({ stoppId: _stop && _stop.id, åpen: (openKey(_open, line) || {}).id, kort: kortLinje ? (_kortRute.id || _kortRute.navn) : null,
     gåHit: _gvF && _gvF.råd ? _gåHitVis + ':' + _gvF.at : null, fokus: fokusSignatur(_kartFokus, _fokusData()), størrelse: sizeKey, gangTil: _altStopp() ? (_altStopp().id || _altStopp().name) + (gangRuteTil(_altStopp()) ? ':r' : '') : null });
+  const rKey = _rKey0 + '|anb:' + (_fkAkt && _anbKart ? _anbKart.stoppId : '');   // anbefalt stopp skifter = ny innramming (v1.218.758)
   // Ute av rammen: går du ut av utsnittet (og ikke har rørt kartet), rammes det inn igjen.
   const ute = !!(userPos && _aFitKey && !_aMap.getBounds().pad(-0.05).contains([userPos.lat, userPos.lon]));
   const fitStale = !_aUserMoved && (_aFitKey !== rKey || ute);
@@ -4598,7 +4599,10 @@ function _renderMap() {
   // stoppet den ender ved — ikke stoppet du står ved og beina rundt det.
   const _gvR = _gåHitVis && rådGjelder(_gåHit.get(_gåHitVis), userPos, _stop, metresBetween) ? _gåHit.get(_gåHitVis) : null;
   const gåRamme = gåHitRamme(userPos, _gvR && _gvR.råd);
-  const rammePts = _ankomstAkt ? _ankomstPts.pts : gåRamme ? gåRamme : sentrert
+  // FOKUS-KARTET RAMMER STEDET ANBEFALINGEN GÅR FRA (v1.218.758): anbefalt stopp fra id, ikke fra nærstopplista; hodet bare når det er et annet stopp.
+  const _avgS = _fkAkt && _anbKart ? _stoppMedId(_anbKart.stoppId) : null;
+  const _avgR = _fkAkt && !_ankomstAkt && _anbKart ? avgangRamme({ du: userPos, anbefalt: _avgS, hode: _stoppMedId(_ks.hodeId), gang: _avgS && _avgS.id !== (_stop && _stop.id) ? gangRuteTil(_avgS) : walkPts }) : null;
+  const rammePts = _ankomstAkt ? _ankomstPts.pts : _avgR ? _avgR.pts : gåRamme ? gåRamme : sentrert
     ? [userPos, ...(_skjulHoved ? [..._ks.ids].map(_stoppMedId) : [_stop]), ..._andre].filter(s => s && s.lat != null).map(s => [s.lat, s.lon])
       .concat(utgangBeinPunkter(bein))
       .concat(walkPts || [])

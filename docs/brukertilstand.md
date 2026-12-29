@@ -2009,3 +2009,11 @@ Onboarding: appen gir tallene (avgang, gangtid, margin), brukeren avgjør; ingen
 **Ikke verifisert:** ekte søk mot Entur, så hvilken av de fire som traff på skjermbildet er ukjent. Valg av jobbstopp er ikke koblet til linja (bare tekst).
 
 Onboarding: linja står der «Av» ville stått og sier hva som mangler; ingen introduksjon.
+
+## 329. Rettelse: kortene vises igjen (v1.218.753)
+
+**Hva brukeren ser:** med «alle» og de andre retningene tegnes lista og kortene igjen (de sto på «Henter avganger …» i v1.218.752). Jobbover/hjemover uendret.
+
+**Ikke verifisert:** på ekte telefon mot Entur.
+
+Onboarding: ingen brukerflate (rettelse av en feil).

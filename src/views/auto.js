@@ -7159,11 +7159,12 @@ function _tegnAutoTavle(body) {
   const _vedMålet = _avAnker && _stederValgt.length && _filterPanel === 'steder' ? vedMåletHtml({ anker: _avAnker, valgte: _stederValgt, v: _avSvar, vær: _avVærFor(_avAnker), ankomstIso: _avFokus && _avFokus.ms ? new Date(_avFokus.ms).toISOString() : null }) : '';
   _avKartSteder = _avSvar ? synligeSteder(_avSvar.steder, _stederValgt) : [];
   // AVSTIGNINGEN VI IKKE VET (v1.218.752): jobbover/hjemover sier hva som mangler i stedet for å tie. «Leter» først etter 1,5 s (ro).
+  const _avKontekst = _atRetning === 'jobb' || _atRetning === 'hjem';   // foretrukket(id) KASTER for alt annet (v1.218.753)
   const _avSøk = _atRetning === 'jobb' ? jobbSøk : _atRetning === 'hjem' ? hs : null;
-  const _avV = _avSøk && _avSøk.perMål && _atRetning !== 'alle' ? rangerAvstigning(_avSøk.perMål, foretrukket(_atRetning)) : null;
+  const _avV = _avKontekst && _avSøk && _avSøk.perMål ? rangerAvstigning(_avSøk.perMål, foretrukket(_atRetning)) : null;
   const _avNøkkel = _atRetning + '|' + (_stop && _stop.id);
   if (_avLeterFra.nøkkel !== _avNøkkel || _avSøk) { _avLeterFra.nøkkel = _avNøkkel; _avLeterFra.ms = nå; }
-  const _avTil = avstigningTilstand({ retning: _atRetning, harForetrukket: !!foretrukket(_atRetning), søkFinnes: !!(_avSøk && _avSøk.perMål), v: _avV, kjent: !!_avFokus, ventetMs: nå - _avLeterFra.ms });
+  const _avTil = avstigningTilstand({ retning: _atRetning, harForetrukket: _avKontekst && !!foretrukket(_atRetning), søkFinnes: !!(_avSøk && _avSøk.perMål), v: _avV, kjent: !!_avFokus, ventetMs: nå - _avLeterFra.ms });
   const _avUkjent = _avTil ? _avTil.tekst : '';
   _avKart = _avFokus;   // kartet tegner den anbefalte linja til samme avstigning (v1.218.697)
   const _gangFokus = anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null;

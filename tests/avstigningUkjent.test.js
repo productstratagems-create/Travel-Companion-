@@ -45,3 +45,16 @@ describe('tegnes på kortet og i fokusboksen', () => {
     expect(s).toMatch(/avstigningTilstand\(/); expect(s.match(/avUkjent: _avUkjent/g).length).toBe(2); expect(s).toMatch(/meld, avUkjent: _avUkjent \}\)/);
   });
 });
+
+/* v1.218.753: REPRODUKSJON. v1.218.752 kalte foretrukket(_atRetning) for alle retninger; foretrukket('alle') kaster, og lista ble aldri tegnet («Henter avganger …»). */
+import { foretrukket } from '../src/reisekontekst.js';
+describe('foretrukket kastes ikke for retningene som ikke er en kontekst', () => {
+  it('fella: foretrukket("alle") kaster', () => { expect(() => foretrukket('alle')).toThrow(/ukjent reisekontekst/); });
+  it('auto.js kaller foretrukket(_atRetning) bare bak jobb/hjem-vakta', () => {
+    const s = readFileSync('src/views/auto.js', 'utf8');
+    expect(s).toMatch(/const _avKontekst = _atRetning === 'jobb' \|\| _atRetning === 'hjem';/);
+    const linjer = s.split('\n').filter(l => /foretrukket\(_atRetning\)/.test(l));
+    expect(linjer.length).toBeGreaterThan(0);
+    for (const l of linjer) expect(l, l).toMatch(/_avKontekst &&/);
+  });
+});

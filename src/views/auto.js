@@ -109,6 +109,7 @@ import { kontekstFase, faseInput, roligFase } from '../kontekstFase.js';
 import { tikkAktiv, avgjørUtfall, rydd, normaliserLogg } from '../anbefalingsregnskap.js';
 import { sikkerhetFra } from '../svarKontrakt.js';
 import { avstigningTilstand } from '../avstigningUkjent.js';
+import { sporValg, filtrerSpor, sporTekst, veksleSpor } from '../sporFilter.js';
 import { vurderAvstigning, leggTilAv, ryddAv, AV_VENT_MS } from '../avstigningsregnskap.js';
 import { ombordKart } from '../ombordKart.js';
 import { grenerFra, grenLapp } from '../overgangsGrener.js';
@@ -1907,6 +1908,10 @@ const _roAnb = {}, _roGangG = {}, _roGangA = {}, _roFly = {}, _roFase = {};   //
 let _flyKart = null;   // { fly, av }: flyplassen og stoppet på anbefalt/første rad som ligger nærmest den — til kartet, med ro (v1.218.566)   // ro-tilstand for det som flimret (v1.218.558)
 let _anbKart = null;   // kortets anbefalte avgang {stoppId, ms}: kartet støtter den (v1.218.545)
 let _anbKall = null;   // kortets anbefalte avgang (call), med samme ro som _anbKart: kartet tegner linja (v1.218.697)
+// SPOR SOM FILTER (v1.218.756): spor tilhører stoppet, så valget nullstilles ved stoppbytte og lever bare i minnet. Ukjent spor skjules aldri.
+let _sporValgt = { stoppId: null, spor: [] }, _sporTilgjengelig = null, _sporUkjent = 0;
+const _sporAv = x => { const q = x && x.call && x.call.quay; return q ? (q.publicCode || kaiKode(q.id) || null) : null; };
+function nullstillSpor() { _sporValgt = { stoppId: _sporValgt.stoppId, spor: [] }; _sporUkjent = 0; }
 const _avLeterFra = { nøkkel: '', ms: 0 };   // når «leter» begynte, per retning+stopp (ro, v1.218.752)
 let _avKart = null;    // avstigningen kortet navngir (Av: …), kartets endepunkt for anbefalt linje (v1.218.697)
 let _hodeStoppId = null;   // stoppet overskriften navngir (anbefalt avgangs stopp), satt i _renderBody (v1.218.495)
@@ -3661,17 +3666,19 @@ export function filterPillerHtml(modi, linjer, skjult, skjulteL) {
 /** Delen i filterfolden: tittel, piller og «vis alle» når noe er skjult. Tom når det ikke er noe å velge. */
 export function filterDelHtml(dirs) {
   const valg = filterValg(dirs), modi = kartModi(valg), linjer = kartLinjer(valg);
-  if (!lagSynlig(modi) && !linjer.length) return '';
+  const harSpor = !!(_sporTilgjengelig && _sporTilgjengelig.length);
+  if (!lagSynlig(modi) && !linjer.length && !harSpor) return '';
   const skjult = _skjulteModi(), skjulteL = _skjulteLinjer();
   return '<div class="auto-filter-del"><div class="auto-map-modi" role="group" aria-label="Transportmidler og linjer">' + filterPillerHtml(modi, linjer, skjult, skjulteL) + '</div>'
-    + (filterAktivt(skjult, skjulteL) ? '<button type="button" class="auto-fra-knapp" data-fvis-alle="1">vis alle</button>' : '') + '</div>';
+    + (harSpor ? '<div class="auto-spor-valg" role="group" aria-label="Spor"><span class="auto-spor-tittel">Spor</span>' + _sporTilgjengelig.map(s => '<button type="button" class="mode-pill' + (_sporValgt.spor.includes(s) ? ' active' : '') + '" data-spor-veksle="' + esc(s) + '" aria-pressed="' + _sporValgt.spor.includes(s) + '">' + esc(s) + '</button>').join('') + '</div>' : '')
+    + (filterAktivt(skjult, skjulteL) || _sporValgt.spor.length ? '<button type="button" class="auto-fra-knapp" data-fvis-alle="1">vis alle</button>' : '') + '</div>';
 }
 /** Linjenummer for en filternøkkel, fra retningene (til oppsummeringen). */
 function _kodeForNøkkel(dirs) {
   const m = new Map(filterValg(dirs).map(b => [linjeNøkkel(b.linjeId, b.kode), b.kode]));
   return k => m.get(k) || null;
 }
-export function filterTekstFor(dirs) { return filterOppsummering(_skjulteModi(), _skjulteLinjer(), _kodeForNøkkel(dirs)); }
+export function filterTekstFor(dirs) { return [filterOppsummering(_skjulteModi(), _skjulteLinjer(), _kodeForNøkkel(dirs)), sporTekst(_sporValgt.spor, _sporUkjent)].filter(Boolean).join(' · '); }
 
 /**
  * SI DET (v1.218.68): lista har retninger, kartet ingen bein. Stillhet leses
@@ -6933,6 +6940,16 @@ function _tegnAutoTavle(body) {
   merkFraAndreStopp(iRetning, new Map(_stops().map(s => [s.id, s])), _tavle() && _tavle().id, s => gangTil(medKoord(s) || s));
   const del = utenEgenTur(tavleDel(iRetning, nå, (ms, call) => canCatch(ms, radGang(call, gang, gangTilStopp, perrongGang), nå), _atGrense), state.jny ? null : turSjId(hentOmbord()));   // turen du sitter på er ikke en avgang (v1.218.574)
   _obsDel = del;
+  // SPOR (v1.218.756): pillene bygges av ALLE radene før utvalget, så de blir stående; utvalget gjelder bare dette stoppet.
+  if (_sporValgt.stoppId !== (_stop && _stop.id)) _sporValgt = { stoppId: _stop && _stop.id, spor: [] };
+  _sporTilgjengelig = sporValg([...del.rekker, ...del.ikke], _sporAv);
+  if (_sporValgt.spor.length && !(_sporTilgjengelig && _sporValgt.spor.some(s => _sporTilgjengelig.includes(s)))) _sporValgt = { stoppId: _sporValgt.stoppId, spor: [] };
+  _sporUkjent = 0;
+  if (_sporValgt.spor.length) {
+    const fr = filtrerSpor(del.rekker, _sporValgt.spor, _sporAv), fi = filtrerSpor(del.ikke, _sporValgt.spor, _sporAv);
+    del.rekker = fr.synlige; del.ikke = fi.synlige; _sporUkjent = fr.ukjent + fi.ukjent;
+    [...del.rekker, ...del.ikke].forEach(x => { x.sporUkjent = _sporAv(x) == null; });
+  } else [...del.rekker, ...del.ikke].forEach(x => { if (x.sporUkjent) x.sporUkjent = false; });
   // PLATTFORM FRA REGISTERET (v1.218.592): quays uten publicCode i Journey Planner slås opp i NSR (ett oppslag per stopp), og lista tegnes på nytt når koden er der.
   [...new Set([...del.rekker, ...del.ikke].slice(0, 24).map(x => x.call && x.call.quay && !x.call.quay.publicCode && !kaiKode(x.call.quay.id) && x.call.quay.stopPlace && x.call.quay.stopPlace.id).filter(Boolean))]
     .slice(0, 6).forEach(id => hentKaiKoder(id, () => _renderBody && _renderBody()));
@@ -7272,7 +7289,7 @@ function _tegnAutoTavle(body) {
   const _ikonHtml = _reisekort
     ? filterIkonerHtml({ åpen: _filterPanel,
         retning: _retningInnhold ? { kort: _retTekst, full: 'Retning: ' + _retTekst, aktiv: _atRetning !== 'alle' || !!_rekkevidde } : null,
-        transport: _transportInnhold ? { full: 'Hvordan: transportmidler og linjer', aktiv: filterAktivt() } : null,
+        transport: _transportInnhold ? { full: 'Hvordan: transportmidler og linjer', aktiv: filterAktivt() || _sporValgt.spor.length > 0 } : null,
         steder: _stSynlig ? { full: 'Hvorfor: steder på turen', aktiv: _stederValgt.length > 0 } : null,
         visAlle: !!_aktivtTekst })
       + (_ikonPanel ? filterPanelHtml({ ..._ikonPanel, hånd: _hånd }) : '')
@@ -7363,7 +7380,8 @@ function _tegnAutoTavle(body) {
   rot.qa('[data-steder-kart]').forEach(b => b.addEventListener('click', () => {   // «vis på kartet» (v1.218.707): sentrer på stoppet i nærhetstrinnet, der markørene tegnes; kartet er ditt etterpå
     const t = _stederKart && _stederKart.anker; if (_aMap && t && Number.isFinite(t.lat) && Number.isFinite(t.lon)) { _rammer(() => _aMap.setView([t.lat, t.lon], ZOOM_TRINN.NÆRHET, { animate: false })); _filterPanel = null; _renderBody(); }
   }));
-  rot.qa('[data-fvis-alle]').forEach(b => b.addEventListener('click', () => { nullstillFilter(); _filterNy(); }));
+  rot.qa('[data-spor-veksle]').forEach(b => b.addEventListener('click', () => { _sporValgt = { stoppId: _stop && _stop.id, spor: veksleSpor(_sporValgt.spor, b.dataset.sporVeksle) }; _filterNy(); }));
+  rot.qa('[data-fvis-alle]').forEach(b => b.addEventListener('click', () => { nullstillSpor(); nullstillFilter(); _filterNy(); }));
   rot.qa('[data-fokus-filter-av]').forEach(b => b.addEventListener('click', () => {   // Fokus: nullstill alle filtre, også «hvor langt» (v1.218.699)
     nullstillFilter(); _rekkevidde = null; _område = null;
     try { storage.set(REKKEVIDDE_KEY, ''); } catch (_) {}

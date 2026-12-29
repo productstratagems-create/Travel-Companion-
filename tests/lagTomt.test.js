@@ -13,6 +13,6 @@ describe('filteret står aldri tomt (v1.218.92 → kortet v1.218.571)', () => {
     const s = fs.readFileSync('src/views/auto.js', 'utf8');
     expect(s).not.toContain('function _tegnModiKnapper');
     expect(s).not.toContain('leggTilLag(_aMap');
-    expect(s).toMatch(/if \(!lagSynlig\(modi\) && !linjer\.length\) return '';/);
+    expect(s).toMatch(/if \(!lagSynlig\(modi\) && !linjer\.length && !harSpor\) return '';/);
   });
 });

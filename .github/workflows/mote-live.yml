@@ -1,0 +1,43 @@
+name: Møte live (validering av møteplanleggeren)
+
+# Kjører scripts/mote-validering.mjs mot ekte Entur: fire faste scenarier, appens egen motor, og et kontrollsett av håndvalgte knutepunkter for å måle beslutningskvalitet.
+# Sandkassen når ikke api.entur.io, så dette er den ene veien til reelle tall. Leser bare repoet og committer ingenting: resultatet ligger i jobbsammendraget og som artefakt (mote-resultat.json).
+# RAPPORTERES SEPARAT fra mock-kjøringen (--mock bruker konstruerte svar og er ikke funn).
+on:
+  workflow_dispatch:
+    inputs:
+      dato:
+        description: 'Møtedato (YYYY-MM-DD) — en hverdag med full rutetid, helst innenfor de neste ukene'
+        required: false
+        default: '2027-01-06'
+
+permissions:
+  contents: read
+
+jobs:
+  mote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: Europe/Oslo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Møteplanlegger live
+        env:
+          DATO: ${{ inputs.dato || '2027-01-06' }}
+        run: |
+          mkdir -p /tmp/mote
+          npx vite-node scripts/mote-validering.mjs --live --dato "$DATO" --ut /tmp/mote | tee /tmp/mote/stdout.md
+      - name: Sammendrag
+        if: always()
+        run: |
+          if [ -f /tmp/mote/mote-sammendrag.md ]; then cat /tmp/mote/mote-sammendrag.md >> "$GITHUB_STEP_SUMMARY"; else echo "Ingen sammendrag (kjøringen feilet før resultat)." >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Rå JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mote-resultat
+          path: /tmp/mote/

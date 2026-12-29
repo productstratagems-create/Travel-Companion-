@@ -2127,3 +2127,11 @@ Onboarding: ingen ny kontroll; flaten er uendret
 **Ikke verifisert:** live (kjøres av deg); svakt tredjevalg fjernes ikke.
 
 Onboarding: ingen ny kontroll; flaten er uendret
+
+## 344. Møteplanleggeren: siste live-resultat og oppsummering (v1.218.768)
+
+**Hva brukeren ser:** ingenting nytt i appen. Valideringsrapporten har siste live-tall (samlet tid underveis) og en avsluttende oppsummering: hva som er rettet og live-verifisert, hva som fortsatt er svakt og hva som ikke er verifisert.
+
+**Ikke verifisert:** rådata, entur.no, ekte telefon.
+
+Onboarding: ingen brukerflate

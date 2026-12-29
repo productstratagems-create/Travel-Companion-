@@ -27,6 +27,7 @@ import { attachEventListeners, updateHeader, show, initHistory, toggleBoardMenu,
 import { initTheme } from './theme.js';
 import { initFokus } from './fokus.js';
 import { initBilTving } from './bilModus.js';
+import { initMote } from './mote/visning.js';
 import { registerServiceWorker, initOfflineBanner } from './pwa.js';
 import './views/favs.js';
 import './views/plan.js';
@@ -143,6 +144,7 @@ nullstillVaneTelling();
 initTheme();
 initFokus(document, { lukkMeny: closeBoardMenu });
 initBilTving(document);
+initMote(document);
 registerServiceWorker();
 initOfflineBanner();
 attachEventListeners();

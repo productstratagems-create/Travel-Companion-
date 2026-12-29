@@ -53,7 +53,23 @@ Skjermbilde: `docs/mote-validering/mobil-390-skjema-og-alt1.png`. Vurdering mot 
 ## 6. Bekreftede feil og begrensninger (samlet)
 Funn 1–5 i punkt 4, pluss: ingen retry/hurtigbuffer; ingen fremdrift; kun 3 personer; kun de 4 første reisene per søk; geokoder uten disambiguering; ikke noe skille på hverdag/helg i kandidatene; ingen støtte for å se rå Entur-reise fra appen.
 
-## Anbefalt neste steg (betinget)
-1. **Kjør live-workflowen** og fyll inn tallene i en ny seksjon «Observert live» (ikke gjort).
-2. Hvis gapet mot kontrollsettet er stort i minst to scenarier, er første utviklingssteg **bedre kandidatgenerering** (knutepunkt mellom deltakerne, f.eks. fra deltakernes nærmeste stopp og mellomliggende stasjoner), ikke flere funksjoner.
-3. Uavhengig av live-tallene (bekreftet i koden): fjern «tidligst felles ankomst» som grunn når fristen er satt, og la første runde inkludere minst ett sted nær en deltaker. Disse to er små, men er **ikke gjort her** (ingen utvidelse før kvaliteten er vurdert).
+## Observert live (2027-01-06, GitHub Actions run 52562526215, commit 36fa4fcd)
+**140 søk mot ekte Entur, 0 feilet.** Lest fra jobbsammendraget; artefakten `mote-resultat.json` (rå reiseforslag) er **ikke** lest (nedlasting blokkert fra sandkassen) og manuell sammenligning mot entur.no er **ikke** gjort. Koordinatene er omtrentlige.
+
+| Scenario | «så snart som mulig»: appens beste | beste i kontrollsettet | gap tidligst / lengste |
+|---|---|---|---|
+| 1 Mortensrud+Majorstuen | Oslo (pkt 1) 16:38, lengste 39 | **Bryn 16:26 (lengste 26), Helsfyr 16:32** | **12,4 / 13 min** |
+| 2 Grorud+Lysaker+Nordstrand | Oslo (pkt 2) 16:29, lengste 31 | Oslo S 16:29 | 0,2 / 2 |
+| 3 Sandvika+Lillestrøm | Oslo (pkt 3) 16:25, lengste 26 | Oslo S 16:23 (lengste 21) | 2,1 / 5 |
+| 4 Hauketo+Kjelsås+Bekkestua | Oslo (pkt 1) 16:35, lengste 31 | Oslo S 16:34 | 0,9 / −1 |
+I tre av fire scenarier ligger Oslo-sentrum innen ca. 2 min fra det beste i kontrollsettet. I scenario 1 går appen glipp av Bryn/Helsfyr (12 min tidligere, 13 min kortere lengste reise).
+
+**Bekreftede feil fra ekte data:**
+1. **«Senest 17:00» er feil modellert (størst).** Søket starter ved «klar» (16:00) og tar de 4 første avgangene; alle får beskjed om å gå ca. 16:00–16:20 til et møte kl. 17:00, med samlet venting 49–63 min (Majorstuen venter 41 min). «Når må jeg gå» er ikke det seneste tidspunktet. Gap-tallene for venting i denne modusen (19–42 min) måler dette, ikke kandidatkvalitet. Rettelse: søkevindu rundt (frist − reisetid), flere vinduer som `velgRetur`.
+2. **Møtested ved en deltakers eget område kan aldri foreslås:** Majorstuen (1), Lysaker (2), Sandvika og Lillestrøm (3) mangler i kontrolltabellene i begge moduser. Årsak i koden: `deltakerKomponenter` godtar bare kollektivrader, så gange alene gir «ukjent». (Kodelesing + manglende rader; statusen ukjent/umulig står i JSON-artefakten, ikke lest.)
+3. **De tre alternativene er nesten like:** Oslo-punktene skiller 1–6 min i felles ankomst (16:35/16:35/16:39 i scenario 4). Med frist er «tidligst felles ankomst» en uavgjort som likevel står som grunn.
+4. **Robusthet:** flere topp-rader har byttemargin 2–4 min; «tryggest margin» betyr ofte bare «ingen bytte»; sanntid leses ikke.
+5. **Gangtid 12–19 min** forekommer (Mortensrud 19 min). Startpunktene er omtrentlige; ikke verifisert mot en ekte adresse.
+
+## Anbefalt neste steg (oppdatert etter live-kjøring)
+Rangert etter effekt; **ikke gjort**, krever din beslutning: (1) **frist-søk riktig** (vindu rundt frist − reisetid, flere vinduer) — ellers er «når må jeg gå» feil; (2) **gange alene / «er allerede der»** som gyldig komponent, så deltakernes eget område kan foreslås; (3) **kandidater mellom deltakerne** (knutepunkt nær hver deltakers korridor; i scenario 1 ville Bryn/Helsfyr blitt funnet); (4) tydeligere forskjell mellom alternativene; (5) sanntidsstatus. Punkt 1–2 er rettelser av feil i prototypen, ikke ny funksjonalitet. Første produksjonsversjon bør ikke utvides før 1–3 er rettet og live-kjørt på nytt.

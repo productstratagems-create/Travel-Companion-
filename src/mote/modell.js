@@ -6,6 +6,7 @@
  */
 import { reiseRader, GÅ_MAKS_MIN } from '../reiseTil.js';
 import { legStart, legSlutt, framme } from '../etappetid.js';
+import { SPEED_MPN } from '../walkSpeed.js';
 
 export const MIN = 60_000;
 export const STATUS = Object.freeze({ OK: 'ok', UKJENT: 'ukjent', UMULIG: 'umulig' });
@@ -40,11 +41,12 @@ export function komponenterAvRad(rad, klarMs) {
  * Valget for én person mot ett møtested. Uten frist: den som er framme tidligst. Med frist: den som går SENEST og fortsatt er framme innen fristen (minst venting).
  * @param tps reisesøket (tripPatterns) eller null når søket feilet · @returns komponenter med `status`
  */
-export function deltakerKomponenter(tps, { klarMs, fristMs = null, fristSøk = null }) {
+export const OMVEI_GANG = 1.3;   // luftlinje → gangvei, som src/geo.js
+export function deltakerKomponenter(tps, { klarMs, fristMs = null, fristSøk = null, avstandM = null, gangMpm = SPEED_MPN.middels }) {
   if (!Array.isArray(tps)) return { status: STATUS.UKJENT, grunn: 'søket feilet' };
   const medFrist = Number.isFinite(fristMs);
   const rader = reiseRader(tps, klarMs, null).filter(r => r.type === 'kollektiv' && r.tp);
-  const fot = gangAlene(tps, klarMs, fristMs);
+  const fot = gangAlene(tps, klarMs, fristMs) || gangAnslag(avstandM, gangMpm, klarMs, fristMs);
   if (!rader.length && !fot) return { status: STATUS.UKJENT, grunn: 'ingen reiser i svaret' };
   const gyldige = medFrist ? rader.filter(r => r.ank <= fristMs) : rader;
   const valgt = !gyldige.length ? null : medFrist ? gyldige.reduce((a, b) => (legStart(b.tp.legs[0]) > legStart(a.tp.legs[0]) ? b : a)) : gyldige.reduce((a, b) => (b.ank < a.ank ? b : a));
@@ -53,6 +55,15 @@ export function deltakerKomponenter(tps, { klarMs, fristMs = null, fristSøk = n
   const k = fot && (!kol || fot.reiseMin <= kol.reiseMin) ? fot : kol;
   if (!k) return { status: STATUS.UMULIG, grunn: 'ingen reise rekker fram innen fristen', tidligstAnk: rader.length ? Math.min(...rader.map(r => r.ank)) : null };
   return fristSøk ? { ...k, fristSøk } : k;
+}
+
+/** Entur svarer ofte uten rene gangreiser. Da: anslag fra luftlinja (`avstandM`, meter) × OMVEI_GANG / gangfart (m/min). Merket `anslag` og sagt som «ca.» i visningen. */
+function gangAnslag(avstandM, gangMpm, klarMs, fristMs) {
+  if (!Number.isFinite(avstandM) || !(gangMpm > 0)) return null;
+  const mins = Math.ceil(avstandM * OMVEI_GANG / gangMpm);
+  if (mins > GÅ_MAKS_MIN) return null;
+  const k = gangKomponent(mins * MIN, klarMs, fristMs);
+  return k && { ...k, anslag: true };
 }
 
 /** Korteste reise som bare er gange (alle ben `foot`), innen GÅ_MAKS_MIN. Med frist går du `frist − varighet` (gange kan starte når som helst, men ikke før `klarMs`). */
@@ -65,7 +76,9 @@ function gangAlene(tps, klarMs, fristMs) {
     if (!Number.isFinite(dur) || dur < 0 || min(dur) > GÅ_MAKS_MIN) continue;
     if (!best || dur < best) best = dur;
   }
-  if (best == null) return null;
+  return best == null ? null : gangKomponent(best, klarMs, fristMs);
+}
+function gangKomponent(best, klarMs, fristMs) {
   const gå = Number.isFinite(fristMs) ? fristMs - best : klarMs;
   if (gå < klarMs) return null;
   return { status: STATUS.OK, ank: gå + best, gåKl: gå, avgKl: null, reiseMin: min(best), gangMin: min(best), bytter: 0, linjer: [], fra: null, margin: null, startMargin: min(gå - klarMs), tilFots: true };

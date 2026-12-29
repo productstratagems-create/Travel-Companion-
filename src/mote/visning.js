@@ -8,6 +8,7 @@ import { planlegg } from './motor.js';
 import { sentreForDeltakere } from './kandidater.js';
 import { geocodePlace, fetchTripFra } from '../api/entur.js';
 import { storage } from '../storage.js';
+import { loadWalkSpeed, SPEED_MPN } from '../geo.js';
 
 export const MOTE_KEY = 't.moteForsøk';
 export const moteForsøk = () => { try { return storage.get(MOTE_KEY) === '1'; } catch { return false; } };
@@ -32,7 +33,7 @@ const mintekst = varighetTekst;   // én definisjon for tidsrom (tidsromHeleAppe
 export function deltakerLinje(d) {
   const k = d.k;
   if (k.status !== STATUS.OK) return d.navn + ': ' + (k.status === STATUS.UMULIG ? 'rekker ikke fram innen fristen' : 'vet ikke (' + (k.grunn || 'ingen data') + ')');
-  if (k.tilFots) return d.navn + ': gå ' + kl(k.gåKl) + ' til fots (' + mintekst(k.gangMin) + ') → framme ' + kl(k.ank) + (d.ventMin != null ? ' · venter ' + mintekst(d.ventMin) : '');
+  if (k.tilFots) return d.navn + ': gå ' + kl(k.gåKl) + ' til fots (' + (k.anslag ? 'ca. ' : '') + mintekst(k.gangMin) + ') → framme ' + kl(k.ank) + (d.ventMin != null ? ' · venter ' + mintekst(d.ventMin) : '');
   return d.navn + ': gå ' + kl(k.gåKl) + (k.linjer.length ? ' → ' + k.linjer.join(' → ') + (k.avgKl ? ' ' + kl(k.avgKl) : '') : '') + ' → framme ' + kl(k.ank)
     + ' · gange ' + mintekst(k.gangMin) + ' · ' + (k.bytter ? k.bytter + ' bytte' + (k.bytter > 1 ? 'r' : '') : 'ingen bytte')
     + (d.ventMin != null ? ' · venter ' + mintekst(d.ventMin) : '') + (k.margin != null ? ' · byttemargin ' + mintekst(k.margin) : '') + (k.fristSøk ? ' · senere avganger ikke sjekket' : '');
@@ -86,7 +87,7 @@ export function åpneMøte(doc = document) {
     const kandidater = sentreForDeltakere(deltakere);
     const eget = ark.querySelector('#mote-mål').value.trim(); if (eget) { const p = await stedFraTekst(eget).catch(() => null); if (p) kandidater.unshift({ id: 'eget', navn: p.label || eget, pos: { lat: p.lat, lon: p.lon } }); }
     const frist = Number(sel.value) || null;
-    siste = await planlegg({ deltakere, kandidater, klarMs: Date.now(), fristMs: frist, reiser: (fra, til, ms, n) => fetchTripFra(fra, til, ms, n) });
+    siste = await planlegg({ deltakere, kandidater, klarMs: Date.now(), fristMs: frist, gangMpm: SPEED_MPN[loadWalkSpeed()] || SPEED_MPN.middels, reiser: (fra, til, ms, n) => fetchTripFra(fra, til, ms, n) });
     ut.innerHTML = moteResultatHtml(siste);
     ut.querySelectorAll('[data-mote-kopi]').forEach(b => { b.onclick = () => { try { navigator.clipboard.writeText(delingsTekst(siste.alternativer[Number(b.dataset.moteKopi)])); b.textContent = 'Kopiert'; } catch { b.textContent = 'Kunne ikke kopiere'; } }; });
   };

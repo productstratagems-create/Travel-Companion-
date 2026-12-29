@@ -4,6 +4,7 @@
  */
 import { reiseRader } from '../reiseTil.js';
 import { legStart } from '../etappetid.js';
+import { haver } from '../haversine.js';
 import { deltakerKomponenter, vurderKandidat, alternativer, STATUS } from './modell.js';
 
 export const MAKS_DELTAKERE = 3, MAKS_KANDIDATER = 5, FØRSTE_PASS = 3, REISER_PER_SØK = 4;
@@ -15,7 +16,11 @@ export const FRIST_BUFFER_MIN = 10, FRIST_REISETID_TILLEGG_MIN = 5;
  * de første avgangene, ikke de seneste. Derfor et andre søk ved `frist − reisetid − buffer`, der reisetid = korteste reise i første svar + tillegg. Svarene slås sammen.
  * @returns { tps, fristSøk? } — `tps` null når første søk feilet; `fristSøk:'bare første'` når bare det andre søket feilet (sies i visningen).
  */
-export async function søkDeltaker(reiser, fra, til, { klarMs, fristMs = null }) {
+export async function søkDeltaker(reiser, fra, til, o) {
+  const r = await søkTps(reiser, fra, til, o);
+  return { ...r, avstandM: haver(fra.lat, fra.lon, til.lat, til.lon) };   // meter; til gangeanslaget når Entur ikke svarer med rene gangreiser
+}
+async function søkTps(reiser, fra, til, { klarMs, fristMs = null }) {
   let første;
   try { første = await reiser(fra, til, klarMs, REISER_PER_SØK); } catch { return { tps: null }; }
   if (!Number.isFinite(fristMs) || !Array.isArray(første)) return { tps: første };
@@ -29,8 +34,8 @@ export async function søkDeltaker(reiser, fra, til, { klarMs, fristMs = null })
 
 async function prøv(kandidat, deltakere, o) {
   const k = await Promise.all(deltakere.map(async d => {
-    const { tps, fristSøk } = await søkDeltaker(o.reiser, d.fra, kandidat.pos, { klarMs: o.klarMs, fristMs: o.fristMs });
-    return { navn: d.navn, k: deltakerKomponenter(tps, { klarMs: o.klarMs, fristMs: o.fristMs, fristSøk }) };
+    const { tps, fristSøk, avstandM } = await søkDeltaker(o.reiser, d.fra, kandidat.pos, { klarMs: o.klarMs, fristMs: o.fristMs });
+    return { navn: d.navn, k: deltakerKomponenter(tps, { klarMs: o.klarMs, fristMs: o.fristMs, fristSøk, avstandM, gangMpm: o.gangMpm }) };
   }));
   return { id: kandidat.id, navn: kandidat.navn, v: vurderKandidat(k, { fristMs: o.fristMs }) };
 }

@@ -62,7 +62,7 @@ async function hovedprogram() {
   const vurderAlle = async (kandidater, deltakere, fristMs) => {
     const ut = [];
     for (const kd of kandidater) {
-      const k = await Promise.all(deltakere.map(async d => { const sd = await søkDeltaker(reiser, d.fra, kd.pos, { klarMs: klar, fristMs }); const tps = sd.tps; return { navn: d.navn, k: deltakerKomponenter(tps, { klarMs: klar, fristMs, fristSøk: sd.fristSøk }), rader: tps ? reiseRader(tps, klar, null).slice(0, 3).map(r => ({ linjer: r.linjer.map(l => l.kode), gåOm: r.gåOm, ank: r.ank, bytter: r.bytter, gangMin: r.gangMin })) : null }; }));
+      const k = await Promise.all(deltakere.map(async d => { const sd = await søkDeltaker(reiser, d.fra, kd.pos, { klarMs: klar, fristMs }); const tps = sd.tps; return { navn: d.navn, k: deltakerKomponenter(tps, { klarMs: klar, fristMs, fristSøk: sd.fristSøk, avstandM: sd.avstandM }), rader: tps ? reiseRader(tps, klar, null).slice(0, 3).map(r => ({ linjer: r.linjer.map(l => l.kode), gåOm: r.gåOm, ank: r.ank, bytter: r.bytter, gangMin: r.gangMin })) : null }; }));
       ut.push({ id: kd.id, navn: kd.navn, v: vurderKandidat(k.map(x => ({ navn: x.navn, k: x.k })), { fristMs }), rå: k.map(x => ({ navn: x.navn, rader: x.rader })) });
     }
     return ut;

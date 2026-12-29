@@ -75,3 +75,31 @@ describe('verktøyet deler definisjonen (kontrollsettet får samme fiks)', () =>
   const s = readFileSync('scripts/mote-validering.mjs', 'utf8');
   it('bruker søkDeltaker, ikke et eget enkeltsøk', () => { expect(s).toContain('søkDeltaker('); expect(s).not.toMatch(/tps = await reiser\(d\.fra, kd\.pos, klar, 4\)/); });
 });
+describe('gange anslått fra avstand når Entur ikke svarer med rene gangreiser (v1.218.764)', () => {
+  const SPD = 80, kol = (a) => reise({ gå: 3, d: 8, a });
+  it('REPRODUKSJON: bare kollektiv i svaret og 600 m luftlinje — tidligere ikke-gange; nå anslått til fots (ceil(600×1,3/80)=10)', () => {
+    const k = deltakerKomponenter([kol(60)], { klarMs: KLAR, avstandM: 600, gangMpm: SPD });
+    expect(k.tilFots).toBe(true); expect(k.anslag).toBe(true); expect(k.gangMin).toBe(10);
+  });
+  it('uten avstand: som før (kollektiv)', () => { expect(deltakerKomponenter([kol(60)], { klarMs: KLAR }).tilFots).toBeUndefined(); });
+  it('tom/feilet svar med nær avstand: gange anslått; langt: ukjent', () => {
+    expect(deltakerKomponenter([], { klarMs: KLAR, avstandM: 900, gangMpm: SPD }).anslag).toBe(true);
+    expect(deltakerKomponenter([], { klarMs: KLAR, avstandM: 3000, gangMpm: SPD }).status).toBe(STATUS.UKJENT);
+  });
+  it('anslaget over taket (45 min) brukes ikke; anslaget slår ikke en kortere kollektivreise', () => {
+    expect(deltakerKomponenter([], { klarMs: KLAR, avstandM: 2800, gangMpm: SPD }).status).toBe(STATUS.UKJENT);
+    expect(deltakerKomponenter([kol(15)], { klarMs: KLAR, avstandM: 900, gangMpm: SPD }).tilFots).toBeUndefined();
+  });
+  it('målt gangreise går foran anslag', () => { expect(deltakerKomponenter([fot(0, 7)], { klarMs: KLAR, avstandM: 900, gangMpm: SPD }).anslag).toBeUndefined(); });
+  it('med frist går personen frist − anslått gangtid', () => { expect(deltakerKomponenter([], { klarMs: KLAR, fristMs: FRIST, avstandM: 600, gangMpm: SPD }).gåKl).toBe(FRIST - 10 * MIN); });
+  it('søkDeltaker gir avstand i meter; visningen sier «ca.»', async () => {
+    const r = await søkDeltaker(async () => [], { lat: 59.9, lon: 10.7 }, { lat: 59.909, lon: 10.7 }, { klarMs: KLAR });
+    expect(r.avstandM).toBeGreaterThan(900); expect(r.avstandM).toBeLessThan(1100);
+    expect(deltakerLinje({ navn: 'K', ventMin: 0, k: deltakerKomponenter([], { klarMs: KLAR, avstandM: 600, gangMpm: SPD }) })).toMatch(/til fots \(ca\. /);
+  });
+  it('verktøyet sender avstand videre', () => { expect(readFileSync('scripts/mote-validering.mjs', 'utf8')).toContain('avstandM: sd.avstandM'); });
+  it('planlegg: deltaker 600 m fra møtestedet blir til fots uten at Entur gir gangreise', async () => {
+    const r = await planlegg({ deltakere: [{ navn: 'A', fra: { lat: 59.9, lon: 10.7 } }, { navn: 'B', fra: { lat: 59.95, lon: 10.8 } }], kandidater: [{ id: 'k', navn: 'K', pos: { lat: 59.9054, lon: 10.7 } }], klarMs: KLAR, gangMpm: 80, reiser: async () => [reise({ gå: 3, d: 8, a: 60 })] });
+    expect(r.alternativer[0].v.deltakere[0].k.tilFots).toBe(true);
+  });
+});

@@ -2095,3 +2095,11 @@ Onboarding: ingen brukerflate
 **Ikke verifisert:** ekte Entur (om rene gangreiser kommer i svaret) — kjøres live av deg.
 
 Onboarding: ingen ny kontroll; flaten er uendret
+
+## 340. Møteplanleggeren: gangtid anslått fra avstand (v1.218.764)
+
+**Hva brukeren ser:** er en deltaker nær nok til å gå (≤ 45 min og ikke lengre enn kollektiv), står det «gå 16:41 til fots (ca. 12 min)» også når Entur ikke gir en gangreise. Anslaget er sagt som «ca.», ikke målt. Møtested i en deltakers eget område kan dermed foreslås.
+
+**Ikke verifisert:** live (kjøres på nytt av deg); anslaget bruker luftlinje × 1,3 og brukerens gangfart.
+
+Onboarding: ingen ny kontroll; flaten er uendret

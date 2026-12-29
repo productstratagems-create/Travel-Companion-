@@ -2087,3 +2087,11 @@ Onboarding: ingen brukerflate
 **Ikke verifisert:** rå reiseforslag (artefakt ikke lest), manuell sammenligning mot entur.no og ekte telefon.
 
 Onboarding: ingen brukerflate
+
+## 339. Møteplanleggeren: frist og gange alene (v1.218.763)
+
+**Hva brukeren ser:** velger du «senest kl. …», får hver person den seneste avgangen som fortsatt rekker fram (ikke en time for tidlig). Er noen nær nok til å gå, står det «gå … til fots» i stedet for «vet ikke». Med frist er grunnen «minst samlet venting», ikke «tidligst felles ankomst». Står det «senere avganger ikke sjekket», feilet det andre søket.
+
+**Ikke verifisert:** ekte Entur (om rene gangreiser kommer i svaret) — kjøres live av deg.
+
+Onboarding: ingen ny kontroll; flaten er uendret

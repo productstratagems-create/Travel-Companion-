@@ -18,12 +18,13 @@ describe('fasit: hvilke møtesteder appen foreslår i de fire scenariene (ekte S
   });
   it('Mortensrud/Majorstuen: Sandvika og Lillestrøm er med, men bare i utvidet runde', () => { expect(navn(1).slice(3)).toEqual(['Sandvika', 'Lillestrøm']); });
 });
-describe('KJENT SVAKHET (karakterisering): med frist er «tidligst felles ankomst» lik for alle møtesteder', () => {
-  it('felles ankomst er fristen overalt, så kriteriet skiller ikke — likevel står det som grunn', async () => {
+describe('RETTET i v1.218.763 (var KJENT SVAKHET): med frist er «tidligst felles ankomst» lik for alle møtesteder — og står ikke lenger som grunn', () => {
+  it('felles ankomst er fristen overalt; grunnen er «minst samlet venting», ikke «tidligst»', async () => {
     const fristMs = T0 + 60 * 60000;
     const r = await planlegg({ deltakere: D(SCENARIER[0]), kandidater: sentreForDeltakere(D(SCENARIER[0])), klarMs: T0, fristMs, reiser: async () => [reise({ d: 10, a: 30 })] });
     expect(new Set(r.vurderte.map(v => v.v.møteMs))).toEqual(new Set([fristMs]));
-    expect(r.alternativer.some(a => a.grunner.includes('tidligst felles ankomst'))).toBe(true);
+    expect(r.alternativer.some(a => a.grunner.includes('tidligst felles ankomst'))).toBe(false);
+    expect(r.alternativer.some(a => a.grunner.includes('minst samlet venting'))).toBe(true);
   });
 });
 describe('verktøyet bruker appens egen motor, ikke en kopi', () => {

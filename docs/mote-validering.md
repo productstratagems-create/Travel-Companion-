@@ -71,5 +71,8 @@ I tre av fire scenarier ligger Oslo-sentrum innen ca. 2 min fra det beste i kont
 4. **Robusthet:** flere topp-rader har byttemargin 2–4 min; «tryggest margin» betyr ofte bare «ingen bytte»; sanntid leses ikke.
 5. **Gangtid 12–19 min** forekommer (Mortensrud 19 min). Startpunktene er omtrentlige; ikke verifisert mot en ekte adresse.
 
+## Status etter rettelser (v1.218.763) — IKKE live-verifisert
+Feil 1 (frist-søk): rettet i kode — andre søk rundt frist − reisetid − 10 min (`søkDeltaker`, delt med verktøyet); grunnen «tidligst felles ankomst» er byttet mot «minst samlet venting» når fristen er satt. Feil 2 (gange alene): rettet i kode — rene gangreiser ≤ 45 min og ikke lengre enn kollektivreisen er gyldige («går til fots»). **Åpent:** om Entur faktisk returnerer rene gangreiser i `tripPatterns` for korte avstander er ikke kjent; gjør det ikke det, vil feil 2 fortsatt vise seg live (da trengs gangestimat fra avstand). Kjør «Møte live» på nytt og sammenlign venting, «gå»-tidspunkt og om Majorstuen/Lysaker/Sandvika/Lillestrøm nå vurderes.
+
 ## Anbefalt neste steg (oppdatert etter live-kjøring)
 Rangert etter effekt; **ikke gjort**, krever din beslutning: (1) **frist-søk riktig** (vindu rundt frist − reisetid, flere vinduer) — ellers er «når må jeg gå» feil; (2) **gange alene / «er allerede der»** som gyldig komponent, så deltakernes eget område kan foreslås; (3) **kandidater mellom deltakerne** (knutepunkt nær hver deltakers korridor; i scenario 1 ville Bryn/Helsfyr blitt funnet); (4) tydeligere forskjell mellom alternativene; (5) sanntidsstatus. Punkt 1–2 er rettelser av feil i prototypen, ikke ny funksjonalitet. Første produksjonsversjon bør ikke utvides før 1–3 er rettet og live-kjørt på nytt.

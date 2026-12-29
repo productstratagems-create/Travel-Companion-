@@ -32,9 +32,10 @@ const mintekst = varighetTekst;   // én definisjon for tidsrom (tidsromHeleAppe
 export function deltakerLinje(d) {
   const k = d.k;
   if (k.status !== STATUS.OK) return d.navn + ': ' + (k.status === STATUS.UMULIG ? 'rekker ikke fram innen fristen' : 'vet ikke (' + (k.grunn || 'ingen data') + ')');
+  if (k.tilFots) return d.navn + ': gå ' + kl(k.gåKl) + ' til fots (' + mintekst(k.gangMin) + ') → framme ' + kl(k.ank) + (d.ventMin != null ? ' · venter ' + mintekst(d.ventMin) : '');
   return d.navn + ': gå ' + kl(k.gåKl) + (k.linjer.length ? ' → ' + k.linjer.join(' → ') + (k.avgKl ? ' ' + kl(k.avgKl) : '') : '') + ' → framme ' + kl(k.ank)
     + ' · gange ' + mintekst(k.gangMin) + ' · ' + (k.bytter ? k.bytter + ' bytte' + (k.bytter > 1 ? 'r' : '') : 'ingen bytte')
-    + (d.ventMin != null ? ' · venter ' + mintekst(d.ventMin) : '') + (k.margin != null ? ' · byttemargin ' + mintekst(k.margin) : '');
+    + (d.ventMin != null ? ' · venter ' + mintekst(d.ventMin) : '') + (k.margin != null ? ' · byttemargin ' + mintekst(k.margin) : '') + (k.fristSøk ? ' · senere avganger ikke sjekket' : '');
 }
 /** Teksten arrangøren kopierer og sender. */
 export function delingsTekst(alt) {

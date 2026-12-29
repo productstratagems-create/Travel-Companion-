@@ -23,6 +23,8 @@ Første runde: 3 møtesteder; resten (opptil 5) bare om ingen holder. Tak: 3 per
 | 2 | 6 | 10 |
 | 3 | 9 | 15 |
 | 4–5 | utsatt (v1 tar 3) | 20–25 hvis tillatt |
+**Med frist (v1.218.763) er det opptil to søk per person og møtested** (`søkDeltaker`: ett ved «klar», ett ved frist − reisetid − 10 min), så tallene over dobles: 2 personer 12 / 20, 3 personer 18 / 30. Uten frist som før.
+
 Bygd uten sentre innen rekkevidde: ingen forslag, appen sier det; arrangøren legger til et møtested selv.
 
 ## 5. Simulerte caser (fiktive, `tests/moteCaser.test.js`)

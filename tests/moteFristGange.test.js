@@ -1,0 +1,77 @@
+/** v1.218.763: rettelser fra live-valideringen — (1) frist-søket finner SENESTE avgang, (2) gange alene er en gyldig reise. FIKTIVE data. */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { deltakerKomponenter, alternativer, vurderKandidat, STATUS } from '../src/mote/modell.js';
+import { søkDeltaker, planlegg } from '../src/mote/motor.js';
+import { deltakerLinje } from '../src/mote/visning.js';
+import { reise, T0, m } from './moteFikstur.js';
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(T0); });
+afterEach(() => vi.useRealTimers());
+const MIN = 60000, KLAR = T0, FRIST = T0 + 120 * MIN;
+/** De 4 NESTE avgangene fra søketidspunktet (hver 10. min, 5 min gange + 20 min kollektiv), slik Entur svarer framover i tid. */
+const framover = () => vi.fn(async (fra, til, ms, n) => { const t = (ms - T0) / MIN; return Array.from({ length: n }, (_, i) => reise({ gå: 5, d: t + 10 + 10 * i, a: t + 30 + 10 * i })); });
+const fot = (a, b) => ({ legs: [{ mode: 'foot', expectedStartTime: m(a), expectedEndTime: m(b), aimedStartTime: m(a), aimedEndTime: m(b), fromPlace: { name: 'A' }, toPlace: { name: 'B' } }] });
+describe('frist: seneste avgang som fortsatt rekker fram (feil 1)', () => {
+  it('REPRODUKSJON: med frist går personen sent, ikke rett etter «klar»', async () => {
+    const reiser = framover();
+    const { tps } = await søkDeltaker(reiser, { lat: 1, lon: 1 }, { lat: 2, lon: 2 }, { klarMs: KLAR, fristMs: FRIST });
+    const k = deltakerKomponenter(tps, { klarMs: KLAR, fristMs: FRIST });
+    expect(k.status).toBe(STATUS.OK); expect(k.gåKl).toBeGreaterThanOrEqual(T0 + 85 * MIN); expect(FRIST - k.ank).toBeLessThanOrEqual(10 * MIN);
+    expect(reiser).toHaveBeenCalledTimes(2);
+  });
+  it('det andre søket ligger rundt frist − reisetid − 10 min (reisetid = korteste + 5)', async () => {
+    const reiser = framover(); await søkDeltaker(reiser, {}, {}, { klarMs: KLAR, fristMs: FRIST });
+    const andre = reiser.mock.calls[1][2]; expect(andre).toBe(FRIST - (25 + 5) * MIN - 10 * MIN);
+  });
+  it('uten frist: ett søk, som før', async () => {
+    const reiser = framover(); const r = await søkDeltaker(reiser, {}, {}, { klarMs: KLAR, fristMs: null });
+    expect(reiser).toHaveBeenCalledTimes(1); expect(r.fristSøk).toBeUndefined();
+  });
+  it('feiler bare det andre søket: det første brukes og det sies', async () => {
+    let n = 0; const reiser = vi.fn(async (f, t, ms, k) => { if (++n === 2) throw new Error('nett'); return [reise({ d: 20, a: 40 })]; });
+    const r = await søkDeltaker(reiser, {}, {}, { klarMs: KLAR, fristMs: FRIST });
+    expect(r.tps.length).toBe(1); expect(r.fristSøk).toBe('bare første');
+    expect(deltakerKomponenter(r.tps, { klarMs: KLAR, fristMs: FRIST, fristSøk: r.fristSøk }).fristSøk).toBe('bare første');
+  });
+  it('feiler det første søket: null (ukjent), ikke krasj', async () => {
+    const r = await søkDeltaker(async () => { throw new Error('nett'); }, {}, {}, { klarMs: KLAR, fristMs: FRIST });
+    expect(r.tps).toBeNull();
+  });
+  it('med frist er «tidligst felles ankomst» ikke en grunn; «minst samlet venting» er det', () => {
+    const k = (ank, venting) => ({ status: STATUS.OK, ank: T0 + ank * MIN, reiseMin: 20, gangMin: 5, bytter: 0, margin: null, startMargin: 5 });
+    const v = a => ({ id: 'x' + a, navn: 'X' + a, v: vurderKandidat([{ navn: 'A', k: k(a) }, { navn: 'B', k: k(a + 5) }], { fristMs: FRIST }) });
+    const alt = alternativer([v(100), v(110)], 3, { frist: true });
+    expect(alt.flatMap(a => a.grunner)).not.toContain('tidligst felles ankomst'); expect(alt.flatMap(a => a.grunner)).toContain('minst samlet venting');
+  });
+  it('planlegg bruker søkDeltaker: to søk per person med frist', async () => {
+    const reiser = framover();
+    await planlegg({ deltakere: [{ navn: 'A', fra: { lat: 1, lon: 1 } }, { navn: 'B', fra: { lat: 1.1, lon: 1.1 } }], kandidater: [{ id: 'k', navn: 'K', pos: { lat: 2, lon: 2 } }], klarMs: KLAR, fristMs: FRIST, reiser });
+    expect(reiser).toHaveBeenCalledTimes(4);
+  });
+});
+describe('gange alene er en gyldig reise (feil 2)', () => {
+  it('REPRODUKSJON: bare gange i svaret var «ukjent» — nå ok, til fots', () => {
+    const k = deltakerKomponenter([fot(0, 12)], { klarMs: KLAR });
+    expect(k.status).toBe(STATUS.OK); expect(k.tilFots).toBe(true); expect(k.gangMin).toBe(12); expect(k.linjer).toEqual([]); expect(k.bytter).toBe(0); expect(k.ank).toBe(T0 + 12 * MIN);
+  });
+  it('med frist går personen frist − varighet', () => {
+    const k = deltakerKomponenter([fot(0, 12)], { klarMs: KLAR, fristMs: FRIST });
+    expect(k.gåKl).toBe(FRIST - 12 * MIN); expect(k.ank).toBe(FRIST);
+  });
+  it('gange over 45 min velges ikke; gange lengre enn kollektivreisen velges ikke', () => {
+    expect(deltakerKomponenter([fot(0, 50)], { klarMs: KLAR }).status).toBe(STATUS.UKJENT);
+    const k = deltakerKomponenter([fot(0, 30), reise({ gå: 3, d: 8, a: 20 })], { klarMs: KLAR });
+    expect(k.tilFots).toBeUndefined();
+    const k2 = deltakerKomponenter([fot(0, 6), reise({ gå: 3, d: 8, a: 40 })], { klarMs: KLAR });
+    expect(k2.tilFots).toBe(true);
+  });
+  it('tom/feilet er fortsatt ukjent', () => { expect(deltakerKomponenter([], { klarMs: KLAR }).status).toBe(STATUS.UKJENT); expect(deltakerKomponenter(null, { klarMs: KLAR }).status).toBe(STATUS.UKJENT); });
+  it('visningen sier «til fots», ikke «→ linje»', () => {
+    const t = deltakerLinje({ navn: 'Kari', ventMin: 0, k: deltakerKomponenter([fot(0, 12)], { klarMs: KLAR }) });
+    expect(t).toMatch(/til fots/); expect(t).not.toMatch(/ingen bytte/);
+  });
+});
+describe('verktøyet deler definisjonen (kontrollsettet får samme fiks)', () => {
+  const s = readFileSync('scripts/mote-validering.mjs', 'utf8');
+  it('bruker søkDeltaker, ikke et eget enkeltsøk', () => { expect(s).toContain('søkDeltaker('); expect(s).not.toMatch(/tps = await reiser\(d\.fra, kd\.pos, klar, 4\)/); });
+});

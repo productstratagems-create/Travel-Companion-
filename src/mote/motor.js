@@ -7,7 +7,7 @@ import { legStart } from '../etappetid.js';
 import { haver } from '../haversine.js';
 import { deltakerKomponenter, vurderKandidat, alternativer, STATUS } from './modell.js';
 
-export const MAKS_DELTAKERE = 3, MAKS_KANDIDATER = 5, FØRSTE_PASS = 3, REISER_PER_SØK = 4;
+export const MAKS_DELTAKERE = 3, MAKS_KANDIDATER = 6, FØRSTE_PASS = 3, REISER_PER_SØK = 4;
 
 export const FRIST_BUFFER_MIN = 10, FRIST_REISETID_TILLEGG_MIN = 5;
 
@@ -37,7 +37,7 @@ async function prøv(kandidat, deltakere, o) {
     const { tps, fristSøk, avstandM } = await søkDeltaker(o.reiser, d.fra, kandidat.pos, { klarMs: o.klarMs, fristMs: o.fristMs });
     return { navn: d.navn, k: deltakerKomponenter(tps, { klarMs: o.klarMs, fristMs: o.fristMs, fristSøk, avstandM, gangMpm: o.gangMpm }) };
   }));
-  return { id: kandidat.id, navn: kandidat.navn, v: vurderKandidat(k, { fristMs: o.fristMs }) };
+  return { id: kandidat.id, navn: kandidat.navn, gruppe: kandidat.gruppe || null, hvem: kandidat.hvem || null, v: vurderKandidat(k, { fristMs: o.fristMs }) };
 }
 
 /**

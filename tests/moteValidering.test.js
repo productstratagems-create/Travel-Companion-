@@ -8,7 +8,7 @@ import { reise, T0 } from './moteFikstur.js';
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(T0); });
 afterEach(() => vi.useRealTimers());
 const D = s => s.folk.map(n => ({ navn: n, fra: { lat: STEDER[n][0], lon: STEDER[n][1] } }));
-describe('fasit: hvilke møtesteder appen foreslår i de fire scenariene (ekte SENTRA-kode)', () => {
+describe('fasit (HISTORISK, før v1.218.765): statiske SENTRA-kandidater — `sentreForDeltakere` beholdes som sentrum-kilde; appen bruker nå `kandidaterForDeltakere`', () => {
   const navn = id => sentreForDeltakere(D(SCENARIER.find(s => s.id === id))).map(k => k.navn);
   it('de tre første er alltid de tre Oslo-punktene (innen ~1,2 km av hverandre)', () => {
     for (const id of [1, 2, 3, 4]) expect(navn(id).slice(0, 3).every(n => n.startsWith('Oslo (punkt')), 'scenario ' + id).toBe(true);

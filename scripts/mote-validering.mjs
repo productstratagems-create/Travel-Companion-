@@ -51,7 +51,8 @@ async function hovedprogram() {
   if (MODUS === 'mock') globalThis.fetch = mockFetch(klar);
   const { fetchTripFra } = await import('../src/api/entur.js');
   const { planlegg, søkDeltaker } = await import('../src/mote/motor.js');
-  const { sentreForDeltakere, geografiskMidtpunkt } = await import('../src/mote/kandidater.js');
+  const { kandidaterForDeltakere, geografiskMidtpunkt } = await import('../src/mote/kandidater.js');
+  const { fetchNearbyStops } = await import('../src/api/stops.js');
   const { deltakerKomponenter, vurderKandidat, STATUS } = await import('../src/mote/modell.js');
   const { reiseRader } = await import('../src/reiseTil.js');
   const kall = { n: 0, feil: 0 };
@@ -69,7 +70,7 @@ async function hovedprogram() {
   };
   for (const s of SCENARIER) {
     const deltakere = s.folk.map(n => ({ navn: n, fra: { lat: STEDER[n][0], lon: STEDER[n][1] } }));
-    const kandidater = sentreForDeltakere(deltakere), sc = { ...s, midtpunkt: geografiskMidtpunkt(deltakere), appKandidater: kandidater.map(k => k.navn), moduser: {} };
+    const kandidater = (await kandidaterForDeltakere(deltakere, { stoppNær: (la, lo) => fetchNearbyStops(la, lo) })).kandidater, sc = { ...s, midtpunkt: geografiskMidtpunkt(deltakere), appKandidater: kandidater.map(k => k.navn), moduser: {} };
     for (const [modus, fristMs] of [['senest 17:00', frist], ['så snart som mulig fra 16:00', null]]) {
       const før = kall.n;
       const app = await planlegg({ deltakere, kandidater, klarMs: klar, fristMs, reiser });

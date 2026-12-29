@@ -38,6 +38,7 @@ describe('korttekst og kort', () => {
     // S1 (v1.218.616): kortet og regnskapet leser ÉN inndata, `_margInn`.
     const a = readFileSync('src/views/auto.js', 'utf8');
     expect(a).toMatch(/margin: marginTekst\(_margInn\)/);
-    expect(a).toMatch(/const _margInn = anb \? \{ gåOm: anb\.rad\.gåOm, ved: !!anbGang && Number\.isFinite\(anbGang\.dist\) && anbGang\.dist <= AT_STOP_M, minTilAvgang: /);
+    expect(a).toMatch(/const _margFor = \(rad, g\) => \(\{ gåOm: rad\.gåOm, ved: !!g && Number\.isFinite\(g\.dist\) && g\.dist <= AT_STOP_M, minTilAvgang: /);   // v1.218.770: ÉN definisjon per kort
+    expect(a).toContain('const _margInn = anb ? _margFor(anb.rad, anbGang) : null;');
   });
 });

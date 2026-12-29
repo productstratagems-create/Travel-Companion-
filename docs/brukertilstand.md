@@ -2143,3 +2143,11 @@ Onboarding: ingen brukerflate
 **Ikke verifisert:** ekte geokoder (hvor ofte første treff er feil; om 300 m-klyngen passer), ekte «Min posisjon»-dialog på iPhone, tastaturet foran feltene, lyst tema. Den sperrede «Finn»-knappen er ikke tydelig dempet på skjermbildet (ikke endret).
 
 Onboarding: feilen står der du skriver (finner: ja, forstår: ja, verdi: ja); ingen egen introduksjon
+
+## 346. Fokus: ett anbefalt kort per retning med «alle» (v1.218.770)
+
+**Hva brukeren ser:** velger du «alle» og trykker Fokus, står det ett kort per retning du har avgang i (hjemover, mot sentrum, …), hver med sin første avgang du rekker og retningschipen nederst til høyre. Maks tre; resten foldet. Retninger uten avgang du rekker sies i en dempet linje. Én valgt retning: ett kort som før.
+
+**Ikke verifisert:** ekte avganger/retningsdom, skjermhøyde på telefonen (tre kort fyller skjermen), lyst tema; kartet følger fortsatt ett kort.
+
+Onboarding: chipen er den samme som på vanlige kort og kan trykkes for å velge retningen; ingen egen introduksjon

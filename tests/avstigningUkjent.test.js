@@ -42,7 +42,7 @@ describe('tegnes på kortet og i fokusboksen', () => {
   });
   it('kilden: auto.js bruker modulen og sender den videre', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
-    expect(s).toMatch(/avstigningTilstand\(/); expect(s.match(/avUkjent: _avUkjent/g).length).toBe(2); expect(s).toMatch(/meld, avUkjent: _avUkjent \}\)/);
+    expect(s).toMatch(/avstigningTilstand\(/); expect(s.match(/avUkjent: _avUkjent/g).length).toBe(1); expect(s).toContain("avUkjent: første ? _avUkjent : ''");   // v1.218.770: fokuskortene via `ett(...)`, bare første kort; expect(s).toMatch(/meld, avUkjent: _avUkjent \}\)/);
   });
 });
 

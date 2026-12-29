@@ -114,7 +114,7 @@ describe('«Av:» i handlingskortet (v1.218.645)', () => {
     expect(avstigningMål(null)).toBeNull();
   });
   it('auto.js gir kortet fasen og «Av» (samme kilder som linja under kortet)', () => {
-    expect(auto).toMatch(/fokusHandlingHtml\(\{[^}]*fase: _fasePå, av: _avFokus/);
+    expect(auto).toMatch(/fokusHandlingHtml\(\{[^}]*fase: første \? _fasePå : '', av: første \? _avFokus : null/);   // v1.218.770: bare det første (globale) kortet
     expect(auto).toMatch(/const _avFokus = _atRetning === .mot. \?/);   // v1.218.697: regnes alltid (kartet tegner linja til samme avstigning)
   });
 });

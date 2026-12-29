@@ -135,3 +135,5 @@ Med «alle» valgt og retningsraden synlig står en liten etikett nederst til h�
 Retnings-chippen på radene velger retningen, nøyaktig som knappen i menyen: begge kaller `_velgRetning(id)` i `src/views/auto.js` (valget lagres; «hjem» uten stopp åpner forslag/innstilling). Chippen er `span role="button"` med `data-retning-valg` (raden er selv en `<button>`, så den kan ikke nøstes), tastatur Enter/mellomrom, og trykket stopper raden og folden. En chip uten tilsvarende knapp i menyen er ren tekst. Ikke prøvd med ekte berøring på telefon.
 Uten understrek (v1.218.748): kanten og aksentfargen sier at chippen er trykkbar.
 Uten aksentfarget kant (v1.218.749): standardkanten; teksten i aksentfarge er markøren.
+
+Fokus med «alle» retninger (v1.218.770): chipen står også i Fokus-kortene (nederst til høyre), samme komponent som på vanlige kort.

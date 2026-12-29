@@ -195,6 +195,7 @@ import { velgAnbefalt, stabiliserAnbefalt, marginTekst, gjennomførbarhet, merTe
 import { lesOptimalisering } from '../anbefalingValg.js';
 import { anbefalingKortHtml, anbefalingAndreHtml } from '../ui/anbefalingKort.js';
 import { fokusHandlingHtml } from '../ui/fokusHandling.js';
+import { anbefalingerPerRetning, fokusRetningerHtml } from '../ui/fokusRetninger.js';
 import { fokusOmbordHtml } from '../ui/fokusOmbord.js';
 import { fokusPå, fokusFolder, settVekk } from '../fokus.js';
 import { vekkTikk } from '../ui/fokusVekk.js';
@@ -7178,7 +7179,8 @@ function _tegnAutoTavle(body) {
     return f;
   })();
   // ÉN inndata for margin og gjennomførbarhet: kortet og regnskapet leser det samme (S1, v1.218.616).
-  const _margInn = anb ? { gåOm: anb.rad.gåOm, ved: !!anbGang && Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M, minTilAvgang: Math.floor((anb.rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (anbGang || {}).målt !== false, posGrå: posGrå(_posState()) } : null;
+  const _margFor = (rad, g) => ({ gåOm: rad.gåOm, ved: !!g && Number.isFinite(g.dist) && g.dist <= AT_STOP_M, minTilAvgang: Math.floor((rad.ms - nå) / 60000), buf: loadWalkBuffer(), målt: (g || {}).målt !== false, posGrå: posGrå(_posState()) });   // ÉN definisjon, per kort (v1.218.770)
+  const _margInn = anb ? _margFor(anb.rad, anbGang) : null;
   const _radStatus = id => { const r = [...del.ikke, ...del.rekker].find(x => x.call && x.call.serviceJourney && x.call.serviceJourney.id === id); return r ? { finnes: true, rekker: !!r.rekker, innstilt: !!r.innstilt } : { finnes: false, rekker: false, innstilt: false }; };
   _regnskapTikk(anb, nå, { gang: anbGang, fase: _fasePå, margInn: _margInn, radStatus: _radStatus });
   // FOKUSVISNING, vekkelinja (v1.218.642): lista er foldet i Fokus, så en innstilt/uoppnåelig anbefaling sier ifra her.
@@ -7275,7 +7277,18 @@ function _tegnAutoTavle(body) {
   const _aktivtTekst = aktivtValgTekst({ retning: _atRetning, retningTekst: _retningTekst(_atRetning), rekkevidde: harRekkevidde(_atRetning) ? _rekkevidde : null, rekkeTekst: REKKEVIDDE_TEKST[_rekkevidde] || '' });
   // «Viser bare: …» (v1.218.701) står i kortformen ikke lenger i lista, men som «Vis alle» i Reisen-raden (v1.218.737): samme opplysning som retningsknappen, ikke to ganger.
   const _aktivtValg = _reisekort ? '' : aktivtValgHtml({ tekst: _aktivtTekst }, esc);
-  const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + _aktivtValg + _avSteder + (_ombFokusKort || _etterKort || (anb && fokusPå() ? fokusHandlingHtml({ a: anb, gang: _gangFokus, margin: marginTekst(_margInn), nå, fase: _fasePå, av: _avFokus, avUkjent: _avUkjent }) : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, tittel: _ikkeSammeReise ? 'Neste du rekker' : '', a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld, avUkjent: _avUkjent }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
+  // FOKUS (v1.218.770): med «alle» retninger ett kort per retning (samme chip som vanlige kort); ellers ett kort som før. Fase/avstigning hører til det globale anbefalte kortet og står bare på det.
+  const _fokusKortHtml = () => {
+    const ett = (a, gang, merke, første) => fokusHandlingHtml({ a, gang, margin: marginTekst(_margFor(a.rad, gang)), nå, fase: første ? _fasePå : '', av: første ? _avFokus : null, avUkjent: første ? _avUkjent : '', retningMerke: merke });
+    if (!_visMerke) return ett(anb, _gangFokus, null, true);
+    const r = anbefalingerPerRetning({ rekker: del.rekker, rekkefølge: knappValg, tekstFor: _retningTekst, velg: rs => { const x = velgAnbefalt(rs, _krit); return x && x.rad ? stabiliserAnbefalt(x, rs, _hodeStoppId, _stoppAvRad) : null; } });
+    if (!r.kort.length) return ett(anb, _gangFokus, null, true);
+    return fokusRetningerHtml(r, (k, i) => {
+      const g = k.a.rad === anb.rad ? _gangFokus : (() => { const rr = k.a.rad, m = _gangMålt(rr.rekk ? { lat: rr.rekk.stopp.lat, lon: rr.rekk.stopp.lon } : (rr.call && rr.call._fra ? medKoord(rr.call._fra) : _stop)); return m ? { ...m, ved: Number.isFinite(m.dist) && m.dist <= AT_STOP_M } : null; })();
+      return ett(k.a, g, k.tekst ? { tekst: k.tekst, id: k.id } : null, k.a.rad === anb.rad);
+    });
+  };
+  const _bodyHtml0 = _ovRkHtml + _fokusFilterLinje + _aktivtValg + _avSteder + (_ombFokusKort || _etterKort || (anb && fokusPå() ? _fokusKortHtml() : '')) + (anb ? anbefalingKortHtml({ fase: _fasePå, tittel: _ikkeSammeReise ? 'Neste du rekker' : '', a: anb, i: del.ikke.length + del.rekker.indexOf(anb.rad), gang: anbGang ? { ...anbGang, ved: Number.isFinite(anbGang.dist) && anbGang.dist <= AT_STOP_M } : null, margin: marginTekst(_margInn), nå, meld, avUkjent: _avUkjent }) : '') + (_reisekort ? '' : retningKnapper + (harRekkevidde(_atRetning) ? rekkeviddeRadHtml(_rekkevidde, rekkeTall) : '') + transportFoldHtml(alleDirs) + stederFoldHtml(_stederValgt, _stederStatus, _stederGrunn, _stederDelvis)) + (_atRetning === ETT_BYTTE_VALG ? ebHtml /* ETT BYTTE (eksperiment) */ : rader.length
     // FØRSTE KORT OVER KANTEN (v1.218.245): ingen «neste avganger herfra» —
     // lista sier det selv. «N avganger du ikke rekker» står OVER kortene, lukket
     // (v1.218.301, bestilt): de er ofte innen rekkevidde likevel — du løper, bussen

@@ -11,7 +11,7 @@
  * i normaltilstand bærer heroen («gå nå», «gå om N») både handlingen og marginen. Ingen opplysning står to ganger (test).
  */
 import { esc, clk, NEDTELLING_MAKS_MIN, fmtMins } from './fmt.js';
-import { gåStort, endretSted } from './tavleRad.js';
+import { gåStort, endretSted, retningChipHtml } from './tavleRad.js';
 import { linjemerke } from './linjemerke.js';
 import { plattformTekst } from '../bytte.js';
 import { kaiKode } from '../api/kaiKode.js';
@@ -49,7 +49,7 @@ export function fokusStatus(x, margin) {
 }
 
 /** @param {{a:object, gang?:{mins:number,målt?:boolean,ved?:boolean}|null, margin?:object|null, nå:number, fase?:string, av?:{navn:string, ms:number}|null}} o */
-export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '', av = null, avUkjent = '' }) {
+export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '', av = null, avUkjent = '', retningMerke = null }) {
   if (!a || !a.rad) return '';
   if (fase === 'ombord') return '';   // eget kort (skive 2); lista under står som før
   const vis = new Set(kortElementer(fase));
@@ -91,5 +91,6 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
     + (stor ? '<div class="fh-tall' + (stram ? ' fh-stram' : '') + '" data-el="hero">' + stor + '</div>' : '')
     + (støtte ? '<div class="fh-rad">' + støtte + '</div>' : '')
     + avHtml + avUkjentHtml
+    + (retningMerke && retningMerke.tekst ? '<div class="fh-chip">' + retningChipHtml(retningMerke.tekst, retningMerke.id || '') + '</div>' : '')   // v1.218.770: «alle» retninger → hvert kort sier hva det gjelder, nederst til høyre
     + '</section>';
 }

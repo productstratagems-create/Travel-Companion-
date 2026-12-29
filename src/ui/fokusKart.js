@@ -14,3 +14,17 @@ export function fokusBein(bein, anbefalt, ankerId) {
   const m = Math.floor(anbefalt.ms / 60000);
   return (bein || []).filter(b => Number.isFinite(b.ms) && Math.floor(b.ms / 60000) === m);
 }
+
+/** KARTKNAPPEN I FOKUS (v1.218.757): avgang ⇄ ankomst. Ankomst = de siste stoppene på den anbefalte linja inn mot avstigningen/endestoppet. Ingen koordinater eller ingen linje: null — ingenting gjettes. Ren. */
+import { ZOOM } from './kartRamme.js';
+export const ANKOMST_STOPP = 4;
+export function ankomstRamme(linje) {
+  const med = (linje || []).filter(s => s && Number.isFinite(s.lat) && Number.isFinite(s.lon));
+  return med.length ? { pts: med.slice(-ANKOMST_STOPP).map(s => [s.lat, s.lon]), maksZoom: ZOOM.NÆRHET } : null;
+}
+export const nesteSide = side => (side === 'ankomst' ? 'avgang' : 'ankomst');
+/** Hva et trykk gjør, eller sier at ankomsten er ukjent. */
+export function sideTekst(side, harMål) {
+  if (!harMål) return 'ankomst ukjent';
+  return side === 'ankomst' ? 'vis avgang' : 'vis ankomst';
+}

@@ -2039,3 +2039,11 @@ Onboarding: ingen ny kontroll; kjente knapper.
 **Ikke verifisert:** ekte spordata og telefon.
 
 Onboarding: sporpillene står i det eksisterende transportpanelet; ingen introduksjon.
+
+## 333. Kartknapp i Fokus: avgang ⇄ ankomst (v1.218.757)
+
+**Hva brukeren ser:** på kartet i Fokus står én knapp. Trykk bytter mellom avgangsfokus (deg, stoppet, gangruta) og ankomstfokus (de siste stoppene på linja inn mot der du går av, eller endestoppet). Er ankomsten ukjent, står knappen merket «ankomst ukjent». Ny anbefaling gir avgangsfokus igjen.
+
+**Ikke verifisert:** ekte linjegeometri og utseendet på telefon.
+
+Onboarding: knappen står i kartets vanlige knappesøyle og sier hva et trykk gjør; ingen introduksjon.

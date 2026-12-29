@@ -64,7 +64,7 @@ describe('kartutsnittet følger gangruta (v1.218.144)', () => {
   });
   it('kartet bruker rammen, og et nytt valg nullstiller «du har dratt i kartet»', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
-    expect(s).toMatch(/const rammePts = gåRamme \? gåRamme : sentrert/);
+    expect(s).toMatch(/const rammePts = _ankomstAkt \? _ankomstPts\.pts : gåRamme \? gåRamme : sentrert/);
     expect(s).toMatch(/_gåHitVis = _gåHitVis === b\.dataset\.gaa \? null : b\.dataset\.gaa; _aKey = ''; _aUserMoved = false;/);
   });
 });

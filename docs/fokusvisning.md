@@ -158,3 +158,6 @@ Fokus (helheten: fra, reisen og til) har en egen knapp med ordet «Fokus» førs
 
 ## Toppen i Fokus (v1.218.754)
 Med Fokus på og handlingsboksen vist foldes REISEN-raden (`#auto-ikoner`) og «7 ▾»/✦ (`.auto-chips`); stoppnavnet og faktalinja (gangtid, kompass) står. Valgt retning står som én dempet linje `.fokus-retning` (ikke foldbar; bare når retningen ikke er «alle»). De to knappene i overskriftsraden er uendret (v1.218.755): ◐ gjenoppretter vanlig visning (☰ i vis-alt-tilstand; huskes per visning), «Fokus» slår Fokus av/på. Uten anbefaling foldes ingenting. Bundet av `tests/fokusTopp.test.js`.
+
+## Kartknapp: avgang ⇄ ankomst (v1.218.757)
+Kartverktøysøylen er foldet i Fokus, men én knapp (`#auto-map-side`) står igjen når Fokus-kartet er aktivt (anbefaling vist): «avgang» (som før: deg, stoppet, gangruta, linja ut) ⇄ «ankomst» (de siste ≤ 4 stoppene inn mot avstigningen eller endestoppet, `ankomstRamme` i `src/ui/fokusKart.js`). Uten kjent linje/mål er knappen merket «ankomst ukjent» og gjør ingenting. Ny anbefaling gir «avgang» igjen. Trykk ramer inn på nytt også etter at du har rørt kartet; ellers er kartet ditt. Bundet av `tests/fokusKartSide.test.js`.

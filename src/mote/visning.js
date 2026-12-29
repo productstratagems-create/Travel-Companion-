@@ -10,6 +10,7 @@ import { fetchNearbyStops } from '../api/stops.js';
 import { geocodePlace, fetchTripFra } from '../api/entur.js';
 import { storage } from '../storage.js';
 import { loadWalkSpeed, SPEED_MPN } from '../geo.js';
+import { løsSted, statusTekst, samme, posisjonsFeil } from './stedvalg.js';
 
 export const MOTE_KEY = 't.moteForsøk';
 export const moteForsøk = () => { try { return storage.get(MOTE_KEY) === '1'; } catch { return false; } };
@@ -59,40 +60,96 @@ export function moteResultatHtml(res) {
   return ut.join('') + tom + rest.join('') + '<div class="mote-fot">' + res.kall + ' reisesøk' + (res.utvidet ? ' (utvidet fordi ingen holdt i første runde)' : '') + (res.begrenset ? ' · begrenset til 3 personer og 5 møtesteder' : '') + '.</div>';
 }
 
-async function stedFraTekst(tekst) { const r = await geocodePlace(tekst); return r && r[0] ? { lat: r[0].lat, lon: r[0].lon, label: r[0].label } : null; }
-const minPos = () => new Promise(ok => { try { navigator.geolocation.getCurrentPosition(p => ok({ lat: p.coords.latitude, lon: p.coords.longitude }), () => ok(null), { timeout: 8000 }); } catch { ok(null); } });
+const søkSted = t => geocodePlace(t);
+/** Min posisjon, med årsak ved feil (avslått ≠ utilgjengelig ≠ for lang tid). @returns { pos } | { feil:string } */
+const minPos = () => new Promise(ok => { try { navigator.geolocation.getCurrentPosition(p => ok({ pos: { lat: p.coords.latitude, lon: p.coords.longitude } }), e => ok({ feil: posisjonsFeil(e && e.code) }), { timeout: 8000 }); } catch { ok({ feil: posisjonsFeil(0) }); } });
 
 export function åpneMøte(doc = document) {
   if (doc.getElementById('mote-ark')) return;
   const ark = doc.createElement('div'); ark.id = 'mote-ark'; ark.className = 'mote-ark';
-  const rad = i => '<div class="mote-rad"><input class="mote-navn" placeholder="Navn" value="' + (i === 0 ? 'Meg' : '') + '"><input class="mote-sted" placeholder="' + (i === 0 ? 'Startsted (tom = min posisjon)' : 'Startsted (adresse eller sted)') + '"></div>';
+  const rad = i => '<div class="mote-rad"><div class="mote-rad-i"><input class="mote-navn" maxlength="40" placeholder="Navn" value="' + (i === 0 ? 'Meg' : '') + '"><input class="mote-sted" maxlength="120" autocomplete="off" placeholder="' + (i === 0 ? 'Startsted (tom = min posisjon)' : 'Startsted (adresse eller sted)') + '"></div><div class="mote-status" aria-live="polite"></div></div>';
   ark.innerHTML = '<div class="mote-boks"><div class="mote-topp"><b>Møteplanlegger (forsøk)</b><button type="button" id="mote-lukk" class="pref-btn">Lukk</button></div>'
     + '<div class="mote-hint">Skriv inn hvor hver person starter. Ingenting deles; du kopierer teksten selv.</div>' + [0, 1, 2].map(rad).join('')
     + '<label class="mote-lab">Frist <select id="mote-frist"><option value="">så snart som mulig</option></select></label>'
-    + '<input id="mote-mål" class="mote-sted" placeholder="Eget møtested (valgfritt)"><button type="button" id="mote-finn" class="mote-finn pref-btn">Finn møtested</button>'
+    + '<div class="mote-felt"><input id="mote-mål" class="mote-sted" maxlength="120" autocomplete="off" placeholder="Eget møtested (valgfritt)"><div class="mote-status" aria-live="polite"></div></div>'
+    + '<button type="button" id="mote-finn" class="mote-finn pref-btn">Finn møtested</button>'
     + '<div id="mote-ut" class="mote-ut"></div></div>';
   doc.body.appendChild(ark);
   const sel = ark.querySelector('#mote-frist'), nå = Date.now();
   for (let t = Math.ceil((nå + 30 * 60000) / (15 * 60000)) * 15 * 60000, n = 0; n < 12; n++, t += 30 * 60000) { const o = doc.createElement('option'); o.value = String(t); o.textContent = 'senest ' + kl(t); sel.appendChild(o); }
   ark.querySelector('#mote-lukk').onclick = () => ark.remove();
-  let siste = null;
-  ark.querySelector('#mote-finn').onclick = async () => {
-    const ut = ark.querySelector('#mote-ut'); ut.textContent = 'Leter …';
-    const rader = [...ark.querySelectorAll('.mote-rad')].map(r => ({ navn: r.querySelector('.mote-navn').value.trim(), sted: r.querySelector('.mote-sted').value.trim() }));
-    const deltakere = [];
-    for (const [i, r] of rader.entries()) {
-      if (!r.sted && i !== 0) continue;
-      const fra = r.sted ? await stedFraTekst(r.sted).catch(() => null) : await minPos();
-      if (!fra) { ut.textContent = 'Fant ikke startstedet for ' + (r.navn || 'person ' + (i + 1)) + '. Prøv en adresse eller et stedsnavn.'; return; }
-      deltakere.push({ navn: r.navn || 'Person ' + (i + 1), fra });
+  const finn = ark.querySelector('#mote-finn'), ut = ark.querySelector('#mote-ut');
+  const radEl = [...ark.querySelectorAll('.mote-rad')], mål = ark.querySelector('#mote-mål');
+  const stedInput = r => r.querySelector('.mote-sted'), statusEl = inp => (inp.closest('.mote-rad') || inp.closest('.mote-felt')).querySelector('.mote-status');
+  const navnFor = inp => { const r = inp.closest('.mote-rad'); const n = r && r.querySelector('.mote-navn').value.trim(); return n || (r ? 'person ' + (radEl.indexOf(r) + 1) : 'møtestedet'); };
+
+  /** Tegner statuslinjen fra feltets løsning: det appen forstod, eller hvorfor ikke, og de andre treffene som ett-trykks valg. */
+  function tegn(inp) {
+    const el = statusEl(inp), res = inp._res, st = statusTekst(res, inp.value);
+    el.textContent = ''; inp.removeAttribute('aria-invalid');
+    if (!st) return;
+    const t = doc.createElement('span'); t.className = 'mote-st-' + st.tone; t.textContent = st.tekst;
+    if (res && res.status === 'ok' && inp._valgt) t.textContent = '✓ ' + (inp._valgt.label || inp.value.trim());
+    el.appendChild(t);
+    if (st.tone === 'feil') inp.setAttribute('aria-invalid', 'true');
+    const andre = res && res.status === 'ok' ? [res.valgt, ...(res.alternativer || [])].filter(x => x !== inp._valgt) : [];
+    if (andre.length) {
+      const d = doc.createElement('div'); d.className = 'mote-alt-valg'; d.appendChild(doc.createTextNode('Ikke riktig? '));
+      andre.forEach(a => { const b = doc.createElement('button'); b.type = 'button'; b.className = 'mote-valg'; b.textContent = a.label || 'annet treff'; b.onclick = () => { inp._valgt = a; tegn(inp); sjekkLike(); }; d.appendChild(b); });
+      el.appendChild(d);
     }
-    if (deltakere.length < 2) { ut.textContent = 'Legg inn minst to startsteder.'; return; }
-    ut.textContent = 'Leter etter møtesteder …';
-    const gen = await kandidaterForDeltakere(deltakere, { stoppNær: (la, lo) => fetchNearbyStops(la, lo) }), kandidater = gen.kandidater;
-    const eget = ark.querySelector('#mote-mål').value.trim(); if (eget) { const p = await stedFraTekst(eget).catch(() => null); if (p) kandidater.unshift({ id: 'eget', navn: p.label || eget, pos: { lat: p.lat, lon: p.lon } }); }
-    const frist = Number(sel.value) || null;
-    siste = await planlegg({ deltakere, kandidater, klarMs: Date.now(), fristMs: frist, gangMpm: SPEED_MPN[loadWalkSpeed()] || SPEED_MPN.middels, fremdrift: (i, n) => { ut.textContent = 'Leter … ' + i + ' av ' + n; }, reiser: (fra, til, ms, n) => fetchTripFra(fra, til, ms, n) });
-    ut.innerHTML = moteResultatHtml(siste);
-    ut.querySelectorAll('[data-mote-kopi]').forEach(b => { b.onclick = () => { try { navigator.clipboard.writeText(delingsTekst(siste.alternativer[Number(b.dataset.moteKopi)])); b.textContent = 'Kopiert'; } catch { b.textContent = 'Kunne ikke kopiere'; } }; });
+  }
+  /** To startsteder på samme sted: sagt (ikke blokkert) — et møte mellom dem gir ingen mening, men brukeren eier valget. */
+  function sjekkLike() {
+    const med = radEl.map(r => stedInput(r)).filter(i => i._valgt);
+    med.forEach(i => { const el = statusEl(i); const gammel = el.querySelector('.mote-lik'); if (gammel) gammel.remove(); });
+    for (let a = 0; a < med.length; a++) for (let b = a + 1; b < med.length; b++) if (samme(med[a]._valgt, med[b]._valgt)) {
+      const n = doc.createElement('div'); n.className = 'mote-lik'; n.textContent = 'Samme sted som ' + navnFor(med[a]) + ' — da er det ikke noe å møtes om.'; statusEl(med[b]).appendChild(n);
+    }
+  }
+  const oppdaterFinn = () => { finn.disabled = [...radEl.map(stedInput), mål].some(i => i._res && i._res.status !== 'ok'); };
+  async function løs(inp) {
+    const tekst = inp.value;
+    if (!tekst.trim()) { inp._res = null; inp._valgt = null; tegn(inp); oppdaterFinn(); return null; }
+    const res = await løsSted(tekst, { søk: søkSted });
+    if (inp.value !== tekst) return null;   // brukeren har skrevet videre: dette svaret gjelder ikke lenger
+    inp._res = res; inp._valgt = res.status === 'ok' ? res.valgt : null; tegn(inp); sjekkLike(); oppdaterFinn();
+    return res;
+  }
+  [...radEl.map(stedInput), mål].forEach(inp => {
+    inp.addEventListener('input', () => { inp._res = null; inp._valgt = null; statusEl(inp).textContent = ''; inp.removeAttribute('aria-invalid'); oppdaterFinn(); sjekkLike(); });
+    inp.addEventListener('blur', () => { if (inp.value.trim()) løs(inp); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (inp.value.trim()) løs(inp); } });
+  });
+  const feilPå = (inp, tekst) => { const el = statusEl(inp); el.textContent = ''; const t = doc.createElement('span'); t.className = 'mote-st-feil'; t.textContent = tekst; el.appendChild(t); inp.setAttribute('aria-invalid', 'true'); try { inp.focus(); } catch { /* ingen fokus i testmiljø */ } };
+
+  let siste = null;
+  finn.onclick = async () => {
+    if (finn.disabled) return;
+    finn.disabled = true; ut.textContent = 'Sjekker stedene …';
+    try {
+      const deltakere = [];
+      for (const [i, r] of radEl.entries()) {
+        const inp = stedInput(r), navn = r.querySelector('.mote-navn').value.trim();
+        if (!inp.value.trim()) {
+          if (i === 0) { const m = await minPos(); if (!m.pos) { feilPå(inp, 'Min posisjon: ' + m.feil + '. Skriv et sted i stedet.'); ut.textContent = ''; return; } deltakere.push({ navn: navn || 'Meg', fra: m.pos }); continue; }
+          if (navn) { feilPå(inp, 'Mangler startsted for ' + navn + '.'); ut.textContent = ''; return; }
+          continue;
+        }
+        const res = inp._res || await løs(inp);
+        if (!res || res.status !== 'ok' || !inp._valgt) { ut.textContent = ''; if (inp._res) { tegn(inp); try { inp.focus(); } catch { /* */ } } return; }
+        deltakere.push({ navn: navn || 'Person ' + (i + 1), fra: { lat: inp._valgt.lat, lon: inp._valgt.lon } });
+      }
+      if (deltakere.length < 2) { ut.textContent = 'Legg inn minst to startsteder.'; return; }
+      let egetSted = null;
+      if (mål.value.trim()) { const res = mål._res || await løs(mål); if (!res || res.status !== 'ok' || !mål._valgt) { ut.textContent = ''; if (mål._res) { tegn(mål); try { mål.focus(); } catch { /* */ } } return; } egetSted = mål._valgt; }
+      ut.textContent = 'Leter etter møtesteder …';
+      const gen = await kandidaterForDeltakere(deltakere, { stoppNær: (la, lo) => fetchNearbyStops(la, lo) }), kandidater = gen.kandidater;
+      if (egetSted) kandidater.unshift({ id: 'eget', navn: egetSted.label || mål.value.trim(), pos: { lat: egetSted.lat, lon: egetSted.lon } });
+      const frist = Number(sel.value) || null;
+      siste = await planlegg({ deltakere, kandidater, klarMs: Date.now(), fristMs: frist, gangMpm: SPEED_MPN[loadWalkSpeed()] || SPEED_MPN.middels, fremdrift: (i, n) => { ut.textContent = 'Leter … ' + i + ' av ' + n; }, reiser: (fra, til, ms, n) => fetchTripFra(fra, til, ms, n) });
+      ut.innerHTML = moteResultatHtml(siste);
+      ut.querySelectorAll('[data-mote-kopi]').forEach(b => { b.onclick = () => { try { navigator.clipboard.writeText(delingsTekst(siste.alternativer[Number(b.dataset.moteKopi)])); b.textContent = 'Kopiert'; } catch { b.textContent = 'Kunne ikke kopiere'; } }; });
+    } finally { oppdaterFinn(); }
   };
 }

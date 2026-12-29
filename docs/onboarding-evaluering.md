@@ -365,3 +365,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 278 | 1.218.766 | Møteplanleggeren: utvalg etter rolle, alle steder prøves, fremdrift (ingen ny kontroll). | Onboarding: ingen ny kontroll; flaten er uendret |
 | 279 | 1.218.767 | Møteplanleggeren: samlet tid underveis med frist (ingen ny kontroll; ett tall i bunnlinja). | Onboarding: ingen ny kontroll; flaten er uendret |
 | 280 | 1.218.768 | Møteplanleggeren: siste live-resultat og oppsummering i valideringsrapporten (ingen brukerflate). | Onboarding: ingen brukerflate |
+| 281 | 1.218.769 | Møteplanleggeren: validering av stedfeltene (status under feltet, valg ved flertydig treff, egne feiltekster). Finner/forstår/verdi: ja — feilen står der du skriver. | Onboarding: feilen står der du skriver; ingen egen introduksjon |

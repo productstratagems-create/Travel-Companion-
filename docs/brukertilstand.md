@@ -2135,3 +2135,11 @@ Onboarding: ingen ny kontroll; flaten er uendret
 **Ikke verifisert:** rådata, entur.no, ekte telefon.
 
 Onboarding: ingen brukerflate
+
+## 345. Møteplanleggeren: validering av adresse- og stedsfeltene (v1.218.769)
+
+**Hva brukeren ser:** under hvert stedfelt står det hva appen forstod («✓ Lillestrøm stasjon, Lillestrøm») eller hvorfor ikke (fant ikke, nettfeil, utenfor Norge, for kort tekst). Andre treff står som små valg («Ikke riktig? …»). Samme startsted for to personer sies. «Min posisjon» sier om den er avslått, utilgjengelig eller tok for lang tid. «Eget møtested» som ikke finnes stopper søket i stedet for å bli ignorert. «Finn møtested» er sperret til feltene er gyldige.
+
+**Ikke verifisert:** ekte geokoder (hvor ofte første treff er feil; om 300 m-klyngen passer), ekte «Min posisjon»-dialog på iPhone, tastaturet foran feltene, lyst tema. Den sperrede «Finn»-knappen er ikke tydelig dempet på skjermbildet (ikke endret).
+
+Onboarding: feilen står der du skriver (finner: ja, forstår: ja, verdi: ja); ingen egen introduksjon

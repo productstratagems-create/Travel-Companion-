@@ -1727,7 +1727,7 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .mote-boks { width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; background: var(--bg, #0f1b2d); color: var(--fg, #e8eef7); border-radius: 16px 16px 0 0; padding: 14px; box-sizing: border-box; }
 .mote-topp { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .mote-hint, .mote-grunn, .mote-sum, .mote-fot, .mote-vetikke { font-size: 12px; opacity: .75; margin: 4px 0; }
-.mote-rad { display: flex; gap: 6px; margin: 6px 0; }
+.mote-rad { margin: 6px 0; } .mote-rad-i { display: flex; gap: 6px; } .mote-felt { margin: 6px 0; }
 .mote-navn { width: 28%; } .mote-sted { flex: 1; width: 100%; box-sizing: border-box; }
 .mote-boks input, .mote-boks select { font-size: 16px; padding: 8px; border-radius: 8px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; }
 .mote-lab { display: block; margin: 8px 0; }
@@ -1735,3 +1735,7 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .mote-alt { border: 1px solid rgba(128,128,128,.35); border-radius: 12px; padding: 10px; margin: 10px 0; }
 .mote-d { font-size: 14px; margin: 4px 0; }
 .mote-type { font-size: 12px; opacity: .75; font-weight: 400; }
+
+.mote-status { font-size: 13px; margin: 3px 0 0; min-height: 0; } .mote-st-ok { opacity: .85; } .mote-st-feil { color: var(--bad, #ff8a80); font-weight: 600; } .mote-lik { opacity: .8; margin-top: 2px; }
+.mote-alt-valg { margin-top: 3px; opacity: .85; } .mote-valg { background: none; border: 1px solid rgba(128,128,128,.4); border-radius: 12px; color: inherit; font-size: 12px; padding: 3px 8px; margin: 2px 4px 2px 0; cursor: pointer; }
+.mote-boks input[aria-invalid="true"] { border-color: var(--bad, #ff8a80); }

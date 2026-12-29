@@ -31,6 +31,8 @@ Første runde: 3 møtesteder; resten (opptil 5) bare om ingen holder. Tak: 3 per
 
 **Kriterier (v1.218.767):** uten frist: tidligst felles ankomst · korteste lengste reise · tryggest margin. Med frist (felles ankomst er lik fristen): **minst samlet tid underveis** (reise + venting for alle, `samletTidMin`) · korteste lengste reise · tryggest margin; resten fylles etter minst tid. Bare venting valgte steder med 55–58 min reise.
 
+**Stedfeltene (v1.218.769, `src/mote/stedvalg.js`):** hvert felt løses ved forlatt felt/Enter (ett oppslag, hurtigbuffer per tekst) og sier hva appen forstod («✓ …») med de andre treffene (klynge 300 m, ≤ 3) som ett-trykks valg. Egne tekster for: for kort/lang/tegn, fant ikke, nettfeil (bufres ikke), utenfor Norge (blokkerer), samme sted som en annen (sagt, blokkerer ikke), navn uten startsted, eget møtested som ikke finnes (blokkerer; var ignorert stille), min posisjon avslått / utilgjengelig / for lang tid. «Finn» er sperret til alle utfylte felt er gyldige og gjenbruker løsningene (ingen ekstra kall).
+
 Bygd uten sentre innen rekkevidde: ingen forslag, appen sier det; arrangøren legger til et møtested selv.
 
 ## 5. Simulerte caser (fiktive, `tests/moteCaser.test.js`)

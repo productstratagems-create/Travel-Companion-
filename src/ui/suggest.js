@@ -77,7 +77,8 @@ export function bindPlaceInput(input, sugg, fetchFn, onPick) {
     }, DEBOUNCE_MS);
   };
 
-  const onBlur = () => setTimeout(hide, BLUR_MS);
+  // Forlater du feltet, skal ikke et svar som er på vei (eller en ventende debounce) åpne lista etterpå (v1.218.772).
+  const onBlur = () => { clearTimeout(timer); seq++; setTimeout(hide, BLUR_MS); };
 
   input.addEventListener('input', onInput);
   input.addEventListener('blur', onBlur);

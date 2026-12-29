@@ -1721,3 +1721,16 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .anb-av-ukjent,.fh-av-ukjent{grid-column:1/-1;margin:.2rem 0 0;font-size:.82rem;color:var(--muted,#8a94a6)}
 .fokus-retning{font-size:.85rem;color:var(--muted,#8a94a6);margin:.15rem 0 .4rem}
 .auto-spor-valg{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin-top:.5rem}.auto-spor-tittel{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#8a94a6);margin-right:.2rem}.at-spor-ukjent{font-size:.7rem;color:var(--muted,#8a94a6)}
+
+/* Møteplanlegger (forsøk, v1.218.760): ark som bare finnes når innstillingen er på */
+.mote-ark { position: fixed; inset: 0; z-index: 3000; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+.mote-boks { width: 100%; max-width: 520px; max-height: 92vh; overflow: auto; background: var(--bg, #0f1b2d); color: var(--fg, #e8eef7); border-radius: 16px 16px 0 0; padding: 14px; box-sizing: border-box; }
+.mote-topp { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.mote-hint, .mote-grunn, .mote-sum, .mote-fot, .mote-vetikke { font-size: 12px; opacity: .75; margin: 4px 0; }
+.mote-rad { display: flex; gap: 6px; margin: 6px 0; }
+.mote-navn { width: 28%; } .mote-sted { flex: 1; width: 100%; box-sizing: border-box; }
+.mote-boks input, .mote-boks select { font-size: 16px; padding: 8px; border-radius: 8px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; }
+.mote-lab { display: block; margin: 8px 0; }
+.mote-finn { width: 100%; margin: 10px 0; padding: 12px; font-size: 16px; border-radius: 10px; }
+.mote-alt { border: 1px solid rgba(128,128,128,.35); border-radius: 12px; padding: 10px; margin: 10px 0; }
+.mote-d { font-size: 14px; margin: 4px 0; }

@@ -2063,3 +2063,11 @@ Onboarding: ingen ny kontroll; kartet viser det kortet sier.
 **Ikke verifisert:** ekte Overpass-treff (nås ikke fra sandkassen).
 
 Onboarding: ingen ny kontroll; chipsene fantes og virker igjen.
+
+## 336. Møteplanlegger (forsøk) (v1.218.760)
+
+**Hva brukeren ser:** Innstillinger har en ny «møteplanlegger (forsøk)», av som standard. Med den på kan du åpne et ark, skrive inn 2–3 startsteder, velge frist og få inntil tre møtesteder med hver persons avgang, gange, byttemargin og venting, og kopiere teksten til hver. Med den av er appen uendret.
+
+**Ikke verifisert:** ekte Entur-svar for flere startpunkter, telefon.
+
+Onboarding: forsøk bak innstilling; forklaring står i innstillingsteksten; ingen introduksjon.

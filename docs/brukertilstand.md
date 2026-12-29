@@ -2047,3 +2047,11 @@ Onboarding: sporpillene står i det eksisterende transportpanelet; ingen introdu
 **Ikke verifisert:** ekte linjegeometri og utseendet på telefon.
 
 Onboarding: knappen står i kartets vanlige knappesøyle og sier hva et trykk gjør; ingen introduksjon.
+
+## 334. Fokus-kartet rammer anbefalt avgangssted (v1.218.758)
+
+**Hva brukeren ser:** i Fokus er avgangskartet sentrert rundt deg og stedet anbefalingen går fra (f.eks. Øgården), med gangruta dit, ikke bare overskriftens stopp. Skifter anbefalt stopp, rammes kartet inn på nytt; ellers er det ditt.
+
+**Ikke verifisert:** ekte kart med live data (bare rene tester); hvorfor stoppet manglet i nærstopplista.
+
+Onboarding: ingen ny kontroll; kartet viser det kortet sier.

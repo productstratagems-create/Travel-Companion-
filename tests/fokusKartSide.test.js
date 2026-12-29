@@ -37,7 +37,7 @@ describe('koblingen (kildebinding)', () => {
   it('nullstilling, trykk-vakt og ramme er bundet', () => {
     expect(s).toContain("if (_sideNøkkel !== _sideAnb) { _sideAnb = _sideNøkkel; _kartSide = 'avgang'; }");
     expect(s).toContain('if (!_sideHarMål) return;');
-    expect(s).toContain('const rammePts = _ankomstAkt ? _ankomstPts.pts : gåRamme');
+    expect(s).toContain('const rammePts = _ankomstAkt ? _ankomstPts.pts : _avgR ? _avgR.pts : gåRamme');
   });
   it('ankomst rammer inn med ankomstRamme og aldri etter at du har rørt kartet uten trykk', () => {
     expect(s).toMatch(/ankomstRamme\(/); expect(s).toMatch(/_aUserMoved = false; _aFitKey = ''; _aKey = ''; _renderMap\(\);\s*\}\s*\}\)/);

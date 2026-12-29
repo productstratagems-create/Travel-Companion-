@@ -28,3 +28,19 @@ export function sideTekst(side, harMål) {
   if (!harMål) return 'ankomst ukjent';
   return side === 'ankomst' ? 'vis avgang' : 'vis ankomst';
 }
+
+/**
+ * AVGANGSFOKUS I FOKUS-KARTET (v1.218.758). Rammen er deg og STEDET ANBEFALINGEN GÅR FRA (kortets «fra Øgården»), ikke overskriftens stopp: de er ikke alltid det samme, og stedet du skal gå til må stå i bildet.
+ * Hodet tas med bare når det er et annet stopp kortet navngir. Anbefalt stopp leses fra id (ikke fra nærstopplista, der det kan mangle). Ingen punkter: null — vanlig ramme.
+ * @param {{du?:{lat:number,lon:number}|null, anbefalt?:object|null, hode?:object|null, gang?:Array<[number,number]>|null}} o
+ */
+export function avgangRamme({ du = null, anbefalt = null, hode = null, gang = null } = {}) {
+  const ok = p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon);
+  if (!ok(anbefalt)) return null;
+  const pts = [];
+  if (ok(du)) pts.push([du.lat, du.lon]);
+  pts.push([anbefalt.lat, anbefalt.lon]);
+  if (ok(hode) && !(hode.id && anbefalt.id && hode.id === anbefalt.id)) pts.push([hode.lat, hode.lon]);
+  (gang || []).forEach(p => { if (Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) pts.push([p[0], p[1]]); });
+  return { pts, maksZoom: ZOOM.GANG };
+}

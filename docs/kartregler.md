@@ -303,3 +303,6 @@ Rekkefølge i den faste toppen: **Fra** (`#auto-where` + `#auto-her`: stoppet, g
 
 ## Linja på kartet også med «alle» (v1.218.750)
 Den anbefalte avgangens linje tegnes til avstigningen når den er kjent (mot sentrum, jobb, hjem), ellers til linjas endestopp (`endestoppFor`: siste stopp etter påstigningen, avgangens egne kall), med lappen «endestopp · navn» mot «av her · navn». Kartrammen endres ikke (§4/§5); linja kan fortsette utenfor bildet. Uten Enturs form tegnes bare stoppene (§ linjegeometri). Bundet av `tests/anbefaltLinjeAlle.test.js`.
+
+## Fokus-kartet rammer stedet anbefalingen går fra (v1.218.758)
+Rapportert: kortet sa «74 fra Øgården · 15 min å gå», men kartet var sentrert rundt deg og Mortensrud (overskriftens stopp); Øgården lå utenfor bildet. `avgangRamme` (`src/ui/fokusKart.js`) rammer inn deg + anbefalt stopp (fra id, ikke fra nærstopplista) + gangpunktene dit; overskriftens stopp tas med bare når det er et annet stopp. Rammenøkkelen følger anbefalt stopp-id, så kartet rammes inn på nytt bare når anbefalt stopp skifter (§4/§5). Ankomstfokus er uendret. Bundet av `tests/fokusKartAvgang.test.js`.

@@ -3,16 +3,18 @@
  * Ren (ingen DOM/state): gruppering, rekkefølge, tak og «ingen du rekker» er definert her; auto.js tegner kortene med `fokusHandlingHtml`.
  * Retningen er DEN SAMME dommen som chipen (`x.retningMerkeId`, `retningMerke` i src/retningsvalg.js): kortet og chipen kan ikke være uenige.
  */
-import { esc } from './fmt.js';
+import { esc, clk, varighetTekst } from './fmt.js';
 
 /**
  * @param rekker     avgangene du rekker, hver med `retningMerkeId` ('' = retning ukjent)
  * @param rekkefølge retningsknappenes id-er i rekkefølge (uten «alle»)
  * @param velg       rader → anbefalt ({rad,…}) eller null
  * @param tekstFor   id → chipteksten
- * @returns {{ kort:{id,tekst,a}[], tomme:{id,tekst}[] }}   (v1.218.771: ingen tak — hver retning har sitt kort; ruller du, ruller du)
+ * @param ikke       avgangene du IKKE rekker ({retningMerkeId, ms, gåOm, innstilt}): skiller «for sent» fra «ingenting går» (v1.218.775)
+ * @param forklarIngen id → egen forklaring når ingenting går (f.eks. «ingen herfra når hjem-stoppene dine nå»), ellers standardteksten
+ * @returns {{ kort:{id,tekst,a}[], tomme:{id,tekst,grunn:'forSent'|'ingen',nesteMs?,forSentMin?,forklaring?}[] }}   (v1.218.771: ingen tak — hver retning har sitt kort; ruller du, ruller du)
  */
-export function anbefalingerPerRetning({ rekker = [], rekkefølge = [], velg, tekstFor = id => id }) {
+export function anbefalingerPerRetning({ rekker = [], rekkefølge = [], velg, tekstFor = id => id, ikke = [], forklarIngen = () => '' }) {
   const grupper = new Map();
   for (const x of rekker) { if (!x) continue; const id = x.retningMerkeId || ''; if (!grupper.has(id)) grupper.set(id, []); grupper.get(id).push(x); }
   const ider = [...rekkefølge.filter(id => id && id !== 'alle'), ...[...grupper.keys()].filter(id => id && !rekkefølge.includes(id)), ''];   // ukjent retning sist; filtreres aldri bort
@@ -20,14 +22,25 @@ export function anbefalingerPerRetning({ rekker = [], rekkefølge = [], velg, te
   for (const id of ider) {
     const a = grupper.has(id) ? velg(grupper.get(id)) : null;
     if (a && a.rad) alle.push({ id, tekst: id ? tekstFor(id) : '', a });
-    else if (id) tomme.push({ id, tekst: tekstFor(id) });
+    else if (id) {
+      const sene = (ikke || []).filter(x => x && !x.innstilt && (x.retningMerkeId || '') === id && Number.isFinite(x.ms)).sort((a, b) => a.ms - b.ms);
+      if (sene.length) { const x = sene[0]; tomme.push({ id, tekst: tekstFor(id), grunn: 'forSent', nesteMs: x.ms, forSentMin: Number.isFinite(x.gåOm) && x.gåOm < 0 ? Math.ceil(-x.gåOm) : null }); }
+      else tomme.push({ id, tekst: tekstFor(id), grunn: 'ingen', forklaring: forklarIngen(id) || '' });
+    }
   }
   return { kort: alle, tomme };
 }
 
-/** Kortene og den dempede linja for retninger uten avgang du rekker. @param tegn (k, indeks) → kortets html */
+/** Én linje per retning uten kort: sier om det er FOR SENT eller om INGENTING GÅR (v1.218.775). Én definisjon, bundet av test. */
+export function ingenTekst(t) {
+  const hode = String(t.tekst || '').charAt(0).toUpperCase() + String(t.tekst || '').slice(1);
+  if (t.grunn === 'forSent') return hode + ': neste går ' + clk(t.nesteMs) + ' — du rekker den ikke' + (t.forSentMin ? ' (' + varighetTekst(t.forSentMin) + ' for sent)' : '');
+  return hode + ': ' + (t.forklaring || 'ingen avganger herfra nå');
+}
+
+/** Kortene og de dempede linjene (én per retning) for retninger uten avgang du rekker. @param tegn (k, indeks) → kortets html */
 export function fokusRetningerHtml(r, tegn) {
   if (!r) return '';
   return r.kort.map((k, i) => tegn(k, i)).join('')
-    + (r.tomme.length ? '<div class="fokus-ingen">Ingen du rekker: ' + r.tomme.map(t => esc(t.tekst)).join(' · ') + '</div>' : '');
+    + r.tomme.map(t => '<div class="fokus-ingen">' + esc(ingenTekst(t)) + '</div>').join('');
 }

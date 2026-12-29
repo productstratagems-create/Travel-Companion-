@@ -1,7 +1,7 @@
 /** v1.218.770: Fokus med «alle» retninger — ett kort per retning, chip nederst til høyre. FIKTIVE avganger. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { anbefalingerPerRetning, fokusRetningerHtml } from '../src/ui/fokusRetninger.js';
+import { anbefalingerPerRetning, fokusRetningerHtml, ingenTekst } from '../src/ui/fokusRetninger.js';
 import { fokusHandlingHtml } from '../src/ui/fokusHandling.js';
 import { velgAnbefalt } from '../src/anbefaling.js';
 const NÅ = Date.UTC(2026, 11, 29, 20, 0);
@@ -23,7 +23,7 @@ describe('ett kort per retning', () => {
   it('retning uten avgang du rekker: sies, ikke stillhet', () => {
     const x = kjør([rad('mot', 4, '71', 'X')], ['hjem', 'mot', 'andre']);
     expect(x.kort.map(k => k.id)).toEqual(['mot']); expect(x.tomme.map(t => t.id)).toEqual(['hjem', 'andre']);
-    expect(fokusRetningerHtml(x, k => '<i>' + k.id + '</i>')).toContain('Ingen du rekker: hjemover · andre retninger');
+    const h = fokusRetningerHtml(x, k => '<i>' + k.id + '</i>'); expect(h).toContain('Hjemover: ingen avganger herfra nå'); expect(h).toContain('Andre retninger: ingen avganger herfra nå'); expect(h.match(/fokus-ingen/g).length).toBe(2); expect(h).not.toContain('Ingen du rekker:');
   });
   it('INGEN tak (v1.218.771): fem retninger gir fem kort, ingen fold', () => {
     const ider = ['hjem', 'jobb', 'fly', 'mot', 'andre'], R = ider.map((id, i) => rad(id, 5 + i, String(70 + i), 'X'));
@@ -46,5 +46,31 @@ describe('koblingen i auto.js', () => {
     expect(s).toContain("if (!_visMerke) return ett(anb, _gangFokus, null, true);");
     expect(s).toContain("return ett(k.a, g, k.tekst ? { tekst: k.tekst, id: k.id } : null, k.a.rad === anb.rad);");
     expect(s).toContain("const _margInn = anb ? _margFor(anb.rad, anbGang) : null;");
+  });
+});
+describe('«ingen du rekker» sier hvorfor (v1.218.775)', () => {
+  const ikke = (id, min, gåOm, ekstra = {}) => ({ retningMerkeId: id, ms: NÅ + min * 60000, gåOm, ...ekstra });
+  const k2 = (ikkeL, rek = [], rf = ['mot', 'fly', 'hjem']) => anbefalingerPerRetning({ rekker: rek, rekkefølge: rf, velg, tekstFor: id => TEKST[id] || id, ikke: ikkeL, forklarIngen: id => (id === 'hjem' ? 'ingen herfra når hjem-stoppene dine nå' : '') });
+  it('REPRODUKSJON (skjermbildet): modusen «ett bytte unna» er ikke en retning, og hver retning får sin egen grunn', () => {
+    const x = k2([ikke('mot', 5, -3)], [], ['mot', 'fly', 'ETT_BYTTE']);
+    expect(x.tomme.map(t => t.id)).toEqual(['mot', 'fly', 'ETT_BYTTE']);   // modusen filtreres i auto.js (kildebinding under); modulen tar det den får
+    expect(x.tomme[0].grunn).toBe('forSent'); expect(x.tomme[0].forSentMin).toBe(3); expect(x.tomme[1].grunn).toBe('ingen');
+  });
+  it('tekstene: for sent (med/uten minutter), ingenting går, egen forklaring; tidligste avgang vinner; innstilt teller ikke', () => {
+    const x = k2([ikke('mot', 9, -1), ikke('mot', 5, -3), ikke('fly', 4, 2, { innstilt: true }), ikke('hjem', 6, undefined)]);
+    const t = x.tomme; const klokke = ms => new Date(ms).toTimeString().slice(0, 5);
+    expect(ingenTekst(t[0])).toMatch(/^Mot sentrum: neste går \d\d[:.]\d\d — du rekker den ikke \(3 min for sent\)$/);
+    expect(ingenTekst(t[1])).toBe('Mot flyplassen: ingen avganger herfra nå');   // bare en innstilt: ingenting går
+    expect(ingenTekst(t[2])).toMatch(/^Hjemover: neste går \d\d[:.]\d\d — du rekker den ikke$/);   // ukjent gåOm: ingen påstått tall
+    expect(klokke(NÅ)).toBeTruthy();
+  });
+  it('egen forklaring brukes når ingenting går', () => {
+    const x = k2([], [], ['hjem']); expect(ingenTekst(x.tomme[0])).toBe('Hjemover: ingen herfra når hjem-stoppene dine nå');
+  });
+  it('retning med kort står ikke i lista; «vis alt» skjuler linjene; modusen filtreres i auto.js', () => {
+    const x = k2([ikke('mot', 5, -3)], [rad('mot', 20, '71', 'X')]); expect(x.tomme.map(t => t.id)).toEqual(['fly', 'hjem']);
+    expect(readFileSync('src/style/fokus.css', 'utf8')).toContain('html[data-fokus-alt="v-auto"] #v-auto .fokus-ingen,');
+    const a = readFileSync('src/views/auto.js', 'utf8');
+    expect(a).toContain('rekkefølge: knappValg.filter(k => k !== ETT_BYTTE_VALG'); expect(a).toContain('ikke: del.ikke');
   });
 });

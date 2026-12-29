@@ -79,7 +79,7 @@ import { retningDom, hjemoverDom, flyDom, jobboverDom, besteHjem } from '../reis
 import { kontekstStopp, foretrukket } from '../reisekontekst.js';
 import { rangerAvstigning, avstigningTekst, sentrumAvstigning, sentrumAvstigningTekst, avstigningMål, mønstreMedTur, avstigningGjelderTur, avstigningForTur, turAvstigningTekst } from '../avstigningsvalg.js';
 import { områderFor, erOmrådeValg } from '../mulighetsoppdagelse.js';
-import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg, retningMerke } from '../retningsvalg.js';
+import { AT_RETNINGER, AT_RETNING_TEKST, filtrerRetning, retningsvalg, retningMerke, tomForklaring } from '../retningsvalg.js';
 import { bussForhold } from '../bussForhold.js';
 import { bussTekst, bussKortTekst } from '../ui/bussTekst.js';
 import { BUSS_RADER_INNEN_MIN, BUSS_MAKS_LINJER } from '../terskler.js';
@@ -7121,7 +7121,7 @@ function _tegnAutoTavle(body) {
   };
   const _råAnb = _råAnbFor(anb);
   // FOKUS «ALLE» (v1.218.773): ett kort per retning → kartet tegner alle de anbefalte reisene, hver med ro per retning.
-  const _perRetning = _reisekort && tilFots && _visMerke && fokusPå() && anb ? anbefalingerPerRetning({ rekker: del.rekker, rekkefølge: knappValg, tekstFor: _retningTekst, velg: rs => { const x = velgAnbefalt(rs, _krit); return x && x.rad ? stabiliserAnbefalt(x, rs, _hodeStoppId, _stoppAvRad) : null; } }) : null;
+  const _perRetning = _reisekort && tilFots && _visMerke && fokusPå() && anb ? anbefalingerPerRetning({ rekker: del.rekker, rekkefølge: knappValg.filter(k => k !== ETT_BYTTE_VALG /* ETT BYTTE (eksperiment): en modus, ikke en retning (v1.218.775) */), tekstFor: _retningTekst, ikke: del.ikke, forklarIngen: id => (id === 'hjem' || id === 'jobb' ? tomForklaring(id) : ''), velg: rs => { const x = velgAnbefalt(rs, _krit); return x && x.rad ? stabiliserAnbefalt(x, rs, _hodeStoppId, _stoppAvRad) : null; } }) : null;
   const _roAnbV = roligVerdi(_roAnb, _råAnb, o => anbefalingKartNøkkel(o.k) + '|' + (o.as ? o.as.id : '-'), Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: KART_RO_BYTT_MS });
   _anbKart = _roAnbV ? _roAnbV.k : null;
   _anbListe = _perRetning ? ekstraReiserForKart({ kort: _perRetning.kort, primærNøkkel: anbefalingKartNøkkel(_anbKart), råFor: _råAnbFor, ro: (id, rå) => roligVerdi(_roAnbL[id] || (_roAnbL[id] = {}), rå, o => anbefalingKartNøkkel(o.k) + '|' + (o.as ? o.as.id : '-'), Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: KART_RO_BYTT_MS }), nøkkel: anbefalingKartNøkkel, rydd: ider => { for (const k of Object.keys(_roAnbL)) if (!ider.includes(k)) delete _roAnbL[k]; } }) : (Object.keys(_roAnbL).forEach(k => delete _roAnbL[k]), []);

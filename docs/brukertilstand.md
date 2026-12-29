@@ -2183,3 +2183,11 @@ Onboarding: kartet sier nå det samme som kortene; ingen egen introduksjon
 **Ikke verifisert:** at dette er hele årsaken til at knappen ikke virket (funnet i koden, ikke observert); ekte kart. Prøv: åpne Fokus-kartet og trykk ⇥ to ganger.
 
 Onboarding: knappen gjør det den lover; ingen egen introduksjon
+
+## 351. Fokus: «ingen du rekker» forklart per retning (v1.218.775)
+
+**Hva brukeren ser:** i stedet for «Ingen du rekker: mot Oslo sentrum · mot Gardermoen · ett bytte unna» står én linje per retning som sier om det er for sent (neste går 00:05, 3 min for sent) eller om ingenting går herfra nå. «Ett bytte unna» (en modus) er borte fra lista, og linjene vises ikke i «vis alt».
+
+**Ikke verifisert:** minuttene mot ekte avganger og gangtid.
+
+Onboarding: teksten forklarer seg selv; ingen egen introduksjon

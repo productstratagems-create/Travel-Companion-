@@ -843,9 +843,9 @@ describe('ett bytte: klikkbare retningskort', () => {
 
 describe('ett bytte: isolert og lett å rulle tilbake', () => {
   const a = readFileSync('src/views/auto.js', 'utf8');
-  it('alle krokene i auto.js er merket, og det er bare tretten (fem for lista, én for kartet, to for «hvor langt», v1.218.308; én for kartets rekkevidde, v1.218.699; «ett bytte unna» har ingen rekkevidderad, v1.218.320)', () => {
+  it('alle krokene i auto.js er merket, og det er bare fjorten (fem for lista, én for kartet, to for «hvor langt», v1.218.308; én for kartets rekkevidde, v1.218.699; «ett bytte unna» har ingen rekkevidderad, v1.218.320)', () => {
     const linjer = a.split('\n').filter(l => /ETT_BYTTE|ettBytte/.test(l));
-    expect(linjer.length).toBe(13);
+    expect(linjer.length).toBe(14);   // v1.218.775: +1 — modusen filtreres ut av Fokus-retningene
     expect(linjer.every(l => /ETT BYTTE \(eksperiment\)/.test(l))).toBe(true);
   });
   it('valget huskes ikke: etter omlasting står tavla på et kjent valg', () => {

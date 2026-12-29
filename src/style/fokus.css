@@ -48,6 +48,6 @@ html[data-fokus-alt="v-auto"] #v-auto .fokus-ingen,html[data-fokus-alt="v-auto"]
 .auto-steder-status{margin:.5rem 0 .2rem;font-size:.82rem;color:var(--text-dim,#94a3b8)}
 .mode-pill-n{margin-left:.3rem;font-weight:700;color:var(--accent)}
 
-/* «Alle» retninger (v1.218.770): chipen nederst til høyre; «ingen du rekker» */
-.fh-chip{display:flex;justify-content:flex-end;margin-top:.45rem}
+/* «Alle» retninger (v1.218.770): chipen øverst til høyre (v1.218.776); «ingen du rekker» */
+.fh-topp{display:flex;justify-content:flex-end;margin:0 0 .35rem}
 .fokus-ingen{margin:.1rem 0 .6rem;font-size:.8rem;color:var(--text-dim,#94a3b8)}

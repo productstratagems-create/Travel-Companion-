@@ -47,16 +47,25 @@ describe('visningen: ett sted, små, bare med tekst', () => {
     expect(tavleRadHtml(rad({ retningMerke: '' }), NÅ, 0)).not.toContain('rad-retning');
   });
   const a = { rad: rad({ retningMerke: 'Trondheim' }), grunn: 'tidligst-framme', alternativer: [] };
-  it('anbefalt-kort MED margin-rad: chippen står i summary, ikke i raden (aldri to steder)', () => {
+  it('anbefalt-kort MED margin-rad: chippen står øverst til høyre (tittellinja), ikke i summary eller raden (v1.218.776, aldri to steder)', () => {
     const h = anbefalingKortHtml({ a, i: 0, margin: { tone: 'stram', tekst: 'Stram margin', min: 0 }, nå: NÅ });
     expect((h.match(/class="rad-retning[ "]/g) || []).length).toBe(1);
-    expect(h.indexOf('rad-retning')).toBeGreaterThan(h.indexOf('<summary>'));
-    expect(h.indexOf('rad-retning')).toBeLessThan(h.indexOf('</summary>'));
+    expect(h.indexOf('rad-retning')).toBeGreaterThan(h.indexOf('class="anb-topp"'));
+    expect(h.indexOf('rad-retning')).toBeLessThan(h.indexOf('</div>', h.indexOf('class="anb-topp"')));
+    expect(h.slice(h.indexOf('<summary>'), h.indexOf('</summary>'))).not.toContain('rad-retning');
   });
-  it('anbefalt-kort UTEN margin-rad: chippen står i raden', () => {
+  it('anbefalt-kort UTEN margin-rad: også på tittellinja, og bare der', () => {
     const b = { rad: rad({ retningMerke: 'Trondheim' }), grunn: 'første-du-rekker', alternativer: [] };
     const h = anbefalingKortHtml({ a: b, i: 0, margin: { tone: 'ok', tekst: 'ok', min: 5 }, nå: NÅ });
     expect(h).not.toContain('<summary>'); expect((h.match(/class="rad-retning[ "]/g) || []).length).toBe(1);
+    expect(h.indexOf('rad-retning')).toBeLessThan(h.indexOf('<button'));
+  });
+  it('listerader og Fokus-kort: chippen er øverst (CSS-binding)', () => {
+    const c = readFileSync('src/style/settings.css', 'utf8'), f = readFileSync('src/style/fokus.css', 'utf8');
+    expect(c).toContain('.at-rad > .rad-retning{position:absolute;top:');
+    expect(f).toContain('.fh-topp{'); expect(f).not.toContain('.fh-chip');
+    const k = readFileSync('src/ui/fokusHandling.js', 'utf8');
+    expect(k.indexOf('fh-topp')).toBeLessThan(k.indexOf('class="fh-linje"'));
   });
 });
 
@@ -81,7 +90,7 @@ describe('chippen er en lenke som virker som retningsknappen (v1.218.747)', () =
   it('anbefalt-kortets summary-chip er også lenke; id og tekst escapes', () => {
     const a = { rad: rad({ retningMerke: 'mot "A"', retningMerkeId: 'a"b' }), grunn: 'første-du-rekker', alternativer: [] };
     const h = anbefalingKortHtml({ a, i: 0, margin: { tone: 'stram', tekst: 'Stram margin', min: 0 }, nå: NÅ });
-    expect(h).toContain('rad-retning-sum rad-retning-lenke" role="button" tabindex="0" data-retning-valg="a&quot;b"'); expect(h).not.toContain('a"b"');
+    expect(h).toContain('class="rad-retning rad-retning-lenke" role="button" tabindex="0" data-retning-valg="a&quot;b"'); expect(h).not.toContain('a"b"');
   });
   const s = readFileSync('src/views/auto.js', 'utf8');
   it('én felles _velgRetning for knapper og chipper; chipen stopper raden; id bare når knappen finnes', () => {

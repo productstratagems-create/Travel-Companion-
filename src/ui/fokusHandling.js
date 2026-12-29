@@ -85,12 +85,12 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
   const støtte = stedHtml + gangHtml + sporHtml;
 
   return '<section class="fokus-handling" data-fase="' + faseFor(fase) + '" aria-label="Din neste avgang">'
+    + (retningMerke && retningMerke.tekst ? '<div class="fh-topp">' + retningChipHtml(retningMerke.tekst, retningMerke.id || '') + '</div>' : '')   // v1.218.776: «alle» retninger → hvert kort sier hva det gjelder, øverst til høyre
     + '<div class="fh-linje" data-el="tog">' + linjemerke({ kode: l.code, farge: l.colour, tekst: l.tekst, linjeId: l.id, modus: l.mode, logo: false }) + '<span class="fh-retning">mot ' + esc((x.d && x.d.frontText) || '') + '</span>'
     + (visAvgang ? '<span class="fh-avgang" data-el="avgang">' + esc(clk(x.ms)) + '</span>' : '') + '</div>'
     + (st ? '<div class="fh-status ' + st.klasse + '" data-el="status">' + esc(st.tekst) + '</div>' : '')
     + (stor ? '<div class="fh-tall' + (stram ? ' fh-stram' : '') + '" data-el="hero">' + stor + '</div>' : '')
     + (støtte ? '<div class="fh-rad">' + støtte + '</div>' : '')
     + avHtml + avUkjentHtml
-    + (retningMerke && retningMerke.tekst ? '<div class="fh-chip">' + retningChipHtml(retningMerke.tekst, retningMerke.id || '') + '</div>' : '')   // v1.218.770: «alle» retninger → hvert kort sier hva det gjelder, nederst til høyre
     + '</section>';
 }

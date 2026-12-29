@@ -18,6 +18,8 @@ describe('ett kort per retning', () => {
     expect(x.kort[0].a.rad.d.lines[0].code).toBe('75'); expect(x.kort[1].a.rad.d.lines[0].code).toBe('71');   // hver sin første du rekker
     const h = x.kort.map(k => fokusHandlingHtml({ a: k.a, nå: NÅ, retningMerke: { tekst: k.tekst, id: k.id } }));
     expect(h[0]).toContain('hjemover'); expect(h[1]).toContain('mot sentrum'); expect(h[0]).toContain('data-retning-valg="hjem"');
+    expect(h[0].indexOf('rad-retning')).toBeGreaterThan(-1); expect(h[0].indexOf('rad-retning')).toBeLessThan(h[0].indexOf('fh-linje'));   // øverst (v1.218.776)
+    expect(h[0].indexOf('fh-topp')).toBeGreaterThan(-1);
     expect(fokusHandlingHtml({ a: x.kort[0].a, nå: NÅ })).not.toContain('rad-retning');    // uten parameter: som før (én valgt retning)
   });
   it('retning uten avgang du rekker: sies, ikke stillhet', () => {

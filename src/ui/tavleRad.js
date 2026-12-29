@@ -148,7 +148,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
       : '<span class="at-klokke">' + (x.klokkeOrd && min < NEDTELLING_MAKS_MIN ? '<small class="at-klokke-ord">går</small>' : '') + (min >= NEDTELLING_MAKS_MIN ? '' : esc(clk(x.ms)))
         + (rutetid ? '<small class="at-rutetid">rutetid</small>' : '') + '</span>')
     + '<span class="at-spor">' + (spor ? '<small>' + (plattformTekst('x', l.mode) || 'spor').split(' ')[0] + '</small>' + esc(spor) : (x.sporUkjent ? '<small class="at-spor-ukjent">spor ukjent</small>' : '')) + '</span>'
-    // RETNINGS-CHIPEN (v1.218.740): med «alle» valgt, hvilken retningsknapp raden hører til — liten, nederst til høyre. Står i anbefalt-kortets margin-rad i stedet når den finnes (`retningMerkeISummary`): aldri to steder.
+    // RETNINGS-CHIPEN (v1.218.740): med «alle» valgt, hvilken retningsknapp raden hører til — liten, øverst til høyre (v1.218.776). Står på anbefalt-kortets tittellinje i stedet når den finnes (`retningMerkeISummary`): aldri to steder.
     + (x.retningMerke && !x.retningMerkeISummary ? retningChipHtml(x.retningMerke, x.retningMerkeId) : '')
     + (x.bussKort ? '<span class="rad-buss">' + esc(x.bussKort) + '</span>' : '')   // «Bussen 1,8 km unna» (v1.218.745): bare der Entur har fersk posisjon
     + '</button>';

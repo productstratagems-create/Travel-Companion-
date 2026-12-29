@@ -10,9 +10,10 @@ export function fokusKartAktiv({ fokus, reisekort, ombord, bil, anbefalt } = {})
 
 /** Beina som tegnes (de går ALLTID fra ankerstoppet): bare den anbefalte avgangens linje, og bare når anbefalingen går fra ankeret. Går den fra et annet stopp, eller ingen bein matcher, tegnes ingen — kartet sier bare det kortet sier. */
 export function fokusBein(bein, anbefalt, ankerId) {
-  if (!anbefalt || anbefalt.stoppId !== ankerId || !Number.isFinite(anbefalt.ms)) return [];
-  const m = Math.floor(anbefalt.ms / 60000);
-  return (bein || []).filter(b => Number.isFinite(b.ms) && Math.floor(b.ms / 60000) === m);
+  // v1.218.773: én anbefalt avgang eller en liste (med «alle» retninger: én per retning)
+  const minutter = new Set([].concat(anbefalt || []).filter(a => a && a.stoppId === ankerId && Number.isFinite(a.ms)).map(a => Math.floor(a.ms / 60000)));
+  if (!minutter.size) return [];
+  return (bein || []).filter(b => Number.isFinite(b.ms) && minutter.has(Math.floor(b.ms / 60000)));
 }
 
 /** KARTKNAPPEN I FOKUS (v1.218.757): avgang ⇄ ankomst. Ankomst = de siste stoppene på den anbefalte linja inn mot avstigningen/endestoppet. Ingen koordinater eller ingen linje: null — ingenting gjettes. Ren. */

@@ -63,7 +63,7 @@ describe('visningen: ett sted, små, bare med tekst', () => {
 describe('bare med «alle» og bare i kortformen (auto.js er eneste sted)', () => {
   const s = readFileSync('src/views/auto.js', 'utf8');
   it('merket settes bare når _atRetning er «alle»', () => {
-    expect(s).toMatch(/const _visMerke = _reisekort && harBegge && _atRetning === 'alle';/);
+    expect(s).toMatch(/const _ikkeSammeReise = _reisekort && harBegge && _atRetning === 'alle';\n  const _visMerke = _ikkeSammeReise;/);   // v1.218.773: flyttet opp, samme definisjon
     expect(s).toMatch(/x\.retningMerke = id \? _retningTekst\(id\) : '';/);
   });
 });

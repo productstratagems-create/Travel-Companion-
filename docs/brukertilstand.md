@@ -2017,3 +2017,11 @@ Onboarding: linja står der «Av» ville stått og sier hva som mangler; ingen i
 **Ikke verifisert:** på ekte telefon mot Entur.
 
 Onboarding: ingen brukerflate (rettelse av en feil).
+
+## 330. Fokus: toppen viser bare det nødvendige (v1.218.754)
+
+**Hva brukeren ser:** med Fokus på og anbefalt avgang vist er REISEN-raden og «7 ▾»/✦ borte; stoppnavnet og gangtid/kompass står, og valgt retning står som dempet linje («Mot Oslo sentrum»). Knappen øverst til høyre heter «Vis alt» og gjenoppretter vanlig visning («Skjul» tilbake). Uten anbefaling er alt som før.
+
+**Merk:** kompasslinja («mot sørøst») står fortsatt (den er en del av gangtid-linja). **Ikke verifisert:** på ekte telefon.
+
+Onboarding: knappen har ord, ikke symbol; retningen står i ord; ingen introduksjon.

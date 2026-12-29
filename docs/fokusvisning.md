@@ -155,3 +155,6 @@ Ikke verifisert: mot ekte turer; Enturs koordinater og spor på etappene; terske
 
 ## Fokus-knappen i kortet (v1.218.737)
 Fokus (helheten: fra, reisen og til) har en egen knapp med ordet «Fokus» først i knappegruppa øverst til høyre i bunnkortet (`#auto-fokus`, bundet i `src/fokus.js`): samme bryter som «fokusvisning» i Mer-menyen, `aria-pressed` og fylt når den er på. ☰/◐ ved siden av («vis alt» / «skjul igjen») er en annen ting og står som før.
+
+## Toppen i Fokus (v1.218.754)
+Med Fokus på og handlingsboksen vist foldes REISEN-raden (`#auto-ikoner`) og «7 ▾»/✦ (`.auto-chips`); stoppnavnet og faktalinja (gangtid, kompass) står. Valgt retning står som én dempet linje `.fokus-retning` (ikke foldbar; bare når retningen ikke er «alle»). Knappen i overskriftsraden sier «Vis alt» (gjenoppretter vanlig visning; huskes per visning) og «Skjul» i vis-alt-tilstand. Uten anbefaling foldes ingenting. Bundet av `tests/fokusTopp.test.js`.

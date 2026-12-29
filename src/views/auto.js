@@ -167,7 +167,7 @@ import { fraTider, settFraTid, fraDatoer, settFraDatoTid, KLOKKESLETT_VALG } fro
 import { hjemStopp, gårHjemover, hjemDom, hjemFørsteEtapper, hjemRaskest, annetHjemStopp, hjemGange , hjemoverForslag, søkHjemStopp, lagreHjemoverFra, hjemReiser, hjemReiseFor, byttTekst, byttTillegg, videreLinjer, reiseForTur } from '../hjemover.js';
 import { navTo, oppdaterNav, onboardingBesvart, opphevOnboarding, show as visSkjerm } from '../ui/nav.js';
 import { gnistHtml } from '../ui/gnist.js';
-import { fokusFilterHtml } from '../ui/fokusFilter.js';
+import { fokusFilterHtml, fokusRetningHtml } from '../ui/fokusFilter.js';
 import { aktivtValgHtml, aktivtValgTekst } from '../ui/aktivtValg.js';
 import { retningPilHtml } from '../ui/retningPil.js';
 import { fokusKartAktiv, fokusBein } from '../ui/fokusKart.js';
@@ -7229,7 +7229,7 @@ function _tegnAutoTavle(body) {
   const _visMerke = _reisekort && harBegge && _atRetning === 'alle';
   const _merkeP = _per([]).per[0];
   [...del.rekker, ...del.ikke].forEach(x => { if (!x || !x.d) return; const id = _visMerke ? retningMerke(x.d, _merkeP) : null; x.retningMerke = id ? _retningTekst(id) : ''; x.retningMerkeId = id && knappValg.includes(id) ? id : ''; });
-  const _fokusFilterLinje = fokusFolder('v-auto') ? fokusFilterHtml({ tekst: filterTekstFor(alleDirs) }, esc) : '';   // «Filter på» (v1.218.699): transportmiddel/linje; retning og «hvor langt» står i linja under (v1.218.701)
+  const _fokusFilterLinje = fokusFolder('v-auto') ? fokusRetningHtml(_atRetning !== 'alle' ? _retningTekst(_atRetning) : '', esc) + fokusFilterHtml({ tekst: filterTekstFor(alleDirs) }, esc) : '';   // «Filter på» (v1.218.699): transportmiddel/linje; retning og «hvor langt» står i linja under (v1.218.701)
   const _aktivtTekst = aktivtValgTekst({ retning: _atRetning, retningTekst: _retningTekst(_atRetning), rekkevidde: harRekkevidde(_atRetning) ? _rekkevidde : null, rekkeTekst: REKKEVIDDE_TEKST[_rekkevidde] || '' });
   // «Viser bare: …» (v1.218.701) står i kortformen ikke lenger i lista, men som «Vis alle» i Reisen-raden (v1.218.737): samme opplysning som retningsknappen, ikke to ganger.
   const _aktivtValg = _reisekort ? '' : aktivtValgHtml({ tekst: _aktivtTekst }, esc);

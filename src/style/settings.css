@@ -1719,3 +1719,4 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .rad-retning-lenke:focus-visible{outline:2px solid var(--accent,#4f8cff);outline-offset:2px}
 .rad-retning-lenke:active{opacity:.7}
 .anb-av-ukjent,.fh-av-ukjent{grid-column:1/-1;margin:.2rem 0 0;font-size:.82rem;color:var(--muted,#8a94a6)}
+.fokus-retning{font-size:.85rem;color:var(--muted,#8a94a6);margin:.15rem 0 .4rem}

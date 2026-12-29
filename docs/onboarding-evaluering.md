@@ -357,3 +357,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 270 | 1.218.758 | Fokus-kartet rammer anbefalt avgangssted. | Onboarding: kartet viser stedet kortet nevner; ingen ny kontroll. |
 | 271 | 1.218.759 | Bil-behov: kaffe/dagligvare/shopping virker igjen. | Onboarding: ingen ny kontroll; chipsene virker igjen. |
 | 272 | 1.218.760 | Møteplanlegger (forsøk), av som standard. | Onboarding: bak innstilling med forklaring; ingen introduksjon før den slås på. |
+| 273 | 1.218.761 | Validering av møteplanleggeren (verktøy og rapport, ingen brukerflate). | Onboarding: ingen brukerflate |

@@ -2071,3 +2071,11 @@ Onboarding: ingen ny kontroll; chipsene fantes og virker igjen.
 **Ikke verifisert:** ekte Entur-svar for flere startpunkter, telefon.
 
 Onboarding: forsøk bak innstilling; forklaring står i innstillingsteksten; ingen introduksjon.
+
+## 337. Validering av møteplanleggeren (v1.218.761)
+
+**Hva brukeren ser:** ingenting nytt i appen. Rapporten `docs/mote-validering.md` beskriver databruk, kandidater for fire faste scenarier, bekreftede svakheter og en kjøreløype for ekte Entur (GitHub Actions «Møte live»).
+
+**Ikke verifisert:** alle ekte Entur-tall, manuell sammenligning og test på ekte telefon (ikke kjørt).
+
+Onboarding: ingen brukerflate

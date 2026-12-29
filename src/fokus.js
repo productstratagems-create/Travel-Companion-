@@ -30,6 +30,8 @@ export const FOKUS_FOLD = Object.freeze({
     '#auto-body:has(.fokus-handling) .anb-kort',      // erstattet av handlingsboksen (samme tall)
     '#auto-body:has(.fokus-handling) .at-avstigning', // «Gå av ved …»: kortet eier avstigningen (linja «Av» i fasen der den trengs)
     '&:has(.fokus-handling) #auto-dest-body',         // «dit du skal»-kortene: andre muligheter når handlingen er klar
+    '&:has(.fokus-handling) #auto-ikoner',            // REISEN-raden (retning, transport, steder, «Vis alle», v1.218.754): handlingsboksen bærer beslutningen; valgt retning står igjen som `.fokus-retning`
+    '&:has(.fokus-handling) .auto-stop-under .auto-chips',   // «7 ▾» og ✦ ved stoppnavnet
   ]),
   // UNDERVEIS (v1.218.640): nedtelling, klokkeslett, avstigning, byttevarsel og meldinger står; vær, planknapper og senere etapper foldes.
   'v-track': Object.freeze([
@@ -57,6 +59,8 @@ export const FOKUS_FOLD = Object.freeze({
 
 /** Symbolene på Fokus-knappen i arkets topplinje (v1.218.673): ◐ er også menyens symbol for fokusvisning; ☰ = hele lista. Hele ordlyden ligger i aria-label/title. */
 export const FOKUS_SYMBOL = Object.freeze({ fokus: '◐', alt: '☰' });
+/** Ordene på knappen i kortformen (v1.218.754): «Vis alt» gjenoppretter vanlig visning, «Skjul» går tilbake til Fokus. Symbolene over brukes ikke lenger der. */
+export const FOKUS_ORD = Object.freeze({ fokus: 'Vis alt', alt: 'Skjul' });
 export const FOKUS_ALDRI = Object.freeze([
   '.at-aktivt-valg',    // «Viser bare: …»: et valg som begrenser lista skal aldri være usynlig (v1.218.701)
   '.fokus-filter',      // «Filter på»: skjult filter som virker skal aldri være usynlig (v1.218.699)
@@ -67,7 +71,7 @@ export const FOKUS_ALDRI = Object.freeze([
   '#rk-chip', '#rk-tur',
   '#auto-map',          // kartet: hvor er jeg, hvor er stoppet
   '.auto-knapper',      // ↻ og ⋮ (menyen med Fokusvisning-bryteren)
-  '#auto-ikoner',       // retning og transport (ikon + valgt retning i ord) og panelet de åpner: sier hva anbefalingen gjelder (v1.218.669)
+  '.fokus-retning',     // valgt retning i ord: sier hva anbefalingen gjelder (v1.218.669; flyttet fra #auto-ikoner v1.218.754)
   '.fokus-handling', '.fokus-ombord', '.fokus-stripe', '.fokus-vekk',
   // Underveis
   '#t-num', '#t-lbl', '#t-clock', '#t-label', '#t-cancel', '#t-conn-alert', '#t-alerts', '#t-live', '#j-strip', '#t-map', '#t-train-bar', '.alight-card', '.tc-head',
@@ -109,7 +113,7 @@ function _oppdaterUi(doc = document) {
   const s = doc.getElementById && doc.getElementById('fokus-stripe');
   if (s) {   // lang form (flytende) sier hele setningen; kortformen i arkets topplinje er «Fokus»/«Alt», hele ordlyden ligger i aria-label/title (v1.218.672)
     const tekst = alt ? 'skjul igjen' : 'vis alt', full = 'Fokusvisning · ' + tekst;
-    s.innerHTML = '<span class="fs-lang">' + full + '</span><span class="fs-kort" aria-hidden="true">' + (alt ? FOKUS_SYMBOL.alt : FOKUS_SYMBOL.fokus) + '</span>';
+    s.innerHTML = '<span class="fs-lang">' + full + '</span><span class="fs-kort" aria-hidden="true">' + (alt ? FOKUS_ORD.alt : FOKUS_ORD.fokus) + '</span>';
     s.setAttribute('aria-pressed', String(alt)); s.setAttribute('aria-label', full); s.title = full;
   }
 }

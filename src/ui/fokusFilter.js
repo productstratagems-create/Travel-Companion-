@@ -6,6 +6,11 @@ export function fokusFilterTekst({ tekst = '', rekkevidde = '' } = {}) {
   return [tekst, rekkevidde ? 'bare ' + rekkevidde : ''].filter(Boolean).join(' · ');
 }
 
+/** VALGT RETNING I FOKUS (v1.218.754): REISEN-raden er foldet, så retningen anbefalingen gjelder står som én dempet linje. Tom når retningen er «alle». */
+export function fokusRetningHtml(tekst = '', esc = s => s) {
+  return tekst ? '<div class="fokus-retning" data-fokus-retning>' + esc(tekst[0].toUpperCase() + tekst.slice(1)) + '</div>' : '';
+}
+
 export function fokusFilterHtml({ tekst = '', rekkevidde = '' } = {}, esc = s => s) {
   const t = fokusFilterTekst({ tekst, rekkevidde });
   if (!t) return '';

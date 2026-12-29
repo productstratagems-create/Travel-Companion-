@@ -36,8 +36,8 @@ describe('kobling', () => {
     const i = html.indexOf('id="auto-ikoner"'); expect(i).toBeGreaterThan(html.indexOf('id="auto-where"'));
     expect(i).toBeGreaterThan(html.indexOf('id="auto-her"'));
     expect(i).toBeLessThan(html.indexOf('id="auto-fast"'));
-    expect(FOKUS_ALDRI).toContain('#auto-ikoner');
-    for (const v of Object.values(FOKUS_FOLD)) for (const sel of v) expect(sel.includes('auto-ikoner')).toBe(false);
+    expect(FOKUS_ALDRI).toContain('.fokus-retning');   // v1.218.754 (bevisst): Reisen foldes når handlingsboksen står; retningen står igjen som .fokus-retning
+    for (const v of Object.values(FOKUS_FOLD)) for (const sel of v) if (sel.includes('auto-ikoner')) expect(sel).toMatch(/^&:has\(\.fokus-handling\) #auto-ikoner$/);   // bare bak handlingsboksen
   });
   it('auto.js: ikonene tegnes i #auto-ikoner med uendret-vern, handlerne bindes bare når de er skrevet, og tidlig retur tar dem med', () => {
     expect(auto).toContain("const _ik = _el('auto-ikoner');");

@@ -11,7 +11,7 @@
  * i normaltilstand bærer heroen («gå nå», «gå om N») både handlingen og marginen. Ingen opplysning står to ganger (test).
  */
 import { esc, clk, clkDay, dayPrefix, NEDTELLING_MAKS_MIN, fmtMins } from './fmt.js';
-import { gåStort, endretSted, retningChipHtml } from './tavleRad.js';
+import { gåStort, endretSted, avgangMs, retningChipHtml } from './tavleRad.js';
 import { linjemerke } from './linjemerke.js';
 import { plattformTekst } from '../bytte.js';
 import { kaiKode } from '../api/kaiKode.js';
@@ -55,7 +55,7 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
   const vis = new Set(kortElementer(fase));
   const x0 = a.rad;
   const e = endretSted(x0, nå);   // endret avgangssted: samme grunnlag som raden (avgang, gå om; sporet kjenner vi ikke der)
-  const x1 = e ? { ...x0, ms: e.går, gåOm: e.gåOm, rekker: true } : x0;
+  const x1 = e ? { ...x0, ms: avgangMs(x0, nå), gåOm: e.gåOm, rekker: true } : x0;
   const x = gang && Number.isFinite(gang.mins) ? { ...x1, gang: gang.mins, gangVed: gang.ved === true, gangCa: gang.målt === false } : x1;
   const l = (x.d && x.d.lines && x.d.lines[0]) || {};
   const min = Math.floor((x.ms - nå) / 60_000);
@@ -91,6 +91,7 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
     + (visAvgang ? '<span class="fh-avgang" data-el="avgang">' + esc(clkDay(x.ms, nå)) + '</span>' : '') + '</div>'
     + (st ? '<div class="fh-status ' + st.klasse + '" data-el="status">' + esc(st.tekst) + '</div>' : '')
     + (stor ? '<div class="fh-tall' + (stram ? ' fh-stram' : '') + '" data-el="hero">' + stor + '</div>' : '')
+    + (stor && stram && margin.tekst ? '<div class="fh-margin" data-el="margin">' + esc(margin.tekst) + '</div>' : '')   // gult tall sier hvorfor (v1.218.781)
     + (støtte ? '<div class="fh-rad">' + støtte + '</div>' : '')
     + avHtml + avUkjentHtml
     + '</section>';

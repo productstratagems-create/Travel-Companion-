@@ -4,6 +4,7 @@
  * Retningen er DEN SAMME dommen som chipen (`x.retningMerkeId`, `retningMerke` i src/retningsvalg.js): kortet og chipen kan ikke være uenige.
  */
 import { esc, clk, varighetTekst } from './fmt.js';
+import { avgangMs } from './tavleRad.js';
 
 /**
  * @param rekker     avgangene du rekker, hver med `retningMerkeId` ('' = retning ukjent)
@@ -11,10 +12,11 @@ import { esc, clk, varighetTekst } from './fmt.js';
  * @param velg       rader → anbefalt ({rad,…}) eller null
  * @param tekstFor   id → chipteksten
  * @param ikke       avgangene du IKKE rekker ({retningMerkeId, ms, gåOm, innstilt}): skiller «for sent» fra «ingenting går» (v1.218.775)
+ * @param nå          klokka; endret avgangssted (`rekk`) regnes mot den, som kortet
  * @param forklarIngen id → egen forklaring når ingenting går (f.eks. «ingen herfra når hjem-stoppene dine nå»), ellers standardteksten
  * @returns {{ kort:{id,tekst,a}[], tomme:{id,tekst,grunn:'forSent'|'ingen',nesteMs?,forSentMin?,forklaring?}[] }}   (v1.218.771: ingen tak — hver retning har sitt kort; ruller du, ruller du)
  */
-export function anbefalingerPerRetning({ rekker = [], rekkefølge = [], velg, tekstFor = id => id, ikke = [], forklarIngen = () => '' }) {
+export function anbefalingerPerRetning({ rekker = [], rekkefølge = [], velg, tekstFor = id => id, ikke = [], forklarIngen = () => '', nå = Date.now() }) {
   const grupper = new Map();
   for (const x of rekker) { if (!x) continue; const id = x.retningMerkeId || ''; if (!grupper.has(id)) grupper.set(id, []); grupper.get(id).push(x); }
   const ider = [...rekkefølge.filter(id => id && id !== 'alle'), ...[...grupper.keys()].filter(id => id && !rekkefølge.includes(id)), ''];   // ukjent retning sist; filtreres aldri bort
@@ -29,7 +31,7 @@ export function anbefalingerPerRetning({ rekker = [], rekkefølge = [], velg, te
     }
   }
   // SORTERT PÅ TID (v1.218.778, bestilt): det som går først står øverst (stigende). Stabil: like tider beholder knappenes rekkefølge. Kortene og kartet leser denne ene rekkefølgen.
-  const tid = k => (k.a.rad && Number.isFinite(k.a.rad.ms) ? k.a.rad.ms : Infinity);
+  const tid = k => { const m = k.a.rad ? avgangMs(k.a.rad, nå) : NaN; return Number.isFinite(m) ? m : Infinity; };   // SAMME tid som kortet viser (v1.218.781): endret avgangssted teller
   alle.sort((p, q) => tid(p) - tid(q));
   return { kort: alle, tomme };
 }

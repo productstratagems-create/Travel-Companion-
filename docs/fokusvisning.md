@@ -186,3 +186,6 @@ For reiser med flere etapper (`_isTransfer`, flere kjøretøyetapper) lister val
 
 ### Dato sammen med klokkeslett for reiser etter i dag (v1.218.780)
 `dayPrefix`/`clkDay` (`src/ui/fmt.js`, én definisjon) gir «i morgen » og, fra og med dagen etter i morgen, ukedag + dato («man 4. jan »). Brukt på tavlerader (stort klokkeslett til venstre får dagen som liten tekst over; ankomst regnes mot AVGANGSDAGEN), Fokus-kortet (hero og avgangstid), anbefalt-kortets begrunnelse og Underveis-stripa. I dag: bare klokkeslettet. Dagen regnes mot lokal kalenderdag, ikke 24 timer. Skjermbilde: `docs/mobil-390-dato-klokkeslett.png` (fiktive data). Ikke verifisert: trange rader med lang dagtekst på ekte telefon; avgangsdetaljer og Underveis-skjermen bruker `clkDay` fra før.
+
+### Rekkefølgen følger tiden kortet viser; gult tall sier hvorfor (v1.218.781)
+Rettelse av v1.218.778: kortene ble sortert på `rad.ms`, men et kort med endret avgangssted (`rekk`) viser tiden der. `avgangMs(x, nå)` (`src/ui/tavleRad.js`) er nå ÉN definisjon for kortets tall og for rekkefølgen. Det gule tallet (`fh-stram`, stram margin) får en linje under med appens egen tekst («Stramt: gå nå.», `.fh-margin`). Skjermbilde: `docs/mobil-390-fokus-rekkefolge-gul.png` (fiktive data). Ikke verifisert: at `rekk` alltid er det du handler på.

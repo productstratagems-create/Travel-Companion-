@@ -83,11 +83,10 @@ describe('KONTEKSTSTYRT: hver opplysning står bare i fasen der den svarer på e
 });
 
 describe('statusord bare ved AVVIK; heroen bærer normaltilstanden', () => {
-  it('normal og stram margin: ingen statusord, ingen margintekst, «Rekker» står ikke', () => {
-    for (const m of [{}, { gåOm: -1 }]) {
-      const t = tekst(kort({ fase: '', m, rad: m.gåOm ? { gåOm: -1 } : {} }));
-      expect(t).not.toMatch(/Rekker|stramt|margin/i);
-    }
+  it('normal margin: ingen statusord, ingen margintekst, «Rekker» står ikke; stram margin: v1.218.781 forklarer fargen med appens egen tekst (bevisst endret)', () => {
+    expect(tekst(kort({ fase: '', m: {}, rad: {} }))).not.toMatch(/Rekker|stramt|margin/i);
+    const stram = tekst(kort({ fase: '', m: { gåOm: -1 }, rad: { gåOm: -1 } }));
+    expect(stram).toMatch(/Stramt/); expect(stram).not.toMatch(/Rekker/);
   });
   it('stram margin: heroen får advarselsfargen (ord + farge, aldri farge alene)', () => {
     const h = kort({ fase: '', rad: { gåOm: -1 }, m: { gåOm: -1 } });

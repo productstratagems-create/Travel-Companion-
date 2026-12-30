@@ -392,3 +392,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 305 | 1.218.793 | Probe av stoppestedsregisteret for hele Norge (bygd, ikke kjørt). Ingen brukerflate. | Onboarding: ingen brukerflate |
 | 306 | 1.218.794 | Stoppested-probe rettet (skip/count, dupliseringsvakt) og notat rettet. Ingen brukerflate. | Onboarding: ingen brukerflate |
 | 307 | 1.218.795 | Stoppested-probe: kompakt utskrift, leskur lest riktig, landstall i notatet. Ingen brukerflate. | Onboarding: ingen brukerflate |
+| 308 | 1.218.796 | Stoppested-probe kjøring 3 ført inn i notatet (fylker, typer, skilt 512, TAG-verdier). Ingen brukerflate. | Onboarding: ingen brukerflate |

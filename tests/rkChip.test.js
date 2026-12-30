@@ -19,13 +19,13 @@ describe('stripa i kortet', () => {
     document.body.innerHTML = '<div id="onboard-chip"></div><div id="v-auto"><div id="auto-topp"><div class="auto-tittel"></div><div id="rk-chip" style="display:none"></div></div></div>';
     state.jny = jny;
   });
-  it('REPRODUKSJON: med reise underveis fylles #rk-chip med samme stripe', () => {
+  it('v1.218.777: kortstripa #rk-chip fylles ikke lenger — stripa står ÉN gang, nederst (#onboard-chip), også i Reisekort/Auto', () => {
     updateOnboardChip();
-    const k = document.getElementById('rk-chip');
-    expect(k.style.display).toBe('flex');
-    expect(k.textContent).toContain('underveis · til jernbanetorget');
-    expect(k.textContent).toContain('ank 09:04');
-    expect(k.querySelector('.chip-end')).not.toBeNull();
+    const k = document.getElementById('rk-chip'), n = document.getElementById('onboard-chip');
+    expect(k.style.display).toBe('none'); expect(k.innerHTML).toBe('');
+    expect(n.style.display).toBe('flex');
+    expect(n.textContent).toContain('underveis · til jernbanetorget'); expect(n.textContent).toContain('ank 09:04');
+    expect(n.querySelector('.chip-end')).not.toBeNull();
   });
   it('uten reise er den skjult', () => {
     updateOnboardChip(); state.jny = null; updateOnboardChip();
@@ -38,6 +38,6 @@ describe('stripa i kortet', () => {
   it('index.html: #rk-chip står rett etter tittelen, og skjules utenfor kortformen', () => {
     const h = readFileSync('index.html', 'utf8');
     expect(h).toMatch(/class="auto-tittel">[\s\S]{0,120}<\/div>\s*(<!--[\s\S]*?-->\s*)?<div id="rk-chip"/);
-    expect(readFileSync('src/style/settings.css', 'utf8')).toMatch(/#v-auto:not\(\.reisekort\) #rk-chip\{display:none!important\}/);
+    expect(readFileSync('src/style/settings.css', 'utf8')).toMatch(/#rk-chip\{display:none!important\}/);
   });
 });

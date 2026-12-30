@@ -1306,7 +1306,7 @@ html.view-board #v-board.reisekort .rk-innhold #dep-list{flex:none;overflow:visi
 
 /* ===== «Underveis»-stripa i kortet (v1.218.410): rett under tittelen i Reisekort/Auto-kort, ellers skjult ===== */
 .rk-chip{align-items:stretch;gap:.25rem;margin:0 0 .4rem;padding:0 0 0 .75rem;border:1px solid rgba(var(--warn-rgb),.25);border-radius:10px;background:rgba(var(--bg-rgb),.6)}
-#v-auto:not(.reisekort) #rk-chip{display:none!important}
+#rk-chip{display:none!important}   /* v1.218.777: ute av bruk — stripa ligger nederst over menylinja (#onboard-chip) */
 
 /* ===== REISEKORT FOR HELE REISEN (v1.218.412): valgt avgang (#v-selected) og underveis (#v-track) i kortformen. Samme regler som #v-auto.reisekort. ===== */
 #v-selected.reisekort,#v-track.reisekort{padding:0!important;margin:0!important;overflow:hidden}

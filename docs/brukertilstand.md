@@ -2199,3 +2199,11 @@ Onboarding: teksten forklarer seg selv; ingen egen introduksjon
 **Ikke verifisert:** lange chiptekster på ekte telefon.
 
 Onboarding: chipen er den samme, bare flyttet; ingen ny introduksjon
+
+## 353. «Underveis»-stripa nederst også i Reisekort/Auto (v1.218.777)
+
+**Hva brukeren ser:** reisen du følger ligger som én stripe nederst, over menylinja, på alle skjermer — ikke lenger øverst inne i Reisekort-kortet. Før avgang, mens reisen står som «din reise» i avgangsraden, er stripa skjult (reisen står én gang). Kortstripa `#rk-chip` er ute av bruk; elementet er beholdt i HTML (ingenting slettes uten bevis).
+
+**Ikke verifisert:** sammen med ekte kart/bunnark og «Fokusvisning · vis alt»-knappen på telefon (z-index, frihøyde). Skjermbildet `docs/mobil-390-stripe-nederst.png` viser stripa festet nederst på view-auto, men uten menylinje og med onboardingskjermen bak.
+
+Onboarding: stripa er den samme, bare på ett fast sted; ingen ny introduksjon

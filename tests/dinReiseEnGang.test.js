@@ -25,18 +25,22 @@ describe('raden til reisen du følger', () => {
   });
 });
 
-describe('stripa i kortet', () => {
-  beforeEach(() => { document.body.innerHTML = '<div id="onboard-chip"></div><div id="rk-chip" style="display:none"></div>'; settKortStripeSkjult(false); });
-  it('skjules når reisen står i raden (før avgang), vises ellers', () => {
+describe('stripa nederst (v1.218.777)', () => {
+  beforeEach(() => { document.body.className = ''; document.body.innerHTML = '<div id="onboard-chip"></div><div id="rk-chip" style="display:none"></div>'; settKortStripeSkjult(false); });
+  it('stripa over menyen vises også i Reisekort/Auto; kortstripa fylles aldri (aldri to steder)', () => {
     updateOnboardChip();
-    expect(document.getElementById('rk-chip').style.display).toBe('flex');
-    settKortStripeSkjult(true);
-    expect(document.getElementById('rk-chip').style.display).toBe('none');
-    updateOnboardChip();                                                                 // en ny tegning husker valget
-    expect(document.getElementById('rk-chip').style.display).toBe('none');
-    expect(document.getElementById('onboard-chip').style.display).toBe('flex');        // stripa over menyen er uendret
-    settKortStripeSkjult(false);
-    expect(document.getElementById('rk-chip').style.display).toBe('flex');
+    expect(document.getElementById('onboard-chip').style.display).toBe('flex');
+    expect(document.getElementById('rk-chip').style.display).toBe('none'); expect(document.getElementById('rk-chip').innerHTML).toBe('');
+  });
+  it('mens reisen står i avgangsraden settes chip-i-raden (CSS skjuler stripa på view-auto); ny tegning husker valget', () => {
+    settKortStripeSkjult(true); expect(document.body.classList.contains('chip-i-raden')).toBe(true);
+    updateOnboardChip(); expect(document.body.classList.contains('chip-i-raden')).toBe(true);
+    settKortStripeSkjult(false); expect(document.body.classList.contains('chip-i-raden')).toBe(false);
+  });
+  it('CSS: ingen blanket-skjuling på view-auto; skjult bare med chip-i-raden', () => {
+    const c = readFileSync('src/style/components.css', 'utf8');
+    expect(c).not.toMatch(/html\.view-auto #onboard-chip\{display:none!important\}/);
+    expect(c).toContain('html.view-auto body.chip-i-raden #onboard-chip{display:none!important}');
   });
 });
 

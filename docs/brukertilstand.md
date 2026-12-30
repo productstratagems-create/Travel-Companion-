@@ -2319,3 +2319,11 @@ Onboarding: ingen brukerflate.
 **Ikke verifisert:** lite utvalg (én rute i Oslo, 5 kall per variant); tunnel, parallell vei, bane/trikk og vedvarende rate limit er ikke målt.
 
 Onboarding: ingen brukerflate.
+
+## 368. Stoppesteder: standarder og data kartlagt før eget symbolsystem (v1.218.792)
+
+**Hva brukeren ser:** ingenting. Nytt dokumentasjonsnotat (`docs/stoppested-standarder.md`): hvordan N801 og NeTEx modellerer stopp og plattformer (med Oslo-eksemplene Solli plass, Mortensrud, Nationaltheatret), hva Entur eksponerer, hva appen allerede henter, og fem uavhengige akser som grunnlag for en visuell grammatikk. Knutepunktklassene (nasjonalt/regionalt/lokalt) finnes hos Statens vegvesen, ikke i Enturs register.
+
+**Ikke verifisert:** kilder på Entur Confluence, Linje, Ruter, vegvesen.no og OSM-wiki ble ikke nådd (nettverket) og er merket i notatet; enum-lister er fra oppsummering; utfylling av leskur/stopptype/innganger i Oslo er ikke målt.
+
+Onboarding: ingen brukerflate.

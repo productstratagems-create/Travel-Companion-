@@ -388,3 +388,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 301 | 1.218.789 | Prikken glir jevnt i kjøremodus (fremskriving med tak + glatting). Finner/forstår/verdi: ja — som i andre kartapper. | Onboarding: ingen ny tekst |
 | 302 | 1.218.790 | Probe og utredning: Valhalla som map matching-lag. Ingen brukerflate. | Onboarding: ingen brukerflate |
 | 303 | 1.218.791 | Valhalla-probens tall i dokumentet. Ingen brukerflate. | Onboarding: ingen brukerflate |
+| 304 | 1.218.792 | Dokumentasjonsnotat: standarder og data for stoppesteder før eget symbolsystem. Ingen brukerflate. | Onboarding: ingen brukerflate |

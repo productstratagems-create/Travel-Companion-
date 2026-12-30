@@ -525,3 +525,6 @@ Og én ting til, som revisjonen la til: **vurderingen er i seg selv en
 måling.** En oppmerksom leser studerte skjermbildene og konkluderte med at
 appen ikke forstår om en avgang kan nås — mens den har visst det i sytti
 utgivelser. Det var ikke funksjonen som manglet. Det var ordene.
+
+## Stoppesteder: standarder og data før eget symbolsystem (v1.218.792)
+Kartlagt i `docs/stoppested-standarder.md`: N801-modellering med Oslo-eksempler, hva Entur eksponerer, hva appen henter, og fem uavhengige akser som grunnlag for en visuell grammatikk. Ingen kodeendring; neste steg er en probe av `stopPlaceType`/`placeEquipments` i Oslo.

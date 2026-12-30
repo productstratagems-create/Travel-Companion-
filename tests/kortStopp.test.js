@@ -49,7 +49,7 @@ describe('kortetsStopp: stoppene bunnkortet navngir (v1.218.697)', () => {
   });
   it('den anbefalte linja tegnes ikke når en reise er valgt, ved åpen retning, om bord eller i bil (da eier de kartet)', () => {
     const i = s.indexOf('const _anbLinje ='), blokk = s.slice(i, i + 400);
-    for (const k of ['!_open', '!_gåHitVis', '!_ombKart', '!_bilKart', '!kortLinje']) expect(blokk).toContain(k);
+    for (const k of ['!_open', '!_gåHitVis', '!_ombKart', '!_bilModus', '!kortLinje']) expect(blokk).toContain(k);
   });
   it('Reisekort tegner ikke grå prikker for stopp kortet ikke lister', () => {
     expect(s).not.toContain("fillColor: '#64748b', fillOpacity: .85 })");

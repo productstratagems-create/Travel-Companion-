@@ -2343,3 +2343,11 @@ Onboarding: ingen brukerflate.
 **Ikke verifisert:** at `skip`/`count` gir distinkte sider på ekte API-et (neste kjøring viser det); hva `compassBearing` betyr; alle landsandeler (utvalget på 500 rader er ikke representativt).
 
 Onboarding: ingen brukerflate.
+
+## 371. Stoppested-probe: landstallene inne, loggutskrift og leskur rettet (v1.218.795)
+
+**Hva brukeren ser:** ingenting i appen. Kjøring 2 av proben ga gyldige landstall (58 121 stoppesteder, 102 007 plattformer) og er ført inn i `docs/stoppested-standarder.md`: 94 % er bussholdeplasser, vekting skiller bare ca. 300 steder fra standardverdien, plattformens retning (`compassBearing`) finnes på 55 %, leskur på 8 %, trinnfri tilgang er ukjent for 92,5 %, og ingen steder har innganger eller gangforbindelser. Loggen kuttet fylker, typer og eksempler, og leskur-fordelingen var feil lest. Proben skriver nå en kompakt utskrift (én linje per fylke og stoppestedtype, under 40 000 tegn), leser leskur riktig, teller utstyr den ikke kjenner igjen (med rå eksempler), teller verdiene til `TAG-n-name` og navngir fylkene.
+
+**Ikke verifisert:** hva de ca. 14 000 ukjente utstyrsoppføringene og `TAG-n-name`-verdiene er (neste kjøring viser det), fylkesfordeling for de avkortede fylkene, hva `compassBearing` betyr.
+
+Onboarding: ingen brukerflate.

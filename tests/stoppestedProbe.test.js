@@ -1,7 +1,7 @@
 // v1.218.793 — probe av stoppestedsregisteret for hele Norge: ren oppsummering (mangler er aldri 0), tolerant svarform, høflig paginering, ingen cron/nøkler.
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { oppsummer, stoppestederFraSvar, quaysAv, enumerasjoner, bla, kall, fylkeAv, andel, LITE_UTVALG, MAKS_KALL, SIDE } from '../scripts/maal-stoppested-norge.mjs';
+import { oppsummer, stoppestederFraSvar, quaysAv, enumerasjoner, bla, kall, fylkeAv, andel, LITE_UTVALG, MAKS_KALL, SIDE, utstyrIn, fylkeNavn, FYLKER, kortSammendrag } from '../scripts/maal-stoppested-norge.mjs';
 
 const wf = readFileSync('.github/workflows/stoppested-probe.yml', 'utf8');
 const sp = (i, o = {}) => ({ id: 'NSR:StopPlace:' + i, stopPlaceType: 'onstreetBus', transportMode: 'bus', quays: [{ id: 'q' + i, publicCode: 'A' }, { id: 'q' + i + 'b', publicCode: '' }], ...o });
@@ -129,5 +129,49 @@ describe('v1.218.794: felt slik de faktisk heter i Enturs svar', () => {
   });
   it('overordnet StopPlace uten quays/stopPlaceType tolkes når det har id', () => {
     expect(stoppestederFraSvar({ id: 'NSR:StopPlace:58366', name: { value: 'Jernbanetorget' } })).toHaveLength(1);
+  });
+});
+
+describe('v1.218.795: leskur, ukjent utstyr, TAG-verdier, fylkesnavn og kompakt utskrift', () => {
+  const qMed = (pe, i = 0) => ({ quays: [{ id: 'q' + i, placeEquipments: pe }] });
+  it('leskur leses fra {type:"ShelterEquipment", enclosed, seats} (Enturs JSON)', () => {
+    const r = oppsummer(mange(40, i => qMed({ installedEquipment: [{ type: 'ShelterEquipment', enclosed: i < 10, seats: i % 2 ? 2 : 0 }] }, i)));
+    expect(r.leskur).toEqual({ lukket: 10, åpent: 30, ukjent: 0, medSeter: 20 }); expect(r.utstyrstyper).toEqual({ ShelterEquipment: 40 }); expect(r.quays.medLeskur).toBe(1);
+  });
+  it('leskur leses også fra {type, value:{enclosed, seats}} og uten enclosed (ukjent)', () => {
+    const r = oppsummer([...mange(20, i => qMed([{ type: 'ShelterEquipment', value: { enclosed: true, seats: 1 } }], i)), ...mange(20, i => qMed([{ type: 'ShelterEquipment' }], 100 + i))]);
+    expect(r.leskur).toEqual({ lukket: 20, åpent: 0, ukjent: 20, medSeter: 20 });
+  });
+  it('utstyrIn: wrapper-nøkkel er ikke type; type og nøkkel gir samme svar', () => {
+    expect(utstyrIn({ installedEquipmentRefOrInstalledEquipment: [{ ShelterEquipment: { enclosed: true } }] }).map(x => x.type)).toEqual(['ShelterEquipment']);
+    expect(utstyrIn([{ type: 'SanitaryEquipment' }]).map(x => x.type)).toEqual(['SanitaryEquipment']);
+    expect(utstyrIn({ installedEquipment: [{ ref: 'NSR:InstalledEquipment:1' }] })).toEqual([]);
+  });
+  it('quays med placeEquipments uten gjenkjent type telles, med opptil tre rå eksempler', () => {
+    const r = oppsummer(mange(40, i => qMed({ installedEquipment: [{ ref: 'NSR:InstalledEquipment:' + i }] }, i)));
+    expect(r.utstyrUtenKjentType.antall).toBe(40); expect(r.utstyrUtenKjentType.eksempler).toHaveLength(3); expect(r.utstyrUtenKjentType.eksempler[0]).toContain('NSR:InstalledEquipment:0');
+    expect(oppsummer(mange(40, i => qMed({}, i))).utstyrUtenKjentType.antall).toBe(0);
+  });
+  it('verdiene til TAG-n-name telles (ikke bare nøklene)', () => {
+    const kl = (v) => ({ keyList: { keyValue: [{ key: 'TAG-0-name', value: v }, { key: 'TAG-0-comment', value: 'ikke denne' }] } });
+    const r = oppsummer(mange(40, i => kl(i < 30 ? 'Nasjonalt knutepunkt' : 'Lokal holdeplass')));
+    expect(r.tagVerdier).toEqual({ 'Nasjonalt knutepunkt': 30, 'Lokal holdeplass': 10 });
+  });
+  it('fylkesnavn for 2024-kodene; alt annet er utgått/ukjent kode', () => {
+    expect(fylkeNavn('03')).toBe('Oslo'); expect(fylkeNavn('46')).toBe('Vestland'); expect(fylkeNavn('50')).toBe('Trøndelag'); expect(fylkeNavn('19')).toBe('utgått/ukjent kode 19'); expect(fylkeNavn('ukjent')).toBe('ukjent kommune'); expect(FYLKER).toEqual({ '03': 'Oslo', 11: 'Rogaland', 15: 'Møre og Romsdal', 18: 'Nordland', 31: 'Østfold', 32: 'Akershus', 33: 'Buskerud', 34: 'Innlandet', 39: 'Vestfold', 40: 'Telemark', 42: 'Agder', 46: 'Vestland', 50: 'Trøndelag', 55: 'Troms', 56: 'Finnmark' });
+  });
+  it('kortSammendrag: alle fylker og typer står i utskriften, og den holder taket', () => {
+    const o = oppsummer(mange(40));
+    const perFylke = Object.fromEntries(Object.keys(FYLKER).map(k => [k + ' ' + FYLKER[k], o]));
+    const perType = Object.fromEntries(['METRO_STATION', 'TRAM_STATION', 'ONSTREET_TRAM', 'RAIL_STATION', 'BUS_STATION', 'FERRY_STOP', 'FERRY_PORT'].map(k => [k, { kall: 1, feil: null, ...o }]));
+    const r = { tid: 't', kall: 59, feil: null, tolket: true, cors: '*', enumer: { a: [1] }, landet: oppsummer(mange(1000)), perFylke, perType, eksempler: { 'NSR:StopPlace:4000': { ...o, barn: [{ id: 'NSR:StopPlace:1', type: 'ONSTREET_BUS' }] } } };
+    const ut = kortSammendrag(r);
+    for (const k of Object.keys(FYLKER)) expect(ut).toContain(FYLKER[k] + ':'); for (const k of Object.keys(perType)) expect(ut).toContain(k + ':'); expect(ut).toContain('NSR:StopPlace:4000:'); expect(ut).toContain('barn NSR:StopPlace:1 ONSTREET_BUS');
+    expect(ut.length).toBeLessThan(40_000); expect(ut).not.toContain('feltQuay');
+    const stor = kortSammendrag({ ...r, perFylke: Object.fromEntries(Array.from({ length: 2000 }, (_, i) => ['f' + i, o])) }, 5000);
+    expect(stor.length).toBeLessThanOrEqual(5000); expect(stor).toContain('avkortet');
+  });
+  it('workflowens jobbsammendrag bruker den kompakte utskriften, ikke en kuttet JSON', () => {
+    expect(wf).toMatch(/--kort stoppested-probe\/sammendrag\.json/); expect(wf).not.toMatch(/slice\(0,\s*60000\)/);
   });
 });

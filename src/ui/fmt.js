@@ -66,6 +66,7 @@ export function clk(v) {
 
 /** man tir ons tor fre lør søn — Sunday first, as getDay() counts. */
 const _DAYS = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør'];
+const _MND = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
 
 /**
  * Which day a time falls on, when that is not today.
@@ -81,7 +82,7 @@ const _DAYS = ['søn', 'man', 'tir', 'ons', 'tor', 'fre', 'lør'];
  * threshold gets both of those wrong, which is exactly the mistake worth
  * naming in a helper that exists to answer "which day".
  *
- * @returns {string} '' today · 'i morgen ' · 'lør ' further out
+ * @returns {string} '' today · 'i morgen ' · 'lør 3. jan ' further out (v1.218.780: med dato)
  */
 export function dayPrefix(v, now) {
   const d = new Date(v);
@@ -91,7 +92,7 @@ export function dayPrefix(v, now) {
   const diff = day(d) - day(n);
   if (diff <= 0) return '';
   if (diff === 1) return 'i morgen ';
-  return _DAYS[d.getDay()] + ' ';
+  return _DAYS[d.getDay()] + ' ' + d.getDate() + '. ' + _MND[d.getMonth()] + ' ';   // v1.218.780: dato sammen med ukedag («lør 3. jan»), ikke bare ukedagen
 }
 
 /** HH:MM, with the day in front when it is not today. */

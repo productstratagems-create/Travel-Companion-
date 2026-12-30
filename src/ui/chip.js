@@ -2,7 +2,7 @@ import { linjemerke } from './linjemerke.js';
 import { state } from '../state.js';
 import { confirmTap } from './confirm.js';
 import { ankomstMs } from '../ankomst.js';
-import { clk } from './fmt.js';
+import { clkDay } from './fmt.js';
 
 /**
  * STRIPA I KORTET SKJULES NÅR REISEN STÅR I RADEN (v1.218.420): reisen du følger står én gang i kortet. Før avgang står den i avgangsraden (merket «din reise»),
@@ -37,7 +37,7 @@ function fyllChip(chip) {
     + '<span class="chip-status">' + chipStatus(state.jny) + '</span>'
     // Samme kilde som hodet i auto-reise (v1.218.69).
     + (ankomstMs(state.jny) != null
-      ? '<span class="chip-arrival">ank ' + clk(ankomstMs(state.jny)) + ' →</span>'
+      ? '<span class="chip-arrival">ank ' + clkDay(ankomstMs(state.jny)) + ' →</span>'
       : '<span class="chip-arrival chip-arrival-plain">→ underveis</span>')
     + '</button>'
     + '<button class="chip-end" aria-label="Avslutt reise">×</button>';

@@ -36,6 +36,15 @@ skjerm hører hjemme i én av dem:
 5. **Ro.** Ingenting skal hoppe, blafre eller kreve skrolling for å se det
    avgjørende. Knappene som fører videre skal være synlige uten å skrolle.
 
+### Hoveddokumentet: `docs/strategi.md`
+
+Produktstrategien («Produktstrategi — Reisefølge») er hoveddokumentet for
+retningen: reisemuligheter som hovedprodukt, én beslutningsmotor, tilstandsstyrt
+grensesnitt, running mode, relasjonell reiseforståelse og destinasjonsbevisst
+avstigning. Les det før du foreslår eller bygger noe som endrer hva en skjerm
+sier til brukeren. Merknadene nederst i dokumentet sier hvordan det forenes med
+reglene her (særlig «ingen dom» mot «begrunnet svar»).
+
 ### Og hvorfor appen finnes i det hele tatt
 
 `docs/produktretning.md` er laget over denne visjonen: hva appen prøver å

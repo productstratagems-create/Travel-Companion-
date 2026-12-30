@@ -1,5 +1,7 @@
 # Plangrunnlag: fra smart avgangstavle til oversikt over reisemuligheter
 
+> Hoveddokumentet for retningen er `docs/strategi.md`.
+
 Felles utgangspunkt for videre utvikling, lagt inn 2026-11-23 (v1.218.286).
 
 **Kilde:** delt ChatGPT-samtale «Undersøk hurtigvalg mekanisme»

@@ -378,3 +378,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 291 | 1.218.779 | «Går du av et annet sted?» for reiser med flere etapper: stoppene på siste etappe, ankomst fra samme etappe. Finner/forstår/verdi: ja — riktig liste. | Onboarding: valget står der det alltid har stått, nå med riktige stopp; ingen ny introduksjon |
 | 292 | 1.218.780 | Dato sammen med klokkeslett for avgang/ankomst etter i dag (rader, Fokus, anbefalt-kort, stripe). Finner/forstår/verdi: ja — klokkeslett uten dag kunne leses som i dag. | Onboarding: dagen står der klokkeslettet står; ingen ny introduksjon |
 | 293 | 1.218.781 | Fokus-kort: rekkefølge etter tiden kortet viser (endret avgangssted), gult tall får forklarende linje. Finner/forstår/verdi: ja — farge aldri alene. | Onboarding: fargen har nå en forklaring på kortet selv; ingen ny introduksjon |
+| 294 | 1.218.782 | Produktstrategien lagt i repoet som hoveddokument (docs/strategi.md). Onboarding: ingen brukerflate |

@@ -387,3 +387,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 300 | 1.218.788 | Bekreftet bil slår ombord-tolkningen (ingen «ser ut som du er på»). Finner/forstår/verdi: ja — det du sa gjelder. | Onboarding: ingen ny tekst, appen holder seg til det du sa |
 | 301 | 1.218.789 | Prikken glir jevnt i kjøremodus (fremskriving med tak + glatting). Finner/forstår/verdi: ja — som i andre kartapper. | Onboarding: ingen ny tekst |
 | 302 | 1.218.790 | Probe og utredning: Valhalla som map matching-lag. Ingen brukerflate. | Onboarding: ingen brukerflate |
+| 303 | 1.218.791 | Valhalla-probens tall i dokumentet. Ingen brukerflate. | Onboarding: ingen brukerflate |

@@ -2311,3 +2311,11 @@ Onboarding: ingen ny tekst; prikken oppfører seg som i andre kartapper; finner/
 **Ikke verifisert:** alt som krever ekte Valhalla. Proben kan ikke startes fra denne sesjonen; tallene i dokumentet står «ikke målt» til du har kjørt den i GitHub Actions.
 
 Onboarding: ingen brukerflate.
+
+## 367. Valhalla-probe: tallene inn i dokumentet (v1.218.791)
+
+**Hva brukeren ser:** ingenting. `docs/valhalla-map-matching.md` har nå målte tall (kjøring 2026-12-30): endepunktet finnes, CORS er åpent, treff 90–100 % innen 15 m, men ca. 1 s latens på 30–60 punkter, så ikke sanntid. Anbefalingen (ikke sentralt lag) står.
+
+**Ikke verifisert:** lite utvalg (én rute i Oslo, 5 kall per variant); tunnel, parallell vei, bane/trikk og vedvarende rate limit er ikke målt.
+
+Onboarding: ingen brukerflate.

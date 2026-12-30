@@ -2327,3 +2327,11 @@ Onboarding: ingen brukerflate.
 **Ikke verifisert:** kilder på Entur Confluence, Linje, Ruter, vegvesen.no og OSM-wiki ble ikke nådd (nettverket) og er merket i notatet; enum-lister er fra oppsummering; utfylling av leskur/stopptype/innganger i Oslo er ikke målt.
 
 Onboarding: ingen brukerflate.
+
+## 369. Probe av stoppestedsregisteret for hele Norge (v1.218.793)
+
+**Hva brukeren ser:** ingenting i appen. Ny manuell workflow «Stoppested-probe» (`scripts/maal-stoppested-norge.mjs`) som måler hva Entur faktisk har utfylt av stoppestedstype, leskur/utstyr, byttevekting, tilgjengelighet, innganger og felt, totalt og per fylke, og leser enum-listene fra OpenAPI. «Mangler» er aldri 0; fylker med under 30 stopp får ingen prosent.
+
+**Ikke verifisert:** selve kjøringen (Entur nås ikke herfra; workflowen kan ikke startes fra denne sesjonen); at REST-lista svarer slik skriptet antar (derfor tolerant tolkning og lagret råprøve); at svaret har et fylkesfelt (ellers «ukjent», og neste runde må bla fylke for fylke).
+
+Onboarding: ingen brukerflate.

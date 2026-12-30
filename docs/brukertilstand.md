@@ -2215,3 +2215,11 @@ Onboarding: stripa er den samme, bare på ett fast sted; ingen ny introduksjon
 **Ikke verifisert:** rader som rekkes lenger ned på turen (bruker `rad.ms`).
 
 Onboarding: rekkefølgen forklarer seg selv; ingen ny introduksjon
+
+## 355. «Går du av et annet sted?» gjelder siste etappe (v1.218.779)
+
+**Hva brukeren ser:** på en reise med flere etapper (73 → L2 → RE10) viser listen stoppene på siste etappe (RE10), ikke bussen. Valgt stopp gir ankomsttid fra samme tog. Én etappe: som før.
+
+**Ikke verifisert:** ekte Entur-data; reiseløpet er ikke avkortet ved tidligere avstigning.
+
+Onboarding: valget står der det alltid har stått, nå med riktige stopp; ingen ny introduksjon

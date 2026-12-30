@@ -42,6 +42,7 @@ import { rekkTekst, rekkLinje } from '../rekkLengerNed.js';
 import { endretFraRekk, endretMerkeHtml } from '../ui/endretSted.js';
 import { nesteSving, svingTekst, kursNå, SVING_PÅ } from '../gangSteg.js';
 import { stopsAhead, stoppValgHtml, flettLiveKall } from '../ui/stoppVelger.js';
+import { avstigningsKilde } from '../ui/avstigningsEtappe.js';
 import { nyIkonTilstand, tegnOppIkoner } from '../ui/opplevelserKart.js';
 import { loadFreq } from '../api/usage.js';
 import { hentOpplevelser } from '../api/opplevelserKilder.js';
@@ -833,6 +834,10 @@ function _renderSelMap(dep, fromName, toName, now) {
 let _svÅpen = false;
 /** Tom stopp-liste er et sant funn som ellers bare ble «vet ikke hvor den går videre»: loggen sier hvorfor (v1.218.679), én gang per avgang. */
 const _dirLL = dir => dir && Number.isFinite(dir._fromLat) && Number.isFinite(dir._fromLon) ? { lat: dir._fromLat, lon: dir._fromLon } : null;
+/** Stoppene du kan gå av på: på reisens SISTE etappe (v1.218.779), én definisjon (`avstigningsKilde`) for lista, klikket, «ved målet» og ankomsten. */
+const _avstigStopp = (c, dir, nå = Date.now()) => { const k = avstigningsKilde(c, dir); return stopsAhead(k.call, k.fromName, nå, k.fraId, k.fraLL); };
+let _sistSisteEtappe = '';
+function _loggSisteEtappe(c, n) { const k = ((c && c.serviceJourney && c.serviceJourney.id) || '') + '|' + n; if (_sistSisteEtappe === k) return; _sistSisteEtappe = k; try { logMsg('avstigning siste etappe: ' + n + ' stopp'); } catch { /* */ } }
 let _sistTomtStopp = '';
 let _underKort = null;   // åpent underkort (v1.218.682); lukkes når avgangen byttes
 export function _lukkUnderKort() { if (_underKort) { const u = _underKort; _underKort = null; u.lukk(); } }
@@ -847,13 +852,14 @@ export function _hvorAvHtml(c, dir) {
     ? '<button type="button" class="sv-bytt" data-sv-apne="1">' + (dir._målKjent ? 'ditt vanlige mål · ' : '') + 'går du av et annet sted? ' + (_svÅpen ? '▴' : '▾') + '</button>'
     : '<button type="button" class="sv-bytt sv-spor" data-sv-apne="1">hvor går du av? ' + (_svÅpen ? '▴' : '▾') + '</button>';
   if (!_svÅpen) return '<div class="sv-hvor">' + knapp + '</div>';
-  const stops = stopsAhead(c, dir.from, Date.now(), dir.stopId || null, _dirLL(dir));
+  const stops = _avstigStopp(c, dir);
   if (!stops.length) _loggTomtStopp(c, dir);
+  if (avstigningsKilde(c, dir).etappe === 'siste') _loggSisteEtappe(c, stops.length);   // probe (v1.218.779): en tom liste skal ikke bli stille
   return '<div class="sv-hvor">' + knapp + '<div class="sv-liste">' + stoppValgHtml(stops, loadFreq('arr'), dir.toStopId) + '</div></div>';
 }
 /* OPPLEVELSER VED MÅLET (v1.218.678, easter egg): én liten knapp ved ankomsten. Henter først ved trykk (aldri av seg selv), viser inntil fem, sier tomt og feil hver for seg. */
 let _opp = { nøkkel: null, åpen: false, res: undefined, mål: null, vist: OPP_MAKS };   // res: undefined = ikke hentet, 'henter', ellers svaret (eller null ved feil)
-const _oppMål = (c, dir) => c ? målStopp(stopsAhead(c, dir && dir.from, Date.now(), (dir && dir.stopId) || null, _dirLL(dir)), { toStopId: dir && dir.toStopId, toName: dir && dir.to, toLat: dir && dir._toLat, toLon: dir && dir._toLon }) : null;
+const _oppMål = (c, dir) => c ? målStopp(_avstigStopp(c, dir), { toStopId: dir && dir.toStopId, toName: dir && dir.to, toLat: dir && dir._toLat, toLon: dir && dir._toLon }) : null;
 const _oppNøkkel = (c, m) => ((c && c.serviceJourney && c.serviceJourney.id) || '') + '|' + (m ? m.id : '');
 /* «VED MÅLET» I AVGANGSDETALJENE (v1.218.716, trinn 2): stedsgruppene du har valgt i Reisekort (☕) ved reisens mål, vær VED MÅLET ved ankomst, og ✦ opplevelser som siste rad. Henter først når du har valgt grupper;
  * samme cache som Reisekort (stederVedStopp). Uten valgte grupper er alt som før (bare ✦). Været i `sel-weather` under er derimot der DU står, ikke målet — urørt. */
@@ -956,7 +962,7 @@ if (typeof document !== 'undefined') {
     if (t.closest('[data-sv-apne]')) { _svÅpen = !_svÅpen; renderSelected(); return; }
     const b = t.closest('[data-sv]');
     if (!b) return;
-    const stops = stopsAhead(state.sel, state.sel._dir.from, Date.now(), state.sel._dir.stopId || null, _dirLL(state.sel._dir));
+    const stops = _avstigStopp(state.sel, state.sel._dir);
     const st = stops.find(x => (x.id || x.name) === b.dataset.sv);
     if (!st) return;
     state.sel._dir = { ...state.sel._dir, to: st.name, toStopId: st.id, _målKjent: false };
@@ -1094,7 +1100,8 @@ export function renderSelected() {
   const depTs = rekk ? rekk.ms : depTs0;
   const departed = depTs < now;
   const sjc = c.serviceJourney && c.serviceJourney.estimatedCalls;
-  const arr = findArr(sjc, dir.to, { etter: dir.from });
+  const _ak = avstigningsKilde(c, dir), _akSjc = (_ak.call && _ak.call.serviceJourney && _ak.call.serviceJourney.estimatedCalls) || sjc;   // ankomsten på avstigningsetappen (v1.218.779)
+  const arr = findArr(_akSjc, dir.to, { etter: _ak.fromName, etterId: _ak.etappe === 'siste' ? _ak.fraId : undefined });
   const arrT = (arr && (arr.expectedArrivalTime || arr.aimedArrivalTime)) || c._finalArrival || null;
   const tmin = arrT ? reisetidMin(depTs, arrT) : null;   // én definisjon (ui/reisetid.js)
   const delayed = c.realtime && depTs0 - new Date(c.aimedDepartureTime).getTime() > 60000;

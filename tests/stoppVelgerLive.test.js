@@ -52,7 +52,8 @@ describe('kilde', () => {
   it('selected.js fletter i stedet for å erstatte, og sender koordinatene', () => {
     const s = readFileSync('src/views/selected.js', 'utf8');
     expect(s).toContain('state.sel.serviceJourney.estimatedCalls = flettLiveKall(state.sel.serviceJourney.estimatedCalls, meta.calls);');
-    expect((s.match(/_dirLL\(/g) || []).length).toBeGreaterThanOrEqual(4);
+    expect((s.match(/_avstigStopp\(/g) || []).length).toBeGreaterThanOrEqual(3);   // v1.218.779: alle stedene går via avstigningsKilde, som sender koordinatene (fraLL)
+    expect(readFileSync('src/ui/avstigningsEtappe.js', 'utf8')).toContain('fraLL');
     expect(s).toContain("', ider i kall '");
   });
 });

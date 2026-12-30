@@ -159,7 +159,7 @@ describe('dag sammen med klokkeslett for reiser etter i dag (v1.218.780)', () =>
   it('kildebinding: Fokus-kortet, anbefalt-kortet og stripa bruker dag-helperen', () => {
     const f = readFileSync('src/ui/fokusHandling.js', 'utf8'), a = readFileSync('src/ui/anbefalingKort.js', 'utf8'), c = readFileSync('src/ui/chip.js', 'utf8');
     expect(f).toContain('esc(clkDay(x.ms, nå))'); expect(f).toContain("dayPrefix(x.ms, nå).trim()");
-    expect(a).toContain('clkDay(ank, x.ms)'); expect(c).toContain('clkDay(ankomstMs(state.jny))');
+    expect(a).toContain('grunnTekst(a.grunn'); expect(readFileSync('src/ui/grunnTekst.js', 'utf8')).toContain('clkDay(a, ms)');   // begrunnelsen bor i grunnTekst (v1.218.783) expect(c).toContain('clkDay(ankomstMs(state.jny))');
   });
 });
 

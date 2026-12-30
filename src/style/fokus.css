@@ -21,6 +21,7 @@ html[data-fokus="på"][data-fokus-har="1"] .fokus-stripe.fokus-stripe-ark{positi
 .fh-tall b{font:800 3.1rem/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
 .fh-tall small{font-size:.95rem;color:var(--text-soft);text-transform:uppercase;letter-spacing:.06em}
 .fh-tall.fh-stram b{color:var(--warn)}
+.fh-hvorfor{margin:.35rem 0 0;font-size:.8rem;color:var(--text-dim)}
 .fh-margin{margin:-.1rem 0 .35rem;font-size:.85rem;color:var(--warn)}
 .fh-rad{display:flex;flex-wrap:wrap;gap:.2rem .9rem;font-size:1.05rem;color:var(--text)}
 .fh-rad b{font-weight:700}

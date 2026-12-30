@@ -13,6 +13,7 @@
 import { esc, clk, clkDay, dayPrefix, NEDTELLING_MAKS_MIN, fmtMins } from './fmt.js';
 import { gåStort, endretSted, avgangMs, retningChipHtml } from './tavleRad.js';
 import { linjemerke } from './linjemerke.js';
+import { grunnTekst } from './grunnTekst.js';
 import { plattformTekst } from '../bytte.js';
 import { kaiKode } from '../api/kaiKode.js';
 
@@ -32,6 +33,7 @@ export const KORT_ELEMENTER = Object.freeze([
   { id: 'gang',     spørsmål: 'Hvor langt er det?',                  faser: ['orienterer', 'på vei'] },
   { id: 'spor',     spørsmål: 'Hvor på stedet?',                     faser: ['orienterer', 'på vei', 'venter'] },
   { id: 'av',       spørsmål: 'Hvor går jeg av, og når er jeg framme?', faser: ['orienterer'] },
+  { id: 'hvorfor',  spørsmål: 'Hvorfor akkurat denne?',              faser: ['orienterer', 'på vei'] },
 ]);
 
 /** Hvilke elementer som står i fasen (rekkefølge = tabellens). Ren. */
@@ -84,6 +86,9 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
     ? '<div class="fh-av" data-el="av"><small>Av</small> <b>' + esc(av.navn) + '</b> <span>' + esc(clkDay(av.ms, x.ms)) + '</span>' + (av.bytte ? ' <small>bytte</small>' : '') + '</div>' : '';
   const avUkjentHtml = !avHtml && avUkjent && vis.has('av') ? '<div class="fh-av-ukjent" data-el="av-ukjent">' + esc(avUkjent) + '</div>' : '';
   const støtte = stedHtml + gangHtml + sporHtml;
+  // «Hvorfor akkurat denne?» (v1.218.783): bare når det fantes noe å velge mellom, og bare med ord fra det appen har regnet ut (`grunnTekst`, samme som anbefalingskortets fold).
+  const hvorforTekst = vis.has('hvorfor') && a.alternativer && a.alternativer.length ? grunnTekst(a.grunn, { ank: x0.ank && x0.ank.ms, ms: x.ms }) : '';
+  const hvorforHtml = hvorforTekst ? '<div class="fh-hvorfor" data-el="hvorfor">' + esc(hvorforTekst) + '</div>' : '';
 
   return '<section class="fokus-handling" data-fase="' + faseFor(fase) + '" aria-label="Din neste avgang">'
     + (retningMerke && retningMerke.tekst ? '<div class="fh-topp">' + retningChipHtml(retningMerke.tekst, retningMerke.id || '') + '</div>' : '')   // v1.218.776: «alle» retninger → hvert kort sier hva det gjelder, øverst til høyre
@@ -94,5 +99,6 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
     + (stor && stram && margin.tekst ? '<div class="fh-margin" data-el="margin">' + esc(margin.tekst) + '</div>' : '')   // gult tall sier hvorfor (v1.218.781)
     + (støtte ? '<div class="fh-rad">' + støtte + '</div>' : '')
     + avHtml + avUkjentHtml
+    + hvorforHtml
     + '</section>';
 }

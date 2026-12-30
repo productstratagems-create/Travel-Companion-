@@ -6,6 +6,7 @@ import { faseTittel } from '../kontekstFase.js';
 import { esc, clkDay, varighetTekst } from './fmt.js';
 import { tavleRadHtml, retningChipHtml } from './tavleRad.js';
 import { foldAttr } from './fold.js';
+import { grunnTekst } from './grunnTekst.js';
 
 /** Ikon og korttekst for marginens tone: én definisjon (summary i lukket fold og ikonet i den åpne raden). Med tall (`min`, fra `marginTekst`): «4 min margin» / «Rekker akkurat»; uten: tonen alene. Stram og usikker viser aldri tall. Ren. */
 export function margeTone(tone, min = null, ved = false) {
@@ -24,7 +25,7 @@ export function margeTone(tone, min = null, ved = false) {
 export function anbefalingKortHtml({ a, i, margin, nå, meld, gang = null, fase = '', tittel = '', avUkjent = '' }) {   // tittel: «Neste du rekker» når det ikke finnes en felles destinasjon å anbefale mot (v1.218.746)
   if (!a || !a.rad) return '';
   const x = a.rad, ank = x.ank && Number.isFinite(x.ank.ms) ? x.ank.ms : null;
-  const grunn = a.grunn === 'mest-margin' ? 'Mest tid før du må gå av avgangene du rekker.' : a.grunn === 'tidligst-framme' && ank != null ? 'Tidligst framme (' + clkDay(ank, x.ms) + ') av avgangene du rekker.' : 'Første avgang du rekker' + (ank != null ? ', framme ' + clkDay(ank, x.ms) : '') + '.';
+  const grunn = grunnTekst(a.grunn, { ank, ms: x.ms }) || grunnTekst('første-du-rekker', { ank, ms: x.ms });   // ÉN definisjon (v1.218.783)
   const visFold = (!!margin && margin.tone !== 'ok') || a.grunn !== 'første-du-rekker';
   const merke = x.retningMerke || '', iToppen = !!merke;   // retnings-chipen (v1.218.776): øverst til høyre i kortet, aldri i raden og aldri to steder
   const fT = faseTittel(fase);   // appen har skjønt hvor du er (v1.218.597): tittelen sier det rolig, ingen ny boks

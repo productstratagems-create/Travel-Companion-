@@ -2247,3 +2247,11 @@ Onboarding: fargen har nå en forklaring på kortet selv; ingen ny introduksjon
 **Ikke verifisert:** at Claude Doc-en ikke endres senere; filen er et øyeblikksbilde.
 
 Onboarding: ingen brukerflate
+
+## 359. Fokus-kortet sier hvorfor (v1.218.783)
+
+**Hva brukeren ser:** under tallet på hvert Fokus-kort står én dempet setning: «Tidligst framme (10:52) av avgangene du rekker.», «Første avgang du rekker, framme …», «Mest tid før du må gå av avgangene du rekker.» eller, når appen ikke bytter stopp for en liten gevinst, «Samme stopp som sist, så anbefalingen ikke hopper.» Den står bare når det fantes alternativer, og ikke når du står ved stoppet. Samme tekst som i anbefalingskortets fold (én definisjon). Tidligere sa folden «tidligst framme» også når ro-regelen hadde holdt anbefalingen igjen.
+
+**Ikke verifisert:** at ordene forstås av brukere (ikke brukertestet); at valgt kriterium alltid er brukerens når «ikke samme reise» tvinger første-du-rekker; ekte data.
+
+Onboarding: begrunnelsen står på kortet der avgangen vises, ingen egen introduksjon; finner/forstår/verdi: ja.

@@ -5,6 +5,8 @@ import { endretFraRekk, endretMerkeHtml, fraMerke, vedMerke } from './endretSted
 export { endretMerkeHtml, fraMerke, vedMerke };
 /** Wrapper (v1.218.491): raden → endret avgangssted, eller null. */
 export function endretSted(x, nå) { return endretFraRekk(x && x.rekk, nå, x && ((x.call && x.call._fra && x.call._fra.name) || x.herNavn)); }
+/** TIDEN RADEN VISER (v1.218.781): endret avgangssted → tiden der, ellers radens egen. ÉN definisjon for kortets tall og for rekkefølgen av kortene. */
+export function avgangMs(x, nå) { const e = endretSted(x, nå); return e ? e.går : (x ? x.ms : NaN); }
 /**
  * TAVLERADEN for Auto-tavle (v1.218.107). Bestilt: «Lag en testside som
  * kombinerer alt som er typisk "proven" i både tavla og Auto-reise.»

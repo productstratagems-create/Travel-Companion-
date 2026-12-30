@@ -2231,3 +2231,11 @@ Onboarding: valget står der det alltid har stått, nå med riktige stopp; ingen
 **Ikke verifisert:** lang dagtekst i trange rader på ekte telefon.
 
 Onboarding: dagen står der klokkeslettet står; ingen ny introduksjon
+
+## 357. Fokus: riktig rekkefølge og gult tall forklart (v1.218.781)
+
+**Hva brukeren ser:** kortene står i rekkefølgen av tiden hvert kort viser (også når avgangen rekkes et annet sted). Er tallet gult (stram margin), står det en linje under som sier det: «Stramt: gå nå.»
+
+**Ikke verifisert:** ekte avganger med endret avgangssted.
+
+Onboarding: fargen har nå en forklaring på kortet selv; ingen ny introduksjon

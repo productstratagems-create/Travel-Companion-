@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { anbefalingerPerRetning, fokusRetningerHtml, ingenTekst } from '../src/ui/fokusRetninger.js';
+import { avgangMs } from '../src/ui/tavleRad.js';
 import { fokusHandlingHtml } from '../src/ui/fokusHandling.js';
 import { velgAnbefalt } from '../src/anbefaling.js';
 const NÅ = Date.UTC(2026, 11, 29, 20, 0);
@@ -88,5 +89,32 @@ describe('kortene sorteres på minutter til avgang (v1.218.778)', () => {
   it('retning uten kort påvirker ikke; kartet og kortene leser samme liste (kildebinding)', () => {
     expect(kjør([rad('andre', 9, '75', 'C'), rad('hjem', 3, '73', 'A')]).kort.map(k => k.id)).toEqual(['hjem', 'andre']);
     expect(readFileSync('src/ui/fokusRetninger.js', 'utf8')).toContain('alle.sort((p, q) => tid(p) - tid(q))');
+  });
+});
+
+describe('rekkefølgen følger tiden kortet VISER, og gult tall sier hvorfor (v1.218.781)', () => {
+  const med = (r, rekk) => ({ ...r, rekk });
+  const k2 = rs => anbefalingerPerRetning({ rekker: rs, rekkefølge: ['jobb', 'mot'], velg, tekstFor: id => TEKST[id], nå: NÅ });
+  it('REPRODUKSJON (skjermbildet): 74 har tidlig rad.ms, men rekkes ved Øgården 10:56 — 76 (10:55) skal stå først', () => {
+    const r74 = med(rad('jobb', 12, '74', 'Jernbanetorget'), { stopp: { id: 'NSR:Ø', navn: 'Øgården' }, ms: NÅ + 15 * 60000, gangMin: 15 });
+    const r76 = rad('mot', 14, '76', 'Helsfyr');
+    expect(k2([r74, r76]).kort.map(k => k.id)).toEqual(['mot', 'jobb']);       // før: rad.ms 12 < 14 → jobb først
+  });
+  it('uten endret avgangssted: som før; avgangMs er samme verdi som kortets tall', () => {
+    expect(k2([rad('jobb', 9, '74', 'A'), rad('mot', 5, '76', 'B')]).kort.map(k => k.id)).toEqual(['mot', 'jobb']);
+    const r74 = med(rad('jobb', 12, '74', 'X'), { stopp: { id: 'S', navn: 'Øgården' }, ms: NÅ + 15 * 60000, gangMin: 15 });
+    expect(avgangMs(r74, NÅ)).toBe(NÅ + 15 * 60000); expect(avgangMs(rad('mot', 14, '76', 'B'), NÅ)).toBe(NÅ + 14 * 60000);
+    expect(fokusHandlingHtml({ a: { rad: r74 }, nå: NÅ })).toContain('<b>15</b>');   // hero = samme tid
+  });
+  it('stram margin: gult tall OG forklaringen; ok margin: verken eller', () => {
+    const a = { rad: rad('mot', 15, '74', 'X') };
+    const stram = fokusHandlingHtml({ a, gang: { mins: 15, målt: true }, margin: { tone: 'stram', tekst: 'Stramt: gå nå.', min: null }, nå: NÅ });
+    expect(stram).toContain('fh-stram'); expect(stram).toContain('<div class="fh-margin" data-el="margin">Stramt: gå nå.</div>');
+    const ok = fokusHandlingHtml({ a, gang: { mins: 5, målt: true }, margin: { tone: 'ok', tekst: 'ok', min: 5 }, nå: NÅ });
+    expect(ok).not.toContain('fh-stram'); expect(ok).not.toContain('fh-margin');
+  });
+  it('kildebinding: auto.js sender nå; kortet bruker avgangMs', () => {
+    expect(readFileSync('src/views/auto.js', 'utf8')).toContain('nå: Date.now(), velg:');
+    expect(readFileSync('src/ui/fokusHandling.js', 'utf8')).toContain('ms: avgangMs(x0, nå)');
   });
 });

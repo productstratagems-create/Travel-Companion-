@@ -381,3 +381,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 294 | 1.218.782 | Produktstrategien lagt i repoet som hoveddokument (docs/strategi.md). Onboarding: ingen brukerflate |
 | 295 | 1.218.783 | Fokus-kort: «hvorfor akkurat denne» (én setning, bare med alternativer, ikke ved stoppet). Finner/forstår/verdi: ja — står på kortet; aldri «beste». | Onboarding: ingen egen introduksjon, setningen står ved avgangen den forklarer |
 | 296 | 1.218.784 | Fokus ved stoppet: linje, «mot X» og plattform på én linje. Finner/forstår/verdi: ja — alt du leter etter samlet. | Onboarding: ingen egen introduksjon, plattformen står ved linja |
+| 297 | 1.218.785 | Regnskapet deler fulgt på Fokus på/av; én linje i Innstillinger når begge grupper har ≥5. Finner/forstår/verdi: ja for testeren — ellers skjult. | Onboarding: skjult til den har noe å si, ingen introduksjon |

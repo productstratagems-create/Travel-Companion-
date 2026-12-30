@@ -108,7 +108,17 @@ export function sammendrag(logg, nå, dager = 30) {
   const fra = nå - dager * 86_400_000;
   const l = (logg || []).filter(p => p.avgangMs >= fra && p.utfall);
   const tell = k => l.filter(p => p.utfall.kategori === k).length;
-  return { antall: l.length, fulgt: tell('fulgt-sannsynlig'), annet: tell('annet-sannsynlig'), ikke: tell('anbefalingen-ugjennomførbar'), ukjent: tell('ukjent') };
+  // Fokus på/av da anbefalingen sto der (v1.218.785). Poster uten feltet (eldre) hører til ingen gruppe. Samme «fulgt»-definisjon.
+  const gruppe = på => { const g = l.filter(p => p.info && p.info.fokus === på); return { antall: g.length, fulgt: g.filter(p => p.utfall.kategori === 'fulgt-sannsynlig').length }; };
+  return { antall: l.length, fulgt: tell('fulgt-sannsynlig'), annet: tell('annet-sannsynlig'), ikke: tell('anbefalingen-ugjennomførbar'), ukjent: tell('ukjent'), medFokus: gruppe(true), utenFokus: gruppe(false) };
+}
+
+/** Minste antall poster i HVER gruppe før sammenligningen vises; små tall leses som fakta. */
+export const FOKUS_MIN = 5;
+/** Én dempet linje: Fokus på mot av. Null under terskel. Sier ikke at Fokus gir mer fulgt — bare hva som skjedde. Ren. */
+export function fokusTekst(s) {
+  if (!s || !s.medFokus || !s.utenFokus || s.medFokus.antall < FOKUS_MIN || s.utenFokus.antall < FOKUS_MIN) return null;
+  return 'Med Fokus: ' + s.medFokus.fulgt + ' av ' + s.medFokus.antall + ' sannsynligvis fulgt · uten: ' + s.utenFokus.fulgt + ' av ' + s.utenFokus.antall + '. Tolkninger fra GPS, ikke fasit; Fokus er ikke nødvendigvis årsaken.';
 }
 
 /** Én dempet linje, eller null når det ikke finnes noe regnskap ennå (ingen tom påstand). */

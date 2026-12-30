@@ -6921,7 +6921,7 @@ function _regnskapTikk(anb, nå, { gang = null, fase = '', margInn = null, radSt
     const x = anb && anb.rad;
     const forslag = turId && Number.isFinite(x.ms) ? { turId, avgangMs: x.ms, info: { linje: (x.d && x.d.lines && x.d.lines[0] && x.d.lines[0].code) || '', fraStopp: (x.call._fra && x.call._fra.name) || (_stop && _stop.name) || '',
       retning: (x.d && x.d.frontText) || '', kriterium: lesOptimalisering(), grunn: anb.grunn || '', gåOm: Number.isFinite(x.gåOm) ? x.gåOm : null, gangMin: gang && Number.isFinite(gang.mins) ? gang.mins : null,
-      målt: gang ? gang.målt !== false : null, gjennomførbar: x.rekker !== false && !x.innstilt, fase,
+      målt: gang ? gang.målt !== false : null, gjennomførbar: x.rekker !== false && !x.innstilt, fase, fokus: !!fokusPå(),   // Fokus på da anbefalingen sto der (v1.218.785): lar regnskapet sammenligne
       // S1 (v1.218.616): tre spørsmål holdt fra hverandre — grunnlag, gjennomførbarhet (fire verdier) og avgangsstatus (innstilt er ikke «rekker ikke»).
       gjennomførbarhet: margInn ? gjennomførbarhet(margInn) : { verdi: 'ukjent', grunn: 'ingen-gangtid' }, avgangsstatus: x.innstilt ? 'innstilt' : 'går',
       sikkerhet: sikkerhetFra(margInn ? gjennomførbarhet(margInn) : null),   // svar-kontrakten (v1.218.635): kjent/anslått/ukjent ved siden av gjennomførbarheten, bare målt

@@ -390,7 +390,7 @@ describe('findArr: en linje som passerer samme stopp to ganger', () => {
       // bare at påstigningen er med.
       ['src/views/track.js', /findArr\(calls, leg\.toStation, \{ etter: leg\.fromStation[,}]/],
       ['src/views/track.js', /findArr\(calls, nxt\.toStation, \{ etter: nxt\.fromStation[,}]/],
-      ['src/views/selected.js', /findArr\(sjc, dir\.to, \{ etter: dir\.from \}\)/],
+      ['src/views/selected.js', /findArr\(_akSjc, dir\.to, \{ etter: _ak\.fromName[,}]/],   // v1.218.779: påstigningen på avstigningsetappen (første etappe: dir.from, via avstigningsKilde)
       ['src/views/board.js', /findArr\(sjc, dir\.to, \{ etter: dir\.from \}\)/],
       ['src/journey.js', /findArr\(sjc, dir\.to, \{ etter: dir\.from \}\)/],
       ['src/journey.js', /findArr\(sjc2, dir\.to, \{ etter: dir\.from \}\)/],

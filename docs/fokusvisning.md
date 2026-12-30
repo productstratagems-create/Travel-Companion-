@@ -180,3 +180,6 @@ Chipen («hjemover», «mot Nyjordet») står øverst til høyre: på anbefalt-k
 
 ### Kortene står i tidsrekkefølge (v1.218.778)
 Med «alle» retninger står kortet som går først øverst, deretter stigende (`anbefalingerPerRetning` sorterer én gang; kortene og kartet leser samme liste). Like tider beholder knappenes rekkefølge. Dette **snur** valget fra v1.218.770 (fast knapperekkefølge): bestilt, fordi «hva går først?» er det kortene skal svare på. Ikke verifisert: at `rad.ms` alltid er tiden du kan handle på for rader som rekkes lenger ned på turen.
+
+### «Går du av et annet sted?» gjelder siste etappe (v1.218.779)
+For reiser med flere etapper (`_isTransfer`, flere kjøretøyetapper) lister valget stoppene på SISTE etappe, etter påstigningen der, og ankomsttiden leses fra samme etappe (`src/ui/avstigningsEtappe.js`, `avstigningsKilde`: én definisjon for lista, klikket, «opplevelser ved målet» og ankomsten). Én etappe: som før. Loggen får «avstigning siste etappe: N stopp» (én gang) så en tom liste ikke blir stille. Ikke verifisert: ekte Entur-reiser (plattform-/stoppested-id på `fromPlace`), og reiseløpet (`reiselop`) når målet er byttet til et stopp før reisens slutt — det er ikke avkortet.

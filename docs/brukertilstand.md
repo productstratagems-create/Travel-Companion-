@@ -2223,3 +2223,11 @@ Onboarding: rekkefølgen forklarer seg selv; ingen ny introduksjon
 **Ikke verifisert:** ekte Entur-data; reiseløpet er ikke avkortet ved tidligere avstigning.
 
 Onboarding: valget står der det alltid har stått, nå med riktige stopp; ingen ny introduksjon
+
+## 356. Dato sammen med klokkeslett for reiser etter i dag (v1.218.780)
+
+**Hva brukeren ser:** er avgangen eller ankomsten ikke i dag, står dagen sammen med klokkeslettet: «i morgen 07:22», «man 4. jan 01:22», ankomst over midnatt «i morgen 00:40». I dag: som før.
+
+**Ikke verifisert:** lang dagtekst i trange rader på ekte telefon.
+
+Onboarding: dagen står der klokkeslettet står; ingen ny introduksjon

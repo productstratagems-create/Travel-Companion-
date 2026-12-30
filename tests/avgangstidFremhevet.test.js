@@ -13,7 +13,7 @@ describe('avgangstiden fremhevet', () => {
   });
   it('escaper', () => { expect(gårKlokkeHtml('<b>x</b>')).toContain('&lt;b&gt;'); });
   it('én definisjon: tavlerad og kombirad bruker samme hjelper (ingen egen «går »-streng)', () => {
-    expect(tavle).toContain('gårKlokkeHtml(clk(x.ms))'); expect(auto).toContain('gårKlokkeHtml(_klokke(går))');
+    expect(tavle).toContain('gårKlokkeHtml(min >= NEDTELLING_MAKS_MIN ? clk(x.ms) : clkDay(x.ms, nå))');   // v1.218.780: med dag når reisen ikke er i dag expect(auto).toContain('gårKlokkeHtml(_klokke(går))');
     expect(tavle).not.toMatch(/<small class="at-klokke-gaar">går /); expect(auto).not.toMatch(/<small class="at-klokke-gaar">går /);
   });
   it('CSS: klokkeslettet er stort (1 rem), lyst, halvfett og har tabulære tall; ordet er lite', () => {

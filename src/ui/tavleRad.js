@@ -15,7 +15,7 @@ export function endretSted(x, nå) { return endretFraRekk(x && x.rekk, nå, x &&
  * og «rekker du den» med auto-reisens egen regel (`kanRekke`), så de to
  * aldri sier hvert sitt. Ren.
  */
-import { esc, clk, NEDTELLING_MAKS_MIN, gåOmTekstLinje, varighetTekst } from './fmt.js';
+import { esc, clk, clkDay, dayPrefix, NEDTELLING_MAKS_MIN, gåOmTekstLinje, varighetTekst } from './fmt.js';
 import { plattformTekst } from '../bytte.js';
 import { kaiKode } from '../api/kaiKode.js';
 import { bestillTekst } from '../api/bestilling.js';
@@ -89,8 +89,8 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
   const medAnk = !!(x.ank && Number.isFinite(x.ank.ms) && !x.innstilt);
   return '<button type="button" class="at-rad' + (x.rekker ? '' : ' at-rekker-ikke') + (x.best ? ' at-best' : '') + (x.innstilt ? ' at-innstilt' : '') + (x.dinReise ? ' at-din' : '') + '" data-i="' + i + '"'
     + (l.code && Number.isFinite(x0.ms) ? ' data-linje="' + esc(String(l.code)) + '" data-ms="' + x0.ms + '"' : '')   // kart ↔ rad (v1.218.553): brikken på kartet bærer det samme
-    + ' aria-label="' + esc((l.code || '') + ' mot ' + (x.d.frontText || '') + ', ' + (min < 1 ? 'nå' : min >= NEDTELLING_MAKS_MIN ? 'kl. ' + clk(x.ms) : 'om ' + varighetTekst(min))
-      + (medAnk ? ', framme ' + clk(x.ank.ms) + (reisetidMin(x.ms, x.ank.ms) ? ', reisetid ' + reisetidTekst(reisetidMin(x.ms, x.ank.ms)) : '') : '')
+    + ' aria-label="' + esc((l.code || '') + ' mot ' + (x.d.frontText || '') + ', ' + (min < 1 ? 'nå' : min >= NEDTELLING_MAKS_MIN ? 'kl. ' + clkDay(x.ms, nå) : 'om ' + varighetTekst(min))
+      + (medAnk ? ', framme ' + clkDay(x.ank.ms, x.ms) + (reisetidMin(x.ms, x.ank.ms) ? ', reisetid ' + reisetidTekst(reisetidMin(x.ms, x.ank.ms)) : '') : '')
       + (spor ? ', spor ' + spor : '') + (x.innstilt ? ', innstilt' : x.rekker ? '' : ', rekker ikke')
       + (rutetid ? ', etter rutetid' : '') + (tittel ? ', avvik: ' + tittel : '')) + '"'
     + (tittel ? ' title="' + esc(tittel) + '"' : '') + '>'
@@ -103,7 +103,7 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
       ? '<span class="at-min at-min-gaa"><small>' + (min < 1 ? '' : 'går om') + '</small>' + (min < 1 ? 'går nå' : min) + (min < 1 ? '' : '<small>min</small>') + '</span>'
       // Klokkeslett fra NEDTELLING_MAKS_MIN, som tavla (v1.218.111).
       : min >= NEDTELLING_MAKS_MIN
-      ? '<span class="at-min at-min-klokke">' + esc(clk(x.ms)) + '</span>'
+      ? '<span class="at-min at-min-klokke">' + (dayPrefix(x.ms, nå) ? '<small class="at-min-dag">' + esc(dayPrefix(x.ms, nå).trim()) + '</small>' : '') + esc(clk(x.ms)) + '</span>'   // reise en annen dag enn i dag: dagen sammen med klokkeslettet (v1.218.780)
       : '<span class="at-min">' + (min < 1 ? 'nå' : min) + (min < 1 ? '' : '<small>min</small>') + '</span>')
     + '<span class="at-midt">' + merke + (avvik.length ? '<span class="at-avvik" aria-hidden="true">!</span>' : '')
     + '<span class="at-front">' + esc(x.d.frontText || '') + '</span>'
@@ -140,12 +140,12 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     + (x.rekker || x.innstilt ? '' : '<span class="at-merk">rekker ikke</span>') + '</span>'
     // Ikke samme klokkeslett to ganger: står det til venstre, er høyre tom.
     + (medAnk
-      ? '<span class="at-klokke at-klokke-ank"><small class="at-klokke-ord">framme</small>' + esc(clk(x.ank.ms))
-        + gårKlokkeHtml(clk(x.ms))
+      ? '<span class="at-klokke at-klokke-ank"><small class="at-klokke-ord">framme</small>' + esc(clkDay(x.ank.ms, x.ms))
+        + gårKlokkeHtml(min >= NEDTELLING_MAKS_MIN ? clk(x.ms) : clkDay(x.ms, nå))   // dagen står alt i venstre kolonne når klokkeslettet er der (v1.218.780)
         + (reisetidMin(x.ms, x.ank.ms) ? '<small class="at-klokke-reise">' + esc(reisetidTekst(reisetidMin(x.ms, x.ank.ms))) + '</small>' : '')
         + (rutetid ? '<small class="at-rutetid">rutetid</small>' : '') + '</span>'
       // I en liste der andre rader viser «framme», sier denne «går» (v1.218.286).
-      : '<span class="at-klokke">' + (x.klokkeOrd && min < NEDTELLING_MAKS_MIN ? '<small class="at-klokke-ord">går</small>' : '') + (min >= NEDTELLING_MAKS_MIN ? '' : esc(clk(x.ms)))
+      : '<span class="at-klokke">' + (x.klokkeOrd && min < NEDTELLING_MAKS_MIN ? '<small class="at-klokke-ord">går</small>' : '') + (min >= NEDTELLING_MAKS_MIN ? '' : esc(clkDay(x.ms, nå)))
         + (rutetid ? '<small class="at-rutetid">rutetid</small>' : '') + '</span>')
     + '<span class="at-spor">' + (spor ? '<small>' + (plattformTekst('x', l.mode) || 'spor').split(' ')[0] + '</small>' + esc(spor) : (x.sporUkjent ? '<small class="at-spor-ukjent">spor ukjent</small>' : '')) + '</span>'
     // RETNINGS-CHIPEN (v1.218.740): med «alle» valgt, hvilken retningsknapp raden hører til — liten, øverst til høyre (v1.218.776). Står på anbefalt-kortets tittellinje i stedet når den finnes (`retningMerkeISummary`): aldri to steder.

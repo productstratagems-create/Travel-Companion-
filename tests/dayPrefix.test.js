@@ -11,6 +11,7 @@
  * Gjestegård, where the first two departures were 19 hours out.
  */
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { clk, clkDay, dayPrefix } from '../src/ui/fmt.js';
 
 const at = (d, h, m) => new Date(2026, 8, d, h, m, 0).getTime();   // September 2026
@@ -27,7 +28,7 @@ describe('dayPrefix', () => {
 
   it('names the weekday further out', () => {
     // 8 Sep 2026 is a Tuesday.
-    expect(dayPrefix(at(8, 7, 5), at(6, 10, 0))).toBe('tir ');
+    expect(dayPrefix(at(8, 7, 5), at(6, 10, 0))).toBe('tir 8. sep ');   // v1.218.780: med dato
   });
 
   // ── The two cases a duration threshold gets wrong ───────────────────────
@@ -136,5 +137,46 @@ describe('auto-reise can say which day', () => {
       .readFileSync('src/views/auto.js', 'utf8').replace(/\/\/[^\n]*/g, '');
     expect(src).toMatch(/clkDay\(next, now\)/);
     expect(src).toMatch(/from '\.\.\/ui\/fmt\.js'/);
+  });
+});
+
+describe('dag sammen med klokkeslett for reiser etter i dag (v1.218.780)', () => {
+  it('REPRODUKSJON: morgendagens avgang og en lenger fram viser dag + dato; i dag viser bare klokkeslettet', async () => {
+    const { tavleRadHtml } = await import('../src/ui/tavleRad.js');
+    const nå = at(6, 10, 0);
+    const rad = ms => ({ ms, rekker: true, gåOm: 400, d: { frontText: 'Mortensrud', lines: [{ code: '73', mode: 'bus' }] }, call: { quay: { publicCode: '2' } }, ank: null });
+    const i_dag = tavleRadHtml(rad(at(6, 19, 30)), nå, 0), i_morgen = tavleRadHtml(rad(at(7, 6, 12)), nå, 0), senere = tavleRadHtml(rad(at(10, 6, 12)), nå, 0);
+    expect(i_dag).not.toContain('at-min-dag'); expect(i_dag).toContain('19:30');
+    expect(i_morgen).toContain('<small class="at-min-dag">i morgen</small>06:12');
+    expect(senere).toContain('<small class="at-min-dag">tor 10. sep</small>06:12');
+  });
+  it('ankomst over midnatt regnes mot AVGANGSDAGEN; sommertids-/månedsskifte gir riktig dato', () => {
+    expect(clkDay(at(7, 0, 40), at(6, 23, 50))).toBe('i morgen 00:40');
+    expect(clkDay(new Date(2026, 9, 31, 6, 0).getTime(), new Date(2026, 9, 24, 12, 0).getTime())).toBe('lør 31. okt 06:00');
+    expect(dayPrefix(new Date(2026, 11, 31, 9, 0).getTime(), new Date(2026, 11, 29, 9, 0).getTime())).toBe('tor 31. des ');
+    expect(dayPrefix(at(6, 0, 5), at(6, 23, 59))).toBe('');   // samme kalenderdag, ikke 24 timer
+  });
+  it('kildebinding: Fokus-kortet, anbefalt-kortet og stripa bruker dag-helperen', () => {
+    const f = readFileSync('src/ui/fokusHandling.js', 'utf8'), a = readFileSync('src/ui/anbefalingKort.js', 'utf8'), c = readFileSync('src/ui/chip.js', 'utf8');
+    expect(f).toContain('esc(clkDay(x.ms, nå))'); expect(f).toContain("dayPrefix(x.ms, nå).trim()");
+    expect(a).toContain('clkDay(ank, x.ms)'); expect(c).toContain('clkDay(ankomstMs(state.jny))');
+  });
+});
+
+describe('ankomst og tidssone (v1.218.780)', () => {
+  it('rad med ankomst etter midnatt: «framme i morgen 00:40»; anbefalt-kortets begrunnelse samme', async () => {
+    const { tavleRadHtml } = await import('../src/ui/tavleRad.js'), { anbefalingKortHtml } = await import('../src/ui/anbefalingKort.js');
+    const nå = at(6, 22, 0);
+    const x = { ms: at(6, 23, 50), rekker: true, gåOm: 20, d: { frontText: 'Gardermoen', lines: [{ code: 'FB10', mode: 'bus' }] }, call: { quay: { publicCode: 'F' } }, ank: { ms: at(7, 0, 40) } };
+    expect(tavleRadHtml(x, nå, 0)).toContain('framme</small>i morgen 00:40');
+    const h = anbefalingKortHtml({ a: { rad: x, grunn: 'tidligst-framme', alternativer: [] }, i: 0, margin: { tone: 'ok', tekst: 'ok', min: 5 }, nå });
+    expect(h).toContain('Tidligst framme (i morgen 00:40)');
+  });
+  it('dagen regnes i lokal tid, ikke UTC (Oslo 00:30 er forrige dag i UTC)', () => {
+    const gammel = process.env.TZ; process.env.TZ = 'Europe/Oslo';
+    try {
+      const nå = new Date('2026-12-30T22:00:00Z').getTime();          // 30. des 23:00 i Oslo
+      expect(dayPrefix(new Date('2026-12-30T23:30:00Z').getTime(), nå)).toBe('i morgen ');   // 31. des 00:30 lokalt
+    } finally { if (gammel === undefined) delete process.env.TZ; else process.env.TZ = gammel; }
   });
 });

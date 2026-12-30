@@ -142,6 +142,6 @@ describe('ankomst på tavleraden (v1.218.193)', () => {
   it('raden viser det: målet i midten, ankomsten til høyre (v1.218.286)', () => {
     const t = readFileSync('src/ui/tavleRad.js', 'utf8');
     expect(t).toMatch(/'<span class="at-ank">til ' \+ esc\(x\.ank\.navn\) \+ '<\/span>'/);
-    expect(t).toMatch(/<small class="at-klokke-ord">framme<\/small>' \+ esc\(clk\(x\.ank\.ms\)\)/);
+    expect(t).toMatch(/<small class="at-klokke-ord">framme<\/small>' \+ esc\(clkDay\(x\.ank\.ms, x\.ms\)\)/);
   });
 });

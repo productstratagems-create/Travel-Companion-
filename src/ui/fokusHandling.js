@@ -10,7 +10,7 @@
  * `KORT_ELEMENTER` er den ene tabellen. Vet appen lite om konteksten (fase «orienterer»), står mest: du trenger hjelp til å velge. Statusord står bare ved AVVIK (usikkert / rekker ikke / innstilt);
  * i normaltilstand bærer heroen («gå nå», «gå om N») både handlingen og marginen. Ingen opplysning står to ganger (test).
  */
-import { esc, clk, NEDTELLING_MAKS_MIN, fmtMins } from './fmt.js';
+import { esc, clk, clkDay, dayPrefix, NEDTELLING_MAKS_MIN, fmtMins } from './fmt.js';
 import { gåStort, endretSted, retningChipHtml } from './tavleRad.js';
 import { linjemerke } from './linjemerke.js';
 import { plattformTekst } from '../bytte.js';
@@ -68,7 +68,8 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
   let stor = '', heroKlokke = false;
   if (!x.innstilt) {
     if (gåStort(x) && x.gangVed) stor = min < 1 ? '<b>går nå</b>' : '<small>går om</small><b>' + min + '</b><small>min</small>';
-    else if (min >= NEDTELLING_MAKS_MIN) { stor = '<b>' + esc(clk(x.ms)) + '</b>'; heroKlokke = true; }
+    // dagen sammen med klokkeslettet når reisen ikke er i dag (v1.218.780)
+    else if (min >= NEDTELLING_MAKS_MIN) { stor = (dayPrefix(x.ms, nå) ? '<small>' + esc(dayPrefix(x.ms, nå).trim()) + '</small>' : '') + '<b>' + esc(clk(x.ms)) + '</b>'; heroKlokke = true; }
     else stor = min < 1 ? '<b>nå</b>' : '<small>avgang om</small><b>' + min + '</b><small>min</small>';
   }
   const stram = !st && margin && margin.tone === 'stram';
@@ -80,14 +81,14 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
   const gangHtml = gangTekst ? '<span class="fh-ledd" data-el="gang">' + esc(gangTekst) + '</span>' : '';
   const sporHtml = vis.has('spor') && sporTekst ? '<span class="fh-ledd" data-el="spor"><b>' + esc(sporTekst) + '</b></span>' : '';
   const avHtml = vis.has('av') && av && av.navn && Number.isFinite(av.ms) && !x.innstilt && x.rekker
-    ? '<div class="fh-av" data-el="av"><small>Av</small> <b>' + esc(av.navn) + '</b> <span>' + esc(clk(av.ms)) + '</span>' + (av.bytte ? ' <small>bytte</small>' : '') + '</div>' : '';
+    ? '<div class="fh-av" data-el="av"><small>Av</small> <b>' + esc(av.navn) + '</b> <span>' + esc(clkDay(av.ms, x.ms)) + '</span>' + (av.bytte ? ' <small>bytte</small>' : '') + '</div>' : '';
   const avUkjentHtml = !avHtml && avUkjent && vis.has('av') ? '<div class="fh-av-ukjent" data-el="av-ukjent">' + esc(avUkjent) + '</div>' : '';
   const støtte = stedHtml + gangHtml + sporHtml;
 
   return '<section class="fokus-handling" data-fase="' + faseFor(fase) + '" aria-label="Din neste avgang">'
     + (retningMerke && retningMerke.tekst ? '<div class="fh-topp">' + retningChipHtml(retningMerke.tekst, retningMerke.id || '') + '</div>' : '')   // v1.218.776: «alle» retninger → hvert kort sier hva det gjelder, øverst til høyre
     + '<div class="fh-linje" data-el="tog">' + linjemerke({ kode: l.code, farge: l.colour, tekst: l.tekst, linjeId: l.id, modus: l.mode, logo: false }) + '<span class="fh-retning">mot ' + esc((x.d && x.d.frontText) || '') + '</span>'
-    + (visAvgang ? '<span class="fh-avgang" data-el="avgang">' + esc(clk(x.ms)) + '</span>' : '') + '</div>'
+    + (visAvgang ? '<span class="fh-avgang" data-el="avgang">' + esc(clkDay(x.ms, nå)) + '</span>' : '') + '</div>'
     + (st ? '<div class="fh-status ' + st.klasse + '" data-el="status">' + esc(st.tekst) + '</div>' : '')
     + (stor ? '<div class="fh-tall' + (stram ? ' fh-stram' : '') + '" data-el="hero">' + stor + '</div>' : '')
     + (støtte ? '<div class="fh-rad">' + støtte + '</div>' : '')

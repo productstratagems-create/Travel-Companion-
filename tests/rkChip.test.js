@@ -7,7 +7,7 @@ import { readFileSync } from 'fs';
 vi.mock('../src/ui/linjemerke.js', () => ({ linjemerke: () => '<span class="lm">3</span>' }));
 vi.mock('../src/ui/confirm.js', () => ({ confirmTap: (el, t, fn) => fn() }));
 vi.mock('../src/ankomst.js', () => ({ ankomstMs: () => Date.UTC(2026, 11, 8, 8, 4) }));
-vi.mock('../src/ui/fmt.js', () => ({ clk: () => '09:04' }));
+vi.mock('../src/ui/fmt.js', () => ({ clk: () => '09:04', clkDay: () => '09:04' }));   // v1.218.780: stripa bruker clkDay (dag når ikke i dag)
 const jny = { lineCode: '3', dest: 'Jernbanetorget', frontText: 'Kolsås', arrival: { clk: '09:04' }, legs: [] };
 vi.mock('../src/state.js', () => ({ state: { jny: null } }));
 

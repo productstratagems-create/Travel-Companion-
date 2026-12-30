@@ -1,5 +1,7 @@
 # Produktretning
 
+> Hoveddokumentet for retningen er `docs/strategi.md` (produktstrategien). Dette dokumentet er det som er avklart mot kildekoden.
+
 Hva appen prøver å være, hva som allerede finnes, og hva som står igjen.
 
 Bygget på en ekstern vurdering av skjermbildene, revidert mot kildekoden.

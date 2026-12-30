@@ -2239,3 +2239,11 @@ Onboarding: dagen står der klokkeslettet står; ingen ny introduksjon
 **Ikke verifisert:** ekte avganger med endret avgangssted.
 
 Onboarding: fargen har nå en forklaring på kortet selv; ingen ny introduksjon
+
+## 358. Produktstrategien inn i repoet som hoveddokument (v1.218.782)
+
+**Hva brukeren ser:** ingenting endres i appen. `docs/strategi.md` er hoveddokumentet for retningen (gjengitt uendret fra Claude Doc-en, rev 12), og `AGENTS.md`, `docs/produktretning.md` og `docs/plangrunnlag.md` peker til det. Utviklingens merknader (hvordan «begrunnet svar» forenes med «ingen dom», Ruter-dekning, fase-modellen) står adskilt nederst.
+
+**Ikke verifisert:** at Claude Doc-en ikke endres senere; filen er et øyeblikksbilde.
+
+Onboarding: ingen brukerflate

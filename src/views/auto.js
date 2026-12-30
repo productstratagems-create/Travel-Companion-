@@ -58,6 +58,7 @@ import { målområder } from '../maalomrader.js';
 import { festLappRydding } from '../ui/lappPlass.js';
 import { omrProbe } from '../api/omrProbe.js';
 import { nesteSving, svingTekst, kursNå, SVING_PÅ } from '../gangSteg.js';
+import { glidMål } from '../ui/prikkGlid.js';
 export { stopsAhead, arriveText };
 import config from '../config.js';
 import { state } from '../state.js';
@@ -158,7 +159,7 @@ import { åpneStedKart } from '../ui/stedKart.js';
 import { bindPlaceInput } from '../ui/suggest.js';
 import { metresBetween as _avst } from '../haversine.js';
 import L from 'leaflet';
-import { SPOR_ZOOM as PLATTFORM_ZOOM_AUTO, createMap, drawWalk, drawRoute, userDot, drawStopLine, ryddMerkelapper, bindMapExpand, fitExpandedMap, tømLag } from '../ui/map.js';
+import { SPOR_ZOOM as PLATTFORM_ZOOM_AUTO, createMap, drawWalk, drawRoute, userDot, glidVist, drawStopLine, ryddMerkelapper, bindMapExpand, fitExpandedMap, tømLag } from '../ui/map.js';
 import { uthevAvgang, aktivFraAvgang, settPlattformLinjer, plattformLinjer } from '../ui/stasjonslag.js';
 import { leggTil as leggTilVerktøy, sett as settVerktøy, leggTilLag, verktøyFlate } from '../ui/kartVerktoy.js';
 import { plattformer as _plattformer, hentPlattformer as _hentPlattformer, plattformMedKode as _plattformMedKode } from '../api/quays.js';
@@ -4507,8 +4508,11 @@ function _renderMap() {
 
   // KART I BIL-MODUS (v1.218.656): deg + nålene for behovet du valgte (⛽ 🔌 …), ingenting annet. Innrammet bare når settet endres (rKey); kjøreretningen er kjeglen på prikken (userDot, fra sporet). Trykk på en nål → raden i lista utheves.
   if (_bilVis === 'bil-rolig') {   // bekreftet bil, ingen nåler: deg og kjøreretningen, ingenting annet (v1.218.786). Følger deg til du rører kartet.
-    if (userPos && !_aUserMoved) _rammer(() => _aMap.setView([userPos.lat, userPos.lon], Math.max(_aMap.getZoom(), ZOOM_TRINN.GANG), { animate: false }));
-    if (userPos) userDot(_aLayer, userPos, { påTrykk: () => _åpneStedPanel() });
+    { const c = glidVist() && Math.abs(glidVist().lat - userPos.lat) < 0.0005 ? glidVist() : userPos;   // sentrer på prikken slik den står (glidd), ikke råfiksen
+      if (userPos && !_aUserMoved) _rammer(() => _aMap.setView([c.lat, c.lon], Math.max(_aMap.getZoom(), ZOOM_TRINN.GANG), { animate: false })); }
+    if (userPos) userDot(_aLayer, userPos, { påTrykk: () => _åpneStedPanel(),
+      glid: () => { const h = hvorErDu(), nå = Date.now(); return glidMål({ fiks: h.ll && Number.isFinite(h.alderMs) && !h.valgt ? { lat: h.ll.lat, lon: h.ll.lon, at: nå - h.alderMs } : null, fartMS: h.fartMS, kursGrader: kursNå(state.posTrail), nå }); },   // fiks via hvorErDu (ett sted å lese posisjon)
+      etterFlytt: p => { if (!_aUserMoved && _aMap) _rammer(() => _aMap.setView([p.lat, p.lon], _aMap.getZoom(), { animate: false })); } });   // kartet følger den glidde prikken (v1.218.789)
     festLappRydding(_aMap)();
     return;
   }

@@ -28,7 +28,7 @@ describe('kildebinding i auto.js', () => {
   });
   it('rolig kart følger deg, men bare til du har rørt kartet; prikken tegnes', () => {
     const i = s0().indexOf("if (_bilVis === 'bil-rolig') {"), blokk = s0().slice(i, s0().indexOf('return;', i));
-    expect(blokk).toMatch(/if \(userPos && !_aUserMoved\) _rammer\(\(\) => _aMap\.setView\(/); expect(blokk).toContain('userDot(_aLayer, userPos');
+    expect(blokk).toMatch(/if \(userPos && !_aUserMoved\) _rammer\(\(\) => _aMap\.setView\(\[c\.lat, c\.lon\]/); expect(blokk).toContain('userDot(_aLayer, userPos');   // sentrert på glidd prikk (v1.218.789)
     expect(blokk).not.toMatch(/drawWalk|drawRoute|drawStopLine|sikreGang/);
   });
   it('gangsti hentes ikke for anbefalte stopp mens du kjører', () => {

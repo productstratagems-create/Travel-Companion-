@@ -10,6 +10,8 @@ import { lastHånd, skalaHjørne } from '../haand.js';
 import { state } from '../state.js';
 import { posNå } from '../geo.js';
 import { posState, posGrå } from '../position.js';
+import { startGlid, GLID_SNAP_M } from './prikkGlid.js';
+import { metresBetween } from '../haversine.js';
 import { kursNå } from '../gangSteg.js';
 import { hvorErDu } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
@@ -611,6 +613,9 @@ export function drawStopLine(layer, stops, opts = {}) {
  * @param {L.LayerGroup|L.Map} layer
  * @param {{lat:number, lon:number}} ll
  */
+let _glidVist = null;
+/** Den glidde posisjonen prikken står på nå (eller null): kartet sentreres på den, ikke på råfiksen, så de ikke drar fra hverandre. */
+export const glidVist = () => _glidVist;   // sist viste (glidde) posisjon, så en ny tegning av kartet ikke hopper tilbake til råfiksen
 export function userDot(layer, ll, opts = {}) {
   // STØRRE OG MED PULS (v1.218.217). Rapportert: prikken druknet blant
   // plattformbokstaver, stoppikon og linjer. Proven (Apple/Google): ~20 px,
@@ -663,6 +668,19 @@ export function userDot(layer, ll, opts = {}) {
   let tikk = null;
   grp.on && grp.on('add', () => { clearInterval(tikk); tikk = setInterval(restil, PRIKK_TIKK_MS); });
   grp.on && grp.on('remove', () => { clearInterval(tikk); tikk = null; });
+  // GLIDNING (v1.218.789, kjøremodus): `opts.glid()` gir hvor du er NÅ (fremskrevet, med tak) eller null. Prikken og ringen flyttes direkte (uten restil og uten å tegne kartet på nytt).
+  // Kartet tegnes på nytt for hver fiks, så den glidde posisjonen huskes mellom tegningene (`_glidVist`): ellers hoppet prikken tilbake til råfiksen hvert sekund.
+  if (opts.glid) {
+    const flytt = p => { ring.setLatLng && ring.setLatLng(p); m.setLatLng && m.setLatLng(p); };
+    if (_glidVist && metresBetween(_glidVist, ll) < GLID_SNAP_M) flytt(_glidVist);
+    let g = null;
+    grp.on && grp.on('add', () => {
+      if (g) g.stopp();
+      const s = m.getLatLng ? m.getLatLng() : ll;
+      g = startGlid({ start: { lat: s.lat, lon: s.lng != null ? s.lng : s.lon }, hent: opts.glid, sett: p => { _glidVist = p; flytt(p); if (opts.etterFlytt) opts.etterFlytt(p); } });
+    });
+    grp.on && grp.on('remove', () => { if (g) { g.stopp(); g = null; } });
+  } else _glidVist = null;
   return grp.addTo(layer);
 }
 

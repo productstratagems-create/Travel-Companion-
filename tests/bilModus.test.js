@@ -50,7 +50,7 @@ describe('tving bil-modus (v1.218.657)', () => {
   });
   it('koblingen: auto.js sender tving, «ikke likevel» slår den av, main.js starter innstillingen, nøkkelen er registrert', () => {
     const a = readFileSync('src/views/auto.js', 'utf8');
-    expect(a).toContain('nå, tving: bilTving() })'); expect(a).toContain("if (!ja && bilTving()) settBilTving(false);"); expect(a).toContain('window._bilTvingEndret = () => { try { const b = document.getElementById(\'auto-body\'); if (b) b._sistHtml = null; _renderBody(); }');   // innstillingen tegner visningen på nytt
+    expect(a).toContain('nå, tving: bilTving() };');   // regningen bor i _bilNå (v1.218.788) expect(a).toContain("if (!ja && bilTving()) settBilTving(false);"); expect(a).toContain('window._bilTvingEndret = () => { try { const b = document.getElementById(\'auto-body\'); if (b) b._sistHtml = null; _renderBody(); }');   // innstillingen tegner visningen på nytt
     expect(readFileSync('src/bilModus.js', 'utf8')).toContain('window._bilTvingEndret()');
     expect(readFileSync('src/main.js', 'utf8')).toContain('initBilTving(document);'); expect(readFileSync('src/storage.js', 'utf8')).toContain("'t.bilTving'");
   });
@@ -71,7 +71,7 @@ describe('kortene og koblingen', () => {
     const k = bilKortHtml(); expect(k).toContain('Du kjører'); expect(k).toContain('data-bil="nei"'); expect(k).toContain('bil-kompakt'); expect(k).not.toContain('satt på pause');
   });
   it('auto.js: bil holder tavla tilbake (ikke slettet), tilbud står over tavla, kollektiv og egen reise utelukker bil, «ja» telles lokalt', () => {
-    expect(auto).toMatch(/kollektiv: !!_lås \|\| _ombordBekreftet \|\| !!state\.jny/);
+    expect(auto).toMatch(/kollektivGjelder\(\{ bilFast: fast, lås: !!lås, ombord: !!ombord, jny: !!state\.jny \}\)/);   // én definisjon (v1.218.788)
     expect(auto).toMatch(/const _bodyHtml = _bilT === 'bil' \? _bilHtml : _bilHtml \+ \(/);
     expect(auto).toMatch(/if \(ja\) \{ try \{ storage\.set\(BIL_KEY_JA/);
     expect(BIL_KEY_JA).toBe('t.bilJa'); expect(readFileSync('src/storage.js', 'utf8')).toContain("'t.bilJa'");

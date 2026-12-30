@@ -2287,3 +2287,11 @@ Onboarding: ingen ny tekst; kartet slutter å vise noe som ikke gjelder deg; fin
 **Ikke verifisert:** ekte kjøring (kø, parkering); at tersklene er riktige; posisjon med låst skjerm; at kollektiv-overstyringen ikke slår feil.
 
 Onboarding: ingen ny tekst; modusen gjør det brukeren allerede har sagt; finner/forstår/verdi: ja.
+
+## 364. Bekreftet bil: appen tror ikke at du sitter på en buss (v1.218.788)
+
+**Hva brukeren ser:** etter «Ja, jeg kjører» foreslår appen aldri at du er på en buss eller bane, selv langs en busslinje: ingen «Ser ut som du er på …», ingen Underveis-kort, ingen Fokus-fase «om bord». En tolkning appen alt hadde gjort slippes når du svarer. Din egen «Reis» og «Jeg kjører ikke likevel» er nyere beskjeder og vinner. Ingen nye tekster.
+
+**Ikke verifisert:** ekte kjøring langs busslinje; hvor raskt ombord-tolkningen finner en tur igjen etter at kjøringen er over; posisjon med låst skjerm.
+
+Onboarding: ingen ny tekst; appen holder seg til det brukeren sa; finner/forstår/verdi: ja.

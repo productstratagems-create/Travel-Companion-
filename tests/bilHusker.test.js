@@ -66,6 +66,6 @@ describe('kildebinding i auto.js', () => {
   it('svaret leses ved oppstart, lagres ved svar og fornyes av bevegelse; gange mates inn', () => {
     expect(s).toMatch(/let _bilSvar = lesBilSvar\(\)/); expect(s).toMatch(/lagreBilSvar\(_bilSvar\); _bilGang = null/);
     expect(s).toMatch(/_bilGang = bilGangTikk\(_bilGang, \{ fartMS: hvorErDu\(nå\)\.fartMS, nå \}\)/);
-    expect(s).toMatch(/gangSiden: gangSidenAv\(_bilGang\)/); expect(s).toMatch(/_fartNå && nå - \(_bilSvar\.sist \|\| _bilSvar\.tid\) > 60_000/);
+    expect(s).toMatch(/gangSiden: gangSidenAv\(_bilGang\)/); expect(s).toMatch(/iFart && nå - \(_bilSvar\.sist \|\| _bilSvar\.tid\) > 60_000/);
   });
 });

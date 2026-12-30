@@ -2207,3 +2207,11 @@ Onboarding: chipen er den samme, bare flyttet; ingen ny introduksjon
 **Ikke verifisert:** sammen med ekte kart/bunnark og «Fokusvisning · vis alt»-knappen på telefon (z-index, frihøyde). Skjermbildet `docs/mobil-390-stripe-nederst.png` viser stripa festet nederst på view-auto, men uten menylinje og med onboardingskjermen bak.
 
 Onboarding: stripa er den samme, bare på ett fast sted; ingen ny introduksjon
+
+## 354. Fokus: kortene sortert på minutter til avgang (v1.218.778)
+
+**Hva brukeren ser:** med «alle» retninger og Fokus står kortet som går først øverst, deretter stigende på minutter. Like tider: knappenes rekkefølge. «Ingen du rekker»-linjene står under.
+
+**Ikke verifisert:** rader som rekkes lenger ned på turen (bruker `rad.ms`).
+
+Onboarding: rekkefølgen forklarer seg selv; ingen ny introduksjon

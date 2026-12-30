@@ -2351,3 +2351,11 @@ Onboarding: ingen brukerflate.
 **Ikke verifisert:** hva de ca. 14 000 ukjente utstyrsoppføringene og `TAG-n-name`-verdiene er (neste kjøring viser det), fylkesfordeling for de avkortede fylkene, hva `compassBearing` betyr.
 
 Onboarding: ingen brukerflate.
+
+## 372. Stoppested-probe kjøring 3: fylker, typer, skilt og TAG-verdier i notatet (v1.218.796)
+
+**Hva brukeren ser:** ingenting i appen. Notatet `docs/stoppested-standarder.md` har nå tall per fylke og stoppestedtype. Hovedfunn: registerets fyllegrad varierer enormt (plattformretning 93 % i Rogaland, 9 % i Troms; leskur 42 % i Rogaland, 2 % i Nordland; trinnfri tilgang kjent for 84 % i Buskerud, 0 i Troms), jernbanestasjoner har ingen plattformretning, og de ca. 14 000 «ukjente utstyrene» er skiltet `GeneralSign` med kode 512, samme nummer som N300-skiltet for holdeplass buss. `TAG-n-name` er interne redigeringsmerker, ikke knutepunktklasser, så klassen må hentes fra NVDB. Dokumentasjon, ingen kodeendring.
+
+**Ikke verifisert:** om andre skiltkoder enn 512 finnes (bare tre eksempler sett); hva `compassBearing` betyr; om forskjellene mellom fylker er registrering eller virkelighet.
+
+Onboarding: ingen brukerflate.

@@ -23,7 +23,7 @@ import { POS_HYST_M, snapPos, snapMin, roligVerdi, KART_RO_NULL_MS, KART_RO_BYTT
 import { bilBehovHtml, forranSteder, kjøreretning, bilKartFra } from '../bilForan.js';
 import { quayLatLon } from '../api/adapt.js';
 import { hentBilSteder } from '../api/bilSteder.js';
-import { bilTilstand, bilTilbudHtml, bilKortHtml, BIL_KEY_JA, bilTving, settBilTving } from '../bilModus.js';
+import { bilTilstand, bilTilbudHtml, bilKortHtml, BIL_KEY_JA, bilTving, settBilTving, lesBilSvar, lagreBilSvar, bilGangTikk, gangSidenAv } from '../bilModus.js';
 import { visRetningsside, retningsKort, retningssideHtml, RETNING_SETT_KEY } from '../onboardingRetning.js';
 import { fokusEtterHtml, etterFase } from '../ui/fokusEtter.js';
 import { aktiverReisekort, reisekortBunn, reisekortDrar } from '../ui/reisekort.js';
@@ -6875,7 +6875,7 @@ const AVST_KEY = 't.avstigningsregnskap';
 const AVST_ANB_KEY = 't.avstigningsanbefalt';   // hvilket stopp «Gå av ved X» sa, per tur (v1.218.644; src/avstigningsanbefaling.js)
 let _fokusVekk = null;   // Fokusvisning, vekkelinja: forrige anbefaling og hva som alt er sagt (v1.218.642)
 let _avstVent = null;
-let _bilSvar = null, _bilSistFart = null, _bilBehov = null, _bilRå = null;   // _bilRå: {id, status, steder, radiusM, pos} fra siste henting
+let _bilSvar = lesBilSvar(), _bilGang = null, _bilSistFart = null, _bilBehov = null, _bilRå = null;   // _bilRå: {id, status, steder, radiusM, pos} fra siste henting
 let _bilModus = false;   // bekreftet bil (bilTilstand 'bil'): kartet er rolig selv uten nåler (v1.218.786)
 let _bilKart = null, _bilValgtSted = null;   // nålene på kartet og hvilken som er trykket (v1.218.656)
 if (typeof window !== 'undefined') window._bilTvingEndret = () => { try { const b = document.getElementById('auto-body'); if (b) b._sistHtml = null; _renderBody(); } catch { /* */ } };   // innstillingen endret → tegn på nytt (v1.218.657)
@@ -7381,7 +7381,10 @@ function _tegnAutoTavle(body) {
   // BIL-MODUS (v1.218.652, src/bilModus.js): fart uten kollektivtur → ett tilbud; bekreftet bil → tavla holdes tilbake (tegnes igjen når modusen slutter).
   const _fartNå = hvorErDu(nå).iFart;
   if (_fartNå) _bilSistFart = nå;
-  const _bilT = bilTilstand({ iFart: _fartNå, kollektiv: !!_lås || _ombordBekreftet || !!state.jny, svar: _bilSvar, sistFart: _bilSistFart, nå, tving: bilTving() });
+  // Svaret huskes (v1.218.787): fornyes av bevegelse (høyst hvert minutt), og slutter av gange etter parkering — ikke av å stå stille.
+  _bilGang = bilGangTikk(_bilGang, { fartMS: hvorErDu(nå).fartMS, nå });
+  if (_bilSvar && _bilSvar.mode === 'bil' && _fartNå && nå - (_bilSvar.sist || _bilSvar.tid) > 60_000) { _bilSvar = { ..._bilSvar, sist: nå }; lagreBilSvar(_bilSvar); }
+  const _bilT = bilTilstand({ iFart: _fartNå, kollektiv: !!_lås || _ombordBekreftet || !!state.jny, svar: _bilSvar, sistFart: _bilSistFart, gangSiden: gangSidenAv(_bilGang), nå, tving: bilTving() });
   // Behovs-chips (etappe 2): ny henting bare ved nytt behov eller >2 km fra forrige; lista filtreres på kjøreretning ved hver tegning, uten ny henting.
   let _bilBehovHtml = '';
   if (_bilT === 'bil') {
@@ -7410,7 +7413,7 @@ function _tegnAutoTavle(body) {
   body.querySelectorAll('[data-bil-behov]').forEach(b => b.addEventListener('click', () => { _bilBehov = _bilBehov === b.dataset.bilBehov ? null : b.dataset.bilBehov; body._sistHtml = null; _renderBody(); }));
   body.querySelectorAll('[data-bil]').forEach(b => b.addEventListener('click', () => {
     const ja = b.dataset.bil === 'ja'; if (!ja && bilTving()) settBilTving(false);   // «Jeg kjører ikke likevel» slår også «Alltid på» av (v1.218.657)
-    _bilSvar = { mode: ja ? 'bil' : 'nei', tid: Date.now() };
+    _bilSvar = { mode: ja ? 'bil' : 'nei', tid: Date.now(), sist: Date.now() }; lagreBilSvar(_bilSvar); _bilGang = null;   // huskes (v1.218.787)
     if (ja) { try { storage.set(BIL_KEY_JA, String((Number(storage.get(BIL_KEY_JA)) || 0) + 1)); } catch { /* */ } }
     body._sistHtml = null; _renderBody();
   }));

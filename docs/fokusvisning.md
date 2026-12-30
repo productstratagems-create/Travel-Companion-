@@ -177,3 +177,6 @@ Retninger uten kort får hver sin dempede linje (`ingenTekst`, `src/ui/fokusRetn
 
 ### Retningschipen øverst til høyre (v1.218.776)
 Chipen («hjemover», «mot Nyjordet») står øverst til høyre: på anbefalt-kortets tittellinje, over linjeraden på Fokus-kortene (`.fh-topp`) og i hjørnet av listerader (`.at-rad > .rad-retning`, absolutt plassert). Aldri to steder; fortsatt trykkbar. Skjermbilde: `docs/mobil-390-chip-topp.png` (fiktive data). Ikke verifisert: lange chiptekster ved siden av klokkeslett på ekte telefon.
+
+### Kortene står i tidsrekkefølge (v1.218.778)
+Med «alle» retninger står kortet som går først øverst, deretter stigende (`anbefalingerPerRetning` sorterer én gang; kortene og kartet leser samme liste). Like tider beholder knappenes rekkefølge. Dette **snur** valget fra v1.218.770 (fast knapperekkefølge): bestilt, fordi «hva går først?» er det kortene skal svare på. Ikke verifisert: at `rad.ms` alltid er tiden du kan handle på for rader som rekkes lenger ned på turen.

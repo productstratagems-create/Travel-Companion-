@@ -1,5 +1,5 @@
 /**
- * FOKUS MED «ALLE» RETNINGER (v1.218.770): ett anbefalt kort per retning, med retningschipen nederst til høyre som på de vanlige kortene.
+ * FOKUS MED «ALLE» RETNINGER (v1.218.770): ett anbefalt kort per retning, med retningschipen øverst til høyre som på de vanlige kortene. Kortene står i tidsrekkefølge (v1.218.778).
  * Ren (ingen DOM/state): gruppering, rekkefølge, tak og «ingen du rekker» er definert her; auto.js tegner kortene med `fokusHandlingHtml`.
  * Retningen er DEN SAMME dommen som chipen (`x.retningMerkeId`, `retningMerke` i src/retningsvalg.js): kortet og chipen kan ikke være uenige.
  */
@@ -28,6 +28,9 @@ export function anbefalingerPerRetning({ rekker = [], rekkefølge = [], velg, te
       else tomme.push({ id, tekst: tekstFor(id), grunn: 'ingen', forklaring: forklarIngen(id) || '' });
     }
   }
+  // SORTERT PÅ TID (v1.218.778, bestilt): det som går først står øverst (stigende). Stabil: like tider beholder knappenes rekkefølge. Kortene og kartet leser denne ene rekkefølgen.
+  const tid = k => (k.a.rad && Number.isFinite(k.a.rad.ms) ? k.a.rad.ms : Infinity);
+  alle.sort((p, q) => tid(p) - tid(q));
   return { kort: alle, tomme };
 }
 

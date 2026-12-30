@@ -23,3 +23,5 @@ Hva appen bruker, og hva den gir. Status per tjeneste ses i Innstillinger → Tj
 Modalen «Takk til tjenestene» (♥ i toppen av Innstillinger, `src/ui/takkTjenester.js`) viser de samme tjenestene med en linje om hva du får. Testen binder listene sammen.
 
 Kartfliser: Stadia er hovedkart; `src/ui/kartReserve.js` sjekker det og bytter til Kartverkets gråtonekart (reserve) når Stadia ikke svarer. Status: Innstillinger → testing og måling → Tjenester → «Kartfliser (Stadia)».
+
+Valhalla som map matching-lag er utredet i `docs/valhalla-map-matching.md` (probe, ikke målt ennå; anbefalt nei for demoserveren som sentralt lag).

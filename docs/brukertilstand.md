@@ -2303,3 +2303,11 @@ Onboarding: ingen ny tekst; appen holder seg til det brukeren sa; finner/forstå
 **Ikke verifisert:** hvordan det føles i en bil (sandkassen har ingen GPS og ingen kartfliser); at 4 s / 30 fps / 0,5 s er riktige; batteriforbruk; at et hopp på 50 m ikke skjer ved vanlig kjøring; lys modus; `bil-nåler`-kartet (glir ikke).
 
 Onboarding: ingen ny tekst; prikken oppfører seg som i andre kartapper; finner/forstår/verdi: ja.
+
+## 366. Valhalla som map matching-lag: probe og anbefaling (v1.218.790)
+
+**Hva brukeren ser:** ingenting. Ny manuell probe (`valhalla-matching-probe`) og `docs/valhalla-map-matching.md`. Foreløpig anbefaling: offentlig demoserver er ikke et sentralt lag (ingen driftsløfte, rate limit, posisjon til tredjepart); egen instans er en arkitekturbeslutning; «ombord langs linja» kan matches lokalt mot Enturs geometri.
+
+**Ikke verifisert:** alt som krever ekte Valhalla. Proben kan ikke startes fra denne sesjonen; tallene i dokumentet står «ikke målt» til du har kjørt den i GitHub Actions.
+
+Onboarding: ingen brukerflate.

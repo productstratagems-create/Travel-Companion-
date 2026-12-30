@@ -2279,3 +2279,11 @@ Onboarding: linja står først når den har noe å si og forklarer seg selv; ing
 **Ikke verifisert:** ekte kjøring; fliser nås ikke fra sandkassen (bare logikk og kildebinding er testet); om flere hentinger enn de to jeg fant (`sikreGang` ved anbefalte stopp) kjører i bil-modus; lys modus.
 
 Onboarding: ingen ny tekst; kartet slutter å vise noe som ikke gjelder deg; finner/forstår/verdi: ja.
+
+## 363. Kjøremodus huskes og slutter av gange (v1.218.787)
+
+**Hva brukeren ser:** etter «Ja, jeg kjører» står kjøremodus også etter omstart og bakgrunn, og den faller ikke av at du stopper (bensinstasjon, lading) — den slutter når du selv sier fra, eller når bilen har stått parkert i 3 min og du så går i 3 min. Tretimersgrensen telles fra siste bevegelse. Ingen nye tekster.
+
+**Ikke verifisert:** ekte kjøring (kø, parkering); at tersklene er riktige; posisjon med låst skjerm; at kollektiv-overstyringen ikke slår feil.
+
+Onboarding: ingen ny tekst; modusen gjør det brukeren allerede har sagt; finner/forstår/verdi: ja.

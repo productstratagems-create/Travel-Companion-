@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { storage } from '../src/storage.js';
-import { bilTilstand, bilTilbudHtml, bilKortHtml, BIL_TTL_MS, BIL_STILLE_MS, NEI_TTL_MS, BIL_KEY_JA, bilTving, settBilTving, initBilTving } from '../src/bilModus.js';
+import { bilTilstand, bilTilbudHtml, bilKortHtml, BIL_TTL_MS, NEI_TTL_MS, BIL_KEY_JA, bilTving, settBilTving, initBilTving } from '../src/bilModus.js';
 
 const NÅ = 1_800_000_000_000;
 const T = (o = {}) => bilTilstand({ iFart: true, kollektiv: false, svar: null, sistFart: NÅ, nå: NÅ, ...o });
@@ -15,12 +15,11 @@ describe('tilstanden', () => {
   it('bekreftet bil: bil mens du er i fart; fortsatt bil ved kort stopp (lyskryss)', () => {
     const svar = { mode: 'bil', tid: NÅ - 60_000 };
     expect(T({ svar })).toBe('bil');
-    expect(T({ svar, iFart: false, sistFart: NÅ - BIL_STILLE_MS + 1 })).toBe('bil');
-    expect(T({ svar, iFart: false, sistFart: NÅ - BIL_STILLE_MS })).toBe('ingen');
+    expect(T({ svar, iFart: false, sistFart: NÅ - 600_000 })).toBe('bil');   // v1.218.787: å stå stille avslutter ikke (bensinstasjon, lading)
   });
   it('bekreftet bil utløper etter BIL_TTL_MS', () => {
-    expect(T({ svar: { mode: 'bil', tid: NÅ - BIL_TTL_MS + 1 } })).toBe('bil');
-    expect(T({ svar: { mode: 'bil', tid: NÅ - BIL_TTL_MS } })).toBe('tilbud');
+    expect(T({ svar: { mode: 'bil', tid: NÅ - BIL_TTL_MS + 1 }, sistFart: null })).toBe('bil');
+    expect(T({ svar: { mode: 'bil', tid: NÅ - BIL_TTL_MS }, sistFart: null })).toBe('tilbud');
   });
   it('«nei»: ingen spørsmål før NEI_TTL_MS er gått', () => {
     expect(T({ svar: { mode: 'nei', tid: NÅ - NEI_TTL_MS + 1 } })).toBe('ingen');

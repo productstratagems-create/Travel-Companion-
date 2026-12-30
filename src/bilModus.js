@@ -7,20 +7,50 @@ import { storage } from './storage.js';
 
 export const BIL_KEY_TVING = 't.bilTving';     // innstilling: «Alltid på» (v1.218.657)
 export const BIL_KEY_JA = 't.bilJa';           // lokal teller: hvor mange ganger «Ja» er trykket (pull-signalet, ingenting sendes)
-export const BIL_TTL_MS = 3 * 3600_000;        // bekreftet bil gjelder så lenge, om du ikke stopper
-export const BIL_STILLE_MS = 5 * 60_000;       // stått stille så lenge: kjøreturen er over
+export const BIL_TTL_MS = 3 * 3600_000;        // bekreftet bil gjelder så lenge etter siste fart (v1.218.787: fornyes av bevegelse, ikke bare fra svaret)
 export const NEI_TTL_MS = 30 * 60_000;         // «nei» gjelder så lenge før appen spør igjen
+export const BIL_KEY_SVAR = 't.bilSvar';       // svaret huskes (v1.218.787): omstart og bakgrunn glemmer det ikke
+// Når slutter bil av seg selv? Ikke av å stå stille (bensinstasjon, lading, kafé er nettopp bruken), men av at bilen har stått parkert og du så GÅR. Tersklene er hypoteser, ikke målt på ekte turer.
+export const BIL_PARKERT_MS = 3 * 60_000;      // stått stille så lenge = parkert
+export const BIL_GANG_MS = 3 * 60_000;         // og så gått så lenge = kjøreturen er over
+export const STILLE_MS_FART = 0.5, GANG_MIN_MS_FART = 0.7, GANG_MAKS_MS_FART = 2.5;   // m/s
+
+/** Husket svar (lokalt, følger profilen). Ugyldig lagring gir null. */
+export function lesBilSvar() {
+  try { const v = JSON.parse(storage.get(BIL_KEY_SVAR) || 'null'); return v && (v.mode === 'bil' || v.mode === 'nei') && Number.isFinite(v.tid) ? v : null; } catch { return null; }
+}
+export function lagreBilSvar(svar) { try { svar ? storage.set(BIL_KEY_SVAR, JSON.stringify(svar)) : storage.remove(BIL_KEY_SVAR); } catch { /* */ } }
 
 /**
- * @param {{iFart:boolean, kollektiv:boolean, svar:{mode:'bil'|'nei', tid:number}|null, sistFart:number|null, nå:number}} o
+ * Gangtilstand etter stillstand (ren). `st` = {stilleSiden, parkert, gangFra}; ukjent fart endrer ingenting. Fart over gangfart (bilen kjører) nullstiller alt.
+ * Gange teller bare etter parkering: å krabbe i kø (gangfart uten forutgående stillstand) er ikke at du har gått fra bilen.
+ */
+export function bilGangTikk(st, { fartMS, nå }) {
+  const s = st || { stilleSiden: null, parkert: false, gangFra: null };
+  if (!Number.isFinite(fartMS)) return s;
+  if (fartMS > GANG_MAKS_MS_FART) return { stilleSiden: null, parkert: false, gangFra: null };
+  if (fartMS < STILLE_MS_FART) {
+    const stilleSiden = s.stilleSiden ?? nå;
+    return { stilleSiden, parkert: s.parkert || nå - stilleSiden >= BIL_PARKERT_MS, gangFra: s.gangFra };
+  }
+  if (fartMS >= GANG_MIN_MS_FART) {
+    if (!s.parkert) return { stilleSiden: null, parkert: false, gangFra: null };
+    return { ...s, gangFra: s.gangFra ?? nå };
+  }
+  return s;
+}
+export const gangSidenAv = st => (st && st.parkert && Number.isFinite(st.gangFra) ? st.gangFra : null);
+
+/**
+ * @param {{iFart:boolean, kollektiv:boolean, svar:{mode:'bil'|'nei', tid:number, sist?:number}|null, sistFart:number|null, gangSiden?:number|null, nå:number}} o
  * @returns {'bil'|'tilbud'|'ingen'}
  */
-export function bilTilstand({ iFart, kollektiv, svar, sistFart, nå, tving = false }) {
+export function bilTilstand({ iFart, kollektiv, svar, sistFart, nå, tving = false, gangSiden = null }) {
   if (kollektiv) return 'ingen';   // bekreftet kollektivtur vinner også over tvang
   if (tving) return 'bil';         // innstillingen «Alltid på»: ingen fart, ingen svar, ingen stille-utløp
-  if (svar && svar.mode === 'bil' && nå - svar.tid < BIL_TTL_MS) {
-    const stille = !iFart && Number.isFinite(sistFart) && nå - sistFart >= BIL_STILLE_MS;
-    return stille ? 'ingen' : 'bil';
+  if (svar && svar.mode === 'bil') {
+    const sist = Math.max(svar.tid, Number.isFinite(svar.sist) ? svar.sist : 0, Number.isFinite(sistFart) ? sistFart : 0);
+    if (nå - sist < BIL_TTL_MS) return Number.isFinite(gangSiden) && nå - gangSiden >= BIL_GANG_MS ? 'ingen' : 'bil';
   }
   if (svar && svar.mode === 'nei' && nå - svar.tid < NEI_TTL_MS) return 'ingen';
   if (!iFart) return 'ingen';

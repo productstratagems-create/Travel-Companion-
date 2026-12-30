@@ -43,7 +43,7 @@ describe('KONTEKSTSTYRT: hver opplysning står bare i fasen der den svarer på e
   });
   it('venter: bare tog, hero, avgang og spor — hverken sted, gangtid eller «Av»', () => {
     const h = fokusHandlingHtml({ a: anb({ gåOm: 0 }), gang: { mins: 0, målt: true, ved: true }, margin: mT(), nå: NÅ, fase: 'venter', av: AV });
-    expect(els(h)).toEqual(['tog', 'avgang', 'hero', 'spor']);
+    expect(els(h)).toEqual(['tog', 'spor', 'avgang', 'hero']);   // plattformen i linja (v1.218.784)
     expect(tekst(h)).toMatch(/går om\s*8\s*min/);
   });
   it('ombord: ingen boks her (eget kort, skive 2)', () => { expect(kort({ fase: 'ombord' })).toBe(''); });

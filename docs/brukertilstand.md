@@ -2255,3 +2255,11 @@ Onboarding: ingen brukerflate
 **Ikke verifisert:** at ordene forstås av brukere (ikke brukertestet); at valgt kriterium alltid er brukerens når «ikke samme reise» tvinger første-du-rekker; ekte data.
 
 Onboarding: begrunnelsen står på kortet der avgangen vises, ingen egen introduksjon; finner/forstår/verdi: ja.
+
+## 360. «Se etter» på én linje ved stoppet (v1.218.784)
+
+**Hva brukeren ser:** når du står ved stoppet, står linjemerket, «mot Holmlia» og «plattform B» på samme linje øverst på kortet. Før lå plattformen i en rad lenger ned. Ingen ny tekst. Strategien har fått prinsippet «digital–fysisk reiseforståelse» som merknad 6.
+
+**Ikke verifisert:** at «mot X» er det som står på bussens skilt; plattformens fysiske plassering (finnes ikke i Entur-dataene); ekte data, lys modus.
+
+Onboarding: plattformen står ved linja den hører til; ingen egen introduksjon; finner/forstår/verdi: ja.

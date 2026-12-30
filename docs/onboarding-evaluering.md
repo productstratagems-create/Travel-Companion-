@@ -380,3 +380,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 293 | 1.218.781 | Fokus-kort: rekkefølge etter tiden kortet viser (endret avgangssted), gult tall får forklarende linje. Finner/forstår/verdi: ja — farge aldri alene. | Onboarding: fargen har nå en forklaring på kortet selv; ingen ny introduksjon |
 | 294 | 1.218.782 | Produktstrategien lagt i repoet som hoveddokument (docs/strategi.md). Onboarding: ingen brukerflate |
 | 295 | 1.218.783 | Fokus-kort: «hvorfor akkurat denne» (én setning, bare med alternativer, ikke ved stoppet). Finner/forstår/verdi: ja — står på kortet; aldri «beste». | Onboarding: ingen egen introduksjon, setningen står ved avgangen den forklarer |
+| 296 | 1.218.784 | Fokus ved stoppet: linje, «mot X» og plattform på én linje. Finner/forstår/verdi: ja — alt du leter etter samlet. | Onboarding: ingen egen introduksjon, plattformen står ved linja |

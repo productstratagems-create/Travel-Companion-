@@ -2271,3 +2271,11 @@ Onboarding: plattformen står ved linja den hører til; ingen egen introduksjon;
 **Ikke verifisert:** ekte turer; om ombord-tolkningen bekrefter rutinemessig; at tallene sier noe om årsak (gjør de ikke); lys modus.
 
 Onboarding: linja står først når den har noe å si og forklarer seg selv; ingen introduksjon; finner/forstår/verdi: ja for eieren/testeren.
+
+## 362. Bil-modus: kartet slutter å lete etter holdeplass (v1.218.786)
+
+**Hva brukeren ser:** etter «Ja, jeg kjører» viser kartet bare deg (prikk med kjøreretning) og følger deg til du rører kartet. Ingen holdeplasser, gangsti eller «beste holdeplass». Velger du ⛽ 🔌 osv., kommer nålene som før. «Jeg kjører ikke likevel» (eller 5 min stille) gir vanlig kart igjen med en gang. Gangsti-henting for anbefalte stopp stanser mens du kjører.
+
+**Ikke verifisert:** ekte kjøring; fliser nås ikke fra sandkassen (bare logikk og kildebinding er testet); om flere hentinger enn de to jeg fant (`sikreGang` ved anbefalte stopp) kjører i bil-modus; lys modus.
+
+Onboarding: ingen ny tekst; kartet slutter å vise noe som ikke gjelder deg; finner/forstår/verdi: ja.

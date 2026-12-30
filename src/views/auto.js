@@ -171,7 +171,7 @@ import { gnistHtml } from '../ui/gnist.js';
 import { fokusFilterHtml, fokusRetningHtml } from '../ui/fokusFilter.js';
 import { aktivtValgHtml, aktivtValgTekst } from '../ui/aktivtValg.js';
 import { retningPilHtml } from '../ui/retningPil.js';
-import { kartRammeValg, ANKOMST_UKJENT_TEKST, fokusKartAktiv, fokusBein, ankomstRamme, avgangRamme, sideTekst, nesteSide } from '../ui/fokusKart.js';
+import { kartRammeValg, ANKOMST_UKJENT_TEKST, kartVisning, fokusKartAktiv, fokusBein, ankomstRamme, avgangRamme, sideTekst, nesteSide } from '../ui/fokusKart.js';
 import { kortetsStopp, ankerSkjult, hodeEkstra } from '../ui/kortStopp.js';
 import { åpneOpplevelserUnderkort } from '../ui/opplevelserUnderkort.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
@@ -4418,14 +4418,14 @@ function _renderMap() {
   // KART = BUNNKORT (v1.218.697): `kortetsStopp` er stoppene kortet navngir (overskriftens og anbefalingens). I Fokus tegnes bare de; ankeret skjules når kortet ikke navngir det.
   const _ks = kortetsStopp({ ankerId: _stop && _stop.id, hodeId: _hodeStoppId, anbefaltId: _anbKart && _anbKart.stoppId });
   _anbListe.forEach(e => _ks.ids.add(e.k.stoppId));   // de andre anbefalte stoppene får markør (v1.218.773)
-  const _fkAkt = fokusKartAktiv({ fokus: fokusFolder('v-auto'), reisekort: _reisekort, ombord: !!_ombKart, bil: !!_bilKart, anbefalt: _anbKart });
+  const _fkAkt = fokusKartAktiv({ fokus: fokusFolder('v-auto'), reisekort: _reisekort, ombord: !!_ombKart, bil: _bilModus, anbefalt: _anbKart });
   const _andre = _fkAkt ? others.filter(s => _ks.ids.has(s.id) && !(_stop && s.id === _stop.id)) : others;
   const _skjulHoved = ankerSkjult(_fkAkt, _ks, _stop && _stop.id);
   const _hodeE = _fkAkt || _reisekort ? hodeEkstra(_ks, _stop && _stop.id) : null;
   // Linja kortet nevner (anbefalt avgang, til avstigningen kortet navngir), når ingen reise er valgt og du ikke sitter på: stoppene framover, som kortlinja.
   // Avstigningen når den er kjent, ellers linjas endestopp (v1.218.750: «alle» har ingen avstigning, men linja finnes).
   const _anbMål = _avKart && _avKart.navn ? { name: _avKart.navn, avstigning: true } : endestoppFor(_anbKall, _anbKart && (_stoppMedId(_anbKart.stoppId) || _stop || {}).name);
-  const _anbLinje = (_reisekort && !_open && !_gåHitVis && !_ombKart && !_bilKart && !kortLinje && _anbKall && _anbKart && _anbMål && _stop)
+  const _anbLinje = (_reisekort && !_open && !_gåHitVis && !_ombKart && !_bilModus && !kortLinje && _anbKall && _anbKart && _anbMål && _stop)
     ? kortRuteStopp(_anbKall, (_stoppMedId(_anbKart.stoppId) || _stop).name, _anbMål) : null;
   // DE ANDRE ANBEFALTE REISENE (v1.218.773): samme linjetegning per retning, endestopp som mål (med «alle» finnes ingen felles avstigning).
   const _anbEkstra = _anbLinje && _fkAkt ? _anbListe.map(e => {
@@ -4456,6 +4456,7 @@ function _renderMap() {
     + '|om' + (_ombKart ? _ombKart.nøkkel : '-')   // kartet ombord følger turen du sitter på (v1.218.594)
     + '|a' + anbefalingKartNøkkel(_anbKart) + '|ae' + _anbEkstra.map(x => x.e.id + ':' + anbefalingKartNøkkel(x.e.k) + ':' + x.l.length).join(',')   // alle anbefalte reiser i nøkkelen (v1.218.773)
     + '|st' + (_stederKart ? _stederKart.anker.id + ':' + _stederKart.valgte.join('') + ':' + _stederKart.steder.length : '-')   // stederlaget (v1.218.576)
+    + '|bm' + (_bilModus ? 1 : 0)
     + '|bk' + (_bilKart ? _bilKart.nøkkel + ':' + (_bilValgtSted == null ? '-' : _bilValgtSted) : '-')   // nålene i bil-modus (v1.218.656)
     + '|f' + (_flyKart ? _flyKart.fly.kode + ':' + (_flyKart.av ? (_flyKart.av.id || _flyKart.av.navn) : '-') : '-')   // flyplass-temaet (v1.218.566)   // kortets anbefaling er med i nøkkelen (v1.218.549): markeringen følger kortet
     + '|g' + (_gåHitVis || '-') + ((_gåHitVis && _gåHit.get(_gåHitVis) && _gåHit.get(_gåHitVis).at) || '')
@@ -4485,7 +4486,8 @@ function _renderMap() {
   }
   // Rammen følger det du har bedt om, ikke klokka (v1.218.150).
   const _gvF = _gåHitVis && _gåHit.get(_gåHitVis);
-  const _rKey0 = (_ombKart ? 'om:' + _ombKart.nøkkel + '|' : '') + (_bilKart ? 'bil:' + _bilKart.nøkkel + '|' : '') + (_atRetning === 'fly' && _flyKart ? 'fly|' : '') + rammeNøkkel({ stoppId: _stop && _stop.id, åpen: (openKey(_open, line) || {}).id, kort: kortLinje ? (_kortRute.id || _kortRute.navn) : null,
+  const _bilVis = kartVisning({ bil: _bilModus, bilKart: _bilKart });
+  const _rKey0 = (_bilVis === 'bil-rolig' ? 'bilrolig|' : '') + (_ombKart ? 'om:' + _ombKart.nøkkel + '|' : '') + (_bilKart ? 'bil:' + _bilKart.nøkkel + '|' : '') + (_atRetning === 'fly' && _flyKart ? 'fly|' : '') + rammeNøkkel({ stoppId: _stop && _stop.id, åpen: (openKey(_open, line) || {}).id, kort: kortLinje ? (_kortRute.id || _kortRute.navn) : null,
     gåHit: _gvF && _gvF.råd ? _gåHitVis + ':' + _gvF.at : null, fokus: fokusSignatur(_kartFokus, _fokusData()), størrelse: sizeKey, gangTil: _altStopp() ? (_altStopp().id || _altStopp().name) + (gangRuteTil(_altStopp()) ? ':r' : '') : null });
   const rKey = _rKey0 + (_ankomstAkt ? '|side:ankomst' : '') + '|anb:' + (_fkAkt && _anbKart ? _anbKart.stoppId : '') + (_fkAkt ? _anbListe.map(e => '+' + e.k.stoppId).join('') : '');   // anbefalt stopp skifter = ny innramming (v1.218.758)
   // Ute av rammen: går du ut av utsnittet (og ikke har rørt kartet), rammes det inn igjen.
@@ -4497,6 +4499,12 @@ function _renderMap() {
   tømLag(_aLayer);
 
   // KART I BIL-MODUS (v1.218.656): deg + nålene for behovet du valgte (⛽ 🔌 …), ingenting annet. Innrammet bare når settet endres (rKey); kjøreretningen er kjeglen på prikken (userDot, fra sporet). Trykk på en nål → raden i lista utheves.
+  if (_bilVis === 'bil-rolig') {   // bekreftet bil, ingen nåler: deg og kjøreretningen, ingenting annet (v1.218.786). Følger deg til du rører kartet.
+    if (userPos && !_aUserMoved) _rammer(() => _aMap.setView([userPos.lat, userPos.lon], Math.max(_aMap.getZoom(), ZOOM_TRINN.GANG), { animate: false }));
+    if (userPos) userDot(_aLayer, userPos, { påTrykk: () => _åpneStedPanel() });
+    festLappRydding(_aMap)();
+    return;
+  }
   if (_bilKart) {
     if (fitStale) { _aFitKey = rKey; const rkB = reisekortBunn() || 0; _rammer(() => _aMap.fitBounds(L.latLngBounds(_bilKart.ramme), { paddingTopLeft: [FIT_PAD, FIT_PAD], paddingBottomRight: [FIT_PAD, FIT_PAD + rkB], animate: false, maxZoom: ZOOM_TRINN.GANG })); }
     _bilKart.nåler.forEach(n => {
@@ -6868,6 +6876,7 @@ const AVST_ANB_KEY = 't.avstigningsanbefalt';   // hvilket stopp «Gå av ved X�
 let _fokusVekk = null;   // Fokusvisning, vekkelinja: forrige anbefaling og hva som alt er sagt (v1.218.642)
 let _avstVent = null;
 let _bilSvar = null, _bilSistFart = null, _bilBehov = null, _bilRå = null;   // _bilRå: {id, status, steder, radiusM, pos} fra siste henting
+let _bilModus = false;   // bekreftet bil (bilTilstand 'bil'): kartet er rolig selv uten nåler (v1.218.786)
 let _bilKart = null, _bilValgtSted = null;   // nålene på kartet og hvilken som er trykket (v1.218.656)
 if (typeof window !== 'undefined') window._bilTvingEndret = () => { try { const b = document.getElementById('auto-body'); if (b) b._sistHtml = null; _renderBody(); } catch { /* */ } };   // innstillingen endret → tegn på nytt (v1.218.657)
 let _bilHenter = false;   // bil-modus: brukerens svar og når du sist var i fart (v1.218.652)
@@ -7125,7 +7134,7 @@ function _tegnAutoTavle(body) {
   const _roAnbV = roligVerdi(_roAnb, _råAnb, o => anbefalingKartNøkkel(o.k) + '|' + (o.as ? o.as.id : '-'), Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: KART_RO_BYTT_MS });
   _anbKart = _roAnbV ? _roAnbV.k : null;
   _anbListe = _perRetning ? ekstraReiserForKart({ kort: _perRetning.kort, primærNøkkel: anbefalingKartNøkkel(_anbKart), råFor: _råAnbFor, ro: (id, rå) => roligVerdi(_roAnbL[id] || (_roAnbL[id] = {}), rå, o => anbefalingKartNøkkel(o.k) + '|' + (o.as ? o.as.id : '-'), Date.now(), { nullMs: KART_RO_NULL_MS, byttMs: KART_RO_BYTT_MS }), nøkkel: anbefalingKartNøkkel, rydd: ider => { for (const k of Object.keys(_roAnbL)) if (!ider.includes(k)) delete _roAnbL[k]; } }) : (Object.keys(_roAnbL).forEach(k => delete _roAnbL[k]), []);
-  _anbListe.forEach(e => { if (e.as && !e.as.målt && Number.isFinite(e.as.lat)) sikreGang(_gangFra(), e.as, { ferdig: () => { _aKey = ''; _renderMap(); } }); });
+  _anbListe.forEach(e => { if (!_bilModus && e.as && !e.as.målt && Number.isFinite(e.as.lat)) sikreGang(_gangFra(), e.as, { ferdig: () => { _aKey = ''; _renderMap(); } }); });
   _anbKall = _roAnbV ? _roAnbV.call : null;
   // FLYPLASS PÅ KARTET (v1.218.566): flyplassen og stoppet nærmest den på anbefalt rad (ellers første rad som har det), med ro så markøren ikke flipper med anbefalingen.
   _flyKart = roligVerdi(_roFly, (() => { if (_atRetning !== 'fly') return null; const f = nærmesteFlyplass(here); if (!f) return null; const r = anb && anb.rad.flyAv ? anb.rad : del.rekker.find(x => x.flyAv); return { fly: f, av: r ? r.flyAv : null }; })(),
@@ -7140,7 +7149,7 @@ function _tegnAutoTavle(body) {
     } else if (as) {
       as.avganger = avgangerFra(del.rekker, as.id || as.name);
       _atAlt = as; _altErAnbefalt = true;
-      if (!as.målt) sikreGang(_gangFra(), as, { ferdig: () => { _aKey = ''; _renderMap(); _renderBody(); } });
+      if (!as.målt && !_bilModus) sikreGang(_gangFra(), as, { ferdig: () => { _aKey = ''; _renderMap(); _renderBody(); } });
       if (før !== as.id) { _aKey = ''; setTimeout(() => _renderMap(), 0); }
     } else if (_altErAnbefalt) {
       _altErAnbefalt = false; _atAlt = _atAltVelg;
@@ -7389,6 +7398,7 @@ function _tegnAutoTavle(body) {
     if ((_nyKart && _nyKart.nøkkel) !== (_bilKart && _bilKart.nøkkel)) _bilValgtSted = null;
     _bilKart = _nyKart;
   } else { _bilKart = null; _bilValgtSted = null; }
+  { const _før = _bilModus; _bilModus = _bilT === 'bil'; if (_før !== _bilModus) { _aKey = ''; _aFitKey = ''; setTimeout(() => { try { _renderMap(); } catch { /* */ } }, 0); } }   // kartet bytter med modusen, begge veier (v1.218.786)
   { const va = document.getElementById('v-auto'); if (va) va.classList.toggle('bil-modus', _bilT === 'bil'); }   // skjuler gangtid og stoppoverskrift mens du kjører (v1.218.655)
   const _bilHtml = _bilT === 'bil' ? bilKortHtml() + _bilBehovHtml : _bilT === 'tilbud' ? bilTilbudHtml() : '';
   const _bodyHtml = _bilT === 'bil' ? _bilHtml : _bilHtml + (_ombordKort ? (_ovRkHtml || '<div class="dest-prev-empty">ser etter overganger …</div>') + _ombordKnapp : _bodyHtml0 + _ombordKnapp);

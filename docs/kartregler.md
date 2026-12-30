@@ -306,3 +306,6 @@ Den anbefalte avgangens linje tegnes til avstigningen når den er kjent (mot sen
 
 ## Fokus-kartet rammer stedet anbefalingen går fra (v1.218.758)
 Rapportert: kortet sa «74 fra Øgården · 15 min å gå», men kartet var sentrert rundt deg og Mortensrud (overskriftens stopp); Øgården lå utenfor bildet. `avgangRamme` (`src/ui/fokusKart.js`) rammer inn deg + anbefalt stopp (fra id, ikke fra nærstopplista) + gangpunktene dit; overskriftens stopp tas med bare når det er et annet stopp. Rammenøkkelen følger anbefalt stopp-id, så kartet rammes inn på nytt bare når anbefalt stopp skifter (§4/§5). Ankomstfokus er uendret. Bundet av `tests/fokusKartAvgang.test.js`.
+
+## Bil-modus: rolig kart (v1.218.786)
+Bekreftet bil («Ja, jeg kjører», eller «Alltid på») er et tema for kartet: `kartVisning({bil, bilKart})` (`src/ui/fokusKart.js`) gir `bil-rolig` (deg og kjøreretningen, ingenting annet; kartet følger deg til du har rørt det), `bil-nåler` (behov valgt, treff hentet: som før) eller `vanlig`. Bil-tilstanden avgjør, ikke om nålene har kommet — tidligere ble kartet et vanlig holdeplasskart helt til et behov var valgt. Gangsti til anbefalte stopp hentes ikke mens du kjører; når modusen slutter tegnes alt som før (ingenting slettet). Ingenting om kjøretid, kø eller rute.

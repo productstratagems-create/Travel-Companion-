@@ -3,6 +3,15 @@
  * Ren: ingen DOM, ingen kart. Uten anbefaling, om bord eller i bil-modus er kartet som før («Si hva du ikke vet»: ikke tomt).
  */
 
+/**
+ * HVA SLAGS KART? (v1.218.786) Bil-tilstanden alene avgjør det (ikke om nålene har kommet): bekreftet bil → `bil-rolig` (deg og kjøreretningen, ingen holdeplasser eller gangsti)
+ * eller `bil-nåler` når et behov er valgt og treff er hentet; ellers `vanlig`. Ren.
+ */
+export function kartVisning({ bil, bilKart } = {}) {
+  if (!bil) return 'vanlig';
+  return bilKart && bilKart.nåler && bilKart.nåler.length ? 'bil-nåler' : 'bil-rolig';
+}
+
 /** Skal kartet filtreres? Fokus på + kortformen + en anbefaling + ikke om bord/bil. */
 export function fokusKartAktiv({ fokus, reisekort, ombord, bil, anbefalt } = {}) {
   return !!(fokus && reisekort && !ombord && !bil && anbefalt && anbefalt.stoppId);

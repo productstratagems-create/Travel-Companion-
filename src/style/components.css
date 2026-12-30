@@ -412,7 +412,9 @@ html[data-theme="light"] .smart-toast strong{color:#b05800}
 .auto-stop.kompakt .auto-stop-label{font-family:inherit!important;font-size:.85rem!important;letter-spacing:.06em;
   text-transform:none;opacity:.75;background:none!important;padding:0!important}
 .auto-stop.kompakt{margin-top:2px}
-html.view-auto #onboard-chip{display:none!important}
+/* v1.218.777: stripa nederst står også i Reisekort/Auto; skjult bare mens reisen står i avgangsraden (`settKortStripeSkjult`). */
+html.view-auto body.chip-i-raden #onboard-chip{display:none!important}
+html.view-auto body.chip-i-raden .wrap{padding-bottom:0}
 /* Kartknappen som sykler oversikt → vei → plattform (v1.218.71): nederst til høyre, tommelstor. */
 .leaflet-control.kart-fokus{min-height:44px;padding:.4rem .8rem;font-size:11px;margin-bottom:6px!important;white-space:nowrap}
 /* VERKTØYSØYLEN (v1.218.72): alle kartknapper, like firkanter, nede til høyre. */

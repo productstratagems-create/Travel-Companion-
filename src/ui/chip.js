@@ -13,22 +13,19 @@ export function settKortStripeSkjult(skjult) {
   const s = !!skjult;
   if (s === _kortSkjult) return;
   _kortSkjult = s;
-  const kort = typeof document !== 'undefined' && document.getElementById('rk-chip');
-  if (kort) kort.style.display = state.jny && !_kortSkjult ? 'flex' : 'none';
+  if (typeof document !== 'undefined') document.body.classList.toggle('chip-i-raden', s);   // v1.218.777: stripa nederst skjules (i Reisekort/Auto) mens reisen står i raden
 }
 
 export function updateOnboardChip() {
   const chip = document.getElementById('onboard-chip');
-  // REISEKORT / AUTO-KORT (v1.218.410): samme stripe som i Auto-rute, men inne i kortet, rett under tittelen (#rk-chip).
-  const kort = document.getElementById('rk-chip');
-  if (!chip && !kort) return;
+  // v1.218.777: stripa ligger ÉN gang, nederst over menylinja, også i Reisekort/Auto. Den i kortet (#rk-chip, v1.218.410) er ute av bruk og fylles ikke lenger.
+  if (!chip) return;
   if (state.jny) {
     document.body.classList.add('jny-chip-visible');
-    [chip, kort].forEach(el => { if (el) fyllChip(el); });
-    if (chip) chip.style.display = 'flex';
-    if (kort) kort.style.display = _kortSkjult ? 'none' : 'flex';
+    fyllChip(chip);
+    chip.style.display = 'flex';
   } else {
-    [chip, kort].forEach(el => { if (el) el.style.display = 'none'; });
+    chip.style.display = 'none';
     document.body.classList.remove('jny-chip-visible');
   }
 }

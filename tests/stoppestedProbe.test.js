@@ -1,7 +1,7 @@
 // v1.218.793 — probe av stoppestedsregisteret for hele Norge: ren oppsummering (mangler er aldri 0), tolerant svarform, høflig paginering, ingen cron/nøkler.
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { oppsummer, stoppestederFraSvar, quaysAv, enumerasjoner, bla, kall, fylkeAv, andel, LITE_UTVALG, MAKS_KALL } from '../scripts/maal-stoppested-norge.mjs';
+import { oppsummer, stoppestederFraSvar, quaysAv, enumerasjoner, bla, kall, fylkeAv, andel, LITE_UTVALG, MAKS_KALL, SIDE } from '../scripts/maal-stoppested-norge.mjs';
 
 const wf = readFileSync('.github/workflows/stoppested-probe.yml', 'utf8');
 const sp = (i, o = {}) => ({ id: 'NSR:StopPlace:' + i, stopPlaceType: 'onstreetBus', transportMode: 'bus', quays: [{ id: 'q' + i, publicCode: 'A' }, { id: 'q' + i + 'b', publicCode: '' }], ...o });
@@ -51,14 +51,14 @@ describe('paginering og takt', () => {
   const svar = (rader, status = 200) => ({ ok: status === 200, status, json: async () => rader });
   it('blar til en side har færre rader enn side; sekvensielt, med pause mellom sider', async () => {
     let aktive = 0, maksAktive = 0; const urls = [];
-    const f = vi.fn(async (u) => { aktive++; maksAktive = Math.max(maksAktive, aktive); urls.push(u); await Promise.resolve(); aktive--; return svar(urls.length < 3 ? mange(2) : mange(1)); });
+    const f = vi.fn(async (u) => { aktive++; maksAktive = Math.max(maksAktive, aktive); urls.push(u); await Promise.resolve(); aktive--; const n = urls.length; return svar((n < 3 ? [0, 1] : [0]).map(i => sp(n * 10 + i))); });   // unike ids per side (v1.218.794: samme side to ganger er nå en feil)
     const sov = vi.fn(async () => {});
     const r = await bla(f, 'https://x/stop-places', { side: 2, sov });
-    expect(r.stoppesteder).toHaveLength(5); expect(r.kall).toBe(3); expect(maksAktive).toBe(1); expect(sov).toHaveBeenCalledTimes(2); expect(urls[1]).toContain('page=1');
+    expect(r.stoppesteder).toHaveLength(5); expect(r.kall).toBe(3); expect(maksAktive).toBe(1); expect(sov).toHaveBeenCalledTimes(2); expect(urls[1]).toContain('skip=2');
   });
   it('hard grense stopper en løpsk løkke', async () => {
-    const f = async () => svar(mange(2)); const r = await bla(f, 'https://x', { side: 2, sov: async () => {}, maks: 5 });
-    expect(r.kall).toBe(5); expect(MAKS_KALL).toBeGreaterThan(100);
+    let n = 0; const f = async () => svar([sp(++n * 10), sp(n * 10 + 1)]); const r = await bla(f, 'https://x', { side: 2, sov: async () => {}, maks: 5 });
+    expect(r.kall).toBe(5); expect(r.feil).toBe('grense nådd'); expect(MAKS_KALL).toBeGreaterThan(100);
   });
   it('ukjent svarform gir «ikke tolket» og kaster ikke; HTTP-feil stopper', async () => {
     expect((await bla(async () => svar({ rar: 1 }), 'https://x', { sov: async () => {} })).feil).toBe('ikke tolket');
@@ -73,5 +73,61 @@ describe('paginering og takt', () => {
 describe('workflow', () => {
   it('manuell start, ingen cron, ingen skrivetilgang, ingen nøkler', () => {
     expect(wf).toContain('workflow_dispatch'); expect(wf).not.toMatch(/schedule:|cron:/); expect(wf).toContain('contents: read'); expect(wf).not.toMatch(/\$\{\{\s*secrets\./);
+  });
+});
+
+describe('v1.218.794: paginering med skip/count, aldri samme side to ganger', () => {
+  const ok = j => ({ ok: true, status: 200, json: async () => j });
+  const rad = i => ({ id: 'NSR:StopPlace:' + i, stopPlaceType: 'ONSTREET_BUS', quays: [] });
+  // En server som bare kjenner `skip`/`count` og IGNORERER `page` (slik Entur gjør). Totalt 2500 rader.
+  const server = (total, kjenner = ['skip']) => async (u) => {
+    const q = new URL(u).searchParams; const count = +q.get('count'), skip = kjenner.includes('skip') ? +(q.get('skip') || 0) : 0;
+    return ok(Array.from({ length: Math.max(0, Math.min(count, total - skip)) }, (_, i) => rad(skip + i)));
+  };
+  it('henter alle rader i landet med skip/count (ikke samme side på nytt)', async () => {
+    const r = await bla(server(2500), 'https://x/stop-places', { sov: async () => {} });
+    expect(r.feil).toBeNull(); expect(r.stoppesteder).toHaveLength(2500); expect(new Set(r.stoppesteder.map(x => x.id)).size).toBe(2500); expect(r.kall).toBe(3);
+  });
+  it('en server som ignorerer både page og skip gir en tydelig feil, ikke 400 × samme side', async () => {
+    const r = await bla(server(2500, []), 'https://x/stop-places', { sov: async () => {} });
+    expect(r.feil).toMatch(/paginering virker ikke/); expect(r.kall).toBeLessThanOrEqual(3); expect(r.stoppesteder.length).toBeLessThanOrEqual(SIDE);
+  });
+  it('når grensen nås uten slutt er det en feil, ikke null', async () => {
+    const r = await bla(server(1e9), 'https://x/stop-places', { sov: async () => {}, maks: 3 });
+    expect(r.feil).toBe('grense nådd'); expect(r.kall).toBe(3);
+  });
+  it('dedupliserer på id selv om en side overlapper', async () => {
+    let n = 0; const f = async () => ok(++n === 1 ? [rad(1), rad(2)] : n === 2 ? [rad(2), rad(3)] : []);
+    const r = await bla(f, 'https://x', { side: 2, sov: async () => {} });
+    expect(r.stoppesteder.map(x => x.id)).toEqual(['NSR:StopPlace:1', 'NSR:StopPlace:2', 'NSR:StopPlace:3']);
+  });
+  it('filter legges på url-en (stopPlaceTypes) sammen med skip/count', async () => {
+    const urls = []; await bla(async u => { urls.push(u); return ok([]); }, 'https://x/stop-places?stopPlaceTypes=METRO_STATION', { sov: async () => {} });
+    expect(urls[0]).toContain('stopPlaceTypes=METRO_STATION'); expect(urls[0]).toContain('skip=0'); expect(urls[0]).toContain('count=' + SIDE); expect(urls[0]).not.toContain('page=');
+  });
+});
+describe('v1.218.794: felt slik de faktisk heter i Enturs svar', () => {
+  it('fylke fra topographicPlaceRef (to første siffer av kommunenummer); ukjent uten', () => {
+    expect(fylkeAv({ topographicPlaceRef: { ref: 'KVE:TopographicPlace:0301' } })).toBe('03');
+    expect(fylkeAv({ topographicPlaceRef: { ref: 'KVE:TopographicPlace:4601' } })).toBe('46');
+    expect(fylkeAv({ topographicPlaceRef: 'KVE:TopographicPlace:1103' })).toBe('11');
+    expect(fylkeAv({})).toBe('ukjent'); expect(fylkeAv({ topographicPlaceRef: { ref: 'noe' } })).toBe('ukjent');
+  });
+  it('keyList.keyValue[] telles som nøkler (ikke keyValues)', () => {
+    const r = oppsummer(mange(40, i => (i === 0 ? { keyList: { keyValue: [{ key: 'imported-id', value: 'x' }, { key: 'GroupOfStopPlaces', value: 'y' }] } } : {})));
+    expect(r.keyValuesNøkler['imported-id']).toBe(1); expect(r.keyValuesNøkler.GroupOfStopPlaces).toBe(1);
+  });
+  it('wrapper-nøkkelen installedEquipmentRefOrInstalledEquipment er IKKE en utstyrstype', () => {
+    const med = i => ({ quays: [{ id: 'a' + i, placeEquipments: { installedEquipmentRefOrInstalledEquipment: [{ ShelterEquipment: { enclosed: true, seats: 3 } }] } }] });
+    const r = oppsummer(mange(40, i => med(i)));
+    expect(r.utstyrstyper).toEqual({ ShelterEquipment: 40 }); expect(r.leskur).toEqual({ lukket: 40, åpent: 0, ukjent: 0, medSeter: 40 });
+  });
+  it('compassBearing: andel med gyldig verdi, ugyldig telles for seg, åtte sektorer', () => {
+    const q = (b) => ({ id: 'q' + Math.random(), compassBearing: b });
+    const r = oppsummer(mange(40, i => ({ quays: [q(i === 0 ? 400 : i % 2 ? 90 : 270), { id: 'x' + i }] })));
+    expect(r.kompass.antallMed).toBe(39); expect(r.kompass.ugyldig).toBe(1); expect(r.kompass.andelAvQuays).toBe(andel(39, 80)); expect(r.kompass.sektorer.Ø).toBe(20); expect(r.kompass.sektorer.V).toBe(19);
+  });
+  it('overordnet StopPlace uten quays/stopPlaceType tolkes når det har id', () => {
+    expect(stoppestederFraSvar({ id: 'NSR:StopPlace:58366', name: { value: 'Jernbanetorget' } })).toHaveLength(1);
   });
 });

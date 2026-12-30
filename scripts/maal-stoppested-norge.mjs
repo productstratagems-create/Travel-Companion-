@@ -13,7 +13,8 @@ const REST = 'https://api.entur.io/stop-places/v1/read';
 const OPENAPI = 'https://developer.entur.no/apis/stop-place-v1-read/latest/openapi.json';
 const ORIGIN = new URL(APP_ORIGIN).origin;
 export const LITE_UTVALG = 30;      // færre StopPlace i en gruppe: ingen prosent
-export const MAKS_KALL = 400;       // hard grense mot løpsk paginering
+export const MAKS_KALL = 400;       // hard grense mot løpsk paginering (nås den uten slutt, er det en FEIL)
+export const SIDE = 1000;           // Enturs /stop-places: `count` støttes opp til 1000; paginering er `skip` + `count` (ikke `page`)
 export const TAKT_MS = 1000;        // høflig: ett kall i sekundet, aldri samtidig
 
 const val = x => (x && typeof x === 'object' && 'value' in x ? x.value : x);
@@ -28,7 +29,7 @@ export function stoppestederFraSvar(j) {
   if (Array.isArray(j)) return j;
   if (j && typeof j === 'object') {
     for (const k of ['stopPlaces', 'stopPlace', 'StopPlace', 'content', 'items', 'data']) { const v = j[k]; if (Array.isArray(v)) return v; if (v && Array.isArray(v.stopPlace)) return v.stopPlace; }
-    if (j.id && (j.quays || j.stopPlaceType)) return [j];
+    if (j.id) return [j];   // også overordnede steder (uten quays/stopPlaceType)
   }
   return null;
 }
@@ -50,7 +51,8 @@ export function oppsummer(sps) {
   const n = sps.length, lite = n < LITE_UTVALG;
   const typer = teller(), modi = teller(), vekt = teller(), felt = teller(), qfelt = teller(), utstyr = teller(), tilg = teller(), kv = teller();
   let multiBarn = 0, multiForelder = 0, qAntall = 0, qKode = 0, qPriv = 0, qBesk = 0, qUtstyr = 0, qLeskur = 0, inng = 0, tilgangsrom = 0, lenker = 0, polygon = 0, soner = 0;
-  const qPer = [];
+  const qPer = [], leskur = { lukket: 0, åpent: 0, ukjent: 0, medSeter: 0 };
+  const SEKTORER = ['N', 'NØ', 'Ø', 'SØ', 'S', 'SV', 'V', 'NV'], kompass = { med: 0, ugyldig: 0, sek: Object.fromEntries(SEKTORER.map(x => [x, 0])) };
   for (const sp of sps) {
     øk(typer, kode(sp.stopPlaceType) || 'mangler'); øk(modi, kode(sp.transportMode) || 'mangler');
     if (kode(sp.weighting)) øk(vekt, kode(sp.weighting)); else øk(vekt, 'mangler');
@@ -62,13 +64,17 @@ export function oppsummer(sps) {
     lenker += ['pathLinks', 'sitePathLinks', 'navigationPaths'].reduce((s, k) => s + finnAlle(sp, k).reduce((t, x) => t + liste(x).length, 0), 0);
     if (finnAlle(sp, 'polygon').length) polygon++;
     if (finnAlle(sp, 'tariffZones').length) soner++;
-    liste(sp.keyValues).forEach(e => { const k = e && (val(e.key) ?? Object.keys(e)[0]); if (k != null) øk(kv, String(k)); });
+    // Enturs JSON har `keyList.keyValue[]` ({key, value}), ikke `keyValues`.
+    liste(sp.keyList && sp.keyList.keyValue).concat(liste(sp.keyValues)).forEach(e => { const k = e && (val(e.key) ?? Object.keys(e)[0]); if (k != null) øk(kv, String(k)); });
     const qs = quaysAv(sp); qPer.push(qs.length);
     for (const q of qs) {
       qAntall++; Object.keys(q).forEach(k => øk(qfelt, k));
       if (kode(q.publicCode)) qKode++; if (kode(q.privateCode)) qPriv++; if (kode(q.description)) qBesk++;
       const typerHer = new Set();
-      finnAlle(q, 'placeEquipments').forEach(pe => { const rå = JSON.stringify(pe) || ''; (rå.match(/"([A-Za-z]*Equipment)"/g) || []).forEach(m => typerHer.add(m.replace(/"/g, ''))); });
+      // `installedEquipmentRefOrInstalledEquipment` er NeTEx-pakken rundt utstyret, ikke en utstyrstype.
+      finnAlle(q, 'placeEquipments').forEach(pe => { const rå = JSON.stringify(pe) || ''; (rå.match(/"([A-Za-z]*Equipment)"/g) || []).map(m => m.replace(/"/g, '')).filter(t => !/^installedEquipment/i.test(t)).forEach(t => typerHer.add(t)); });
+      finnAlle(q, 'ShelterEquipment').forEach(se => { const x = liste(se)[0] || {}; const e = val(x.enclosed); if (e === true || e === 'true') leskur.lukket++; else if (e === false || e === 'false') leskur.åpent++; else leskur.ukjent++; if (Number(val(x.seats)) > 0) leskur.medSeter++; });
+      const kb = val(q.compassBearing); if (kb != null && kb !== '') { const g = Number(kb); if (Number.isFinite(g) && g >= 0 && g < 360) { kompass.med++; kompass.sek[SEKTORER[Math.floor(((g + 22.5) % 360) / 45)]]++; } else kompass.ugyldig++; }
       if (typerHer.size) qUtstyr++;
       typerHer.forEach(t => øk(utstyr, t));
       if (typerHer.has('ShelterEquipment')) qLeskur++;
@@ -84,7 +90,8 @@ export function oppsummer(sps) {
     quays: { antall: qAntall, perStoppP50: persentil(qPer, 50), perStoppP95: persentil(qPer, 95),
       medPublicCode: prosent(qKode, qAntall), medPrivateCode: prosent(qPriv, qAntall), medBeskrivelse: prosent(qBesk, qAntall),
       medUtstyr: prosent(qUtstyr, qAntall), medLeskur: prosent(qLeskur, qAntall) },
-    utstyrstyper: obj(utstyr), tilgjengelighet: obj(tilg),
+    utstyrstyper: obj(utstyr), leskur, tilgjengelighet: obj(tilg),
+    kompass: { antallMed: kompass.med, ugyldig: kompass.ugyldig, andelAvQuays: prosent(kompass.med, qAntall), sektorer: kompass.sek },
     innganger: inng, tilgangsrom, gangforbindelser: lenker, andelMedPolygon: prosent(polygon, n), andelMedTariffsoner: prosent(soner, n),
     keyValuesNøkler: obj(kv), feltStopPlace: obj(felt), feltQuay: obj(qfelt),
   };
@@ -99,11 +106,11 @@ export function enumerasjoner(api) {
   })(api && (api.components || api), '');
   return ut;
 }
-/** Fylkes-/gruppenavn for et StopPlace når vi ikke blar fylke for fylke. «ukjent» er et eget svar, ikke en gjetning. Ren. */
+/** Fylkeskode for et StopPlace: `topographicPlaceRef` er en KOMMUNE-referanse (`KVE:TopographicPlace:0301`); fylke = de to første sifrene i kommunenummeret. «ukjent» er et eget svar, ikke en gjetning. Ren. */
 export function fylkeAv(sp) {
-  const c = finnAlle(sp, 'topographicPlaceView').concat(finnAlle(sp, 'topographicPlace'));
-  for (const t of c) { const f = finnAlle(t, 'county').concat(finnAlle(t, 'parentTopographicPlaceView')); if (f.length) { const v = val(f[0] && (f[0].name ?? f[0])); if (typeof v === 'string') return v; } }
-  return 'ukjent';
+  const r = sp && sp.topographicPlaceRef; const ref = typeof r === 'string' ? r : r && (r.ref || r.id || (r.TopographicPlaceRef && r.TopographicPlaceRef.ref));
+  const m = /TopographicPlace:(\d{4})\b/.exec(String(ref || ''));
+  return m ? m[1].slice(0, 2) : 'ukjent';
 }
 
 /** Ett kall med takt og gjentak ved 429. fetch/sov injiseres. Ren nok til test. */
@@ -114,22 +121,25 @@ export async function kall(f, url, { sov = ms => new Promise(r => setTimeout(r, 
     return r;
   }
 }
-/** Blar alle sider (page 0-basert) til en side har færre enn `side` rader. Sekvensiell; hard grense. Ren nok til test. */
-export async function bla(f, grunnUrl, { side = 500, sov = ms => new Promise(r => setTimeout(r, ms)), maks = MAKS_KALL, tilKall = kall, rå = null } = {}) {
-  const alle = []; let kallTall = 0, tolket = true;
+/** Blar alle sider med `skip` + `count` til en side har færre rader enn `side`. Sekvensiell; deduplisert på id. FEIL (ikke stille) når serveren gir samme side igjen eller grensen nås. Ren nok til test. */
+export async function bla(f, grunnUrl, { side = SIDE, sov = ms => new Promise(r => setTimeout(r, ms)), maks = MAKS_KALL, tilKall = kall, rå = null } = {}) {
+  const alle = [], sett = new Set(); let kallTall = 0, sistFørste = null;
   for (let p = 0; p < maks; p++) {
-    const r = await tilKall(f, grunnUrl + (grunnUrl.includes('?') ? '&' : '?') + 'count=' + side + '&page=' + p, { sov });
+    const r = await tilKall(f, grunnUrl + (grunnUrl.includes('?') ? '&' : '?') + 'count=' + side + '&skip=' + (p * side), { sov });
     kallTall++;
-    if (!r.ok) return { stoppesteder: alle, kall: kallTall, feil: 'HTTP ' + r.status, tolket };
+    if (!r.ok) return { stoppesteder: alle, kall: kallTall, feil: 'HTTP ' + r.status, tolket: true };
     const j = await r.json().catch(() => null);
     if (p === 0 && rå) rå(j);
     const rader = stoppestederFraSvar(j);
-    if (!rader) { tolket = false; return { stoppesteder: alle, kall: kallTall, feil: 'ikke tolket', tolket }; }
-    alle.push(...rader);
-    if (rader.length < side) break;
+    if (!rader) return { stoppesteder: alle, kall: kallTall, feil: 'ikke tolket', tolket: false };
+    const første = rader[0] && rader[0].id;
+    let nye = 0; for (const x of rader) { const id = x && x.id; if (id == null) { alle.push(x); nye++; } else if (!sett.has(id)) { sett.add(id); alle.push(x); nye++; } }
+    if (rader.length && (nye === 0 || (første != null && første === sistFørste))) return { stoppesteder: alle, kall: kallTall, feil: 'paginering virker ikke (samme side to ganger)', tolket: true };
+    sistFørste = første;
+    if (rader.length < side) return { stoppesteder: alle, kall: kallTall, feil: null, tolket: true };
     await sov(TAKT_MS);
   }
-  return { stoppesteder: alle, kall: kallTall, feil: null, tolket };
+  return { stoppesteder: alle, kall: kallTall, feil: 'grense nådd', tolket: true };
 }
 
 export async function kjør(f = (...a) => fetch(...a), ut = null) {
@@ -141,15 +151,24 @@ export async function kjør(f = (...a) => fetch(...a), ut = null) {
   const grupper = new Map();
   for (const sp of alt.stoppesteder) { const g = fylkeAv(sp); (grupper.get(g) || grupper.set(g, []).get(g)).push(sp); }
   res.landet = oppsummer(alt.stoppesteder);
-  res.perFylke = Object.fromEntries([...grupper.entries()].map(([g, v]) => [g, oppsummer(v)]));
-  // Nøkkeleksempler (Oslo): rå felt per kjent StopPlace, til å lese av hva registeret faktisk sier om steder vi kjenner.
+  res.perFylke = Object.fromEntries([...grupper.entries()].sort().map(([g, v]) => [g, oppsummer(v)]));
+  // Per stoppestedstype, hentet med eget filter (utvalget skal ikke bare være buss).
+  res.perType = {};
+  for (const t of ['METRO_STATION', 'TRAM_STATION', 'ONSTREET_TRAM', 'RAIL_STATION', 'BUS_STATION', 'FERRY_STOP', 'FERRY_PORT']) {
+    const r = await bla(f, REST + '/stop-places?stopPlaceTypes=' + t); res.perType[t] = { kall: r.kall, feil: r.feil, ...oppsummer(r.stoppesteder) };
+  }
+  // Nøkkeleksempler (Oslo), inkl. overordnede steder og deres barn.
   res.eksempler = {};
   for (const id of ['NSR:StopPlace:58366', 'NSR:StopPlace:4000', 'NSR:StopPlace:4004', 'NSR:StopPlace:59872']) {
-    try { const r = await kall(f, REST + '/stop-places/' + id); const sp = r.ok ? stoppestederFraSvar(await r.json().catch(() => null)) : null; res.eksempler[id] = sp && sp[0] ? oppsummer([sp[0]]) : 'HTTP ' + r.status; } catch (e) { res.eksempler[id] = 'feil'; }
+    try {
+      const r = await kall(f, REST + '/stop-places/' + id); const sp = r.ok ? stoppestederFraSvar(await r.json().catch(() => null)) : null;
+      const barn = await kall(f, REST + '/stop-places/' + id + '/children'); const b = barn.ok ? stoppestederFraSvar(await barn.json().catch(() => null)) : null;
+      res.eksempler[id] = sp && sp[0] ? { ...oppsummer([sp[0]]), barn: b ? b.map(x => ({ id: x.id, type: val(x.stopPlaceType) || null, modus: val(x.transportMode) || null })) : 'HTTP ' + barn.status } : 'HTTP ' + r.status;
+    } catch (e) { res.eksempler[id] = 'feil'; }
   }
   const cors = await f(REST + '/stop-places?count=1', { headers: { Origin: ORIGIN, 'ET-Client-Name': KLIENT } }).catch(() => null);
   res.cors = cors && cors.headers ? cors.headers.get('access-control-allow-origin') : null;
   if (ut) { fs.mkdirSync(ut, { recursive: true }); fs.writeFileSync(ut + '/sammendrag.json', JSON.stringify(res, null, 2)); fs.writeFileSync(ut + '/prove.json', JSON.stringify(prøve && (Array.isArray(prøve) ? prøve.slice(0, 3) : prøve), null, 2).slice(0, 200_000)); }
   return res;
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) kjør(undefined, process.argv[2] || 'stoppested-probe').then(r => console.log(JSON.stringify(r, null, 2).slice(0, 60_000)));
+if (process.argv[1] === fileURLToPath(import.meta.url)) kjør(undefined, process.argv[2] || 'stoppested-probe').then(r => { const { enumer, ...rest } = r; console.log(JSON.stringify({ ...rest, enumerasjonerAntall: enumer && typeof enumer === 'object' ? Object.keys(enumer).length : enumer }, null, 2).slice(0, 60_000)); });

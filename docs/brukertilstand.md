@@ -2335,3 +2335,11 @@ Onboarding: ingen brukerflate.
 **Ikke verifisert:** selve kjøringen (Entur nås ikke herfra; workflowen kan ikke startes fra denne sesjonen); at REST-lista svarer slik skriptet antar (derfor tolerant tolkning og lagret råprøve); at svaret har et fylkesfelt (ellers «ukjent», og neste runde må bla fylke for fylke).
 
 Onboarding: ingen brukerflate.
+
+## 370. Stoppested-probe rettet etter første kjøring (v1.218.794)
+
+**Hva brukeren ser:** ingenting i appen. Første kjøring av «Stoppested-probe» ga gyldige enum-lister og felt, men ugyldige landstall: paginering brukte `page`, Entur bruker `skip`+`count`, så de samme 500 radene ble hentet 400 ganger uten at proben sa fra. Rettet med `skip`/`count`, dupliseringsvakt (samme side to ganger er en feil), deduplisering på id og «grense nådd» som feil. Fylke leses nå fra kommunereferansen, `keyList` brukes, `compassBearing` måles, overordnede steder tolkes, og stopp hentes også per type (metro, trikk, jernbane, ferje). Notatet er rettet: plattformens retning (`compassBearing`) finnes, `weighting` har fire verdier, enum-listene er bekreftet.
+
+**Ikke verifisert:** at `skip`/`count` gir distinkte sider på ekte API-et (neste kjøring viser det); hva `compassBearing` betyr; alle landsandeler (utvalget på 500 rader er ikke representativt).
+
+Onboarding: ingen brukerflate.

@@ -20,7 +20,7 @@ jobs:
       - name: Sammendrag i jobbsammendraget
         if: always()
         run: |
-          { echo '```json'; node -e "const s=require('./stoppested-probe/sammendrag.json');console.log(JSON.stringify({tid:s.tid,kall:s.kall,feil:s.feil,tolket:s.tolket,cors:s.cors,landet:s.landet,perFylke:s.perFylke,perType:s.perType,eksempler:s.eksempler},null,1).slice(0,60000))" 2>/dev/null || echo '{}'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '```'; node scripts/maal-stoppested-norge.mjs --kort stoppested-probe/sammendrag.json 2>/dev/null || echo '{}'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: stoppested-probe, path: stoppested-probe, retention-days: 7 }

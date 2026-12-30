@@ -2295,3 +2295,11 @@ Onboarding: ingen ny tekst; modusen gjør det brukeren allerede har sagt; finner
 **Ikke verifisert:** ekte kjøring langs busslinje; hvor raskt ombord-tolkningen finner en tur igjen etter at kjøringen er over; posisjon med låst skjerm.
 
 Onboarding: ingen ny tekst; appen holder seg til det brukeren sa; finner/forstår/verdi: ja.
+
+## 365. Prikken glir jevnt i kjøremodus (v1.218.789)
+
+**Hva brukeren ser:** i kjøremodus glir prikken jevnt langs kjøreretningen i stedet for å hoppe for hver GPS-oppdatering, og kartet følger den. Står du stille, mangler fart/retning eller posisjonen er gammel, står prikken stille. Maks fire sekunder fremskriving uten ny måling. Ny måling korrigerer mykt. Ingen nye tekster; «reduser bevegelse» gir som før.
+
+**Ikke verifisert:** hvordan det føles i en bil (sandkassen har ingen GPS og ingen kartfliser); at 4 s / 30 fps / 0,5 s er riktige; batteriforbruk; at et hopp på 50 m ikke skjer ved vanlig kjøring; lys modus; `bil-nåler`-kartet (glir ikke).
+
+Onboarding: ingen ny tekst; prikken oppfører seg som i andre kartapper; finner/forstår/verdi: ja.

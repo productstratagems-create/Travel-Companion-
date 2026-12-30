@@ -192,3 +192,6 @@ Rettelse av v1.218.778: kortene ble sortert på `rad.ms`, men et kort med endret
 
 ### «Hvorfor akkurat denne?» på hvert kort (v1.218.783)
 Fokus-kortet sier med én dempet setning hvorfor avgangen står der (`grunnTekst`, `src/ui/grunnTekst.js` — samme definisjon som anbefalingskortets fold). Bare når det fantes alternativer i samme retning, i fasene orienterer og på vei (ikke ved stoppet), og bare med det motoren har regnet ut («Tidligst framme (10:52)…», «Første avgang du rekker…», «Mest tid før du må gå…», «Samme stopp som sist, så anbefalingen ikke hopper»). Aldri «beste». Steg 2 mot `docs/strategi.md` (del 2, begrunnet svar). Skjermbilde: `docs/mobil-390-fokus-hvorfor.png` (fiktive data, mørkt).
+
+### «Se etter»: linje, retning og plattform på én linje ved stoppet (v1.218.784)
+I fasen `venter` står plattformen i `.fh-linje` sammen med linjemerket og «mot X», og ikke i raden under; i `på vei` og `orienterer` er plasseringen som før. Ingen ny tekst, aldri to steder; ukjent plattform gir ingen plass og ingen gjetning. Første trinn av «digital–fysisk reiseforståelse» (`docs/strategi.md`, merknad 6). Ikke verifisert: at «mot X» er det skiltet viser.

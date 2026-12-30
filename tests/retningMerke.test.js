@@ -65,7 +65,7 @@ describe('visningen: ett sted, små, bare med tekst', () => {
     expect(c).toContain('.at-rad > .rad-retning{position:absolute;top:');
     expect(f).toContain('.fh-topp{'); expect(f).not.toContain('.fh-chip');
     const k = readFileSync('src/ui/fokusHandling.js', 'utf8');
-    expect(k.indexOf('fh-topp')).toBeLessThan(k.indexOf('class="fh-linje"'));
+    expect(k.indexOf('fh-topp')).toBeLessThan(k.indexOf('<div class="fh-linje'));
   });
 });
 

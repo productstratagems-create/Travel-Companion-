@@ -85,14 +85,16 @@ export function fokusHandlingHtml({ a, gang = null, margin = null, nå, fase = '
   const avHtml = vis.has('av') && av && av.navn && Number.isFinite(av.ms) && !x.innstilt && x.rekker
     ? '<div class="fh-av" data-el="av"><small>Av</small> <b>' + esc(av.navn) + '</b> <span>' + esc(clkDay(av.ms, x.ms)) + '</span>' + (av.bytte ? ' <small>bytte</small>' : '') + '</div>' : '';
   const avUkjentHtml = !avHtml && avUkjent && vis.has('av') ? '<div class="fh-av-ukjent" data-el="av-ukjent">' + esc(avUkjent) + '</div>' : '';
-  const støtte = stedHtml + gangHtml + sporHtml;
+  // «SE ETTER» (v1.218.784): ved stoppet står plattformen i linja sammen med linjemerket og «mot X» — ÉN linje å lete etter, ikke to rader. Aldri begge steder.
+  const sporILinja = faseFor(fase) === 'venter';
+  const støtte = stedHtml + gangHtml + (sporILinja ? '' : sporHtml);
   // «Hvorfor akkurat denne?» (v1.218.783): bare når det fantes noe å velge mellom, og bare med ord fra det appen har regnet ut (`grunnTekst`, samme som anbefalingskortets fold).
   const hvorforTekst = vis.has('hvorfor') && a.alternativer && a.alternativer.length ? grunnTekst(a.grunn, { ank: x0.ank && x0.ank.ms, ms: x.ms }) : '';
   const hvorforHtml = hvorforTekst ? '<div class="fh-hvorfor" data-el="hvorfor">' + esc(hvorforTekst) + '</div>' : '';
 
   return '<section class="fokus-handling" data-fase="' + faseFor(fase) + '" aria-label="Din neste avgang">'
     + (retningMerke && retningMerke.tekst ? '<div class="fh-topp">' + retningChipHtml(retningMerke.tekst, retningMerke.id || '') + '</div>' : '')   // v1.218.776: «alle» retninger → hvert kort sier hva det gjelder, øverst til høyre
-    + '<div class="fh-linje" data-el="tog">' + linjemerke({ kode: l.code, farge: l.colour, tekst: l.tekst, linjeId: l.id, modus: l.mode, logo: false }) + '<span class="fh-retning">mot ' + esc((x.d && x.d.frontText) || '') + '</span>'
+    + '<div class="fh-linje' + (sporILinja ? ' fh-se-etter' : '') + '" data-el="tog">' + linjemerke({ kode: l.code, farge: l.colour, tekst: l.tekst, linjeId: l.id, modus: l.mode, logo: false }) + '<span class="fh-retning">mot ' + esc((x.d && x.d.frontText) || '') + '</span>' + (sporILinja ? sporHtml : '')
     + (visAvgang ? '<span class="fh-avgang" data-el="avgang">' + esc(clkDay(x.ms, nå)) + '</span>' : '') + '</div>'
     + (st ? '<div class="fh-status ' + st.klasse + '" data-el="status">' + esc(st.tekst) + '</div>' : '')
     + (stor ? '<div class="fh-tall' + (stram ? ' fh-stram' : '') + '" data-el="hero">' + stor + '</div>' : '')

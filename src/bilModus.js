@@ -42,6 +42,12 @@ export function bilGangTikk(st, { fartMS, nå }) {
 export const gangSidenAv = st => (st && st.parkert && Number.isFinite(st.gangFra) ? st.gangFra : null);
 
 /**
+ * SISTE BRUKERUTSAGN GJELDER (v1.218.788): har du sagt at du kjører, er en låst tur eller en «om bord»-tolkning bare appens antakelse (bil langs en busslinje ligner på buss) og slår aldri det du sa.
+ * Din egen startede reise (`jny`, «Reis») er en nyere beskjed og vinner. Ren; eneste sted som avgjør dette.
+ */
+export const kollektivGjelder = ({ bilFast, lås, ombord, jny }) => !!jny || (!bilFast && !!(lås || ombord));
+
+/**
  * @param {{iFart:boolean, kollektiv:boolean, svar:{mode:'bil'|'nei', tid:number, sist?:number}|null, sistFart:number|null, gangSiden?:number|null, nå:number}} o
  * @returns {'bil'|'tilbud'|'ingen'}
  */

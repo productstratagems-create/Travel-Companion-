@@ -384,3 +384,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 297 | 1.218.785 | Regnskapet deler fulgt på Fokus på/av; én linje i Innstillinger når begge grupper har ≥5. Finner/forstår/verdi: ja for testeren — ellers skjult. | Onboarding: skjult til den har noe å si, ingen introduksjon |
 | 298 | 1.218.786 | Bil-modus: rolig kart (deg + valgfrie nåler), ingen holdeplass/gangsti. Finner/forstår/verdi: ja — kartet viser ikke lenger det som ikke gjelder en som kjører. | Onboarding: ingen ny tekst, kartet slutter å vise noe feil |
 | 299 | 1.218.787 | Kjøremodus huskes (lagres) og slutter av gange etter parkering, ikke av å stå stille. Finner/forstår/verdi: ja — svaret holder. | Onboarding: ingen ny tekst, modusen holder det brukeren har sagt |
+| 300 | 1.218.788 | Bekreftet bil slår ombord-tolkningen (ingen «ser ut som du er på»). Finner/forstår/verdi: ja — det du sa gjelder. | Onboarding: ingen ny tekst, appen holder seg til det du sa |

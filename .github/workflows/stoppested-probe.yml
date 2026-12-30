@@ -1,0 +1,26 @@
+name: Stoppested-probe (Nasjonalt stoppestedsregister)
+
+# Måler hva Entur faktisk har utfylt for hele Norge (docs/stoppested-standarder.md §9). Sandkassen når ikke Entur.
+# Kun manuell start, ingen cron, committer ingenting. Ingen nøkler.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  maal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/maal-stoppested-norge.mjs stoppested-probe
+      - name: Sammendrag i jobbsammendraget
+        if: always()
+        run: |
+          { echo '```json'; node -e "const s=require('./stoppested-probe/sammendrag.json');console.log(JSON.stringify({tid:s.tid,kall:s.kall,feil:s.feil,tolket:s.tolket,cors:s.cors,landet:s.landet,enumer:s.enumer},null,1).slice(0,60000))" 2>/dev/null || echo '{}'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: stoppested-probe, path: stoppested-probe, retention-days: 7 }

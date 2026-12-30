@@ -14,13 +14,14 @@
  */
 import { GEVINST_SAGT_MIN } from './terskler.js';
 import { fmtMins, varighetTekst } from './ui/fmt.js';
+export { grunnTekst } from './ui/grunnTekst.js';   // ÉN definisjon av begrunnelsen bor i ui/ (kortene importerer den derfra)
 export const OPTIMALISER = Object.freeze(['tidligst-framme', 'første-du-rekker', 'mest-margin']);
 
 /** To raders framme-tid regnes som lik innenfor ett minutt (tiebreak på gange). */
 export const LIK_FRAMME_MS = 60000;
 const _ok = x => x && x.rekker && !x.innstilt && Number.isFinite(x.ms);
 
-/** @returns {{rad:object, grunn:'tidligst-framme'|'første-du-rekker', alternativer:object[]}|null} */
+/** @returns {{rad:object, grunn:'tidligst-framme'|'første-du-rekker'|'mest-margin', alternativer:object[]}|null} */
 export function velgAnbefalt(rekker, kriterium = 'tidligst-framme') {
   const liste = (rekker || []).filter(_ok);
   if (!liste.length) return null;
@@ -114,7 +115,7 @@ export function stabiliserAnbefalt(anb, rekker, forrigeStoppId, stoppAv, gevinst
   if (!fra.length) return anb;
   const rad = fra.reduce((p, q) => (q.ank.ms < p.ank.ms ? q : p));
   if (rad.ank.ms - a >= gevinstMin * 60_000) return anb;   // det nye er minst gevinstMin tidligere framme: bytt
-  return { ...anb, rad, alternativer: (rekker || []).filter(x => _ok(x) && x !== rad) };
+  return { ...anb, rad, grunn: 'ro', alternativer: (rekker || []).filter(x => _ok(x) && x !== rad) };   // ro: det er ikke tidligst-framme som holdt den (v1.218.783)
 }
 
 /** Gangtiden står i anbefalt-kortet, så topplinja utelater den: kortet vises og gjelder samme stopp som overskriften (Reisekort iterasjon 6). Ren. */

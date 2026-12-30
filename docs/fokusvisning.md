@@ -189,3 +189,6 @@ For reiser med flere etapper (`_isTransfer`, flere kjøretøyetapper) lister val
 
 ### Rekkefølgen følger tiden kortet viser; gult tall sier hvorfor (v1.218.781)
 Rettelse av v1.218.778: kortene ble sortert på `rad.ms`, men et kort med endret avgangssted (`rekk`) viser tiden der. `avgangMs(x, nå)` (`src/ui/tavleRad.js`) er nå ÉN definisjon for kortets tall og for rekkefølgen. Det gule tallet (`fh-stram`, stram margin) får en linje under med appens egen tekst («Stramt: gå nå.», `.fh-margin`). Skjermbilde: `docs/mobil-390-fokus-rekkefolge-gul.png` (fiktive data). Ikke verifisert: at `rekk` alltid er det du handler på.
+
+### «Hvorfor akkurat denne?» på hvert kort (v1.218.783)
+Fokus-kortet sier med én dempet setning hvorfor avgangen står der (`grunnTekst`, `src/ui/grunnTekst.js` — samme definisjon som anbefalingskortets fold). Bare når det fantes alternativer i samme retning, i fasene orienterer og på vei (ikke ved stoppet), og bare med det motoren har regnet ut («Tidligst framme (10:52)…», «Første avgang du rekker…», «Mest tid før du må gå…», «Samme stopp som sist, så anbefalingen ikke hopper»). Aldri «beste». Steg 2 mot `docs/strategi.md` (del 2, begrunnet svar). Skjermbilde: `docs/mobil-390-fokus-hvorfor.png` (fiktive data, mørkt).

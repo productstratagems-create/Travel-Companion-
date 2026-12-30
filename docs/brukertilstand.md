@@ -2263,3 +2263,11 @@ Onboarding: begrunnelsen står på kortet der avgangen vises, ingen egen introdu
 **Ikke verifisert:** at «mot X» er det som står på bussens skilt; plattformens fysiske plassering (finnes ikke i Entur-dataene); ekte data, lys modus.
 
 Onboarding: plattformen står ved linja den hører til; ingen egen introduksjon; finner/forstår/verdi: ja.
+
+## 361. Enkel måling: fulgt med og uten Fokus (v1.218.785)
+
+**Hva brukeren ser:** i Innstillinger, under anbefalingsregnskapet, en dempet linje når begge gruppene har minst 5 anbefalinger: «Med Fokus: 9 av 12 sannsynligvis fulgt · uten: 3 av 8.» Ingen endring i selve reisen. Lokalt, ingenting sendes. «Fulgt» er bekreftet tur (GPS, Ja eller valgt) — ikke at du trykket «Reis».
+
+**Ikke verifisert:** ekte turer; om ombord-tolkningen bekrefter rutinemessig; at tallene sier noe om årsak (gjør de ikke); lys modus.
+
+Onboarding: linja står først når den har noe å si og forklarer seg selv; ingen introduksjon; finner/forstår/verdi: ja for eieren/testeren.

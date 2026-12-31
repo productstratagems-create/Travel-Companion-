@@ -2425,3 +2425,9 @@ Onboarding: ingen brukerflate
 Ingen brukerflate. Proben (`scripts/maal-retning.mjs`) rapporterer nå hvorfor en plattform ikke ga kurs: ingen avganger, turen mangler kall, plattformen ikke på turen, siste stopp, neste stopp under 30 m, eller ukjent plattform i Journey Planner. Utvalget er uendret, så tallene kan sammenlignes med forrige kjøring. Ikke kjørt ennå; avgjør om en retningspil er verdt å bygge nå eller om spørringen må rettes først.
 
 Onboarding: ingen brukerflate
+
+## 382. Retning-probe: årsakene ført inn (v1.218.806)
+
+Ingen endring i appen. Av plattformene uten kurs hadde 92 % ingen avganger de neste 24 timene (døde plattformer i registeret), 8 % manglet turkall (bare buss), ingen var siste stopp eller id-forskjell. Blant plattformer med avganger ga 93 % en kurs. Lav dekning er altså en egenskap ved registeret, ikke en feil i målingen. En retningspil vil vises der registeret har retningstallet (ca. 55 % av plattformene nasjonalt, målt over alle); andelen blant aktive plattformer er ikke målt. Pilen er ikke bygd.
+
+Onboarding: ingen brukerflate

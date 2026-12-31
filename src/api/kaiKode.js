@@ -1,13 +1,22 @@
 /**
+ * REGISTEROPPSLAGET: plattformkode og stopptype fra samme svar (v1.218.800 la til typen; navnet står: ett oppslag, én definisjon).
  * PLATTFORMKODE FRA STOPPESTEDSREGISTERET (v1.218.592). Journey Planner har ofte tom `publicCode` på bussholdeplasser (Utsikten: begge quays tomme),
  * mens registeret (NSR) har Ruters plattformnummer som `privateCode` («1», «2») — det Ruter-appen viser som «Plattform 1». Én henting per stopp
  * (REST read; GraphQL-endepunktet er stengt for oss), husket for økta. Ukjent ≠ ingen: uten svar står raden uten plattform, som før.
  */
 import { enturFetch } from './http.js';
+import { normaliserStoppType } from '../stoppType.js';
 
 const REST = 'https://api.entur.io/stop-places/v1/read/stop-places/';
 const _kode = new Map();   // quayId → kode
 const _spurt = new Map();  // stopId → Promise
+const _type = new Map();   // stopId → stopPlaceType (v1.218.800: samme svar, ingen ekstra forespørsel)
+
+/** Stedets `stopPlaceType` ut av registerets JSON, normalisert (ENUM_NAVN), eller null. Ren. */
+export function stoppTypeFraSvar(j) { return normaliserStoppType(j && j.stopPlaceType); }
+
+/** Typen hvis kjent (synkron; null ellers — ikke spurt, ikke svart og «ingen type» er samme tavse svar). */
+export function stoppType(stopId) { return (stopId && _type.get(stopId)) || null; }
 
 /** quayId → kode, fra registerets JSON (privateCode.value, ellers publicCode). Ren. */
 export function kaiKoderFraSvar(j) {
@@ -30,11 +39,11 @@ export function hentKaiKoder(stopId, ferdig) {
   if (!stopId || _spurt.has(stopId)) return _spurt.get(stopId) || Promise.resolve();
   const p = enturFetch(REST + encodeURIComponent(stopId), { headers: { Accept: 'application/json' } })
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(j => { const m = kaiKoderFraSvar(j); m.forEach((v, k) => _kode.set(k, v)); if (m.size && ferdig) ferdig(); })
+    .then(j => { const m = kaiKoderFraSvar(j); m.forEach((v, k) => _kode.set(k, v)); const t = stoppTypeFraSvar(j); if (t) _type.set(stopId, t); if ((m.size || t) && ferdig) ferdig(); })
     .catch(() => {});
   _spurt.set(stopId, p);
   return p;
 }
 
 /** Bare for tester. */
-export function _nullstillKaiKoder() { _kode.clear(); _spurt.clear(); }
+export function _nullstillKaiKoder() { _kode.clear(); _spurt.clear(); _type.clear(); }

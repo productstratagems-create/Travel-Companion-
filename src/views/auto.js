@@ -98,7 +98,8 @@ import { sikreStedsinfo, endestopp, radRekkevidde } from '../stedsinfo.js';
 import { ETT_BYTTE, ETT_BYTTE_VALG, ETT_BYTTE_TEKST, ettBytteHtml, ettBytteKart, sjekkReise, settRekkevidde, ettBytteRekkevidde } from './ettBytteVisning.js'; // ETT BYTTE (eksperiment)
 import { GANG_ALTERNATIV, medGangAlternativ, lastGangTak } from '../gangAlternativ.js'; // GÅ LENGER (eksperiment)
 import { plattformTekst } from '../bytte.js';
-import { hentKaiKoder, kaiKode } from '../api/kaiKode.js';
+import { hentKaiKoder, kaiKode, stoppType } from '../api/kaiKode.js';
+import { stoppTypeHtml } from '../stoppType.js';
 import { ombord, reiseMeta, I_FART_NOTIS, stoppPåLinja, stoppFram, stopperFram, vedOgNeste, stoppEtterId, rangerKandidater } from '../api/ombord.js';
 import { oppdaterLås } from '../api/ombordLaas.js';
 import { DELT_BASSENG, bassengInn, kandidatKall } from '../api/kandidatBasseng.js';
@@ -1334,8 +1335,10 @@ export function stopHeadHtml(stop, count, open, extra) {
   // long are facts about the walk, and the note is a caution about the sensor.
   // A middot joins peers. Its own row cannot split another fact, and cannot be
   // split by one.
-  const factsLine = bits.length
-    ? '<span class="auto-stop-facts' + (ca ? ' auto-anslag' : '') + '">' + retningPilHtml(pilGrader) + esc(bits.join(' \u00b7 ')) + '</span>' : '';
+  // STOPPTYPE (v1.218.800): ett dempet ord først på faktalinja (jernbanestasjon, ferjekai …), ikke på navneraden og ikke med midtpunkt; tomt for vanlige holdeplasser.
+  const typeHtml = stoppTypeHtml(extra && extra.type, stop && stop.name);
+  const factsLine = bits.length || typeHtml
+    ? '<span class="auto-stop-facts' + (ca ? ' auto-anslag' : '') + '">' + typeHtml + (bits.length ? retningPilHtml(pilGrader) + esc(bits.join(' \u00b7 ')) : '') + '</span>' : '';
   // NESTE SVING (v1.218.192): bare ved beslutningspunkter, ikke på rette strekk.
   const svingNote = extra && extra.sving ? '<span class="auto-way-note auto-sving">' + esc(extra.sving) + '</span>' : '';
   const facts = factsLine + wayNote + svingNote + note + følge;
@@ -3011,6 +3014,8 @@ function _renderWhere() {
   const w = walkMinsTo(_stop);
   // «BESTE STOPP HERFRA» = STOPPET DEN ANBEFALTE AVGANGEN GÅR FRA (v1.218.495, src/besteStopp.js `velgHodeStopp`): overskrift, gangtid og retning leser samme stopp som kortet. `_stop` er ankeret (knutepunkt, lagring).
   const hodeStopp = (_hodeStoppId && _hodeStoppId !== _stop.id && list.find(s => s && s.id === _hodeStoppId)) || _stop;
+  // STOPPTYPE (v1.218.800): ett oppslag per stopp (husket for økta), så overskriftens stopp får ordet sitt når registeret har svart.
+  if (hodeStopp && hodeStopp.id) hentKaiKoder(hodeStopp.id, () => _renderWhere());
   const wH = hodeStopp === _stop ? w : walkMinsTo(hodeStopp);
   // Samme terskel som tilbudet over, fra samme filter.
   // Låst på en tur er du i fart også når bussen står ved holdeplassen.
@@ -3051,6 +3056,7 @@ function _renderWhere() {
       kompakt: !!((syn.lås || jnyNeste) && vn2),
       // Toget står ved stasjonen som vises (v1.218.49).
       ombordHer: !!(syn.lås && påLinja && påLinja.ved && påLinja.stop && påLinja.ved.id === påLinja.stop.id),
+      type: stoppType(hodeStopp && hodeStopp.id),   // v1.218.800
       walkDist: wH ? wH.dist : null,
       walkMins: wH ? wH.mins : null,
       gangIKortet: _reisekort && gangStårIKortet({ anbefaltStoppId: _anbKart && _anbKart.stoppId, hodeStoppId: hodeStopp && hodeStopp.id }),

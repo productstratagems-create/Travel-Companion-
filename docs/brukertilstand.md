@@ -2383,3 +2383,11 @@ Onboarding: ingen brukerflate.
 **Ikke verifisert:** relativ måling mot nabostopp; en bredere fasit (Oslo S, Bergen, Stavanger, Tromsø mangler).
 
 Onboarding: ingen brukerflate.
+
+## 376. Stopptype ved stoppnavnet på Auto-tavla (v1.218.800)
+
+**Hva brukeren ser:** under stoppnavnet i overskriften står nå, først på faktalinja, ett dempet ord når stedet er noe annet enn en vanlig bussholdeplass: «jernbanestasjon», «T-banestasjon», «busstasjon», «trikkeholdeplass», «ferjekai», «havn», «lufthavn». Vanlige holdeplasser (94 % av stoppene) har ingenting, og ordet står heller ikke når navnet allerede sier det («Måløy ferjekai»). Før registeret har svart (ett oppslag per stopp, samme som plattformkoden) står bare navnet, som før. Linjehøyden er uendret (32 px målt, 390 px, mørk modus).
+
+**Ikke verifisert:** at ekte registersvar har typen i den formen proben viste (første ekte prøve er på deployet), lys modus, selve tavla med ekte data (sett i en prøveside med appens CSS, ikke hele Auto-visningen), ordvalget i øret (ferjekai/fergekai).
+
+Onboarding: finner: ordet står ved navnet, på stedet brukeren allerede ser; forstår: ett vanlig ord, ingen forklaring trengs; verdi: skiller stasjon og kai fra en vanlig holdeplass der det betyr noe, uten støy for de fleste.

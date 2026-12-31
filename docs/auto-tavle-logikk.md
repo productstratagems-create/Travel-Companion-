@@ -73,6 +73,8 @@ Rekkefølgen, øverst vinner:
 
 ## 4. Stoppet i overskriften
 
+**Stopptypen** (v1.218.800). Under stoppnavnet står, først på faktalinja, ett dempet ord for hva slags sted det er (`src/stoppType.js`, Enturs `stopPlaceType`): jernbanestasjon, T-banestasjon, busstasjon, rutebilstasjon, trikkeholdeplass, trikkestasjon, ferjekai, ferjeleie, havn, lufthavn, kabelbane/heis, biltog, drosjeholdeplass. **Ingen tekst** for vanlige bussholdeplasser (`ONSTREET_BUS`, 94 % av stoppene), for «annet», for ukjent type og før registeret har svart; ordet skjules også når navnet allerede sier det («Måløy ferjekai»). Typen kommer i samme registeroppslag som plattformkoden (`kaiKode.js`), ett per stopp og økt.
+
 **Avklaring først** (v1.218.273). Til posisjonen er god nok
 (`AVKLAR_ACC_M = 50` m) og tilbudet for de nærmeste er kjent — eller
 `AVKLAR_MAKS_MS = 8 s` har gått — er valget foreløpig: «nærmeste stopp ·

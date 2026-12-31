@@ -1739,3 +1739,16 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 .mote-status { font-size: 13px; margin: 3px 0 0; min-height: 0; } .mote-st-ok { opacity: .85; } .mote-st-feil { color: var(--bad, #ff8a80); font-weight: 600; } .mote-lik { opacity: .8; margin-top: 2px; }
 .mote-alt-valg { margin-top: 3px; opacity: .85; } .mote-valg { background: none; border: 1px solid rgba(128,128,128,.4); border-radius: 12px; color: inherit; font-size: 12px; padding: 3px 8px; margin: 2px 4px 2px 0; cursor: pointer; }
 .mote-boks input[aria-invalid="true"] { border-color: var(--bad, #ff8a80); }
+
+/* STOPPTYPE (v1.218.800): ett dempet ord først på faktalinja («jernbanestasjon», «ferjekai»), eget element som ikke kan deles av et annet faktum. Aldri på navneraden. */
+#v-auto .auto-stop-type {
+  display: inline-block;
+  white-space: nowrap;
+  margin-right: .5rem;
+  padding: 0 .45rem;
+  border: 1px solid rgba(var(--accent-rgb), .35);
+  border-radius: 999px;
+  font-size: .7rem;
+  letter-spacing: .04em;
+  color: rgba(var(--accent-rgb), .75);
+}

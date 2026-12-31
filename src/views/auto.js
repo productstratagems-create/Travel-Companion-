@@ -7043,6 +7043,9 @@ function _tegnAutoTavle(body) {
   // PLATTFORM FRA REGISTERET (v1.218.592): quays uten publicCode i Journey Planner slås opp i NSR (ett oppslag per stopp), og lista tegnes på nytt når koden er der.
   [...new Set([...del.rekker, ...del.ikke].slice(0, 24).map(x => x.call && x.call.quay && !x.call.quay.publicCode && !kaiKode(x.call.quay.id) && x.call.quay.stopPlace && x.call.quay.stopPlace.id).filter(Boolean))]
     .slice(0, 6).forEach(id => hentKaiKoder(id, () => _renderBody && _renderBody()));
+  // STOPPTYPE PÅ RADER FRA ET ANNET STOPP (v1.218.802): ett registeroppslag per stopp (som plattformkoden), tegnes på nytt når typen er der.
+  [...new Set([...del.rekker, ...del.ikke].slice(0, 24).map(x => x.call && x.call._fra && x.call._fra.id && x.call._fra.name !== x.herNavn && !stoppType(x.call._fra.id) && x.call._fra.id).filter(Boolean))]
+    .slice(0, 6).forEach(id => hentKaiKoder(id, () => _renderBody && _renderBody()));
   // «Gå om N min» og rangering etter når du må gå — bare til fots.
   const tilFots = Number.isFinite(gang);
   if (tilFots) [...del.ikke, ...del.rekker].forEach(x => { x.gang = radGang(x.call, gang, gangTilStopp, perrongGang); x.gangCa = radGangCa(x.call, s => { const k = medKoord(s); return k ? _gangMålt(k) : null; }); x.gåOm = gåOm(x.ms, x.gang, nå); });

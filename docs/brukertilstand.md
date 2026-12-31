@@ -2399,3 +2399,11 @@ Onboarding: finner: ordet står ved navnet, på stedet brukeren allerede ser; fo
 **Ikke verifisert:** ekte registersvar for en plattform med leskur (formen er tatt fra landsmålingen), at raden kommer med ekte avgangsdetaljer (testet med fikstur), lys modus, hvor ofte raden er synlig der du bor (leskur 8 % av plattformene i landet, 42 % i Rogaland, 2 % i Nordland).
 
 Onboarding: finner: raden står rett under avgangen, der plattformen allerede er nevnt; forstår: vanlige ord, ingen koder; verdi: du vet hva du kommer til og hva du skal se etter, uten tomme løfter der registeret ikke vet.
+
+## 378. Stopptype på tavlerader fra et annet stopp (v1.218.802)
+
+**Hva brukeren ser:** rader som kommer fra et annet stopp enn det i overskriften sier nå hva slags sted det er: «fra Oslo S jernbanestasjon · 5 min å gå», «fra Majorstuen T-bane og trikk T-banestasjon · 12 min å gå». Vanlige bussholdeplasser og navn som alt sier det («fra Måløy ferjekai») er uendret. Raden er like høy (17 px) bortsett fra at et svært langt navn pluss ordet kan bryte til to linjer (38 px, målt på 390 px, mørk modus, prøveside). Plattformens retning er ikke bygd (se standarddokumentet: tallets betydning er ikke undersøkt).
+
+**Ikke verifisert:** ekte registersvar for nabostopp, lys modus, hvor travelt det blir i tette byer med mange naborader.
+
+Onboarding: finner: ordet står i «fra …»-merket der brukeren allerede leser hvor raden kommer fra; forstår: ett vanlig ord; verdi: skiller tog og ferje fra en buss rundt hjørnet før du velger raden.

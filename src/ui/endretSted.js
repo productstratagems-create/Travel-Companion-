@@ -5,15 +5,17 @@
  */
 import { esc, clk, fmtMins } from './fmt.js';
 import { rekkLinje } from '../rekkLengerNed.js';
+import { stoppTypeHtml } from '../stoppType.js';
 
 /** Fra-stoppet som merke: «⬤ Mortensrud · 12 min å gå». Én definisjon for tavlerad, kombinasjonsrad og endret sted. Ren. */
 /** «ved Bøler»: du står ved stoppet — ingen gange å oppgi (Reisekort iterasjon 9). */
 export function vedMerke(navn) {
   return '<span class="at-fra at-fra-stopp"><span class="fra-ikon" aria-hidden="true"></span>ved <b>' + esc(navn) + '</b></span>';
 }
-export function fraMerke(navn, gangMin, ca = false, gåKl = '') {
+export function fraMerke(navn, gangMin, ca = false, gåKl = '', type = null) {
   // «fra X» og «· N min å gå» er hver sin udelelige gruppe (v1.218.596): flex-wrap kan bare bryte MELLOM gruppene, aldri mellom «fra» og navnet.
   return '<span class="at-fra at-fra-stopp"><span class="fra-ikon" aria-hidden="true"></span><span class="fra-navn">fra <b>' + esc(navn) + '</b></span>'
+    + (stoppTypeHtml(type, navn) ? ' ' + stoppTypeHtml(type, navn) : '')   // v1.218.802: «fra Oslo S jernbanestasjon», egen gruppe
     + (gangMin > 0 ? ' <span class="fra-gang">· ' + (ca ? 'ca. ' : '') + fmtMins(Math.round(gangMin)) + ' å gå</span>' : '') + (gåKl ? ' <span class="at-gaa-kl">· ' + esc(gåKl) + '</span>' : '') + '</span>';
 }
 /**

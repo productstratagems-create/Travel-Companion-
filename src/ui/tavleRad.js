@@ -124,7 +124,8 @@ export function tavleRadHtml(x0, nå, i, meldinger = () => []) {
     // Gangtiden står én gang — i overskriften for stoppet ditt (v1.218.244);
     // på raden bare når den går fra et annet stopp — og i anbefalt-kortet (`gangVises`, v1.218.542), som må kunne leses alene.
     + (e ? endretMerkeHtml(e, x0.rekk, ((x0.call && x0.call.serviceJourney && x0.call.serviceJourney.id) || x0.d.frontText || '') + '|' + e.navn, clk)
-    : (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = fra || x.herNavn; if (n && x.gangVises && x.gangVed) return vedMerke(n); return n ? fraMerke(n, (fra && fra !== x.herNavn) || x.gangVises ? x.gang : null, !!x.gangCa, x.gangVises && x.gåOm > 0 ? gåKlokkeTekst(x.ms, x.gang, !!x.gangCa) : '', (fra && fra !== x.herNavn) || x.gangVises ? stoppType(x.call._fra.id) : null) : ''; })())
+    // Typen bare på rad fra ET ANNET stopp (v1.218.809: før kastet anbefalt-kortet fra eget stopp — `_fra` finnes ikke der).
+    : (() => { const fra = x.call && x.call._fra && x.call._fra.name; const n = fra || x.herNavn; if (n && x.gangVises && x.gangVed) return vedMerke(n); return n ? fraMerke(n, (fra && fra !== x.herNavn) || x.gangVises ? x.gang : null, !!x.gangCa, x.gangVises && x.gåOm > 0 ? gåKlokkeTekst(x.ms, x.gang, !!x.gangCa) : '', fra && fra !== x.herNavn ? stoppType(x.call._fra.id) : null) : ''; })())
     // FLYPLASS (v1.218.565): stoppet på turen som ligger nærmest flyplassen, når «mot flyplassen» er valgt.
     + (x.flyAv ? '<span class="at-fly-av">' + esc(flyAvTekst(x.flyAv)) + '</span>' : '')
     // NÅR DU MÅ GÅ (v1.218.171), til fots.

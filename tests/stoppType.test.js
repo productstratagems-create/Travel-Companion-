@@ -94,7 +94,7 @@ describe('rader fra et annet stopp (v1.218.802)', () => {
     expect(fraMerke('Skøyenåsen', 5, false, '', 'OTHER')).toBe(base);
   });
   it('tavleRad gir typen for stoppet raden kommer fra, ikke for overskriftsstoppet', () => {
-    expect(k).toMatch(/\(fra && fra !== x\.herNavn\) \|\| x\.gangVises \? stoppType\(x\.call\._fra\.id\) : null/);
+    expect(k).toMatch(/fra && fra !== x\.herNavn \? stoppType\(x\.call\._fra\.id\) : null\)/);
   });
   it('auto.js slår opp stoppene radene kommer fra (ikke overskriftsstoppet), maks seks', () => {
     expect(a).toMatch(/x\.call\._fra\.name !== x\.herNavn && !stoppType\(x\.call\._fra\.id\) && x\.call\._fra\.id/);

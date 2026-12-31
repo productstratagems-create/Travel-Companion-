@@ -2447,3 +2447,11 @@ Meldt: «appen er hakkete og lite responsiv», overalt og ved oppstart, etter da
 **Ikke verifisert:** at dette er det du merker på telefonen (målt på funksjonsnivå i Node, ikke antall omtegninger/long tasks i hele appen i nettleser, og ikke på iPhone/Android); ekte størrelse på Enturs svar; andre årsaker (kartet, GPS-oppdatering, tavla som tegnes hvert sekund var tung fra før). Hvis det fortsatt hakker: fortell hvilken skjerm og hva du gjør rett før.
 
 Onboarding: ingen brukerflate
+
+## 385. Rettet: avgangskortene tegnes igjen (v1.218.809)
+
+**Hva som var galt (min feil, v1.218.802):** stopptypen på «fra <stopp>»-merket leste `x.call._fra.id` også for anbefalt-kortet fra EGET stopp, der `_fra` ikke finnes. Det kastet en TypeError i radtegningen, og kortet/lista med avganger ble ikke tegnet. Reprodusert først (rød test: anbefalt-kort uten `_fra`, uten `call`, med «ca.»-gang og «rekker ikke» kastet), deretter rettet: typen leses bare når raden kommer fra et annet stopp enn overskriften (der `_fra` alltid finnes). Ordet står i overskriften for eget stopp, så ingenting mistes. Ny vern-test (`tests/tavleRadVern.test.js`) kjører de vanlige radformene (egen rad, anbefalt-kort, nabo-rad, endret sted, innstilt, uten call/herNavn) og krever at ingen kaster.
+
+**Ikke verifisert:** at dette er det du så (jeg reproduserte kastet på akkurat anbefalt-kortet, men har ikke sett din skjerm); lys modus. Feil 2 («Kjører du bil?» til en som går) er ikke rettet her; den undersøkes for seg.
+
+Onboarding: ingen brukerflate (feilretting; skjermen er som den var før v1.218.802)

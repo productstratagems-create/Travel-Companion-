@@ -2455,3 +2455,15 @@ Onboarding: ingen brukerflate
 **Ikke verifisert:** at dette er det du så (jeg reproduserte kastet på akkurat anbefalt-kortet, men har ikke sett din skjerm); lys modus. Feil 2 («Kjører du bil?» til en som går) er ikke rettet her; den undersøkes for seg.
 
 Onboarding: ingen brukerflate (feilretting; skjermen er som den var før v1.218.802)
+
+## 386. «Kjører du bil?» spørres ikke lenger av en som går (v1.218.810)
+
+**Funn (simulert, ikke på ekte telefon):** Kalman-filteret matet med et gående spor (1,3 m/s, 1 fiks/s, normalfordelt GPS-støy, 200 kjøringer per nivå, faste frø) ga «i fart» (≥ 10 km/t) i 90–100 % av 60-sekundersturene, også ved ±5–10 m nøyaktighet (180/200 og 198/200); maksfart opp til 6–13 m/s. Filterets fart er en differanse mellom støyete posisjoner, men `iFart` og `gangGjelder` tok den som dom på ett øyeblikk. Det ga «Kjører du bil?» til en som går, og at tavla kunne veksle mellom gangtid/«rekker» og «i fart — viser ikke hva du rekker til fots» (sannsynlig medvirkende til «hakkete»; ikke målt i hele appen).
+
+**Rettelse:** ny ren `src/vedvarendeFart.js`: fart = forflytning minus 1,5 × nøyaktigheten, og den må holde i hele sporet og i begge halvdeler (minste teller), ≥ 8 s, ≥ 4 fikser, ferske fikser, nøyaktighet ≤ 40 m; ellers `null` = vet ikke, og det er IKKE «i fart». `hvorErDu()` sender den inn i `fartFakta` (4. argument); `fartMS` (filterets) er uendret for turmatching. «Om bord» og fast sted gjelder som før.
+
+**Målt etterpå:** gående, stillestående og 2 m/s: 0 falske tilbud ved ±5–20 m (også med tapte fikser); ≤ 5 % ved ±35 m; 0 ved ±65–100 m (da «vet ikke»).
+
+**Kostnaden, sagt høyt:** kjøring oppdages bare med god GPS: 8 m/s (29 km/t) innen 15 s ved ±5–10 m; 5 m/s (18 km/t, bybuss) bare ved ±5 m, og da er den «i fart» i bare ca. 38 % av sekundene (tilbudet kan flakke); ved ±20 m eller dårligere oppdages ikke 5 m/s, og 8 m/s sjelden. Å la en gående slippe spørsmålet veier tyngre; «Alltid på» i innstillingene og «Ja»-knappen finnes for resten. Tersklene er hypoteser fra simulering, ikke kalibrert på ekte spor; ekte GPS-støy er korrelert og kan avvike fra det simulerte. Mulig neste steg: lengre vindu fra `posTrailLang` for stabil oppdagelse av lav fart.
+
+Onboarding: finner — spørsmålet kommer bare når du faktisk beveger deg fort (ingenting å finne som gående); forstår — uendret tekst «Kjører du bil?» med de samme to valgene; verdi — gående slipper et irrelevant spørsmål og tavla står rolig med gangtid.

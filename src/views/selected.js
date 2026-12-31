@@ -864,7 +864,7 @@ export function _platFaktaHtml(c, dir) {
   const q = c && c.quay, id = q && q.id;
   if (!id) return '';
   const sid = q.stopPlace && q.stopPlace.id;
-  if (sid) hentKaiKoder(sid, () => renderSelected());
+  if (sid) hentKaiKoder(sid, renderSelected);
   const f = plattformFakta(id), t = faktaTekst(f);
   let gang = null;
   const h = hvorErDu();

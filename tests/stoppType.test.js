@@ -37,6 +37,7 @@ describe('navnet sier det allerede', () => {
     expect(stoppTypeHtml('RAIL_STATION', undefined)).toContain('jernbanestasjon'); expect(navnetSierTypen(null, 'x')).toBe(false);
   });
 });
+const vent = () => new Promise(r => setTimeout(r, 200));   // v1.218.808: svar samles til én utløsning etter UTLØS_MS
 describe('registeroppslaget leverer typen i samme svar', () => {
   beforeEach(() => { _nullstillKaiKoder(); });
   it('typen leses fra svaret; mangler den, er det null', () => {
@@ -46,12 +47,12 @@ describe('registeroppslaget leverer typen i samme svar', () => {
   it('etter henting er typen kjent, og det er ÉN forespørsel som også gir plattformkoder', async () => {
     let n = 0; globalThis.fetch = async () => { n++; return { ok: true, json: async () => ({ stopPlaceType: 'RAIL_STATION', quays: { quayRefOrQuay: [{ id: 'Q1', privateCode: { value: '2' } }] } }) }; };
     expect(stoppType('NSR:StopPlace:59872')).toBeNull();
-    let tegnet = 0; await hentKaiKoder('NSR:StopPlace:59872', () => tegnet++); await hentKaiKoder('NSR:StopPlace:59872', () => tegnet++);
+    let tegnet = 0; await hentKaiKoder('NSR:StopPlace:59872', () => tegnet++); await hentKaiKoder('NSR:StopPlace:59872', () => tegnet++); await vent();
     expect(stoppType('NSR:StopPlace:59872')).toBe('RAIL_STATION'); expect(n).toBe(1); expect(tegnet).toBe(1);
   });
   it('bare typen (ingen plattformkoder) gir også en ny tegning', async () => {
     globalThis.fetch = async () => ({ ok: true, json: async () => ({ stopPlaceType: 'FERRY_STOP' }) });
-    let tegnet = 0; await hentKaiKoder('NSR:StopPlace:58322', () => tegnet++); expect(tegnet).toBe(1); expect(stoppType('NSR:StopPlace:58322')).toBe('FERRY_STOP');
+    let tegnet = 0; await hentKaiKoder('NSR:StopPlace:58322', () => tegnet++); await vent(); expect(tegnet).toBe(1); expect(stoppType('NSR:StopPlace:58322')).toBe('FERRY_STOP');
   });
   it('feil gir ingen type og ingen unntak', async () => {
     globalThis.fetch = async () => ({ ok: false, status: 500 }); await hentKaiKoder('NSR:StopPlace:1'); expect(stoppType('NSR:StopPlace:1')).toBeNull();
@@ -78,7 +79,7 @@ describe('overskriften', () => {
   });
   it('auto.js leser typen for stoppet i overskriften og slår det opp', () => {
     const k = readFileSync('src/views/auto.js', 'utf8');
-    expect(k).toMatch(/type: stoppType\(hodeStopp && hodeStopp\.id\)/); expect(k).toMatch(/hentKaiKoder\(hodeStopp\.id, \(\) => _renderWhere\(\)\)/);
+    expect(k).toMatch(/type: stoppType\(hodeStopp && hodeStopp\.id\)/); expect(k).toMatch(/hentKaiKoder\(hodeStopp\.id, _tegnWhereNytt\)/);
   });
 });
 
@@ -97,6 +98,6 @@ describe('rader fra et annet stopp (v1.218.802)', () => {
   });
   it('auto.js slår opp stoppene radene kommer fra (ikke overskriftsstoppet), maks seks', () => {
     expect(a).toMatch(/x\.call\._fra\.name !== x\.herNavn && !stoppType\(x\.call\._fra\.id\) && x\.call\._fra\.id/);
-    expect(a).toMatch(/_fra\.id\)\.filter\(Boolean\)\)\]\s*\n\s*\.slice\(0, 6\)\.forEach\(id => hentKaiKoder\(id, \(\) => _renderBody/);
+    expect(a).toMatch(/_fra\.id\)\.filter\(Boolean\)\)\]\s*\n\s*\.slice\(0, 6\)\.forEach\(id => hentKaiKoder\(id, _tegnBodyNytt\)/);
   });
 });

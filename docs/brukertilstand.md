@@ -2439,3 +2439,11 @@ Onboarding: ingen brukerflate
 **Ikke verifisert:** ekte registersvar i nettleseren; at «mot høyre» leses riktig på stedet (regning testet, ikke opplevelsen); at turens neste stopp finnes for alle avganger; relativ retning med ekte posisjon (grå/for nær testet som kildebinding, ikke i kjørende app); lys modus; hvor ofte raden er synlig (retningstall på ca. 55 % av plattformene).
 
 Onboarding: finner: raden står rett under avgangen der plattformen allerede er nevnt; forstår: kjøretøyets egne ord og et stedsnavn du kan lese på skiltet, uten kompass; verdi: du vet hvilken side av veien du skal stå på og hvilken vei bussen kommer.
+
+## 384. Hakking etter registeroppslagene: samlet omtegning (v1.218.808)
+
+Meldt: «appen er hakkete og lite responsiv», overalt og ved oppstart, etter dagens endringer (v1.218.800–807). Hypotese fra koden, målt på ren-funksjonsnivå (ikke i hele appen): hvert registersvar (stopptype, leskur, retning) kalte sin egen omtegning av hele tavla/overskriften/avgangsdetaljene. Måling med 8 stopp som svarer tett: **8 omtegninger** før, nå **1** per distinkt skjerm (samlet etter 150 ms) og **ingen** når svaret ikke har noe synlig nytt (vanlig buss uten kode, leskur eller retning). Parsing av et stort stopp (300 plattformer, syntetisk utstyrstre): **20,8 ms → 3,0 ms** (utstyr leses i én gjennomgang i stedet for to). Skjermene sender stabile funksjoner (`_tegnBodyNytt`, `_tegnWhereNytt`, `renderSelected`) slik at samlingen virker; en senere skjerm som ber om et stopp som er på vei, blir også tegnet.
+
+**Ikke verifisert:** at dette er det du merker på telefonen (målt på funksjonsnivå i Node, ikke antall omtegninger/long tasks i hele appen i nettleser, og ikke på iPhone/Android); ekte størrelse på Enturs svar; andre årsaker (kartet, GPS-oppdatering, tavla som tegnes hvert sekund var tung fra før). Hvis det fortsatt hakker: fortell hvilken skjerm og hva du gjør rett før.
+
+Onboarding: ingen brukerflate

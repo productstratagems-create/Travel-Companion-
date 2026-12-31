@@ -395,3 +395,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 308 | 1.218.796 | Stoppested-probe kjøring 3 ført inn i notatet (fylker, typer, skilt 512, TAG-verdier). Ingen brukerflate. | Onboarding: ingen brukerflate |
 | 309 | 1.218.797 | NVDB-knutepunktklasse undersøkt og ført inn i notatet. Ingen brukerflate. | Onboarding: ingen brukerflate |
 | 310 | 1.218.798 | Stopp-trafikk-probe bygd (måling av betydning fra egne signaler). Ingen brukerflate. | Onboarding: ingen brukerflate |
+| 311 | 1.218.799 | Stopp-trafikk-probe kjørt og ført inn: egne tall skiller ikke godt nok. Ingen brukerflate. | Onboarding: ingen brukerflate |

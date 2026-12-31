@@ -401,3 +401,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 314 | 1.218.802 | Stopptype i «fra <stopp>»-merket på tavlerader fra et annet stopp. Retning ikke bygd. | Onboarding: finner — i «fra»-merket; forstår — ett ord; verdi — tog/ferje skilt fra buss |
 | 315 | 1.218.803 | Retning-probe bygd (hva betyr compassBearing?). Ingen brukerflate. | Onboarding: ingen brukerflate |
 | 316 | 1.218.804 | Retning-probe kjørt og ført inn: tallet er kjøreretningen. Ingen brukerflate. | Onboarding: ingen brukerflate |
+| 317 | 1.218.805 | Retning-probe: årsak til manglende kurs telt. Ingen brukerflate. | Onboarding: ingen brukerflate |

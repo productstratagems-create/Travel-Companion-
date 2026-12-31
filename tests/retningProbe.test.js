@@ -1,7 +1,7 @@
 // v1.218.803 — måling: hva betyr plattformens retningstall (compassBearing)? Kjøreretning mot neste stopp som uavhengig fasit.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { kompassKurs, vinkelForskjell, minsteVinkel, kasse, sektor, kursSnitt, plattformerMedRetning, retningsSpørring, kurserFraSvar, vurderPlattform, oppsummerRetning, tolkning, utvalgFor, oppsummerAlt, kortRetning, kjør, MIN_UTVALG } from '../scripts/maal-retning.mjs';
+import { kompassKurs, vinkelForskjell, minsteVinkel, kasse, sektor, kursSnitt, plattformerMedRetning, retningsSpørring, kurserFraSvar, årsakFraSvar, ÅRSAKER, vurderPlattform, oppsummerRetning, tolkning, utvalgFor, oppsummerAlt, kortRetning, kjør, MIN_UTVALG } from '../scripts/maal-retning.mjs';
 
 const wf = readFileSync('.github/workflows/retning-probe.yml', 'utf8');
 const O = { lat: 59.9, lon: 10.7 };
@@ -44,6 +44,28 @@ describe('kurs ut av plattformen fra turene', () => {
     expect(kurserFraSvar(svar(tur('S', ['A', 59.8, 10.7], ['Q', 59.9, 10.7])), 'Q', O)).toEqual([]);
     expect(kurserFraSvar(svar(tur('U', ['A', 59.9, 10.8])), 'Q', O)).toEqual([]);   // plattformen finnes ikke på turen
     for (const s of [null, {}, { data: {} }, { data: { quay: null } }]) expect(kurserFraSvar(s, 'Q', O)).toBeNull();
+  });
+});
+describe('årsak til manglende kurs (v1.218.805)', () => {
+  const å = s => årsakFraSvar(s, 'Q', O);
+  it('én fikstur per årsak', () => {
+    expect(å(null)).toBe('ukjent plattform i JP'); expect(å({ data: { quay: null } })).toBe('ukjent plattform i JP');
+    expect(å({ data: { quay: { id: 'Q', estimatedCalls: [] } } })).toBe('ingen avganger');
+    expect(å(svar({ serviceJourney: { id: 'T', estimatedCalls: [] } }))).toBe('turen mangler kall');
+    expect(å(svar(tur('T', ['A', 59.9, 10.6], ['B', 59.9, 10.8])))).toBe('plattformen ikke på turen');
+    expect(å(svar(tur('T', ['A', 59.9, 10.6], ['Q', 59.9, 10.7])))).toBe('siste stopp');
+    expect(å(svar(tur('T', ['Q', 59.9, 10.7], ['N', 59.9, 10.7002])))).toBe('neste stopp under 30 m');
+    expect(å(svar(tur('T', ['Q', 59.9, 10.7], ['N', 59.9, 10.8])))).toBeNull();
+  });
+  it('blanding: en tur med kurs gir ingen årsak; tomme turer ved siden av tellers ikke; siste stopp bare når alle er siste', () => {
+    expect(å(svar({ serviceJourney: { id: 'E', estimatedCalls: [] } }, tur('T', ['Q', 59.9, 10.7], ['N', 59.9, 10.8])))).toBeNull();
+    expect(å(svar({ serviceJourney: { id: 'E', estimatedCalls: [] }, }, tur('T', ['A', 59.9, 10.6], ['Q', 59.9, 10.7])))).toBe('siste stopp');
+    expect(å(svar(tur('T1', ['A', 59.9, 10.6], ['Q', 59.9, 10.7]), tur('T2', ['Q', 59.9, 10.7], ['N', 59.9, 10.7002])))).toBe('neste stopp under 30 m');
+    expect(ÅRSAKER).toHaveLength(6);
+  });
+  it('årsakene telles og summerer til «uten neste stopp» + «uten svar»', () => {
+    const o = oppsummerRetning([{ status: 'uten neste stopp', årsak: 'siste stopp' }, { status: 'uten neste stopp', årsak: 'siste stopp' }, { status: 'uten svar', årsak: 'ukjent plattform i JP' }, { status: 'ok', kasse: 0, sektor: 0 }]);
+    expect(o.årsaker).toEqual({ 'siste stopp': 2, 'ukjent plattform i JP': 1 }); expect(Object.values(o.årsaker).reduce((a, b) => a + b, 0)).toBe(o.utenNesteStopp + o.utenSvar);
   });
 });
 describe('vurdering per plattform', () => {
@@ -93,6 +115,11 @@ describe('kjør mot stubbet server (hele løpet)', () => {
     expect(r.feil).toBeNull(); expect(r.utvalgAntall).toBe(20 + 40 + 40);   // 20 per fylke (bare Oslo) + 40 + 40
     expect(r.oppsummering.landet.tolkning).toBe('samme'); expect(r.oppsummering.landet.ok).toBe(100); expect(Object.keys(r.oppsummering.perType).sort()).toEqual(['METRO_STATION', 'ONSTREET_BUS', 'ONSTREET_TRAM']);
     expect(Object.keys(r.oppsummering.perFylke)).toEqual(['Oslo']); expect(kortRetning(r)).toContain('samme');
+  });
+  it('stubbet kjøring: årsakene kommer med i oppsummeringen', async () => {
+    const tom = async (u, o) => (String(u).includes('journey-planner') ? ok({ data: { quay: { id: 'x', estimatedCalls: [] } } }) : stub(u, o));
+    const r = await kjør(tom, null, new Date('2026-12-30T12:00:00Z'), async () => {});
+    expect(r.oppsummering.landet.årsaker).toEqual({ 'ingen avganger': 100 }); expect(kortRetning(r)).toContain('ingen avganger');
   });
   it('en server som svikter gir «uten svar», ikke krasj', async () => {
     const r = await kjør(async (u, o) => (String(u).includes('journey-planner') ? { ok: false, status: 500 } : stub(u, o)), null, new Date('2026-12-30T12:00:00Z'), async () => {});

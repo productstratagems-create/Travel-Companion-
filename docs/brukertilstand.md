@@ -2419,3 +2419,9 @@ Onboarding: ingen brukerflate
 Ingen endring i appen. Målingen viste at plattformens retningstall (`compassBearing`) følger kjøreretningen mot neste stopp (89 % «samme» av 221 avklarte; T-bane 91,5 %, trikk 94 %, buss 85 %). Begrensninger: 47 % av plattformene (64 % av busstoppene) ga «uten neste stopp» med ukjent årsak, og tallet er dominert av Oslo. En retningspil er dermed forsvarlig å bygge med teksten «bussen kjører mot …»; den er ikke bygd.
 
 Onboarding: ingen brukerflate
+
+## 381. Retning-probe: årsak til manglende kurs (v1.218.805)
+
+Ingen brukerflate. Proben (`scripts/maal-retning.mjs`) rapporterer nå hvorfor en plattform ikke ga kurs: ingen avganger, turen mangler kall, plattformen ikke på turen, siste stopp, neste stopp under 30 m, eller ukjent plattform i Journey Planner. Utvalget er uendret, så tallene kan sammenlignes med forrige kjøring. Ikke kjørt ennå; avgjør om en retningspil er verdt å bygge nå eller om spørringen må rettes først.
+
+Onboarding: ingen brukerflate

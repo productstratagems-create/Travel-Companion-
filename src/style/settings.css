@@ -1752,3 +1752,5 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
   letter-spacing: .04em;
   color: rgba(var(--accent-rgb), .75);
 }
+/* v1.218.802: typen på «fra <stopp>»-raden: tettere, ingen ekstra luft før «· N min å gå». */
+#v-auto .at-fra .auto-stop-type { margin-right: 0; font-size: .62rem; padding: 0 .35rem; vertical-align: 1px; }

@@ -2407,3 +2407,9 @@ Onboarding: finner: raden står rett under avgangen, der plattformen allerede er
 **Ikke verifisert:** ekte registersvar for nabostopp, lys modus, hvor travelt det blir i tette byer med mange naborader.
 
 Onboarding: finner: ordet står i «fra …»-merket der brukeren allerede leser hvor raden kommer fra; forstår: ett vanlig ord; verdi: skiller tog og ferje fra en buss rundt hjørnet før du velger raden.
+
+## 379. Retning-probe: hva betyr plattformens retningstall? (v1.218.803)
+
+Ingen brukerflate. `scripts/maal-retning.mjs` og manuelt workflow «Retning-probe» sammenligner retningstallet (`compassBearing`) med kjøreretningen mot neste stopp på turene, i fire sektorer og åtte kasser, per type og fylke. Tolkning bare ved klar topp (≥ 60 %). Resultatet er ikke kjørt ennå (sandkassen når ikke api.entur.io); først når det er ført inn kan en retningspil på plattformraden vurderes.
+
+Onboarding: ingen brukerflate

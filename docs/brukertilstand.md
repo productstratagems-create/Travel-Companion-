@@ -2359,3 +2359,11 @@ Onboarding: ingen brukerflate.
 **Ikke verifisert:** om andre skiltkoder enn 512 finnes (bare tre eksempler sett); hva `compassBearing` betyr; om forskjellene mellom fylker er registrering eller virkelighet.
 
 Onboarding: ingen brukerflate.
+
+## 373. NVDB-knutepunktklasse undersøkt: finnes, men tynn (v1.218.797)
+
+**Hva brukeren ser:** ingenting i appen. Statens vegvesens register har klassen nasjonalt/regionalt/lokalt for kollektivknutepunkt og en nøkkel til stoppestedregisteret. Men det er bare 273 knutepunkter i landet, 141 har nivå og 43 har nøkkelen; innholdet speiler vegnettet (Oslo S er nasjonalt, Bergen og Trondheim S er ikke registrert slik). Regional betydning forblir derfor utelatt i den visuelle grammatikken. Dokumentasjon, ingen kodeendring.
+
+**Ikke verifisert:** kobling for de 230 uten nøkkel; om registeret fylles ut senere.
+
+Onboarding: ingen brukerflate.

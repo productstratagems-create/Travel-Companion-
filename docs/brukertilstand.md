@@ -2367,3 +2367,11 @@ Onboarding: ingen brukerflate.
 **Ikke verifisert:** kobling for de 230 uten nøkkel; om registeret fylles ut senere.
 
 Onboarding: ingen brukerflate.
+
+## 374. Måling: skiller egne tall knutepunkter fra holdeplasser? (v1.218.798)
+
+**Hva brukeren ser:** ingenting i appen. En ny probe (`Stopp-trafikk-probe`, startes manuelt i GitHub Actions) måler linjer, transportmåter og avganger per stopp for Vegvesenets kjente knutepunkter mot et seedet utvalg vanlige holdeplasser i alle fylker, og regner ut om tallene skiller dem. Først ved et ja vurderes en nøktern linje på stopperaden. Dokumentasjon og målescript.
+
+**Ikke verifisert:** selve målingen (sandkassen når ikke api.entur.io); at fasiten (ca. 43 steder, skjevt mot Vestland og Trøndelag) er nok; at en hverdagsmorgen representerer betydning; at Journey Planner gir avganger for et fremtidig vindu slik antatt.
+
+Onboarding: ingen brukerflate.

@@ -37,7 +37,8 @@ import { flyAvDetaljHtml } from '../ui/flyFrist.js';
 import { visStopp } from '../stopId.js';
 import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
 import { hentKaiKoder, plattformFakta } from '../api/kaiKode.js';
-import { faktaTekst } from '../plattformFakta.js';
+import { faktaTekst, kjøreretning } from '../plattformFakta.js';
+import { kjørePilHtml } from '../ui/retningPil.js';
 import { show } from '../ui/nav.js';
 import { startBoard, boardRows, RUTE_KART_FORMER, ruteFokusData, rekkeFor } from './board.js';
 import { rekkTekst, rekkLinje } from '../rekkLengerNed.js';
@@ -849,13 +850,30 @@ function _loggTomtStopp(c, dir) {
   try { logMsg('hvor går du av: ingen stopp. kall i turen ' + sj.length + ', fra «' + ((dir && dir.from) || '?') + '» (id ' + ((dir && dir.stopId) || 'ingen') + '), plattform-id ' + ((c && c.quay && c.quay.id) || 'ingen') + ', avgangstid ' + ((c && (c.aimedDepartureTime || c.expectedDepartureTime)) || 'ingen') + ', ider i kall ' + sj.filter(x => x.quay && x.quay.stopPlace && x.quay.stopPlace.id).length + '/' + sj.length + ', posisjon ' + (_dirLL(dir) ? 'ja' : 'nei') + ', første stopp «' + ((sj[0] && sj[0].quay && sj[0].quay.stopPlace && sj[0].quay.stopPlace.name) || '?') + '»', 'warn'); } catch { /* */ }
 }
 /** Leskur og holdeplasskilt for plattformen du skal til (v1.218.801): egen dempet rad under cellene, bare når registeret har oppgitt noe. Ett oppslag per stopp (samme som plattformkoden). */
-export function _platFaktaHtml(c) {
+export const KJØRER_MIN_GANG_M = 30;   // nærmere enn dette finnes ingen «veien du kommer gående»
+/** Turens neste stopp etter plattformens stopp, ved navn (et skilt du kan lese), eller null. Ren. */
+export function nesteStoppNavn(c) {
+  const sid = c && c.quay && c.quay.stopPlace && c.quay.stopPlace.id;
+  const kall = (c && c.serviceJourney && c.serviceJourney.estimatedCalls) || [];
+  const i = sid ? kall.findIndex(k => k && k.quay && k.quay.stopPlace && k.quay.stopPlace.id === sid) : -1;
+  const n = i >= 0 && kall[i + 1] && kall[i + 1].quay && kall[i + 1].quay.stopPlace && kall[i + 1].quay.stopPlace.name;
+  return n ? visStopp(cleanName(n)) : null;
+}
+/** Leskur og holdeplasskilt (v1.218.801) og kjøreretningen (v1.218.807) for plattformen du skal til: to dempede rader under cellene, bare det registeret har oppgitt. `gangFra` = retningen du går mot stoppet, bare når posisjonen er god og du er > 30 m unna. Ett oppslag per stopp. */
+export function _platFaktaHtml(c, dir) {
   const q = c && c.quay, id = q && q.id;
   if (!id) return '';
   const sid = q.stopPlace && q.stopPlace.id;
   if (sid) hentKaiKoder(sid, () => renderSelected());
-  const t = faktaTekst(plattformFakta(id));
-  return t ? '<div class="jd-fakta">' + esc(t) + '</div>' : '';
+  const f = plattformFakta(id), t = faktaTekst(f);
+  let gang = null;
+  const h = hvorErDu();
+  if (f && Number.isFinite(f.retning) && h.gangGjelder && !h.grå) { const fa = h.til(_selStoppLL(dir)); if (fa && fa.distM > KJØRER_MIN_GANG_M) gang = fa.retningGrader; }
+  const k = kjøreretning(f, { modus: depMode(c), neste: nesteStoppNavn(c), gang });
+  return (t ? '<div class="jd-fakta">' + esc(t) + '</div>' : '')
+    + (k ? '<div class="jd-kjorer"><span class="jd-kj-ledd">' + esc(k.tekst) + ' ' + kjørePilHtml(k.grader) + '</span>'
+      + (k.neste ? '<span class="jd-kj-ledd">videre mot ' + esc(k.neste) + '</span>' : '')
+      + (k.relativ ? '<span class="jd-kj-ledd">sett fra veien du kommer gående: ' + esc(k.relativ) + '</span>' : '') + '</div>' : '');
 }
 
 export function _hvorAvHtml(c, dir) {
@@ -1194,7 +1212,7 @@ export function renderSelected() {
           + '</div>'
         : '')
       + '</div>'
-      + _platFaktaHtml(c);
+      + _platFaktaHtml(c, dir);
   }
 
   // Fetch weather at user's position if not already available

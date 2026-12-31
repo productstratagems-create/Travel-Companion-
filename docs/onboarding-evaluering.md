@@ -403,3 +403,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 316 | 1.218.804 | Retning-probe kjørt og ført inn: tallet er kjøreretningen. Ingen brukerflate. | Onboarding: ingen brukerflate |
 | 317 | 1.218.805 | Retning-probe: årsak til manglende kurs telt. Ingen brukerflate. | Onboarding: ingen brukerflate |
 | 318 | 1.218.806 | Retning-probe: årsakene ført inn (døde plattformer, ikke målefeil). Ingen brukerflate. | Onboarding: ingen brukerflate |
+| 319 | 1.218.807 | Kjøreretning på plattformen (ord, pil, neste stopp, relativt til gangretning) på avgangsdetaljene. | Onboarding: finner — under avgangen; forstår — ord og stedsnavn uten kompass; verdi — hvilken side du skal stå på |

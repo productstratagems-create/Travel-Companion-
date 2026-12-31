@@ -2431,3 +2431,11 @@ Onboarding: ingen brukerflate
 Ingen endring i appen. Av plattformene uten kurs hadde 92 % ingen avganger de neste 24 timene (døde plattformer i registeret), 8 % manglet turkall (bare buss), ingen var siste stopp eller id-forskjell. Blant plattformer med avganger ga 93 % en kurs. Lav dekning er altså en egenskap ved registeret, ikke en feil i målingen. En retningspil vil vises der registeret har retningstallet (ca. 55 % av plattformene nasjonalt, målt over alle); andelen blant aktive plattformer er ikke målt. Pilen er ikke bygd.
 
 Onboarding: ingen brukerflate
+
+## 383. Kjøreretning på plattformen (v1.218.807)
+
+**Hva brukeren ser:** på avgangsdetaljene, under leskur/skilt-raden, en dempet rad når registeret har plattformens retningstall (målt til å være kjøreretningen, §380): «bussen kjører mot nordøst ↗ · videre mot Majorstuen · sett fra veien du kommer gående: mot høyre». Ordet bruker kjøretøyet (bussen/trikken/T-banen/toget/båten). «Videre mot» er turens neste stopp ved navn, og «sett fra veien du kommer gående» (bort fra deg / mot høyre / mot deg / mot venstre) står bare med god posisjon og over 30 m. Mangler et ledd, utelates det; uten retningstall finnes ikke raden. Pilen er en tynn linjepil, nord opp, og forveksles ikke med den fylte «mot stoppet»-pilen. På 390 px (mørk, prøveside med appens CSS): 14 px med bare ord og pil, 30–45 px med alle ledd (brytes mellom leddene), cellene over flytter seg ikke.
+
+**Ikke verifisert:** ekte registersvar i nettleseren; at «mot høyre» leses riktig på stedet (regning testet, ikke opplevelsen); at turens neste stopp finnes for alle avganger; relativ retning med ekte posisjon (grå/for nær testet som kildebinding, ikke i kjørende app); lys modus; hvor ofte raden er synlig (retningstall på ca. 55 % av plattformene).
+
+Onboarding: finner: raden står rett under avgangen der plattformen allerede er nevnt; forstår: kjøretøyets egne ord og et stedsnavn du kan lese på skiltet, uten kompass; verdi: du vet hvilken side av veien du skal stå på og hvilken vei bussen kommer.

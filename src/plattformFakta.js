@@ -26,7 +26,13 @@ const felt = (o, navn) => val(o && o[navn] != null ? o[navn] : o && o.value && o
 const sant = v => v === true || v === 'true';
 const usant = v => v === false || v === 'false';
 
-/** Det registeret har oppgitt om én plattform: `{ leskur: null | { lukket: bool|null, sete: bool }, skilt: bool }`. Ren. */
+/** Retningstallet (`compassBearing`): MÅLT (v1.218.804) til å være KJØRERETNINGEN ut av plattformen, ikke retningen plattformen vender. Bare 0–359; ellers null. Ren. */
+export function retningAv(quay) {
+  const v = val(quay && quay.compassBearing);
+  const n = v === '' || v == null || typeof v === 'boolean' ? NaN : Number(v);
+  return Number.isFinite(n) && n >= 0 && n < 360 ? n : null;
+}
+/** Det registeret har oppgitt om én plattform: `{ leskur: null | { lukket: bool|null, sete: bool }, skilt: bool, retning: grader|null }`. Ren. */
 export function plattformFaktaAv(quay) {
   const pe = quay && quay.placeEquipments;
   const skur = pe ? utstyrAv(pe, 'ShelterEquipment') : [];
@@ -34,16 +40,37 @@ export function plattformFaktaAv(quay) {
   const leskur = skur.length
     ? { lukket: skur.some(s => sant(felt(s, 'enclosed'))) ? true : skur.some(s => usant(felt(s, 'enclosed'))) ? false : null, sete: skur.some(s => Number(felt(s, 'seats')) > 0) }
     : null;
-  return { leskur, skilt };
+  return { leskur, skilt, retning: retningAv(quay) };
 }
 
 /** quayId → fakta, bare for plattformer der registeret har oppgitt noe. Ren. */
 export function plattformFaktaFraSvar(sp) {
   const ut = new Map();
-  for (const q of plattformerAv(sp)) { const f = plattformFaktaAv(q); if (q.id && (f.leskur || f.skilt)) ut.set(q.id, f); }
+  for (const q of plattformerAv(sp)) { const f = plattformFaktaAv(q); if (q.id && (f.leskur || f.skilt || f.retning != null)) ut.set(q.id, f); }
   return ut;
 }
 
+const KJØRETØY = { bus: 'bussen', coach: 'bussen', tram: 'trikken', metro: 'T-banen', rail: 'toget', water: 'båten', ferry: 'båten' };
+/** «bussen», «trikken» …; «avgangen» når modusen er ukjent. Ren. */
+export const kjøretøyOrd = modus => KJØRETØY[modus] || 'avgangen';
+const ORD8 = ['nord', 'nordøst', 'øst', 'sørøst', 'sør', 'sørvest', 'vest', 'nordvest'];
+/** Kompassord for kjøreretningen (åtte sektorer à 45°). Ren. */
+export const retningOrd = g => (Number.isFinite(g) ? ORD8[Math.round(((g % 360) + 360) % 360 / 45) % 8] : null);
+/**
+ * Kjøreretningen sett fra veien du kommer gående (v1.218.807): `gang` = retningen DU går mot stoppet (grader fra deg til stoppet).
+ * Kjører kjøretøyet samme vei som du går → «bort fra deg»; 90° til høyre → «mot høyre»; motsatt → «mot deg»; 270° → «mot venstre». Fire ord, ingen grader. Ren.
+ */
+export function relativRetning(retning, gang) {
+  if (!Number.isFinite(retning) || !Number.isFinite(gang)) return null;
+  const d = (((retning - gang) % 360) + 360) % 360;
+  return ['bort fra deg', 'mot høyre', 'mot deg', 'mot venstre'][Math.floor(((d + 45) % 360) / 90)];
+}
+/** Leddene på kjøreretningsraden: `{ tekst, ord, grader, neste, relativ }` eller null uten retningstall. `gang` bare når posisjonen er god og du er > 30 m unna. Ren. */
+export function kjøreretning(f, { modus = null, neste = null, gang = null } = {}) {
+  if (!f || !Number.isFinite(f.retning)) return null;
+  const ord = retningOrd(f.retning);
+  return { tekst: kjøretøyOrd(modus) + ' kjører mot ' + ord, ord, grader: f.retning, neste: neste || null, relativ: relativRetning(f.retning, gang) };
+}
 /** «leskur, åpent, med sitteplass · holdeplasskilt», eller tom streng. Aldri en negativ påstand. Ren. */
 export function faktaTekst(f) {
   if (!f) return '';

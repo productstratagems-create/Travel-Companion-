@@ -360,3 +360,8 @@ body.app-nav-visible.jny-chip-visible #s-ctas > .cta-row{
 
 /* LESKUR OG HOLDEPLASSKILT (v1.218.801): egen rad under de to cellene, full bredde, bare når registeret har oppgitt noe. */
 .jd-fakta{font-size:11px;letter-spacing:.04em;color:var(--text-muted);margin:.35rem 0 .15rem;padding:0 .1rem}
+
+/* KJØRERETNING (v1.218.807): egen dempet rad, leddene brytes bare mellom hverandre (aldri inni «videre mot X»). */
+.jd-kjorer{display:flex;flex-wrap:wrap;gap:.1rem .7rem;font-size:11px;letter-spacing:.04em;color:var(--text-muted);margin:.15rem 0 .15rem;padding:0 .1rem}
+.jd-kj-ledd{white-space:nowrap}
+.jd-kjorer-pil{vertical-align:-2px;margin-left:.15rem}

@@ -1,0 +1,26 @@
+name: Retning-probe (hva betyr plattformens retningstall?)
+
+# Sammenligner plattformenes retningstall (compassBearing) med kjøreretningen mot neste stopp på turene (docs/stoppested-standarder.md §9).
+# Sandkassen når ikke api.entur.io. Kun manuell start, ingen tidsstyring, committer ingenting. Ingen nøkler.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  maal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/maal-retning.mjs retning-probe
+      - name: Sammendrag i jobbsammendraget
+        if: always()
+        run: |
+          { echo '```'; node scripts/maal-retning.mjs --kort retning-probe/sammendrag.json 2>/dev/null || echo '{}'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: retning-probe, path: retning-probe, retention-days: 7 }

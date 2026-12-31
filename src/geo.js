@@ -292,6 +292,7 @@ export const STOP_CLUSTER_M = 80;
 // linja bygger det, men kaster «haver is not defined» ved kjøring.
 import { haver } from './haversine.js';
 import { gangGjelder, iFart as _iFart, OMBORD_MIN_FART_MS } from './api/ombord.js';
+import { vedvarendeFart } from './vedvarendeFart.js';
 import { vurderValgtSted, vurderAnkomst } from './valgtSted.js';
 import { stoppFakta } from './stoppFakta.js';
 import { roPunkt } from './roPunkt.js';
@@ -518,7 +519,7 @@ export function hvorErDu(nå) {
   const gps = state.homeLL || null, valgt = state.walkFromLL || null;
   let ps = null, fart = null;
   const kvalitet = () => (ps = ps || posState(posNå(t)));
-  const fartf = () => (fart = fart || fartFakta(fartNå(t), !!valgt, kontekst.iKjøretøy(t)));
+  const fartf = () => (fart = fart || fartFakta(fartNå(t), !!valgt, kontekst.iKjøretøy(t), vedvarendeFart(state.posTrail, t)));
   const test = hentTestPos();   // testposisjonen (Innstillinger → testing og måling), eller null
   const h = { ll: valgt || roLL(gps, t), gps, valgt, test, kilde: valgt ? 'valgt' : (gps && test) ? 'test' : gps ? 'gps' : null };
   // Avstand og retning fra `ll` til et vilkårlig stopp (v1.218.437): samme regning som `stopp`, for skjermene som viser et ANNET stopp enn det nærmeste.
@@ -564,9 +565,11 @@ export function hvorErDu(nå) {
  * (buss i kø, stopp, tunnel) — samme regel som Auto limte på i `fartKtx`, nå ett sted så Rute, Detaljer og geo.js svarer det samme som Auto. `fartMS` er fortsatt den OBSERVERTE farten
  * (til matching mot turer: å mate en utledet fart tilbake i `ombord()` ville gitt en sløyfe); `iFart` og `gangGjelder` er dommen.
  */
-export function fartFakta(fartMS, harValgtSted, iKjøretøy = false) {
+export function fartFakta(fartMS, harValgtSted, iKjøretøy = false, vedvarende = undefined) {
   const obs = Number.isFinite(fartMS) ? fartMS : null;
-  const eff = iKjøretøy ? Math.max(obs ?? 0, OMBORD_MIN_FART_MS) : fartMS;
+  // DOMMEN (iFart, gangGjelder) bygger på den VEDVARENDE farten (v1.218.810, src/vedvarendeFart.js) når den er oppgitt; null = vet ikke = ikke i fart. Uten den (eldre kall): filterets fart som før.
+  const dom = vedvarende === undefined ? fartMS : vedvarende;
+  const eff = iKjøretøy ? Math.max(Number.isFinite(dom) ? dom : 0, OMBORD_MIN_FART_MS) : dom;
   return { fartMS: obs, iKjøretøy: !!iKjøretøy, iFart: _iFart(eff), gangGjelder: gangGjelder(eff, harValgtSted) };
 }
 /** Utdatert navn: bruk `hvorErDu().ll`. */

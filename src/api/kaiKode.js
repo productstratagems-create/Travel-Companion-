@@ -6,14 +6,19 @@
  */
 import { enturFetch } from './http.js';
 import { normaliserStoppType } from '../stoppType.js';
+import { plattformFaktaFraSvar } from '../plattformFakta.js';
 
 const REST = 'https://api.entur.io/stop-places/v1/read/stop-places/';
 const _kode = new Map();   // quayId → kode
 const _spurt = new Map();  // stopId → Promise
+const _fakta = new Map();  // quayId → { leskur, skilt } (v1.218.801: bare det registeret har oppgitt)
 const _type = new Map();   // stopId → stopPlaceType (v1.218.800: samme svar, ingen ekstra forespørsel)
 
 /** Stedets `stopPlaceType` ut av registerets JSON, normalisert (ENUM_NAVN), eller null. Ren. */
 export function stoppTypeFraSvar(j) { return normaliserStoppType(j && j.stopPlaceType); }
+
+/** Leskur/holdeplasskilt for plattformen hvis registeret har oppgitt noe (synkron; null ellers — ukjent er ikke «nei»). */
+export function plattformFakta(quayId) { return (quayId && _fakta.get(quayId)) || null; }
 
 /** Typen hvis kjent (synkron; null ellers — ikke spurt, ikke svart og «ingen type» er samme tavse svar). */
 export function stoppType(stopId) { return (stopId && _type.get(stopId)) || null; }
@@ -39,11 +44,11 @@ export function hentKaiKoder(stopId, ferdig) {
   if (!stopId || _spurt.has(stopId)) return _spurt.get(stopId) || Promise.resolve();
   const p = enturFetch(REST + encodeURIComponent(stopId), { headers: { Accept: 'application/json' } })
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(j => { const m = kaiKoderFraSvar(j); m.forEach((v, k) => _kode.set(k, v)); const t = stoppTypeFraSvar(j); if (t) _type.set(stopId, t); if ((m.size || t) && ferdig) ferdig(); })
+    .then(j => { const m = kaiKoderFraSvar(j); m.forEach((v, k) => _kode.set(k, v)); const t = stoppTypeFraSvar(j); if (t) _type.set(stopId, t); const fk = plattformFaktaFraSvar(j); fk.forEach((v, k) => _fakta.set(k, v)); if ((m.size || t || fk.size) && ferdig) ferdig(); })
     .catch(() => {});
   _spurt.set(stopId, p);
   return p;
 }
 
 /** Bare for tester. */
-export function _nullstillKaiKoder() { _kode.clear(); _spurt.clear(); _type.clear(); }
+export function _nullstillKaiKoder() { _kode.clear(); _spurt.clear(); _type.clear(); _fakta.clear(); }

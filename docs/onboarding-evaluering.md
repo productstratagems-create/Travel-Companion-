@@ -397,3 +397,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 310 | 1.218.798 | Stopp-trafikk-probe bygd (måling av betydning fra egne signaler). Ingen brukerflate. | Onboarding: ingen brukerflate |
 | 311 | 1.218.799 | Stopp-trafikk-probe kjørt og ført inn: egne tall skiller ikke godt nok. Ingen brukerflate. | Onboarding: ingen brukerflate |
 | 312 | 1.218.800 | Stopptype (jernbanestasjon, ferjekai …) ved stoppnavnet på Auto-tavla. | Onboarding: finner — står ved navnet; forstår — ett vanlig ord; verdi — stasjon/kai skilt fra vanlig holdeplass |
+| 313 | 1.218.801 | Leskur og holdeplasskilt (512) som rad på avgangsdetaljene, bare det registeret har oppgitt. | Onboarding: finner — rett under avgangen; forstår — vanlige ord; verdi — vet hva du kommer til |

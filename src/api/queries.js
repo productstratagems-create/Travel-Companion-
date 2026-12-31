@@ -227,7 +227,7 @@ export function arrBoardGQL(id, n, basic, fraMs, perLinje, vinduMin) {
     + 'estimatedCalls(' + fra + vindu + per + 'numberOfDepartures:' + (n || 8) + '){'
     + 'realtime aimedDepartureTime expectedDepartureTime cancellation '
     + sits + ' '
-    + 'destinationDisplay{frontText} quay{publicCode} '
+    + 'destinationDisplay{frontText} quay{id publicCode stopPlace{id}} '
     + 'serviceJourney{id ' + sits + ' line{id publicCode transportMode presentation{colour textColour}}}}}}';
 }
 

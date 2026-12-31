@@ -2413,3 +2413,9 @@ Onboarding: finner: ordet står i «fra …»-merket der brukeren allerede leser
 Ingen brukerflate. `scripts/maal-retning.mjs` og manuelt workflow «Retning-probe» sammenligner retningstallet (`compassBearing`) med kjøreretningen mot neste stopp på turene, i fire sektorer og åtte kasser, per type og fylke. Tolkning bare ved klar topp (≥ 60 %). Resultatet er ikke kjørt ennå (sandkassen når ikke api.entur.io); først når det er ført inn kan en retningspil på plattformraden vurderes.
 
 Onboarding: ingen brukerflate
+
+## 380. Retning-probe kjørt: retningstallet er kjøreretningen (v1.218.804)
+
+Ingen endring i appen. Målingen viste at plattformens retningstall (`compassBearing`) følger kjøreretningen mot neste stopp (89 % «samme» av 221 avklarte; T-bane 91,5 %, trikk 94 %, buss 85 %). Begrensninger: 47 % av plattformene (64 % av busstoppene) ga «uten neste stopp» med ukjent årsak, og tallet er dominert av Oslo. En retningspil er dermed forsvarlig å bygge med teksten «bussen kjører mot …»; den er ikke bygd.
+
+Onboarding: ingen brukerflate

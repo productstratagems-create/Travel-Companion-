@@ -69,6 +69,20 @@ export function kurserFraSvar(svar, quayId, ll) {
   }
   return ut;
 }
+export const ÅRSAKER = ['ingen avganger', 'turen mangler kall', 'plattformen ikke på turen', 'siste stopp', 'neste stopp under 30 m', 'ukjent plattform i JP'];
+/** Hvorfor det ikke ble noen kurs (v1.218.805): første årsak som treffer, i fast rekkefølge; null når det finnes en kurs. Ren. */
+export function årsakFraSvar(svar, quayId, ll) {
+  const q = svar && svar.data && svar.data.quay; if (!q) return 'ukjent plattform i JP';
+  if ((kurserFraSvar(svar, quayId, ll) || []).length) return null;
+  const turer = []; const sett = new Set();
+  for (const c of q.estimatedCalls || []) { const sj = c && c.serviceJourney; if (sj && !sett.has(sj.id)) { sett.add(sj.id); turer.push(sj); } }
+  if (!turer.length) return 'ingen avganger';
+  const medKall = turer.filter(t => (t.estimatedCalls || []).length);
+  if (!medKall.length) return 'turen mangler kall';
+  const plass = medKall.map(t => t.estimatedCalls.findIndex(k => k && k.quay && k.quay.id === quayId)).map((i, n) => ({ i, n: medKall[n].estimatedCalls.length })).filter(x => x.i >= 0);
+  if (!plass.length) return 'plattformen ikke på turen';
+  return plass.every(x => x.i === x.n - 1) ? 'siste stopp' : 'neste stopp under 30 m';
+}
 /** Én plattform: status og, når avklart, kursen og d. Ren. */
 export function vurderPlattform(bearing, kurser) {
   if (kurser == null) return { status: 'uten svar' };
@@ -80,10 +94,11 @@ export function vurderPlattform(bearing, kurser) {
 const andel = (a, n) => (n > 0 ? +(a / n).toFixed(3) : null);
 /** Opptelling over rader `{ status, kasse, sektor }`. Ren. */
 export function oppsummerRetning(rader) {
-  const o = { antall: rader.length, ok: 0, uavklart: 0, utenNesteStopp: 0, utenSvar: 0, kasser: Array(8).fill(0), sektorer: Array(4).fill(0) };
+  const o = { antall: rader.length, årsaker: {}, ok: 0, uavklart: 0, utenNesteStopp: 0, utenSvar: 0, kasser: Array(8).fill(0), sektorer: Array(4).fill(0) };
   for (const r of rader) {
     if (r.status === 'ok') { o.ok++; o.kasser[r.kasse]++; o.sektorer[r.sektor]++; }
     else if (r.status === 'uavklart') o.uavklart++; else if (r.status === 'uten neste stopp') o.utenNesteStopp++; else o.utenSvar++;
+    if (r.årsak) o.årsaker[r.årsak] = (o.årsaker[r.årsak] || 0) + 1;
   }
   o.andelKasser = o.kasser.map(n => andel(n, o.ok)); o.andelSektorer = o.sektorer.map(n => andel(n, o.ok));
   return o;
@@ -136,7 +151,8 @@ export async function kjør(f = (...a) => fetch(...a), ut = null, nå = new Date
   for (const p of utvalg) {
     const r = await post(f, retningsSpørring(p.id)); await sov(TAKT_MS);
     const j = r && r.ok ? await r.json().catch(() => null) : null;
-    rader.push({ id: p.id, stopp: p.stopp, fylke: p.fylke, type: p.type, bearing: p.bearing, ...vurderPlattform(p.bearing, kurserFraSvar(j, p.id, p.ll)) });
+    const v = vurderPlattform(p.bearing, kurserFraSvar(j, p.id, p.ll));
+    rader.push({ id: p.id, stopp: p.stopp, fylke: p.fylke, type: p.type, bearing: p.bearing, ...v, ...(v.status === 'uten neste stopp' || v.status === 'uten svar' ? { årsak: årsakFraSvar(j, p.id, p.ll) } : {}) });
   }
   res.oppsummering = oppsummerAlt(rader);
   if (ut) { fs.mkdirSync(ut, { recursive: true }); fs.writeFileSync(ut + '/sammendrag.json', JSON.stringify(res, null, 2)); fs.writeFileSync(ut + '/rader.json', JSON.stringify(rader, null, 1)); }

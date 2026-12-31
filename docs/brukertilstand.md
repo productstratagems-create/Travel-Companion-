@@ -2375,3 +2375,11 @@ Onboarding: ingen brukerflate.
 **Ikke verifisert:** selve målingen (sandkassen når ikke api.entur.io); at fasiten (ca. 43 steder, skjevt mot Vestland og Trøndelag) er nok; at en hverdagsmorgen representerer betydning; at Journey Planner gir avganger for et fremtidig vindu slik antatt.
 
 Onboarding: ingen brukerflate.
+
+## 375. Stopp-trafikk-proben kjørt: egne tall skiller ikke godt nok (v1.218.799)
+
+**Hva brukeren ser:** ingenting i appen. Målingen av om linjer, transportmåter og avganger skiller Vegvesenets knutepunkter fra vanlige holdeplasser ga et nei til «betydning»: linjer skiller middels (55 % av knutepunktene over kontrollens p90), modustallet er sirkulært, og avganger måler byen, ikke stedet (et vanlig Oslo-stopp har flere morgenavganger enn et nasjonalt knutepunkt i bygda). Regional betydning forblir utelatt. Dokumentasjon, ingen kodeendring.
+
+**Ikke verifisert:** relativ måling mot nabostopp; en bredere fasit (Oslo S, Bergen, Stavanger, Tromsø mangler).
+
+Onboarding: ingen brukerflate.

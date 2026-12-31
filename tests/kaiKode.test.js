@@ -26,6 +26,6 @@ describe('plattform fra registeret', () => {
     expect(kaiKode('NSR:Quay:1')).toBeNull();
   });
   it('auto.js slår opp quays uten publicCode og tegner på nytt', () => {
-    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/hentKaiKoder\(id, \(\) => _renderBody && _renderBody\(\)\)/);
+    expect(readFileSync('src/views/auto.js', 'utf8')).toMatch(/hentKaiKoder\(id, _tegnBodyNytt\)/);
   });
 });

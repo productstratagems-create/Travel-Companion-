@@ -13,12 +13,12 @@ export function plattformerAv(sp) {
   return rå.map(w => (w && w.Quay) || w).filter(x => x && typeof x === 'object');
 }
 
-/** Utstyr hvor som helst under en plattform: objekter med `type: '…'` (Enturs JSON) eller med nøkkelen `…` (NeTEx-lignende). Pakken `installedEquipment…` er ikke en type. Ren. */
-function utstyrAv(node, navn, ut = []) {
-  if (Array.isArray(node)) { node.forEach(x => utstyrAv(x, navn, ut)); return ut; }
+/** Utstyr av de gitte typene hvor som helst under en plattform, i ÉN gjennomgang (v1.218.808; før to): objekter med `type: '…'` (Enturs JSON) eller med nøkkelen `…` (NeTEx-lignende). Pakken `installedEquipment…` er ikke en type. Ren. */
+function samleUtstyr(node, navn, ut = {}) {
+  if (Array.isArray(node)) { for (const x of node) samleUtstyr(x, navn, ut); return ut; }
   if (node && typeof node === 'object') {
-    if (node.type === navn) ut.push(node);
-    for (const [k, v] of Object.entries(node)) { if (k === navn && !/^installedEquipment/i.test(k)) liste(v).forEach(x => ut.push(x && typeof x === 'object' ? x : {})); utstyrAv(v, navn, ut); }
+    if (navn.includes(node.type)) (ut[node.type] || (ut[node.type] = [])).push(node);
+    for (const k in node) { const v = node[k]; if (navn.includes(k) && !/^installedEquipment/i.test(k)) for (const x of liste(v)) (ut[k] || (ut[k] = [])).push(x && typeof x === 'object' ? x : {}); if (v && typeof v === 'object') samleUtstyr(v, navn, ut); }
   }
   return ut;
 }
@@ -35,8 +35,9 @@ export function retningAv(quay) {
 /** Det registeret har oppgitt om én plattform: `{ leskur: null | { lukket: bool|null, sete: bool }, skilt: bool, retning: grader|null }`. Ren. */
 export function plattformFaktaAv(quay) {
   const pe = quay && quay.placeEquipments;
-  const skur = pe ? utstyrAv(pe, 'ShelterEquipment') : [];
-  const skilt = pe ? utstyrAv(pe, 'GeneralSign').some(s => String(felt(s, 'privateCode')).trim() === '512') : false;
+  const u = pe ? samleUtstyr(pe, ['ShelterEquipment', 'GeneralSign']) : {};
+  const skur = u.ShelterEquipment || [];
+  const skilt = (u.GeneralSign || []).some(s => String(felt(s, 'privateCode')).trim() === '512');
   const leskur = skur.length
     ? { lukket: skur.some(s => sant(felt(s, 'enclosed'))) ? true : skur.some(s => usant(felt(s, 'enclosed'))) ? false : null, sete: skur.some(s => Number(felt(s, 'seats')) > 0) }
     : null;

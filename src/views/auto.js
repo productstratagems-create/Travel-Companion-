@@ -2923,6 +2923,9 @@ function _hentStoppVed(ll) {
   findNearestStation(ll.lat, ll.lon, () => { _stopPinned = false; _dirs = []; _asked = false; renderAuto(); }, () => renderAuto());
 }
 
+// Stabile funksjoner for registeroppslaget (v1.218.808): kaiKode.js samler svarene til ÉN omtegning per distinkt funksjon, så de må ikke lages på nytt for hvert kall.
+const _tegnWhereNytt = () => _renderWhere();
+const _tegnBodyNytt = () => _renderBody && _renderBody();
 function _renderWhere() {
   _renderHer();
   const el = _el('auto-where');
@@ -3015,7 +3018,7 @@ function _renderWhere() {
   // «BESTE STOPP HERFRA» = STOPPET DEN ANBEFALTE AVGANGEN GÅR FRA (v1.218.495, src/besteStopp.js `velgHodeStopp`): overskrift, gangtid og retning leser samme stopp som kortet. `_stop` er ankeret (knutepunkt, lagring).
   const hodeStopp = (_hodeStoppId && _hodeStoppId !== _stop.id && list.find(s => s && s.id === _hodeStoppId)) || _stop;
   // STOPPTYPE (v1.218.800): ett oppslag per stopp (husket for økta), så overskriftens stopp får ordet sitt når registeret har svart.
-  if (hodeStopp && hodeStopp.id) hentKaiKoder(hodeStopp.id, () => _renderWhere());
+  if (hodeStopp && hodeStopp.id) hentKaiKoder(hodeStopp.id, _tegnWhereNytt);
   const wH = hodeStopp === _stop ? w : walkMinsTo(hodeStopp);
   // Samme terskel som tilbudet over, fra samme filter.
   // Låst på en tur er du i fart også når bussen står ved holdeplassen.
@@ -7042,10 +7045,10 @@ function _tegnAutoTavle(body) {
   } else [...del.rekker, ...del.ikke].forEach(x => { if (x.sporUkjent) x.sporUkjent = false; });
   // PLATTFORM FRA REGISTERET (v1.218.592): quays uten publicCode i Journey Planner slås opp i NSR (ett oppslag per stopp), og lista tegnes på nytt når koden er der.
   [...new Set([...del.rekker, ...del.ikke].slice(0, 24).map(x => x.call && x.call.quay && !x.call.quay.publicCode && !kaiKode(x.call.quay.id) && x.call.quay.stopPlace && x.call.quay.stopPlace.id).filter(Boolean))]
-    .slice(0, 6).forEach(id => hentKaiKoder(id, () => _renderBody && _renderBody()));
+    .slice(0, 6).forEach(id => hentKaiKoder(id, _tegnBodyNytt));
   // STOPPTYPE PÅ RADER FRA ET ANNET STOPP (v1.218.802): ett registeroppslag per stopp (som plattformkoden), tegnes på nytt når typen er der.
   [...new Set([...del.rekker, ...del.ikke].slice(0, 24).map(x => x.call && x.call._fra && x.call._fra.id && x.call._fra.name !== x.herNavn && !stoppType(x.call._fra.id) && x.call._fra.id).filter(Boolean))]
-    .slice(0, 6).forEach(id => hentKaiKoder(id, () => _renderBody && _renderBody()));
+    .slice(0, 6).forEach(id => hentKaiKoder(id, _tegnBodyNytt));
   // «Gå om N min» og rangering etter når du må gå — bare til fots.
   const tilFots = Number.isFinite(gang);
   if (tilFots) [...del.ikke, ...del.rekker].forEach(x => { x.gang = radGang(x.call, gang, gangTilStopp, perrongGang); x.gangCa = radGangCa(x.call, s => { const k = medKoord(s); return k ? _gangMålt(k) : null; }); x.gåOm = gåOm(x.ms, x.gang, nå); });

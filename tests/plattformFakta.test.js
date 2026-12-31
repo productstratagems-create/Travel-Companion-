@@ -44,18 +44,19 @@ describe('plattformfakta fra registeret', () => {
     expect(faktaTekst({ leskur: { lukket: false, sete: true }, skilt: true })).not.toMatch(/512|ingen|mangler|uten/);
   });
 });
+const vent = () => new Promise(r => setTimeout(r, 200));   // v1.218.808: svar samles til én utløsning etter UTLØS_MS
 describe('ett oppslag gir koder, type og fakta', () => {
   beforeEach(() => { _nullstillKaiKoder(); });
   const svar = { stopPlaceType: 'BUS_STATION', quays: { quayRefOrQuay: [{ id: 'Q1', privateCode: { value: '2' }, placeEquipments: pe(skur(), skilt()) }, { id: 'Q2', privateCode: { value: '3' } }] } };
   it('én forespørsel; fakta bare for plattformen som har dem; én ny tegning', async () => {
     let n = 0; globalThis.fetch = async () => { n++; return { ok: true, json: async () => svar }; };
-    let tegnet = 0; await hentKaiKoder('NSR:StopPlace:1', () => tegnet++);
+    let tegnet = 0; await hentKaiKoder('NSR:StopPlace:1', () => tegnet++); await vent();
     expect(n).toBe(1); expect(tegnet).toBe(1); expect(kaiKode('Q1')).toBe('2'); expect(stoppType('NSR:StopPlace:1')).toBe('BUS_STATION');
     expect(plattformFakta('Q1')).toEqual({ leskur: { lukket: true, sete: true }, skilt: true, retning: null }); expect(plattformFakta('Q2')).toBeNull(); expect(plattformFakta(undefined)).toBeNull();
   });
   it('bare fakta (ingen koder, ingen type) gir også en ny tegning', async () => {
     globalThis.fetch = async () => ({ ok: true, json: async () => ({ quays: [{ id: 'Q9', placeEquipments: pe(skilt()) }] }) });
-    let tegnet = 0; await hentKaiKoder('NSR:StopPlace:9', () => tegnet++); expect(tegnet).toBe(1); expect(plattformFakta('Q9').skilt).toBe(true);
+    let tegnet = 0; await hentKaiKoder('NSR:StopPlace:9', () => tegnet++); await vent(); expect(tegnet).toBe(1); expect(plattformFakta('Q9').skilt).toBe(true);
   });
 });
 describe('avgangsdetaljene', () => {

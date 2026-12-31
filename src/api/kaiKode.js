@@ -5,7 +5,7 @@
  * (REST read; GraphQL-endepunktet er stengt for oss), husket for økta. Ukjent ≠ ingen: uten svar står raden uten plattform, som før.
  */
 import { enturFetch } from './http.js';
-import { normaliserStoppType } from '../stoppType.js';
+import { normaliserStoppType, stoppTypeEtikett } from '../stoppType.js';
 import { plattformFaktaFraSvar } from '../plattformFakta.js';
 
 const REST = 'https://api.entur.io/stop-places/v1/read/stop-places/';
@@ -39,16 +39,39 @@ export function kaiKoderFraSvar(j) {
 /** Koden hvis kjent (synkron; null ellers). */
 export function kaiKode(quayId) { return (quayId && _kode.get(quayId)) || null; }
 
-/** Henter koder for et stopp, én gang; kaller `ferdig` når nye koder er kommet. */
+/**
+ * SAMLET OMTEGNING (v1.218.808). Rapportert: «appen er hakkete og lite responsiv» etter at stopptype, leskur og retning kom (v800–807): hvert registersvar
+ * kalte sin egen «tegn på nytt» (hele tavla / overskriften / avgangsdetaljene), så ved oppstart kom 7–8 fulle omtegninger på ett sekund. Nå samles de:
+ * svar som kommer innen UTLØS_MS gir ÉN utløsning per distinkt funksjon (derfor må kallerne sende samme funksjon, ikke en ny pil hver gang), og et svar uten
+ * noe synlig nytt (vanlig buss uten kode, leskur eller retning) gir ingen. Én definisjon av «vent og samle».
+ */
+export const UTLØS_MS = 150;
+const _venter = new Map();   // stopId → Set(ferdig) mens svaret er på vei
+let _klare = new Set(), _tidtaker = null;
+function _planlegg(fnr) {
+  for (const f of fnr) _klare.add(f);
+  if (_tidtaker || !_klare.size) return;
+  _tidtaker = setTimeout(() => { _tidtaker = null; const k = _klare; _klare = new Set(); for (const f of k) { try { f(); } catch { /* én skjerm som feiler stopper ikke de andre */ } } }, UTLØS_MS);
+}
+/** Henter koder for et stopp, én gang; kaller `ferdig` (samlet, én gang) når noe synlig nytt er kommet. Også en senere `ferdig` for et stopp som er på vei blir kalt. */
 export function hentKaiKoder(stopId, ferdig) {
-  if (!stopId || _spurt.has(stopId)) return _spurt.get(stopId) || Promise.resolve();
+  if (!stopId) return Promise.resolve();
+  if (_spurt.has(stopId)) { if (ferdig && _venter.has(stopId)) _venter.get(stopId).add(ferdig); return _spurt.get(stopId); }
+  _venter.set(stopId, new Set(ferdig ? [ferdig] : []));
   const p = enturFetch(REST + encodeURIComponent(stopId), { headers: { Accept: 'application/json' } })
     .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(j => { const m = kaiKoderFraSvar(j); m.forEach((v, k) => _kode.set(k, v)); const t = stoppTypeFraSvar(j); if (t) _type.set(stopId, t); const fk = plattformFaktaFraSvar(j); fk.forEach((v, k) => _fakta.set(k, v)); if ((m.size || t || fk.size) && ferdig) ferdig(); })
-    .catch(() => {});
+    .then(j => {
+      const m = kaiKoderFraSvar(j); m.forEach((v, k) => _kode.set(k, v));
+      const t = stoppTypeFraSvar(j); if (t) _type.set(stopId, t);
+      const fk = plattformFaktaFraSvar(j); fk.forEach((v, k) => _fakta.set(k, v));
+      const synlig = m.size || fk.size || (t && stoppTypeEtikett(t));
+      const fnr = _venter.get(stopId); _venter.delete(stopId);
+      if (synlig && fnr) _planlegg(fnr);
+    })
+    .catch(() => { _venter.delete(stopId); });
   _spurt.set(stopId, p);
   return p;
 }
 
 /** Bare for tester. */
-export function _nullstillKaiKoder() { _kode.clear(); _spurt.clear(); _type.clear(); _fakta.clear(); }
+export function _nullstillKaiKoder() { _kode.clear(); _spurt.clear(); _type.clear(); _fakta.clear(); _venter.clear(); _klare = new Set(); if (_tidtaker) clearTimeout(_tidtaker); _tidtaker = null; }

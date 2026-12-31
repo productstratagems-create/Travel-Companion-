@@ -36,6 +36,8 @@ import { reiselop, kartPunkter, kartUtsnitt } from '../ui/reiselop.js';
 import { flyAvDetaljHtml } from '../ui/flyFrist.js';
 import { visStopp } from '../stopId.js';
 import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
+import { hentKaiKoder, plattformFakta } from '../api/kaiKode.js';
+import { faktaTekst } from '../plattformFakta.js';
 import { show } from '../ui/nav.js';
 import { startBoard, boardRows, RUTE_KART_FORMER, ruteFokusData, rekkeFor } from './board.js';
 import { rekkTekst, rekkLinje } from '../rekkLengerNed.js';
@@ -846,6 +848,16 @@ function _loggTomtStopp(c, dir) {
   if (_sistTomtStopp === k) return; _sistTomtStopp = k;
   try { logMsg('hvor går du av: ingen stopp. kall i turen ' + sj.length + ', fra «' + ((dir && dir.from) || '?') + '» (id ' + ((dir && dir.stopId) || 'ingen') + '), plattform-id ' + ((c && c.quay && c.quay.id) || 'ingen') + ', avgangstid ' + ((c && (c.aimedDepartureTime || c.expectedDepartureTime)) || 'ingen') + ', ider i kall ' + sj.filter(x => x.quay && x.quay.stopPlace && x.quay.stopPlace.id).length + '/' + sj.length + ', posisjon ' + (_dirLL(dir) ? 'ja' : 'nei') + ', første stopp «' + ((sj[0] && sj[0].quay && sj[0].quay.stopPlace && sj[0].quay.stopPlace.name) || '?') + '»', 'warn'); } catch { /* */ }
 }
+/** Leskur og holdeplasskilt for plattformen du skal til (v1.218.801): egen dempet rad under cellene, bare når registeret har oppgitt noe. Ett oppslag per stopp (samme som plattformkoden). */
+export function _platFaktaHtml(c) {
+  const q = c && c.quay, id = q && q.id;
+  if (!id) return '';
+  const sid = q.stopPlace && q.stopPlace.id;
+  if (sid) hentKaiKoder(sid, () => renderSelected());
+  const t = faktaTekst(plattformFakta(id));
+  return t ? '<div class="jd-fakta">' + esc(t) + '</div>' : '';
+}
+
 export function _hvorAvHtml(c, dir) {
   if (!dir || dir.key !== 'auto-tavle') return '';
   const knapp = dir.to
@@ -1181,7 +1193,8 @@ export function renderSelected() {
           + '</div>'
           + '</div>'
         : '')
-      + '</div>';
+      + '</div>'
+      + _platFaktaHtml(c);
   }
 
   // Fetch weather at user's position if not already available

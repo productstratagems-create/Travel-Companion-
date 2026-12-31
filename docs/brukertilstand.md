@@ -2391,3 +2391,11 @@ Onboarding: ingen brukerflate.
 **Ikke verifisert:** at ekte registersvar har typen i den formen proben viste (første ekte prøve er på deployet), lys modus, selve tavla med ekte data (sett i en prøveside med appens CSS, ikke hele Auto-visningen), ordvalget i øret (ferjekai/fergekai).
 
 Onboarding: finner: ordet står ved navnet, på stedet brukeren allerede ser; forstår: ett vanlig ord, ingen forklaring trengs; verdi: skiller stasjon og kai fra en vanlig holdeplass der det betyr noe, uten støy for de fleste.
+
+## 377. Leskur og holdeplasskilt på avgangsdetaljene (v1.218.801)
+
+**Hva brukeren ser:** når en avgang er valgt, står det en dempet rad under avgang- og ankomstcellene for plattformen du skal til, når registeret har oppgitt noe: «leskur, åpent, med sitteplass · holdeplasskilt», «leskur, lukket» eller «holdeplasskilt». Er ingenting oppgitt (de fleste plattformer utenom Rogaland), finnes ikke raden, og appen sier aldri «ingen leskur». Raden er én linje på 390 px og flytter ikke cellene (målt, mørk modus, prøveside med appens CSS). Spørringen for avgangstavla henter nå også plattformens id og stopp-id (ellers kan plattformen ikke kobles til registeret).
+
+**Ikke verifisert:** ekte registersvar for en plattform med leskur (formen er tatt fra landsmålingen), at raden kommer med ekte avgangsdetaljer (testet med fikstur), lys modus, hvor ofte raden er synlig der du bor (leskur 8 % av plattformene i landet, 42 % i Rogaland, 2 % i Nordland).
+
+Onboarding: finner: raden står rett under avgangen, der plattformen allerede er nevnt; forstår: vanlige ord, ingen koder; verdi: du vet hva du kommer til og hva du skal se etter, uten tomme løfter der registeret ikke vet.

@@ -205,7 +205,7 @@ describe('arrBoardGQL — the destination stop', () => {
 
   it('keeps the fields the onward-departures list renders', () => {
     ['expectedDepartureTime', 'cancellation', 'destinationDisplay{frontText}',
-     'quay{publicCode}', 'line{id publicCode transportMode presentation{colour textColour}}']
+     'quay{id publicCode stopPlace{id}}', 'line{id publicCode transportMode presentation{colour textColour}}']
       .forEach(f => expect(q).toContain(f));
   });
 

@@ -357,3 +357,6 @@ body.app-nav-visible.jny-chip-visible #s-ctas > .cta-row{
 /* ÉN LINJE UNDERVEIS (v1.218.421): med ett ledd brytes ikke linja «3 Kolsås spor 1 avg 22:03 ank 22:28»; retningen kortes med … i stedet. Flere ledd får brytes som før (v1.218.309). */
 .train-bar:not(.fler-ledd){flex-wrap:nowrap}
 .train-bar:not(.fler-ledd) .tb-dest{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* LESKUR OG HOLDEPLASSKILT (v1.218.801): egen rad under de to cellene, full bredde, bare når registeret har oppgitt noe. */
+.jd-fakta{font-size:11px;letter-spacing:.04em;color:var(--text-muted);margin:.35rem 0 .15rem;padding:0 .1rem}

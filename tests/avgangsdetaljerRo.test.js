@@ -23,10 +23,7 @@ describe('hero når du ikke rekker (etappe A)', () => {
 
 describe('gangen til neste stopp sies én gang', () => {
   it('«+ gå N min til X» utelates når reiseplanen står åpen (reiseløpet har samme rad)', () => {
-    expect(kilde).toMatch(/const reiseplanÅpen = isTransfer && !focus;/);
+    expect(kilde).toMatch(/const reiseplanÅpen = isTransfer && _foldÅpen;/);
     expect(kilde).toMatch(/const gåVidere = gåTilTekst\(c\) && !reiseplanÅpen \?/);
-  });
-  it('folden bruker samme definisjon (ikke en ny betingelse)', () => {
-    expect(kilde).toMatch(/\+ \(!reiseplanÅpen\n?\s*\? '<details class="itin-fold"'/);
   });
 });

@@ -365,3 +365,24 @@ body.app-nav-visible.jny-chip-visible #s-ctas > .cta-row{
 .jd-kjorer{display:flex;flex-wrap:wrap;gap:.1rem .7rem;font-size:11px;letter-spacing:.04em;color:var(--text-muted);margin:.15rem 0 .15rem;padding:0 .1rem}
 .jd-kj-ledd{white-space:nowrap}
 .jd-kjorer-pil{vertical-align:-2px;margin-left:.15rem}
+
+/* v1.218.816 — Reiseplanen på én linje. Sammendraget omsluttes (aldri avkortet): «stramt» / «rekker du ikke» står ved slutten og må synes uten å åpne folden. */
+.itin-fold > summary:has(.itin-sum){white-space:normal;line-height:1.5}
+.itin-sum{text-transform:none;letter-spacing:.02em;font-size:12px;color:var(--text)}
+.itin-sum.rl-stramt{color:var(--warn)}
+.itin-sum.rl-miss{color:var(--err)}
+/* «hvis byttet ryker» — samme reserve, foldet når byttet har god tid */
+.reiselop .rl-reserve-fold{margin:.1rem 0 .4rem 1.4rem}
+.reiselop .rl-reserve-fold > summary{cursor:pointer;list-style:none;font-size:11px;color:var(--text-muted);padding:.25rem 0;min-height:32px;display:flex;align-items:center}
+.reiselop .rl-reserve-fold > summary::-webkit-details-marker{display:none}
+.reiselop .rl-reserve-fold > summary::after{content:" ▾";opacity:.6}
+.reiselop .rl-reserve-fold[open] > summary::after{content:" ▴"}
+.reiselop .rl-reserve-fold .rl-reserve{margin-left:0}
+/* v1.218.816 — Lagre ▾: de fire lagre-knappene samlet under REIS */
+.cta-lagre{margin:.5rem 0}
+.cta-lagre > summary{cursor:pointer;list-style:none;min-height:48px;display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(var(--border-rgb),.25);border-radius:6px;font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+.cta-lagre > summary::-webkit-details-marker{display:none}
+.cta-lagre > summary::after{content:" ▾";opacity:.6}
+.cta-lagre[open] > summary::after{content:" ▴"}
+.cta-lagre > .cta-btn{margin-top:.5rem}

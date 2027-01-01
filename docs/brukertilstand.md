@@ -2515,3 +2515,15 @@ Neste etapper (egne planer): B felles `avgangsModell`/`reiseLinje` med kortet; C
 **IKKE verifisert:** skjermhøyder (anslag), sett på ekte skjerm (bare tekst endret, testet rent + 5 mutanter).
 
 Onboarding: finner — samme sted som før; forstår — «rekker ikke · mangler 10 min» sier hva tallet betyr; verdi — ingen to motstridende tider i samme blokk.
+
+## 392. Avgangsdetaljer B–D: reiseplanen på én linje, «ryker byttet» bare når det haster, én «Lagre ▾» (v1.218.816)
+
+Bestilt som fortsettelse av §391 («ta alt i en runde»). Valg fra brukeren: stripe + neste etappe, «ryker» bare ved stramt, én «Lagre ▾».
+
+Gjort: (1) Reiseplanen er alltid en lukket fold, også ved flere etapper. Linja på folden er sammendraget (`reiseSammendrag`, `src/ui/reiselop.js`): linjene med →, det DÅRLIGSTE byttet når det er «stramt» eller «rekker du ikke» (gult/rødt, synlig uten å åpne; linja brytes i stedet for å avkortes), og reisetiden. (2) «Ryker byttet: neste L2 …» står åpent bare når byttet er stramt/rekker ikke, når det ikke finnes ny avgang innen 2 t, eller når marginen er ukjent; ved god tid ligger den i en fold «hvis byttet ryker» (ingenting fjernet). (3) De fire lagre-knappene (lagre avgang, reiseplan, neste etappe, generisk reise) ligger i én fold «Lagre ▾» under REIS; tittelen viser lagret-status. (4) Én definisjon av byttet: `_byttData` leses av bytteraden, ryker-porten og sammendraget. (5) `reiseplanÅpen = isTransfer && _foldÅpen` (fra §391) følger nå faktisk fold-tilstand.
+
+Ikke gjort, med grunn: B «felles `avgangsModell`/`reiseLinje` med kortet» (intern omskriving, ingen synlig effekt, ca. 55 kildeleste tester); linje-stripa øverst (`chipBadges`) fantes allerede. Fokus-pillen «skjul igjen» som dekker REIS-raden i Fokusvisning er en egen sak.
+
+Målt (390 px, mørk, statisk fikstur med ekte `reiselop`-HTML og bygd CSS, ikke fullappen): lukket fold 39 px (god tid) / 57 px (stramt, linja brytes); åpen fold 282 px (god tid, ryker foldet) mot 314 px (stramt, ryker åpen). «Før»-høyde for hele skjermen er IKKE målt (1,8–2 skjermhøyder var et anslag). Sett ikke i hele appen (Entur nås ikke herfra).
+
+Onboarding: finner — reiseplanen og «Lagre» ligger der knappene lå, nå som folder med sammendrag/status; forstår — linja sier «bytte på Hauketo stasjon: stramt» uten å åpnes; verdi — bare det som haster står åpent, resten er ett trykk unna.

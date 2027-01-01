@@ -372,3 +372,6 @@ Bakgrunn (2026-12-24): retning, transport og Fokus ble små ikon-knapper for å 
 - **Pull-porten:** ingen pull funnet ennå. Spør friksjonsloggen: sliter noen med å forstå ikonene? Uten pull er dette polering.
 - **Åpne valg:** innstilling vs. automatisk de første ukene vs. langt trykk; én navngitt definisjon (`ikonTekster`) som alle knapper leser, ikke tekst spredt per knapp.
 - **Status:** vurderes.
+
+## Avgangsdetaljer: forenkling (v1.218.815–816)
+Levert: A (§391) og B–D (§392: sammendragslinje på reiseplanen, ryker-reserve bare ved stramt, «Lagre ▾»). Utsatt: felles `avgangsModell`/`reiseLinje` med Reisekortet (intern omskriving uten synlig effekt; tas når en funksjon krever den). Åpent: Fokus-pillen dekker REIS-raden i Fokusvisning.

@@ -2503,3 +2503,15 @@ Rapportert med skjermbilde (Lønnerud, valgt sted «Baklia 5», «gåtid: 2 min�
 **IKKE bekreftet:** at din situasjon var akkurat dette (jeg kjenner ikke luftlinja Baklia 5 → Lønnerud; var den over 120 m, er årsaken noe annet: ruta ikke hentet ennå eller fetch feilet, og loggen `gangrute: …` viser det). IKKE sett på skjermen i hele appen (Entur/Valhalla/fliser ikke nåbare); rettelsen er en grense i `ensureApproach`, testet rent (90 m gir rute og ett kall, 38 m ingen, 42 m rute) og med 5 mutanter.
 
 Onboarding: finner — gangveien står på kartet som ved lengre avstand; forstår — samme strek og «gåtid»-lapp; verdi — veien fram til et stopp 1–2 min unna synes, ikke bare minuttallet.
+
+## 391. Avgangsdetaljer, etappe A: «rekker ikke» i stedet for «passert», og gangen sies én gang (v1.218.815)
+
+Bestilt: Avgangsdetaljer har for mye informasjon samtidig, særlig ved flere etapper; må henge sammen med Reisekort og Auto-rute. Fire ekspertagenter (informasjonsarkitektur, flyt mot Reisekort/Auto-rute, flerstegsreiser, produktvokter) kartla skjermen: 12–15 blokker, ca. 1,8–2 skjermhøyder for 2 etapper (anslag fra CSS, IKKE målt), samme fakta 3–4 ganger, og to etappemodeller. Retning (godkjent): Reisekort/Auto-rute eier valget, Avgangsdetaljer blir en forlengelse med samme linje + én «neste handling» + etappestripe, Underveis låner samme modell. Levert i trinn; dette er etappe A.
+
+Gjort nå: (1) Skjermbildet viste «TIL AVGANG 16 min» over «gå senest 12:53 · passert for 10 min siden». Regnestykket stemte (13 min gange til stoppet + 13 min videre = 26 min, bussen om 16), men «passert» leste som en motsigelse. Nå: «rekker ikke · mangler 10 min». Den mistenkte dobbelttellingen av gangen (D2) er IKKE en feil i dette tilfellet: tallene stemmer med to etterfølgende gangetapper. (2) «+ gå N min til X» sies ikke lenger to ganger når reiseplanen står åpen (første rad i reiseløpet sier det). Én definisjon: `reiseplanÅpen`.
+
+Neste etapper (egne planer): B felles `avgangsModell`/`reiseLinje` med kortet; C etappestripe + neste handling + «ryker byttet» bare ved stramt; D REIS uten skroll + «Lagre ▾».
+
+**IKKE verifisert:** skjermhøyder (anslag), sett på ekte skjerm (bare tekst endret, testet rent + 5 mutanter).
+
+Onboarding: finner — samme sted som før; forstår — «rekker ikke · mangler 10 min» sier hva tallet betyr; verdi — ingen to motstridende tider i samme blokk.

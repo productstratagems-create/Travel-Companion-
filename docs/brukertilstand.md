@@ -2475,3 +2475,11 @@ Bestilt med fire skjermbilder: «en firedelt inndeling av zoom-knappen når Foku
 **Sett på skjermen:** selve knappen i det ekte verktøylaget (mørk modus, 390 px): tallene 1–4, «aktiv»-tilstand fra trinn 2, prikk når trinn hoppes over (8 tilstander). **IKKE sett:** de fire kartutsnittene i hele appen (krever mocket Entur med linje, avgang og plattformer; sandkassen når ikke Entur eller fliser), lys modus, og at plattformzoom 18 ser bra ut på ekte plattformdata. Rammene er testet som rene funksjoner og bundet til auto.js med kildetester; flere av auto.js-mutantene fanges bare av kildetester (strenger), ikke av en kjørt skjerm.
 
 Onboarding: finner — knappen står på samme plass som ⇥ og sist; forstår — tallet sier hvor i de fire du er, teksten hva neste trykk viser, og lappen sier hva som hoppes over; verdi — hvor jeg er, plattformen, hele turen og ankomsten ett trykk unna, uten å panorere.
+
+## 388. Fokus-kartet: femte trinn, ankomststoppet i detalj (v1.218.812)
+
+Bestilt: «et femte zoomtrinn som viser ankomststoppet i detalj». Etter «ankomsten» (trinn 4, de siste stoppene) zoomer kartet inn på selve stoppet du skal av på: stoppet + plattformene når de er kjent (zoom opptil 18, som avgangsstoppet i trinn 2), ellers stoppet alene på gangnivå (17). Plattformene hentes én gang per stopp. Mangler koordinat hoppes trinnet over med lappen «Ankomststoppet ukjent for denne linja» og prikk på knappen. Rekkefølgen: deg → plattformen → hele reisen → ankomsten → ankomststoppet → tilbake. Knappen viser 5 og teksten «vis ankomststoppet» / «vis deg og gangen». Se `docs/kartregler.md`.
+
+**Sett:** knappen i det ekte verktøylaget (ikon, tekst og tilstander for alle 5 trinn; med og uten ankomststopp). **IKKE sett:** de fem kartutsnittene i hele appen (Entur/fliser ikke nåbare herfra), lys modus, plattformzoom på ekte data, og om ankomststoppets plattformer er kjent i tide (henting skjer først når Fokus-kartet er aktivt: første gang du trykker deg dit kan du se stoppet alene før plattformene dukker opp). Kildetestene binder auto.js; 2 mutanter overlevde først og er bundet nå.
+
+Onboarding: finner — samme knapp, ett trykk etter «ankomsten»; forstår — tallet 5 og teksten «vis ankomststoppet», lapp hvis det hoppes over; verdi — se hvor jeg går av, og hvordan stedet ser ut, før jeg er framme.

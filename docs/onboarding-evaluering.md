@@ -410,3 +410,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 323 | 1.218.811 | Fokus-kartknappen: fire trinn (deg → plattform → hele reisen → ankomst), ukjente hoppes over med lapp. | Onboarding: finner/forstår/verdi — samme plass som ⇥; tall + tekst; lapp ved hopp |
 | 324 | 1.218.812 | Fokus-kartknappen: femte trinn, ankomststoppet i detalj (stopp + plattformer, ellers stopp alene). | Onboarding: finner/forstår/verdi — samme knapp; 5 + tekst; lapp ved hopp |
 | 325 | 1.218.813 | Lengre måleperiode (150 s fra sporVindu) for vedvarende fart: 5 m/s oppdages stabilt ved ±10–20 m; vern mot hengende «i fart». | Onboarding: finner/forstår/verdi — uendret tekst, stabilt tilbud |
+| 326 | 1.218.814 | Gangrute tegnes fra 40 m (RUTE_MIN_M) i stedet for 120 m (AT_STOP_M = «ved stoppet», uendret). | Onboarding: finner/forstår/verdi — samme strek og lapp |

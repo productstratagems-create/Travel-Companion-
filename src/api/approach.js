@@ -33,7 +33,7 @@ import { driftHendelse } from './driftmaling.js';
 import { walkKeyÅrsak } from './walkKeyÅrsak.js';
 
 /**
- * Close enough that you are already there.
+ * Close enough that you are already there (`RUTE_MIN_M` below; AT_STOP_M is the separate «ved stoppet» verdict).
  *
  * Standing on the platform, a route to your own feet is noise on the map and
  * a request for nothing. Above this the walk is a real part of catching the
@@ -46,7 +46,13 @@ import { walkKeyÅrsak } from './walkKeyÅrsak.js';
  * screen that draws a route to a stop it has already decided you are standing
  * at.
  */
-// AT_STOP_M bor i geo.js (v1.218.87) og re-eksporteres over.
+// AT_STOP_M bor i geo.js (v1.218.87) og re-eksporteres over. Den er «ved stoppet»-DOMMEN (fase, gangbuffer, «du er ved»), ikke grensen for å tegne en rute.
+/**
+ * HVOR LANGT UNNA ER EN RUTE VERDT Å TEGNE (v1.218.814). Rapportert med skjermbilde: «hvorfor ingen anbefalt gangvei her?» — stoppet var 2 min unna (ca. 90–150 m luftlinje) og ruta ble ikke hentet fordi den
+ * bare ble hentet over AT_STOP_M (120 m). To ulike fakta hadde delt ett tall: «du er ved stoppet» (120 m, gjelder fortsatt) og «en rute er støy» (her). Under RUTE_MIN_M står du ved stoppet; over den er gangen
+ * en del av å rekke avgangen, og veien dit skal synes.
+ */
+export const RUTE_MIN_M = 40;
 
 let _key = null;
 let _pts = null;
@@ -65,7 +71,7 @@ export function approachKey() { return _key; }
 export function ensureApproach(fromLL, stopLL, kilde = 'ukjent') {
   if (!fromLL || !stopLL) { _key = null; _pts = null; _sist = null; return; }
   const crow = haver(fromLL.lat, fromLL.lon, stopLL.lat, stopLL.lon);
-  if (crow < AT_STOP_M) { _key = null; _pts = null; _sist = null; return; }
+  if (crow < RUTE_MIN_M) { _key = null; _pts = null; _sist = null; return; }
 
   const key = walkKey(fromLL, stopLL);
   if (_key === key) return;

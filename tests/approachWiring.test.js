@@ -21,7 +21,7 @@ import { _ensureApproach, _resetApproach, _approachPoints, APPROACH_MIN_M } from
 
 const FROM = { lat: 59.9000, lon: 10.7000 };
 const TO = { lat: 59.9027, lon: 10.7000 };      // ~300 m north
-const NEAR = { lat: 59.9023, lon: 10.7000 };    // ~45 m from the stop
+const NEAR = { lat: 59.9025, lon: 10.7000 };    // ~22 m from the stop (v1.218.814: routes are drawn from RUTE_MIN_M = 40 m; was 45 m under the old 120 m rule)
 
 beforeEach(() => { calls.length = 0; _resetApproach(); });
 

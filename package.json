@@ -1,6 +1,6 @@
 {
   "name": "travel-companion",
-  "version": "1.218.833",
+  "version": "1.218.835",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "leaflet": "^1.9.4",
-    "leaflet-rotate": "^0.2.8"
+    "leaflet-rotate": "^0.2.8",
+    "three": "^0.188.0"
   }
 }

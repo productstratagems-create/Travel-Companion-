@@ -279,7 +279,7 @@ export function reiselop(alle, o) {
         const boks = '<div class="rl-reserve' + (ingen ? ' rl-reserve-ingen' : '') + '">' + r + '</div>';
         // ÅPEN bare når det haster (stramt / rekker du ikke), når det ikke finnes noen ny avgang, eller når marginen er ukjent. Ved god tid foldet, ikke fjernet (v1.218.816).
         deler.push(ingen || !dom || dom !== 'god tid' ? boks
-          : '<details class="rl-reserve-fold"><summary>hvis byttet ryker</summary>' + boks + '</details>');
+          : '<details class="rl-reserve-fold" data-rl-res="' + k + '"' + (opt.reserveÅpen && opt.reserveÅpen(k) ? ' open' : '') + '><summary>hvis byttet ryker</summary>' + boks + '</details>');   // åpen-tilstanden bæres av kalleren: skjermen tegnes på nytt hvert sekund (v1.218.819)
       }
     }
 

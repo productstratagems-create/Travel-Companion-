@@ -2543,3 +2543,11 @@ Rapportert med skjermbilde (15:04): «→ Destination plattform 8», «ved Desti
 **IKKE funnet:** hvilken inngang som setter `dir.to = 'Destination'` (kandidater: lagret/delt reise, Utflukt/Utforsk-mål, plan-ledd). Rettelsen er på leserne; kilden kan spores når du sier hvordan du kom til avgangen. Andre visninger enn `selected.js` (Tavla, Reise, Underveis) er ikke gjennomgått for rå `dir.to`. IKKE sett i hele appen.
 
 Onboarding: finner — samme steder som før; forstår — «målet ditt» er et ord alle leser; verdi — ingen plassholder i det som skal være klokkeklart.
+
+## 395. «Lagre ▾» og «hvis byttet ryker» lukket seg umiddelbart (v1.218.819)
+
+Rapportert (15:09): menyen under «Lagre» åpnet seg og lukket seg straks, så knappene var uten tilgang. Feilen var min (v1.218.816): Avgangsdetaljer tegnes på nytt hvert sekund, `#s-ctas` og reiseløpet bygges på nytt, og en ny `<details>` er lukket. Reiseplan-folden husket allerede åpen tilstand (`foldÅpen`); Lagre-folden og «hvis byttet ryker»-foldene (samme versjon) gjorde det ikke. Nå husker `selected.js` alle tre (`lagreÅpen`, `reserveÅpen(k)` per bytte, capture-`toggle`-lytter), og nullstiller dem når du forlater avgangen.
+
+Testet rent i jsdom (toggle-lytter, `reiselop` setter `open` fra kalleren) og med 7 mutanter. IKKE prøvd på telefon med ekte sekundtikk; full `renderSelected` lar seg ikke bygge i testmiljøet, så selve gjentegningen er bundet av kildetest, ikke kjørt.
+
+Onboarding: finner — Lagre ▾ som før; forstår — menyen blir stående åpen til du lukker den; verdi — de fire knappene er faktisk nåbare.

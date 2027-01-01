@@ -2637,3 +2637,9 @@ Rapportert via skjermbilde (§404): «ditt vanlige mål · går du av et annet s
 Ikke endret: at siden står rullet med overskriften midt i bildet er utvidet kart (kart øverst, innhold under), ikke en feil.
 
 Onboarding: finner — samme sted; forstår — målet og handlingen er to tydelige linjer; verdi — knappen leses uten å gjette.
+
+## 406. Felles symbolspråk: «av her» og målet (v1.218.830)
+
+Reisekort og Avgangsdetaljer sa samme ting med ulike ord («av her · Navn» mot «AV · plattform X»), og målnålen kunne hete «Destinasjon». Nå står ordene ett sted (`src/ui/kartSymbol.js`: `avLappTekst`, `målLappTekst`, `AV_ORD`): avstigningen heter «av her · Navn» på begge kart («av her» fet som PÅ; plattformen fortsatt etter navnet, første som faller i kortformen), og målnålen viser navnet eller det som finnes fra før, MÅL_ORD («målet ditt»), aldri «Destinasjon». Avstigningsprikken er en tykkere ring som Reisekorts. Avvik fra planen: jeg gjenbrukte `MÅL_ORD` (én definisjon fra før) i stedet for å fjerne lappen uten navn. To kildetester (`målNavn`, `anbefaltLinjeAlle`) oppdatert bevisst. Mutanter M1180–M1185 fanget (to mutant-mønstre rettet underveis). Bildesjekk av lappen (lys). Ikke endret: Tavlas «Destinasjon»-reserve (`board.js:1716`), ikke i omfanget; forrige/neste-piler. IKKE verifisert: ekte data uten målnavn.
+
+Onboarding: finner — samme sted på kartet; forstår — samme ord på begge kart; verdi — ett språk å lære.

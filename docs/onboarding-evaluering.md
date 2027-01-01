@@ -426,3 +426,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 339 | 1.218.827 | Gåenavigasjon: følg meg (panInside), ➤-knapp, skjermen våken. | Onboarding: finner/forstår/verdi — kartet følger deg |
 | 340 | 1.218.828 | Gangstripa står under statuslinja, uansett rulling. | Onboarding: finner/forstår/verdi — stripa kan leses |
 | 341 | 1.218.829 | «Går du av et annet sted?»: vanlig mål som egen linje, ingen brudd på pilen. | Onboarding: finner/forstår/verdi — knappen leses i ett blikk |
+| 342 | 1.218.830 | Felles symbolspråk: «av her · Navn» og målnavn på begge kart. | Onboarding: finner/forstår/verdi — ett språk på begge kart |

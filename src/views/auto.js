@@ -56,6 +56,7 @@ import { bestillingFor } from '../api/bestilling.js';
 import { fastFørst, tilbyFasteStopp, fasteKandidater, fasteForslagFor, gyldigFastStopp, fastSvar, fasteRo } from '../fasteStopp.js';
 import { målområder } from '../maalomrader.js';
 import { festLappRydding } from '../ui/lappPlass.js';
+import { avLappTekst } from '../ui/kartSymbol.js';
 import { omrProbe } from '../api/omrProbe.js';
 import { nesteSving, svingTekst, kursNå, SVING_PÅ } from '../gangSteg.js';
 import { glidMål } from '../ui/prikkGlid.js';
@@ -4972,7 +4973,7 @@ function _renderMap() {
     const slutt = linje[linje.length - 1];
     if (slutt && slutt.lat != null) {
       L.marker([slutt.lat, slutt.lon], { icon: makeStopIcon(normMode(mode), 0, { primary: true }), keyboard: false })
-        .bindTooltip(esc((mål.avstigning ? 'av her · ' : 'endestopp · ') + (slutt.name || '')), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
+        .bindTooltip(esc(mål.avstigning ? avLappTekst(slutt.name) : 'endestopp · ' + (slutt.name || '')), { permanent: true, direction: 'top', className: 'map-label', offset: [0, -8] })
         .addTo(_aLayer);
     }
   };

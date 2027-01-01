@@ -1,5 +1,6 @@
 import { linjemerke } from '../ui/linjemerke.js';
 import { festLappRydding } from '../ui/lappPlass.js';
+import { AV_ORD, avLappTekst, målLappTekst } from '../ui/kartSymbol.js';
 import { ZOOM, ramme } from '../ui/kartRamme.js';
 import { STEG_TAK } from '../kartSteg.js';
 import config from '../config.js';
@@ -475,11 +476,16 @@ function _oppdaterGangStripe(dep) {
 }
 let _selPåMark = null, _selPåHtml = '';   // PÅ-lappen (v1.218.822): gangtiden oppdateres uten å bygge kartet om
 /** Lappens innhold: linjemerke, «på», stedet, og gangtiden når gangen er det du skal gjøre nå. */
-function _påLappHtml(pk, tid) {
+export function _påLappHtml(pk, tid) {
   const badge = pk.linje ? linjemerke({ kode: pk.linje, farge: pk.farge, linjeId: pk.linjeId, modus: pk.modus }) + ' ' : '';
   // «· plattform X» er kortformens første offer (`.lapp-lang`): stedet og linja står igjen når lappene trenger plass (v1.218.823).
   const t = String(pk.tekst || ''), i = t.indexOf(' · plattform');
   const navn = i >= 0 ? esc(t.slice(0, i)) + '<span class="lapp-lang">' + esc(t.slice(i)) + '</span>' : esc(t);
+  if (pk.kind === 'av') {   // samme ord som Reisekort (v1.218.830)
+    const pi = t.indexOf(' · plattform '), stedNavn = pi >= 0 ? t.slice(0, pi) : t, plf = pi >= 0 ? t.slice(pi + 13) : '';
+    const full = avLappTekst(stedNavn, {});   // «av her» i fet versal som PÅ, navnet som vanlig tekst
+    return badge + '<b>' + esc(AV_ORD) + '</b>' + esc(full.slice(AV_ORD.length)) + (plf ? '<span class="lapp-lang">' + esc(' · plattform ' + plf) + '</span>' : '');
+  }
   return badge + '<b>' + esc(pk.kind) + '</b> · ' + navn + esc(tid || '');
 }
 function _påTid(dep, gå, avgått) {
@@ -884,7 +890,7 @@ function _renderSelMap(dep, fromName, toName, now) {
       + '<circle cx="11" cy="11" r="4.5" fill="#b8860b"/></svg>';
     L.marker([destLL.lat, destLL.lon], {
       icon: L.divIcon({ className: '', html: pinHtml, iconSize: [20, 28], iconAnchor: [10, 28] }),
-    }).bindTooltip(målNavn(dir.to) || 'Destinasjon', { permanent: true, direction: 'top', offset: [0, -30], className: 'sel-stop-label lapp-stopp' })
+    }).bindTooltip(målLappTekst(målNavn(dir.to)) || MÅL_ORD, { permanent: true, direction: 'top', offset: [0, -30], className: 'sel-stop-label lapp-stopp' })
       .addTo(_selLayer);
 
     // The walk itself comes from the itinerary, not from a second query.

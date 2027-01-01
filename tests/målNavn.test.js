@@ -21,7 +21,7 @@ describe('selected.js leser målet gjennom målNavn', () => {
     expect(s).toContain("til: målNavn(dir.to) ? visStopp(cleanName(dir.to)) : MÅL_ORD");
     expect(s).toContain('til: målNavn(dir.to) || MÅL_ORD, ekstraMin');
     expect(s).toContain('målNavn(dir.to) ? visStopp(cleanName(dir.to)) : MÅL_ORD)) + \'</div>\'');
-    expect(s).toContain("bindTooltip(målNavn(dir.to) || 'Destinasjon'");
+    expect(s).toContain("bindTooltip(målLappTekst(målNavn(dir.to)) || MÅL_ORD");   // v1.218.830: «Destinasjon» → MÅL_ORD via kartSymbol
     expect(s).toContain('!målNavn(m.navn) ? { ...m, navn: MÅL_ORD } : m');
   });
   it('ankomstsporet står ikke ved «målet ditt»', () => {

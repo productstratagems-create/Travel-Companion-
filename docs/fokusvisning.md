@@ -195,3 +195,5 @@ Fokus-kortet sier med én dempet setning hvorfor avgangen står der (`grunnTekst
 
 ### «Se etter»: linje, retning og plattform på én linje ved stoppet (v1.218.784)
 I fasen `venter` står plattformen i `.fh-linje` sammen med linjemerket og «mot X», og ikke i raden under; i `på vei` og `orienterer` er plasseringen som før. Ingen ny tekst, aldri to steder; ukjent plattform gir ingen plass og ingen gjetning. Første trinn av «digital–fysisk reiseforståelse» (`docs/strategi.md`, merknad 6). Ikke verifisert: at «mot X» er det skiltet viser.
+
+**Avgangsdetaljer (v1.218.817):** «vis alt»-knappen står i toppraden (kortform, foran ⋮), ikke flytende oppå REIS-raden.

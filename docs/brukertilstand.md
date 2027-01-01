@@ -2527,3 +2527,11 @@ Ikke gjort, med grunn: B «felles `avgangsModell`/`reiseLinje` med kortet» (int
 Målt (390 px, mørk, statisk fikstur med ekte `reiselop`-HTML og bygd CSS, ikke fullappen): lukket fold 39 px (god tid) / 57 px (stramt, linja brytes); åpen fold 282 px (god tid, ryker foldet) mot 314 px (stramt, ryker åpen). «Før»-høyde for hele skjermen er IKKE målt (1,8–2 skjermhøyder var et anslag). Sett ikke i hele appen (Entur nås ikke herfra).
 
 Onboarding: finner — reiseplanen og «Lagre» ligger der knappene lå, nå som folder med sammendrag/status; forstår — linja sier «bytte på Hauketo stasjon: stramt» uten å åpnes; verdi — bare det som haster står åpent, resten er ett trykk unna.
+
+## 393. Fokus-knappen dekker ikke REIS-raden på Avgangsdetaljer (v1.218.817)
+
+Rapportert med skjermbilder (13:02): den flytende pillen «Fokusvisning · skjul igjen» (`position:fixed`, bunn) lå oppå REIS / forrige / neste. På Reisekort sto knappen allerede i kortets topplinje (kortform ◐ / ☰); `plasserFokus` (`src/fokus.js`) kjente bare `v-auto`. Nå flyttes den på `v-selected` til `#v-selected .screen-header`, foran ⋮, i kortformen (`fokus-stripe-ark`); hele ordlyden ligger i aria-label/tittel. Forlater du skjermen, går den tilbake til siden (flytende som før) eller til Reisekort-toppen.
+
+Målt på statisk fikstur (390 px, mørk, bygd CSS): pillen 32×32 px i toppraden, `position:static`, overlapper ikke `.cta-row`. IKKE sett i hele appen med ekte navigasjon (Entur nås ikke herfra). Toppraden er smal (tilbake, tittel, pille, ⋮): på 390 px rommer den alle fire i fiksturen; kortere skjermer er ikke prøvd.
+
+Onboarding: finner — Fokus-knappen står i toppen som på Reisekort; forstår — ◐ = Fokus, ☰ = alt (aria-label sier «Fokusvisning · skjul igjen»); verdi — REIS-raden er fri.

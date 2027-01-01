@@ -57,3 +57,5 @@ html[data-fokus-alt="v-auto"] #v-auto .fokus-ingen,html[data-fokus-alt="v-auto"]
 /* «Alle» retninger (v1.218.770): chipen øverst til høyre (v1.218.776); «ingen du rekker» */
 .fh-topp{display:flex;justify-content:flex-end;margin:0 0 .35rem}
 .fokus-ingen{margin:.1rem 0 .6rem;font-size:.8rem;color:var(--text-dim,#94a3b8)}
+/* AVGANGSDETALJER (v1.218.817): pillen står i toppraden, foran ⋮, og flyter ikke oppå REIS-raden. */
+html[data-fokus="på"][data-fokus-har="1"] .screen-header > .fokus-stripe.fokus-stripe-ark{float:none;margin:0 .4rem 0 0;margin-left:auto;flex:none}

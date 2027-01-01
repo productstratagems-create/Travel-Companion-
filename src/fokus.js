@@ -167,11 +167,22 @@ export function plasserFokus(doc = typeof document !== 'undefined' ? document : 
   const s = doc.getElementById('fokus-stripe');
   if (s) {
     const topp = _vis === 'v-auto' ? doc.querySelector('#v-auto.reisekort #rk-topp') : null;
+    // AVGANGSDETALJER (v1.218.817): knappen står i toppraden, foran ⋮ (som på Reisekort), ikke flytende oppå REIS-raden. Kortformen; ordlyden ligger i aria-label/title.
+    const sel = _vis === 'v-selected' ? doc.querySelector('#v-selected .screen-header') : null;
+    if (sel) {
+      const mer = sel.querySelector('.hdr-more-btn');
+      if (s.parentNode !== sel || (mer && s.nextElementSibling !== mer)) { if (mer) sel.insertBefore(s, mer); else sel.appendChild(s); }
+      s.classList.add('fokus-stripe-ark');
+      return void _vekkPlass(doc);
+    }
     // På Reisekort står knappen i overskriftsraden, ved siden av stoppnavnet (v1.218.659): #auto-topp tegnes ikke på nytt, så knappen blir stående.
     const hode = topp && topp.querySelector('#auto-topp'), mål = hode || topp || doc.body;
     if (s.parentNode !== mål) { const kn = hode && hode.querySelector('.auto-knapper'); if (kn && kn.nextSibling) mål.insertBefore(s, kn.nextSibling); else if (hode && hode.firstChild) mål.insertBefore(s, hode.firstChild); else mål.appendChild(s); }
     s.classList.toggle('fokus-stripe-ark', !!topp);
   }
+  _vekkPlass(doc);
+}
+function _vekkPlass(doc) {
   const v = doc.getElementById('fokus-vekk'), body = doc.getElementById('auto-body');
   if (v && body && body.parentNode && v.nextSibling !== body) body.parentNode.insertBefore(v, body);
 }

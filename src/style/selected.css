@@ -403,3 +403,9 @@ body.app-nav-visible.jny-chip-visible #s-ctas > .cta-row{
 .sel-kjegle{width:64px;height:64px;border-radius:50%;pointer-events:none;
   background:conic-gradient(from -28deg at 50% 50%,color-mix(in srgb,var(--accent) 60%,transparent) 0 56deg,transparent 56deg);
   -webkit-mask:radial-gradient(circle,transparent 0 6px,#000 7px 32px);mask:radial-gradient(circle,transparent 0 6px,#000 7px 32px)}
+
+/* v1.218.833: «alle svinger» i stripa */
+.sel-gang-liste{margin-top:.25rem;font-size:12px}
+.sel-gang-liste summary{cursor:pointer;color:var(--text-muted);min-height:28px;display:flex;align-items:center}
+.sel-gang-rad{padding:.15rem 0;border-top:1px solid var(--line,rgba(255,255,255,.12))}
+.sel-gang-gate2{color:var(--text-muted)}

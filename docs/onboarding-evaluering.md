@@ -424,3 +424,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 337 | 1.218.825 | ◎ i Avgangsdetaljer: gangen → stoppet → hele reisen, tittelen sier hva neste trykk gir. | Onboarding: finner/forstår/verdi — riktig utsnitt |
 | 338 | 1.218.826 | Gåenavigasjon i Gangruta: pil, avstand og gatenavn ved sving, avvik, framme, vibrasjon. | Onboarding: finner/forstår/verdi — instruksjoner i en navigasjon du startet |
 | 339 | 1.218.827 | Gåenavigasjon: følg meg (panInside), ➤-knapp, skjermen våken. | Onboarding: finner/forstår/verdi — kartet følger deg |
+| 340 | 1.218.828 | Gangstripa står under statuslinja, uansett rulling. | Onboarding: finner/forstår/verdi — stripa kan leses |

@@ -36,3 +36,18 @@ describe('kilde', () => {
     expect(b).toContain("STEG_TAK['gå']");
   });
 });
+
+import { stripeTopp } from '../src/ui/gangvisning.js';
+describe('stripeTopp (v1.218.828: stripa klippet av statuslinja)', () => {
+  it('REPRODUKSJON: kartet rullet 40 px bak statuslinja (55 px) → stripa flyttes ned 55+10+40', () => {
+    expect(stripeTopp(-40, 55)).toBe(105);
+  });
+  it('kartets topp under statuslinja → bare margin', () => { expect(stripeTopp(120, 55)).toBe(10); expect(stripeTopp(55, 55)).toBe(10); });
+  it('ukjente tall gir margin, aldri NaN', () => { expect(stripeTopp(NaN, NaN)).toBe(10); });
+  it('kilde: satt ved åpning og hvert tikk', () => {
+    const s = readFileSync('src/views/selected.js', 'utf8');
+    expect(s).toContain('wrap.appendChild(d); _gangStripeTopp(d);');
+    expect(s).toMatch(/if \(bar\) _gangStripeTopp\(bar\);/);
+    expect(s).toContain("getComputedStyle(document.body, '::before').height");
+  });
+});

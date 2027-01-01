@@ -2621,3 +2621,11 @@ IKKE bygget: **kursdreining** (kartet dreid etter retningen din): Leaflet har in
 Testet: vekkelås med falsk `navigator` (ta, slipp, slipp før den kom, ikke støttet, avslått), kildebindinger, 8 mutanter (M1150–M1157, alle fanget). IKKE verifisert: Wake Lock og `dragstart`-oppførsel på ekte telefon/iOS, panInside i bevegelse.
 
 Onboarding: finner — ➤ «Følg meg» kommer når du har dratt i kartet; forstår — kartet følger deg til du selv tar det; verdi — skjermen slukker ikke midt i en sving.
+
+## 404. Gangstripa under statuslinja (v1.218.828)
+
+Rapportert (skjermbilde 19:20, ringet): stripa øverst i det utvidede kartet var klippet av telefonens statuslinje. Årsak: appen tegner klokka/batteriet oppå siden (`body::before`, fixed), det utvidede kartet rulles til toppen, og stripa lå på kartets egen øvre kant (`top:.6rem`), bak det faste laget. Nå setter `_gangStripeTopp` stripas topp til `stripeTopp(kartTopp, statusBunn)` (ren, i `ui/gangvisning.js`), ved åpning og hvert tikk (bare når verdien endres). Målt på fikstur (kart rullet 40 px bak et 55 px statuslag): stripa står 10 px under laget. 4 mutanter (M1160–M1163) fanget. IKKE verifisert: ekte iPhone-safe-area og rulleposisjon.
+
+Også sett på skjermbildet, ikke rettet her: «ditt vanlige mål · går du av et annet sted?» brytes over to linjer, og siden står rullet med overskriften midt i bildet. I tillegg viste stripa bare tall (ingen sving) fordi ruta var rett/ikke nær en sving; det er riktig etter regelen om ingen tekst på rette strekk.
+
+Onboarding: finner — stripa står der den sto, nå synlig; forstår — uendret; verdi — tallene og «gå senest» kan leses.

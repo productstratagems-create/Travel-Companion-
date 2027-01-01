@@ -14,7 +14,8 @@ import { gangGjelder } from '../api/ombord.js';
 import { plattformTekst } from '../bytte.js';
 import { belegg, beleggTekst } from '../api/belegg.js';
 import { ensureApproach, approachPoints, approachManøvrer } from '../api/approach.js';
-import { navigasjonTilstand, varselFor, avvikSteg } from '../gangNavigasjon.js';
+import { navigasjonTilstand, varselFor, avvikSteg, svingListe } from '../gangNavigasjon.js';
+import { taleFor, si, norskStemme } from '../ui/stemme.js';
 import { retningGrader } from '../stoppFakta.js';
 import { fetchJourneyMeta, fetchArrBoard } from '../api/entur.js';
 import { uthevAvgang } from '../ui/stasjonslag.js';
@@ -397,7 +398,7 @@ function _gangStripeTekst(dep) {
   const ts = påstigningTs(dep), senest = Number.isFinite(ts) && w && Number.isFinite(w.mins) ? clk(ts - w.mins * 60000) : '';
   return gangStripe({ navn: visStopp(cleanName(på)), distM: w && w.dist, mins: w && w.mins, senestTekst: senest, fmtVarighet: varighetTekst });
 }
-let _gangAvvik = null, _gangKjegle = null, _gangSistVibrert = null, _gangFølg = true, _gangFart = null, _gangSluppLås = null;
+let _gangMelding = null, _gangStemme = false, _gangSistSagt = null, _gangFramTimer = null, _gangLukk = { fn: null }, _gangListeÅpen = false, _gangAvvik = null, _gangKjegle = null, _gangSistVibrert = null, _gangFølg = true, _gangFart = null, _gangSluppLås = null;
 /** Følg meg (v1.218.827): holder deg i bildet (panInside, ikke sentrering: Ro), og zoom etter fart med ro. Brukeren som drar i kartet eier det (kartregler §5) til «Følg meg» trykkes. */
 /** Retningskjegle på prikken din (v1.218.832): hvilken vei du går. Uten kurs ingen kjegle (ingenting gjettet). */
 function _gangKjegleOppdater() {
@@ -421,25 +422,41 @@ function _gangFølgTrinn(now) {
 }
 function _gangSlippFølg() { _gangFølg = false; settVerktøy(_selMap, 'følg', { skjult: false }); }
 function _gangStart() {
-  _gangFølg = true; _gangFart = null;
+  _gangFølg = true; _gangFart = null; _gangStemme = false;
+  leggTilVerktøy(_selMap, 'stemme', { ikon: '\u{1F50A}', tekst: 'Stemme av', påTrykk: () => {
+    if (!_gangStemme && (typeof speechSynthesis === 'undefined' || !norskStemme(speechSynthesis.getVoices()))) { _gangStemmeMelding('ingen norsk stemme på denne enheten'); return; }
+    _gangStemme = !_gangStemme; _gangSistSagt = null;
+    settVerktøy(_selMap, 'stemme', { aktiv: _gangStemme, tekst: _gangStemme ? 'Stemme på' : 'Stemme av' });
+    if (_gangStemme) si('Stemmeveiledning på');
+    else if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  } });
   leggTilVerktøy(_selMap, 'følg', { ikon: '\u27A4', tekst: 'Følg meg', påTrykk: () => { _gangFølg = true; settVerktøy(_selMap, 'følg', { skjult: true }); _gangFølgTrinn(Date.now()); } });
   settVerktøy(_selMap, 'følg', { skjult: true });
   _selMap.on('dragstart', _gangSlippFølg);
   _gangSluppLås = holdVåken();
 }
 function _gangSlutt() {
+  if (_gangFramTimer) { clearTimeout(_gangFramTimer); _gangFramTimer = null; }
+  _gangSistSagt = null;
+  if (typeof speechSynthesis !== 'undefined') { try { speechSynthesis.cancel(); } catch { /* */ } }
   if (_gangKjegle) { _gangKjegle.remove(); _gangKjegle = null; }
   _gangAvvik = null;
-  if (_selMap) { _selMap.off('dragstart', _gangSlippFølg); settVerktøy(_selMap, 'følg', { skjult: true }); }
+  if (_selMap) { _selMap.off('dragstart', _gangSlippFølg); settVerktøy(_selMap, 'følg', { skjult: true }); settVerktøy(_selMap, 'stemme', { skjult: true }); }
+  _gangStemme = false; _gangMelding = null;
   if (_gangSluppLås) { _gangSluppLås(); _gangSluppLås = null; }
 }
 /** Stripa i gåenavigasjonen (v1.218.826): instruksjon ved beslutningspunkter (pil, avstand, gatenavn), ellers bare tall. Ingenting på rette strekk. */
 function _gangStripeHtml(dep) {
-  const info = _gangStripeTekst(dep), h = hvorErDu();
+  const info = _gangMelding && Date.now() < _gangMelding.til ? _gangMelding.tekst : _gangStripeTekst(dep), h = hvorErDu();
   const namn = dep && dep._rekkLengerNed ? dep._rekkLengerNed.stopp.navn : ((dep && dep._gåTil && dep._gåTil.navn) || (dep && dep._fra && dep._fra.name) || (_selDir() && _selDir().from) || '');
   const rutePts = approachPoints(), fraRute = h.ll && rutePts && rutePts.length > 1 ? avstandTilRute(rutePts.map(p => Array.isArray(p) ? { lat: p[0], lon: p[1] } : p), h.ll) : null;
   _gangAvvik = avvikSteg(_gangAvvik, fraRute ? fraRute.d : null, Date.now());   // bekreftet avvik (v1.218.832)
   const t = h.ll && !h.grå ? navigasjonTilstand({ rute: rutePts, manøvrer: approachManøvrer(), pos: h.ll, kurs: kursNå(state.posTrail), stoppNavn: visStopp(cleanName(namn)), avvikBekreftet: _gangAvvik.bekreftet }) : { fase: 'ukjent' };
+  if (_gangStemme) { const tale = taleFor(t, _gangSistSagt); if (tale) { _gangSistSagt = tale.nøkkel; si(tale.tekst); } }
+  if (t.fase === 'framme' && !_gangFramTimer && _gangFør) {   // framme: vibrer, og avslutt navigasjonen etter en stund (v1.218.833)
+    try { navigator.vibrate && navigator.vibrate([100, 80, 100]); } catch { /* */ }
+    _gangFramTimer = setTimeout(() => { _gangFramTimer = null; if (_gangFør && _gangLukk.fn) _gangLukk.fn(); }, 10000);
+  }
   const v = varselFor(t, _gangSistVibrert);
   if (v) { _gangSistVibrert = v.nøkkel; try { navigator.vibrate && navigator.vibrate(v.mønster); } catch { /* */ } }
   const pil = Number.isFinite(t.pilGrader) ? '<span class="sel-gang-pil" style="transform:rotate(' + t.pilGrader + 'deg)" aria-hidden="true">↑</span>' : '';
@@ -448,7 +465,18 @@ function _gangStripeHtml(dep) {
   else if (t.fase === 'sving' || t.fase === 'framme') hoved = pil + '<span class="sel-gang-tekst">' + esc(t.tekst) + (t.gate ? '<span class="sel-gang-gate">' + esc(t.gate) + '</span>' : '') + '</span>';
   else if (t.fase === 'avvik') hoved = 'finner ny vei …';
   const mangler = (t.fase === 'sving' || t.fase === 'gå') && !approachManøvrer() ? ' <span class="sel-gang-dempet">· uten gatenavn</span>' : '';
-  return (hoved ? '<div class="sel-gang-hoved' + (t.trinn === 'langt' || t.trinn === 'forvarsel' ? ' sel-gang-forvarsel' : '') + '">' + hoved + '</div>' : '') + '<div class="sel-gang-info">' + esc(info) + mangler + '</div>';
+  const liste = _gangListeHtml();
+  return (hoved ? '<div class="sel-gang-hoved' + (t.trinn === 'langt' || t.trinn === 'forvarsel' ? ' sel-gang-forvarsel' : '') + '">' + hoved + '</div>' : '') + '<div class="sel-gang-info">' + esc(info) + mangler + '</div>' + liste;
+}
+/** Meldinger fra stemmeknappen står i infolinja i noen sekunder (ro: ingen toast). */
+function _gangStemmeMelding(tekst) { _gangMelding = { tekst, til: Date.now() + 6000 }; }
+/** «Alle svinger»: en fold i stripa, husket åpen/lukket mellom oppdateringene. */
+function _gangListeHtml() {
+  const h = hvorErDu(), r = approachPoints();
+  if (!h.ll || h.grå || !r) return '';
+  const l = svingListe({ rute: r, manøvrer: approachManøvrer(), pos: h.ll });
+  if (l.length < 2) return '';
+  return '<details class="sel-gang-liste"' + (_gangListeÅpen ? ' open' : '') + '><summary>alle svinger (' + l.length + ')</summary>' + l.slice(0, 8).map(x => '<div class="sel-gang-rad">' + esc(x.tekst) + (x.gate ? ' <span class="sel-gang-gate2">' + esc(x.gate) + '</span>' : '') + '</div>').join('') + '</details>';
 }
 function _gangvisning(på, dep, pad) {
   const wrap = document.getElementById('sel-map-wrap'), mapEl = document.getElementById('sel-map');
@@ -464,7 +492,7 @@ function _gangvisning(på, dep, pad) {
   } else {
     _gangFør = { expanded: mapEl.classList.contains('expanded') }; _gangDep = dep;
     mapEl.classList.add('expanded'); document.documentElement.classList.add('map-open'); fitExpandedMap(mapEl, true);
-    const d = document.createElement('div'); d.className = 'sel-gang-stripe'; d.innerHTML = _gangStripeHtml(dep); wrap.appendChild(d); _gangStripeTopp(d);
+    const d = document.createElement('div'); d.className = 'sel-gang-stripe'; d.innerHTML = _gangStripeHtml(dep); d.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('sel-gang-liste')) _gangListeÅpen = e.target.open; }, true); wrap.appendChild(d); _gangStripeTopp(d);
     settVerktøy(_selMap, 'gang', { aktiv: true, tekst: 'Tilbake fra gangruta' });
     _gangStart();
   }
@@ -487,7 +515,7 @@ function _gangStripeTopp(bar) {
 function _oppdaterGangStripe(dep) {
   const bar = _gangFør && document.querySelector('#sel-map-wrap .sel-gang-stripe');
   if (bar) _gangStripeTopp(bar);
-  if (bar) { const t = _gangStripeHtml(dep); if (bar.innerHTML !== t) bar.innerHTML = t; }
+  if (bar) { const t = _gangStripeHtml(dep); if (bar.innerHTML !== t) bar.innerHTML = t; }   // NB: ikke mens meldingen fra stemmeknappen står (neste tikk tar den)
 }
 let _selPåMark = null, _selPåHtml = '';   // PÅ-lappen (v1.218.822): gangtiden oppdateres uten å bygge kartet om
 /** Lappens innhold: linjemerke, «på», stedet, og gangtiden når gangen er det du skal gjøre nå. */
@@ -801,6 +829,7 @@ function _renderSelMap(dep, fromName, toName, now) {
   // «GANGRUTA» (v1.218.824): se veien til stoppet i detalj. Bare når gangen er det du skal gjøre nå.
   if (gangvisningVis({ gangGjelder: gå, avgått, harPåstigning })) {
     leggTilVerktøy(_selMap, 'gang', { ikon: '\u{1F6B6}', tekst: 'Gangruta', påTrykk: () => _gangvisning(påstigning, dep, pad) });
+    _gangLukk.fn = () => _gangvisning(påstigning, dep, pad);
   }
 
   const destIsVenue = dir._toLat && dir._toLon && !dir.toStopId;

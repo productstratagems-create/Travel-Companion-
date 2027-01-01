@@ -72,6 +72,17 @@ export function navigasjonTilstand({ rute, manøvrer, pos, kurs: kursGrader, sto
   return { fase: 'gå', snu, pilGrader: pil, m: null, tekst: snu ? 'snu deg' : '', gate: '', id: null, restM: rest };
 }
 
+/** ALLE SVINGER (v1.218.833): resten av svingene på ruta, nærmeste først, med avstand fra der du er. Ren; uten posisjon eller manøvrer: []. */
+export function svingListe({ rute, manøvrer, pos }) {
+  const pts = (rute || []).map(ll).filter(p => p && Number.isFinite(p.lat));
+  if (!pos || pts.length < 2) return [];
+  const best = avstandTilRute(pts, pos);
+  return lesManøvrer(manøvrer).filter(x => x.i > best.i && x.i < pts.length).map(x => {
+    const m = Math.round(langs(pts, best, x.i));
+    return { m, tekst: svingTekst({ kind: 'sving', side: x.side, skarp: x.skarp, m }), side: x.side, gate: x.gate };
+  });
+}
+
 /** Vibrasjon per trinn (v1.218.832): «snart» én kort, «nå» to. Ren: gir { nøkkel, mønster } eller null; nøkkelen (sving + trinn) sendes inn igjen som `sist`, så hvert trinn varsler én gang. */
 export function varselFor(tilstand, sist) {
   if (!tilstand || tilstand.fase !== 'sving' || !tilstand.id) return null;

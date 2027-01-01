@@ -2661,3 +2661,14 @@ Testet: grensene, ett varsel per trinn, bekreftelse/nullstilling, snu-grenser; m
 Gjenstår (del 2, v1.218.833): stemme (valgfri), ankomst/avslutning, «alle svinger»-liste.
 
 Onboarding: finner — kjegle og trinn vises uten å slå noe på; forstår — pil, avstand og dempet forvarsel; verdi — riktig varsel på riktig tidspunkt uten støy.
+
+## 409. Gåenavigasjon: stemme, framme og «alle svinger» (v1.218.833)
+
+Del 2 av «på nivå med de store» (§408).
+- **Stemme, valgfri og av som standard** (`ui/stemme.js`, 🔊 i verktøysøyla): «Om 30 meter, ta til høyre inn på Munkerudveien», «Nå, …», «Du er framme», «Finner ny vei», «Snu deg». Sies én gang per sving og trinn (`taleFor`), med norsk stemme (`speechSynthesis`, ingen ekstern tjeneste; startes av ditt trykk). Finnes ingen norsk stemme, står det «ingen norsk stemme på denne enheten» i infolinja i noen sekunder, og ingenting sies. Stemmen stanser når du går ut.
+- **Framme:** vibrasjon, og gangvisningen avslutter seg selv etter 10 s (🚶 kan trykkes igjen).
+- **Alle svinger** (`svingListe`): en fold i stripa, vist når det er minst to svinger igjen; åpen/lukket husket mellom oppdateringene.
+Testet (`tests/gangStemme.test.js`): setninger, runding, trinn, stemmevalg (nb/no/nn), `si` uten norsk stemme, svingliste uten passerte svinger; mutanter M1220–M1231 (M1226, «ingen stemme»-vakta, er likeverdig: uten den kaster linja under og fanges av try; M1230 overlevde først og kildetesten er strammet). Bildesjekk av stripa med listen (390 px, lys). IKKE verifisert: norsk stemme og lydnivå på din telefon (iOS krever at lyden startes av trykk, og stille-bryteren kan dempe), ekte GPS.
+Gjenstår: struping av ny rute ved avvik (`ensureApproach` henter ny rute når posisjonsnøkkelen endres), kartdreining (ikke mulig i Leaflet).
+
+Onboarding: finner — 🔊 ligger i verktøysøyla i gangvisningen; forstår — «Stemme av/på» og beskjed når norsk stemme mangler; verdi — telefonen kan være i lomma.

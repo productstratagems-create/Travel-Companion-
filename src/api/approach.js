@@ -66,6 +66,8 @@ const FERDIGE_MAKS = 8;
 /** Test seam: the guard is module state, and a test must be able to clear it. */
 export function resetApproach() { _key = null; _pts = null; _sist = null; _forrigeNøkkel = null; _forrigeTid = 0; _ferdige.clear(); }
 export function approachPoints() { return _pts; }
+/** Valhallas manøvrer (gatenavn, sving) for gangruta, eller null (Entur/korde har ingen). v1.218.826 */
+export function approachManøvrer() { return (_pts && _pts.manøvrer) || null; }
 export function approachKey() { return _key; }
 
 export function ensureApproach(fromLL, stopLL, kilde = 'ukjent') {

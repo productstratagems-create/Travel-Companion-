@@ -16,6 +16,7 @@ import { belegg, beleggTekst } from '../api/belegg.js';
 import { ensureApproach, approachPoints, approachManøvrer } from '../api/approach.js';
 import { navigasjonTilstand, varselFor, avvikSteg, svingListe } from '../gangNavigasjon.js';
 import { taleFor, si, norskStemme } from '../ui/stemme.js';
+import { båndFra, svingMerker, målMerke } from '../gateScene.js';
 import { lagKompassLytter } from '../ui/kompassLytter.js';
 import { velgKurs, KOMPASS_MAKS_UNØYAKTIGHET } from '../kompass.js';
 import { retningGrader } from '../stoppFakta.js';
@@ -400,8 +401,40 @@ function _gangStripeTekst(dep) {
   const ts = påstigningTs(dep), senest = Number.isFinite(ts) && w && Number.isFinite(w.mins) ? clk(ts - w.mins * 60000) : '';
   return gangStripe({ navn: visStopp(cleanName(på)), distM: w && w.dist, mins: w && w.mins, senestTekst: senest, fmtVarighet: varighetTekst });
 }
-let _gangKompass = null, _gangMelding = null, _gangStemme = false, _gangSistSagt = null, _gangFramTimer = null, _gangLukk = { fn: null }, _gangListeÅpen = false, _gangAvvik = null, _gangKjegle = null, _gangSistVibrert = null, _gangFølg = true, _gangFart = null, _gangSluppLås = null;
+let _gate = { vis: null, tekst: null, laster: false }, _gangKompass = null, _gangMelding = null, _gangStemme = false, _gangSistSagt = null, _gangFramTimer = null, _gangLukk = { fn: null }, _gangListeÅpen = false, _gangAvvik = null, _gangKjegle = null, _gangSistVibrert = null, _gangFølg = true, _gangFart = null, _gangSluppLås = null;
 /** Følg meg (v1.218.827): holder deg i bildet (panInside, ikke sentrering: Ro), og zoom etter fart med ro. Brukeren som drar i kartet eier det (kartregler §5) til «Følg meg» trykkes. */
+/** GATEVISNING (v1.218.835): 3D-scene i stedet for kartet, dreid etter kursen. three.js lastes først ved trykk; feiler det, står kartet. */
+async function _gateSlå() {
+  if (_gate.vis) { _gateLukk(); return; }
+  if (_gate.laster || !_selMap) return;
+  _gate.laster = true; _gangMelding = { tekst: 'laster gatevisning …', til: Date.now() + 8000 };
+  try {
+    const wrap = _selMap.getContainer(), boks = document.createElement('div');
+    boks.className = 'sel-gate'; wrap.appendChild(boks);
+    const { åpneGatevisning } = await import('../ui/gateVisning.js');
+    const v = await åpneGatevisning(boks);
+    if (!v) { boks.remove(); _gangMelding = { tekst: 'gatevisning støttes ikke her · kartet står', til: Date.now() + 6000 }; return; }
+    const tekst = document.createElement('div'); tekst.className = 'sel-gate-tekst'; boks.appendChild(tekst);
+    _gate.vis = v; _gate.tekst = tekst; _gangMelding = null;
+    settVerktøy(_selMap, 'gate', { aktiv: true, tekst: 'Tilbake til kartet' });
+    _gateOppdater();
+  } catch { _gangMelding = { tekst: 'gatevisning kunne ikke lastes · kartet står', til: Date.now() + 6000 }; document.querySelectorAll('.sel-gate').forEach(b => { if (!_gate.vis) b.remove(); }); }
+  finally { _gate.laster = false; }
+}
+function _gateLukk() {
+  if (_gate.vis) { try { _gate.vis.lukk(); } catch { /* */ } }
+  document.querySelectorAll('.sel-gate').forEach(b => b.remove());
+  _gate.vis = null; _gate.tekst = null;
+  if (_selMap) settVerktøy(_selMap, 'gate', { aktiv: false, tekst: 'Gatevisning' });
+}
+function _gateOppdater() {
+  if (!_gate.vis || !_gangFør) return;
+  const h = hvorErDu(), rute = approachPoints();
+  if (!h.ll || h.grå || !rute) return;
+  const kurs = _gangKurs(h);
+  _gate.vis.oppdater({ bånd: båndFra(rute, h.ll, kurs), svinger: svingMerker(rute, approachManøvrer(), h.ll, kurs), mål: målMerke(rute, h.ll, kurs) });
+  if (_gate.tekst) _gate.tekst.textContent = Number.isFinite(kurs) ? '' : 'ingen retning ennå · nord er oppover';
+}
 /** Kursen som gjelder nå (v1.218.834): telefonens kompass når det er slått på og godt nok, ellers gangretningen fra GPS. */
 function _gangKurs(h) {
   const l = _gangKompass ? _gangKompass.tilstand() : null;
@@ -419,6 +452,7 @@ function _gangKjegleOppdater() {
 }
 function _gangFølgTrinn(now) {
   _gangKjegleOppdater();
+  _gateOppdater();
   if (!_gangFør || !_gangFølg || !_selMap) return;
   const h = hvorErDu();
   if (!h.ll || h.grå) return;
@@ -431,6 +465,7 @@ function _gangFølgTrinn(now) {
 function _gangSlippFølg() { _gangFølg = false; settVerktøy(_selMap, 'følg', { skjult: false }); }
 function _gangStart() {
   _gangFølg = true; _gangFart = null; _gangStemme = false;
+  leggTilVerktøy(_selMap, 'gate', { ikon: '\u{1F6E3}', tekst: 'Gatevisning', påTrykk: _gateSlå });
   leggTilVerktøy(_selMap, 'retning', { ikon: '\u{1F9ED}', tekst: 'Bruk telefonens kompass', påTrykk: async () => {
     if (_gangKompass) { _gangKompass.stopp(); _gangKompass = null; settVerktøy(_selMap, 'retning', { aktiv: false, tekst: 'Bruk telefonens kompass' }); return; }
     const l = lagKompassLytter(), svar = await l.start();
@@ -450,6 +485,7 @@ function _gangStart() {
   _gangSluppLås = holdVåken();
 }
 function _gangSlutt() {
+  _gateLukk();
   if (_gangFramTimer) { clearTimeout(_gangFramTimer); _gangFramTimer = null; }
   _gangSistSagt = null;
   if (typeof speechSynthesis !== 'undefined') { try { speechSynthesis.cancel(); } catch { /* */ } }
@@ -458,7 +494,7 @@ function _gangSlutt() {
   if (_selMap) { _selMap.off('dragstart', _gangSlippFølg); settVerktøy(_selMap, 'følg', { skjult: true }); settVerktøy(_selMap, 'stemme', { skjult: true }); }
   _gangStemme = false; _gangMelding = null;
   if (_gangKompass) { _gangKompass.stopp(); _gangKompass = null; }
-  if (_selMap) settVerktøy(_selMap, 'retning', { skjult: true });
+  if (_selMap) { settVerktøy(_selMap, 'retning', { skjult: true }); settVerktøy(_selMap, 'gate', { skjult: true }); }
   if (_gangSluppLås) { _gangSluppLås(); _gangSluppLås = null; }
 }
 /** Stripa i gåenavigasjonen (v1.218.826): instruksjon ved beslutningspunkter (pil, avstand, gatenavn), ellers bare tall. Ingenting på rette strekk. */

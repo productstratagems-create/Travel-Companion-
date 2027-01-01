@@ -135,3 +135,14 @@ describe('arkitekturgrensen: kontekst.js', () => {
     expect(navn(når(KT, { [KT]: "import { fartNå } from './geo.js';\n" + k }))).toContain('geo.js');
   });
 });
+
+describe('three.js lastes bare ved behov (v1.218.835)', () => {
+  it('ingen fil i src importerer three statisk; bare gateVisning.js har import(\'three\')', async () => {
+    const { readdirSync, statSync } = await import('node:fs');
+    const filer = [];
+    (function gå(d) { for (const n of readdirSync(d)) { const p = resolve(d, n); statSync(p).isDirectory() ? gå(p) : p.endsWith('.js') && filer.push(p); } })(ROT);
+    const statisk = filer.filter(f => /^\s*import[^;]*from\s+['"]three['"]/m.test(readFileSync(f, 'utf8')));
+    const dynamisk = filer.filter(f => /import\(\s*['"]three['"]\s*\)/.test(readFileSync(f, 'utf8'))).map(f => relative(ROT, f).replace(/\\/g, '/'));
+    expect(statisk).toEqual([]); expect(dynamisk).toEqual(['ui/gateVisning.js']);
+  });
+});

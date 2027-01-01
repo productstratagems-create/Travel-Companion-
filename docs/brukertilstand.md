@@ -2483,3 +2483,15 @@ Bestilt: «et femte zoomtrinn som viser ankomststoppet i detalj». Etter «ankom
 **Sett:** knappen i det ekte verktøylaget (ikon, tekst og tilstander for alle 5 trinn; med og uten ankomststopp). **IKKE sett:** de fem kartutsnittene i hele appen (Entur/fliser ikke nåbare herfra), lys modus, plattformzoom på ekte data, og om ankomststoppets plattformer er kjent i tide (henting skjer først når Fokus-kartet er aktivt: første gang du trykker deg dit kan du se stoppet alene før plattformene dukker opp). Kildetestene binder auto.js; 2 mutanter overlevde først og er bundet nå.
 
 Onboarding: finner — samme knapp, ett trykk etter «ankomsten»; forstår — tallet 5 og teksten «vis ankomststoppet», lapp hvis det hoppes over; verdi — se hvor jeg går av, og hvordan stedet ser ut, før jeg er framme.
+
+## 389. Lengre måleperiode: sakte kjøring oppdages stabilt (v1.218.813)
+
+**Bakgrunn:** v1.218.810 (§386) stoppet «Kjører du bil?» for gående, men prisen var at 5 m/s (18 km/t, bybuss) bare ble oppdaget ved ±5 m og da flakket («i fart» 38 % av sekundene). Det korte vinduet (≈ 11 s) ser for lite forflytning mot støyen.
+
+**Rettelse:** `vedvarendeFart(spor, nå, lang)` tar nå også et langt vindu, `sporVindu(posTrail, posTrailLang)` (150 s; gjenbrukt fra trail.js), med samme regel (forflytning minus 1,5 × nøyaktighet, minste av hele og halvdelene; midtpunkt etter tid), ≥ 30 s og ≥ 4 fikser, nøyaktighet ≤ 25 m. Fart = største av kort og lang. Er det korte vinduet trygt sakte (god GPS, øvre grense under 2 m/s), slår ikke det lange til (vern mot at «i fart» henger etter stopp).
+
+**Målt (simulert, 1 Hz, faste frø, 40–60 kjøringer):** gående, stille og 2 m/s: 0 falske ved ±5–20 m, også over 5 minutter. 5 m/s oppdages ved ±10 m innen ca. 30 s og ±20 m innen ca. 41 s og er «i fart» i 99–100 % av sekundene etterpå (var flakkende/uteblitt); ±5 m: stående (var 38 %). 3 m/s (11 km/t, like over terskelen) oppdages nå i ca. 80 % av turene ved ±10 m (var under 10 %), men er et grensetilfelle og ikke lovet. «Går av bussen»: «i fart» slipper innen ca. 30 s ved ±5–20 m. Ved ±35 m ga det lange vinduet falske (3–7 av 60), derfor grensen på 25 m (dårligere GPS: kort vindu som før, eller «vet ikke»).
+
+**Kostnad og det jeg ikke vet:** første deteksjon av sakte kjøring tar 30–45 s; «i fart» kan henge ca. 30 s etter stopp (mer ved dårligere GPS, opptil det lange vinduets lengde). Simulert støy er ukorrelert; ekte GPS har korrelert støy og drift i gatekløfter, noe som kan gi lengre feil i det lange vinduet. Ikke prøvd på telefon. Tersklene (150 s, 30 s, 25 m, 2 m/s) er valgt fra simuleringen, ikke kalibrert på ekte spor.
+
+Onboarding: finner — ingenting å finne (spørsmålet og «i fart»-teksten vises bare ved reell fart); forstår — teksten «Kjører du bil?» er uendret; verdi — sakte buss/bil gir et stabilt tilbud i stedet for et som flakker eller uteblir, og gående slipper det fortsatt.

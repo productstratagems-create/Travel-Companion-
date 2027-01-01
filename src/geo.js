@@ -3,7 +3,7 @@ import { CENTRE } from './api/centre.js';
 import { state } from './state.js';
 import { nyttFilter, oppdater, framskriv, fartVed, anslag, FRAMSKRIV_MAKS_MS } from './kalman.js';
 import { ACC_GATE, POS_STALE_MS, gpsErrorKind, fixJump, posState, posGrå } from './position.js';
-import { pushFix, pushLang } from './trail.js';
+import { pushFix, pushLang, sporVindu } from './trail.js';
 import * as kontekst from './kontekst.js';
 import config from './config.js';
 import { TRANSIT_CATS, modesOf } from './api/stopCats.js';
@@ -519,7 +519,7 @@ export function hvorErDu(nå) {
   const gps = state.homeLL || null, valgt = state.walkFromLL || null;
   let ps = null, fart = null;
   const kvalitet = () => (ps = ps || posState(posNå(t)));
-  const fartf = () => (fart = fart || fartFakta(fartNå(t), !!valgt, kontekst.iKjøretøy(t), vedvarendeFart(state.posTrail, t)));
+  const fartf = () => (fart = fart || fartFakta(fartNå(t), !!valgt, kontekst.iKjøretøy(t), vedvarendeFart(state.posTrail, t, sporVindu(state.posTrail, state.posTrailLang, t))));
   const test = hentTestPos();   // testposisjonen (Innstillinger → testing og måling), eller null
   const h = { ll: valgt || roLL(gps, t), gps, valgt, test, kilde: valgt ? 'valgt' : (gps && test) ? 'test' : gps ? 'gps' : null };
   // Avstand og retning fra `ll` til et vilkårlig stopp (v1.218.437): samme regning som `stopp`, for skjermene som viser et ANNET stopp enn det nærmeste.

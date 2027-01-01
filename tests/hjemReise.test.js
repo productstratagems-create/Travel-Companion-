@@ -56,7 +56,7 @@ describe('hele reisen hjem', () => {
     // Reisen går foran første avgang i klikket.
     expect(a.indexOf('const hel = x.hjemReise && x.hjemReise.tp ? kombiKall(x.hjemReise) : null;'))
       .toBeLessThan(a.indexOf('const c = x.rekk ? rekkKall(x.call, x.rekk) : x.call;'));
-    expect(a).toMatch(/if \(hel && typeof window !== 'undefined' && window\.tap\) \{ window\.tap\(hel\); return; \}/);
+    expect(a).toMatch(/if \(hel && typeof window !== 'undefined' && window\.tap\) \{ tapp\(hel\); return; \}/);
   });
   it('tavla og Auto-reise bruker den samme teksten', () => {
     const a = readFileSync('src/views/auto.js', 'utf8'), t = readFileSync('src/ui/tavleRad.js', 'utf8');
@@ -90,7 +90,7 @@ describe('hjemover: avgang utenfor hjemsøket (v1.218.306)', () => {
   });
   it('auto.js: rad med bytte uten treff henter reisen ved trykk, ellers åpnes den som før', () => {
     const src = readFileSync('src/views/auto.js', 'utf8');
-    const i = src.indexOf('const hel = x.hjemReise'), j = src.indexOf('_hjemReiseVedTrykk(x, rader)', i), k = src.indexOf('_åpneRad(x);', j);
+    const i = src.indexOf('const hel = x.hjemReise'), j = src.indexOf('_hjemReiseVedTrykk(x, rader)', i), k = src.indexOf('_åpneRad(x, steg);', j);
     expect(i).toBeGreaterThan(0); expect(j).toBeGreaterThan(i); expect(k).toBeGreaterThan(j);
     expect(src).toMatch(/fetchTripMedLinjer\(fra, m\.id, x\.ms - 60_000, 3, \[linje, \.\.\.videre\], uten\)/);
     expect(src).toMatch(/reiseForTur\(svar\.flat\(\), sjId\)/);

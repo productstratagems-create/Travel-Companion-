@@ -27,9 +27,10 @@ function _modiAv(c) {
   return m ? [m] : [];
 }
 
-export function tap(i) {
+export function tap(i, opt) {
   state.sel = typeof i === 'number' ? state.deps[i] : i;
   if (!state.sel) return;
+  state.steg = (opt && opt.steg) || null;   // lista du trykket fra (Auto-tavle/Reisekort); Rute sender ingenting (v1.218.821)
   state.lockedJourneyId   = (state.sel.serviceJourney && state.sel.serviceJourney.id) || null;
   state.lockedJourneyMeta = null;
   stopBoard();

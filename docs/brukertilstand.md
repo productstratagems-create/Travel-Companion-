@@ -2709,3 +2709,13 @@ Gjennomgang av v1.218.826–836: delene var testet hver for seg, helheten ikke. 
 Dette retter det §408–412 sa virket. Testet: `tests/gangTur.test.js` spiller hele turen på det ekte kartet (rød på gammel kode: 5 av 6), samme tur i Chromium med hele appen i gangfart, mutanter M1290–M1312 (M1290, M1301 og M1303 overlevde først, strammet). IKKE verifisert: ekte iPhone-kompass, om 20 m passer med GPS-støy ved stoppet, og ekte Valhalla-svar.
 
 Onboarding: finner — samme 🚶-knapp, ingenting nytt å finne; forstår — «stoppet er på venstre side», så «Du er framme»; verdi — hjelpen blir stående til du er ved stoppet.
+
+## 414. Kartet følger retningen din i Gangruta (v1.218.838)
+
+Spurt: «Kan maplibre være et alternativ?» Valgt: dreie dagens kart først, og se ute om dreining hjelper. 🧭 i Gangruta heter nå «Kartet følger retningen din»: det du har foran deg, er øverst, og du står i nedre del av kartet. Retningen er telefonens kompass, ellers gangretningen (stripa sier det når kompasset mangler). Drar eller kniper du, stopper det; «Følg meg» starter det igjen. 🧭 på nytt, «Nord opp» eller avslutning gir nord opp.
+- `src/kartDreining.js` (ren): `nesteDreining` (dødsone 8°, korteste vei, en femdel av resten per skjermbilde), `dinPlass` (72 % ned i den synlige delen), `retningPåSkjerm` (den ene definisjonen av fortegnet). Tegningen: `_dreiBilde` i `selected.js`; kartets `moveend` (fliser, lapper) først når det står.
+- **Feil som fantes fra før, rettet på alle kart:** på et dreid kart pekte retningskjeglen og nåla på «Nord opp» feil vei (målt i Chromium ved 40°: kjeglen 50° der øst var 130°, nåla −40° der nord var 40°). Et kart laget i Reisekort-formen lå 16 px feil når formen ble byttet.
+
+Kjent pris: gatenavnene er en del av kartbildet og dreies med. Hjelper dreiingen, men plager gatenavnene, er MapLibre i Gangruta neste steg. Testet: hele turen på det ekte kartet, mutanter M1313–M1329 (fire overlevde først, strammet), Chromium med hele appen (390 px, lys/mørk; ca. 0,4 ms per bilde uten fliser). IKKE verifisert: ekte kartfliser, iPhone-kompass og batteri.
+
+Onboarding: finner — 🧭 i verktøysøyla når Gangruta er åpen; forstår — teksten på knappen og at kartet dreier med én gang; verdi — «til høyre» er til høyre på kartet.

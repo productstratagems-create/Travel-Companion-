@@ -1,5 +1,6 @@
 import './leafletGlobal.js';
 import 'leaflet-rotate';
+import { retningPåSkjerm } from '../kartDreining.js';
 import { leggTilØverst, sett } from './kartVerktoy.js';
 
 // Needle pointing "up" at bearing 0 — red tip = north, grey tail = south.
@@ -19,12 +20,12 @@ export function addCompass(map, mapEl) {
   // posisjonert). Nå er det en knapp i søylen, vist bare når kartet er rotert.
   if (!mapEl) return;
   // Øverst til høyre (v1.218.79), ikke i søylen.
-  const btn = leggTilØverst(map, 'kompass', { ikon: _NEEDLE_SVG, tekst: 'Nord opp', påTrykk: () => map.setBearing(0) });
+  const btn = leggTilØverst(map, 'kompass', { ikon: _NEEDLE_SVG, tekst: 'Nord opp', påTrykk: () => { if (map.fire) map.fire('nordopp'); map.setBearing(0); } });
   const update = () => {
     const bearing = map.getBearing ? map.getBearing() : 0;
     sett(map, 'kompass', { skjult: Math.abs(bearing) < 0.5 });
     const needle = btn.querySelector('svg');
-    if (needle) needle.style.transform = 'rotate(' + (-bearing) + 'deg)';
+    if (needle) needle.style.transform = 'rotate(' + retningPåSkjerm(0, bearing) + 'deg)';
   };
   map.on('rotate', update);
   update();

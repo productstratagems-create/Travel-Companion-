@@ -112,6 +112,56 @@ describe('hele gangturen', () => {
     await dreie(120); expect(document.querySelector('.bruker-kjegle'), 'samme ikon, bare dreid').toBe(k); expect(k.style.transform).toBe('rotate(120deg)');
     vi.unstubAllGlobals();
   });
+  describe('kartet følger retningen din (v1.218.838)', () => {
+    let bilder, kart;
+    const spill = () => { let n = 0; while (bilder.length && n++ < 500) bilder.shift()(); return n; };
+    const skjerm = (a, b) => { const x = kart.latLngToContainerPoint([a.lat, a.lon]), y = kart.latLngToContainerPoint([b.lat, b.lon]); return Math.round((Math.atan2(y.x - x.x, x.y - y.y) * 180 / Math.PI + 360) % 360) % 360; };
+    beforeEach(async () => {
+      const { default: L } = await import('leaflet'); L.Browser.any3d = true; bilder = [];
+      vi.stubGlobal('requestAnimationFrame', f => { bilder.push(f); return bilder.length; }); vi.stubGlobal('cancelAnimationFrame', () => { bilder.length = 0; }); vi.stubGlobal('DeviceOrientationEvent', undefined);
+      sel.destroySelMap(); await tikk(p(0)); kart = sel._selKart(); knapp('gang').click(); await tikk(p(0));
+    });
+    afterEach(() => vi.unstubAllGlobals());
+    const østover = async () => { for (let m = 5; m <= 40; m += 5) { await tikk(p(0, m), 4); spill(); } };
+    it('🧭 på: øst er opp når du går øst, og du står i nedre del av kartet', async () => {
+      knapp('retning').click(); await flush(); await tikk(p(0)); expect(stripe()).toContain('kompass støttes ikke her · kartet følger gangretningen');
+      await østover(); expect(skjerm(p(0, 40), p(0, 140))).toBe(0);
+      const du = kart.latLngToContainerPoint([p(0, 40).lat, p(0, 40).lon]); expect(Math.abs(du.x - 195)).toBeLessThanOrEqual(13); expect(du.y).toBeGreaterThan(340); expect(du.y).toBeLessThan(375);
+    });
+    it('før 🧭, og etter 🧭 av, er nord opp; «Nord opp» slår det også av', async () => {
+      await østover(); expect(kart.getBearing()).toBe(0);
+      knapp('retning').click(); await flush(); await østover(); expect(kart.getBearing()).not.toBe(0);
+      knapp('retning').click(); await flush(); await østover(); expect(kart.getBearing()).toBe(0);
+      knapp('retning').click(); await flush(); await østover(); knapp('kompass').click(); await østover(); expect(kart.getBearing()).toBe(0); expect(knapp('retning').title).toBe('Kartet følger retningen din');
+    });
+    it('drar eller dreier du selv, stopper det; «Følg meg» starter igjen', async () => {
+      for (const ta of [() => kart.fire('dragstart'), () => { const e = new Event('touchstart'); e.touches = [{ clientX: 100, clientY: 300 }, { clientX: 200, clientY: 300 }]; kart.getContainer().dispatchEvent(e); }]) {
+        knapp('retning').click(); await flush(); await tikk(p(0)); spill(); ta(); await østover();
+        expect(kart.getBearing()).toBe(0); expect(synlig('følg')).toBe(true);
+        knapp('følg').click(); spill(); expect(kart.getBearing()).toBeCloseTo(270, 0); knapp('retning').click(); await flush(); state.posTrail = []; await tikk(p(0));
+      }
+    });
+    const snuVest = async () => { state.posTrail = [{ ...p(0, 80), t: nå, at: nå, acc: 8 }]; await tikk(p(0, 40)); };
+    it('snur du på stedet, dreier kartet rundt deg: prikken står', async () => {
+      knapp('retning').click(); await flush(); await østover(); await tikk(p(0, 40)); spill();
+      await snuVest(); spill(); expect(skjerm(p(0, 40), p(0, -60))).toBe(0);
+      const du = kart.latLngToContainerPoint([p(0, 40).lat, p(0, 40).lon]); expect(Math.abs(du.x - 195)).toBeLessThan(2); expect(Math.abs(du.y - 360)).toBeLessThan(2);
+    });
+    it('drar du midt i en dreining, stopper kartet der det er', async () => {
+      knapp('retning').click(); await flush(); await østover(); await snuVest(); bilder.shift()(); const b = kart.getBearing(); kart.fire('dragstart'); spill(); expect(kart.getBearing()).toBe(b);
+    });
+    it('🧭 etter at du har dratt i kartet, følger deg igjen', async () => {
+      kart.fire('dragstart'); knapp('retning').click(); await flush(); await østover(); expect(skjerm(p(0, 40), p(0, 140))).toBe(0); expect(synlig('følg')).toBe(false);
+    });
+    it('slår du av mens telefonen spør om kompasset, lyttes det ikke videre', async () => {
+      let svar; const DOE = function () {}; DOE.requestPermission = () => new Promise(r => { svar = r; }); vi.stubGlobal('DeviceOrientationEvent', DOE);
+      const på = vi.spyOn(window, 'addEventListener'), av = vi.spyOn(window, 'removeEventListener'), ant = m => m.mock.calls.filter(c => String(c[0]).startsWith('deviceorientation')).length;
+      knapp('retning').click(); await flush(); knapp('retning').click(); svar('granted'); await flush();
+      expect(ant(på)).toBe(2); expect(ant(av)).toBe(2); på.mockRestore(); av.mockRestore();
+    });
+    it('uten kjent retning står kartet', async () => { knapp('retning').click(); await flush(); await tikk(p(0)); spill(); expect(kart.getBearing()).toBe(0); });
+    it('avslutter du, er nord opp igjen', async () => { knapp('retning').click(); await flush(); await østover(); knapp('gang').click(); expect(kart.getBearing()).toBe(0); });
+  });
   it('ny rute: kartet bygges ikke om, streken byttes, og det er fortsatt én prikk', async () => {
     knapp('gang').click(); await tikk(p(0)); const pane = document.querySelector('.leaflet-map-pane');
     for (const s of [7, 3, 1, 1]) await tikk(p(80, -60), s);

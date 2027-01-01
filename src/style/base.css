@@ -116,6 +116,8 @@ body::before{
 
 /* Leaflet paints #ddd behind the tiles by default, which flashes as a bright
    slab in a dark theme every time a map opens. */
+/* Leaflet setter bare `position` selv når elementet er uposisjonert ved OPPSTART. Lages kartet i Reisekort (absolute) og formen byttes, sto det igjen uten, og lagene lå 16 px feil (v1.218.838). :where = lavest mulig vekt, så alle andre regler vinner. */
+:where(.leaflet-container){position:relative}
 .leaflet-container{background:var(--surface-2)}
 
 /* Attribution is a licence requirement for Stadia, OpenMapTiles and OSM — on every

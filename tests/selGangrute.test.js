@@ -26,15 +26,15 @@ describe('streken fra deg til påstigningen', () => {
 describe('koblingen i _renderSelMap', () => {
   const src = readFileSync('src/views/selected.js', 'utf8');
   const kart = src.slice(src.indexOf('function _renderSelMap('), src.indexOf('export function renderSelected('));
-  it('ber om ruta fra den felles bufferen, og bare når du går', () => {
-    expect(kart).toMatch(/ensureApproach\(gå && herfra && harPåstigning \? herfra : null/);
+  it('ber om ruta fra den felles bufferen, og bare når du går (eller har startet navigasjonen, v1.218.837)', () => {
+    expect(kart).toMatch(/ensureApproach\(\(gå \|\| _gangFør\) && herfra && harPåstigning \? herfra : null/);
     expect(kart).toMatch(/const gå = hvorErDu\(\)\.gangGjelder/);
   });
   it('ruta er en del av kartnøkkelen, så kartet bygges om når den kommer', () => {
-    expect(kart).toMatch(/_selMapStructKey\([^)]*\) \+ '\|gang:' \+ \(gangrute \? gangrute\.length/);
+    expect(kart).toMatch(/kartNøkkel\(\{ reise: _selMapStructKey\([^)]*\), gangPunkter: gangrute \? gangrute\.length : 0, avgått/);
     expect(kart.indexOf('approachPoints()')).toBeLessThan(kart.indexOf('key === _selMapKey'));
   });
   it('tegner det gangLinje gir', () => {
-    expect(kart).toMatch(/drawWalk\(_selLayer, gangLinje\(|const linje = gangLinje\(gangrute/);
+    expect(src).toMatch(/const linje = visGang && på \? gangLinje\(gangrute, pos, på\) : \[\]/); expect(src).toContain('drawWalk(_selGangLag, linje)'); expect(kart).toContain('_tegnGang(gangrute,');
   });
 });

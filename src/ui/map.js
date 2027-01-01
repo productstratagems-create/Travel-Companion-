@@ -650,10 +650,13 @@ export function userDot(layer, ll, opts = {}) {
     const st = prikkStil(manuell ? null : posState(posNå()), manuell);
     // Kursen på skjermen: dit du går, minus kartets egen dreining.
     const kart = layer && (layer.getBearing ? layer : layer._map);
-    const k = manuell ? null : kursNå(state.posTrail);
+    // `opts.kurs` (v1.218.837): kursen fra en annen kilde enn sporet (telefonens kompass). Den dreies direkte på kjeglen, uten å bygge ikonet om.
+    const egen = typeof opts.kurs === 'function';
+    const k = manuell ? null : egen ? opts.kurs() : kursNå(state.posTrail);
     const kursSkjerm = Number.isFinite(k) ? k - (kart && kart.getBearing ? kart.getBearing() || 0 : 0) : null;
-    const nøkkel = st.fyll + '|' + st.grå + '|' + manuell + '|' + (Number.isFinite(kursSkjerm) ? Math.round(kursSkjerm / 10) : '-');
+    const nøkkel = st.fyll + '|' + st.grå + '|' + manuell + '|' + (Number.isFinite(kursSkjerm) ? (egen ? 'k' : Math.round(kursSkjerm / 10)) : '-');
     if (nøkkel !== sistIkon && m.setIcon) { sistIkon = nøkkel; m.setIcon(prikkIkon(st.fyll, st.grå, radius, kursSkjerm, !st.grå && !manuell)); }
+    if (egen && Number.isFinite(kursSkjerm)) { const el = m.getElement && m.getElement(), kj = el && el.querySelector('.bruker-kjegle'); if (kj) kj.style.transform = 'rotate(' + Math.round(kursSkjerm) + 'deg)'; }
     if (ring.setRadius) ring.setRadius(st.ringM || 0);
     if (ring.setStyle) ring.setStyle(st.ringM ? { color: st.fyll, opacity: 0.35, fillColor: st.fyll, fillOpacity: 0.12 } : { opacity: 0, fillOpacity: 0 });
     const tekst = [tooltip, st.merk].filter(Boolean).join(' · ');

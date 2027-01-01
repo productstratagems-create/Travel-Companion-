@@ -38,6 +38,6 @@ describe('koblingen i _renderSelMap', () => {
     expect(kart).toMatch(/if \(fokus\) \{[\s\S]{0,160}ramme\(_selMap, fokus, STEG_TAK\['gå'\], \{ pad \}\);\s*_selFokus = 'utsnitt';/);
   });
   it('avgått er en del av nøkkelen, så kartet viser hele reisen etter avgang', () => {
-    expect(kart).toMatch(/\+ \(avgått \? '\|avgått' : ''\)/);
+    expect(kart).toMatch(/const key = kartNøkkel\(\{[^}]*avgått,/);   // atferden: gangTur.test.js
   });
 });

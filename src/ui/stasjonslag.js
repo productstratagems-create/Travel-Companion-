@@ -86,7 +86,8 @@ export function festStasjonslag(map, terskel) {
   map._stasjonslag = st;
   const opp = () => _oppdater(map, st, terskel);
   map.on('moveend zoomend', opp);
-  map.whenReady(() => setTimeout(opp, 0));
+  // Kartet kan være fjernet før timeren går (v1.218.837): da finnes det ikke noe utsnitt å spørre om.
+  map.whenReady(() => { const t = setTimeout(opp, 0); map.on('unload', () => clearTimeout(t)); });
   return st;
 }
 

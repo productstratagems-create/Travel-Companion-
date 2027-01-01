@@ -2695,3 +2695,17 @@ Onboarding: finner — 🛣 ligger i verktøysøyla i gangvisningen; forstår �
 `walkKey` endres for omtrent hver 11. meter du går, og hver endring var en ny rutespørring mot en offentlig demoserver, med ruta tømt mens den kom (renderSelected kjører hvert sekund). I 🚶 Gangruta holdes ruta nå stille mens du går på den; ny rute hentes bare ved bekreftet avvik (>35 m i minst 2 s), høyst hvert 20. sekund (`OMRUTE_PAUSE_MS`) og høyst 5 ganger per gangrute (`OMRUTE_MAKS`), og den gamle ruta står til den nye er klar (ingen tomt øyeblikk). Er taket nådd, sier stripa «fant ikke ny vei · gå mot stoppet». Bare Gangruta er strupet (`ensureApproach(..., { strupet })`); Tavle og Auto-rute er uendret. Testet: før/etter (ustrupet: mange spørringer, strupet på ruta: én), pause, tak, nullstilling, annet stopp; mutanter M1280–M1289 (tre i selected.js overlevde først; kildebindinger lagt til, fanget). IKKE verifisert: ekte Valhalla-svartid og GPS-hopp på telefon; tallene (35 m, 2 s, 20 s, 5) er valgt fra åpne gå-apper og kan justeres etter prøve ute.
 
 Onboarding: finner — ingenting nytt å finne; forstår — «finner ny vei …» og «fant ikke ny vei · gå mot stoppet» sier hva som skjer; verdi — ruta står stille, færre spørringer og ingen flimring.
+
+## 413. Gangnavigasjonen virker hele turen (v1.218.837)
+
+Gjennomgang av v1.218.826–836: delene var testet hver for seg, helheten ikke. Rettet:
+- **«Du er framme» kom aldri.** Ruta ble kastet under 40 m (`RUTE_MIN_M`), samme tall som `FRAMME_M`. Gangruta beholder nå ruta helt fram, og nærhet måles til stoppet selv (`mål`), ikke rutas siste punkt. «Stoppet er på venstre side» fra 40 m (fasen `nær`), «Du er framme» først innen 20 m (`NÅDD_M`).
+- **Navigasjonen lukket seg** når en ny rute kom, når ruta kom sent og når avgangen gikk, fordi kartet ble bygget om. `kartNøkkel` teller bare reisen mens du navigerer; streken og prikken ligger i eget lag (`_tegnGang`).
+- **Prikken sto stille** der du var da kartet ble tegnet, også utenfor navigasjonen. Den følger deg nå. I navigasjonen brukes rå GPS, ikke ro-punktet, som lå opptil 30 m bak («om 60 m» 25 m fra svingen).
+- **Knappene 🛣 🧭 🔊 var borte** ved andre gangs åpning.
+- **Kjeglen** er prikkens egen (én kjegle, ikke to) og dreies når kompasset dreier, høyst én gang per skjermbilde; gatevisningen høyst 10 ganger i sekundet. Et ugyldig iPhone-kompass (negativ nøyaktighet) regnes som ubrukelig, og det sies én gang.
+- «snu deg» også når en sving venter lenger fram. Et GPS-hopp som ser ut som fart tar ikke ruta fra deg. Samme sving varsles ikke om igjen når GPS-en vipper. «avgangen er gått» i stedet for et utløpt «gå senest». Stripa dekker ikke lenger stoppet når du går rett nord.
+
+Dette retter det §408–412 sa virket. Testet: `tests/gangTur.test.js` spiller hele turen på det ekte kartet (rød på gammel kode: 5 av 6), samme tur i Chromium med hele appen i gangfart, mutanter M1290–M1312 (M1290, M1301 og M1303 overlevde først, strammet). IKKE verifisert: ekte iPhone-kompass, om 20 m passer med GPS-støy ved stoppet, og ekte Valhalla-svar.
+
+Onboarding: finner — samme 🚶-knapp, ingenting nytt å finne; forstår — «stoppet er på venstre side», så «Du er framme»; verdi — hjelpen blir stående til du er ved stoppet.

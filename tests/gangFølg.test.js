@@ -28,7 +28,7 @@ describe('holdVåken', () => {
 describe('kilde: selected.js', () => {
   const s = readFileSync('src/views/selected.js', 'utf8');
   it('følg meg: panInside (ro), zoom bare ved fartstrinn, dra eier kartet, knapp for å følge igjen', () => {
-    expect(s).toContain("_selMap.panInside(L.latLng(h.ll.lat, h.ll.lon), { padding: [pad, pad], animate: true });");
+    expect(s).toContain("_selMap.panInside(L.latLng(pos.lat, pos.lon), { paddingTopLeft: [pad, pad + _gangStripeBunn()], paddingBottomRight: [pad, pad], animate: true });");
     expect(s).toContain('if (endret && _selMap.getZoom() !== f.zoom && h.iFart) _selMap.setZoom(f.zoom);');
     expect(s).toContain("_selMap.on('dragstart', _gangSlippFølg);");
     expect(s).toContain("leggTilVerktøy(_selMap, 'følg'");

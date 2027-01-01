@@ -11,7 +11,7 @@ describe('retningFra', () => {
     expect(retningFra({ absolute: true, alpha: 90 })).toBe(270);   // alpha er mot klokka, retning med klokka
     expect(retningFra({ absolute: false, alpha: 90 })).toBeNull(); expect(retningFra({})).toBeNull(); expect(retningFra(null)).toBeNull();
   });
-  it('nøyaktighet: tall ≥ 0 eller null', () => { expect(nøyaktighetFra({ webkitCompassAccuracy: 15 })).toBe(15); expect(nøyaktighetFra({ webkitCompassAccuracy: -1 })).toBeNull(); expect(nøyaktighetFra({})).toBeNull(); });
+  it('nøyaktighet: tall, null når den mangler, uendelig dårlig når iOS sier ugyldig (negativt)', () => { expect(nøyaktighetFra({ webkitCompassAccuracy: 15 })).toBe(15); expect(nøyaktighetFra({ webkitCompassAccuracy: -1 })).toBe(Infinity); expect(velgKurs({ kompass: 80, nøyaktighet: nøyaktighetFra({ webkitCompassAccuracy: -1 }), gps: 200, fartMS: 0 }).kilde).toBe('gps'); expect(nøyaktighetFra({})).toBeNull(); });
 });
 describe('glatt', () => {
   it('jevner ut og hopper ikke over 359→1', () => {
@@ -58,12 +58,21 @@ describe('lagKompassLytter', () => {
     const w = vinduet(), k = lagKompassLytter(w, {}); await k.start(); await k.start(); expect(w.addEventListener).toHaveBeenCalledTimes(2);
   });
 });
+describe('vedEndring (v1.218.837)', () => {
+  it('høyst ett kall per skjermbilde, og ingen etter stopp', async () => {
+    const win = new EventTarget(), bilder = []; let n = 0;
+    const l = lagKompassLytter(win, function () {}, { vedEndring: () => n++, ramme: f => bilder.push(f) }); await l.start();
+    const dreie = h => { const e = new Event('deviceorientation'); e.webkitCompassHeading = h; win.dispatchEvent(e); };
+    dreie(10); dreie(20); dreie(30); expect(bilder.length).toBe(1); bilder.shift()(); expect(n).toBe(1);
+    dreie(40); expect(bilder.length).toBe(1); l.stopp(); bilder.shift()(); expect(n).toBe(1);
+  });
+});
 describe('kilde: selected.js', () => {
   const s = readFileSync('src/views/selected.js', 'utf8');
   it('kursen kommer fra velgKurs, lytteren stoppes ved slutt, og kompasset starter bare av trykk', () => {
     expect(s).toContain('gps: kursNå(state.posTrail), fartMS: h && h.fartMS }).kurs;');
     expect(s).toContain('kurs: _gangKurs(h), stoppNavn');
     expect(s).toContain('if (_gangKompass) { _gangKompass.stopp(); _gangKompass = null; }');
-    expect(s).toContain('const l = lagKompassLytter(), svar = await l.start();');
+    expect(s).toContain('const l = lagKompassLytter(undefined, undefined, { vedEndring: _gangDreid }), svar = await l.start();');
   });
 });

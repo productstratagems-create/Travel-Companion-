@@ -398,11 +398,8 @@ body.app-nav-visible.jny-chip-visible #s-ctas > .cta-row{
 .sel-gang-info{font-size:12px}
 .sel-gang-dempet{color:var(--text-muted)}
 
-/* v1.218.832: forvarsel dempet, retningskjegle på prikken */
+/* v1.218.832: forvarsel dempet (kjeglen er prikkens egen, ui/map.js, v1.218.837) */
 .sel-gang-forvarsel{opacity:.72}
-.sel-kjegle{width:64px;height:64px;border-radius:50%;pointer-events:none;
-  background:conic-gradient(from -28deg at 50% 50%,color-mix(in srgb,var(--accent) 60%,transparent) 0 56deg,transparent 56deg);
-  -webkit-mask:radial-gradient(circle,transparent 0 6px,#000 7px 32px);mask:radial-gradient(circle,transparent 0 6px,#000 7px 32px)}
 
 /* v1.218.833: «alle svinger» i stripa */
 .sel-gang-liste{margin-top:.25rem;font-size:12px}

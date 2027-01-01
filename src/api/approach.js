@@ -89,13 +89,16 @@ export function approachKey() { return _key; }
 export function ensureApproach(fromLL, stopLL, kilde = 'ukjent', { strupet = null } = {}) {
   if (!fromLL || !stopLL) { _key = null; _pts = null; _sist = null; return; }
   const crow = haver(fromLL.lat, fromLL.lon, stopLL.lat, stopLL.lon);
+  // Gangruta (strupet) beholder ruta helt fram: uten den forsvant både siste sving og «framme» under 40 m (v1.218.837).
+  const sammeStopp = !!(_pts && _sist && haver(_sist.stopp.lat, _sist.stopp.lon, stopLL.lat, stopLL.lon) < 5);
+  if (crow < RUTE_MIN_M && strupet && sammeStopp) return;
   if (crow < RUTE_MIN_M) { _key = null; _pts = null; _sist = null; return; }
 
   const key = walkKey(fromLL, stopLL);
   if (_key === key) return;
   // Strupet (Gangruta): samme stopp og en rute vi har → behold den med mindre omruting er tillatt.
   let behold = false;
-  if (strupet && _pts && _sist && haver(_sist.stopp.lat, _sist.stopp.lon, stopLL.lat, stopLL.lon) < 5) {
+  if (strupet && sammeStopp) {
     const nå = Date.now();
     if (!omrutingTillatt({ bekreftetAvvik: !!strupet.bekreftetAvvik, sist: _omrute.sist, antall: _omrute.antall, nå })) return;
     _omrute = { sist: nå, antall: _omrute.antall + 1 };

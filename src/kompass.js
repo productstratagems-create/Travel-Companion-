@@ -14,9 +14,10 @@ export function retningFra(ev) {
   if (ev.absolute === true && Number.isFinite(ev.alpha)) return norm(360 - ev.alpha);
   return null;
 }
-/** Nøyaktighet i grader (lavere = bedre), eller null når enheten ikke oppgir den. */
+/** Nøyaktighet i grader (lavere = bedre), null når enheten ikke oppgir den. iOS sier NEGATIVT når kompasset er ugyldig (ikke kalibrert): da uendelig dårlig, ikke «ukjent» (v1.218.837). */
 export function nøyaktighetFra(ev) {
-  return ev && Number.isFinite(ev.webkitCompassAccuracy) && ev.webkitCompassAccuracy >= 0 ? ev.webkitCompassAccuracy : null;
+  if (!ev || !Number.isFinite(ev.webkitCompassAccuracy)) return null;
+  return ev.webkitCompassAccuracy < 0 ? Infinity : ev.webkitCompassAccuracy;
 }
 /** Sirkulært lavpass: jevner ut uten hopp over 359→1. `a` er vekten på det nye (0–1). */
 export function glatt(forrige, ny, a = 0.25) {

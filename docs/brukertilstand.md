@@ -2611,3 +2611,13 @@ Bestilt: gåing «på nivå med de beste navigasjonsappene», bygd på det appen
 Testet: fikstur med to svinger (høyre, så venstre) og gatenavn, avvik, framme, grensene 30/40 m, vibrasjon; 10 mutanter (M1140–M1149; M1144 overlevde først og testen er strammet inn). Bildesjekk av stripa (390 px, lys/mørk). IKKE verifisert: Valhallas manøvrefelt mot ekte API (sandkassen når det ikke; derfor fallback og «uten gatenavn»), ekte GPS/kurs, vibrasjon på telefon.
 
 Onboarding: finner — instruksjonene står i stripa når du trykker 🚶; forstår — pil, avstand og gatenavn bare ved valg; verdi — du vet når og hvor du skal svinge uten å lese kartet.
+
+## 403. Gåenavigasjon: følg meg og skjermen våken (v1.218.827)
+
+Del 2 av gåenavigasjonen (§402). I 🚶 Gangruta: kartet holder deg i bildet (`panInside` med 70 px margin, ikke sentrering: Ro) og zoomer etter fart med ro (`fartMedRo`, bare ved fartstrinn og bare i fart; til fots blir zoom 17 stående). Drar du i kartet, eier du det (kartregler §5) og en «Følg meg»-knapp (➤, verktøysøyla) kommer; trykk på den for å følge igjen. Skjermen holdes våken mens navigasjonen står (`ui/vekkelås.js`, `navigator.wakeLock`; stille uten støtte) og slippes når du trykker tilbake, kartet bygges om, eller du forlater avgangen (`_gangAvslutt` i `stopSelRefresh` og `destroySelMap`; det rettet også at utvidet kart kunne bli stående).
+
+IKKE bygget: **kursdreining** (kartet dreid etter retningen din): Leaflet har ingen kartrotasjon, og å rotere panelet med CSS ville vridd alle lapper og tekst; kartet er nord-opp, og pilen i instruksjonen er relativ til kursen din. Det er en egen avgjørelse (kartbibliotek med rotasjon), ikke en finpuss. Ny rute ved avvik er ikke ny i denne versjonen: `ensureApproach` henter alt ny rute fra der du står, og stripa sier «finner ny vei …».
+
+Testet: vekkelås med falsk `navigator` (ta, slipp, slipp før den kom, ikke støttet, avslått), kildebindinger, 8 mutanter (M1150–M1157, alle fanget). IKKE verifisert: Wake Lock og `dragstart`-oppførsel på ekte telefon/iOS, panInside i bevegelse.
+
+Onboarding: finner — ➤ «Følg meg» kommer når du har dratt i kartet; forstår — kartet følger deg til du selv tar det; verdi — skjermen slukker ikke midt i en sving.

@@ -39,6 +39,8 @@ import { stegMål } from '../ui/avgangSteg.js';
 import { påLappTid } from '../ui/påLappTid.js';
 import { punktIRekter } from '../ui/glyfHindring.js';
 import { gangvisningVis, gangStripe } from '../ui/gangvisning.js';
+import { holdVåken } from '../ui/vekkelås.js';
+import { fartMedRo } from '../kartSteg.js';
 import { flyAvDetaljHtml } from '../ui/flyFrist.js';
 import { visStopp, målNavn, MÅL_ORD } from '../stopId.js';
 import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
@@ -394,7 +396,30 @@ function _gangStripeTekst(dep) {
   const ts = påstigningTs(dep), senest = Number.isFinite(ts) && w && Number.isFinite(w.mins) ? clk(ts - w.mins * 60000) : '';
   return gangStripe({ navn: visStopp(cleanName(på)), distM: w && w.dist, mins: w && w.mins, senestTekst: senest, fmtVarighet: varighetTekst });
 }
-let _gangSistVibrert = null;
+let _gangSistVibrert = null, _gangFølg = true, _gangFart = null, _gangSluppLås = null;
+/** Følg meg (v1.218.827): holder deg i bildet (panInside, ikke sentrering: Ro), og zoom etter fart med ro. Brukeren som drar i kartet eier det (kartregler §5) til «Følg meg» trykkes. */
+function _gangFølgTrinn(now) {
+  if (!_gangFør || !_gangFølg || !_selMap) return;
+  const h = hvorErDu();
+  if (!h.ll || h.grå) return;
+  const f = fartMedRo(_gangFart, h.fartMS, now), endret = !_gangFart || f.zoom !== _gangFart.zoom;
+  _gangFart = f;
+  if (endret && _selMap.getZoom() !== f.zoom && h.iFart) _selMap.setZoom(f.zoom);
+  const pad = fitPadding(_selMap.getContainer().clientHeight) + 30;   // regelen, ikke et fast tall (kartregler §3)
+  _selMap.panInside(L.latLng(h.ll.lat, h.ll.lon), { padding: [pad, pad], animate: true });
+}
+function _gangSlippFølg() { _gangFølg = false; settVerktøy(_selMap, 'følg', { skjult: false }); }
+function _gangStart() {
+  _gangFølg = true; _gangFart = null;
+  leggTilVerktøy(_selMap, 'følg', { ikon: '\u27A4', tekst: 'Følg meg', påTrykk: () => { _gangFølg = true; settVerktøy(_selMap, 'følg', { skjult: true }); _gangFølgTrinn(Date.now()); } });
+  settVerktøy(_selMap, 'følg', { skjult: true });
+  _selMap.on('dragstart', _gangSlippFølg);
+  _gangSluppLås = holdVåken();
+}
+function _gangSlutt() {
+  if (_selMap) { _selMap.off('dragstart', _gangSlippFølg); settVerktøy(_selMap, 'følg', { skjult: true }); }
+  if (_gangSluppLås) { _gangSluppLås(); _gangSluppLås = null; }
+}
 /** Stripa i gåenavigasjonen (v1.218.826): instruksjon ved beslutningspunkter (pil, avstand, gatenavn), ellers bare tall. Ingenting på rette strekk. */
 function _gangStripeHtml(dep) {
   const info = _gangStripeTekst(dep), h = hvorErDu();
@@ -415,7 +440,7 @@ function _gangvisning(på, dep, pad) {
   const åpen = !!_gangFør;
   const bar = wrap.querySelector('.sel-gang-stripe');
   if (åpen) {   // tilbake
-    const f = _gangFør; _gangFør = null; _gangDep = null;
+    const f = _gangFør; _gangSlutt(); _gangFør = null; _gangDep = null;
     if (bar) bar.remove();
     mapEl.classList.toggle('expanded', f.expanded); document.documentElement.classList.toggle('map-open', f.expanded);
     fitExpandedMap(mapEl, f.expanded);
@@ -425,6 +450,7 @@ function _gangvisning(på, dep, pad) {
     mapEl.classList.add('expanded'); document.documentElement.classList.add('map-open'); fitExpandedMap(mapEl, true);
     const d = document.createElement('div'); d.className = 'sel-gang-stripe'; d.innerHTML = _gangStripeHtml(dep); wrap.appendChild(d);
     settVerktøy(_selMap, 'gang', { aktiv: true, tekst: 'Tilbake fra gangruta' });
+    _gangStart();
   }
   setTimeout(() => {
     if (!_selMap) return;
@@ -539,16 +565,21 @@ export function _depToRouteLegs(dep, fromName, toName) {
 
 let _selMapKey = '';
 
-export function destroySelMap() {
-  if (_selMap) { _selMap.remove(); _selMap = null; _selLayer = null; }
-  _selMapKey = ''; _oppT = nyIkonTilstand();   // opplevelsesikonene følger kartet ned (v1.218.684)
-  if (_gangFør) {   // kartet bygges om mens gangvisningen står: tilbake til formen det hadde
+/** Gangvisningen ender utenom knappen (kartet bygges om, eller du forlater skjermen): formen tilbake, vekkelåsen sluppet (v1.218.827). */
+function _gangAvslutt() {
+  if (_gangFør) {
+    _gangSlutt();
     const me = document.getElementById('sel-map'), bar = document.querySelector('#sel-map-wrap .sel-gang-stripe');
     if (bar) bar.remove();
     if (me) { me.classList.toggle('expanded', _gangFør.expanded); fitExpandedMap(me, _gangFør.expanded); }
     document.documentElement.classList.toggle('map-open', _gangFør.expanded);
   }
   _gangFør = null; _gangDep = null; _gangSistVibrert = null;
+}
+export function destroySelMap() {
+  if (_selMap) { _selMap.remove(); _selMap = null; _selLayer = null; }
+  _selMapKey = ''; _oppT = nyIkonTilstand();   // opplevelsesikonene følger kartet ned (v1.218.684)
+  _gangAvslutt();
   _selPåMark = null; _selPåHtml = '';
   /* MARKØREN NULLES HER, OG BARE HER.
    *
@@ -697,7 +728,7 @@ function _renderSelMap(dep, fromName, toName, now) {
     + (avgått ? '|avgått' : '');
   // Kartet bygges bare om når ruta endrer seg, men kjøretøyet flytter seg
   // hvert sekund. To kallesteder, én funksjon.
-  if (key === _selMapKey && _selMap) { _selVehicle(dep, legs, now); _oppdaterPåLapp(dep, now); _oppdaterGangStripe(dep); return; }
+  if (key === _selMapKey && _selMap) { _selVehicle(dep, legs, now); _oppdaterPåLapp(dep, now); _oppdaterGangStripe(dep); _gangFølgTrinn(now); return; }
   _selMapKey = key;
 
   wrap.style.display = 'block';
@@ -1673,6 +1704,7 @@ export function startSelRefresh() {
 
 export function stopSelRefresh() {
   _lukkUnderKort();   // underkortet hører til avgangen som vises (v1.218.682)
+  _gangAvslutt();   // navigasjonen slutter når du forlater avgangen (v1.218.827)
   if (intervals.sel) { clearInterval(intervals.sel); intervals.sel = null; }
   _selWeather = null;
   _foldÅpen = false;

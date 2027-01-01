@@ -321,3 +321,6 @@ Gangruta til stoppet hentes og tegnes når stoppet er minst `RUTE_MIN_M` = 40 m 
 
 ## Fokusknappen i Avgangsdetaljer har egen syklus (v1.218.825)
 Unntak fra §6: gangen (når den gjelder) → stoppet → hele reisen (`KART_FOKUS_AVGANG`). Grunnen: startutsnittet er gangen, og den generelle syklusen sendte første trykk ut til hele reisen og tilbake. Knappen sier hva neste trykk gir.
+
+## Gåenavigasjon i Gangruta (v1.218.826/827)
+Instruksjoner (pil, avstand, gatenavn) står bare i 🚶 Gangruta, en navigasjon brukeren har startet; `SVING_PÅ` for tavler og kort er fortsatt av. Følg meg holder deg i bildet med `panInside` (aldri sentrering), zoom etter fart med ro; drar du, eier du kartet til ➤ «Følg meg». Kartet er nord-opp (ingen kursdreining). Skjermen holdes våken mens navigasjonen står. Kilder: `gangNavigasjon.js`, `gangSteg.js`, Valhallas manøvrer via `approachManøvrer()`.

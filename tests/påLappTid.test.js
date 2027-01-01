@@ -15,7 +15,7 @@ describe('kilde', () => {
   const s = readFileSync('src/views/selected.js', 'utf8');
   it('bare PÅ-lappen får tiden, og den oppdateres uten å bygge kartet om', () => {
     expect(s).toContain("pk.kind === 'på' ? _påTid(dep, gå, avgått) : ''");
-    expect(s).toMatch(/_selVehicle\(dep, legs, now\); _oppdaterPåLapp\(dep, now\); _oppdaterGangStripe\(dep\); return; \}/);
+    expect(s).toMatch(/_selVehicle\(dep, legs, now\); _oppdaterPåLapp\(dep, now\); _oppdaterGangStripe\(dep\); _gangFølgTrinn\(now\); return; \}/);
     expect(s).toContain('_selPåMark.setTooltipContent(html)');
     expect(s).toContain("_selPåMark = null; _selPåHtml = '';");
   });

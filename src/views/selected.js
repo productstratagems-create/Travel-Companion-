@@ -1036,7 +1036,7 @@ export function _platFaktaHtml(c, dir) {
 export function _hvorAvHtml(c, dir) {
   if (!dir || dir.key !== 'auto-tavle') return '';
   const knapp = dir.to
-    ? '<button type="button" class="sv-bytt" data-sv-apne="1">' + (dir._målKjent ? 'ditt vanlige mål · ' : '') + 'går du av et annet sted? ' + (_svÅpen ? '▴' : '▾') + '</button>'
+    ? '<button type="button" class="sv-bytt" data-sv-apne="1">' + (dir._målKjent ? '<span class="sv-lead">ditt vanlige mål</span>' : '') + '<span class="sv-hoved">går du av et annet sted? ' + (_svÅpen ? '▴' : '▾') + '</span></button>'
     : '<button type="button" class="sv-bytt sv-spor" data-sv-apne="1">hvor går du av? ' + (_svÅpen ? '▴' : '▾') + '</button>';
   if (!_svÅpen) return '<div class="sv-hvor">' + knapp + '</div>';
   const stops = _avstigStopp(c, dir);

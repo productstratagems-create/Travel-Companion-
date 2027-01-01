@@ -338,7 +338,7 @@ body.app-nav-visible.jny-chip-visible #s-ctas > .cta-row{
 /* ── KARTET I AVGANGSDETALJENE (v1.209.0) ─────────────────────────────── */
 .sel-pkt{width:14px;height:14px;border-radius:50%;border:2px solid #fff;
   background:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.5)}
-.sel-pkt-av{background:var(--bg);border-color:var(--accent)}
+.sel-pkt-av{background:var(--bg);border-color:var(--accent);border-width:3px}   /* ring som Reisekorts avstigning (v1.218.830) */
 .sel-pkt-label .line-badge{font-size:10px;padding:0 .3rem;margin-right:.15rem;vertical-align:1px}
 .sel-pkt-label b{text-transform:uppercase;letter-spacing:.06em;font-size:10px}
 /* Trykkbare rader: et trykk zoomer kartet dit. */

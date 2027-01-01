@@ -52,7 +52,7 @@ describe('kartet bruker det (kildebinding)', () => {
     expect(src).toMatch(/const _anbMål = _avKart && _avKart\.navn \? \{ name: _avKart\.navn, avstigning: true \} : endestoppFor\(/);
   });
   it('lappen sier «endestopp ·» uten avstigning, «av her ·» med', () => {
-    expect(src).toMatch(/\(mål\.avstigning \? 'av her · ' : 'endestopp · '\)/);   // v1.218.773: felles tegner for alle anbefalte linjer
+    expect(src).toContain("mål.avstigning ? avLappTekst(slutt.name) : 'endestopp · ' + (slutt.name || '')");   // v1.218.830: «av her» fra kartSymbol   // v1.218.773: felles tegner for alle anbefalte linjer
   });
   it('kartnøkkelen skiller avstigning og endestopp', () => {
     expect(src).toMatch(/'\|al' \+ \(_anbLinje \? _anbLinje\.length \+ ':' \+ \(_anbMål\.avstigning \? 'a' : 'e'\) \+ _anbMål\.name : '-'\)/);

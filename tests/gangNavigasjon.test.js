@@ -1,7 +1,7 @@
 // v1.218.826 — gåenavigasjon: instruksjon, gatenavn, avvik, framme, vibrasjon.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { navigasjonTilstand, lesManøvrer, varselFor, trinnFor, avvikSteg, SNU_GRADER } from '../src/gangNavigasjon.js';
+import { navigasjonTilstand, lesManøvrer, varselFor, trinnFor, avvikSteg, SNU_GRADER, NÅDD_M, alt } from '../src/gangNavigasjon.js';
 import { avstandTilRute } from '../src/gangSteg.js';
 
 const LAT = 59.9, LON = 10.7, dLat = m => m / 111320, dLon = m => m / (111320 * Math.cos(LAT * Math.PI / 180));
@@ -41,15 +41,37 @@ describe('navigasjonTilstand', () => {
     const t = navigasjonTilstand({ rute: rett, manøvrer: [], pos: på(100), kurs: 90 });
     expect(t.fase).toBe('gå'); expect(t.pilGrader).toBe(-90); expect(t.tekst).toBe('');
   });
-  it('framme: under 40 m, med side', () => {
+  it('like ved (40–20 m): med side, ikke «framme»', () => {
     const rett = [[LAT, LON], [LAT + dLat(500), LON]];
-    const t = navigasjonTilstand({ rute: rett, manøvrer: [], pos: på(480), kurs: 0, stoppNavn: 'Kantarellen' });
-    expect(t.fase).toBe('framme'); expect(t.tekst).toBe('Kantarellen er rett foran deg');
+    const t = navigasjonTilstand({ rute: rett, manøvrer: [], pos: på(470), kurs: 0, stoppNavn: 'Kantarellen' });
+    expect(t.fase).toBe('nær'); expect(t.tekst).toBe('Kantarellen er rett foran deg');
   });
   it('60 m fra stoppet er ikke «framme» ennå (grensen er 40 m)', () => {
     const rett = [[LAT, LON], [LAT + dLat(500), LON]];
     expect(navigasjonTilstand({ rute: rett, manøvrer: [], pos: på(440), kurs: 0 }).fase).toBe('gå');
-    expect(navigasjonTilstand({ rute: rett, manøvrer: [], pos: på(465), kurs: 0 }).fase).toBe('framme');
+    expect(navigasjonTilstand({ rute: rett, manøvrer: [], pos: på(465), kurs: 0 }).fase).toBe('nær');
+  });
+  it('framme først innen 20 m (v1.218.837), også uten rute og uten kurs', () => {
+    expect(NÅDD_M).toBe(20); const mål = på(500);
+    const f = (m, rute = null) => navigasjonTilstand({ rute, pos: på(500 - m), mål, stoppNavn: 'Kantarellen' });
+    expect(f(21).fase).toBe('nær'); expect(f(19).fase).toBe('framme'); expect(f(19).tekst).toBe('Du er framme'); expect(f(21).tekst).toBe('Kantarellen er like ved'); expect(f(60).fase).toBe('ukjent');
+  });
+  it('målet er stoppet, ikke rutas siste punkt (ruta kan ende på veien utenfor)', () => {
+    const rett = [[LAT, LON], [LAT + dLat(500), LON]];
+    expect(navigasjonTilstand({ rute: rett, pos: på(495), mål: på(500, 60) }).fase).toBe('gå');
+  });
+  it('feil vei: «snu deg» også når en sving venter lenger fram, men ikke rett ved svingen', () => {
+    expect(navigasjonTilstand({ rute, manøvrer: mans, pos: på(100), kurs: 180 })).toMatchObject({ fase: 'gå', snu: true, tekst: 'snu deg' });
+    expect(navigasjonTilstand({ rute, manøvrer: mans, pos: på(100), kurs: 0 }).fase).toBe('sving');
+    expect(navigasjonTilstand({ rute, manøvrer: mans, pos: på(180), kurs: 180 }).fase).toBe('sving');
+    expect(navigasjonTilstand({ rute, manøvrer: [], pos: på(100), kurs: 180 }).tekst).toBe('snu deg');
+  });
+  it('et rutepunkt like foran deg snur ikke pila', () => {
+    const r = [[LAT, LON], [LAT + dLat(100), LON], [LAT + dLat(100), LON + dLon(3)], [LAT + dLat(500), LON + dLon(3)]];
+    expect(Math.abs(navigasjonTilstand({ rute: r, pos: på(99), kurs: 0 }).pilGrader)).toBeLessThan(20);
+  });
+  it('samme sving varsles ikke om igjen når GPS-en vipper (Set av alle sagte)', () => {
+    const sagt = new Set(['m4:snart']); expect(alt(sagt, 'm4:snart')).toBe(true); expect(varselFor({ fase: 'sving', id: 'm4', trinn: 'snart' }, sagt)).toBeNull(); expect(varselFor({ fase: 'sving', id: 'm4', trinn: 'nå' }, sagt)).not.toBeNull();
   });
   it('ukjent posisjon eller for kort rute → ukjent', () => {
     expect(navigasjonTilstand({ rute, pos: null }).fase).toBe('ukjent'); expect(navigasjonTilstand({ rute: [[1, 1]], pos: på(0) }).fase).toBe('ukjent');
@@ -104,7 +126,7 @@ describe('kilde: selected.js', () => {
   const s = readFileSync('src/views/selected.js', 'utf8');
   it('stripa bruker navigasjonstilstanden, bare inne i gangvisningen (SVING_PÅ forblir av)', () => {
     expect(s).toContain('navigasjonTilstand({ rute: rutePts, manøvrer: approachManøvrer()');
-    expect(s).toContain('varselFor(t, _gangSistVibrert)'); expect(s).toContain('avvikBekreftet: _gangAvvik.bekreftet'); expect(s).toContain("el.style.transform = 'rotate('");
+    expect(s).toContain('varselFor(t, _gangSistVibrert)'); expect(s).toContain('avvikBekreftet: _gangAvvik.bekreftet'); expect(s).toContain('kurs: () => _gangFør ? _gangKurs(hvorErDu())');
     expect(s).toContain("'finner ny vei …'");
     expect(readFileSync('src/gangSteg.js', 'utf8')).toContain('export const SVING_PÅ = false;');
   });
@@ -115,7 +137,7 @@ describe('kilde: strupet omruting (v1.218.836)', () => {
   const s = readFileSync('src/views/selected.js', 'utf8');
   it('Gangruta sender bekreftet avvik til ensureApproach, nullstiller ved start, og sier fra ved taket', () => {
     expect(s).toContain("{ strupet: _gangFør ? { bekreftetAvvik: !!(_gangAvvik && _gangAvvik.bekreftet) } : null }");
-    expect(s).toContain('_gangStemme = false;\n  nullstillOmruting();');
+    expect(s).toContain('_gangKompassMeldt = false;\n  nullstillOmruting();');
     expect(s).toContain("omrutingGrense() ? 'fant ikke ny vei · gå mot stoppet' : 'finner ny vei …'");
   });
 });

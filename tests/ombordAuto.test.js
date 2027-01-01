@@ -274,12 +274,14 @@ describe('ganglinja fra deg til stoppet', () => {
     const s = strip('src/views/selected.js');
     // Siden v1.211.1 er streken gangruta (`gangLinje`), ikke en rett strek.
     // Påstanden er den samme: ingen strek i fart.
-    const i = s.indexOf('drawWalk(_selLayer, linje)');
-    expect(i).toBeGreaterThan(0);
+    // Siden v1.218.837 tegnes den av `_tegnGang`, som får svaret inn som `visGang`.
+    expect(s.indexOf('drawWalk(_selGangLag, linje)')).toBeGreaterThan(0);
     expect(s).toMatch(/const gå = hvorErDu\(\)\.gangGjelder;/);
     // Og at `if`-en BRUKER svaret. Første utgave så bare at uttrykket stod
     // like før streken — mutanten som lot `if`-en ignorere det overlevde.
-    expect(s.slice(i - 300, i)).toMatch(/if \(gå && harPåstigning\) \{\s*const linje = gangLinje\(/);
+    expect(s).toMatch(/const linje = visGang && på \? gangLinje\(/);
+    const kall = [...s.matchAll(/_tegnGang\(gangrute, harPåstigning \? påstigning : null, ([^;]*)\);/g)].map(m => m[1]);
+    expect(kall).toEqual(['gå || !!_gangFør', 'gå']);   // i fart bare når brukeren selv har startet navigasjonen
   });
 
   it('og tavla er dekket av isWalkActive, som alt sjekker farten', () => {

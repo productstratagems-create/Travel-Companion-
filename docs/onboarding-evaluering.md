@@ -433,3 +433,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 346 | 1.218.834 | Telefonens kompass i Gangruta: kjegle og «snu deg» følger telefonen, GPS-kurs når du går fort. | Onboarding: finner/forstår/verdi — retning også stille |
 | 347 | 1.218.835 | Gatevisning i 3D (three.js, lastet ved behov): heading-up bånd med svingpiler og mål. | Onboarding: finner/forstår/verdi — se svingen foran deg |
 | 349 | 1.218.836 | Strupet omruting i Gangruta: ruta stille på ruta, ny høyst hvert 20. s og 5 ganger. | Onboarding: finner/forstår/verdi — ruta står stille |
+| 350 | 1.218.837 | Gangnavigasjonen hele turen: framme, ny rute uten å lukke, prikken følger deg, jevn kjegle. | Onboarding: finner/forstår/verdi — hjelpen står til du er framme |

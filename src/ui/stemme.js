@@ -1,11 +1,13 @@
 /**
  * STEMMEVEILEDNING (v1.218.833, valgfri, av som standard). Store navigasjonsapper sier svingene høyt; en gående har ofte telefonen i lomma. `speechSynthesis` finnes i nettleseren (ingen ekstern tjeneste), men må startes av et trykk, og norsk stemme finnes ikke overalt. Ren unntatt `si`.
  */
+import { alt } from '../gangNavigasjon.js';
 const TALL = n => String(n);
 /** Setningen som sies for en navigasjonstilstand (gangNavigasjon.js), eller null. */
 export function stemmeTekst(t) {
   if (!t) return null;
   if (t.fase === 'framme') return 'Du er framme';
+  if (t.fase === 'nær') return t.tekst || null;
   if (t.fase === 'avvik') return 'Finner ny vei';
   if (t.fase === 'gå' && t.snu) return 'Snu deg';
   if (t.fase !== 'sving' || !Number.isFinite(t.m)) return null;
@@ -20,9 +22,10 @@ export function taleFor(t, sist) {
   let nøkkel = null;
   if (t.fase === 'sving' && t.id && (t.trinn === 'forvarsel' || t.trinn === 'snart' || t.trinn === 'nå')) nøkkel = t.id + ':' + t.trinn;
   else if (t.fase === 'framme') nøkkel = 'framme';
+  else if (t.fase === 'nær') nøkkel = 'nær';
   else if (t.fase === 'avvik') nøkkel = 'avvik';
   else if (t.fase === 'gå' && t.snu) nøkkel = 'snu';
-  if (!nøkkel || nøkkel === sist) return null;
+  if (!nøkkel || alt(sist, nøkkel)) return null;
   const tekst = stemmeTekst(t);
   return tekst ? { nøkkel, tekst } : null;
 }

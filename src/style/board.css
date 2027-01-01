@@ -939,6 +939,10 @@ html.din-rute-apen #dep-list{display:none}
 .sv-hvor{margin:.4rem 0 .2rem}
 .sv-bytt{font:inherit;font-size:13px;color:var(--accent);background:none;border:1px solid var(--line,currentColor);border-radius:6px;padding:.35rem .6rem;min-height:36px;cursor:pointer}
 .sv-bytt.sv-spor{font-weight:600}
+/* v1.218.829: «ditt vanlige mål» som egen dempet linje, hovedteksten og pilen på én linje (før brøt pilen alene på linje to) */
+.sv-bytt{display:inline-flex;flex-direction:column;align-items:flex-start;text-align:left}
+.sv-lead{font-size:11px;color:var(--text-muted);line-height:1.2}
+.sv-hoved{white-space:nowrap}
 .sv-liste{margin-top:.4rem}
 .sv-tom{font-size:12px;color:var(--text-soft)}
 .sel-sving{text-align:center;font-size:14px;font-weight:600;color:var(--accent);margin-top:.2rem}

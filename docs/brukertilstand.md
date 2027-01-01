@@ -2629,3 +2629,11 @@ Rapportert (skjermbilde 19:20, ringet): stripa øverst i det utvidede kartet var
 Også sett på skjermbildet, ikke rettet her: «ditt vanlige mål · går du av et annet sted?» brytes over to linjer, og siden står rullet med overskriften midt i bildet. I tillegg viste stripa bare tall (ingen sving) fordi ruta var rett/ikke nær en sving; det er riktig etter regelen om ingen tekst på rette strekk.
 
 Onboarding: finner — stripa står der den sto, nå synlig; forstår — uendret; verdi — tallene og «gå senest» kan leses.
+
+## 405. «Går du av et annet sted?» brytes ikke lenger (v1.218.829)
+
+Rapportert via skjermbilde (§404): «ditt vanlige mål · går du av et annet sted? ▾» brøt slik at pilen sto alene på linje to. Nå er «ditt vanlige mål» en egen dempet linje (`.sv-lead`, 11 px) over hovedteksten med pilen (`.sv-hoved`, `nowrap`); uten vanlig mål er knappen én linje som før. Trykkflate og funksjon uendret. Testet (`tests/hvorAvKnapp.test.js`) med mutanter M1170–M1173 (M1173 overlevde først fordi mutanten traff feil regel; målrettet på nytt og fanget) og bildesjekk 390 px mørk. IKKE verifisert: ekte telefon og lange stoppnavn.
+
+Ikke endret: at siden står rullet med overskriften midt i bildet er utvidet kart (kart øverst, innhold under), ikke en feil.
+
+Onboarding: finner — samme sted; forstår — målet og handlingen er to tydelige linjer; verdi — knappen leses uten å gjette.

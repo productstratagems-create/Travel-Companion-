@@ -2551,3 +2551,11 @@ Rapportert (15:09): menyen under «Lagre» åpnet seg og lukket seg straks, så 
 Testet rent i jsdom (toggle-lytter, `reiselop` setter `open` fra kalleren) og med 7 mutanter. IKKE prøvd på telefon med ekte sekundtikk; full `renderSelected` lar seg ikke bygge i testmiljøet, så selve gjentegningen er bundet av kildetest, ikke kjørt.
 
 Onboarding: finner — Lagre ▾ som før; forstår — menyen blir stående åpen til du lukker den; verdi — de fire knappene er faktisk nåbare.
+
+## 396. Ankomst: sted og tid hører sammen (v1.218.820)
+
+Rapportert (15:28): «→ målet ditt 16:21», men linja stopper på Oslo S 16:14; 16:21 er tiden du er framme etter 7 min gange. «målet ditt» (§394) rettet bare ordet. Årsak: `findArr(…, dir.to)` fant ikke stoppet `dir.to` på linja (mål gitt som koordinat, eller et stopp linja ikke går til) og falt til `_finalArrival` (slutten av siste etappe, gange inkludert), mens navn og spor ved siden av hørte til noe annet. Nå: ren `ankomstRader` (`src/ui/ankomstFakta.js`): er mål-stoppet på linja, én rad som før; ellers rad 1 = stoppet linja går til med egen tid og eget spor (ny `_alightArrival` i `adapt.js`), og, bare når en gåtur følger, rad 2 = «gå 7 min til målet ditt · 16:21 · 32 min» (reisetid på siste rad).
+
+Målt på statisk fikstur (390 px, mørk, ekte `sammendragHtml`-HTML og bygd CSS): to rader som over. Testet med 7 mutanter; én (datofeltnavnet `expectedArrivalTime`) er ekvivalent i fiksturen (aimed = expected) og fanges ikke av tester; `_alightArrival: null` fanges. IKKE gjort: det foldede rutenettet for enkeltreiser (`jd-*`) og «framme»-tidene på radene i Tavla/Reisekort er ikke sjekket for samme feil; IKKE sett i hele appen (Entur nås ikke herfra).
+
+Onboarding: finner — ankomsten står der den alltid sto, nå som to rader når du må gå; forstår — stedet og tiden hører til hverandre; verdi — du ser når linja slipper deg av og når du er framme.

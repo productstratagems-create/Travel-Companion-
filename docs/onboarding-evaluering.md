@@ -416,3 +416,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 329 | 1.218.817 | Fokus-knappen flyttet fra flytende pille til toppraden på Avgangsdetaljer. | Onboarding: finner/forstår/verdi — som på Reisekort |
 | 330 | 1.218.818 | «Destination» erstattet av «målet ditt» (målNavn/MÅL_ORD); ankomstspor ikke ved mål. | Onboarding: finner/forstår/verdi — klarere ord |
 | 331 | 1.218.819 | Lagre ▾ og «hvis byttet ryker» husker åpen tilstand (lukket seg ved hver gjentegning). | Onboarding: finner/forstår/verdi — nåbare knapper |
+| 332 | 1.218.820 | Ankomst delt i avstigning (linjas tid/spor) og mål (etter gange). | Onboarding: finner/forstår/verdi — sted og tid hører sammen |

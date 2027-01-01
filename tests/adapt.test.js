@@ -268,6 +268,13 @@ describe('adaptTripPattern — metro then walk to destination', () => {
     expect(result._alightName).toBe('Hellerud');
   });
 
+  // v1.218.820 — ankomsten på linja, ikke sluttiden etter gåturen (16:14 vs 16:21 i skjermbildet).
+  it('_alightArrival is the vehicle leg arrival, earlier than _finalArrival when a walk follows', () => {
+    expect(typeof result._alightArrival).toBe('string');
+    expect(new Date(result._alightArrival).getTime()).toBeLessThan(new Date(result._finalArrival).getTime());
+    expect(new Date(result._finalArrival).getTime() - new Date(result._alightArrival).getTime()).toBe(result._alightWalkMins * 60000);
+  });
+
   it('_alightWalkMins is the walk that follows, from the foot legs own times', () => {
     expect(result._alightWalkMins).toBe(13);
   });

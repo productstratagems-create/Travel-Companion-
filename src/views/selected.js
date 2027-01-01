@@ -33,6 +33,7 @@ import { gnistHtml } from '../ui/gnist.js';
 import { oppRadHtml } from '../ui/opplevelserRad.js';
 import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { reiselop, reiseSammendrag, kartPunkter, kartUtsnitt } from '../ui/reiselop.js';
+import { ankomstRader } from '../ui/ankomstFakta.js';
 import { flyAvDetaljHtml } from '../ui/flyFrist.js';
 import { visStopp, målNavn, MÅL_ORD } from '../stopId.js';
 import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
@@ -145,7 +146,7 @@ function leaveByMsg(rcls, mtl, depTs, now) {
  * Ren, så innholdet prøves uten DOM.
  */
 export function sammendragHtml(o) {
-  const { fra, spor, avg, rute, sanntid, til, ank, min, ankSpor, belegg: bl } = o || {};
+  const { fra, spor, avg, rute, sanntid, til, ank, min, ankSpor, belegg: bl, rader } = o || {};
   if (!Number.isFinite(avg)) return '';
   const forsinkMin = Number.isFinite(rute) ? Math.round((avg - rute) / 60000) : 0;
   const tidsmerke = sanntid
@@ -158,7 +159,15 @@ export function sammendragHtml(o) {
     + (forsinkMin >= 2 ? '<span class="ss-forsink">+' + forsinkMin + '</span>' : '')
     + tidsmerke
     + '</div>';
-  const linje2 = Number.isFinite(ank)
+  // RADER (v1.218.820): avstigning og mål hver for seg når en gåtur følger (ui/ankomstFakta.js).
+  const radHtml = r => '<div class="ss-rad ss-ank">'
+    + '<span class="ss-pil" aria-hidden="true">→</span>'
+    + '<span class="ss-sted">' + (r.gå ? 'gå ' + varighetTekst(r.gå) + ' til ' : '') + esc(r.sted || '') + '</span>'
+    + (r.spor ? '<span class="ss-spor">' + esc(r.spor) + '</span>' : '')
+    + '<span class="ss-tid">' + clk(r.ms) + '</span>'
+    + (Number.isFinite(r.min) ? '<span class="ss-min">' + varighetTekst(r.min) + '</span>' : '')
+    + '</div>';
+  const linje2 = Array.isArray(rader) && rader.length ? rader.map(radHtml).join('') : Number.isFinite(ank)
     ? '<div class="ss-rad ss-ank">'
       + '<span class="ss-pil" aria-hidden="true">→</span>'
       + '<span class="ss-sted">' + esc(til || '') + '</span>'
@@ -1270,6 +1279,12 @@ export function renderSelected() {
       fra: visStopp(cleanName(c._gåTil ? c._gåTil.navn : c._fra ? c._fra.name : dir.from)), spor: plattformTekst(quay, depMode(c)),
       avg: depTs, rute: c.aimedDepartureTime ? new Date(c.aimedDepartureTime).getTime() : NaN, sanntid: !!c.realtime,
       til: målNavn(dir.to) ? visStopp(cleanName(dir.to)) : MÅL_ORD, ank: arrT ? new Date(arrT).getTime() : NaN, min: tmin,
+      // Stedet og tiden hører sammen (v1.218.820): linjas eget stopp og egen tid, og målet etter gåturen som egen rad.
+      rader: ankomstRader({
+        påLinja: arr ? { navn: målNavn(dir.to) ? visStopp(cleanName(dir.to)) : MÅL_ORD, spor: plattformTekst(c._arrQuay, depMode(c)), ms: new Date(arr.expectedArrivalTime || arr.aimedArrivalTime).getTime() } : null,
+        alight: c._alightName && c._alightArrival ? { navn: visStopp(cleanName(c._alightName)), spor: plattformTekst(c._arrQuay, depMode(c)), ms: new Date(c._alightArrival).getTime() } : null,
+        finalMs: arrT ? new Date(arrT).getTime() : NaN, gåMin: c._alightWalkMins, målNavn: målNavn(dir.to) ? visStopp(cleanName(dir.to)) : MÅL_ORD, min: tmin,
+      }),
       ankSpor: målNavn(dir.to) ? plattformTekst(c._arrQuay, depMode(c)) : '',   // sporet hører til stoppet du går av på, ikke til «målet ditt» (v1.218.818)
       belegg: c._belegg ? belegg({ status: c._belegg }) : null,
     })

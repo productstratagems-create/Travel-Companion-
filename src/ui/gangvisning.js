@@ -16,3 +16,13 @@ export function gangStripe({ navn, distM, mins, senestTekst, fmtVarighet }) {
   if (senestTekst) ledd.push('gå senest ' + senestTekst);
   return ledd.join(' · ');
 }
+
+/**
+ * STRIPAS TOPP (v1.218.828). Rapportert med skjermbilde: stripa øverst i det utvidede kartet var klippet av statuslinja, som appen tegner OPPÅ siden. Stripa står `margin` px under det som er synlig: under statuslinja når kartets topp er bak den, ellers under kartets egen topp. Ren (px).
+ * @param kartTopp    kartets topp i viewporten (getBoundingClientRect().top)
+ * @param statusBunn  bunnen av det faste statuslaget (høyden på body::before)
+ */
+export function stripeTopp(kartTopp, statusBunn, margin = 10) {
+  const k = Number.isFinite(kartTopp) ? kartTopp : 0, s = Number.isFinite(statusBunn) ? statusBunn : 0;
+  return Math.max(margin, Math.round(s - k + margin));
+}

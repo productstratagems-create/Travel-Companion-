@@ -38,7 +38,7 @@ import { ankomstRader } from '../ui/ankomstFakta.js';
 import { stegMål } from '../ui/avgangSteg.js';
 import { påLappTid } from '../ui/påLappTid.js';
 import { punktIRekter } from '../ui/glyfHindring.js';
-import { gangvisningVis, gangStripe } from '../ui/gangvisning.js';
+import { gangvisningVis, gangStripe, stripeTopp } from '../ui/gangvisning.js';
 import { holdVåken } from '../ui/vekkelås.js';
 import { fartMedRo } from '../kartSteg.js';
 import { flyAvDetaljHtml } from '../ui/flyFrist.js';
@@ -448,7 +448,7 @@ function _gangvisning(på, dep, pad) {
   } else {
     _gangFør = { expanded: mapEl.classList.contains('expanded') }; _gangDep = dep;
     mapEl.classList.add('expanded'); document.documentElement.classList.add('map-open'); fitExpandedMap(mapEl, true);
-    const d = document.createElement('div'); d.className = 'sel-gang-stripe'; d.innerHTML = _gangStripeHtml(dep); wrap.appendChild(d);
+    const d = document.createElement('div'); d.className = 'sel-gang-stripe'; d.innerHTML = _gangStripeHtml(dep); wrap.appendChild(d); _gangStripeTopp(d);
     settVerktøy(_selMap, 'gang', { aktiv: true, tekst: 'Tilbake fra gangruta' });
     _gangStart();
   }
@@ -460,8 +460,17 @@ function _gangvisning(på, dep, pad) {
     else if (åpen && _selGeo) ramme(_selMap, (_selGeo.alt.length ? _selGeo.alt : _selFrame).concat(_selGå), ZOOM.REISE, { pad, animer: true });
   }, 340);
 }
+/** Stripa under statuslinja, uansett rulleposisjon (v1.218.828). */
+function _gangStripeTopp(bar) {
+  const wrap = document.getElementById('sel-map-wrap');
+  if (!bar || !wrap) return;
+  const statusBunn = parseFloat(getComputedStyle(document.body, '::before').height) || 0;
+  const px = stripeTopp(wrap.getBoundingClientRect().top, statusBunn) + 'px';
+  if (bar.style.top !== px) bar.style.top = px;
+}
 function _oppdaterGangStripe(dep) {
   const bar = _gangFør && document.querySelector('#sel-map-wrap .sel-gang-stripe');
+  if (bar) _gangStripeTopp(bar);
   if (bar) { const t = _gangStripeHtml(dep); if (bar.innerHTML !== t) bar.innerHTML = t; }
 }
 let _selPåMark = null, _selPåHtml = '';   // PÅ-lappen (v1.218.822): gangtiden oppdateres uten å bygge kartet om

@@ -119,3 +119,12 @@ export function findStop(list, want) {
 export function visStopp(s) {
   return String(s || '').replace(/,.*$/, '').trim();
 }
+
+/**
+ * MÅLET SOM BRUKEREN SER DET (v1.218.818). Journey Planner kaller et mål gitt som koordinat «Destination». Det er ikke et navn (rapportert med skjermbilde: «Destination gir ikke mening»). Ett sted bestemmer hva som er et ekte navn: tomt og plassholderen gir `null`; alt annet (også «Destination vest») er navnet. Lesere som viser målet bruker `målNavn(x) || MÅL_ORD`.
+ */
+export const MÅL_ORD = 'målet ditt';
+export function målNavn(navn) {
+  const n = String(navn || '').trim();
+  return !n || /^destination$/i.test(n) ? null : n;
+}

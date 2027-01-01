@@ -414,3 +414,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 327 | 1.218.815 | Avgangsdetaljer A: «rekker ikke · mangler N min»; «+ gå til» ikke doblet når reiseplanen er åpen. | Onboarding: finner/forstår/verdi — klarere tekst |
 | 328 | 1.218.816 | Avgangsdetaljer B–D: reiseplan-sammendrag på folden, ryker-reserve foldet ved god tid, «Lagre ▾». | Onboarding: finner/forstår/verdi — folder med sammendrag/status |
 | 329 | 1.218.817 | Fokus-knappen flyttet fra flytende pille til toppraden på Avgangsdetaljer. | Onboarding: finner/forstår/verdi — som på Reisekort |
+| 330 | 1.218.818 | «Destination» erstattet av «målet ditt» (målNavn/MÅL_ORD); ankomstspor ikke ved mål. | Onboarding: finner/forstår/verdi — klarere ord |

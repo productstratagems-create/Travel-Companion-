@@ -36,6 +36,7 @@ import { reiselop, reiseSammendrag, kartPunkter, kartUtsnitt } from '../ui/reise
 import { ankomstRader } from '../ui/ankomstFakta.js';
 import { stegMål } from '../ui/avgangSteg.js';
 import { påLappTid } from '../ui/påLappTid.js';
+import { punktIRekter } from '../ui/glyfHindring.js';
 import { flyAvDetaljHtml } from '../ui/flyFrist.js';
 import { visStopp, målNavn, MÅL_ORD } from '../stopId.js';
 import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
@@ -387,7 +388,10 @@ let _selPåMark = null, _selPåHtml = '';   // PÅ-lappen (v1.218.822): gangtide
 /** Lappens innhold: linjemerke, «på», stedet, og gangtiden når gangen er det du skal gjøre nå. */
 function _påLappHtml(pk, tid) {
   const badge = pk.linje ? linjemerke({ kode: pk.linje, farge: pk.farge, linjeId: pk.linjeId, modus: pk.modus }) + ' ' : '';
-  return badge + '<b>' + esc(pk.kind) + '</b> · ' + esc(pk.tekst) + esc(tid || '');
+  // «· plattform X» er kortformens første offer (`.lapp-lang`): stedet og linja står igjen når lappene trenger plass (v1.218.823).
+  const t = String(pk.tekst || ''), i = t.indexOf(' · plattform');
+  const navn = i >= 0 ? esc(t.slice(0, i)) + '<span class="lapp-lang">' + esc(t.slice(i)) + '</span>' : esc(t);
+  return badge + '<b>' + esc(pk.kind) + '</b> · ' + navn + esc(tid || '');
 }
 function _påTid(dep, gå, avgått) {
   return påLappTid(_selGang(_selDir()), gå && !avgått, varighetTekst);
@@ -569,6 +573,8 @@ function _selVehicle(dep, legs, now) {
     return;
   }
 
+  // Ikke under kartets knapper (v1.218.823): glyfen står ikke der den ikke kan ses eller trykkes bort.
+  if (_glyfUnderKnapp(pos)) { if (_selVehMarker) { _selVehMarker.remove(); _selVehMarker = null; _selVehIconKey = null; } return; }
   const estimated = pos.src === 'rutetid';
   const key = pos.src + ':' + (pos.heading == null ? '-' : Math.round(pos.heading));
   const icon = () => makeVehicleIcon(leg.mode, (leg.color || tokens().accent), {
@@ -739,7 +745,7 @@ function _renderSelMap(dep, fromName, toName, now) {
     })
       .bindTooltip(_påLappHtml(pk, pk.kind === 'på' ? _påTid(dep, gå, avgått) : ''), {
         permanent: true, direction: pk.kind === 'av' ? 'bottom' : 'top',
-        offset: [0, pk.kind === 'av' ? 8 : -10], className: 'sel-stop-label sel-pkt-label lapp-stopp',
+        offset: [0, pk.kind === 'av' ? 8 : -10], className: 'sel-stop-label sel-pkt-label lapp-stopp' + (pk.kind === 'på' ? ' lapp-på' : ''),
       })
       .addTo(_selLayer);
     if (pk.kind === 'på') { mk._pk = pk; _selPåMark = mk; _selPåHtml = _påLappHtml(pk, _påTid(dep, gå, avgått)); }
@@ -862,6 +868,14 @@ function _renderSelMap(dep, fromName, toName, now) {
   _selVehicle(dep, legs, now);
 }
 
+function _glyfUnderKnapp(pos) {
+  try {
+    const c = _selMap.getContainer().getBoundingClientRect(), p = _selMap.latLngToContainerPoint([pos.lat, pos.lon]);
+    const rekter = [...document.querySelectorAll('#sel-map-wrap .leaflet-control, #sel-map-wrap .map-verktoy, #sel-map-expand')].map(e => e.getBoundingClientRect())
+      .filter(r => r.width).map(r => ({ left: r.left - c.left, right: r.right - c.left, top: r.top - c.top, bottom: r.bottom - c.top }));
+    return punktIRekter(p, rekter);
+  } catch (_) { return false; }
+}
 /** RUTA FOR AVGANGEN SOM VISES (review 2026-11-10): dens egen når den har en
  *  (en etappe i reiseplanen), ellers den aktive. Én definisjon for skjermen. */
 /* ── HVOR GÅR DU AV? (v1.218.181) ─────────────────────────────────────

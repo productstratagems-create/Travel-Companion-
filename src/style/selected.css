@@ -51,6 +51,7 @@
 /* The last of the dead air, and scoped to this screen: .screen-header is
    shared by every view, and the step buttons are only tight here. */
 #v-selected .screen-header{margin-bottom:1rem}
+#v-selected .screen-header .nav-back{margin-right:.9rem}   /* luft mellom «← avganger» og tittelen (v1.218.823) */
 #v-selected .sel-weather{margin-bottom:.5rem}
 
 /* 2rem → 1.25rem, which is the value .is-focus already used. One number for

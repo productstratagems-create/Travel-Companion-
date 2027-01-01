@@ -2577,3 +2577,11 @@ Bestilt: kartet på Avgangsdetaljer er uryddig og ikke i samsvar med Reisekort. 
 IKKE gjort: felles symbolspråk (målpinne, AV-punkt som Reisekorts «av her») og kartet etter steg. Perler, plattformer og opplevelsesikoner er allerede avgrenset (perler av når det ikke er plass, opplevelser bare når «ved målet» er åpnet), så jeg vet ikke hva som er «uryddig» uten et skjermbilde. IKKE sett mot ekte data; mutanter M1100–M1105 testet.
 
 Onboarding: finner — lappen sto der fra før; forstår — tallet står ved stoppet, som på Reisekort; verdi — du ser hvor lenge du må gå uten å lese teksten over kartet.
+
+## 399. Kartet på Avgangsdetaljer: det du skal gjøre nå står først (v1.218.823)
+
+Rapportert med skjermbilde (17:47, 73 → 81, før avgang): kartet viste to tunge lapper, «BYTT · plattform A» og «AV · plattform D», men ingen lapp for påstigningen du skal gå til; glyfen lå under utvid-knappen; overskriften leste «AVGANGERAVGANGSDETALJER». Årsak: PÅ, BYTT og AV var alle `lapp-stopp` (samme prioritet), og blant like viktige avgjør bare «sto sist». Nå: PÅ har egen type `påstigning` (klasse `lapp-på`, prioritet 0.5, foran stopp 1) i `lappPlass.js`; «· plattform X» ligger i `.lapp-lang`, så kortformen beholder linje og sted når lappene trenger plass (som Reisekorts lapper); glyfen tegnes ikke under kartets knapper (`punktIRekter`); luft mellom tilbake og tittel. Ingenting kastes: plattformteksten foldes bort i kortformen og står igjen når det er plass og i «hele reisen».
+
+Testet rød→grønn (PÅ taper mot BYTT uten `lapp-på`), 7 mutanter (M1110–M1116). IKKE sett mot ekte data/fliser. Gangrutens snirklete prikkesky (form fra Valhalla) er ikke endret. Tomme piler i skjermbildet: trolig versjon før v1.218.821; sjekkes når appen er oppdatert.
+
+Onboarding: finner — lappene står der de sto; forstår — «på» er alltid synlig og først; verdi — du ser hvor du går uten at senere stopp dekker det.

@@ -2535,3 +2535,11 @@ Rapportert med skjermbilder (13:02): den flytende pillen «Fokusvisning · skjul
 Målt på statisk fikstur (390 px, mørk, bygd CSS): pillen 32×32 px i toppraden, `position:static`, overlapper ikke `.cta-row`. IKKE sett i hele appen med ekte navigasjon (Entur nås ikke herfra). Toppraden er smal (tilbake, tittel, pille, ⋮): på 390 px rommer den alle fire i fiksturen; kortere skjermer er ikke prøvd.
 
 Onboarding: finner — Fokus-knappen står i toppen som på Reisekort; forstår — ◐ = Fokus, ☰ = alt (aria-label sier «Fokusvisning · skjul igjen»); verdi — REIS-raden er fri.
+
+## 394. «Destination» gir ikke mening: målet får et ekte navn eller «målet ditt» (v1.218.818)
+
+Rapportert med skjermbilde (15:04): «→ Destination plattform 8», «ved Destination», «Gå 7 min til Destination». «Destination» er Journey Plannerens plassholder for et koordinat-mål uten navn; `dir.to` var selv plassholderen, så navnet lekket gjennom alle lesere. Nå én definisjon, `målNavn()` / `MÅL_ORD` (`src/stopId.js`): tomt og plassholderen (uavhengig av store bokstaver; «Destination vest» er et ekte navn) gir «målet ditt». Brukt i sammendragets «til», «ankommer»-etiketten, «ved …»-knappen, reiseløpets siste gangrad og kartlappen (`selected.js`). Ankomstsporet («plattform 8», som hører til stoppet du går av på) står ikke lenger ved «målet ditt».
+
+**IKKE funnet:** hvilken inngang som setter `dir.to = 'Destination'` (kandidater: lagret/delt reise, Utflukt/Utforsk-mål, plan-ledd). Rettelsen er på leserne; kilden kan spores når du sier hvordan du kom til avgangen. Andre visninger enn `selected.js` (Tavla, Reise, Underveis) er ikke gjennomgått for rå `dir.to`. IKKE sett i hele appen.
+
+Onboarding: finner — samme steder som før; forstår — «målet ditt» er et ord alle leser; verdi — ingen plassholder i det som skal være klokkeklart.

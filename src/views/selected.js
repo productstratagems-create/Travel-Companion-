@@ -34,7 +34,7 @@ import { oppRadHtml } from '../ui/opplevelserRad.js';
 import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { reiselop, reiseSammendrag, kartPunkter, kartUtsnitt } from '../ui/reiselop.js';
 import { flyAvDetaljHtml } from '../ui/flyFrist.js';
-import { visStopp } from '../stopId.js';
+import { visStopp, målNavn, MÅL_ORD } from '../stopId.js';
 import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
 import { hentKaiKoder, plattformFakta } from '../api/kaiKode.js';
 import { faktaTekst, kjøreretning } from '../plattformFakta.js';
@@ -739,7 +739,7 @@ function _renderSelMap(dep, fromName, toName, now) {
       + '<circle cx="11" cy="11" r="4.5" fill="#b8860b"/></svg>';
     L.marker([destLL.lat, destLL.lon], {
       icon: L.divIcon({ className: '', html: pinHtml, iconSize: [20, 28], iconAnchor: [10, 28] }),
-    }).bindTooltip(dir.to || 'Destinasjon', { permanent: true, direction: 'top', offset: [0, -30], className: 'sel-stop-label lapp-stopp' })
+    }).bindTooltip(målNavn(dir.to) || 'Destinasjon', { permanent: true, direction: 'top', offset: [0, -30], className: 'sel-stop-label lapp-stopp' })
       .addTo(_selLayer);
 
     // The walk itself comes from the itinerary, not from a second query.
@@ -890,7 +890,7 @@ export function _hvorAvHtml(c, dir) {
 }
 /* OPPLEVELSER VED MÅLET (v1.218.678, easter egg): én liten knapp ved ankomsten. Henter først ved trykk (aldri av seg selv), viser inntil fem, sier tomt og feil hver for seg. */
 let _opp = { nøkkel: null, åpen: false, res: undefined, mål: null, vist: OPP_MAKS };   // res: undefined = ikke hentet, 'henter', ellers svaret (eller null ved feil)
-const _oppMål = (c, dir) => c ? målStopp(_avstigStopp(c, dir), { toStopId: dir && dir.toStopId, toName: dir && dir.to, toLat: dir && dir._toLat, toLon: dir && dir._toLon }) : null;
+const _oppMål = (c, dir) => { const m = c ? målStopp(_avstigStopp(c, dir), { toStopId: dir && dir.toStopId, toName: dir && dir.to, toLat: dir && dir._toLat, toLon: dir && dir._toLon }) : null; return m && !målNavn(m.navn) ? { ...m, navn: MÅL_ORD } : m; };   // «ved Destination» → «ved målet ditt» (v1.218.818)
 const _oppNøkkel = (c, m) => ((c && c.serviceJourney && c.serviceJourney.id) || '') + '|' + (m ? m.id : '');
 /* «VED MÅLET» I AVGANGSDETALJENE (v1.218.716, trinn 2): stedsgruppene du har valgt i Reisekort (☕) ved reisens mål, vær VED MÅLET ved ankomst, og ✦ opplevelser som siste rad. Henter først når du har valgt grupper;
  * samme cache som Reisekort (stederVedStopp). Uten valgte grupper er alt som før (bare ✦). Været i `sel-weather` under er derimot der DU står, ikke målet — urørt. */
@@ -1179,7 +1179,7 @@ export function renderSelected() {
      * mellom etappene to ganger med to ulike minutter, plattform bare fra
      * etappe to, og ingen dom om byttet. Se `ui/reiselop.js`. */
     journeyDetail = reiselop(c._allLegs || c._legs, {
-      fra: dir.from, til: dir.to, ekstraMin: loadWalkBuffer(),
+      fra: dir.from, til: målNavn(dir.to) || MÅL_ORD, ekstraMin: loadWalkBuffer(),
       etterBytte: b => _oppBytteHtml(c, b),   // ✦ ved hvert bytte (v1.218.685)
       neste: _neste,
       // Trinnfri fra stoppestedsregisteret, når den er kjent. Spørsmålet
@@ -1206,7 +1206,7 @@ export function renderSelected() {
       + '</div>'
       + (arrT
         ? '<div class="jd-cell">'
-          + '<div class="jd-label">ankommer ' + esc(jdEtikett(jdDag(depTs, arrT, now).ank, visStopp(cleanName(dir.to)))) + '</div>'
+          + '<div class="jd-label">ankommer ' + esc(jdEtikett(jdDag(depTs, arrT, now).ank, målNavn(dir.to) ? visStopp(cleanName(dir.to)) : MÅL_ORD)) + '</div>'
           + '<div class="jd-val arrival">' + clk(arrT) + '</div>'
           + '<div class="jd-sub">'
           + (tmin ? reisetidTekst(tmin) + ' reise' : '')
@@ -1260,8 +1260,8 @@ export function renderSelected() {
     + sammendragHtml({
       fra: visStopp(cleanName(c._gåTil ? c._gåTil.navn : c._fra ? c._fra.name : dir.from)), spor: plattformTekst(quay, depMode(c)),
       avg: depTs, rute: c.aimedDepartureTime ? new Date(c.aimedDepartureTime).getTime() : NaN, sanntid: !!c.realtime,
-      til: visStopp(cleanName(dir.to)), ank: arrT ? new Date(arrT).getTime() : NaN, min: tmin,
-      ankSpor: plattformTekst(c._arrQuay, depMode(c)),
+      til: målNavn(dir.to) ? visStopp(cleanName(dir.to)) : MÅL_ORD, ank: arrT ? new Date(arrT).getTime() : NaN, min: tmin,
+      ankSpor: målNavn(dir.to) ? plattformTekst(c._arrQuay, depMode(c)) : '',   // sporet hører til stoppet du går av på, ikke til «målet ditt» (v1.218.818)
       belegg: c._belegg ? belegg({ status: c._belegg }) : null,
     })
     // Rett under avgang/ankomst — der svaret hører hjemme (v1.218.181).

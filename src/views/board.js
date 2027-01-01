@@ -6,6 +6,7 @@ import { snapPos } from '../ui/kartHysterese.js';
 import { aktiverReisekort, reisekortBunn } from '../ui/reisekort.js';
 import { erHelgLik } from '../dagtype.js';
 import { festLappRydding } from '../ui/lappPlass.js';
+import { målLappTekst } from '../ui/kartSymbol.js';
 import { stoppLinjerLapp, ruteAvgangerFra } from '../ui/stoppLapp.js';
 import { ZOOM, ramme } from '../ui/kartRamme.js';
 import { posGrå } from '../position.js';
@@ -13,7 +14,7 @@ import { linjemerke } from '../ui/linjemerke.js';
 import config from '../config.js';
 import { erInnstilt } from '../innstilt.js';
 import { gangGjelder, I_FART_NOTIS } from '../api/ombord.js';
-import { stopKey } from '../stopId.js';
+import { stopKey, målNavn, MÅL_ORD } from '../stopId.js';
 import { liveness } from '../api/liveness.js';
 import { normMode } from '../api/stopCats.js';
 import { enturFetch } from '../api/http.js';
@@ -1713,7 +1714,7 @@ function renderLineRoute(visibleDeps, vehicles) {
   // already been framed.
   if (destIsVenue && dir._toLat && dir._toLon) {
     L.marker([dir._toLat, dir._toLon], { icon: _makeDestIcon() })
-      .bindTooltip(dir.to || 'Destinasjon', { permanent: false, direction: 'top', offset: [0, -32], className: 'map-label' })
+      .bindTooltip(målLappTekst(målNavn(dir.to)) || MÅL_ORD, { permanent: false, direction: 'top', offset: [0, -32], className: 'map-label' })
       .addTo(_bRouteLayer);
     // No foot leg in this response — an old cached board, or the minimal
     // retry. Say the walk exists rather than leaving the pin unconnected.

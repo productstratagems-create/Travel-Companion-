@@ -21,6 +21,11 @@ describe('begge kart bruker den', () => {
     expect(auto).toContain('avLappTekst(slutt.name)');
     expect(sel).not.toContain("'Destinasjon'");
   });
+  it('Tavla: målnålen har samme reserve, og ingen kartfil gjetter «Destinasjon»', () => {
+    const b = readFileSync('src/views/board.js', 'utf8');
+    expect(b).toContain('.bindTooltip(målLappTekst(målNavn(dir.to)) || MÅL_ORD,');
+    expect(b).not.toContain("'Destinasjon'");
+  });
   it('REPRODUKSJON: AV-lappen i avgangsdetaljer sier «av her · Navn», plattformen i kortformen', () => {
     const h = _påLappHtml({ kind: 'av', tekst: 'Jernbanetorget · plattform 3' }, '');
     expect(h).toContain('<b>av her</b> · Jernbanetorget'); expect(h).toContain('<span class="lapp-lang"> · plattform 3</span>');

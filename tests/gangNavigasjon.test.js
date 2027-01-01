@@ -110,3 +110,12 @@ describe('kilde: selected.js', () => {
   });
   it('sier fra når gatenavn mangler', () => { expect(s).toContain('uten gatenavn'); });
 });
+
+describe('kilde: strupet omruting (v1.218.836)', () => {
+  const s = readFileSync('src/views/selected.js', 'utf8');
+  it('Gangruta sender bekreftet avvik til ensureApproach, nullstiller ved start, og sier fra ved taket', () => {
+    expect(s).toContain("{ strupet: _gangFør ? { bekreftetAvvik: !!(_gangAvvik && _gangAvvik.bekreftet) } : null }");
+    expect(s).toContain('_gangStemme = false;\n  nullstillOmruting();');
+    expect(s).toContain("omrutingGrense() ? 'fant ikke ny vei · gå mot stoppet' : 'finner ny vei …'");
+  });
+});

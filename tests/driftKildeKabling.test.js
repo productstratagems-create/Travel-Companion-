@@ -26,7 +26,7 @@ describe('hver skjerm sender sin kilde', () => {
   const les = f => readFileSync(f, 'utf8');
   it('auto, valgt reise og tavla', () => {
     expect(les('src/views/auto.js')).toMatch(/ensureApproach\(!_lås && hvorErDu\(\)\.gangGjelder \? userPos : null, _pl \? \{ lat: _pl\.lat, lon: _pl\.lon \} : _stop, 'auto'\)/);
-    expect(les('src/views/selected.js')).toMatch(/: null, 'valgt'\);/);
+    expect(les('src/views/selected.js')).toMatch(/: null, 'valgt',\n\s*\{ strupet:/);
     expect(les('src/views/board.js')).toMatch(/ensureApproach\(fromLL, stopLL, 'tavle'\)/);
   });
 });

@@ -13,7 +13,7 @@ import { posGråNå, walkInfo, walkMinsTo, minsToLeave, reachCls, haver, findArr
 import { gangGjelder } from '../api/ombord.js';
 import { plattformTekst } from '../bytte.js';
 import { belegg, beleggTekst } from '../api/belegg.js';
-import { ensureApproach, approachPoints, approachManøvrer } from '../api/approach.js';
+import { ensureApproach, approachPoints, approachManøvrer, nullstillOmruting, omrutingGrense } from '../api/approach.js';
 import { navigasjonTilstand, varselFor, avvikSteg, svingListe } from '../gangNavigasjon.js';
 import { taleFor, si, norskStemme } from '../ui/stemme.js';
 import { båndFra, svingMerker, målMerke } from '../gateScene.js';
@@ -465,6 +465,7 @@ function _gangFølgTrinn(now) {
 function _gangSlippFølg() { _gangFølg = false; settVerktøy(_selMap, 'følg', { skjult: false }); }
 function _gangStart() {
   _gangFølg = true; _gangFart = null; _gangStemme = false;
+  nullstillOmruting();
   leggTilVerktøy(_selMap, 'gate', { ikon: '\u{1F6E3}', tekst: 'Gatevisning', påTrykk: _gateSlå });
   leggTilVerktøy(_selMap, 'retning', { ikon: '\u{1F9ED}', tekst: 'Bruk telefonens kompass', påTrykk: async () => {
     if (_gangKompass) { _gangKompass.stopp(); _gangKompass = null; settVerktøy(_selMap, 'retning', { aktiv: false, tekst: 'Bruk telefonens kompass' }); return; }
@@ -515,7 +516,7 @@ function _gangStripeHtml(dep) {
   let hoved = '';
   if (t.fase === 'gå' && t.snu) hoved = pil + '<span class="sel-gang-tekst">' + esc(t.tekst) + '</span>';
   else if (t.fase === 'sving' || t.fase === 'framme') hoved = pil + '<span class="sel-gang-tekst">' + esc(t.tekst) + (t.gate ? '<span class="sel-gang-gate">' + esc(t.gate) + '</span>' : '') + '</span>';
-  else if (t.fase === 'avvik') hoved = 'finner ny vei …';
+  else if (t.fase === 'avvik') hoved = omrutingGrense() ? 'fant ikke ny vei · gå mot stoppet' : 'finner ny vei …';
   const mangler = (t.fase === 'sving' || t.fase === 'gå') && !approachManøvrer() ? ' <span class="sel-gang-dempet">· uten gatenavn</span>' : '';
   const liste = _gangListeHtml();
   return (hoved ? '<div class="sel-gang-hoved' + (t.trinn === 'langt' || t.trinn === 'forvarsel' ? ' sel-gang-forvarsel' : '') + '">' + hoved + '</div>' : '') + '<div class="sel-gang-info">' + esc(info) + mangler + '</div>' + liste;
@@ -827,7 +828,8 @@ function _renderSelMap(dep, fromName, toName, now) {
   const gå = hvorErDu().gangGjelder;
   const herfra = hvorErDu().ll;
   ensureApproach(gå && herfra && harPåstigning ? herfra : null,
-    harPåstigning ? { lat: påstigning.lat, lon: påstigning.lon } : null, 'valgt');
+    harPåstigning ? { lat: påstigning.lat, lon: påstigning.lon } : null, 'valgt',
+    { strupet: _gangFør ? { bekreftetAvvik: !!(_gangAvvik && _gangAvvik.bekreftet) } : null });   // Gangruta: ruta står stille på ruta, ny høyst hvert 20. s (v1.218.836)
   const gangrute = approachPoints();
   // DIAGNOSE (v1.218.631, Mortensrud-sløyfa): «gå senest» regnes til tidsstoppet (_selStoppLL), kartruta tegnes til påstigningen. Er de to ulike steder, lyver ett av dem — logges én gang per par, uten å endre noe.
   { const tl = _selStoppLL(dir); if (tl && harPåstigning) { const m = Math.round(haver(tl.lat, tl.lon, påstigning.lat, påstigning.lon)); const sig = m + '|' + (påstigning.name || ''); if (m > 150 && sig !== _gangMålAvvik) { _gangMålAvvik = sig; logMsg('gangmål avviker: tiden regnes til ett stopp, ruta tegnes til ' + (påstigning.name || '?') + ' · ' + m + ' m fra', 'warn'); } } }

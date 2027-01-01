@@ -397,3 +397,9 @@ body.app-nav-visible.jny-chip-visible #s-ctas > .cta-row{
 .sel-gang-gate{display:block;font-weight:500;font-size:13px;color:var(--text-muted)}
 .sel-gang-info{font-size:12px}
 .sel-gang-dempet{color:var(--text-muted)}
+
+/* v1.218.832: forvarsel dempet, retningskjegle på prikken */
+.sel-gang-forvarsel{opacity:.72}
+.sel-kjegle{width:64px;height:64px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from -28deg at 50% 50%,color-mix(in srgb,var(--accent) 60%,transparent) 0 56deg,transparent 56deg);
+  -webkit-mask:radial-gradient(circle,transparent 0 6px,#000 7px 32px);mask:radial-gradient(circle,transparent 0 6px,#000 7px 32px)}

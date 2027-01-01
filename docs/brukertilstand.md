@@ -2649,3 +2649,15 @@ Onboarding: finner — samme sted på kartet; forstår — samme ord på begge k
 Tavlas rutekart viste målnålen med `dir.to || 'Destinasjon'`, samme oppdiktede ord som §406 fjernet i Avgangsdetaljer. Nå `målLappTekst(målNavn(dir.to)) || MÅL_ORD`: navnet, ellers «målet ditt» (også når data har rå «Destination»). Test binder Tavla og sier at ingen av de to kartfilene har «Destinasjon» som reserve; mutanter M1190–M1191 fanget. IKKE verifisert: ekte data uten målnavn.
 
 Onboarding: finner — samme sted; forstår — samme ord som Avgangsdetaljer; verdi — ingen gjetning på nålen.
+
+## 408. Gåenavigasjon: trinn, retningskjegle, trygt avvik, «snu deg» (v1.218.832)
+
+Del 1 av «på nivå med de store». Nettsøket (Mapbox-dokumentasjon, åpne gå-navigasjonsapper, Googles Live View-sider) ga tynn men samstemt dokumentasjon; eksakte Google-terskler fant jeg ikke og påstår ikke. Utprøvd mønster vi manglet:
+- **Tre trinn per sving** (`trinnFor`: forvarsel ≤120 m dempet, snart ≤30 m, nå ≤10 m). Vibrasjon per trinn (`varselFor`): én puls ved «snart», to ved «nå», ingen ved forvarsel; erstatter `skalVibrere`.
+- **Avvik med bekreftelse** (`avvikSteg`): «finner ny vei …» først etter >35 m fra ruta i minst 2 s; én støymåling flimrer ikke lenger stripa. Selve ny rute hentes som før av `ensureApproach` (ikke strupet; gjenstår).
+- **«snu deg»** når kursen er mer enn 120° feil i forhold til ruta (pil viser retningen).
+- **Retningskjegle** på prikken din i 🚶 Gangruta (fra `kursNå`; uten kurs ingen kjegle, ingenting gjettet). Kartet forblir nord-opp (Leaflet har ikke rotasjon).
+Testet: grensene, ett varsel per trinn, bekreftelse/nullstilling, snu-grenser; mutanter M1200–M1210 (M1208 overlevde først; test på 150° og mutant fanget). Bildesjekk av dempet forvarsel og kjegle (fikstur, 390 px). IKKE verifisert: ekte GPS/kurs (kjeglen og «snu deg» avhenger av posisjonssporet), vibrasjonsmønstre på iOS (støttes ikke).
+Gjenstår (del 2, v1.218.833): stemme (valgfri), ankomst/avslutning, «alle svinger»-liste.
+
+Onboarding: finner — kjegle og trinn vises uten å slå noe på; forstår — pil, avstand og dempet forvarsel; verdi — riktig varsel på riktig tidspunkt uten støy.

@@ -428,3 +428,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 341 | 1.218.829 | «Går du av et annet sted?»: vanlig mål som egen linje, ingen brudd på pilen. | Onboarding: finner/forstår/verdi — knappen leses i ett blikk |
 | 342 | 1.218.830 | Felles symbolspråk: «av her · Navn» og målnavn på begge kart. | Onboarding: finner/forstår/verdi — ett språk på begge kart |
 | 343 | 1.218.831 | Tavla-kartets målnål: navn eller «målet ditt», ikke «Destinasjon». | Onboarding: finner/forstår/verdi — samme ord på alle kart |
+| 344 | 1.218.832 | Gåenavigasjon: trinn, retningskjegle, bekreftet avvik, «snu deg». | Onboarding: finner/forstår/verdi — varsel på riktig tidspunkt |

@@ -1,7 +1,7 @@
 // v1.218.826 — gåenavigasjon: instruksjon, gatenavn, avvik, framme, vibrasjon.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { navigasjonTilstand, lesManøvrer, skalVibrere, VIBRER_M } from '../src/gangNavigasjon.js';
+import { navigasjonTilstand, lesManøvrer, varselFor, trinnFor, avvikSteg, SNU_GRADER } from '../src/gangNavigasjon.js';
 import { avstandTilRute } from '../src/gangSteg.js';
 
 const LAT = 59.9, LON = 10.7, dLat = m => m / 111320, dLon = m => m / (111320 * Math.cos(LAT * Math.PI / 180));
@@ -55,11 +55,41 @@ describe('navigasjonTilstand', () => {
     expect(navigasjonTilstand({ rute, pos: null }).fase).toBe('ukjent'); expect(navigasjonTilstand({ rute: [[1, 1]], pos: på(0) }).fase).toBe('ukjent');
   });
 });
-describe('vibrasjon', () => {
-  const nær = { fase: 'sving', id: 'm4', m: 20 };
-  it('én gang per sving, bare når den er nær', () => {
-    expect(skalVibrere(nær, null)).toBe('m4'); expect(skalVibrere(nær, 'm4')).toBeNull();
-    expect(skalVibrere({ ...nær, m: VIBRER_M + 1 }, null)).toBeNull(); expect(skalVibrere({ fase: 'gå' }, null)).toBeNull();
+describe('trinn, varsel, avvik, snu (v1.218.832)', () => {
+  it('trinnFor: grenser 10/30/120', () => {
+    expect([5, 10, 11, 30, 31, 120, 121].map(trinnFor)).toEqual(['nå', 'nå', 'snart', 'snart', 'forvarsel', 'forvarsel', 'langt']);
+    expect(trinnFor(NaN)).toBeNull();
+  });
+  it('varselFor: ett varsel per sving og trinn, ingen for forvarsel, to pulser for «nå»', () => {
+    const snart = { fase: 'sving', id: 'm4', trinn: 'snart' }, nå = { ...snart, trinn: 'nå' };
+    expect(varselFor(snart, null)).toEqual({ nøkkel: 'm4:snart', mønster: [60] });
+    expect(varselFor(snart, 'm4:snart')).toBeNull();
+    expect(varselFor(nå, 'm4:snart')).toEqual({ nøkkel: 'm4:nå', mønster: [60, 80, 60] });
+    expect(varselFor({ ...snart, trinn: 'forvarsel' }, null)).toBeNull(); expect(varselFor({ fase: 'gå' }, null)).toBeNull();
+  });
+  it('avvikSteg: ett avvik er støy, bekreftet etter 2 s over 35 m, nullstilt når du er tilbake', () => {
+    let a = avvikSteg(null, 50, 1000); expect(a.bekreftet).toBe(false);
+    a = avvikSteg(a, 50, 2500); expect(a.bekreftet).toBe(false);
+    a = avvikSteg(a, 50, 3000); expect(a.bekreftet).toBe(true);
+    expect(avvikSteg(a, 20, 4000)).toEqual({ siden: null, bekreftet: false });
+    expect(avvikSteg(null, 35, 0).bekreftet).toBe(false);   // grensen er «over 35»
+  });
+  it('navigasjonTilstand: ubekreftet avvik gir ikke «avvik»; bekreftet gjør', () => {
+    const rett = [[LAT, LON], [LAT + dLat(500), LON]];
+    expect(navigasjonTilstand({ rute: rett, manøvrer: [], pos: på(200, 45), kurs: 0, avvikBekreftet: false }).fase).not.toBe('avvik');
+    expect(navigasjonTilstand({ rute: rett, manøvrer: [], pos: på(200, 45), kurs: 0, avvikBekreftet: true }).fase).toBe('avvik');
+  });
+  it('snudd feil vei: «snu deg»; riktig vei: tom tekst', () => {
+    const rett = [[LAT, LON], [LAT + dLat(500), LON]];
+    const feil = navigasjonTilstand({ rute: rett, manøvrer: [], pos: på(200), kurs: 180 });
+    expect(feil.fase).toBe('gå'); expect(feil.snu).toBe(true); expect(feil.tekst).toBe('snu deg');
+    expect(navigasjonTilstand({ rute: rett, manøvrer: [], pos: på(200), kurs: 0 }).tekst).toBe('');
+    expect(navigasjonTilstand({ rute: rett, manøvrer: [], pos: på(200), kurs: SNU_GRADER - 20 }).snu).toBe(false);
+    expect(navigasjonTilstand({ rute: rett, manøvrer: [], pos: på(200), kurs: 150 }).snu).toBe(true);   // mellom grensene
+  });
+  it('sving bærer trinnet', () => {
+    const t = navigasjonTilstand({ rute, manøvrer: mans, pos: på(0), kurs: 0 });
+    expect(t.trinn).toBe(trinnFor(t.m));
   });
 });
 describe('avstandTilRute', () => { it('meter til nærmeste punkt på ruta', () => { expect(Math.round(avstandTilRute(rute, på(100, 30)).d)).toBe(30); expect(avstandTilRute([], på(0))).toBeNull(); }); });
@@ -73,8 +103,8 @@ describe('kilde', () => {
 describe('kilde: selected.js', () => {
   const s = readFileSync('src/views/selected.js', 'utf8');
   it('stripa bruker navigasjonstilstanden, bare inne i gangvisningen (SVING_PÅ forblir av)', () => {
-    expect(s).toContain('navigasjonTilstand({ rute: approachPoints(), manøvrer: approachManøvrer()');
-    expect(s).toContain('skalVibrere(t, _gangSistVibrert)');
+    expect(s).toContain('navigasjonTilstand({ rute: rutePts, manøvrer: approachManøvrer()');
+    expect(s).toContain('varselFor(t, _gangSistVibrert)'); expect(s).toContain('avvikBekreftet: _gangAvvik.bekreftet'); expect(s).toContain("el.style.transform = 'rotate('");
     expect(s).toContain("'finner ny vei …'");
     expect(readFileSync('src/gangSteg.js', 'utf8')).toContain('export const SVING_PÅ = false;');
   });

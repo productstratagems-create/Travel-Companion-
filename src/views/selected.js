@@ -14,7 +14,7 @@ import { gangGjelder } from '../api/ombord.js';
 import { plattformTekst } from '../bytte.js';
 import { belegg, beleggTekst } from '../api/belegg.js';
 import { ensureApproach, approachPoints, approachManøvrer } from '../api/approach.js';
-import { navigasjonTilstand, skalVibrere } from '../gangNavigasjon.js';
+import { navigasjonTilstand, varselFor, avvikSteg } from '../gangNavigasjon.js';
 import { retningGrader } from '../stoppFakta.js';
 import { fetchJourneyMeta, fetchArrBoard } from '../api/entur.js';
 import { uthevAvgang } from '../ui/stasjonslag.js';
@@ -52,7 +52,7 @@ import { show } from '../ui/nav.js';
 import { startBoard, boardRows, RUTE_KART_FORMER, ruteFokusData, rekkeFor } from './board.js';
 import { rekkTekst, rekkLinje } from '../rekkLengerNed.js';
 import { endretFraRekk, endretMerkeHtml } from '../ui/endretSted.js';
-import { nesteSving, svingTekst, kursNå, SVING_PÅ } from '../gangSteg.js';
+import { nesteSving, svingTekst, kursNå, avstandTilRute, SVING_PÅ } from '../gangSteg.js';
 import { stopsAhead, stoppValgHtml, flettLiveKall } from '../ui/stoppVelger.js';
 import { avstigningsKilde } from '../ui/avstigningsEtappe.js';
 import { nyIkonTilstand, tegnOppIkoner } from '../ui/opplevelserKart.js';
@@ -397,9 +397,19 @@ function _gangStripeTekst(dep) {
   const ts = påstigningTs(dep), senest = Number.isFinite(ts) && w && Number.isFinite(w.mins) ? clk(ts - w.mins * 60000) : '';
   return gangStripe({ navn: visStopp(cleanName(på)), distM: w && w.dist, mins: w && w.mins, senestTekst: senest, fmtVarighet: varighetTekst });
 }
-let _gangSistVibrert = null, _gangFølg = true, _gangFart = null, _gangSluppLås = null;
+let _gangAvvik = null, _gangKjegle = null, _gangSistVibrert = null, _gangFølg = true, _gangFart = null, _gangSluppLås = null;
 /** Følg meg (v1.218.827): holder deg i bildet (panInside, ikke sentrering: Ro), og zoom etter fart med ro. Brukeren som drar i kartet eier det (kartregler §5) til «Følg meg» trykkes. */
+/** Retningskjegle på prikken din (v1.218.832): hvilken vei du går. Uten kurs ingen kjegle (ingenting gjettet). */
+function _gangKjegleOppdater() {
+  const k = kursNå(state.posTrail), h = hvorErDu();
+  if (!_gangFør || !_selMap || !h.ll || h.grå || !Number.isFinite(k)) { if (_gangKjegle) { _gangKjegle.remove(); _gangKjegle = null; } return; }
+  if (!_gangKjegle) _gangKjegle = L.marker([h.ll.lat, h.ll.lon], { icon: L.divIcon({ className: 'sel-kjegle-ikon', html: '<div class="sel-kjegle"></div>', iconSize: [64, 64], iconAnchor: [32, 32] }), interactive: false, keyboard: false, zIndexOffset: 400 }).addTo(_selMap);
+  else _gangKjegle.setLatLng([h.ll.lat, h.ll.lon]);
+  const el = _gangKjegle.getElement() && _gangKjegle.getElement().firstChild;
+  if (el) el.style.transform = 'rotate(' + Math.round(k) + 'deg)';
+}
 function _gangFølgTrinn(now) {
+  _gangKjegleOppdater();
   if (!_gangFør || !_gangFølg || !_selMap) return;
   const h = hvorErDu();
   if (!h.ll || h.grå) return;
@@ -418,6 +428,8 @@ function _gangStart() {
   _gangSluppLås = holdVåken();
 }
 function _gangSlutt() {
+  if (_gangKjegle) { _gangKjegle.remove(); _gangKjegle = null; }
+  _gangAvvik = null;
   if (_selMap) { _selMap.off('dragstart', _gangSlippFølg); settVerktøy(_selMap, 'følg', { skjult: true }); }
   if (_gangSluppLås) { _gangSluppLås(); _gangSluppLås = null; }
 }
@@ -425,15 +437,18 @@ function _gangSlutt() {
 function _gangStripeHtml(dep) {
   const info = _gangStripeTekst(dep), h = hvorErDu();
   const namn = dep && dep._rekkLengerNed ? dep._rekkLengerNed.stopp.navn : ((dep && dep._gåTil && dep._gåTil.navn) || (dep && dep._fra && dep._fra.name) || (_selDir() && _selDir().from) || '');
-  const t = h.ll && !h.grå ? navigasjonTilstand({ rute: approachPoints(), manøvrer: approachManøvrer(), pos: h.ll, kurs: kursNå(state.posTrail), stoppNavn: visStopp(cleanName(namn)) }) : { fase: 'ukjent' };
-  const v = skalVibrere(t, _gangSistVibrert);
-  if (v) { _gangSistVibrert = v; try { navigator.vibrate && navigator.vibrate(60); } catch { /* */ } }
+  const rutePts = approachPoints(), fraRute = h.ll && rutePts && rutePts.length > 1 ? avstandTilRute(rutePts.map(p => Array.isArray(p) ? { lat: p[0], lon: p[1] } : p), h.ll) : null;
+  _gangAvvik = avvikSteg(_gangAvvik, fraRute ? fraRute.d : null, Date.now());   // bekreftet avvik (v1.218.832)
+  const t = h.ll && !h.grå ? navigasjonTilstand({ rute: rutePts, manøvrer: approachManøvrer(), pos: h.ll, kurs: kursNå(state.posTrail), stoppNavn: visStopp(cleanName(namn)), avvikBekreftet: _gangAvvik.bekreftet }) : { fase: 'ukjent' };
+  const v = varselFor(t, _gangSistVibrert);
+  if (v) { _gangSistVibrert = v.nøkkel; try { navigator.vibrate && navigator.vibrate(v.mønster); } catch { /* */ } }
   const pil = Number.isFinite(t.pilGrader) ? '<span class="sel-gang-pil" style="transform:rotate(' + t.pilGrader + 'deg)" aria-hidden="true">↑</span>' : '';
   let hoved = '';
-  if (t.fase === 'sving' || t.fase === 'framme') hoved = pil + '<span class="sel-gang-tekst">' + esc(t.tekst) + (t.gate ? '<span class="sel-gang-gate">' + esc(t.gate) + '</span>' : '') + '</span>';
+  if (t.fase === 'gå' && t.snu) hoved = pil + '<span class="sel-gang-tekst">' + esc(t.tekst) + '</span>';
+  else if (t.fase === 'sving' || t.fase === 'framme') hoved = pil + '<span class="sel-gang-tekst">' + esc(t.tekst) + (t.gate ? '<span class="sel-gang-gate">' + esc(t.gate) + '</span>' : '') + '</span>';
   else if (t.fase === 'avvik') hoved = 'finner ny vei …';
   const mangler = (t.fase === 'sving' || t.fase === 'gå') && !approachManøvrer() ? ' <span class="sel-gang-dempet">· uten gatenavn</span>' : '';
-  return (hoved ? '<div class="sel-gang-hoved">' + hoved + '</div>' : '') + '<div class="sel-gang-info">' + esc(info) + mangler + '</div>';
+  return (hoved ? '<div class="sel-gang-hoved' + (t.trinn === 'langt' || t.trinn === 'forvarsel' ? ' sel-gang-forvarsel' : '') + '">' + hoved + '</div>' : '') + '<div class="sel-gang-info">' + esc(info) + mangler + '</div>';
 }
 function _gangvisning(på, dep, pad) {
   const wrap = document.getElementById('sel-map-wrap'), mapEl = document.getElementById('sel-map');

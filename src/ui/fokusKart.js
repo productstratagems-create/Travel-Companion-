@@ -37,11 +37,11 @@ export function ankomstRamme(linje) {
  * Et trinn som ikke kan tegnes (plattformer ikke hentet/ikke funnet, linja eller målet ukjent) hoppes over og det sies (`hoppetOver`, `TRINN_UKJENT`) — aldri et tomt kart. «Deg» finnes alltid.
  */
 export const ANKOMST_UKJENT_TEKST = 'Ankomst ukjent for denne linja';
-export const KART_TRINN = Object.freeze(['avgang', 'plattform', 'reise', 'ankomst']);
-export const TRINN_UKJENT = Object.freeze({ plattform: 'Plattformer ukjent for dette stoppet', reise: 'Hele reisen ukjent for denne linja', ankomst: ANKOMST_UKJENT_TEKST });
-const TRINN_NAVN = { avgang: 'deg og gangen', plattform: 'plattformen', reise: 'hele reisen', ankomst: 'ankomsten' };
-export function tilgjengeligeTrinn({ harPlattform = false, harReise = false, harAnkomst = false } = {}) {
-  return KART_TRINN.filter(t => t === 'avgang' || (t === 'plattform' && harPlattform) || (t === 'reise' && harReise) || (t === 'ankomst' && harAnkomst));
+export const KART_TRINN = Object.freeze(['avgang', 'plattform', 'reise', 'ankomst', 'ankomststopp']);
+export const TRINN_UKJENT = Object.freeze({ plattform: 'Plattformer ukjent for dette stoppet', reise: 'Hele reisen ukjent for denne linja', ankomst: ANKOMST_UKJENT_TEKST, ankomststopp: 'Ankomststoppet ukjent for denne linja' });
+const TRINN_NAVN = { avgang: 'deg og gangen', plattform: 'plattformen', reise: 'hele reisen', ankomst: 'ankomsten', ankomststopp: 'ankomststoppet' };
+export function tilgjengeligeTrinn({ harPlattform = false, harReise = false, harAnkomst = false, harAnkomststopp = false } = {}) {
+  return KART_TRINN.filter(t => t === 'avgang' || (t === 'plattform' && harPlattform) || (t === 'reise' && harReise) || (t === 'ankomst' && harAnkomst) || (t === 'ankomststopp' && harAnkomststopp));
 }
 /** Neste tilgjengelige trinn etter `side`, rundt. Ukjent side eller bare «deg» gir 'avgang'. */
 export function nesteSide(side, tilgjengelige = KART_TRINN) {
@@ -70,6 +70,16 @@ export function plattformRamme({ anbefalt = null, plattformer = null } = {}) {
   const pl = (Array.isArray(plattformer) ? plattformer : []).filter(ok);
   if (!ok(anbefalt) || !pl.length) return null;
   return { pts: [[anbefalt.lat, anbefalt.lon], ...pl.map(p => [p.lat, p.lon])], maksZoom: ZOOM.PLATTFORM };
+}
+/**
+ * ANKOMSTSTOPPET I DETALJ (v1.218.812, trinn 5): selve stoppet du skal av på. Kjente plattformer: stoppet + plattformene på plattformzoom. Ellers stoppet alene på gangzoom (`GANG`, ikke «maks» — kartregel §2, ett punkt alene).
+ * Uten koordinat: null (trinnet hoppes over).
+ */
+export function ankomststoppRamme({ stopp = null, plattformer = null } = {}) {
+  const ok = p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon);
+  if (!ok(stopp)) return null;
+  const pl = (Array.isArray(plattformer) ? plattformer : []).filter(ok);
+  return pl.length ? { pts: [[stopp.lat, stopp.lon], ...pl.map(p => [p.lat, p.lon])], maksZoom: ZOOM.PLATTFORM } : { pts: [[stopp.lat, stopp.lon]], maksZoom: ZOOM.GANG };
 }
 /** HELE REISEN: alle stoppene på den anbefalte linja (fra stoppet til målet) med koordinat, på reisezoom. Under to: null. */
 export function reiseRamme(linje) {

@@ -173,7 +173,7 @@ import { gnistHtml } from '../ui/gnist.js';
 import { fokusFilterHtml, fokusRetningHtml } from '../ui/fokusFilter.js';
 import { aktivtValgHtml, aktivtValgTekst } from '../ui/aktivtValg.js';
 import { retningPilHtml } from '../ui/retningPil.js';
-import { kartRammeValg, kartVisning, fokusKartAktiv, fokusBein, ankomstRamme, avgangRamme, sideTekst, nesteSide, tilgjengeligeTrinn, hoppetOver, trinnIkon, plattformRamme, reiseRamme, TRINN_UKJENT } from '../ui/fokusKart.js';
+import { kartRammeValg, KART_TRINN, kartVisning, fokusKartAktiv, fokusBein, ankomstRamme, avgangRamme, sideTekst, nesteSide, tilgjengeligeTrinn, hoppetOver, trinnIkon, plattformRamme, reiseRamme, ankomststoppRamme, TRINN_UKJENT } from '../ui/fokusKart.js';
 import { kortetsStopp, ankerSkjult, hodeEkstra } from '../ui/kortStopp.js';
 import { åpneOpplevelserUnderkort } from '../ui/opplevelserUnderkort.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
@@ -3841,7 +3841,7 @@ function _tegnSideKnapp(aktiv, tilg) {
   }
   _sideTilg = tilg;
   const nå = tilg.includes(_kartSide) ? _kartSide : 'avgang';
-  settVerktøy(_aMap, 'side', { ikon: trinnIkon(nå), tekst: sideTekst(nå, tilg), skjult: !aktiv, aktiv: nå !== 'avgang', merket: tilg.length < 4 });
+  settVerktøy(_aMap, 'side', { ikon: trinnIkon(nå), tekst: sideTekst(nå, tilg), skjult: !aktiv, aktiv: nå !== 'avgang', merket: tilg.length < KART_TRINN.length });
 }
 function _tegnFokusKnapp(ukjent) {
   if (!_aMap) return;
@@ -4465,18 +4465,24 @@ function _renderMap() {
   // DE FIRE TRINNENE (v1.218.811): hva kan tegnes? Plattformer hentes én gang per stopp og tegner om når de kommer; linjestoppene kommer fra kortets egen linje.
   const _anbStoppId = _fkAkt && _anbKart ? _anbKart.stoppId : null;
   if (_anbStoppId && _plattformer(_anbStoppId) === undefined && !_platHentet.has(_anbStoppId)) { _platHentet.add(_anbStoppId); _hentPlattformer(_anbStoppId).then(() => { if (_aMap) { _aKey = ''; _renderMap(); } }); }
+  // ANKOMSTSTOPPET (trinn 5, v1.218.812): siste stopp på kortlinja (samme kilde som ankomsttrinnet); plattformene hentes én gang, som for avgangsstoppet.
+  const _ankStopp = _fkAkt && _anbLinje && _anbLinje.length ? _anbLinje[_anbLinje.length - 1] : null;
+  const _ankStoppId = _ankStopp && _ankStopp.id ? _ankStopp.id : null;
+  if (_ankStoppId && _plattformer(_ankStoppId) === undefined && !_platHentet.has(_ankStoppId)) { _platHentet.add(_ankStoppId); _hentPlattformer(_ankStoppId).then(() => { if (_aMap) { _aKey = ''; _renderMap(); } }); }
+  const _ankStoppPts = _ankStopp ? ankomststoppRamme({ stopp: _ankStopp, plattformer: _ankStoppId ? _plattformer(_ankStoppId) : null }) : null;
+  const _ankStoppPl = !!(_ankStoppPts && _ankStoppPts.pts.length > 1);
   const _plattPts = _anbStoppId ? plattformRamme({ anbefalt: _stoppMedId(_anbStoppId), plattformer: _plattformer(_anbStoppId) }) : null;
   const _reisePts = _fkAkt && _anbLinje && _anbLinje.length ? (() => {
     const første = reiseRamme(_anbLinje);
     return første ? { ...første, pts: første.pts.concat(..._anbEkstra.map(x => (reiseRamme(x.l) || { pts: [] }).pts)) } : null;
   })() : null;
-  const _sideTilgNå = tilgjengeligeTrinn({ harPlattform: !!_plattPts, harReise: !!_reisePts, harAnkomst: !!_ankomstPts });
+  const _sideTilgNå = tilgjengeligeTrinn({ harPlattform: !!_plattPts, harReise: !!_reisePts, harAnkomst: !!_ankomstPts, harAnkomststopp: !!_ankStoppPts });
   _tegnSideKnapp(_fkAkt, _sideTilgNå);
   const _trinn = _fkAkt ? kartRammeValg({ fkAkt: true, side: _kartSide, tilgjengelige: _sideTilgNå }) : 'avgang';
   const _trinnAkt = _trinn !== 'avgang';
-  const _trinnPts = _trinn === 'plattform' ? _plattPts : _trinn === 'reise' ? _reisePts : _trinn === 'ankomst' ? _ankomstPts : null;
+  const _trinnPts = _trinn === 'plattform' ? _plattPts : _trinn === 'reise' ? _reisePts : _trinn === 'ankomst' ? _ankomstPts : _trinn === 'ankomststopp' ? _ankStoppPts : null;
   const key = mapKey(_stop, _kp, _andre, walkPts, openKey(_open, line))
-    + '|fk' + (_fkAkt ? (_skjulHoved ? 2 : 1) : 0) + (_trinnAkt ? 'T' + _trinn : '')
+    + '|fk' + (_fkAkt ? (_skjulHoved ? 2 : 1) : 0) + (_trinnAkt ? 'T' + _trinn + (_trinn === 'ankomststopp' && _ankStoppPl ? 'p' : '') : '')
     + '|ks' + [..._ks.ids].join(',') + '|al' + (_anbLinje ? _anbLinje.length + ':' + (_anbMål.avstigning ? 'a' : 'e') + _anbMål.name : '-')
     // GANGMINUTTENE I NØKKELEN (v1.218.232). Rapportert: «gangtid til
     // Mortensrud er nevnt to ganger og med ulik gangtid — 12 og 11 min.»
@@ -4680,8 +4686,9 @@ function _renderMap() {
     // kept every bead — 12px median where the threshold is 21.
     const pass = _aMap.getBoundsZoom(L.latLngBounds(rammePts), false, L.point(2 * FIT_PAD, 2 * FIT_PAD));
     const _rkB = reisekortBunn();   // Reisekort (v1.218.396): kortet dekker kartets nedre del; punktene rommes over det
+    const _fitTak = _rv === 'plattform' || (_rv === 'ankomststopp' && _ankStoppPl) ? ZOOM_TRINN.PLATTFORM : _rv === 'ankomststopp' ? ZOOM_TRINN.GANG : FIT_MAKS_ZOOM;   // taket fra trappa (kartregel §2), ikke et eget tall
     const passRk = _rkB > 0 ? _aMap.getBoundsZoom(L.latLngBounds(rammePts), false, L.point(2 * FIT_PAD, 2 * FIT_PAD + _rkB)) : pass;
-    _rammer(() => _aMap.setView(midtpunkt(rammePts), Math.min(_rv === 'plattform' ? ZOOM_TRINN.PLATTFORM : FIT_MAKS_ZOOM, passRk), { animate: false }));
+    _rammer(() => _aMap.setView(midtpunkt(rammePts), Math.min(_fitTak, passRk), { animate: false }));
     if (_rkB > 0) _rammer(() => _aMap.panBy([0, Math.round(_rkB / 2)], { animate: false }));
   }
 

@@ -15,8 +15,40 @@ export const FART_STØY_SIGMA = 1.5;       // nedre grense: forflytning minus s�
 export const FART_MAKS_ACC_M = 40;       // dårligere nøyaktighet enn dette (samme som ACC_GATE for prikken) gir «vet ikke», ikke fart
 export const FART_FERSK_MS = 15_000;      // nyeste fiks må være så fersk, ellers vet vi ikke hvor du er nå
 
+/**
+ * LENGRE MÅLEPERIODE (v1.218.813). Det korte vinduet (≈ 11 s) ser bare god GPS: 5 m/s er 55 m mot en støy på 30–60 m. Forflytningen vokser med tiden, støyen ikke: over 150 s (`sporVindu` i trail.js: tett hale + glissent hode) er 5 m/s
+ * 750 m. Simulert (1 Hz, faste frø): 5 m/s oppdages ved ±10 m innen ca. 30 s og ±20 m innen ca. 41 s og blir stående (99–100 % av sekundene), gående/stille/2 m/s gir fortsatt 0 falske ved ±5–20 m; ved ±35 m kom falske (3–7 av 60), derfor
+ * strengere nøyaktighetsgrense (25 m) for det lange vinduet. 3 m/s (11 km/t) er fortsatt ikke pålitelig. Prisen: første deteksjon tar 30–45 s, og «i fart» kan henge ca. 30 s etter stopp (vernet under kutter det ved god GPS).
+ */
+export const FART_LANG_MIN_SPENN_MS = 30_000;
+export const FART_LANG_MIN_FIKSER = 4;
+export const FART_LANG_MAKS_ACC_M = 25;
+export const FART_VERN_GANGFART_MS = 2.0;   // det korte vinduets ØVRE grense under dette = trygt sakte
+
+const _gyldig = f => f && Number.isFinite(f.lat) && Number.isFinite(f.lon) && Number.isFinite(f.at) && Number.isFinite(f.acc) && f.acc > 0;
+const _nedre = (p, q) => { const t = (q.at - p.at) / 1000; return t > 0 ? Math.max(0, haver(p.lat, p.lon, q.lat, q.lon) - FART_STØY_SIGMA * Math.hypot(p.acc, q.acc)) / t : 0; };
+const _øvre = (p, q) => { const t = (q.at - p.at) / 1000; return t > 0 ? (haver(p.lat, p.lon, q.lat, q.lon) + FART_STØY_SIGMA * Math.hypot(p.acc, q.acc)) / t : Infinity; };
+
+/** Fart over det lange vinduet (nedre grense, minste av hele og halvdelene — midtpunktet velges etter TID, siden halen er tett og hodet glissent) eller null. Ren. */
+export function langFart(spor) {
+  if (!Array.isArray(spor) || spor.length < FART_LANG_MIN_FIKSER) return null;
+  const a = spor[0], b = spor[spor.length - 1];
+  if (!_gyldig(a) || !_gyldig(b) || b.at - a.at < FART_LANG_MIN_SPENN_MS) return null;
+  const mt = (a.at + b.at) / 2;
+  const m = spor.reduce((x, y) => (_gyldig(y) && (!_gyldig(x) || Math.abs(y.at - mt) < Math.abs(x.at - mt)) ? y : x));
+  if (![a, b, m].every(f => _gyldig(f) && f.acc <= FART_LANG_MAKS_ACC_M)) return null;
+  return Math.min(_nedre(a, b), _nedre(a, m), _nedre(m, b));
+}
+/** Er det KORTE vinduet trygt sakte (god GPS, øvre grense under gangfart)? Da er du stoppet eller går, og det lange vinduet skal ikke holde «i fart» oppe. */
+function _trygtSakte(spor) {
+  if (!Array.isArray(spor) || spor.length < FART_MIN_FIKSER) return false;
+  const a = spor[0], b = spor[spor.length - 1];
+  if (!_gyldig(a) || !_gyldig(b) || a.acc > FART_MAKS_ACC_M || b.acc > FART_MAKS_ACC_M || b.at - a.at < FART_MIN_VINDU_MS) return false;
+  return _øvre(a, b) < FART_VERN_GANGFART_MS;
+}
+
 /** Fart i m/s (nedre grense) eller null. `spor`: `[{lat, lon, at, acc}]` eldst først; `nå` i ms. Ren. */
-export function vedvarendeFart(spor, nå) {
+function _kortFart(spor, nå) {
   if (!Array.isArray(spor) || spor.length < FART_MIN_FIKSER || !Number.isFinite(nå)) return null;
   const a = spor[0], b = spor[spor.length - 1];
   if (![a, b].every(f => f && Number.isFinite(f.lat) && Number.isFinite(f.lon) && Number.isFinite(f.at) && Number.isFinite(f.acc) && f.acc > 0)) return null;
@@ -28,4 +60,11 @@ export function vedvarendeFart(spor, nå) {
   const m = spor[Math.floor(spor.length / 2)];
   if (!Number.isFinite(m.lat) || !Number.isFinite(m.lon) || !Number.isFinite(m.at) || !Number.isFinite(m.acc) || m.acc <= 0 || m.acc > FART_MAKS_ACC_M) return null;
   return Math.min(nedre(a, b), nedre(a, m), nedre(m, b));
+}
+
+/** Vedvarende fart: det største av det korte og det lange vinduet (lang er valgfri; uten den som før). Trygt sakte i det korte vinduet (god GPS) slår det lange ikke til. Null = vet ikke. */
+export function vedvarendeFart(spor, nå, lang = undefined) {
+  const kort = _kortFart(spor, nå);
+  const l = lang !== undefined && !_trygtSakte(spor) ? langFart(lang) : null;
+  return kort == null && l == null ? null : Math.max(kort ?? 0, l ?? 0);
 }

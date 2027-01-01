@@ -86,6 +86,6 @@ describe('dommen i hvorErDu: fartFakta og bil-tilbudet', () => {
   });
   it('geo.js sender den vedvarende farten fra observasjonssporet', async () => {
     const { readFileSync } = await import('node:fs'); const k = readFileSync('src/geo.js', 'utf8');
-    expect(k).toContain('fartFakta(fartNå(t), !!valgt, kontekst.iKjøretøy(t), vedvarendeFart(state.posTrail, t))');
+    expect(k).toContain('fartFakta(fartNå(t), !!valgt, kontekst.iKjøretøy(t), vedvarendeFart(state.posTrail, t, sporVindu(state.posTrail, state.posTrailLang, t)))')   // v1.218.813: lang vindu med;
   });
 });

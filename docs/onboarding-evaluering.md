@@ -407,3 +407,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 320 | 1.218.808 | Registersvarene (stopptype/leskur/retning) samles til én omtegning; parsing 7× raskere. Ingen ny brukerflate. | Onboarding: ingen brukerflate |
 | 321 | 1.218.809 | Rettet: tavlerad kastet for anbefalt-kort fra eget stopp (stopptype); vern-test for radformene. | Onboarding: ingen brukerflate |
 | 322 | 1.218.810 | «Kjører du bil?» og «i fart» krever vedvarende, støyfiltrert fart (ny vedvarendeFart.js); simulert: gående 90–100 % falske før, 0 etter ved ±5–20 m. | Onboarding: finner/forstår/verdi — spørsmålet vises bare ved reell fart; teksten uendret |
+| 323 | 1.218.811 | Fokus-kartknappen: fire trinn (deg → plattform → hele reisen → ankomst), ukjente hoppes over med lapp. | Onboarding: finner/forstår/verdi — samme plass som ⇥; tall + tekst; lapp ved hopp |

@@ -35,6 +35,7 @@ import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { reiselop, reiseSammendrag, kartPunkter, kartUtsnitt } from '../ui/reiselop.js';
 import { ankomstRader } from '../ui/ankomstFakta.js';
 import { stegMål } from '../ui/avgangSteg.js';
+import { påLappTid } from '../ui/påLappTid.js';
 import { flyAvDetaljHtml } from '../ui/flyFrist.js';
 import { visStopp, målNavn, MÅL_ORD } from '../stopId.js';
 import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
@@ -382,6 +383,21 @@ if (typeof document !== 'undefined') {
 /* To variabler, og ikke flere: selve feeden bor i `api/vehicles.js`, så
  * denne fila slipper å holde en tredje kopi av luka board og track hadde. */
 let _selVehMarker = null, _selVehIconKey = null;
+let _selPåMark = null, _selPåHtml = '';   // PÅ-lappen (v1.218.822): gangtiden oppdateres uten å bygge kartet om
+/** Lappens innhold: linjemerke, «på», stedet, og gangtiden når gangen er det du skal gjøre nå. */
+function _påLappHtml(pk, tid) {
+  const badge = pk.linje ? linjemerke({ kode: pk.linje, farge: pk.farge, linjeId: pk.linjeId, modus: pk.modus }) + ' ' : '';
+  return badge + '<b>' + esc(pk.kind) + '</b> · ' + esc(pk.tekst) + esc(tid || '');
+}
+function _påTid(dep, gå, avgått) {
+  return påLappTid(_selGang(_selDir()), gå && !avgått, varighetTekst);
+}
+function _oppdaterPåLapp(dep, now) {
+  if (!_selPåMark || !_selPåMark._pk) return;
+  const avgått = new Date(dep.expectedDepartureTime).getTime() < now;
+  const html = _påLappHtml(_selPåMark._pk, _påTid(dep, hvorErDu().gangGjelder, avgått));
+  if (html !== _selPåHtml) { _selPåHtml = html; _selPåMark.setTooltipContent(html); }
+}
 
 /** A foot leg's two ends, for when the response carried no geometry for it. */
 function _legEnds(leg) {
@@ -468,6 +484,7 @@ let _selMapKey = '';
 export function destroySelMap() {
   if (_selMap) { _selMap.remove(); _selMap = null; _selLayer = null; }
   _selMapKey = ''; _oppT = nyIkonTilstand();   // opplevelsesikonene følger kartet ned (v1.218.684)
+  _selPåMark = null; _selPåHtml = '';
   /* MARKØREN NULLES HER, OG BARE HER.
    *
    * Den ligger på `_selLayer`, som følger kartet ned — men referansen ville
@@ -613,7 +630,7 @@ function _renderSelMap(dep, fromName, toName, now) {
     + (avgått ? '|avgått' : '');
   // Kartet bygges bare om når ruta endrer seg, men kjøretøyet flytter seg
   // hvert sekund. To kallesteder, én funksjon.
-  if (key === _selMapKey && _selMap) { _selVehicle(dep, legs, now); return; }
+  if (key === _selMapKey && _selMap) { _selVehicle(dep, legs, now); _oppdaterPåLapp(dep, now); return; }
   _selMapKey = key;
 
   wrap.style.display = 'block';
@@ -715,19 +732,17 @@ function _renderSelMap(dep, fromName, toName, now) {
    * plattform E», på kvaiens egne koordinater. Fra de samme rå etappene som
    * tabellen (`kartPunkter`), så kartet og tabellen sier det samme. */
   påstigningPerler(dep, legs).forEach(pk => {
-    const badge = pk.linje
-      ? linjemerke({ kode: pk.linje, farge: pk.farge, linjeId: pk.linjeId, modus: pk.modus }) + ' '
-      : '';
     const html = '<div class="sel-pkt sel-pkt-' + pk.kind + '"></div>';
-    L.marker([pk.lat, pk.lon], {
+    const mk = L.marker([pk.lat, pk.lon], {
       icon: L.divIcon({ className: '', html, iconSize: [14, 14], iconAnchor: [7, 7] }),
       zIndexOffset: 600,
     })
-      .bindTooltip(badge + '<b>' + esc(pk.kind) + '</b> · ' + esc(pk.tekst), {
+      .bindTooltip(_påLappHtml(pk, pk.kind === 'på' ? _påTid(dep, gå, avgått) : ''), {
         permanent: true, direction: pk.kind === 'av' ? 'bottom' : 'top',
         offset: [0, pk.kind === 'av' ? 8 : -10], className: 'sel-stop-label sel-pkt-label lapp-stopp',
       })
       .addTo(_selLayer);
+    if (pk.kind === 'på') { mk._pk = pk; _selPåMark = mk; _selPåHtml = _påLappHtml(pk, _påTid(dep, gå, avgått)); }
   });
 
   /* ALL GANGE, IKKE BARE TIL ET STED (v1.209.0). Gangen ble tegnet bare

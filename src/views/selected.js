@@ -32,7 +32,7 @@ import { esc } from '../ui/fmt.js';
 import { gnistHtml } from '../ui/gnist.js';
 import { oppRadHtml } from '../ui/opplevelserRad.js';
 import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
-import { reiselop, kartPunkter, kartUtsnitt } from '../ui/reiselop.js';
+import { reiselop, reiseSammendrag, kartPunkter, kartUtsnitt } from '../ui/reiselop.js';
 import { flyAvDetaljHtml } from '../ui/flyFrist.js';
 import { visStopp } from '../stopId.js';
 import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
@@ -1171,7 +1171,9 @@ export function renderSelected() {
 
   // Build journey detail — full itinerary for transfers, 2-cell grid for single-line
   let journeyDetail;
+  let planSammendrag = null;   // reiseplanen på én linje (v1.218.816)
   if (isTransfer) {
+    planSammendrag = reiseSammendrag(c._allLegs || c._legs, { ekstraMin: loadWalkBuffer() });
     /* REISELØPET (v1.208.0). Her sto en tabell med stoppnavn i små
      * bokstaver, Journey Planners «destination» som siste stopp, gangen
      * mellom etappene to ganger med to ulike minutter, plattform bare fra
@@ -1241,7 +1243,7 @@ export function renderSelected() {
   // annet stopp, står gangen VIDERE rett under (v1.218.17) — ikke bare inne i
   // den foldede reiseplanen, der proben fant den.
   // Står reiseplanen åpen, sier første rad i reiseløpet det samme (v1.218.815): ikke to ganger.
-  const reiseplanÅpen = isTransfer && !focus;
+  const reiseplanÅpen = isTransfer && _foldÅpen;
   const gåVidere = gåTilTekst(c) && !reiseplanÅpen ? '<div class="jd-gaa sel-gaa">+ ' + esc(gåTilTekst(c)) + '</div>' : '';
   document.getElementById('s-content').innerHTML = ''
     + (heroVises ? '' : _retningHtml(dir, rekk) + gåVidere)
@@ -1285,10 +1287,13 @@ export function renderSelected() {
     // and a screen reader announces it — none of which we would get for free.
     // ÉN LINJE: avgår/ankommer står nå i sammendraget, så rutenettet er
     // alltid foldet (v1.218.35) — ikke sagt to ganger, og ikke slettet.
-    + (!reiseplanÅpen
-      ? '<details class="itin-fold"' + (_foldÅpen ? ' open' : '') + '><summary>reiseplan · ' + esc(dest) + '</summary>'
-        + journeyDetail + flyAvDetaljHtml(c._flyAv) + '</details>'   // FLYPLASS (v1.218.566): stoppet nærmest flyplassen, når reisen åpnes fra flyplass-chipen
-      : journeyDetail + flyAvDetaljHtml(c._flyAv));
+    // ALLTID FOLDET (v1.218.816), også ved flere etapper: linja på folden er sammendraget, og «stramt» / «rekker du ikke» står der, aldri bak folden.
+    + '<details class="itin-fold"' + (_foldÅpen ? ' open' : '') + '><summary>reiseplan · '
+    + (planSammendrag && planSammendrag.tekst
+      ? '<span class="itin-sum' + (planSammendrag.dom === 'rekker du ikke' ? ' rl-miss' : planSammendrag.dom ? ' rl-stramt' : '') + '">' + esc(planSammendrag.tekst) + '</span>'
+      : esc(dest))
+    + '</summary>'
+    + journeyDetail + flyAvDetaljHtml(c._flyAv) + '</details>';   // FLYPLASS (v1.218.566): stoppet nærmest flyplassen, når reisen åpnes fra flyplass-chipen
 
   // Rebuild CTAs
   const existingCtas = document.getElementById('s-ctas');
@@ -1354,6 +1359,11 @@ export function renderSelected() {
   stepRow.appendChild(stepBtn(1));
   ctaDiv.appendChild(stepRow);
 
+  // «LAGRE ▾» (v1.218.816): de fire lagre-handlingene i én fold under REIS. Knappene og kodestiene er uendret; bare stedet de legges er nytt.
+  const lagreDel = document.createElement('details');
+  lagreDel.className = 'cta-lagre';
+  const lagreTittel = document.createElement('summary');
+  lagreDel.appendChild(lagreTittel);
   if (!departed) {
     const starBtn = document.createElement('button');
     const hhmm = clk(depTs);
@@ -1371,7 +1381,7 @@ export function renderSelected() {
       else addTimedFav(c, dir);
       renderSelected();
     };
-    ctaDiv.appendChild(starBtn);
+    lagreDel.appendChild(starBtn);
 
     const planBtn = document.createElement('button');
     const alreadyInPlan = isLegInPlan(c.expectedDepartureTime, c.serviceJourney && c.serviceJourney.id);
@@ -1390,7 +1400,7 @@ export function renderSelected() {
       etappeBtn.className = 'cta-btn secondary';
       etappeBtn.textContent = '➕ neste etappe i reisen til ' + til;
       etappeBtn.onclick = () => { const leg = addLegToPlan(c, dir, kandidat.id); updatePlanCtx(); renderSelected(); if (leg && canOfferCalendar()) shareLegCalendar(leg); };
-      ctaDiv.appendChild(etappeBtn);
+      lagreDel.appendChild(etappeBtn);
       planBtn.textContent = '📋 egen reise';
     }
     if (!alreadyInPlan) {
@@ -1414,7 +1424,7 @@ export function renderSelected() {
       planBtn.style.opacity = '.6';
       planBtn.disabled = true;
     }
-    ctaDiv.appendChild(planBtn);
+    lagreDel.appendChild(planBtn);
     // TA VARE PÅ UTEN DATO (v1.218.504): reisen som generisk i Dine reiser — ingen tid, ingen kalender, ingen plan-strip; aktualiseres senere.
     // Ikke når avgangen legges som etappe i en reise (`bedt`/`kandidat`): da hører den til den reisen.
     if (!bedt && !kandidat) {
@@ -1428,9 +1438,14 @@ export function renderSelected() {
         malBtn.textContent = '⭐ i Dine reiser'; malBtn.disabled = true; malBtn.style.opacity = '.6';
         if (!leg) malBtn.title = 'Ligger allerede i Dine reiser.';
       };
-      ctaDiv.appendChild(malBtn);
+      lagreDel.appendChild(malBtn);
     }
   }
+
+  // Tittelen sier hva som allerede er lagret, så en lukket fold ikke skjuler status.
+  const _lagret = [...lagreDel.querySelectorAll('button')].map(b => b.textContent).filter(t => /^(★|📋 i |⭐ i )/.test(t));
+  lagreTittel.textContent = _lagret.length ? _lagret.join(' · ') : 'Lagre';
+  if (lagreDel.querySelector('button')) ctaDiv.appendChild(lagreDel);
 
   // Før meldingene (v1.218.35): forrige · REIS · neste rett under kartet.
   const _vs = document.getElementById('v-selected');

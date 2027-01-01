@@ -412,3 +412,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 325 | 1.218.813 | Lengre måleperiode (150 s fra sporVindu) for vedvarende fart: 5 m/s oppdages stabilt ved ±10–20 m; vern mot hengende «i fart». | Onboarding: finner/forstår/verdi — uendret tekst, stabilt tilbud |
 | 326 | 1.218.814 | Gangrute tegnes fra 40 m (RUTE_MIN_M) i stedet for 120 m (AT_STOP_M = «ved stoppet», uendret). | Onboarding: finner/forstår/verdi — samme strek og lapp |
 | 327 | 1.218.815 | Avgangsdetaljer A: «rekker ikke · mangler N min»; «+ gå til» ikke doblet når reiseplanen er åpen. | Onboarding: finner/forstår/verdi — klarere tekst |
+| 328 | 1.218.816 | Avgangsdetaljer B–D: reiseplan-sammendrag på folden, ryker-reserve foldet ved god tid, «Lagre ▾». | Onboarding: finner/forstår/verdi — folder med sammendrag/status |

@@ -187,6 +187,44 @@ export function rykerHtml(nx, kode, arrMs, tid, sted) {
     + '</span>';
 }
 
+/**
+ * BYTTET MELLOM TO KJØRETØY — én definisjon (v1.218.816). Gangeetappene mellom, ventetid og marginen (samme regel som underveis: `transferMargin`). Leses av bytteraden, av «ryker byttet»-porten og av sammendragslinja, så de tre aldri er uenige om hva som er stramt.
+ * @param {{l:object,i:number}} a etappen du kommer fra (kjøretøy)
+ * @param {{l:object,i:number}} b etappen du skal på (kjøretøy)
+ */
+function _byttData(a, b, legs, opt) {
+  const gange = legs.slice(a.i + 1, b.i).filter(x => x.mode === 'foot');
+  const gåMin = gange.length ? min(fra(gange[0]), til(gange[gange.length - 1])) : null;
+  const vent = min(til(a.l), fra(b.l));
+  const margin = (til(a.l) != null && fra(b.l) != null)
+    ? transferMargin(fra(b.l), til(a.l), false, (opt && opt.ekstraMin) || 0, gåMin) : null;
+  const dom = margin != null ? bytteDom(margin) : null;
+  return { gange, gåMin, vent, margin, dom };
+}
+
+/**
+ * REISEPLANEN PÅ ÉN LINJE (v1.218.816). Linjene i rekkefølge, det dårligste byttet når det haster (stramt / rekker du ikke), og reisetiden. Står på den lukkede folden, så en advarsel aldri ligger bak den. Ren.
+ * @returns {{tekst:string, dom:(string|null)}}
+ */
+export function reiseSammendrag(alle, o) {
+  const opt = o || {};
+  const legs = (alle || []).filter(Boolean);
+  const kjør = legs.map((l, i) => ({ l, i })).filter(x => x.l.mode !== 'foot');
+  if (!kjør.length) return { tekst: '', dom: null };
+  const koder = kjør.map(x => (x.l.serviceJourney && x.l.serviceJourney.line && x.l.serviceJourney.line.publicCode) || '?');
+  let verst = null;
+  for (let k = 1; k < kjør.length; k++) {
+    if (kjør[k - 1].l.interchangeTo && kjør[k - 1].l.interchangeTo.staySeated) continue;
+    const d = _byttData(kjør[k - 1], kjør[k], legs, opt);
+    if (d.dom && d.dom !== 'god tid' && (!verst || d.margin < verst.margin)) verst = { ...d, sted: visStopp(legEnds(kjør[k - 1].l).til) };
+  }
+  const tot = min(fra(legs[0]), til(legs[legs.length - 1]));
+  const deler = [koder.join(' → ')];
+  if (verst) deler.push('bytte på ' + verst.sted + ': ' + verst.dom);
+  if (tot != null) deler.push(varighetTekst(tot));
+  return { tekst: deler.join(' · '), dom: verst ? verst.dom : null };
+}
+
 export function reiselop(alle, o) {
   const opt = o || {};
   const clk = opt.clk || klokke;
@@ -235,7 +273,14 @@ export function reiselop(alle, o) {
     if (forrige && opt.neste && !(forrige.l.interchangeTo && forrige.l.interchangeTo.staySeated)) {
       const r = rykerHtml(opt.neste({ stopId: _fraId(l), lineId: line.id || null, kode: line.publicCode,
         front: front || null, dep: fra(l), arr: til(l) }), line.publicCode, til(l), tid, visStopp(legEnds(forrige.l).til));
-      if (r) deler.push('<div class="rl-reserve' + (r.includes('rl-ryker-ingen') ? ' rl-reserve-ingen' : '') + '">' + r + '</div>');
+      if (r) {
+        const ingen = r.includes('rl-ryker-ingen');
+        const dom = _byttData(forrige, { l, i }, legs, opt).dom;
+        const boks = '<div class="rl-reserve' + (ingen ? ' rl-reserve-ingen' : '') + '">' + r + '</div>';
+        // ÅPEN bare når det haster (stramt / rekker du ikke), når det ikke finnes noen ny avgang, eller når marginen er ukjent. Ved god tid foldet, ikke fjernet (v1.218.816).
+        deler.push(ingen || !dom || dom !== 'god tid' ? boks
+          : '<details class="rl-reserve-fold"><summary>hvis byttet ryker</summary>' + boks + '</details>');
+      }
     }
 
     const neste = kjør[k + 1];
@@ -248,12 +293,7 @@ export function reiselop(alle, o) {
         + ' — fortsetter som ' + esc((nl && nl.publicCode) || '?') + '</div>');
       return;
     }
-    const gange = legs.slice(i + 1, neste.i).filter(x => x.mode === 'foot');
-    const gåMin = gange.length ? min(fra(gange[0]), til(gange[gange.length - 1])) : null;
-    const vent = min(til(l), fra(neste.l));
-    const margin = (til(l) != null && fra(neste.l) != null)
-      ? transferMargin(fra(neste.l), til(l), false, opt.ekstraMin || 0, gåMin) : null;
-    const dom = margin != null ? bytteDom(margin) : null;
+    const { gange, gåMin, vent, dom } = _byttData({ l, i }, neste, legs, opt);
     const m = _meter(gange);
     const nyPl = plattformTekst(neste.l.fromEstimatedCall && neste.l.fromEstimatedCall.quay
       && neste.l.fromEstimatedCall.quay.publicCode, neste.l.mode);

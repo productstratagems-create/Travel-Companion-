@@ -327,6 +327,8 @@ export function adaptTripPattern(tp) {
       // never this one, even though it rides along in the same response.
       _arrQuay:          (last.toEstimatedCall && last.toEstimatedCall.quay
                           && last.toEstimatedCall.quay.publicCode) || null,
+      // Og NÅR du er av (v1.218.820): ankomsten på siste kjøretøyetappe, ikke sluttiden etter en gåtur (`_finalArrival`).
+      _alightArrival:    (last.toEstimatedCall && (last.toEstimatedCall.expectedArrivalTime || last.toEstimatedCall.aimedArrivalTime)) || null,
 
       // Where you get off, BY NAME — and how long you then walk.
       //

@@ -37,6 +37,7 @@ import { ankomstRader } from '../ui/ankomstFakta.js';
 import { stegMål } from '../ui/avgangSteg.js';
 import { påLappTid } from '../ui/påLappTid.js';
 import { punktIRekter } from '../ui/glyfHindring.js';
+import { gangvisningVis, gangStripe } from '../ui/gangvisning.js';
 import { flyAvDetaljHtml } from '../ui/flyFrist.js';
 import { visStopp, målNavn, MÅL_ORD } from '../stopId.js';
 import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
@@ -384,6 +385,42 @@ if (typeof document !== 'undefined') {
 /* To variabler, og ikke flere: selve feeden bor i `api/vehicles.js`, så
  * denne fila slipper å holde en tredje kopi av luka board og track hadde. */
 let _selVehMarker = null, _selVehIconKey = null;
+/* GANGVISNINGEN (v1.218.824): kartet stort og zoomet på gangen til stoppet, med stripe. `_gangFør` = formen kartet hadde; ikke huskt (ingen settKartForm). */
+let _gangFør = null, _gangDep = null;
+function _gangStripeTekst(dep) {
+  const w = _selGang(_selDir()), på = dep && dep._rekkLengerNed ? dep._rekkLengerNed.stopp.navn : ((dep && dep._gåTil && dep._gåTil.navn) || (dep && dep._fra && dep._fra.name) || (_selDir() && _selDir().from) || '');
+  const ts = påstigningTs(dep), senest = Number.isFinite(ts) && w && Number.isFinite(w.mins) ? clk(ts - w.mins * 60000) : '';
+  return gangStripe({ navn: visStopp(cleanName(på)), distM: w && w.dist, mins: w && w.mins, senestTekst: senest, fmtVarighet: varighetTekst });
+}
+function _gangvisning(på, dep, pad) {
+  const wrap = document.getElementById('sel-map-wrap'), mapEl = document.getElementById('sel-map');
+  if (!_selMap || !wrap || !mapEl) return;
+  const åpen = !!_gangFør;
+  const bar = wrap.querySelector('.sel-gang-stripe');
+  if (åpen) {   // tilbake
+    const f = _gangFør; _gangFør = null; _gangDep = null;
+    if (bar) bar.remove();
+    mapEl.classList.toggle('expanded', f.expanded); document.documentElement.classList.toggle('map-open', f.expanded);
+    fitExpandedMap(mapEl, f.expanded);
+    settVerktøy(_selMap, 'gang', { aktiv: false, tekst: 'Gangruta' });
+  } else {
+    _gangFør = { expanded: mapEl.classList.contains('expanded') }; _gangDep = dep;
+    mapEl.classList.add('expanded'); document.documentElement.classList.add('map-open'); fitExpandedMap(mapEl, true);
+    const d = document.createElement('div'); d.className = 'sel-gang-stripe'; d.textContent = _gangStripeTekst(dep); wrap.appendChild(d);
+    settVerktøy(_selMap, 'gang', { aktiv: true, tekst: 'Tilbake fra gangruta' });
+  }
+  setTimeout(() => {
+    if (!_selMap) return;
+    _selMap.invalidateSize();
+    const fokus = startUtsnitt(hvorErDu().ll, på, approachPoints());
+    if (fokus && !åpen) ramme(_selMap, fokus, STEG_TAK['gå'], { pad, animer: true });
+    else if (åpen && _selGeo) ramme(_selMap, (_selGeo.alt.length ? _selGeo.alt : _selFrame).concat(_selGå), ZOOM.REISE, { pad, animer: true });
+  }, 340);
+}
+function _oppdaterGangStripe(dep) {
+  const bar = _gangFør && document.querySelector('#sel-map-wrap .sel-gang-stripe');
+  if (bar) { const t = _gangStripeTekst(dep); if (bar.textContent !== t) bar.textContent = t; }
+}
 let _selPåMark = null, _selPåHtml = '';   // PÅ-lappen (v1.218.822): gangtiden oppdateres uten å bygge kartet om
 /** Lappens innhold: linjemerke, «på», stedet, og gangtiden når gangen er det du skal gjøre nå. */
 function _påLappHtml(pk, tid) {
@@ -488,6 +525,13 @@ let _selMapKey = '';
 export function destroySelMap() {
   if (_selMap) { _selMap.remove(); _selMap = null; _selLayer = null; }
   _selMapKey = ''; _oppT = nyIkonTilstand();   // opplevelsesikonene følger kartet ned (v1.218.684)
+  if (_gangFør) {   // kartet bygges om mens gangvisningen står: tilbake til formen det hadde
+    const me = document.getElementById('sel-map'), bar = document.querySelector('#sel-map-wrap .sel-gang-stripe');
+    if (bar) bar.remove();
+    if (me) { me.classList.toggle('expanded', _gangFør.expanded); fitExpandedMap(me, _gangFør.expanded); }
+    document.documentElement.classList.toggle('map-open', _gangFør.expanded);
+  }
+  _gangFør = null; _gangDep = null;
   _selPåMark = null; _selPåHtml = '';
   /* MARKØREN NULLES HER, OG BARE HER.
    *
@@ -636,7 +680,7 @@ function _renderSelMap(dep, fromName, toName, now) {
     + (avgått ? '|avgått' : '');
   // Kartet bygges bare om når ruta endrer seg, men kjøretøyet flytter seg
   // hvert sekund. To kallesteder, én funksjon.
-  if (key === _selMapKey && _selMap) { _selVehicle(dep, legs, now); _oppdaterPåLapp(dep, now); return; }
+  if (key === _selMapKey && _selMap) { _selVehicle(dep, legs, now); _oppdaterPåLapp(dep, now); _oppdaterGangStripe(dep); return; }
   _selMapKey = key;
 
   wrap.style.display = 'block';
@@ -675,6 +719,10 @@ function _renderSelMap(dep, fromName, toName, now) {
   } });
   alt.id = 'sel-map-alt';
   settVerktøy(_selMap, 'hele', { skjult: true });
+  // «GANGRUTA» (v1.218.824): se veien til stoppet i detalj. Bare når gangen er det du skal gjøre nå.
+  if (gangvisningVis({ gangGjelder: gå, avgått, harPåstigning })) {
+    leggTilVerktøy(_selMap, 'gang', { ikon: '\u{1F6B6}', tekst: 'Gangruta', påTrykk: () => _gangvisning(påstigning, dep, pad) });
+  }
 
   const destIsVenue = dir._toLat && dir._toLon && !dir.toStopId;
   const pts = [];

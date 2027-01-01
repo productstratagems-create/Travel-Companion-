@@ -2585,3 +2585,11 @@ Rapportert med skjermbilde (17:47, 73 → 81, før avgang): kartet viste to tung
 Testet rød→grønn (PÅ taper mot BYTT uten `lapp-på`), 7 mutanter (M1110–M1116). IKKE sett mot ekte data/fliser. Gangrutens snirklete prikkesky (form fra Valhalla) er ikke endret. Tomme piler i skjermbildet: trolig versjon før v1.218.821; sjekkes når appen er oppdatert.
 
 Onboarding: finner — lappene står der de sto; forstår — «på» er alltid synlig og først; verdi — du ser hvor du går uten at senere stopp dekker det.
+
+## 400. «Gangruta»: se veien til stoppet i detalj (v1.218.824)
+
+Bestilt med skjermbilde (18:28, 74 fra Munkerudkleiva): brukeren trenger en knapp på kartet som legger til rette for å se gangruta i detalj og gå rett til stoppet. Fra før fantes bare ◎ (fokus-syklus, ikon uten ord) og et lite kvadratisk kart. Nå: en 🚶-knapp i kartets verktøysøyle («Gangruta», `gang: 16` i `kartVerktoy.js`, samme uniforme søyle som de andre), vist bare når gangen er det du skal gjøre nå (`gangvisningVis`: `gangGjelder`, ikke avgått, påstigning finnes). Trykk: kartet utvides til full høyde, zoomes til deg → stoppet langs gangruta (`STEG_TAK['gå']`, zoom 17), og en stripe over kartet sier «Munkerudkleiva · 240 m · 8 min · gå senest 18:32» (`gangStripe`, oppdatert hvert sekund uten å bygge kartet om). Trykk igjen: tilbake til formen kartet hadde; fullskjerm huskes ikke (ingen `settKartForm`), og gjenopprettes også om kartet bygges om. Ingen sving-for-sving-tekst: den er av med vilje (`SVING_PÅ = false`).
+
+Testet: ren `gangvisning`, kildebindinger, 9 mutanter (M1120–M1128, alle fanget). Bildesjekk (fikstur, 390 px, lys og mørk): stripe og to verktøyknapper; stripa brytes til to linjer på 390 px ved lange stedsnavn. IKKE prøvd: ekte kart/fliser, GPS i bevegelse, selve utvidelsen på telefon.
+
+Onboarding: finner — knappen står i den kjente verktøysøyla og heter «Gangruta» (title/aria); forstår — stripa sier stedet, meter, minutter og gå senest; verdi — gangen til stoppet i stort kart uten å lete.

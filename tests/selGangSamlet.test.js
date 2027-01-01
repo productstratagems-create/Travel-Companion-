@@ -18,7 +18,7 @@ describe('linja under nedtellingen', () => {
     expect(_subLine('r-ok', 45, GÅ, AVG, NÅ)).toBe('gå senest 19:50');
   });
   it('sier fortsatt det tallet ikke sier', () => {
-    expect(_subLine('missed', -3, GÅ, AVG, NÅ)).toContain('passert for');
+    expect(_subLine('missed', -3, GÅ, AVG, NÅ)).toContain('rekker ikke');
   });
 });
 

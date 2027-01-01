@@ -84,7 +84,8 @@ function cleanName(s) { return (s || '').replace(/,\s*\S.*$/, '').replace(/\s+T$
 // decision to the reader — colour carries the urgency, the words don't command.
 function leaveByMsg(rcls, mtl, depTs, now) {
   if (rcls === 'missed') {
-    return '<span style="color:#dc2626">passert for ' + fmtMins(Math.abs(mtl)) + ' siden</span>';
+    // «Passert» leste som en motsigelse ved siden av «til avgang 16 min» (v1.218.815). Tallet sier det det er: så mye mangler for å rekke den.
+    return '<span style="color:#dc2626">rekker ikke · mangler ' + fmtMins(Math.abs(mtl)) + '</span>';
   }
   // «igjen» belongs to a duration. Past the horizon this is a clock face, and
   // the word is dropped with it — countdownText says which it handed back
@@ -1239,7 +1240,9 @@ export function renderSelected() {
   // «812 m · 12 min å gå» er gangen til stoppet på ruta. Går kjøretøyet fra et
   // annet stopp, står gangen VIDERE rett under (v1.218.17) — ikke bare inne i
   // den foldede reiseplanen, der proben fant den.
-  const gåVidere = gåTilTekst(c) ? '<div class="jd-gaa sel-gaa">+ ' + esc(gåTilTekst(c)) + '</div>' : '';
+  // Står reiseplanen åpen, sier første rad i reiseløpet det samme (v1.218.815): ikke to ganger.
+  const reiseplanÅpen = isTransfer && !focus;
+  const gåVidere = gåTilTekst(c) && !reiseplanÅpen ? '<div class="jd-gaa sel-gaa">+ ' + esc(gåTilTekst(c)) + '</div>' : '';
   document.getElementById('s-content').innerHTML = ''
     + (heroVises ? '' : _retningHtml(dir, rekk) + gåVidere)
     + '<div class="train-chip">'
@@ -1282,7 +1285,7 @@ export function renderSelected() {
     // and a screen reader announces it — none of which we would get for free.
     // ÉN LINJE: avgår/ankommer står nå i sammendraget, så rutenettet er
     // alltid foldet (v1.218.35) — ikke sagt to ganger, og ikke slettet.
-    + (focus || !isTransfer
+    + (!reiseplanÅpen
       ? '<details class="itin-fold"' + (_foldÅpen ? ' open' : '') + '><summary>reiseplan · ' + esc(dest) + '</summary>'
         + journeyDetail + flyAvDetaljHtml(c._flyAv) + '</details>'   // FLYPLASS (v1.218.566): stoppet nærmest flyplassen, når reisen åpnes fra flyplass-chipen
       : journeyDetail + flyAvDetaljHtml(c._flyAv));

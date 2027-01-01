@@ -173,7 +173,7 @@ import { gnistHtml } from '../ui/gnist.js';
 import { fokusFilterHtml, fokusRetningHtml } from '../ui/fokusFilter.js';
 import { aktivtValgHtml, aktivtValgTekst } from '../ui/aktivtValg.js';
 import { retningPilHtml } from '../ui/retningPil.js';
-import { kartRammeValg, ANKOMST_UKJENT_TEKST, kartVisning, fokusKartAktiv, fokusBein, ankomstRamme, avgangRamme, sideTekst, nesteSide } from '../ui/fokusKart.js';
+import { kartRammeValg, kartVisning, fokusKartAktiv, fokusBein, ankomstRamme, avgangRamme, sideTekst, nesteSide, tilgjengeligeTrinn, hoppetOver, trinnIkon, plattformRamme, reiseRamme, TRINN_UKJENT } from '../ui/fokusKart.js';
 import { kortetsStopp, ankerSkjult, hodeEkstra } from '../ui/kortStopp.js';
 import { åpneOpplevelserUnderkort } from '../ui/opplevelserUnderkort.js';
 import { lagreLås, hentLås } from '../api/ombordLagring.js';
@@ -3824,20 +3824,24 @@ function _rammFokus(r) {
   }
 }
 const _FOKUS_IKON = FOKUS_IKON;
-// KARTKNAPPEN I FOKUS (v1.218.757): avgang ⇄ ankomst. Bare mens Fokus-kartet er aktivt; ny anbefaling tilbake til «avgang»; ankomst uten kjent linje/mål gjettes aldri.
-let _kartSide = 'avgang', _sideKontroll = null, _sideHarMål = false, _sideAnb = '';
-function _tegnSideKnapp(aktiv, harMål) {
+// KARTKNAPPEN I FOKUS (v1.218.757, fire trinn v1.218.811): deg → plattformen → hele reisen → ankomsten (src/ui/fokusKart.js, KART_TRINN). Bare mens Fokus-kartet er aktivt; ny anbefaling tilbake til trinn 1; et trinn som ikke kan tegnes hoppes over og det sies — aldri gjettet, aldri et tomt kart.
+let _kartSide = 'avgang', _sideKontroll = null, _sideTilg = ['avgang'], _sideAnb = '';
+const _platHentet = new Set();   // stopp vi alt har bedt om plattformer for (én gang per stopp; api/quays.js husker svaret)
+function _sideLapp(tekst) { try { const pop = L.popup({ closeButton: false, autoClose: true, className: 'map-label' }).setLatLng(_aMap.getCenter()).setContent(tekst).openOn(_aMap); setTimeout(() => { try { _aMap && _aMap.closePopup(pop); } catch { /* kartet er borte */ } }, 2500); } catch { /* ingen lapp uten kart */ } }
+function _tegnSideKnapp(aktiv, tilg) {
   if (!_aMap) return;
   if (!_sideKontroll) {
     leggTilVerktøy(_aMap, 'side', { påTrykk: () => {
-      if (!_sideHarMål) { try { const pop = L.popup({ closeButton: false, autoClose: true, className: 'map-label' }).setLatLng(_aMap.getCenter()).setContent(ANKOMST_UKJENT_TEKST).openOn(_aMap); setTimeout(() => { try { _aMap && _aMap.closePopup(pop); } catch { /* kartet er borte */ } }, 2500); } catch { /* ingen lapp uten kart */ } return; }   // sier hva vi ikke vet (v1.218.774)
-      _kartSide = nesteSide(_kartSide);
+      const hoppet = hoppetOver(_kartSide, _sideTilg);
+      if (hoppet.length) _sideLapp(hoppet.map(t => TRINN_UKJENT[t]).join(' · '));   // sier hva som ikke kunne vises
+      _kartSide = nesteSide(_kartSide, _sideTilg);
       _aUserMoved = false; _aFitKey = ''; _aKey = ''; _renderMap();
     } }).id = 'auto-map-side';
     _sideKontroll = true;
   }
-  _sideHarMål = harMål;
-  settVerktøy(_aMap, 'side', { ikon: _kartSide === 'ankomst' ? '\u21E4' : '\u21E5', tekst: sideTekst(_kartSide, harMål), skjult: !aktiv, aktiv: _kartSide === 'ankomst' && harMål, merket: !harMål });
+  _sideTilg = tilg;
+  const nå = tilg.includes(_kartSide) ? _kartSide : 'avgang';
+  settVerktøy(_aMap, 'side', { ikon: trinnIkon(nå), tekst: sideTekst(nå, tilg), skjult: !aktiv, aktiv: nå !== 'avgang', merket: tilg.length < 4 });
 }
 function _tegnFokusKnapp(ukjent) {
   if (!_aMap) return;
@@ -4458,10 +4462,21 @@ function _renderMap() {
     if (!første) return null;
     return { ...første, pts: første.pts.concat(..._anbEkstra.map(x => (ankomstRamme(x.l) || { pts: [] }).pts)) };   // alle linjenes ankomst (v1.218.773)
   })();
-  _tegnSideKnapp(_fkAkt, !!_ankomstPts);
-  const _ankomstAkt = _kartSide === 'ankomst' && !!_ankomstPts;
+  // DE FIRE TRINNENE (v1.218.811): hva kan tegnes? Plattformer hentes én gang per stopp og tegner om når de kommer; linjestoppene kommer fra kortets egen linje.
+  const _anbStoppId = _fkAkt && _anbKart ? _anbKart.stoppId : null;
+  if (_anbStoppId && _plattformer(_anbStoppId) === undefined && !_platHentet.has(_anbStoppId)) { _platHentet.add(_anbStoppId); _hentPlattformer(_anbStoppId).then(() => { if (_aMap) { _aKey = ''; _renderMap(); } }); }
+  const _plattPts = _anbStoppId ? plattformRamme({ anbefalt: _stoppMedId(_anbStoppId), plattformer: _plattformer(_anbStoppId) }) : null;
+  const _reisePts = _fkAkt && _anbLinje && _anbLinje.length ? (() => {
+    const første = reiseRamme(_anbLinje);
+    return første ? { ...første, pts: første.pts.concat(..._anbEkstra.map(x => (reiseRamme(x.l) || { pts: [] }).pts)) } : null;
+  })() : null;
+  const _sideTilgNå = tilgjengeligeTrinn({ harPlattform: !!_plattPts, harReise: !!_reisePts, harAnkomst: !!_ankomstPts });
+  _tegnSideKnapp(_fkAkt, _sideTilgNå);
+  const _trinn = _fkAkt ? kartRammeValg({ fkAkt: true, side: _kartSide, tilgjengelige: _sideTilgNå }) : 'avgang';
+  const _trinnAkt = _trinn !== 'avgang';
+  const _trinnPts = _trinn === 'plattform' ? _plattPts : _trinn === 'reise' ? _reisePts : _trinn === 'ankomst' ? _ankomstPts : null;
   const key = mapKey(_stop, _kp, _andre, walkPts, openKey(_open, line))
-    + '|fk' + (_fkAkt ? (_skjulHoved ? 2 : 1) : 0) + (_ankomstAkt ? 'A' : '')
+    + '|fk' + (_fkAkt ? (_skjulHoved ? 2 : 1) : 0) + (_trinnAkt ? 'T' + _trinn : '')
     + '|ks' + [..._ks.ids].join(',') + '|al' + (_anbLinje ? _anbLinje.length + ':' + (_anbMål.avstigning ? 'a' : 'e') + _anbMål.name : '-')
     // GANGMINUTTENE I NØKKELEN (v1.218.232). Rapportert: «gangtid til
     // Mortensrud er nevnt to ganger og med ulik gangtid — 12 og 11 min.»
@@ -4506,7 +4521,7 @@ function _renderMap() {
   const _bilVis = kartVisning({ bil: _bilModus, bilKart: _bilKart });
   const _rKey0 = (_bilVis === 'bil-rolig' ? 'bilrolig|' : '') + (_ombKart ? 'om:' + _ombKart.nøkkel + '|' : '') + (_bilKart ? 'bil:' + _bilKart.nøkkel + '|' : '') + (_atRetning === 'fly' && _flyKart ? 'fly|' : '') + rammeNøkkel({ stoppId: _stop && _stop.id, åpen: (openKey(_open, line) || {}).id, kort: kortLinje ? (_kortRute.id || _kortRute.navn) : null,
     gåHit: _gvF && _gvF.råd ? _gåHitVis + ':' + _gvF.at : null, fokus: fokusSignatur(_kartFokus, _fokusData()), størrelse: sizeKey, gangTil: _altStopp() ? (_altStopp().id || _altStopp().name) + (gangRuteTil(_altStopp()) ? ':r' : '') : null });
-  const rKey = _rKey0 + (_ankomstAkt ? '|side:ankomst' : '') + '|anb:' + (_fkAkt && _anbKart ? _anbKart.stoppId : '') + (_fkAkt ? _anbListe.map(e => '+' + e.k.stoppId).join('') : '');   // anbefalt stopp skifter = ny innramming (v1.218.758)
+  const rKey = _rKey0 + (_trinn !== 'avgang' ? '|side:' + _trinn : '') + '|anb:' + (_fkAkt && _anbKart ? _anbKart.stoppId : '') + (_fkAkt ? _anbListe.map(e => '+' + e.k.stoppId).join('') : '');   // anbefalt stopp skifter = ny innramming (v1.218.758)
   // Ute av rammen: går du ut av utsnittet (og ikke har rørt kartet), rammes det inn igjen.
   const ute = !!(userPos && _aFitKey && !_aMap.getBounds().pad(-0.05).contains([userPos.lat, userPos.lon]));
   const fitStale = !_aUserMoved && (_aFitKey !== rKey || ute);
@@ -4644,16 +4659,16 @@ function _renderMap() {
   const gåRamme = gåHitRamme(userPos, _gvR && _gvR.råd);
   // FOKUS-KARTET RAMMER STEDET ANBEFALINGEN GÅR FRA (v1.218.758): anbefalt stopp fra id, ikke fra nærstopplista; hodet bare når det er et annet stopp.
   const _avgS = _fkAkt && _anbKart ? _stoppMedId(_anbKart.stoppId) : null;
-  const _avgR0 = _fkAkt && !_ankomstAkt && _anbKart ? avgangRamme({ du: userPos, anbefalt: _avgS, hode: _stoppMedId(_ks.hodeId), gang: _avgS && _avgS.id !== (_stop && _stop.id) ? gangRuteTil(_avgS) : walkPts }) : null;
+  const _avgR0 = _fkAkt && !_trinnAkt && _anbKart ? avgangRamme({ du: userPos, anbefalt: _avgS, hode: _stoppMedId(_ks.hodeId), gang: _avgS && _avgS.id !== (_stop && _stop.id) ? gangRuteTil(_avgS) : walkPts }) : null;
   const _ekstraPts = _anbListe.flatMap(e => { const st = _stoppMedId(e.k.stoppId); return [...(st && Number.isFinite(st.lat) ? [[st.lat, st.lon]] : []), ...((e.as && gangRuteTil(e.as)) || [])]; });
   const _avgR = _avgR0 ? { ..._avgR0, pts: _avgR0.pts.concat(_ekstraPts) } : null;   // innrammingen tar med alle anbefalte stopp (v1.218.773)
-  const rammePts = _ankomstAkt ? _ankomstPts.pts : _avgR ? _avgR.pts : gåRamme ? gåRamme : sentrert
+  const rammePts = _trinnPts ? _trinnPts.pts : _avgR ? _avgR.pts : gåRamme ? gåRamme : sentrert
     ? [userPos, ...(_skjulHoved ? [..._ks.ids].map(_stoppMedId) : [_stop]), ..._andre].filter(s => s && s.lat != null).map(s => [s.lat, s.lon])
       .concat(utgangBeinPunkter(bein))
       .concat(walkPts || [])
       .concat(_atRetning === 'fly' && _flyKart ? flyRammePunkter(userPos, _flyKart.fly, _flyKart.av) : [])   // flyplassen i rammen bare når den er nær (≤ 12 km)
     : pts;
-  const _rv = kartRammeValg({ fkAkt: _fkAkt, side: _kartSide, harAnkomst: !!_ankomstPts, kartFokus: _kartFokus });   // ÉN forrang (v1.218.774): i Fokus styrer ⇥ siden, ikke et skjult kartfokus
+  const _rv = kartRammeValg({ fkAkt: _fkAkt, side: _kartSide, tilgjengelige: _sideTilgNå, kartFokus: _kartFokus });   // ÉN forrang (v1.218.774): i Fokus styrer ⇥ siden, ikke et skjult kartfokus
   const _fr = _rv === 'kartfokus' ? fokusRamme(_kartFokus, _fokusData()) : null;
   if (_fr && fitStale) { _aFitKey = rKey; _rammFokus(_fr); }
   if (_kartFokus !== 'oversikt') _tegnFokusKnapp(_fr && _fr.ukjent);
@@ -4666,7 +4681,7 @@ function _renderMap() {
     const pass = _aMap.getBoundsZoom(L.latLngBounds(rammePts), false, L.point(2 * FIT_PAD, 2 * FIT_PAD));
     const _rkB = reisekortBunn();   // Reisekort (v1.218.396): kortet dekker kartets nedre del; punktene rommes over det
     const passRk = _rkB > 0 ? _aMap.getBoundsZoom(L.latLngBounds(rammePts), false, L.point(2 * FIT_PAD, 2 * FIT_PAD + _rkB)) : pass;
-    _rammer(() => _aMap.setView(midtpunkt(rammePts), Math.min(FIT_MAKS_ZOOM, passRk), { animate: false }));
+    _rammer(() => _aMap.setView(midtpunkt(rammePts), Math.min(_rv === 'plattform' ? ZOOM_TRINN.PLATTFORM : FIT_MAKS_ZOOM, passRk), { animate: false }));
     if (_rkB > 0) _rammer(() => _aMap.panBy([0, Math.round(_rkB / 2)], { animate: false }));
   }
 

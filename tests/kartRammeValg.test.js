@@ -19,9 +19,9 @@ describe('kartRammeValg', () => {
 describe('koblingen i auto.js', () => {
   const s = readFileSync('src/views/auto.js', 'utf8');
   it('rammen bruker forrangen; rKey har siden; kartfokus rammes bare når valget er «kartfokus»; lappen finnes', () => {
-    expect(s).toContain("const _rv = kartRammeValg({ fkAkt: _fkAkt, side: _kartSide, harAnkomst: !!_ankomstPts, kartFokus: _kartFokus });");
+    expect(s).toContain("const _rv = kartRammeValg({ fkAkt: _fkAkt, side: _kartSide, tilgjengelige: _sideTilgNå, kartFokus: _kartFokus });");
     expect(s).toContain("const _fr = _rv === 'kartfokus' ? fokusRamme(_kartFokus, _fokusData()) : null;");
-    expect(s).toContain("(_ankomstAkt ? '|side:ankomst' : '')");
+    expect(s).toContain("(_trinn !== 'avgang' ? '|side:' + _trinn : '')");
     expect(ANKOMST_UKJENT_TEKST).toMatch(/Ankomst ukjent/);
   });
 });

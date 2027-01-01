@@ -53,7 +53,7 @@ describe('formFraGeometri: bred når det ikke koster et zoomtrinn', () => {
   it('rammen og regelen bruker samme padding og maks-zoom', () => {
     const s = readFileSync('src/views/auto.js', 'utf8');
     expect(s).toContain('L.point(2 * FIT_PAD, 2 * FIT_PAD)');
-    expect(s).toContain('Math.min(FIT_MAKS_ZOOM, passRk)');   // v1.218.396: passRk = pass uten Reisekort
+    expect(s).toContain("Math.min(_rv === 'plattform' ? ZOOM_TRINN.PLATTFORM : FIT_MAKS_ZOOM, passRk)");   // v1.218.811: plattformtrinnet tar taket fra trappa (ZOOM_TRINN), ellers som før; v1.218.396: passRk = pass uten Reisekort
   });
 });
 

@@ -2467,3 +2467,11 @@ Onboarding: ingen brukerflate (feilretting; skjermen er som den var før v1.218.
 **Kostnaden, sagt høyt:** kjøring oppdages bare med god GPS: 8 m/s (29 km/t) innen 15 s ved ±5–10 m; 5 m/s (18 km/t, bybuss) bare ved ±5 m, og da er den «i fart» i bare ca. 38 % av sekundene (tilbudet kan flakke); ved ±20 m eller dårligere oppdages ikke 5 m/s, og 8 m/s sjelden. Å la en gående slippe spørsmålet veier tyngre; «Alltid på» i innstillingene og «Ja»-knappen finnes for resten. Tersklene er hypoteser fra simulering, ikke kalibrert på ekte spor; ekte GPS-støy er korrelert og kan avvike fra det simulerte. Mulig neste steg: lengre vindu fra `posTrailLang` for stabil oppdagelse av lav fart.
 
 Onboarding: finner — spørsmålet kommer bare når du faktisk beveger deg fort (ingenting å finne som gående); forstår — uendret tekst «Kjører du bil?» med de samme to valgene; verdi — gående slipper et irrelevant spørsmål og tavla står rolig med gangtid.
+
+## 387. Fokus-kartet: fire trinn på én knapp (v1.218.811)
+
+Bestilt med fire skjermbilder: «en firedelt inndeling av zoom-knappen når Fokus er på». Valgt: én knapp som sykler deg og gangen → plattformen → hele reisen → ankomsten (tidligere bare avgang ⇄ ankomst). Knappen står der ⇥ sto, viser tallet 1–4, og teksten (title/aria) sier hva neste trykk viser. Trinn som ikke kan tegnes (ingen plattformdata, ukjent linje/mål: bygd, ferge, flex) hoppes over med en lapp og en prikk på knappen. Se `docs/kartregler.md` (Fokus-kartet har fire trinn).
+
+**Sett på skjermen:** selve knappen i det ekte verktøylaget (mørk modus, 390 px): tallene 1–4, «aktiv»-tilstand fra trinn 2, prikk når trinn hoppes over (8 tilstander). **IKKE sett:** de fire kartutsnittene i hele appen (krever mocket Entur med linje, avgang og plattformer; sandkassen når ikke Entur eller fliser), lys modus, og at plattformzoom 18 ser bra ut på ekte plattformdata. Rammene er testet som rene funksjoner og bundet til auto.js med kildetester; flere av auto.js-mutantene fanges bare av kildetester (strenger), ikke av en kjørt skjerm.
+
+Onboarding: finner — knappen står på samme plass som ⇥ og sist; forstår — tallet sier hvor i de fire du er, teksten hva neste trykk viser, og lappen sier hva som hoppes over; verdi — hvor jeg er, plattformen, hele turen og ankomsten ett trykk unna, uten å panorere.

@@ -20,8 +20,8 @@ describe('avgangRamme', () => {
 describe('koblingen (kildebinding)', () => {
   const s = readFileSync('src/views/auto.js', 'utf8');
   it('Fokus-kartet bruker avgangRamme med anbefalt stopp fra id, og nøkkelen følger det', () => {
-    expect(s).toMatch(/const _avgR0 = _fkAkt && !_ankomstAkt && _anbKart \? avgangRamme\(\{ du: userPos, anbefalt: _avgS/);
-    expect(s).toMatch(/const rammePts = _ankomstAkt \? _ankomstPts\.pts : _avgR \? _avgR\.pts : gåRamme/);
+    expect(s).toMatch(/const _avgR0 = _fkAkt && !_trinnAkt && _anbKart \? avgangRamme\(\{ du: userPos, anbefalt: _avgS/);
+    expect(s).toMatch(/const rammePts = _trinnPts \? _trinnPts\.pts : _avgR \? _avgR\.pts : gåRamme/);
     expect(s).toMatch(/'\|anb:' \+ \(_fkAkt && _anbKart \? _anbKart\.stoppId : ''\) \+ \(_fkAkt \? _anbListe\.map/);   // v1.218.773: alle anbefalte stopp i rammenøkkelen
   });
 });

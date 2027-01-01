@@ -32,11 +32,49 @@ export function ankomstRamme(linje) {
   const med = (linje || []).filter(s => s && Number.isFinite(s.lat) && Number.isFinite(s.lon));
   return med.length ? { pts: med.slice(-ANKOMST_STOPP).map(s => [s.lat, s.lon]), maksZoom: ZOOM.NÆRHET } : null;
 }
-export const nesteSide = side => (side === 'ankomst' ? 'avgang' : 'ankomst');
-/** Hva et trykk gjør, eller sier at ankomsten er ukjent. */
-export function sideTekst(side, harMål) {
-  if (!harMål) return 'ankomst ukjent';
-  return side === 'ankomst' ? 'vis avgang' : 'vis ankomst';
+/**
+ * FIRE TRINN (v1.218.811): knappen i Fokus-kartet sykler deg → plattformen → hele reisen → ankomsten. ÉN definisjon av rekkefølgen; `'avgang'` er id-en til trinn 1 («deg og gangen», dagens avgangsutsnitt).
+ * Et trinn som ikke kan tegnes (plattformer ikke hentet/ikke funnet, linja eller målet ukjent) hoppes over og det sies (`hoppetOver`, `TRINN_UKJENT`) — aldri et tomt kart. «Deg» finnes alltid.
+ */
+export const ANKOMST_UKJENT_TEKST = 'Ankomst ukjent for denne linja';
+export const KART_TRINN = Object.freeze(['avgang', 'plattform', 'reise', 'ankomst']);
+export const TRINN_UKJENT = Object.freeze({ plattform: 'Plattformer ukjent for dette stoppet', reise: 'Hele reisen ukjent for denne linja', ankomst: ANKOMST_UKJENT_TEKST });
+const TRINN_NAVN = { avgang: 'deg og gangen', plattform: 'plattformen', reise: 'hele reisen', ankomst: 'ankomsten' };
+export function tilgjengeligeTrinn({ harPlattform = false, harReise = false, harAnkomst = false } = {}) {
+  return KART_TRINN.filter(t => t === 'avgang' || (t === 'plattform' && harPlattform) || (t === 'reise' && harReise) || (t === 'ankomst' && harAnkomst));
+}
+/** Neste tilgjengelige trinn etter `side`, rundt. Ukjent side eller bare «deg» gir 'avgang'. */
+export function nesteSide(side, tilgjengelige = KART_TRINN) {
+  const tilg = tilgjengelige && tilgjengelige.length ? tilgjengelige : ['avgang'];
+  const i = KART_TRINN.indexOf(side);
+  for (let k = 1; k <= KART_TRINN.length; k++) { const t = KART_TRINN[(i + k + KART_TRINN.length) % KART_TRINN.length]; if (tilg.includes(t)) return t; }
+  return 'avgang';
+}
+/** Trinnene et trykk hoppet over (så det kan sies), i rekkefølge. */
+export function hoppetOver(side, tilgjengelige = KART_TRINN) {
+  const neste = nesteSide(side, tilgjengelige), i = KART_TRINN.indexOf(side), ut = [];
+  for (let k = 1; k < KART_TRINN.length; k++) { const t = KART_TRINN[(i + k) % KART_TRINN.length]; if (t === neste) break; ut.push(t); }
+  return neste === side ? KART_TRINN.filter(t => t !== side && !(tilgjengelige || []).includes(t)) : ut;
+}
+export const trinnNr = side => KART_TRINN.indexOf(side) + 1;
+export const trinnIkon = side => String(trinnNr(side) || 1);
+/** Hva et trykk gjør (teksten sier NESTE trinn), eller at det ikke finnes flere. */
+export function sideTekst(side, tilgjengelige = KART_TRINN) {
+  const neste = nesteSide(side, tilgjengelige);
+  return neste === side ? 'ingen flere utsnitt' : 'vis ' + TRINN_NAVN[neste];
+}
+
+/** PLATTFORMTRINNET: stoppet anbefalingen går fra + plattformene med koordinat, på plattformzoom. Uten plattformer: null (trinnet hoppes over; stoppet alene er ikke «plattformen»). */
+export function plattformRamme({ anbefalt = null, plattformer = null } = {}) {
+  const ok = p => p && Number.isFinite(p.lat) && Number.isFinite(p.lon);
+  const pl = (Array.isArray(plattformer) ? plattformer : []).filter(ok);
+  if (!ok(anbefalt) || !pl.length) return null;
+  return { pts: [[anbefalt.lat, anbefalt.lon], ...pl.map(p => [p.lat, p.lon])], maksZoom: ZOOM.PLATTFORM };
+}
+/** HELE REISEN: alle stoppene på den anbefalte linja (fra stoppet til målet) med koordinat, på reisezoom. Under to: null. */
+export function reiseRamme(linje) {
+  const med = (linje || []).filter(s => s && Number.isFinite(s.lat) && Number.isFinite(s.lon));
+  return med.length >= 2 ? { pts: med.map(s => [s.lat, s.lon]), maksZoom: ZOOM.REISE } : null;
 }
 
 /**
@@ -58,10 +96,10 @@ export function avgangRamme({ du = null, anbefalt = null, hode = null, gang = nu
 /**
  * HVILKET KARTBILDE GJELDER? (v1.218.774) — ÉN definisjon av forrangen. I Fokus-kartet er kartfokus-knappen (spor/gang/…) skjult, men et gammelt, husket valg ble
  * likevel brukt FØR avgang/ankomst-knappen, så ⇥ «gjorde ingenting». Nå: i Fokus styrer siden alltid; utenfor Fokus som før (kartfokus vinner). Ren.
- * @returns {'ankomst'|'avgang'|'kartfokus'|'standard'}
+ * @returns {'avgang'|'plattform'|'reise'|'ankomst'|'kartfokus'|'standard'}
  */
-export function kartRammeValg({ fkAkt = false, side = 'avgang', harAnkomst = false, kartFokus = 'oversikt' } = {}) {
-  if (fkAkt) return side === 'ankomst' && harAnkomst ? 'ankomst' : 'avgang';   // ankomst uten kjent linje gir aldri et tomt kart
+export function kartRammeValg({ fkAkt = false, side = 'avgang', harAnkomst = false, kartFokus = 'oversikt', tilgjengelige = null } = {}) {
+  // Trinnet gjelder bare når det kan tegnes (aldri et tomt kart); eldre kall uten `tilgjengelige` kjenner bare ankomst (v1.218.811: fire trinn).
+  if (fkAkt) { const t = tilgjengelige || tilgjengeligeTrinn({ harAnkomst }); return t.includes(side) ? side : 'avgang'; }
   return kartFokus !== 'oversikt' ? 'kartfokus' : 'standard';
 }
-export const ANKOMST_UKJENT_TEKST = 'Ankomst ukjent for denne linja';

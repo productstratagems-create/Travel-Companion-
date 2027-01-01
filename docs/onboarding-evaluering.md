@@ -430,3 +430,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 343 | 1.218.831 | Tavla-kartets målnål: navn eller «målet ditt», ikke «Destinasjon». | Onboarding: finner/forstår/verdi — samme ord på alle kart |
 | 344 | 1.218.832 | Gåenavigasjon: trinn, retningskjegle, bekreftet avvik, «snu deg». | Onboarding: finner/forstår/verdi — varsel på riktig tidspunkt |
 | 345 | 1.218.833 | Gåenavigasjon: valgfri stemme, framme avslutter, «alle svinger». | Onboarding: finner/forstår/verdi — telefonen kan være i lomma |
+| 346 | 1.218.834 | Telefonens kompass i Gangruta: kjegle og «snu deg» følger telefonen, GPS-kurs når du går fort. | Onboarding: finner/forstår/verdi — retning også stille |

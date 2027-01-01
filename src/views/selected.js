@@ -16,6 +16,8 @@ import { belegg, beleggTekst } from '../api/belegg.js';
 import { ensureApproach, approachPoints, approachManøvrer } from '../api/approach.js';
 import { navigasjonTilstand, varselFor, avvikSteg, svingListe } from '../gangNavigasjon.js';
 import { taleFor, si, norskStemme } from '../ui/stemme.js';
+import { lagKompassLytter } from '../ui/kompassLytter.js';
+import { velgKurs, KOMPASS_MAKS_UNØYAKTIGHET } from '../kompass.js';
 import { retningGrader } from '../stoppFakta.js';
 import { fetchJourneyMeta, fetchArrBoard } from '../api/entur.js';
 import { uthevAvgang } from '../ui/stasjonslag.js';
@@ -398,11 +400,17 @@ function _gangStripeTekst(dep) {
   const ts = påstigningTs(dep), senest = Number.isFinite(ts) && w && Number.isFinite(w.mins) ? clk(ts - w.mins * 60000) : '';
   return gangStripe({ navn: visStopp(cleanName(på)), distM: w && w.dist, mins: w && w.mins, senestTekst: senest, fmtVarighet: varighetTekst });
 }
-let _gangMelding = null, _gangStemme = false, _gangSistSagt = null, _gangFramTimer = null, _gangLukk = { fn: null }, _gangListeÅpen = false, _gangAvvik = null, _gangKjegle = null, _gangSistVibrert = null, _gangFølg = true, _gangFart = null, _gangSluppLås = null;
+let _gangKompass = null, _gangMelding = null, _gangStemme = false, _gangSistSagt = null, _gangFramTimer = null, _gangLukk = { fn: null }, _gangListeÅpen = false, _gangAvvik = null, _gangKjegle = null, _gangSistVibrert = null, _gangFølg = true, _gangFart = null, _gangSluppLås = null;
 /** Følg meg (v1.218.827): holder deg i bildet (panInside, ikke sentrering: Ro), og zoom etter fart med ro. Brukeren som drar i kartet eier det (kartregler §5) til «Følg meg» trykkes. */
+/** Kursen som gjelder nå (v1.218.834): telefonens kompass når det er slått på og godt nok, ellers gangretningen fra GPS. */
+function _gangKurs(h) {
+  const l = _gangKompass ? _gangKompass.tilstand() : null;
+  if (l && l.retning != null && l.nøyaktighet != null && l.nøyaktighet > KOMPASS_MAKS_UNØYAKTIGHET && !(_gangMelding && Date.now() < _gangMelding.til)) _gangMelding = { tekst: 'kompass unøyaktig · bruker gangretningen', til: Date.now() + 6000 };
+  return velgKurs({ kompass: l ? l.retning : null, nøyaktighet: l ? l.nøyaktighet : null, gps: kursNå(state.posTrail), fartMS: h && h.fartMS }).kurs;
+}
 /** Retningskjegle på prikken din (v1.218.832): hvilken vei du går. Uten kurs ingen kjegle (ingenting gjettet). */
 function _gangKjegleOppdater() {
-  const k = kursNå(state.posTrail), h = hvorErDu();
+  const h = hvorErDu(), k = _gangKurs(h);
   if (!_gangFør || !_selMap || !h.ll || h.grå || !Number.isFinite(k)) { if (_gangKjegle) { _gangKjegle.remove(); _gangKjegle = null; } return; }
   if (!_gangKjegle) _gangKjegle = L.marker([h.ll.lat, h.ll.lon], { icon: L.divIcon({ className: 'sel-kjegle-ikon', html: '<div class="sel-kjegle"></div>', iconSize: [64, 64], iconAnchor: [32, 32] }), interactive: false, keyboard: false, zIndexOffset: 400 }).addTo(_selMap);
   else _gangKjegle.setLatLng([h.ll.lat, h.ll.lon]);
@@ -423,6 +431,12 @@ function _gangFølgTrinn(now) {
 function _gangSlippFølg() { _gangFølg = false; settVerktøy(_selMap, 'følg', { skjult: false }); }
 function _gangStart() {
   _gangFølg = true; _gangFart = null; _gangStemme = false;
+  leggTilVerktøy(_selMap, 'retning', { ikon: '\u{1F9ED}', tekst: 'Bruk telefonens kompass', påTrykk: async () => {
+    if (_gangKompass) { _gangKompass.stopp(); _gangKompass = null; settVerktøy(_selMap, 'retning', { aktiv: false, tekst: 'Bruk telefonens kompass' }); return; }
+    const l = lagKompassLytter(), svar = await l.start();
+    if (svar !== 'gitt') { _gangMelding = { tekst: svar === 'ikke støttet' ? 'kompass støttes ikke her' : 'kompass avslått', til: Date.now() + 6000 }; return; }
+    _gangKompass = l; settVerktøy(_selMap, 'retning', { aktiv: true, tekst: 'Telefonens kompass på' });
+  } });
   leggTilVerktøy(_selMap, 'stemme', { ikon: '\u{1F50A}', tekst: 'Stemme av', påTrykk: () => {
     if (!_gangStemme && (typeof speechSynthesis === 'undefined' || !norskStemme(speechSynthesis.getVoices()))) { _gangStemmeMelding('ingen norsk stemme på denne enheten'); return; }
     _gangStemme = !_gangStemme; _gangSistSagt = null;
@@ -443,6 +457,8 @@ function _gangSlutt() {
   _gangAvvik = null;
   if (_selMap) { _selMap.off('dragstart', _gangSlippFølg); settVerktøy(_selMap, 'følg', { skjult: true }); settVerktøy(_selMap, 'stemme', { skjult: true }); }
   _gangStemme = false; _gangMelding = null;
+  if (_gangKompass) { _gangKompass.stopp(); _gangKompass = null; }
+  if (_selMap) settVerktøy(_selMap, 'retning', { skjult: true });
   if (_gangSluppLås) { _gangSluppLås(); _gangSluppLås = null; }
 }
 /** Stripa i gåenavigasjonen (v1.218.826): instruksjon ved beslutningspunkter (pil, avstand, gatenavn), ellers bare tall. Ingenting på rette strekk. */
@@ -451,7 +467,7 @@ function _gangStripeHtml(dep) {
   const namn = dep && dep._rekkLengerNed ? dep._rekkLengerNed.stopp.navn : ((dep && dep._gåTil && dep._gåTil.navn) || (dep && dep._fra && dep._fra.name) || (_selDir() && _selDir().from) || '');
   const rutePts = approachPoints(), fraRute = h.ll && rutePts && rutePts.length > 1 ? avstandTilRute(rutePts.map(p => Array.isArray(p) ? { lat: p[0], lon: p[1] } : p), h.ll) : null;
   _gangAvvik = avvikSteg(_gangAvvik, fraRute ? fraRute.d : null, Date.now());   // bekreftet avvik (v1.218.832)
-  const t = h.ll && !h.grå ? navigasjonTilstand({ rute: rutePts, manøvrer: approachManøvrer(), pos: h.ll, kurs: kursNå(state.posTrail), stoppNavn: visStopp(cleanName(namn)), avvikBekreftet: _gangAvvik.bekreftet }) : { fase: 'ukjent' };
+  const t = h.ll && !h.grå ? navigasjonTilstand({ rute: rutePts, manøvrer: approachManøvrer(), pos: h.ll, kurs: _gangKurs(h), stoppNavn: visStopp(cleanName(namn)), avvikBekreftet: _gangAvvik.bekreftet }) : { fase: 'ukjent' };
   if (_gangStemme) { const tale = taleFor(t, _gangSistSagt); if (tale) { _gangSistSagt = tale.nøkkel; si(tale.tekst); } }
   if (t.fase === 'framme' && !_gangFramTimer && _gangFør) {   // framme: vibrer, og avslutt navigasjonen etter en stund (v1.218.833)
     try { navigator.vibrate && navigator.vibrate([100, 80, 100]); } catch { /* */ }

@@ -2672,3 +2672,12 @@ Testet (`tests/gangStemme.test.js`): setninger, runding, trinn, stemmevalg (nb/n
 Gjenstår: struping av ny rute ved avvik (`ensureApproach` henter ny rute når posisjonsnøkkelen endres), kartdreining (ikke mulig i Leaflet).
 
 Onboarding: finner — 🔊 ligger i verktøysøyla i gangvisningen; forstår — «Stemme av/på» og beskjed når norsk stemme mangler; verdi — telefonen kan være i lomma.
+
+## 410. Telefonens kompass i gåenavigasjonen (v1.218.834)
+
+Spørsmål: kan iPhones kompass og sensorer brukes for å vite hvilken vei telefonen holdes? Ja. Tidligere kom kursen bare fra GPS-sporet (`kursNå`): ingen retning når du står stille, rykkete når du går sakte. Nå kan du slå på 🧭 «Bruk telefonens kompass» i verktøysøyla i 🚶 Gangruta (aldri av seg selv; iOS krever tillatelse fra et trykk). Kjeglen på prikken, «snu deg» og pilen i stripa følger da telefonen, også stille.
+- `src/kompass.js` (ren): `retningFra` (iOS `webkitCompassHeading`; ellers bare ABSOLUTT `alpha`, speilvendt), `glatt` (sirkulært lavpass uten hopp 359→1), `velgKurs`: kompass når du står/går sakte (≤1 m/s) og nøyaktigheten er ≤25° (ukjent nøyaktighet regnes som brukbar), GPS når du går raskere (sporet er da sikrere enn hvordan telefonen holdes), ellers GPS, ellers ingen.
+- `src/ui/kompassLytter.js`: ber om tillatelse, lytter på `deviceorientation(absolute)`, stopper ved slutt (batteri). Avslått/ikke støttet: «kompass avslått» / «kompass støttes ikke her» i infolinja; unøyaktig: «kompass unøyaktig · bruker gangretningen».
+Forbehold: kompasset måler TELEFONEN; det stemmer om den holdes flatt foran deg. Nær metall/jernbane/T-bane kan det ha feil (fallback: unøyaktighet > 25° eller fart). Testet med falske hendelser (tillatelse gitt/avslått/kaster, Android uten `requestPermission`, ingen støtte, dobbel start, stopp) og 11 mutanter (M1240–M1250, alle fanget). IKKE verifisert: ekte iPhone-kompass, tillatelsesdialogen, kalibrering, avvik i felt (sandkassen har ingen sensor). Prøv ute og si fra hvordan kjeglen oppfører seg.
+
+Onboarding: finner — 🧭 ligger i verktøysøyla i gangvisningen; forstår — «Bruk telefonens kompass» / «Telefonens kompass på» og beskjed ved avslag; verdi — retningen står riktig også når du står stille.

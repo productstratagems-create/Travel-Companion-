@@ -14,7 +14,7 @@ import { lastHånd, verktøyHjørne, skalaHjørne, kompassHjørne, kartChipSide,
 
 // v1.218.82: ◎ nederst, under − (skjermbilde med pil ned).
 // v1.218.89: kartformen (bredt/kvadratisk, ⤢ på andre kart) mellom − og ◎.
-export const REKKEFØLGE = { hele: 15, gang: 16, følg: 17, stemme: 18, lag: 20, inn: 50, ut: 60, fullskjerm: 65, fokus: 70, side: 71 };
+export const REKKEFØLGE = { hele: 15, gang: 16, følg: 17, stemme: 18, retning: 19, lag: 20, inn: 50, ut: 60, fullskjerm: 65, fokus: 70, side: 71 };
 /**
  * ØVERST TIL HØYRE (v1.218.79). Bestilt: «Kompasset hører hjemme øverst i
  * høyre hjørne.» Det er en indikator, ikke en tommelknapp — der kartapper har
@@ -29,7 +29,7 @@ export const ØVERST = ['kompass'];
  */
 // IKKE L — I (v1.218.78). Brukeren: «Ikke L. I». Alle i én søylerad, i
 // REKKEFØLGE. Tabellen står (raden er tom) så L-en kan komme tilbake ved ett ord.
-export const GRUPPE = { side: 'søyle', fokus: 'søyle', hele: 'søyle', gang: 'søyle', følg: 'søyle', stemme: 'søyle', lag: 'søyle', kompass: 'søyle', fullskjerm: 'søyle', inn: 'søyle', ut: 'søyle' };
+export const GRUPPE = { side: 'søyle', fokus: 'søyle', hele: 'søyle', gang: 'søyle', følg: 'søyle', stemme: 'søyle', retning: 'søyle', lag: 'søyle', kompass: 'søyle', fullskjerm: 'søyle', inn: 'søyle', ut: 'søyle' };
 export function gruppeFor(id) { return GRUPPE[id] === 'rad' ? 'rad' : 'søyle'; }
 
 /** Knappene i rekkefølge. Ukjente id-er sist. Ren. */

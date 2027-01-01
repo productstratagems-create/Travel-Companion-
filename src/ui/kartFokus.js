@@ -21,6 +21,16 @@ export const KART_FOKUS_OMBORD = ['steg', 'oversikt'];
 export const OMBORD_FOKUS_TEKST = { steg: '◱ hele resten av turen', oversikt: '➤ følg meg' };
 /** Så bred en endestasjonslapp om lag er, til marginen i «hele ruter». */
 export const HELE_RUTER_LAPP_PX = 25;
+/**
+ * AVGANGSDETALJENES SYKLUS (v1.218.825). Rapportert: «kartfokus-knappen er totalt ubrukelig»: «hopper til feil utsnitt». Fra startutsnittet (gangen) gikk første trykk ut til hele reisen, så gangen igjen, så plattform. Nå tre steder i fast rekkefølge: gangen (bare når den gjelder) → stoppet → hele reisen. 'utsnitt' = gangen. Ren.
+ */
+export const KART_FOKUS_AVGANG = ['utsnitt', 'spor', 'oversikt'];
+export function avgangSyklus(gangGjelder) { return gangGjelder ? KART_FOKUS_AVGANG : KART_FOKUS_AVGANG.filter(f => f !== 'utsnitt'); }
+export function nesteAvgangFokus(f, gangGjelder) { return nesteFokus(f, avgangSyklus(gangGjelder)); }
+/** Hva neste trykk gir, i ord (tittel/aria-label på knappen). */
+export function avgangFokusNeste(f, gangGjelder) {
+  return { utsnitt: 'gangen til stoppet', spor: 'stoppet', oversikt: 'hele reisen' }[nesteAvgangFokus(f, gangGjelder)] || 'hele reisen';
+}
 export function nesteFokus(f, liste = KART_FOKUS) {
   const i = liste.indexOf(f);
   return liste[(i + 1) % liste.length];

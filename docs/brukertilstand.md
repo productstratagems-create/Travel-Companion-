@@ -2593,3 +2593,11 @@ Bestilt med skjermbilde (18:28, 74 fra Munkerudkleiva): brukeren trenger en knap
 Testet: ren `gangvisning`, kildebindinger, 9 mutanter (M1120–M1128, alle fanget). Bildesjekk (fikstur, 390 px, lys og mørk): stripe og to verktøyknapper; stripa brytes til to linjer på 390 px ved lange stedsnavn. IKKE prøvd: ekte kart/fliser, GPS i bevegelse, selve utvidelsen på telefon.
 
 Onboarding: finner — knappen står i den kjente verktøysøyla og heter «Gangruta» (title/aria); forstår — stripa sier stedet, meter, minutter og gå senest; verdi — gangen til stoppet i stort kart uten å lete.
+
+## 401. ◎ i Avgangsdetaljer gir riktig utsnitt (v1.218.825)
+
+Rapportert: «Kartfokus knappen i avgangsdetaljer nå er totalt ubrukelig», og på spørsmål: den «hopper til feil utsnitt». Årsak: startutsnittet før avgang er gangen til stoppet (`'utsnitt'`), men det sto utenfor syklusen `KART_FOKUS`, så første trykk gikk ut til hele reisen, neste tilbake til gangen («vei»), så plattform: tre trykk for å komme dit du var. Nå egen syklus (`KART_FOKUS_AVGANG`, `nesteAvgangFokus`, `avgangFokusNeste` i `ui/kartFokus.js`): gangen (bare når den gjelder, samme regel som 🚶) → stoppet → hele reisen → gangen. Knappens tittel/aria-label sier hva neste trykk gir («Vis stoppet»). Gjelder ikke gangen: stoppet ↔ hele reisen. Den generelle syklusen (Rute, Underveis, Auto) er uendret; `detaljKart.test.js` er oppdatert bevisst (teksten sier nå «Vis …»).
+
+Testet: ren syklus, kildebindinger, 6 mutanter (M1130–M1135). IKKE prøvd på ekte kart/telefon. Hvis ◎ er «ubrukelig» av en annen grunn enn utsnittet (størrelse, uklart tegn), må jeg få vite det etter utrulling. `docs/kartregler.md` §6 («samme syklus overalt») har nå ett unntak: Avgangsdetaljer.
+
+Onboarding: finner — ◎ står der den sto; forstår — tittelen sier hva neste trykk gir; verdi — tre faste steder uten å gå via hele reisen og tilbake.

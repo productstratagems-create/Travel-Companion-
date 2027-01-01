@@ -421,3 +421,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 334 | 1.218.822 | PÅ-lappen på kartet viser gangtiden (som Reisekorts stopplapp). | Onboarding: finner/forstår/verdi — gangtid ved stoppet |
 | 335 | 1.218.823 | PÅ-lappen først, plattform i kortformen, glyf unna knappene, luft i overskriften. | Onboarding: finner/forstår/verdi — det du gjør nå først |
 | 336 | 1.218.824 | Gangruta-knapp i kartets verktøysøyle: stort kart på gangen + stripe. | Onboarding: finner/forstår/verdi — gangen i detalj |
+| 337 | 1.218.825 | ◎ i Avgangsdetaljer: gangen → stoppet → hele reisen, tittelen sier hva neste trykk gir. | Onboarding: finner/forstår/verdi — riktig utsnitt |

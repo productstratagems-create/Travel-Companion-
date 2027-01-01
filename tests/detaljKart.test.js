@@ -23,9 +23,9 @@ describe('én knapp for hele reisen (v1.218.164)', () => {
   it('«hele» vises aldri; fokusknappen tar over etter et utsnitt', () => {
     expect(s).not.toMatch(/settVerktøy\(_selMap, 'hele', \{ skjult: false \}\)/);
     expect(s).toMatch(/_selFokus = 'utsnitt'; _tegnSelFokus\(\);/);
-    expect(s).toMatch(/tekst: utsnitt \? 'hele reisen'/);
+    expect(s).toMatch(/tekst: 'Vis ' \+ avgangFokusNeste\(_selFokus, _selGangGjelder\)/);   // v1.218.825: knappen sier hva neste trykk gir
   });
-  it('neste trykk etter et utsnitt er oversikt', () => {
+  it('nesteFokus(utsnitt) i den generelle syklusen er fortsatt oversikt; Avgangsdetaljer har egen syklus (v1.218.825)', () => {
     expect(nesteFokus('utsnitt')).toBe('oversikt');
   });
 });

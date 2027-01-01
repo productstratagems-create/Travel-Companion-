@@ -57,10 +57,11 @@ import { hentOpplevelser } from '../api/opplevelserKilder.js';
 import { logEvent } from '../api/eventLog.js';
 import { målStopp, opplevelserForPanel, oppKartPunkter, stoppNøkkel, OPP_TEKST, OPP_MAKS, SIDE } from '../opplevelserVedMål.js';
 import { kartForm, settKartForm } from '../ui/kartVerktoy.js';
-import { nesteFokus, fokusRamme, fokusTekst, FOKUS_IKON, KART_FOKUS, detaljFokusData } from '../ui/kartFokus.js';
+import { nesteFokus, fokusRamme, fokusTekst, FOKUS_IKON, KART_FOKUS, detaljFokusData, nesteAvgangFokus, avgangFokusNeste } from '../ui/kartFokus.js';
 /** Avgangsdetalj-kartets form (v1.218.163), samme regel som Rute og Underveis. */
 export const DETALJ_FORM_KEY = 't.detaljKartForm';
 let _selFokus = 'oversikt';
+let _selGangGjelder = false;   // gangen gjelder nå (syklusen har da «gangen» først, v1.218.825)
 /**
  * Fokusknappen, ett sted (v1.218.164). «utsnitt» er et zoomet bytte eller
  * gangen dit — ikke et steg i syklusen, så neste trykk er «oversikt»: hele
@@ -70,7 +71,7 @@ function _tegnSelFokus() {
   if (!_selMap) return;
   const utsnitt = _selFokus === 'utsnitt';
   settVerktøy(_selMap, 'fokus', { ikon: utsnitt ? FOKUS_IKON.spor : FOKUS_IKON[_selFokus],
-    tekst: utsnitt ? 'hele reisen' : fokusTekst(_selFokus, false).replace(/^\S+\s/, ''), aktiv: _selFokus !== 'oversikt' });
+    tekst: 'Vis ' + avgangFokusNeste(_selFokus, _selGangGjelder), aktiv: _selFokus !== 'oversikt' });   // knappen sier hva neste trykk gir (v1.218.825)
 }
 import { renderAlertsInto } from '../ui/alerts.js';
 import { fmtMins, varighetTekst } from '../ui/fmt.js';
@@ -690,6 +691,7 @@ function _renderSelMap(dep, fromName, toName, now) {
   // LAPPENES PLASS (v1.218.236, kartregler §10): PÅ/BYTT/AV og målet først.
   festLappRydding(_selMap);
   _selFokus = 'oversikt';
+  _selGangGjelder = !!(gå && !avgått && harPåstigning && hvorErDu().ll);
   // DIN PLATTFORM (v1.218.60): avgangen du valgte, uthevet blant alle.
   uthevAvgang(_selMap, dep, dir && dir.stopId);
   // PADDING IN PROPORTION TO THE BAND, not a number chosen for a bigger map.
@@ -900,8 +902,11 @@ function _renderSelMap(dep, fromName, toName, now) {
   settVerktøy(_selMap, 'inn', { skjult: true });
   settVerktøy(_selMap, 'ut', { skjult: true });
   leggTilVerktøy(_selMap, 'fokus', { påTrykk: () => {
-    _selFokus = nesteFokus(_selFokus, KART_FOKUS);
-    if (_selFokus === 'oversikt') {
+    _selFokus = nesteAvgangFokus(_selFokus, _selGangGjelder);
+    if (_selFokus === 'utsnitt') {   // gangen til stoppet, som startutsnittet
+      const f = startUtsnitt(hvorErDu().ll, harPåstigning ? påstigning : null, approachPoints());
+      if (f) ramme(_selMap, f, STEG_TAK['gå'], { pad, animer: true });
+    } else if (_selFokus === 'oversikt') {
       const hele = (_selGeo && _selGeo.alt.length ? _selGeo.alt : _selFrame).concat(_selGå);
       if (hele.length) ramme(_selMap, hele, ZOOM.REISE, { pad, animer: true });
     } else {

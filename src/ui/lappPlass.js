@@ -11,7 +11,7 @@
  */
 
 /** Prioriteten per lapptype — én tabell for kartet. Lavere tall = viktigere. */
-export const LAPP_PRIO = { stopp: 1, symbol: 1.5, gang: 2, plattformDin: 3, annet: 4, linje: 5, plattform: 6, sted: 7 };   // sted (v1.218.576): butikker/kafeer taper alltid for kollektivlappene
+export const LAPP_PRIO = { påstigning: 0.5, stopp: 1, symbol: 1.5, gang: 2, plattformDin: 3, annet: 4, linje: 5, plattform: 6, sted: 7 };   // sted (v1.218.576): butikker/kafeer taper alltid for kollektivlappene
 
 const kolliderer = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
@@ -43,6 +43,7 @@ export function ryddLapper(lapper, hindre = [], forrige = new Set()) {
 /** Lapptypen ut fra klassene elementet har. Ren. */
 export function lappType(klasser) {
   const k = new Set(klasser);
+  if (k.has('lapp-på')) return 'påstigning';   // Avgangsdetaljer (v1.218.823): der du skal gå nå, foran bytte og av
   if (k.has('lapp-stopp')) return 'stopp';
   if (k.has('rs-mark')) return 'symbol';   // Reise-symbolet (v1.218.401): glyfen blir stående, gåtid og brikker rydder
   if (k.has('gang-pille')) return 'gang';

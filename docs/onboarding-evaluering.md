@@ -419,3 +419,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 332 | 1.218.820 | Ankomst delt i avstigning (linjas tid/spor) og mål (etter gange). | Onboarding: finner/forstår/verdi — sted og tid hører sammen |
 | 333 | 1.218.821 | Forrige/neste-piler bruker lista du trykket i (Auto-tavle/Reisekort). | Onboarding: finner/forstår/verdi — hopp uten å gå via lista |
 | 334 | 1.218.822 | PÅ-lappen på kartet viser gangtiden (som Reisekorts stopplapp). | Onboarding: finner/forstår/verdi — gangtid ved stoppet |
+| 335 | 1.218.823 | PÅ-lappen først, plattform i kortformen, glyf unna knappene, luft i overskriften. | Onboarding: finner/forstår/verdi — det du gjør nå først |

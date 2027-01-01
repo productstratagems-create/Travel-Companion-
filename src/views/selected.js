@@ -280,11 +280,19 @@ let _selWeather = null;
  * avgang starter lukket. */
 let _foldÅpen = false;
 export function foldÅpen() { return _foldÅpen; }
+/* «LAGRE ▾» HUSKER DET SAMME (v1.218.819): `#s-ctas` bygges på nytt hvert sekund, og en ny <details> er lukket. Rapportert: menyen åpnet seg og lukket seg umiddelbart. */
+let _lagreÅpen = false;
+export function lagreÅpen() { return _lagreÅpen; }
+/* «hvis byttet ryker»-foldene i reiseløpet (v1.218.819): samme grunn, én per bytte. */
+const _reserveÅpen = new Set();
+export function reserveÅpen(k) { return _reserveÅpen.has(String(k)); }
 if (typeof document !== 'undefined') {
   // `toggle` bobler ikke, derfor capture.
   document.addEventListener('toggle', e => {
     const d = e.target;
     if (d && d.classList && d.classList.contains('itin-fold')) _foldÅpen = d.open;
+    if (d && d.classList && d.classList.contains('cta-lagre')) _lagreÅpen = d.open;
+    if (d && d.classList && d.classList.contains('rl-reserve-fold') && d.dataset) { if (d.open) _reserveÅpen.add(d.dataset.rlRes); else _reserveÅpen.delete(d.dataset.rlRes); }
   }, true);
 }
 
@@ -1182,6 +1190,7 @@ export function renderSelected() {
       fra: dir.from, til: målNavn(dir.to) || MÅL_ORD, ekstraMin: loadWalkBuffer(),
       etterBytte: b => _oppBytteHtml(c, b),   // ✦ ved hvert bytte (v1.218.685)
       neste: _neste,
+      reserveÅpen,
       // Trinnfri fra stoppestedsregisteret, når den er kjent. Spørsmålet
       // sendes første gang; svaret står ved neste oppfriskning.
       tilgang: id => {
@@ -1362,6 +1371,7 @@ export function renderSelected() {
   // «LAGRE ▾» (v1.218.816): de fire lagre-handlingene i én fold under REIS. Knappene og kodestiene er uendret; bare stedet de legges er nytt.
   const lagreDel = document.createElement('details');
   lagreDel.className = 'cta-lagre';
+  lagreDel.open = _lagreÅpen;
   const lagreTittel = document.createElement('summary');
   lagreDel.appendChild(lagreTittel);
   if (!departed) {
@@ -1551,6 +1561,8 @@ export function stopSelRefresh() {
   if (intervals.sel) { clearInterval(intervals.sel); intervals.sel = null; }
   _selWeather = null;
   _foldÅpen = false;
+  _lagreÅpen = false;
+  _reserveÅpen.clear();
 }
 
 function _fetchSel() {

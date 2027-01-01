@@ -22,7 +22,7 @@ const reise = dep => [buss, gå, tog(dep)];
 // margin = (dep − 5) − max(3, gå 1 min) : 13 → 10 min god tid; 9 → 1 min stramt (r-now); 7 → −1 → rekker ikke
 const GOD = 15, STRAMT = 9, IKKE = 7;
 const lag = (dep, o = {}) => reiselop(reise(dep), { fra: 'Kantarellen', til: 'Destination', clk: klk, ekstraMin: 0, neste: () => ({ dep: T0 + 30 * 60000, ankCa: T0 + 45 * 60000 }), ...o });
-const foldet = h => /<details class="rl-reserve-fold"><summary>hvis byttet ryker<\/summary><div class="rl-reserve/.test(h);
+const foldet = h => /<details class="rl-reserve-fold" data-rl-res="\d+"( open)?><summary>hvis byttet ryker<\/summary><div class="rl-reserve/.test(h);
 
 describe('«ryker byttet» bare når det haster', () => {
   it('REPRODUKSJON: god tid → teksten ligger i en fold (den sto åpen under hver etappe)', () => {

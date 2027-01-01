@@ -37,7 +37,7 @@ vi.mock('../src/api/walkApproach.js', () => ({
   },
 }));
 
-import { ensureApproach, approachPoints, approachKey, resetApproach, AT_STOP_M }
+import { ensureApproach, approachPoints, approachKey, resetApproach, AT_STOP_M, RUTE_MIN_M }
   from '../src/api/approach.js';
 
 beforeEach(() => { resetApproach(); routeCalls.length = 0; });
@@ -93,6 +93,29 @@ describe('ensureApproach', () => {
     await Promise.resolve();
     expect(routeCalls.length).toBe(0);
     expect(approachPoints()).toBe(null);
+  });
+
+  // v1.218.814 — «hvorfor ingen anbefalt gangvei her?»: stoppet var 2 min unna (ca. 90–150 m), men ruta ble bare hentet over AT_STOP_M (120 m). «Ved stoppet» (120 m) og «verdt å tegne en rute» (RUTE_MIN_M) er to ulike ting.
+  const nord = m => ({ lat: HERE.lat + m / 111320, lon: HERE.lon });
+  it('stoppet 90 m unna (2 min å gå): ruta hentes og tegnes, også under AT_STOP_M', async () => {
+    ensureApproach(HERE, nord(90));
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    expect(routeCalls.length).toBe(1);
+    expect(approachPoints()).not.toBe(null);
+  });
+  it('grensen RUTE_MIN_M: rett under gir ingen rute og ingen fetch, rett over gir rute', async () => {
+    expect(RUTE_MIN_M).toBe(40);
+    ensureApproach(HERE, nord(RUTE_MIN_M - 2)); await Promise.resolve();
+    expect(routeCalls.length).toBe(0); expect(approachPoints()).toBe(null);
+    ensureApproach(HERE, nord(RUTE_MIN_M + 2)); await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    expect(routeCalls.length).toBe(1); expect(approachPoints()).not.toBe(null);
+  });
+  it('«ved stoppet» er fortsatt 120 m (fase, buffer, «du er ved» er uendret), og ruta er et eget, mindre tall', () => {
+    expect(AT_STOP_M).toBe(120); expect(RUTE_MIN_M).toBeLessThan(AT_STOP_M);
+  });
+  it('kildebinding: ensureApproach sammenligner mot RUTE_MIN_M, ikke AT_STOP_M', async () => {
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('src/api/approach.js', 'utf8')).toContain('if (crow < RUTE_MIN_M)');
   });
 
   it('fetches again once you have genuinely moved', async () => {

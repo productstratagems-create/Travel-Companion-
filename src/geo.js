@@ -325,8 +325,8 @@ export { haver, metresBetween, EARTH_R_M } from './haversine.js';
  */
 /**
  * «VED STOPPET» — én definisjon (v1.218.87; flyttet hit fra approach.js, som
- * re-eksporterer den). Innenfor denne avstanden er gangruta ikke verdt å tegne,
- * og gangtiden får ingen buffer: rapportert «rekker ikke» med brukeren 35 m
+ * re-eksporterer den). Innenfor denne avstanden er du «ved stoppet»: gangtiden får ingen buffer
+ * (gangruta tegnes fra `RUTE_MIN_M` = 40 m, api/approach.js, v1.218.814): rapportert «rekker ikke» med brukeren 35 m
  * unna, fordi 35 m ble 1 min + 2 min buffer = 3 min.
  */
 export const AT_STOP_M = 120;   // bundet til STOPP_VED_M av tests/kontekst.test.js

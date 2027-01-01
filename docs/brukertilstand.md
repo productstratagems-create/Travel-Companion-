@@ -2495,3 +2495,11 @@ Onboarding: finner — samme knapp, ett trykk etter «ankomsten»; forstår — 
 **Kostnad og det jeg ikke vet:** første deteksjon av sakte kjøring tar 30–45 s; «i fart» kan henge ca. 30 s etter stopp (mer ved dårligere GPS, opptil det lange vinduets lengde). Simulert støy er ukorrelert; ekte GPS har korrelert støy og drift i gatekløfter, noe som kan gi lengre feil i det lange vinduet. Ikke prøvd på telefon. Tersklene (150 s, 30 s, 25 m, 2 m/s) er valgt fra simuleringen, ikke kalibrert på ekte spor.
 
 Onboarding: finner — ingenting å finne (spørsmålet og «i fart»-teksten vises bare ved reell fart); forstår — teksten «Kjører du bil?» er uendret; verdi — sakte buss/bil gir et stabilt tilbud i stedet for et som flakker eller uteblir, og gående slipper det fortsatt.
+
+## 390. Gangveien tegnes også når stoppet er under 120 m unna (v1.218.814)
+
+Rapportert med skjermbilde (Lønnerud, valgt sted «Baklia 5», «gåtid: 2 min», buss om 19 min): «hvorfor ingen anbefalt gangvei her?». Funnet i koden: `ensureApproach` hentet og tegnet ingen rute under `AT_STOP_M` (120 m luftlinje, «du er allerede ved stoppet»). 2 min gange er ca. 90–150 m luftlinje, altså rundt grensen. To ulike fakta hadde delt ett tall: «du er ved stoppet» (fase, ingen gangbuffer, «du er ved»; 120 m, uendret) og «en rute er støy» (nå eget tall `RUTE_MIN_M` = 40 m, `src/api/approach.js`). Er stoppet 40–120 m unna, hentes og tegnes nå gangruta (målt Valhalla/Entur, ellers kordelinje som før) med «gåtid»-lappen; under 40 m som før ingenting. Svingtekster kan nå også komme på korte turer; gangtiden blir målt i stedet for «ca.» på korte turer.
+
+**IKKE bekreftet:** at din situasjon var akkurat dette (jeg kjenner ikke luftlinja Baklia 5 → Lønnerud; var den over 120 m, er årsaken noe annet: ruta ikke hentet ennå eller fetch feilet, og loggen `gangrute: …` viser det). IKKE sett på skjermen i hele appen (Entur/Valhalla/fliser ikke nåbare); rettelsen er en grense i `ensureApproach`, testet rent (90 m gir rute og ett kall, 38 m ingen, 42 m rute) og med 5 mutanter.
+
+Onboarding: finner — gangveien står på kartet som ved lengre avstand; forstår — samme strek og «gåtid»-lapp; verdi — veien fram til et stopp 1–2 min unna synes, ikke bare minuttallet.

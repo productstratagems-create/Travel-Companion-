@@ -2559,3 +2559,13 @@ Rapportert (15:28): «→ målet ditt 16:21», men linja stopper på Oslo S 16:1
 Målt på statisk fikstur (390 px, mørk, ekte `sammendragHtml`-HTML og bygd CSS): to rader som over. Testet med 7 mutanter; én (datofeltnavnet `expectedArrivalTime`) er ekvivalent i fiksturen (aimed = expected) og fanges ikke av tester; `_alightArrival: null` fanges. IKKE gjort: det foldede rutenettet for enkeltreiser (`jd-*`) og «framme»-tidene på radene i Tavla/Reisekort er ikke sjekket for samme feil; IKKE sett i hele appen (Entur nås ikke herfra).
 
 Onboarding: finner — ankomsten står der den alltid sto, nå som to rader når du må gå; forstår — stedet og tiden hører til hverandre; verdi — du ser når linja slipper deg av og når du er framme.
+
+## 397. Forrige/neste-piler virker også fra Auto-tavle og Reisekort (v1.218.821)
+
+Rapportert (15:04, 15:28): pilene ← og → under REIS sto tomme og grå. Årsak: `stepDep` leste bare Rute-tavlas liste (`boardRows()`); en avgang åpnet fra Auto-tavle/Reisekort finnes ikke der, så begge knapper ble deaktivert uten tid. Nå følger lista du trykket i med (`state.steg`, satt av `tap(i, opt)`; radtrykket i `auto.js` er flyttet uendret til `_trykkRad`), og den rene `stegMål` (`src/ui/avgangSteg.js`) gir naboen i skjermrekkefølge, med innstilte avganger og rader uten tid hoppet over. Trykk på en pil åpner naboen som et trykk på raden (samme hjemreise/bytte-grener). Fra Rute er alt som før.
+
+Testet: ren `stegMål`, kildebindinger og 9 mutanter (alle fanget). Reproduksjon: «før-bildet» er dagens `stepDep` som gir null for en avgang utenfor lista (testen viser det); `stegMål` fantes ikke. Bildesjekk: REIS-raden med to klokkeslett (statisk fikstur, 390 px, mørk). IKKE prøvd i den ekte appen: ekte Auto-tavle-lister, reise hjem/bytte-rader og utvalg som endrer seg mens du hopper (lista er et øyeblikksbilde fra trykket).
+
+Onboarding: finner — pilene sto der, nå med klokkeslett; forstår — klokkeslettet sier hvor du hopper; verdi — du blar mellom avgangene uten å gå via lista.
+
+Tre kildetester (`hjemReise` ×2, `tavleDetaljer`) bandt strengene som flyttet med radtrykket til `_trykkRad` (`tapp(hel)`, `_åpneRad(x, steg)`, `window.tap(c, steg ? { steg } : undefined)`). De er oppdatert bevisst; oppførselen de beskriver er uendret.

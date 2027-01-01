@@ -34,6 +34,7 @@ import { oppRadHtml } from '../ui/opplevelserRad.js';
 import { reisetidMin, reisetidTekst } from '../ui/reisetid.js';
 import { reiselop, reiseSammendrag, kartPunkter, kartUtsnitt } from '../ui/reiselop.js';
 import { ankomstRader } from '../ui/ankomstFakta.js';
+import { stegMål } from '../ui/avgangSteg.js';
 import { flyAvDetaljHtml } from '../ui/flyFrist.js';
 import { visStopp, målNavn, MÅL_ORD } from '../stopId.js';
 import { stoppestedKjent, hentStoppested } from '../api/stoppested.js';
@@ -1342,21 +1343,22 @@ export function renderSelected() {
 
   const stepBtn = (dir, label) => {
     const b = document.createElement('button');
-    const target = stepDep(rows, c, dir);
+    // Kom du fra Auto-tavle/Reisekort, er «lista» den du trykket i (state.steg, v1.218.821); ellers Rute-tavla.
+    const st = state.steg, sm = st ? stegMål(st.liste, st.i, dir) : null;
+    const target = st ? (sm && sm.rad) : stepDep(rows, c, dir);
+    const tMs = st ? (sm ? sm.rad.ms : NaN) : (target ? new Date(target.expectedDepartureTime).getTime() : NaN);
     b.className = 'cta-btn secondary cta-step';
     // The time, not just an arrow: you can see what you are stepping to and
     // whether it is worth it. At the end of the list the arrow stands alone —
     // an empty button would be impossible to read.
     b.textContent = target
-      ? (dir < 0 ? '← ' + clk(new Date(target.expectedDepartureTime).getTime())
-                 : clk(new Date(target.expectedDepartureTime).getTime()) + ' →')
+      ? (dir < 0 ? '← ' + clk(tMs) : clk(tMs) + ' →')
       : (dir < 0 ? '←' : '→');
     b.disabled = !target;
     b.setAttribute('aria-label', target
-      ? (dir < 0 ? 'Forrige avgang, ' : 'Neste avgang, ')
-        + clk(new Date(target.expectedDepartureTime).getTime())
+      ? (dir < 0 ? 'Forrige avgang, ' : 'Neste avgang, ') + clk(tMs)
       : (dir < 0 ? 'Ingen tidligere avgang' : 'Ingen senere avgang'));
-    if (target) b.onclick = () => window.tap(target);
+    if (target) b.onclick = () => (st ? st.åpne(sm.j) : window.tap(target));
     return b;
   };
 

@@ -7582,23 +7582,28 @@ function _tegnAutoTavle(body) {
     // Rekkes den lenger ned, er det DER du går på (v1.218.185).
     // HELE REISEN HJEM (v1.218.304): har raden sin reise hjem (bytt på … · hjemme …),
     // åpnes reisen — alle etappene, byttet og ankomsten — som kombinasjonsradene.
+    _trykkRad(x, [...body.querySelectorAll('.at-rad')].map(el => rader[Number(el.dataset.i)]).filter(Boolean));
+  }));
+  // TRYKK PÅ EN RAD (v1.218.821): lista brukeren så (skjermrekkefølge) følger med, så pilene i avgangsdetaljene kan hoppe til naboen.
+  function _trykkRad(x, liste) {
+    const steg = { liste, i: liste.indexOf(x), åpne: j => { const r = liste[j]; if (r) _trykkRad(r, liste); } }, tapp = c => window.tap(c, { steg });
     const hel = x.hjemReise && x.hjemReise.tp ? kombiKall(x.hjemReise) : null;
-    if (hel && typeof window !== 'undefined' && window.tap) { window.tap(hel); return; }
+    if (hel && typeof window !== 'undefined' && window.tap) { tapp(hel); return; }
     // AVGANG UTENFOR HJEMSØKET (v1.218.306). Rapportert fra Tåsen: «5 Ringen via
     // Majorstuen · bytt på Majorstuen» åpnet bare én etappe — søket gir de beste
     // reisene, ikke hver avgang. Hent reisen for akkurat denne avgangen.
     if (!x.rekk && x.bytte && typeof window !== 'undefined' && window.tap) {
       const p = _hjemReiseVedTrykk(x, rader);
-      if (p) { p.then(r => { const k = r && kombiKall(r); if (k) window.tap(k); else _åpneRad(x); }); return; }
+      if (p) { p.then(r => { const k = r && kombiKall(r); if (k) tapp(k); else _åpneRad(x, steg); }); return; }
     }
-    _åpneRad(x);
-  }));
-  function _åpneRad(x) {
+    _åpneRad(x, steg);
+  }
+  function _åpneRad(x, steg) {
     const c = x.rekk ? rekkKall(x.call, x.rekk) : x.call;
     if (c && typeof window !== 'undefined' && window.tap) {
       c._dir = tavleDetaljDir(c, _stop, medKoord, loadFreq('arr'), Date.now(), anb && x === anb.rad ? _avFokus : null);   // bare det anbefalte kortet bærer avstigningen
       c._flyAv = _atRetning === 'fly' && x.flyAv ? { ...x.flyAv } : null;   // FLYPLASS (v1.218.566): stoppet nærmest flyplassen følger med til avgangsdetaljene
-      window.tap(c);
+      window.tap(c, steg ? { steg } : undefined);
       return;
     }
     // Uten kallet (eller uten avgangsdetaljer): som før.

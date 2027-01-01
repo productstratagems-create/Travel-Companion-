@@ -95,6 +95,19 @@ export function nesteSving(rute, pos, kursGrader) {
   return null;
 }
 
+/** Hvor langt unna ruta du er (m), og nærmeste segment. Null uten rute/posisjon. Brukt av gåenavigasjonen (v1.218.826): «utenfor ruta» er et eget faktum, ikke bare «ingen sving». */
+export function avstandTilRute(rute, pos) {
+  const pts = (rute || []).map(ll).filter(p => p && Number.isFinite(p.lat));
+  if (pts.length < 2 || !pos) return null;
+  let best = { d: Infinity, i: 0, q: pts[0] };
+  for (let i = 0; i < pts.length - 1; i++) {
+    const { q } = projiser(pos, pts[i], pts[i + 1]);
+    const d = avstand(pos, q);
+    if (d < best.d) best = { d, i, q };
+  }
+  return best;
+}
+
 /** Linja på skjermen. Én tekst for alle skjermer. */
 export function svingTekst(s, stoppNavn) {
   if (!s) return '';

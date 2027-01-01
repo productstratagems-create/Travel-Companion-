@@ -12,7 +12,8 @@ import { posGråNå, walkInfo, walkMinsTo, minsToLeave, reachCls, haver, findArr
 import { gangGjelder } from '../api/ombord.js';
 import { plattformTekst } from '../bytte.js';
 import { belegg, beleggTekst } from '../api/belegg.js';
-import { ensureApproach, approachPoints } from '../api/approach.js';
+import { ensureApproach, approachPoints, approachManøvrer } from '../api/approach.js';
+import { navigasjonTilstand, skalVibrere } from '../gangNavigasjon.js';
 import { retningGrader } from '../stoppFakta.js';
 import { fetchJourneyMeta, fetchArrBoard } from '../api/entur.js';
 import { uthevAvgang } from '../ui/stasjonslag.js';
@@ -393,6 +394,21 @@ function _gangStripeTekst(dep) {
   const ts = påstigningTs(dep), senest = Number.isFinite(ts) && w && Number.isFinite(w.mins) ? clk(ts - w.mins * 60000) : '';
   return gangStripe({ navn: visStopp(cleanName(på)), distM: w && w.dist, mins: w && w.mins, senestTekst: senest, fmtVarighet: varighetTekst });
 }
+let _gangSistVibrert = null;
+/** Stripa i gåenavigasjonen (v1.218.826): instruksjon ved beslutningspunkter (pil, avstand, gatenavn), ellers bare tall. Ingenting på rette strekk. */
+function _gangStripeHtml(dep) {
+  const info = _gangStripeTekst(dep), h = hvorErDu();
+  const namn = dep && dep._rekkLengerNed ? dep._rekkLengerNed.stopp.navn : ((dep && dep._gåTil && dep._gåTil.navn) || (dep && dep._fra && dep._fra.name) || (_selDir() && _selDir().from) || '');
+  const t = h.ll && !h.grå ? navigasjonTilstand({ rute: approachPoints(), manøvrer: approachManøvrer(), pos: h.ll, kurs: kursNå(state.posTrail), stoppNavn: visStopp(cleanName(namn)) }) : { fase: 'ukjent' };
+  const v = skalVibrere(t, _gangSistVibrert);
+  if (v) { _gangSistVibrert = v; try { navigator.vibrate && navigator.vibrate(60); } catch { /* */ } }
+  const pil = Number.isFinite(t.pilGrader) ? '<span class="sel-gang-pil" style="transform:rotate(' + t.pilGrader + 'deg)" aria-hidden="true">↑</span>' : '';
+  let hoved = '';
+  if (t.fase === 'sving' || t.fase === 'framme') hoved = pil + '<span class="sel-gang-tekst">' + esc(t.tekst) + (t.gate ? '<span class="sel-gang-gate">' + esc(t.gate) + '</span>' : '') + '</span>';
+  else if (t.fase === 'avvik') hoved = 'finner ny vei …';
+  const mangler = (t.fase === 'sving' || t.fase === 'gå') && !approachManøvrer() ? ' <span class="sel-gang-dempet">· uten gatenavn</span>' : '';
+  return (hoved ? '<div class="sel-gang-hoved">' + hoved + '</div>' : '') + '<div class="sel-gang-info">' + esc(info) + mangler + '</div>';
+}
 function _gangvisning(på, dep, pad) {
   const wrap = document.getElementById('sel-map-wrap'), mapEl = document.getElementById('sel-map');
   if (!_selMap || !wrap || !mapEl) return;
@@ -407,7 +423,7 @@ function _gangvisning(på, dep, pad) {
   } else {
     _gangFør = { expanded: mapEl.classList.contains('expanded') }; _gangDep = dep;
     mapEl.classList.add('expanded'); document.documentElement.classList.add('map-open'); fitExpandedMap(mapEl, true);
-    const d = document.createElement('div'); d.className = 'sel-gang-stripe'; d.textContent = _gangStripeTekst(dep); wrap.appendChild(d);
+    const d = document.createElement('div'); d.className = 'sel-gang-stripe'; d.innerHTML = _gangStripeHtml(dep); wrap.appendChild(d);
     settVerktøy(_selMap, 'gang', { aktiv: true, tekst: 'Tilbake fra gangruta' });
   }
   setTimeout(() => {
@@ -420,7 +436,7 @@ function _gangvisning(på, dep, pad) {
 }
 function _oppdaterGangStripe(dep) {
   const bar = _gangFør && document.querySelector('#sel-map-wrap .sel-gang-stripe');
-  if (bar) { const t = _gangStripeTekst(dep); if (bar.textContent !== t) bar.textContent = t; }
+  if (bar) { const t = _gangStripeHtml(dep); if (bar.innerHTML !== t) bar.innerHTML = t; }
 }
 let _selPåMark = null, _selPåHtml = '';   // PÅ-lappen (v1.218.822): gangtiden oppdateres uten å bygge kartet om
 /** Lappens innhold: linjemerke, «på», stedet, og gangtiden når gangen er det du skal gjøre nå. */
@@ -532,7 +548,7 @@ export function destroySelMap() {
     if (me) { me.classList.toggle('expanded', _gangFør.expanded); fitExpandedMap(me, _gangFør.expanded); }
     document.documentElement.classList.toggle('map-open', _gangFør.expanded);
   }
-  _gangFør = null; _gangDep = null;
+  _gangFør = null; _gangDep = null; _gangSistVibrert = null;
   _selPåMark = null; _selPåHtml = '';
   /* MARKØREN NULLES HER, OG BARE HER.
    *

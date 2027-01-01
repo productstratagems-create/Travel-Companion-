@@ -2601,3 +2601,13 @@ Rapportert: «Kartfokus knappen i avgangsdetaljer nå er totalt ubrukelig», og 
 Testet: ren syklus, kildebindinger, 6 mutanter (M1130–M1135). IKKE prøvd på ekte kart/telefon. Hvis ◎ er «ubrukelig» av en annen grunn enn utsnittet (størrelse, uklart tegn), må jeg få vite det etter utrulling. `docs/kartregler.md` §6 («samme syklus overalt») har nå ett unntak: Avgangsdetaljer.
 
 Onboarding: finner — ◎ står der den sto; forstår — tittelen sier hva neste trykk gir; verdi — tre faste steder uten å gå via hele reisen og tilbake.
+
+## 402. Gåenavigasjon i 🚶 Gangruta: instruksjoner med gatenavn (v1.218.826)
+
+Bestilt: gåing «på nivå med de beste navigasjonsappene», bygd på det appen har. Første halvdel (instruksjoner); følg meg, vekkelås og finpuss kommer i v1.218.827. `SVING_PÅ` (v1.218.230) forblir av for tavler og kort: begrunnelsen var at svinger hører hjemme i en navigasjon du har startet, og 🚶 Gangruta er nettopp det. Derfor står instruksjonene bare der.
+- `fetchWalkRoute` ber Valhalla om norske manøvrer (`directions_options.language = nb-NO`) og legger dem som et ikke-tellende felt (`manøvrer`) på punktlista, så alle som leser punktene ser det samme som før; `approachManøvrer()`.
+- Ren `src/gangNavigasjon.js` (`navigasjonTilstand`, `lesManøvrer`, `skalVibrere`) gjenbruker `gangSteg.js` (`nesteSving`, `svingTekst`, `vri`, `UTENFOR_RUTA_M`, `FRAMME_M`, ny `avstandTilRute`). Valhallas manøvrer først, ellers geometrien (uten gatenavn): samme form. Faser: sving («om 60 m: til venstre» + gatenavn + pil relativt til kursen), gå (ingen tekst på rette strekk), avvik («finner ny vei …»: `ensureApproach` henter alt ny rute fra der du står), framme (stoppet er på venstre/høyre side/rett foran), ukjent (ingen instruksjon).
+- Kort vibrasjon (60 ms) én gang per sving innen 25 m, der nettleseren støtter det (ikke iOS Safari). Dempet «uten gatenavn» når Valhalla ikke ga manøvrer.
+Testet: fikstur med to svinger (høyre, så venstre) og gatenavn, avvik, framme, grensene 30/40 m, vibrasjon; 10 mutanter (M1140–M1149; M1144 overlevde først og testen er strammet inn). Bildesjekk av stripa (390 px, lys/mørk). IKKE verifisert: Valhallas manøvrefelt mot ekte API (sandkassen når det ikke; derfor fallback og «uten gatenavn»), ekte GPS/kurs, vibrasjon på telefon.
+
+Onboarding: finner — instruksjonene står i stripa når du trykker 🚶; forstår — pil, avstand og gatenavn bare ved valg; verdi — du vet når og hvor du skal svinge uten å lese kartet.

@@ -44,6 +44,7 @@ export async function fetchWalkRoute(fromLL, toLL) {
         ],
         costing: 'pedestrian',
         costing_options: { pedestrian: WALK_COSTING },
+        directions_options: { language: 'nb-NO' },   // manøvrer med gatenavn til gåenavigasjonen (v1.218.826)
       }),
       // Tallet bor i `http.js` nå; dette var det eneste stedet i appen som
       // hadde et, og de to andre manglet det helt.
@@ -53,7 +54,11 @@ export async function fetchWalkRoute(fromLL, toLL) {
     const data = await r.json();
     const shape = data.trip && data.trip.legs && data.trip.legs[0] && data.trip.legs[0].shape;
     if (!shape) return null;
-    return decodePolyline(shape, 6);   // Valhalla is precision 6
+    const pts = decodePolyline(shape, 6);   // Valhalla is precision 6
+    // Manøvrene følger ruta som et ikke-tellende felt: alle som leser punktene ser det samme som før (v1.218.826).
+    const man = data.trip.legs[0].maneuvers;
+    if (Array.isArray(man)) Object.defineProperty(pts, 'manøvrer', { value: man, enumerable: false });
+    return pts;
   } catch {
     return null;
   }

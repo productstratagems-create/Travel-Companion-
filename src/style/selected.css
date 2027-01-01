@@ -389,3 +389,11 @@ body.app-nav-visible.jny-chip-visible #s-ctas > .cta-row{
 .cta-lagre > .cta-btn{margin-top:.5rem}
 /* GANGVISNINGEN (v1.218.824): stripa øverst i det store kartet, som en kartlapp. */
 .sel-gang-stripe{position:absolute;left:.6rem;right:3.2rem;top:.6rem;z-index:650;padding:.35rem .6rem;border-radius:8px;background:var(--surface,#fff);color:var(--text);border:1px solid var(--border);font-size:12px;line-height:1.3;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+/* GÅENAVIGASJON (v1.218.826): instruksjonen øverst, tallene under. */
+.sel-gang-stripe{pointer-events:none}
+.sel-gang-hoved{font-size:17px;font-weight:700;line-height:1.25;display:flex;align-items:center;gap:.5rem}
+.sel-gang-pil{display:inline-block;font-size:26px;line-height:1;color:var(--accent)}
+.sel-gang-tekst{display:block;min-width:0}
+.sel-gang-gate{display:block;font-weight:500;font-size:13px;color:var(--text-muted)}
+.sel-gang-info{font-size:12px}
+.sel-gang-dempet{color:var(--text-muted)}

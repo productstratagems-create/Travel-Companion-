@@ -1,0 +1,18 @@
+/**
+ * GANGVISNINGEN (v1.218.824). Bestilt med skjermbilde (74 fra Munkerudkleiva): en tydelig knapp på kartet som legger til rette for å se gangruta i detalj og gå rett til stoppet. Ren (ingen DOM/state): når knappen vises, og hva stripa over kartet sier, av tallene skjermen alt har.
+ */
+
+/** Knappen vises bare når gangen er det du skal gjøre nå (samme `gangGjelder` som PÅ-lappen og gangruta) og det finnes en påstigning å gå til. */
+export function gangvisningVis({ gangGjelder, avgått, harPåstigning }) {
+  return !!gangGjelder && !avgått && !!harPåstigning;
+}
+
+/** «Munkerudkleiva · 240 m · 8 min · gå senest 18:32». Bare ledd som er kjent; tall som ikke er tall utelates, aldri «NaN». */
+export function gangStripe({ navn, distM, mins, senestTekst, fmtVarighet }) {
+  const ledd = [];
+  if (navn) ledd.push(navn);
+  if (Number.isFinite(distM) && distM > 0) ledd.push(distM < 1000 ? Math.round(distM) + ' m' : (distM / 1000).toFixed(1) + ' km');
+  if (Number.isFinite(mins) && mins >= 1) ledd.push(fmtVarighet(mins));
+  if (senestTekst) ledd.push('gå senest ' + senestTekst);
+  return ledd.join(' · ');
+}

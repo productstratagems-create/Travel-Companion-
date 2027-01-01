@@ -324,3 +324,7 @@ Unntak fra §6: gangen (når den gjelder) → stoppet → hele reisen (`KART_FOK
 
 ## Gåenavigasjon i Gangruta (v1.218.826/827)
 Instruksjoner (pil, avstand, gatenavn) står bare i 🚶 Gangruta, en navigasjon brukeren har startet; `SVING_PÅ` for tavler og kort er fortsatt av. Følg meg holder deg i bildet med `panInside` (aldri sentrering), zoom etter fart med ro; drar du, eier du kartet til ➤ «Følg meg». Kartet er nord-opp (ingen kursdreining). Skjermen holdes våken mens navigasjonen står. Kilder: `gangNavigasjon.js`, `gangSteg.js`, Valhallas manøvrer via `approachManøvrer()`.
+
+## Når et kart får dreie av seg selv (v1.218.838)
+
+Bare i Gangruta, og bare når du har slått det på med 🧭. Alle andre kart er nord opp til du dreier dem selv. Rører du kartet, eier du det (§5) til «Følg meg». Under 8° står kartet stille (§7). Retning på skjermen regnes ett sted: `retningPåSkjerm` i `src/kartDreining.js`.

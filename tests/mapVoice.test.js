@@ -159,7 +159,10 @@ describe('every map fits before it projects', () => {
   });
 
   it('avgangsdetaljer does too', () => {
-    const o = order('src/views/selected.js', 'ramme(_selMap, frame');
+    // Bare selve tegningen: gangnavigasjonens hjelpere står før den i fila, men kjører på et kart som alt er rammet inn (v1.218.838).
+    const t = src('src/views/selected.js'), kart = t.slice(t.indexOf('function _renderSelMap('));
+    const o = { fit: kart.indexOf('ramme(_selMap, frame'), project: kart.indexOf('latLngToContainerPoint') };
+    expect(o.fit).toBeGreaterThan(-1); expect(o.project).toBeGreaterThan(-1);
     expect(o.fit).toBeLessThan(o.project);
   });
 

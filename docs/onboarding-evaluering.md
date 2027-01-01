@@ -434,3 +434,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 347 | 1.218.835 | Gatevisning i 3D (three.js, lastet ved behov): heading-up bånd med svingpiler og mål. | Onboarding: finner/forstår/verdi — se svingen foran deg |
 | 349 | 1.218.836 | Strupet omruting i Gangruta: ruta stille på ruta, ny høyst hvert 20. s og 5 ganger. | Onboarding: finner/forstår/verdi — ruta står stille |
 | 350 | 1.218.837 | Gangnavigasjonen hele turen: framme, ny rute uten å lukke, prikken følger deg, jevn kjegle. | Onboarding: finner/forstår/verdi — hjelpen står til du er framme |
+| 351 | 1.218.838 | Kartet følger retningen din i Gangruta (🧭); kjegle og nordnål peker riktig på dreid kart. | Onboarding: finner/forstår/verdi — «til høyre» er til høyre på kartet |

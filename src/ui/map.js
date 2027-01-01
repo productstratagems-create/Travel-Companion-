@@ -1,3 +1,4 @@
+import { retningPåSkjerm } from '../kartDreining.js';
 import L from 'leaflet';
 import { påReserve, RESERVE_URL, onKartLeverandør } from './kartReserve.js';
 import { corridorStyle } from './korridor.js';
@@ -648,12 +649,12 @@ export function userDot(layer, ll, opts = {}) {
   const restil = () => {
     const manuell = opts.manuell != null ? opts.manuell : !!hvorErDu().valgt;
     const st = prikkStil(manuell ? null : posState(posNå()), manuell);
-    // Kursen på skjermen: dit du går, minus kartets egen dreining.
+    // Kursen på skjermen: dit du går, PLUSS kartets egen dreining (v1.218.838: det sto minus, og kjeglen pekte feil på et dreid kart).
     const kart = layer && (layer.getBearing ? layer : layer._map);
     // `opts.kurs` (v1.218.837): kursen fra en annen kilde enn sporet (telefonens kompass). Den dreies direkte på kjeglen, uten å bygge ikonet om.
     const egen = typeof opts.kurs === 'function';
     const k = manuell ? null : egen ? opts.kurs() : kursNå(state.posTrail);
-    const kursSkjerm = Number.isFinite(k) ? k - (kart && kart.getBearing ? kart.getBearing() || 0 : 0) : null;
+    const kursSkjerm = Number.isFinite(k) ? retningPåSkjerm(k, kart && kart.getBearing ? kart.getBearing() : 0) : null;
     const nøkkel = st.fyll + '|' + st.grå + '|' + manuell + '|' + (Number.isFinite(kursSkjerm) ? (egen ? 'k' : Math.round(kursSkjerm / 10)) : '-');
     if (nøkkel !== sistIkon && m.setIcon) { sistIkon = nøkkel; m.setIcon(prikkIkon(st.fyll, st.grå, radius, kursSkjerm, !st.grå && !manuell)); }
     if (egen && Number.isFinite(kursSkjerm)) { const el = m.getElement && m.getElement(), kj = el && el.querySelector('.bruker-kjegle'); if (kj) kj.style.transform = 'rotate(' + Math.round(kursSkjerm) + 'deg)'; }

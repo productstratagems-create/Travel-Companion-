@@ -2643,3 +2643,9 @@ Onboarding: finner — samme sted; forstår — målet og handlingen er to tydel
 Reisekort og Avgangsdetaljer sa samme ting med ulike ord («av her · Navn» mot «AV · plattform X»), og målnålen kunne hete «Destinasjon». Nå står ordene ett sted (`src/ui/kartSymbol.js`: `avLappTekst`, `målLappTekst`, `AV_ORD`): avstigningen heter «av her · Navn» på begge kart («av her» fet som PÅ; plattformen fortsatt etter navnet, første som faller i kortformen), og målnålen viser navnet eller det som finnes fra før, MÅL_ORD («målet ditt»), aldri «Destinasjon». Avstigningsprikken er en tykkere ring som Reisekorts. Avvik fra planen: jeg gjenbrukte `MÅL_ORD` (én definisjon fra før) i stedet for å fjerne lappen uten navn. To kildetester (`målNavn`, `anbefaltLinjeAlle`) oppdatert bevisst. Mutanter M1180–M1185 fanget (to mutant-mønstre rettet underveis). Bildesjekk av lappen (lys). Ikke endret: Tavlas «Destinasjon»-reserve (`board.js:1716`), ikke i omfanget; forrige/neste-piler. IKKE verifisert: ekte data uten målnavn.
 
 Onboarding: finner — samme sted på kartet; forstår — samme ord på begge kart; verdi — ett språk å lære.
+
+## 407. «Destinasjon» ut av Tavla-kartet (v1.218.831)
+
+Tavlas rutekart viste målnålen med `dir.to || 'Destinasjon'`, samme oppdiktede ord som §406 fjernet i Avgangsdetaljer. Nå `målLappTekst(målNavn(dir.to)) || MÅL_ORD`: navnet, ellers «målet ditt» (også når data har rå «Destination»). Test binder Tavla og sier at ingen av de to kartfilene har «Destinasjon» som reserve; mutanter M1190–M1191 fanget. IKKE verifisert: ekte data uten målnavn.
+
+Onboarding: finner — samme sted; forstår — samme ord som Avgangsdetaljer; verdi — ingen gjetning på nålen.

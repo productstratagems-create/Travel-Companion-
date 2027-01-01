@@ -8,7 +8,7 @@
  * codebase has found around a dozen times, and the drift here would have been
  * a second routing request a second against a public demo server.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -175,5 +175,56 @@ describe('AT_STOP_M', () => {
   it('is a real distance in metres', () => {
     expect(AT_STOP_M).toBeGreaterThan(0);
     expect(AT_STOP_M).toBeLessThan(1000);
+  });
+});
+
+// ── v1.218.836: strupet omruting i Gangruta ──────────────────────────────────
+import { omrutingTillatt, OMRUTE_PAUSE_MS, OMRUTE_MAKS, nullstillOmruting, omrutingGrense } from '../src/api/approach.js';
+
+describe('omrutingTillatt (ren)', () => {
+  it('aldri uten bekreftet avvik; pause og tak', () => {
+    expect(omrutingTillatt({ bekreftetAvvik: false, sist: null, antall: 0, nå: 0 })).toBe(false);
+    expect(omrutingTillatt({ bekreftetAvvik: true, sist: null, antall: 0, nå: 0 })).toBe(true);
+    expect(omrutingTillatt({ bekreftetAvvik: true, sist: 1000, antall: 1, nå: 1000 + OMRUTE_PAUSE_MS - 1 })).toBe(false);
+    expect(omrutingTillatt({ bekreftetAvvik: true, sist: 1000, antall: 1, nå: 1000 + OMRUTE_PAUSE_MS })).toBe(true);
+    expect(omrutingTillatt({ bekreftetAvvik: true, sist: 0, antall: OMRUTE_MAKS, nå: 10 * OMRUTE_PAUSE_MS })).toBe(false);
+    expect(omrutingTillatt({ bekreftetAvvik: true, sist: 0, antall: OMRUTE_MAKS - 1, nå: 10 * OMRUTE_PAUSE_MS })).toBe(true);
+  });
+});
+describe('ensureApproach strupet', () => {
+  const stopp = { lat: 59.9, lon: 10.7 }, fra = (k) => ({ lat: 59.9 - 0.004 - k * 0.0002, lon: 10.7 });   // ~450 m unna, 22 m per steg
+  const flush = () => new Promise(r => setTimeout(r, 0));
+  beforeEach(() => { resetApproach(); routeCalls.length = 0; vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(1_000_000); });
+  afterEach(() => vi.useRealTimers());
+  it('REPRODUKSJON: uten strupet gir hvert nytt steg en ny spørring; med strupet og på ruta gir det ingen', async () => {
+    ensureApproach(fra(0), stopp, 'test'); await flush();
+    for (let k = 1; k <= 10; k++) ensureApproach(fra(k), stopp, 'test');
+    expect(routeCalls.length).toBeGreaterThan(5);   // dagens oppførsel (ustrupet)
+    resetApproach(); routeCalls.length = 0;
+    ensureApproach(fra(0), stopp, 'test'); await flush();
+    for (let k = 1; k <= 10; k++) ensureApproach(fra(k), stopp, 'test', { strupet: { bekreftetAvvik: false } });
+    expect(routeCalls.length).toBe(1);
+    expect(approachPoints()).toBeTruthy();
+  });
+  it('bekreftet avvik: én ny spørring, så ingen før 20 s, så én; gammel rute står til ny er klar', async () => {
+    ensureApproach(fra(0), stopp, 'test', { strupet: { bekreftetAvvik: false } }); await flush();
+    const gammel = approachPoints();
+    ensureApproach(fra(5), stopp, 'test', { strupet: { bekreftetAvvik: true } });
+    expect(routeCalls.length).toBe(2); expect(approachPoints()).toBe(gammel);   // ikke tømt mens den nye kommer
+    await flush(); expect(approachPoints()).not.toBe(gammel);
+    ensureApproach(fra(8), stopp, 'test', { strupet: { bekreftetAvvik: true } }); expect(routeCalls.length).toBe(2);
+    vi.setSystemTime(1_000_000 + OMRUTE_PAUSE_MS);
+    ensureApproach(fra(8), stopp, 'test', { strupet: { bekreftetAvvik: true } }); expect(routeCalls.length).toBe(3);
+  });
+  it('tak: aldri mer enn OMRUTE_MAKS omrutinger; nullstilling starter på nytt', async () => {
+    ensureApproach(fra(0), stopp, 'test', { strupet: { bekreftetAvvik: false } }); await flush();
+    for (let k = 1; k <= OMRUTE_MAKS + 3; k++) { vi.setSystemTime(1_000_000 + k * OMRUTE_PAUSE_MS); ensureApproach(fra(k * 3), stopp, 'test', { strupet: { bekreftetAvvik: true } }); await flush(); }
+    expect(routeCalls.length).toBe(1 + OMRUTE_MAKS); expect(omrutingGrense()).toBe(true);
+    nullstillOmruting(); expect(omrutingGrense()).toBe(false);
+  });
+  it('annet stopp: ny rute som vanlig, selv med strupet', async () => {
+    ensureApproach(fra(0), stopp, 'test'); await flush();
+    ensureApproach(fra(0), { lat: 59.91, lon: 10.71 }, 'test', { strupet: { bekreftetAvvik: false } });
+    expect(routeCalls.length).toBe(2);
   });
 });

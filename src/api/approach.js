@@ -54,6 +54,22 @@ import { walkKeyÅrsak } from './walkKeyÅrsak.js';
  */
 export const RUTE_MIN_M = 40;
 
+/**
+ * STRUPET OMRUTING I GANGRUTA (v1.218.836). `walkKey` endres for omtrent hver 11. meter du går, og hver endring var en ny rutespørring mot en offentlig demoserver, med ruta tømt mens den kom. I en navigasjon du har startet (🚶 Gangruta) holdes ruta i stedet stille mens du går på den; ny rute hentes bare når avviket er bekreftet, høyst hvert OMRUTE_PAUSE_MS og høyst OMRUTE_MAKS ganger per gangrute. Gammel rute står til den nye er klar.
+ */
+export const OMRUTE_PAUSE_MS = 20_000, OMRUTE_MAKS = 5;
+/** Ren: kan ny rute hentes nå? */
+export function omrutingTillatt({ bekreftetAvvik, sist, antall, nå }) {
+  if (!bekreftetAvvik) return false;
+  if ((antall || 0) >= OMRUTE_MAKS) return false;
+  return sist == null || nå - sist >= OMRUTE_PAUSE_MS;
+}
+let _omrute = { sist: null, antall: 0 };
+/** Ny gangrute: telleren starter på nytt. */
+export function nullstillOmruting() { _omrute = { sist: null, antall: 0 }; }
+/** Har omrutingen nådd taket (stripa sier da «fant ikke ny vei»)? */
+export function omrutingGrense() { return _omrute.antall >= OMRUTE_MAKS; }
+
 let _key = null;
 let _pts = null;
 // Diagnostikk (drift): forrige nøkkelbytte, i minnet, for å klassifisere ÅRSAKEN til neste. Aldri lagret, aldri eksportert; bare kategorien telles.
@@ -64,19 +80,27 @@ const _ferdige = new Map();   // key → { pts, at }
 const FERDIGE_MAKS = 8;
 
 /** Test seam: the guard is module state, and a test must be able to clear it. */
-export function resetApproach() { _key = null; _pts = null; _sist = null; _forrigeNøkkel = null; _forrigeTid = 0; _ferdige.clear(); }
+export function resetApproach() { nullstillOmruting(); _key = null; _pts = null; _sist = null; _forrigeNøkkel = null; _forrigeTid = 0; _ferdige.clear(); }
 export function approachPoints() { return _pts; }
 /** Valhallas manøvrer (gatenavn, sving) for gangruta, eller null (Entur/korde har ingen). v1.218.826 */
 export function approachManøvrer() { return (_pts && _pts.manøvrer) || null; }
 export function approachKey() { return _key; }
 
-export function ensureApproach(fromLL, stopLL, kilde = 'ukjent') {
+export function ensureApproach(fromLL, stopLL, kilde = 'ukjent', { strupet = null } = {}) {
   if (!fromLL || !stopLL) { _key = null; _pts = null; _sist = null; return; }
   const crow = haver(fromLL.lat, fromLL.lon, stopLL.lat, stopLL.lon);
   if (crow < RUTE_MIN_M) { _key = null; _pts = null; _sist = null; return; }
 
   const key = walkKey(fromLL, stopLL);
   if (_key === key) return;
+  // Strupet (Gangruta): samme stopp og en rute vi har → behold den med mindre omruting er tillatt.
+  let behold = false;
+  if (strupet && _pts && _sist && haver(_sist.stopp.lat, _sist.stopp.lon, stopLL.lat, stopLL.lon) < 5) {
+    const nå = Date.now();
+    if (!omrutingTillatt({ bekreftetAvvik: !!strupet.bekreftetAvvik, sist: _omrute.sist, antall: _omrute.antall, nå })) return;
+    _omrute = { sist: nå, antall: _omrute.antall + 1 };
+    behold = true;   // gammel rute står til den nye er klar
+  }
   try {
     const nå = Date.now(), ny = { fra: { lat: fromLL.lat, lon: fromLL.lon }, stopp: { lat: stopLL.lat, lon: stopLL.lon } };
     driftHendelse('walkKey', nå, walkKeyÅrsak({ forrige: _sist, ny, tilbake: !!_sist && _forrigeNøkkel === key && nå - _forrigeTid <= TILBAKE_MS }), kilde);
@@ -85,7 +109,7 @@ export function ensureApproach(fromLL, stopLL, kilde = 'ukjent') {
   _key = key;
   const fer = _ferdige.get(key);
   if (fer && Date.now() - fer.at <= TILBAKE_MS) { _pts = fer.pts; return; }
-  _pts = null;
+  if (!behold) _pts = null;
 
   approachRoute(fromLL, stopLL, crow, {
     entur: (a, b) => fetchFootRouteEntur(enturFetch, config.api.journeyPlanner, a, b),

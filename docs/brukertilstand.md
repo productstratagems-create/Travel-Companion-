@@ -2569,3 +2569,11 @@ Testet: ren `stegMål`, kildebindinger og 9 mutanter (alle fanget). Reproduksjon
 Onboarding: finner — pilene sto der, nå med klokkeslett; forstår — klokkeslettet sier hvor du hopper; verdi — du blar mellom avgangene uten å gå via lista.
 
 Tre kildetester (`hjemReise` ×2, `tavleDetaljer`) bandt strengene som flyttet med radtrykket til `_trykkRad` (`tapp(hel)`, `_åpneRad(x, steg)`, `window.tap(c, steg ? { steg } : undefined)`). De er oppdatert bevisst; oppførselen de beskriver er uendret.
+
+## 398. Kartet på Avgangsdetaljer: gangtiden står i PÅ-lappen (v1.218.822)
+
+Bestilt: kartet på Avgangsdetaljer er uryddig og ikke i samsvar med Reisekort. Kartlagt fra koden (ikke sett med ekte data), og to av mine egne funn holdt ikke: (1) jeg antok at Reisekort har «🚶 N min» som pille på gangstreken, men den er av med vilje (`GANG_PILLE_PÅ = false`, v1.218.234: «Gangtid burde stå på kortet til Mortensrud»), så samsvaret er tallet i stopplappen, ikke en pille; (2) jeg antok at PÅ/BYTT/AV-lappene sto utenfor lappregisteret, men de har `lapp-stopp` (prioritet 1), samme som Reisekorts stopplapper. Rettet: PÅ-lappen får gangtiden («[73] på · Kantarellen · 13 min») når gangen er det du skal gjøre nå (`gangGjelder`, ikke avgått), oppdatert hvert minutt uten å bygge kartet om (ro). Ren `påLappTid` (`src/ui/påLappTid.js`).
+
+IKKE gjort: felles symbolspråk (målpinne, AV-punkt som Reisekorts «av her») og kartet etter steg. Perler, plattformer og opplevelsesikoner er allerede avgrenset (perler av når det ikke er plass, opplevelser bare når «ved målet» er åpnet), så jeg vet ikke hva som er «uryddig» uten et skjermbilde. IKKE sett mot ekte data; mutanter M1100–M1105 testet.
+
+Onboarding: finner — lappen sto der fra før; forstår — tallet står ved stoppet, som på Reisekort; verdi — du ser hvor lenge du må gå uten å lese teksten over kartet.

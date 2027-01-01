@@ -418,3 +418,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 331 | 1.218.819 | Lagre ▾ og «hvis byttet ryker» husker åpen tilstand (lukket seg ved hver gjentegning). | Onboarding: finner/forstår/verdi — nåbare knapper |
 | 332 | 1.218.820 | Ankomst delt i avstigning (linjas tid/spor) og mål (etter gange). | Onboarding: finner/forstår/verdi — sted og tid hører sammen |
 | 333 | 1.218.821 | Forrige/neste-piler bruker lista du trykket i (Auto-tavle/Reisekort). | Onboarding: finner/forstår/verdi — hopp uten å gå via lista |
+| 334 | 1.218.822 | PÅ-lappen på kartet viser gangtiden (som Reisekorts stopplapp). | Onboarding: finner/forstår/verdi — gangtid ved stoppet |

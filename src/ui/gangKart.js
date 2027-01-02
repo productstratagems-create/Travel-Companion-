@@ -18,8 +18,8 @@ export function ringFlate(pos, m) {
   for (let i = 0; i <= 48; i++) { const v = i / 48 * 2 * Math.PI; ring.push([pos.lon + Math.sin(v) * m / (111320 * k), pos.lat + Math.cos(v) * m / 111320]); }
   return { type: 'Polygon', coordinates: [ring] };
 }
-/** Midtpunktet skal ligge der prikken din skal stå: MapLibre flytter det med polstring øverst. */
-export const polstring = (plass, høyde) => ({ top: Math.max(0, Math.round(2 * plass.y - høyde)), bottom: 0, left: 0, right: 0 });
+/** Midtpunktet skal ligge der prikken din skal stå: MapLibre flytter det med polstring øverst (eller nederst, når et kort dekker mye). */
+export const polstring = (plass, høyde) => ({ top: Math.max(0, Math.round(2 * plass.y - høyde)), bottom: Math.max(0, Math.round(høyde - 2 * plass.y)), left: 0, right: 0 });
 
 async function last() {
   // `?url`, ikke `?worker`: fila er selvstendig og skal kopieres urørt. Vites omskriving av den ga et tomt kart, bare i den bygde utgaven.
@@ -56,6 +56,7 @@ export async function åpneGangkart(boks, o) {
   const prikk = element('gangkart-prikk'), stopp = element('gangkart-stopp'), lapp = element('map-label gangkart-lapp');
   stopp.append(lapp);
   const mPrikk = new M.Marker({ element: prikk }).setLngLat(punkt(o.pos)).addTo(kart);
+  const medZoom = z => Number.isFinite(z) ? { zoom: z - ZOOM_FORSKJELL } : {};
   let mStopp = null, sisteRute = null, sistePrikk = '', sistePos = punkt(o.pos), sisteRing = '', skrå = 0;
   kart.setPadding(polstring(o.plass, boks.clientHeight));
 
@@ -82,9 +83,9 @@ export async function åpneGangkart(boks, o) {
     kjegle(grader) { const k = prikk.querySelector('.bruker-kjegle'); if (k && Number.isFinite(grader)) k.style.transform = 'rotate(' + Math.round(grader) + 'deg)'; },
     dreining: () => -kart.getBearing(),
     /** Ett skjermbilde av en dreining, med deg på plassen din. */
-    drei(dreining, plass) { kart.jumpTo({ center: sistePos, bearing: -dreining, pitch: skrå, padding: polstring(plass, boks.clientHeight) }); },
+    drei(dreining, plass, zoom) { kart.jumpTo({ center: sistePos, ...medZoom(zoom), bearing: -dreining, pitch: skrå, padding: polstring(plass, boks.clientHeight) }); },
     /** Følger deg mellom dreiingene. */
-    følg(plass) { kart.easeTo({ center: sistePos, pitch: skrå, padding: polstring(plass, boks.clientHeight), duration: 400 }); },
+    følg(plass, zoom) { kart.easeTo({ center: sistePos, ...medZoom(zoom), pitch: skrå, padding: polstring(plass, boks.clientHeight), duration: 400 }); },
     settSkrå(på) { skrå = på ? SKRÅ_GRADER : 0; },
     /** Vipper uten å flytte deg: du eier kartet når du har dratt i det. */
     vipp() { kart.easeTo({ pitch: skrå, duration: 400 }); },

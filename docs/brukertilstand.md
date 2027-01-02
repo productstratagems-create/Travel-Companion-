@@ -2817,3 +2817,16 @@ Bestilt: «vurder om vi kan utnytte noe her for bedre gang navigasjon» (Kartver
 Testet: `tests/gangStigning.test.js`, `tests/approach.test.js`, mutanter M1429–M1458, Chromium (390 px, lys/mørk). IKKE verifisert: om tiden stemmer med ekte gange; formelen (Tobler) er et gjennomsnitt.
 
 Onboarding: finner — står i stripa etter minuttene; forstår — «106 m opp» forklarer hvorfor 830 m tar 16 min; verdi — du går hjemmefra tidsnok når det er bratt.
+
+## 423. Gangvei først, og kartet rundt deg og neste sving (v1.218.847)
+Rapportert med tre skjermbilder fra Mortensrud: «App velger skogssti fremfor gangvei, og bilvei fremfor gangvei. Og brukers posisjon forsvinner bak bunnkortet. Utnytt mer av den "høye" skjermen … trenger at zoomen er sentrert rundt brukers pos og neste sving.»
+
+- **Ruta:** `fetchWalkRoute` ba om kortest i meter, og da teller ikke veitypen. Nå spørres det om to ruter samtidig: gangvei først (`GANGVEI_COSTING`) og ruterens vanlige. Gangveiruta brukes, med mindre den er over 20 % lengre (`MAKS_OMVEI`). Utflukt ber fortsatt om korteste vei (`WALK_COSTING`): der er stier ønsket. Lagrede lengder og høyder fra de gamle rutene brukes ikke (nye nøkler).
+- **Målt mot den ekte ruteren:** Marta Steinsviks vei 37: 656 m uten jordsti, 69 m bilvei (før 568 m, 44 og 106). Gamle Bygdevei 111: 654 m, 0 og 36 (før 634 m, 119 og 219). Lillehammer: 755 m (gangveiruta på 964 m ble forkastet). Setesdal og Tromsø: som før, det finnes ikke noe annet.
+- **Plassen din:** regnes av den frie delen, målt: kortet, knapperaden og menyen trekkes fra (`_gangBunn`).
+- **Zoomen:** så nær som mulig med neste sving i bildet (`gangZoom`), mellom 17 og 18,5. Ovenfra, med 🧭 og på skrå. Nord opp rammes det inn på nytt bare når det trengs.
+- **Skjermen:** håndtak, overskrift og bunnmeny er skjult mens Gangruta er åpen (`settKnapperad`, `html.gang-apen`). REIS og nabo-avgangene står. ✕ og 🚶 fører tilbake; kortets høyde er som før.
+
+Onboarding: finner (kartet gjør det selv når 🚶 åpnes) · forstår (✕ er den kjente veien ut) · verdi (du ser deg selv og svingen).
+Test `tests/gangUtsnitt.test.js` og `tests/gangTur.test.js`. Endret med vilje: testen som krevde korteste gangvei til stoppet.
+**Ikke verifisert:** om ruta treffer den gangveien brukeren selv ville valgt, og hvordan zoomen kjennes i gange. Gangveier som mangler i OpenStreetMap kan ikke velges.

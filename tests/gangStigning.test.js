@@ -37,7 +37,7 @@ describe('minuttene', () => {
     expect(getStigning(ved(0), ved(1000)), 'et annet stopp').toBeNull(); expect(getStigning({ lat: LAT, lon: LON + 0.01 }, ved(830)), 'et annet sted').toBeNull();
   });
   it('«ved stoppet» avgjøres av den ekte avstanden, ikke av bakken', () => { expect(gangMinutter(100, 80, 3, 60)).toBe(2); expect(gangMinutter(200, 80, 3, 60)).toBe(4 + 3); expect(gangMinutter(200, 80, 3)).toBe(3 + 3); });
-  it('ødelagt lager gir dagens tall', () => { localStorage.setItem('default::t.gangStigning', '{x'); expect(getStigning(ved(0), ved(830))).toBeNull(); localStorage.setItem('default::t.gangStigning', '[{"p":[]},null]'); expect(getStigning(ved(0), ved(830))).toBeNull(); });
+  it('ødelagt lager gir dagens tall', () => { localStorage.setItem('default::t.gangStigning2', '{x'); expect(getStigning(ved(0), ved(830))).toBeNull(); localStorage.setItem('default::t.gangStigning2', '[{"p":[]},null]'); expect(getStigning(ved(0), ved(830))).toBeNull(); });
 });
 describe('Kartverket spørres sjelden', () => {
   it('høyst 50 punkter i et kall, lengdegrad først', async () => { const f = svar(() => 1); await hentStigning(ved(830), rute(830), { fetchFn: f }); expect(f).toHaveBeenCalledTimes(2); expect(hoydeUrl([[60, 5, 0]])).toContain(encodeURIComponent('[[5,60]]')); });
@@ -51,7 +51,7 @@ describe('Kartverket spørres sjelden', () => {
     for (const f of [async () => { throw new Error('nett'); }, async url => ({ ...(await svar(m => m * 0.1)(url)), ok: false, status: 500 }), async () => ({ ok: true, json: async () => ({ punkter: [{ z: 1 }] }) })]) expect(await hentStigning(ved(830), rute(830), { fetchFn: f })).toBeNull();
     expect(getStigning(ved(0), ved(830))).toBeNull(); expect(await hentStigning(ved(830), rute(830), { fetchFn: svar(m => m * 0.1) })).not.toBeNull();
   });
-  it('lageret vokser ikke', () => { for (let i = 0; i < 12; i++) saveStigning(ved(i * 1000), [[LAT, LON, 1, 1]]); expect(JSON.parse(localStorage.getItem('default::t.gangStigning'))).toHaveLength(8); });
+  it('lageret vokser ikke', () => { for (let i = 0; i < 12; i++) saveStigning(ved(i * 1000), [[LAT, LON, 1, 1]]); expect(JSON.parse(localStorage.getItem('default::t.gangStigning2'))).toHaveLength(8); });
 });
 it('stripa sier hvorfor det tar tid: fra 20 m, aldri ellers', () => {
   const s = o => gangStripe({ navn: 'X', distM: 830, mins: 16, senestTekst: '18:32', fmtVarighet: m => m + ' min', oppM: o });

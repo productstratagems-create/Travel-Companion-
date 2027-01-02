@@ -39,11 +39,13 @@ describe('fetchWalkRoute — what "safe" is asked for', () => {
     });
   });
 
+  // ENDRET MED VILJE i v1.218.847: gangveien først, ikke kortest i meter (se tests/gangUtsnitt.test.js). `WALK_COSTING` gjelder Utflukt.
   it('sends the pedestrian costing options', async () => {
-    const { fetchWalkRoute, WALK_COSTING } = await import('../src/api/route.js');
+    const { fetchWalkRoute, GANGVEI_COSTING, VANLIG_COSTING } = await import('../src/api/route.js');
     await fetchWalkRoute({ lat: 59.9, lon: 10.7 }, { lat: 59.91, lon: 10.71 });
     expect(body.costing).toBe('pedestrian');
-    expect(body.costing_options.pedestrian).toEqual(WALK_COSTING);
+    expect(global.fetch.mock.calls.map(c => JSON.parse(c[1].body).costing_options.pedestrian)).toEqual([VANLIG_COSTING, GANGVEI_COSTING]);
+    for (const c of [VANLIG_COSTING, GANGVEI_COSTING]) expect(c.shortest).toBeUndefined();
   });
 
   /* KORTESTE VEI (v1.207.0). Rapportert: «Rutevalget for gange velger ikke
@@ -54,7 +56,7 @@ describe('fetchWalkRoute — what "safe" is asked for', () => {
    * faktorene kostnadsmultiplikatorer: over 1 gjør en vei DYRERE. Testen
    * låste altså det motsatte av det den sa — gangveier unngått, smug og
    * innkjørsler foretrukket — og sto grønn. Måleinstrumentet bar feilen. */
-  it('ber om korteste vei', async () => {
+  it('Utflukt ber om korteste vei', async () => {
     const { WALK_COSTING } = await import('../src/api/route.js');
     expect(WALK_COSTING.shortest).toBe(true);
     expect(WALK_COSTING.use_ferry).toBe(0);

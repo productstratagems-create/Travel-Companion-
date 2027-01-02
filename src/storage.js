@@ -125,7 +125,7 @@ const ALL_KEYS = [
   // was noticed by hand. Every one is personal, and t.homeLL is the one that
   // matters: the privacy page promises the app does not track you, so a
   // remembered position has to die with the profile that made it.
-  't.destPeek', 't.freqArr', 't.freqDep', 't.homeLL', 't.palette', 't.walkDist2', 't.gangStigning',
+  't.destPeek', 't.freqArr', 't.freqDep', 't.homeLL', 't.palette', 't.walkDist3', 't.gangStigning2', 't.walkDist2', 't.gangStigning',
   // Legacy: avstander målt langs omveier før v1.207.0. Ingen skriver den
   // lenger; listet så en verdi som ble liggende slettes med profilen.
   't.walkDist',

@@ -43,6 +43,19 @@ function langs(pts, best, til) {
   return m;
 }
 
+/** Punktet `m` meter fram langs ruta (v1.218.847): der neste sving er, til kartet. */
+export function punktFramover(rute, pos, m) {
+  const pts = (rute || []).map(ll).filter(p => p && Number.isFinite(p.lat)), best = avstandTilRute(pts, pos);
+  if (!best || !Number.isFinite(m)) return null;
+  let fra = best.q, igjen = m;
+  for (let j = best.i + 1; j < pts.length; j++) {
+    const d = avstand(fra, pts[j]);
+    if (d >= igjen && d > 0) return { lat: fra.lat + (pts[j].lat - fra.lat) * igjen / d, lon: fra.lon + (pts[j].lon - fra.lon) * igjen / d };
+    igjen -= d; fra = pts[j];
+  }
+  return { lat: fra.lat, lon: fra.lon };
+}
+
 /**
  * @returns {{fase:'ukjent'|'gå'|'sving'|'avvik'|'nær'|'framme', pilGrader:(number|null), m:(number|null), tekst:string, gate:string, id:(string|null), restM:(number|null)}}
  * pilGrader: pilens retning RELATIVT til kursen din (0 = rett fram, positiv = høyre), null uten kurs.

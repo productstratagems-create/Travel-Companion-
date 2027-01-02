@@ -15,7 +15,7 @@ describe('verktøysøylen nede til høyre (v1.218.72)', () => {
     expect(sorterKnapper(['ut', 'fullskjerm', 'inn', 'hele', 'fokus', 'lag']))
       .toEqual(['hele', 'lag', 'inn', 'ut', 'fullskjerm', 'fokus']); // v1.218.89: form mellom − og ◎
     expect(sorterKnapper(['ukjent', 'inn'])).toEqual(['inn', 'ukjent']);
-    expect(Object.keys(REKKEFØLGE)).toHaveLength(12);   // v1.218.757: + side (avgang ⇄ ankomst i Fokus); v1.218.824: + gang (Gangruta); v1.218.827: + følg (Følg meg); v1.218.833: + stemme; v1.218.834: + retning; v1.218.835: + gate
+    expect(Object.keys(REKKEFØLGE)).toHaveLength(13);   // v1.218.757: + side (avgang ⇄ ankomst i Fokus); v1.218.824: + gang (Gangruta); v1.218.827: + følg (Følg meg); v1.218.833: + stemme; v1.218.834: + retning; v1.218.835: + gate
   });
   it('én søyle per kart, nede til høyre, i rekkefølge uansett når knappene kom', () => {
     const map = nyttKart();

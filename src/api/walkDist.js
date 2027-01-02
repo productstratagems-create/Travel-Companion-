@@ -28,7 +28,8 @@ import { nærmestIProfil } from '../gangStigning.js';
  * ruter der Valhalla var bedt om å UNNGÅ gangveier (se `WALK_COSTING`), og
  * de styrte «N min gange» og hva som ble strøket. De leses ikke igjen; den
  * gamle nøkkelen slettes fortsatt med profilen (`ALL_KEYS`). */
-const KEY = 't.walkDist2';
+/* `3` fra v1.218.847: de gamle er målt langs korteste vei (jordsti, bilvei), ikke gangveien ruta følger nå. */
+const KEY = 't.walkDist3';
 const MAX_ENTRIES = 24;
 
 /**
@@ -122,7 +123,7 @@ export function saveWalkDist(from, to, latlngs, crowMetres) {
 }
 
 /* BAKKENE (v1.218.846): profilene fra `gangStigning.js`, ved siden av lengdene. Lengden i meter røres aldri. Nyeste sist. */
-const STIGNING_KEY = 't.gangStigning', PROFILER_MAKS = 8;
+const STIGNING_KEY = 't.gangStigning2', PROFILER_MAKS = 8;
 /** Målet er «samme stopp» innenfor dette: tavla regner til stoppestedet, kartet til plattformen. */
 const SAMME_MÅL_M = 60;
 /** En vei er kjent når hvert punkt ligger så nær en profil vi har. */

@@ -273,7 +273,7 @@ describe('bilde av stoppet (v1.218.843)', () => {
   const bilde = globalThis.Image;
   beforeEach(async () => {
     const { _tømStoppbilder } = await import('../src/api/stoppbilder.js'); _tømStoppbilder();
-    foto.liste = { 77: 'Stoppet.jpg' }; foto.info = info(); foto.last = true; foto.kall.length = 0;
+    foto.liste = { sett: { 77: 'Stoppet.jpg' }, usett: {} }; foto.info = info(); foto.last = true; foto.kall.length = 0;
     globalThis.Image = class { set src(u) { Promise.resolve().then(() => foto.last ? this.onload() : this.onerror()); } };
     dep.quay = { ...dep.quay, stopPlace: { id: 'NSR:StopPlace:77' } };
   });
@@ -298,13 +298,16 @@ describe('bilde av stoppet (v1.218.843)', () => {
     expect(stort(), 'lukkes med navigasjonen').toBeNull(); expect(commons()).toBe(1);
   });
   it.each([
-    ['stoppet har ikke bilde', () => { foto.liste = { 5: 'Annet.jpg' }; }, 0],
+    ['stoppet har ikke bilde', () => { foto.liste = { sett: { 5: 'Annet.jpg' } }; }, 0],
     ['uten fotograf', () => { foto.info = info('Artist'); }, 1],
     ['uten lisens', () => { foto.info = info('LicenseShortName'); }, 1],
     ['bildet lar seg ikke laste', () => { foto.last = false; }, 1],
   ])('%s: som før, og det spørres ikke om og om igjen', async (_, gjør, n) => {
     gjør(); await åpne(); await gåTil([200, 0], [200, 100]); await ro(); await tikk(p(200, 110)); await ro();
     expect(lite()).toBeNull(); expect(plass()).toBe(false); expect(commons()).toBe(n);
+  });
+  it('et bilde ingen har sett på, lover mindre', async () => {
+    foto.liste = { sett: {}, usett: { 77: 'Stoppet.jpg' } }; await åpne(); await gåTil([200, 0], [200, 60]); await ro(); await tikk(p(200, 60)); expect(lite().textContent).toBe('bilde av stedet');
   });
   it('gammel posisjon: bildet står ikke', async () => {
     await åpne(); await gåTil([200, 0], [200, 60]); await ro(); await tikk(p(200, 60)); expect(lite()).not.toBeNull();

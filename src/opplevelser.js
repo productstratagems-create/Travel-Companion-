@@ -434,8 +434,15 @@ export function parseSammendrag(json) {
 }
 const _rentekst = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/\s+/g, ' ').trim();
 /** Commons (prop=imageinfo, extmetadata) → { url, side, fotograf, lisens, lisensUrl } eller null uten fotograf/lisens. Ren. */
-export function parseBildeinfo(json) {
-  const p = _side(json), ii = p && p.imageinfo && p.imageinfo[0];
+export function parseBildeinfo(json) { return bildeinfoFraSide(_side(json)); }
+/** Flere bilder i ett svar → Map(filnavn som spurt → bildeinfo eller null). Commons skriver om navnene (understrek → mellomrom). Ren. */
+export function parseBildeinfoer(json, filer) {
+  const navn = s => String(s || '').replace(/_/g, ' ').replace(/^[^:]*:/, '').trim(), sider = new Map(Object.values((json && json.query && json.query.pages) || {}).map(p => [navn(p.title), p]));
+  const om = new Map(((json && json.query && json.query.normalized) || []).map(x => [navn(x.from), navn(x.to)]));
+  return new Map(filer.map(f => { const n = navn('File:' + f); return [f, bildeinfoFraSide(sider.get(n) || sider.get(om.get(n)))]; }));
+}
+function bildeinfoFraSide(p) {
+  const ii = p && p.imageinfo && p.imageinfo[0];
   if (!ii) return null;
   const em = ii.extmetadata || {}, v = k => (em[k] && em[k].value) || '';
   const fotograf = _rentekst(v('Artist')) || _rentekst(v('Credit')), lisens = _rentekst(v('LicenseShortName'));

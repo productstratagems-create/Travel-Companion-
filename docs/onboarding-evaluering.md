@@ -440,3 +440,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 354 | 1.218.841 | Kartverket er standardkartet; Stadia velges i Innstillinger. | Onboarding: finner/forstår/verdi — bygninger og stier på veien til stoppet |
 | 355 | 1.218.842 | 🛣 viser Kartverkets kart på skrå i Gangruta. | Onboarding: finner/forstår/verdi — bygningene foran deg kjennes igjen |
 | 356 | 1.218.843 | Bilde av stoppet i Gangruta de siste 200 m (11 stopp til nå). | Onboarding: finner/forstår/verdi — bildet kommer selv, med «slik ser det ut», når du kan se etter det |
+| 357 | 1.218.844 | Stoppbilder for 539 stopp; fotograf og lisens på turbildene i Utflukt. | Onboarding: finner/forstår/verdi — «bilde av stedet» der ingen har sett på bildet, «slik ser det ut» der noen har |

@@ -26,7 +26,7 @@ export function byggDetaljer(doc, rot, tur, { lagret = false, fane = 'tidslinje'
   rot.textContent = '';
   const k = (id, klasse, tekst, f, attr = {}, ...barn) => { const b = el(doc, 'button', { type: 'button', id, class: klasse, text: tekst || null, ...attr }, ...barn); b.addEventListener('click', f); return b; };
   const meta = [tur.dato ? ['kalender', tur.dato] : null, ['klokke', tur.varighetTekst ? tidTekst(tur) : null], ['stjerne', `${tur.antallOpplevelser} ${flertall(tur.antallOpplevelser, UF.opplevelse, UF.opplevelser)}`], tur.matpauser ? ['kopp', `${tur.matpauser} ${flertall(tur.matpauser, UF.matpause, UF.matpauser)}`] : null].filter(x => x && x[1]);
-  const bilde = byggBilde(doc, tur, { kreditering: true, klasse: 'uf-bilde--stor' }), kreditt = bilde.querySelector('.uf-kreditering');   // kreditten flyttes ut av bildet og inn i overlegget: aldri oppå teksten
+  const kreditt = el(doc, 'div', { class: 'uf-kreditt-plass' }), bilde = byggBilde(doc, tur, { klasse: 'uf-bilde--stor', onKreditt: l => kreditt.replaceChildren(...(l ? [l] : [])), ...(h.hentKreditt ? { hent: h.hentKreditt } : {}) });   // kreditten står i overlegget, ikke i bildet: aldri oppå teksten
   const hode = el(doc, 'header', { class: 'uf-detalj-hode' }, bilde,
     k('uf-tilbake', 'uf-rundknapp', null, () => h.onTilbake(), { 'aria-label': 'Tilbake til oversikten' }, ikon(doc, 'tilbake')),
     k('uf-lagre', 'uf-rundknapp uf-rundknapp--hoyre', null, () => h.onLagre(), { 'aria-pressed': String(lagret), 'aria-label': lagret ? DT.lagret : DT.lagre }, ikon(doc, 'bokmerke', { fylt: lagret })),

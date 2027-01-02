@@ -26,6 +26,7 @@ import { haver, AT_STOP_M } from '../geo.js';
 export { AT_STOP_M };
 import { walkKey } from './walkDist.js';
 import { approachRoute } from './walkApproach.js';
+import { hentStigning } from './hoyde.js';
 import { fetchFootRouteEntur } from './route.js';
 import { enturFetch } from './http.js';
 import { logMsg } from '../ui/log.js';
@@ -117,6 +118,7 @@ export function ensureApproach(fromLL, stopLL, kilde = 'ukjent', { strupet = nul
   approachRoute(fromLL, stopLL, crow, {
     entur: (a, b) => fetchFootRouteEntur(enturFetch, config.api.journeyPlanner, a, b),
   }).then(({ latlngs, src, metres }) => {
+    if (metres != null) hentStigning(stopLL, latlngs);   // bakkene, også om du har flyttet deg mens vi ventet: veien er den samme
     // The reader may have moved, or the route changed, while we waited.
     if (_key !== key) return;
     _pts = latlngs;

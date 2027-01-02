@@ -8,7 +8,7 @@ export const TAKK = Object.freeze([
   { gruppe: 'Trafikk', navn: 'Entur', url: 'https://entur.no', gir: 'Avganger, sanntid, reiseforslag, stoppesteder og kjøretøyposisjoner i hele Norge — selve ryggraden i appen.',
     logg: ['Entur reiseplanlegger', 'Entur geokoder', 'Entur stoppesteder', 'Entur sanntid', 'Entur mobilitet'] },
   { gruppe: 'Kart og rute', navn: 'Kartverket', url: 'https://www.kartverket.no', gir: 'Topografisk kart over hele landet.', logg: ['Kartverket'] },
-  { gruppe: 'Kart og rute', navn: 'Geonorge', url: 'https://www.geonorge.no', gir: 'Stedsnavn, kommuner, turløyper og turruter fra de nasjonale kartdataene.', logg: ['Geonorge'] },
+  { gruppe: 'Kart og rute', navn: 'Geonorge', url: 'https://www.geonorge.no', gir: 'Stedsnavn, kommuner, turløyper og turruter fra de nasjonale kartdataene, og bakkene på veien til stoppet.', logg: ['Geonorge'] },
   { gruppe: 'Kart og rute', navn: 'OpenStreetMap', url: 'https://www.openstreetmap.org', gir: 'Kartdata laget av frivillige over hele verden — grunnlaget for kart, gangruter og mange steder.', logg: ['Overpass'] },
   { gruppe: 'Kart og rute', navn: 'Valhalla', url: 'https://valhalla.github.io/valhalla/', gir: 'Gangruter og gangtid fra deg til stoppet, og trapper underveis.', logg: ['Valhalla'] },
   { gruppe: 'Kart og rute', navn: 'Stadia Maps', url: 'https://stadiamaps.com', gir: 'Det rolige bakgrunnskartet, lyst og mørkt.', logg: ['Kartfliser (Stadia)'] },

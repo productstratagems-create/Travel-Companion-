@@ -13,7 +13,7 @@ Hva appen bruker, og hva den gir. Status per tjeneste ses i Innstillinger → Tj
 | Valhalla | gangruter, gangtid, trapper |
 | Open-Meteo | vær |
 | Oslo Bysykkel (GBFS) | bysykkelstasjoner |
-| Geonorge (ws/wms/wfs) | stedsnavn, kommune, turløyper, turruter |
+| Geonorge (ws/wms/wfs) | stedsnavn, kommune, turløyper, turruter; høyder langs gangruta (`src/api/hoyde.js`) |
 | Wikidata, Wikipedia/Commons | severdigheter, omtale, bilder; bilde av stoppet i Gangruta (`src/api/stoppbilder.js`) |
 | Mattilsynet | smilefjes |
 | Miljødirektoratet | friluftsområder |

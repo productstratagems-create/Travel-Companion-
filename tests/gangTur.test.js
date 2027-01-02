@@ -15,6 +15,9 @@ vi.mock('../src/api/walkApproach.js', async (orig) => ({ ...(await orig()), appr
 } }));
 vi.mock('../src/ui/log.js', async (orig) => ({ ...(await orig()), logMsg: () => {} }));
 
+// Bildet av stoppet (v1.218.843): lista og Commons-svaret er falske.
+const foto = vi.hoisted(() => ({ liste: {}, info: null, last: true, kall: [] }));
+vi.mock('../src/api/http.js', async (orig) => ({ ...(await orig()), fetchMedFrist: async url => { foto.kall.push(String(url)); return { ok: true, json: async () => /stoppbilder\.json/.test(url) ? foto.liste : foto.info }; } }));
 // MapLibre finnes ikke i jsdom (WebGL). En falsk utgave som husker hva den ble bedt om. `ml.modus`: 'klar' | 'tom' (lastet uten en eneste flis) | 'mangler' | 'tier' (laster aldri ferdig).
 const ml = vi.hoisted(() => ({ modus: 'mangler', kart: [], laster: null }));
 vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?url', () => ({ default: 'arbeider.js' }));
@@ -259,5 +262,57 @@ describe('hele gangturen', () => {
   it('bytter du avgang, lukkes navigasjonen', async () => {
     knapp('gang').click(); await tikk(p(0)); dep = lagAvgang('J2'); state.sel = dep; dep.serviceJourney.estimatedCalls.push(kall('Videre', p(5000, 5000), 30)); await tikk(p(0));
     expect(stripe()).toBeNull();
+  });
+});
+
+describe('bilde av stoppet (v1.218.843)', () => {
+  const info = (uten) => { const em = { Artist: { value: '<a>Kari Foto</a>' }, LicenseShortName: { value: 'CC BY 4.0' }, LicenseUrl: { value: 'https://l' }, DateTimeOriginal: { value: '2023-06-01 10:00' } }; delete em[uten]; return { query: { pages: { 1: { imageinfo: [{ thumburl: 'https://b/x.jpg', descriptionurl: 'https://side', extmetadata: em }] } } } }; };
+  const lite = () => document.querySelector('.sel-gang-foto'), stort = () => document.querySelector('.sel-gang-stor'), plass = () => !!document.querySelector('.sel-gang-medfoto');
+  const commons = () => foto.kall.filter(u => /commons/.test(u)).length;
+  const ro = async () => { for (let i = 0; i < 6; i++) await flush(); };
+  const bilde = globalThis.Image;
+  beforeEach(async () => {
+    const { _tømStoppbilder } = await import('../src/api/stoppbilder.js'); _tømStoppbilder();
+    foto.liste = { 77: 'Stoppet.jpg' }; foto.info = info(); foto.last = true; foto.kall.length = 0;
+    globalThis.Image = class { set src(u) { Promise.resolve().then(() => foto.last ? this.onload() : this.onerror()); } };
+    dep.quay = { ...dep.quay, stopPlace: { id: 'NSR:StopPlace:77' } };
+  });
+  afterEach(() => { globalThis.Image = bilde; });
+  const åpne = async () => { knapp('gang').click(); await tikk(p(0)); await ro(); };
+
+  it('hele veien: ikke på 300 m, på 200 m, stort og tilbake, og til framme', async () => {
+    await åpne();
+    expect(plass(), 'plassen er der fra start').toBe(true);
+    await gåTil([0, 0], [100, 0]); await ro();
+    expect(lite()).toBeNull(); expect(commons(), 'ingenting hentes før det trengs').toBe(0);
+    await gåTil([100, 0], [200, 30]); await ro(); await tikk(p(200, 30));
+    expect(lite().textContent).toBe('slik ser det ut'); expect(lite().querySelector('img').getAttribute('src')).toBe('https://b/x.jpg');
+    const node = lite(); await tikk(p(200, 40)); expect(lite(), 'samme bilde, tegnes ikke på nytt').toBe(node);
+    lite().click();
+    expect(stort().textContent).toContain('tatt 2023'); expect(stort().textContent).toContain('Foto: Kari Foto · CC BY 4.0 · Wikimedia Commons');
+    await tikk(p(200, 60)); expect(stort(), 'navigasjonen går videre under').not.toBeNull(); expect(stripe()).not.toBeNull();
+    stort().querySelector('a').click(); expect(stort(), 'lisenslenka lukker ikke').not.toBeNull();
+    stort().querySelector('img').click(); expect(stort()).toBeNull(); expect(lite()).not.toBeNull();
+    await gåTil([200, 60], [200, 185]); expect(stripe()).toContain('Du er framme'); expect(lite()).not.toBeNull();
+    lite().click(); vi.advanceTimersByTime(10_500); await tikk(p(200, 185));
+    expect(stort(), 'lukkes med navigasjonen').toBeNull(); expect(commons()).toBe(1);
+  });
+  it.each([
+    ['stoppet har ikke bilde', () => { foto.liste = { 5: 'Annet.jpg' }; }, 0],
+    ['uten fotograf', () => { foto.info = info('Artist'); }, 1],
+    ['uten lisens', () => { foto.info = info('LicenseShortName'); }, 1],
+    ['bildet lar seg ikke laste', () => { foto.last = false; }, 1],
+  ])('%s: som før, og det spørres ikke om og om igjen', async (_, gjør, n) => {
+    gjør(); await åpne(); await gåTil([200, 0], [200, 100]); await ro(); await tikk(p(200, 110)); await ro();
+    expect(lite()).toBeNull(); expect(plass()).toBe(false); expect(commons()).toBe(n);
+  });
+  it('gammel posisjon: bildet står ikke', async () => {
+    await åpne(); await gåTil([200, 0], [200, 60]); await ro(); await tikk(p(200, 60)); expect(lite()).not.toBeNull();
+    await tikk(null, 20 * 60); expect(lite()).toBeNull();
+  });
+  it('en annen avgang fra et annet stopp: det gamle bildet er borte', async () => {
+    await åpne(); await gåTil([200, 0], [200, 60]); await ro(); await tikk(p(200, 60)); expect(lite()).not.toBeNull();
+    dep.quay = { ...dep.quay, stopPlace: { id: 'NSR:StopPlace:78' } }; await tikk(p(200, 62)); await ro();
+    expect(lite()).toBeNull(); expect(plass()).toBe(false);
   });
 });

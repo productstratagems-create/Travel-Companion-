@@ -441,7 +441,8 @@ export function parseBildeinfo(json) {
   const fotograf = _rentekst(v('Artist')) || _rentekst(v('Credit')), lisens = _rentekst(v('LicenseShortName'));
   const url = ii.thumburl || ii.url;
   if (!url || !fotograf || !lisens) return null;
-  return { url, side: ii.descriptionurl || null, fotograf: fotograf.slice(0, 80), lisens, lisensUrl: v('LicenseUrl') || null };
+  const år = /\b(?:18|19|20)\d\d\b/.exec(_rentekst(v('DateTimeOriginal')) || '');   // når bildet er tatt (v1.218.843)
+  return { url, side: ii.descriptionurl || null, fotograf: fotograf.slice(0, 80), lisens, lisensUrl: v('LicenseUrl') || null, år: år ? år[0] : null };
 }
 /**
  * Hvorfor dra hit — i fast rekkefølge: Wikipedia-ingress, Wikidata-beskrivelse

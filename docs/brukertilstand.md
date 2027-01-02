@@ -2762,3 +2762,15 @@ Spurt: «Finnes det kart fra Kartverket som kan fungere med skråstilling?» Det
 Testet: rød på gammel kode, mutanter M1372–M1379, Chromium med hele appen mot det ekte kartet (390 px, lys/mørk) og den bygde utgaven. IKKE verifisert: flyt og batteri på iPhone.
 
 Onboarding: finner — 🛣 i verktøysøyla når Gangruta er åpen; forstår — kartet legger seg på skrå med en gang; verdi — bygningene foran deg kjennes igjen på kartet.
+
+## 419. Bilde av stoppet når du nærmer deg (v1.218.843)
+
+Bestilt: bilder av stoppesteder fra Wikimedia Commons til navigasjon og gjenkjenning. I Gangruta kommer et lite bilde i stripa når det er 200 m igjen, «slik ser det ut». Trykk viser det stort med årstall, fotograf og lisens, mens navigasjonen går videre. Uten godkjent bilde er alt som før.
+- **Kobling:** Wikidata P11362 (NSR-ID) → P18. Plattformens eget stoppested, aldri det overordnede: «Nationaltheatret» er både T-bane, tog og trikk, og feil inngang er verre enn ikke noe bilde. Planen sa at overordnet stopp også skulle få bildet; det ble strammet inn.
+- **Bare sette bilder:** `scripts/stoppbilder-vurdert.json` (ja/nei per bilde), `scripts/bygg-stoppbilder.mjs` lager `public/data/stoppbilder.json`. 16 er sett, 11 godkjent, ca. 680 gjenstår: Wikimedia avviste de fleste hentingene herfra. Underjordiske stasjoner har ofte bilde av perrongen, og de er tatt ut.
+- **Fotograf og lisens** hentes på telefonen (`bildeinfoUrl`, samme regel som severdighetene): mangler de, vises ikke bildet. Bredden er endret fra 640 til 500 px, også for severdighetene, fordi Wikimedia ber om standardstørrelser.
+- Plassen holdes av fra start, så stripa ikke vokser når bildet kommer.
+
+Testet: hele gangturen i `tests/gangTur.test.js`, `tests/stoppbilde.test.js`, mutanter M1380–M1395, Chromium med hele appen (390 px, lys/mørk; ekte bilde, men etterlignet svar fra Commons). IKKE verifisert: svaret fra Commons på telefon, hvor fort bildet kommer på mobilnett, og om det hjelper når du står der.
+
+Onboarding: finner — bildet kommer av seg selv de siste 200 m; forstår — «slik ser det ut»; verdi — du vet hva du skal se etter, ikke bare hvor du skal gå.

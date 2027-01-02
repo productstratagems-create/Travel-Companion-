@@ -119,7 +119,7 @@ export async function hentSmilefjes(stopp, { hent = json } = {}) {
 /* ── Henting, med cache per stopp ─────────────────────────────────────── */
 const _cache = new Map();   // stopp-id → { tid, løfte }
 export function _tømOpplevelser() { _cache.clear(); }
-const json = url => fetchMedFrist(url, { headers: { Accept: 'application/json' } }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+export const json = url => fetchMedFrist(url, { headers: { Accept: 'application/json' } }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 const tekst = url => fetchMedFrist(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
 
 /**
@@ -177,7 +177,7 @@ export function sammendragUrl(tittel) {
   return 'https://no.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=extracts|info&inprop=url&exintro=1&explaintext=1&redirects=1&titles=' + encodeURIComponent(tittel);
 }
 export function bildeinfoUrl(fil) {
-  return 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl|Credit&iiurlwidth=640&titles=' + encodeURIComponent('File:' + fil);
+  return 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl|Credit|DateTimeOriginal&iiurlwidth=500&titles=' + encodeURIComponent('File:' + fil);
 }
 const _berik = new Map();
 export function _tømBerikelse() { _berik.clear(); }

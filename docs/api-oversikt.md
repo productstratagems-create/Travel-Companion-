@@ -22,6 +22,6 @@ Hva appen bruker, og hva den gir. Status per tjeneste ses i Innstillinger → Tj
 
 Modalen «Takk til tjenestene» (♥ i toppen av Innstillinger, `src/ui/takkTjenester.js`) viser de samme tjenestene med en linje om hva du får. Testen binder listene sammen.
 
-Gangkartet (🧭 i Gangruta) henter Stadias vektorstil, skrifttyper og vektorfliser (`/styles`, `/fonts`, `/data`); uten svar brukes flisene under. Kartfliser: Stadia er hovedkart; `src/ui/kartReserve.js` sjekker det og bytter til Kartverkets gråtonekart (reserve) når Stadia ikke svarer. Status: Innstillinger → testing og måling → Tjenester → «Kartfliser (Stadia)».
+Gangkartet (🧭 i Gangruta) henter Stadias vektorstil, skrifttyper og vektorfliser (`/styles`, `/fonts`, `/data`); uten svar brukes flisene under. Kartfliser: brukeren velger Stadia (standard) eller Kartverkets gråtonekart i Innstillinger (v1.218.840); `src/ui/kartReserve.js` sjekker det valgte og viser det andre når det ikke svarer. Status: Innstillinger → testing og måling → Tjenester → «Kartfliser (Stadia)».
 
 Valhalla som map matching-lag er utredet i `docs/valhalla-map-matching.md` (probe, ikke målt ennå; anbefalt nei for demoserveren som sentralt lag).

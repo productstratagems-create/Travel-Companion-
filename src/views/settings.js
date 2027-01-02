@@ -30,6 +30,7 @@ import { tokens } from '../ui/themeTokens.js';
 import { loadLeadPref, saveLeadPref, LEAD_AUTO } from '../api/ics.js';
 import { haver, walkMinsTo, loadWalkSpeed, saveWalkSpeed, loadWalkBuffer, saveWalkBuffer, loadWalkFrom, saveWalkFrom, clearWalkFrom, startSkjermPref, saveStartSkjerm, focusParam } from '../geo.js';
 import { lesOptimalisering, lagreOptimalisering } from '../anbefalingValg.js';
+import { kartValg, settKartValg, kartStatus, onKartLeverandør } from '../ui/kartReserve.js';
 import { loadTheme, setTheme, loadPalette, setPalette } from '../theme.js';
 import { lastGangTak, lagreGangTak } from '../gangAlternativ.js';
 import { stederVelgerSynlig, settStederVelger } from '../stedsgrupper.js';
@@ -192,7 +193,16 @@ function _stedPrefs() {
   const st = document.getElementById('pref-sted-status'); if (st) st.textContent = stedStatus(wf);
   document.querySelectorAll('#pref-sted .pref-btn').forEach(b => b.classList.toggle('active', (b.dataset.val === 'velg') === !!wf));
 }
+/** Valgt kart, og linja som sier fra når det andre vises (v1.218.840). */
+function _kartPrefs() {
+  const valg = kartValg(), linje = document.getElementById('pref-kart-status'), tekst = kartStatus();
+  document.querySelectorAll('#pref-kart .pref-btn').forEach(b => b.classList.toggle('active', b.dataset.val === valg));
+  if (linje) { linje.textContent = tekst; linje.hidden = !tekst; }
+}
+onKartLeverandør(_kartPrefs);
+
 function _highlightPrefs() {
+  _kartPrefs();
   { const el = document.getElementById('regnskap-linje'); if (el) { try { const t = sammendragTekst(sammendrag(normaliserLogg(JSON.parse(storage.get('t.anbefalingsregnskap') || '[]')), Date.now())); el.textContent = t || 'Ingen anbefalinger er fulgt opp ennå. Appen logger bare lokalt hva den anbefalte og hva du sannsynligvis gjorde (aldri posisjoner); ingenting forlater telefonen. Utfall er tolkninger, ikke fasit.'; } catch { /* beholder standardteksten */ } } }   // anbefalingsregnskapet (v1.218.602)
   { const el = document.getElementById('regnskap-fokus'); if (el) { try { const t = fokusTekst(sammendrag(normaliserLogg(JSON.parse(storage.get('t.anbefalingsregnskap') || '[]')), Date.now())); el.textContent = t || ''; el.hidden = !t; } catch { el.hidden = true; } } }   // Fokus på mot av (v1.218.785)
   _stedPrefs();
@@ -244,6 +254,7 @@ function initPrefs() {
   document.querySelectorAll('#pref-theme .pref-btn').forEach(btn => {
     btn.addEventListener('click', () => { setTheme(btn.dataset.val); _highlightPrefs(); });
   });
+  document.querySelectorAll('#pref-kart .pref-btn').forEach(btn => btn.addEventListener('click', () => { settKartValg(btn.dataset.val); _kartPrefs(); }));
   document.querySelectorAll('#pref-lead .pref-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const v = btn.dataset.val;

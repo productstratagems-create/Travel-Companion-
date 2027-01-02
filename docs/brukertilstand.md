@@ -2731,3 +2731,14 @@ Svart ja på begge etter v1.218.838: dreiingen hjelper, men gatenavnene plager n
 Pris: første gang lastes ca. 440 kB komprimert (3D-visningen var 196 kB). Testet: hele turen med falsk MapLibre, mutanter M1330–M1354 (M1331, M1343 og M1347 overlevde først, strammet), og Chromium med hele appen mot Stadias ekte kart (390 px, lys/mørk, rett og på skrå; nord, øst og sør opp), både under utvikling og bygd. IKKE verifisert: flyt og batteri på iPhone, om Stadia godtar domenet for vektorkartet slik de gjør for flisene, og hvordan det teller mot kvoten.
 
 Onboarding: finner — samme 🧭 og 🛣 i verktøysøyla når Gangruta er åpen; forstår — gatenavnene kan leses mens kartet dreier; verdi — du kan sammenligne kartet med gateskiltet foran deg.
+
+## 416. Velg kart: Stadia eller Kartverket (v1.218.840)
+
+Spurt: «Kan vi la bruker styre om det er Stadia eller Kartverkets kart som skal brukes?» Innstillinger → Utseende og bruk → «kart». Stadia er standard. Valget (`t.kart`) følger profilen, gjelder alle kart og virker med én gang. Kartverket vises i gråtoner, mørkt i mørkt tema, så linjer og prikk er like tydelige. Gråtonen er dempet, fordi bygningene tok kontrasten fra gangruta.
+- `kartReserve.js`: `kartVises()` er det ene svaret på hvilket kart som står. Helsesjekken gjelder det valgte; det andre er reserven, og det sies under knappene. Er Kartverket valgt og svarer, spørres ikke Stadia.
+- Med Kartverket dreier gatenavnene med i Gangruta, og 🛣 er skjult. Det står under knappene.
+- **To feil i reservekartet fra v1.218.718, rettet:** på skarpe skjermer var det tomt fra zoomtrinn 18 (det ble spurt om trinn 19, som ikke finnes), og kart som ble åpnet mens reserven sto, var lyse i mørkt tema.
+
+Testet: `tests/kartLeverandorValg.test.js`, mutanter M1355–M1368, Chromium mot begge ekte kart (390 px, lys/mørk). IKKE verifisert: hvor raskt Kartverket laster på mobilnett.
+
+Onboarding: finner — under lys/mørk i Innstillinger; forstår — «rolig, hele verden» mot «flere detaljer, bare Norge»; verdi — kartet bytter med én gang.

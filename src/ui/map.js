@@ -1,6 +1,6 @@
 import { retningPåSkjerm } from '../kartDreining.js';
 import L from 'leaflet';
-import { påReserve, RESERVE_URL, onKartLeverandør } from './kartReserve.js';
+import { påReserve, kartVises, RESERVE_URL, onKartLeverandør } from './kartReserve.js';
 import { corridorStyle } from './korridor.js';
 import { addCompass } from './mapCompass.js';
 import { onThemeChange, tokens } from './themeTokens.js';
@@ -52,7 +52,7 @@ const KEY = (typeof import.meta !== 'undefined' && import.meta.env
 const ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a> · © <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · © <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a>';
 
 export function currentTileUrl() {
-  if (påReserve()) return RESERVE_URL;   // Stadia svarer ikke (v1.218.718): Kartverkets gråtonekart
+  if (kartVises() === 'kartverket') return RESERVE_URL;   // valgt (v1.218.840), eller reserve fordi Stadia ikke svarer (v1.218.718)
   const dark = document.documentElement.getAttribute('data-theme') !== 'light';
   const base = dark ? TILE.dark : TILE.light;
   return KEY ? base + '?api_key=' + encodeURIComponent(KEY) : base;
@@ -84,8 +84,17 @@ export function topoLag() {
   return L.tileLayer(TOPO_URL, { maxZoom: 20, maxNativeZoom: 18, className: 'topo-tiles', attribution: TOPO_ATTR });
 }
 
+const KARTVERKET_KREDITT = '© <a href="https://www.kartverket.no/" target="_blank" rel="noopener">Kartverket</a>';
+const RESERVE_KREDITT = KARTVERKET_KREDITT + ' (reservekart)';
+const lagNøkkel = () => kartVises() + (påReserve() ? '-reserve' : '');
 function tileLayer() {
+  if (kartVises() === 'kartverket') return L.tileLayer(RESERVE_URL, {
+    // Ingen fliser over trinn 18; Leaflet skalerer opp. På skarpe skjermer henter Leaflet ett trinn nærmere, så grensen må ned ett (ellers: tomt kart helt innzoomet, til v1.218.840).
+    detectRetina: true, maxZoom: 20, maxNativeZoom: L.Browser.retina ? 17 : 18, zIndex: 0,
+    attribution: påReserve() ? RESERVE_KREDITT : KARTVERKET_KREDITT, className: 'basemap-tiles basemap-kartverket',
+  });
   return L.tileLayer(currentTileUrl(), {
+    zIndex: 0,   // alltid under spor og turkart, også når laget byttes
     // The URL carries {r}; without detectRetina Leaflet substitutes an empty
     // string and every phone gets 1x tiles. This is the single biggest
     // sharpness win available.
@@ -149,7 +158,6 @@ export function createMap(el, opts = {}) {
     maxZoom: 20,
   });
   const tiles = tileLayer().addTo(map);
-  if (påReserve()) queueMicrotask(retileMaps);   // et kart født mens Stadia er nede (v1.218.718)
   // Spor, plattformer og innganger på alle stasjoner, på alle kart (v1.218.59).
   if (opts.spor !== false) { sporLag().addTo(map); festStasjonslag(map, SPOR_ZOOM); }
   // Bottom-right on every map: thumb reach on a phone, and out of the way of
@@ -166,7 +174,7 @@ export function createMap(el, opts = {}) {
   map.attributionControl.setPrefix('');
   kompaktKreditering(map);
 
-  const entry = { map, tiles };
+  const entry = { map, tiles, kart: lagNøkkel() };
   _live.add(entry);
   const remove = map.remove.bind(map);
   map.remove = function () { _live.delete(entry); return remove(); };
@@ -749,9 +757,9 @@ export function prikkStil(ps, manuell = false) {
   return { fyll: grå ? BRUKER_GRÅ : BRUKER_BLÅ, grå, ringM, merk: grå ? ps.label : (ringM ? '±' + Math.round(ringM) + ' m' : '') };
 }
 
-/** Kartstilen for gangkartet (MapLibre, v1.218.839): samme leverandør, tema og nøkkelregel som flisene. null når Stadia ikke svarer: da står dagens kart på reserven. */
+/** Kartstilen for gangkartet (MapLibre, v1.218.839): samme leverandør, tema og nøkkelregel som flisene. null når Stadia ikke vises (Kartverket valgt, eller Stadia nede): Kartverkets kart finnes bare som bilder. */
 export function gangkartStil() {
-  if (påReserve()) return null;
+  if (kartVises() !== 'stadia') return null;
   const url = 'https://tiles.stadiamaps.com/styles/' + (document.documentElement.getAttribute('data-theme') !== 'light' ? 'alidade_smooth_dark' : 'alidade_smooth') + '.json';
   return KEY ? url + '?api_key=' + encodeURIComponent(KEY) : url;
 }
@@ -762,15 +770,13 @@ export function brukerPrikk(kursSkjerm, radius = BRUKER_RADIUS) {
 }
 
 /** Swap every live map onto the tile set matching the current theme. */
-export const RESERVE_KREDITT = '© <a href="https://www.kartverket.no/" target="_blank" rel="noopener">Kartverket</a> (reservekart)';
 export function retileMaps() {
-  const url = currentTileUrl(), res = påReserve();
+  const url = currentTileUrl(), kart = lagNøkkel();
   _live.forEach(e => {
     if (!e.tiles) return;
-    e.tiles.options.maxNativeZoom = res ? 18 : undefined;   // Kartverket har ikke fliser over 18; Leaflet skalerer opp
-    e.tiles.setUrl(url);
-    const c = e.tiles.getContainer && e.tiles.getContainer(); if (c) c.classList.toggle('basemap-reserve', res);
-    const ac = e.map && e.map.attributionControl; if (ac && e._res !== res) { try { res ? ac.addAttribution(RESERVE_KREDITT) : ac.removeAttribution(RESERVE_KREDITT); } catch { /* */ } e._res = res; }
+    if (e.kart === kart) { e.tiles.setUrl(url); return; }
+    // Et annet kart er et annet lag: zoomgrense, mørkt filter og kreditering følger med.
+    e.kart = kart; e.tiles.remove(); e.tiles = tileLayer().addTo(e.map);
   });
 }
 onKartLeverandør(retileMaps);

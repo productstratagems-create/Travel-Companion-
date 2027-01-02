@@ -454,6 +454,8 @@ function _gkSviktet() {
   _gk.skrå = false; _gkKnapp(); _gangMelding = { tekst: 'kartet på skrå kunne ikke lastes', til: Date.now() + 6000 };
 }
 function _gkKnapp() { if (_selMap) settVerktøy(_selMap, 'gate', { aktiv: _gk.skrå, tekst: _gk.skrå ? 'Kartet rett ovenfra' : 'Kartet på skrå' }); }
+/** 🛣 vises bare når det finnes et kart å vise på skrå (Stadia); Kartverkets er ferdige bilder. */
+function _gkFinnes() { if (_selMap) settVerktøy(_selMap, 'gate', { skjult: !_gk.kart && !gangkartStil() }); }
 function _gkLukk() {
   const var_ = !!_gk.kart; _gk.laster = null;
   if (_gk.kart) { try { _gk.kart.lukk(); } catch { /* */ } _gk.kart = null; }
@@ -540,7 +542,7 @@ async function _dreiSlå() {
   _gangKompass = l;
 }
 function _gangFølgTrinn(now) {
-  _gkVis();
+  _gkVis(); if (_gangFør) _gkFinnes();
   if (!_gangFør || !_gangFølg || !_selMap) return;
   const h = hvorErDu();
   if (!h.ll || h.grå) return;
@@ -572,7 +574,7 @@ function _gangStart() {
   } });
   leggTilVerktøy(_selMap, 'følg', { ikon: '\u27A4', tekst: 'Følg meg', påTrykk: () => { _gangFølg = true; settVerktøy(_selMap, 'følg', { skjult: true }); _gangFølgTrinn(Date.now()); } });
   settVerktøy(_selMap, 'følg', { skjult: true });
-  for (const k of ['gate', 'retning', 'stemme']) settVerktøy(_selMap, k, { skjult: false });   // skjult siden forrige gang (v1.218.837)
+  for (const k of ['retning', 'stemme']) settVerktøy(_selMap, k, { skjult: false }); _gkFinnes();   // skjult siden forrige gang (v1.218.837)
   _selMap.on('dragstart', _gangSlippFølg); _selMap.on('nordopp', _dreiAv);
   _selMap.getContainer().addEventListener('touchstart', _dreiToFingre, { passive: true });
   _gangSluppLås = holdVåken();

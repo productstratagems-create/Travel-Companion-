@@ -223,8 +223,13 @@ describe('hele gangturen', () => {
       it('kom ingen fliser, vises ikke et tomt kart: kartet under står', async () => { await på('tom'); expect(boks()).toBeNull(); expect(k().fjernet).toBe(true); await østover(); expect(kart.getBearing()).toBeCloseTo(270, 0); });
       it('fingrene når ikke kartet under', async () => { await på(); const f = vi.fn(); kart.getContainer().addEventListener('touchstart', f); boks().dispatchEvent(new Event('touchstart', { bubbles: true })); expect(f).not.toHaveBeenCalled(); });
       it('avslutter du, fjernes det', async () => { await på(); knapp('gang').click(); expect(boks()).toBeNull(); expect(k().fjernet).toBe(true); });
+      it('med Kartverket valgt: 🛣 er borte, og kartet under dreier', async () => {
+        const r = await import('../src/ui/kartReserve.js'); const fetchFn = async () => ({ ok: true, status: 200, headers: { get: () => 'image/png' } }); await r.settKartValg('kartverket', { fetchFn }); await tikk(p(0));
+        try { expect(synlig('gate')).toBe(false); await på(); expect(ml.kart.length).toBe(0); await østover(); expect(kart.getBearing()).toBeCloseTo(270, 0); } finally { await r.settKartValg('stadia', { fetchFn }); }
+        await tikk(p(0, 40)); expect(synlig('gate')).toBe(true);
+      });
       it('er kartleverandøren nede, prøves det ikke', async () => {
-        const r = await import('../src/ui/kartReserve.js'); await r.sjekkStadia({ fetchFn: async () => ({ ok: false, status: 429 }) }); await på(); expect(ml.kart.length).toBe(0); r._nullstill();
+        const r = await import('../src/ui/kartReserve.js'); await r.sjekkKart({ fetchFn: async () => ({ ok: false, status: 429 }) }); await på(); expect(ml.kart.length).toBe(0); r._nullstill();
       });
     });
     it('uten kjent retning står kartet', async () => { knapp('retning').click(); await flush(); await tikk(p(0)); spill(); expect(kart.getBearing()).toBe(0); });

@@ -2830,3 +2830,26 @@ Rapportert med tre skjermbilder fra Mortensrud: «App velger skogssti fremfor ga
 Onboarding: finner (kartet gjør det selv når 🚶 åpnes) · forstår (✕ er den kjente veien ut) · verdi (du ser deg selv og svingen).
 Test `tests/gangUtsnitt.test.js` og `tests/gangTur.test.js`. Endret med vilje: testen som krevde korteste gangvei til stoppet.
 **Ikke verifisert:** om ruta treffer den gangveien brukeren selv ville valgt, og hvordan zoomen kjennes i gange. Gangveier som mangler i OpenStreetMap kan ikke velges.
+
+## 424. Kartet glir med deg i fart (v1.218.848)
+
+Rapportert fra buss 72: «kartet må flytte seg jevnt med brukers pos i tråd med målt hastighet, når denne kjører eller sitter på kollektivt. Dette skal vi ha logikk og filter for.»
+
+Logikken fantes (`prikkGlid.js`, Kalman-filteret), men var bare koblet til kjøremodus. Målt på Enturs egen tur for 72 (Lofsrudhøgda, Brunas vei, Blakkens vei, 122 s, 10 målinger i sekundet):
+
+| | før | etter |
+|---|---|---|
+| Reisekort om bord | prikken hoppet 74–112 m seks ganger og sto ellers; kartet flyttet seg i 13 av 1220 målepunkter | begge flytter seg i hvert bilde mens bussen kjører |
+| Underveis | prikken hoppet 5–12 m hvert sekund, kartet fulgte først ved kanten | som over |
+| på holdeplassen | – | prikk og kart står helt stille |
+
+- **Én kobling** (`src/ui/ferdGlid.js`): `ferdMål` (hvor du er nå), `ferdPos` (målingen, ikke ro-punktet som henger opptil 74 m etter i fart) og `holdMidt` (deg midt i den delen av kartet kortet ikke dekker). Brukes av kjøremodus, om bord, Underveis og Gangruta.
+- **Langs sporet** når turen er kjent (`glidMål({ trase })`), også i svinger. Lenger unna enn `GLID_TRASE_M` (50 m): rett fram, som før.
+- **Stopper bussen, stopper kartet:** støy under `STILLE_M` (12 m) flytter ingenting. Uten måling (tunnel) føres prikken høyst 4 s videre.
+- **Underveis:** vognen lå delvis bak kortet når kartet fulgte. Nå ligger den midt i det synlige.
+- Drar du i kartet, eier du det. «Reduser bevegelse» gir flytting per måling, som før. Løkka går bare i fart i Underveis og Gangruta.
+- Kartets lyttere (fliser, merkelapper) varsles hvert halve sekund, ikke for hvert bilde.
+
+Kan ikke verifiseres herfra: hvordan det kjennes på en ekte buss, og hva det koster i batteri og flyt på telefonen.
+
+Onboarding: finner/forstår/verdi — skjer av seg selv i fart, ingenting å lære.

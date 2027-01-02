@@ -79,12 +79,16 @@ export async function åpneGangkart(boks, o) {
         if (lapp.innerHTML !== d.lappHtml) lapp.innerHTML = d.lappHtml;
       }
     },
+    /** Bare prikken (v1.218.848); ringen og resten kommer med `vis`. */
+    flytt(pos) { sistePos = punkt(pos); mPrikk.setLngLat(sistePos); },
     /** Kjeglen på prikken, direkte (kompasset er raskere enn sekundet). */
     kjegle(grader) { const k = prikk.querySelector('.bruker-kjegle'); if (k && Number.isFinite(grader)) k.style.transform = 'rotate(' + Math.round(grader) + 'deg)'; },
     dreining: () => -kart.getBearing(),
     /** Ett skjermbilde av en dreining, med deg på plassen din. */
     drei(dreining, plass, zoom) { kart.jumpTo({ center: sistePos, ...medZoom(zoom), bearing: -dreining, pitch: skrå, padding: polstring(plass, boks.clientHeight) }); },
     /** Følger deg mellom dreiingene. */
+    /** Som `følg`, uten animasjon: for hvert bilde i fart (v1.218.848). */
+    hold(plass, zoom) { kart.jumpTo({ center: sistePos, ...medZoom(zoom), pitch: skrå, padding: polstring(plass, boks.clientHeight) }); },
     følg(plass, zoom) { kart.easeTo({ center: sistePos, ...medZoom(zoom), pitch: skrå, padding: polstring(plass, boks.clientHeight), duration: 400 }); },
     settSkrå(på) { skrå = på ? SKRÅ_GRADER : 0; },
     /** Vipper uten å flytte deg: du eier kartet når du har dratt i det. */

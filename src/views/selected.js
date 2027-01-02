@@ -432,7 +432,7 @@ export function _selPrikkLL() { const m = _selPrikk && _selPrikk.getLayers().fin
 function _gangStripeTekst(dep) {
   const w = _gangTid(), på = dep && dep._rekkLengerNed ? dep._rekkLengerNed.stopp.navn : ((dep && dep._gåTil && dep._gåTil.navn) || (dep && dep._fra && dep._fra.name) || (_selDir() && _selDir().from) || '');
   const ts = påstigningTs(dep), senest = Number.isFinite(ts) && w && Number.isFinite(w.mins) ? clk(ts - w.mins * 60000) : '';
-  return gangStripe({ navn: visStopp(cleanName(på)), distM: w && w.dist, mins: w && w.mins, senestTekst: senest, fmtVarighet: varighetTekst, avgått: new Date(dep && dep.expectedDepartureTime).getTime() < Date.now() });
+  return gangStripe({ navn: visStopp(cleanName(på)), distM: w && w.dist, mins: w && w.mins, oppM: w && w.opp, senestTekst: senest, fmtVarighet: varighetTekst, avgått: new Date(dep && dep.expectedDepartureTime).getTime() < Date.now() });
 }
 let _gk = { kart: null, laster: null, skrå: false }, _gangKompass = null, _gangMelding = null, _gangStemme = false, _gangSistSagt = new Set(), _gangFramTimer = null, _gangLukk = { fn: null }, _gangListeÅpen = false, _gangAvvik = null, _gangSistVibrert = new Set(), _gangFølg = true, _gangFart = null, _gangSluppLås = null;
 /** Følg meg (v1.218.827): holder deg i bildet (panInside, ikke sentrering: Ro), og zoom etter fart med ro. Brukeren som drar i kartet eier det (kartregler §5) til «Følg meg» trykkes. */
@@ -1415,7 +1415,7 @@ function _selGang(dir) {
   if ((dir && dir.key === 'auto-tavle') || (state.sel && state.sel._fra)) {
     const ll = _selStoppLL(dir);
     const w = ll ? walkMinsTo(ll) : null;
-    return w ? { mins: w.mins, dist: w.dist } : { mins: NaN, dist: NaN };
+    return w ? { mins: w.mins, dist: w.dist, opp: w.opp } : { mins: NaN, dist: NaN };
   }
   return walkInfo();
 }

@@ -10,7 +10,7 @@ import { TRANSIT_CATS, modesOf } from './api/stopCats.js';
 import { enturFetch } from './api/http.js';
 import { logMsg } from './ui/log.js';
 import { storage } from './storage.js';
-import { getWalkDist } from './api/walkDist.js';
+import { getWalkDist, getStigning } from './api/walkDist.js';
 
 const WALK_SPEED_KEY  = 't.walkSpeed';
 const WALK_BUF_KEY    = 't.walkBuf';
@@ -335,9 +335,10 @@ export const AT_STOP_M = 120;   // bundet til STOPP_VED_M av tests/kontekst.test
  * Gangminutter for en avstand. Ved stoppet: uten buffer, uten minimum og AVRUNDET (ikke opp): 30 m er ca. 22 s = 0 min, ikke 1 min (v1.218.559).
  * Rapportert med skjermbilde 08:08: T3 om under ett minutt sto som «rekker ikke» med brukeren 30 m fra stoppet, fordi 30 m ble 1 min og 1 min mot 50 s er negativt. Ren.
  */
-export function gangMinutter(d, spd, buf) {
-  if (d <= AT_STOP_M) return Math.round(d / spd);
-  return Math.max(1, Math.ceil(d / spd)) + buf;
+/** @param {number} [bakke] det bakken legger til, i meter flat vei (v1.218.846). Om du er «ved stoppet» avgjøres av den ekte avstanden. */
+export function gangMinutter(d, spd, buf, bakke = 0) {
+  if (d <= AT_STOP_M) return Math.round((d + bakke) / spd);
+  return Math.max(1, Math.ceil((d + bakke) / spd)) + buf;
 }
 
 export function walkMinsTo(stopLL, fromLL) {
@@ -351,9 +352,11 @@ export function walkMinsTo(stopLL, fromLL) {
   const crow = haver(pos.lat, pos.lon, stopLL.lat, stopLL.lon);
   const measured = getWalkDist(pos, stopLL, crow);
   const d = measured != null ? measured : crow * 1.3;
+  const bakke = getStigning(pos, stopLL);
   return {
-    mins: gangMinutter(d, spd, buf),
+    mins: gangMinutter(d, spd, buf, bakke ? bakke.tillegg : 0),
     dist: Math.round(d),
+    opp: bakke ? bakke.opp : null,   // høydemeter igjen; null = ikke kjent
     src: measured != null ? 'gangrute' : (state.walkFromLL ? 'sted' : 'beregnet'),
     // Målt langs en gangrute, eller anslått (v1.218.194) — et tilbud sier «ca.» til den er målt.
     målt: measured != null,

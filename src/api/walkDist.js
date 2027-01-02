@@ -22,6 +22,7 @@
 import { storage } from '../storage.js';
 import { metresBetween } from '../haversine.js';
 import { measurePath } from '../ui/path.js';
+import { nærmestIProfil } from '../gangStigning.js';
 
 /* `2` fra v1.207.0. Avstandene under den gamle nøkkelen er målt langs
  * ruter der Valhalla var bedt om å UNNGÅ gangveier (se `WALK_COSTING`), og
@@ -118,4 +119,34 @@ export function saveWalkDist(from, to, latlngs, crowMetres) {
   if (keys.length > MAX_ENTRIES) keys.slice(0, keys.length - MAX_ENTRIES).forEach(k => delete all[k]);
   try { storage.set(KEY, JSON.stringify(all)); } catch { /* full or blocked */ }
   return Math.round(metres);
+}
+
+/* BAKKENE (v1.218.846): profilene fra `gangStigning.js`, ved siden av lengdene. Lengden i meter røres aldri. Nyeste sist. */
+const STIGNING_KEY = 't.gangStigning', PROFILER_MAKS = 8;
+/** Målet er «samme stopp» innenfor dette: tavla regner til stoppestedet, kartet til plattformen. */
+const SAMME_MÅL_M = 60;
+/** En vei er kjent når hvert punkt ligger så nær en profil vi har. */
+const SAMME_VEI_M = 30;
+let _profilRå = null, _profiler = [];
+function profiler() {
+  const rå = storage.get(STIGNING_KEY) || null;
+  if (rå !== _profilRå) {   // leses på hver rad i tavla; tolkes bare når den er endret
+    _profilRå = rå;
+    try { const a = rå ? JSON.parse(rå) : []; _profiler = Array.isArray(a) ? a.filter(x => x && Array.isArray(x.p) && x.p.length) : []; } catch { _profiler = []; }
+  }
+  return _profiler;
+}
+const tilMål = stopp => profiler().filter(x => metresBetween(x, stopp) <= SAMME_MÅL_M);
+/** Hva bakken legger til fra `from` til stoppet: {tillegg, opp} i meter, eller null når høydene ikke er kjent der du er. */
+export function getStigning(from, to) {
+  if (!from || !to) return null;
+  let best = null;
+  for (const x of tilMål(to)) { const n = nærmestIProfil(x.p, from); if (n.d <= MÅLING_NÆR_M && (!best || n.d < best.d)) best = n; }
+  return best && { tillegg: best.tillegg, opp: best.opp };
+}
+/** Kjenner vi alt høydene langs hele denne veien til stoppet? */
+export const dekkerProfil = (stopp, punkter) => tilMål(stopp).some(x => punkter.every(p => nærmestIProfil(x.p, { lat: p[0], lon: p[1] }).d <= SAMME_VEI_M));
+export function saveStigning(stopp, profil) {
+  const alle = [...profiler(), { lat: stopp.lat, lon: stopp.lon, p: profil }].slice(-PROFILER_MAKS);
+  try { storage.set(STIGNING_KEY, JSON.stringify(alle)); } catch { /* fullt eller sperret */ }
 }

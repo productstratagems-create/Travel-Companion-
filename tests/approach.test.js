@@ -37,6 +37,9 @@ vi.mock('../src/api/walkApproach.js', () => ({
   },
 }));
 
+const høydeKall = [];
+vi.mock('../src/api/hoyde.js', () => ({ hentStigning: (stopp, rute) => { høydeKall.push({ stopp, rute }); return Promise.resolve(null); } }));
+
 import { ensureApproach, approachPoints, approachKey, resetApproach, AT_STOP_M, RUTE_MIN_M }
   from '../src/api/approach.js';
 
@@ -227,4 +230,9 @@ describe('ensureApproach strupet', () => {
     ensureApproach(fra(0), { lat: 59.91, lon: 10.71 }, 'test', { strupet: { bekreftetAvvik: false } });
     expect(routeCalls.length).toBe(2);
   });
+});
+
+it('når ruta er målt, hentes bakkene på den, én gang (v1.218.846)', async () => {
+  høydeKall.length = 0; for (let i = 0; i < 5; i++) ensureApproach(HERE, STOP); await Promise.resolve(); await Promise.resolve();
+  expect(høydeKall).toEqual([{ stopp: STOP, rute: [[HERE.lat, HERE.lon], [STOP.lat, STOP.lon]] }]);
 });

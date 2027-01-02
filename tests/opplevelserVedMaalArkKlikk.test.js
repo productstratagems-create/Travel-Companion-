@@ -18,7 +18,7 @@ describe('opplevelsesrad → ark', () => {
     const mount = () => { document.getElementById('s-content').innerHTML = _opplevelserVedMålHtml(state.sel, state.sel._dir); };
     mount(); document.querySelector('[data-opp-apne]').click(); await flush(); mount();
     const rader = document.querySelectorAll('[data-opp-sted]'); expect(rader.length).toBe(2);
-    rader[1].click(); await flush();
+    rader[1].click(); await vi.waitFor(() => expect(document.getElementById('uf-ark')).not.toBe(null));   // ventet fast 20 ms; holdt ikke på en travel maskin
     const ark = document.getElementById('uf-ark'); expect(ark).not.toBe(null);
     expect(ark.querySelector('#uf-ark-tittel').textContent).toBe('Kafeen'); expect(ark.textContent).not.toContain('Parken');
     expect(berik).toHaveBeenCalledTimes(1); expect(berik.mock.calls[0][0]).toMatchObject({ navn: 'Kafeen' });
@@ -33,7 +33,7 @@ describe('opplevelsesrad → ark', () => {
     hent.mockResolvedValue({ liste: [{ navn: 'Parken', lat: 59.9, lon: 10.7, luft: 120, under: ['park'], kat: [], kilder: [{ kilde: 'wikidata' }] }], status: { turrute: 'ok', miljodir: 'ok', wikidata: 'ok' } });
     const mount = () => { document.getElementById('s-content').innerHTML = _opplevelserVedMålHtml(state.sel, state.sel._dir); };
     mount(); document.querySelector('[data-opp-apne]').click(); await flush(); mount();
-    document.querySelector('[data-opp-sted]').click(); await flush();
+    document.querySelector('[data-opp-sted]').click(); await vi.waitFor(() => expect(document.querySelector('#rk-ark > .rk-under')).not.toBe(null));
     const under = document.querySelector('#rk-ark > .rk-under'); expect(under).not.toBe(null); expect(under.querySelector('#uf-ark-tittel').textContent).toBe('Parken');
     stopSelRefresh(); expect(document.querySelector('.rk-under')).toBe(null);
   });

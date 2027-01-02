@@ -2801,3 +2801,19 @@ Bestilt: «Bare lag med det bedre kartet fra Kartverket nå, så ser vi hva vi g
 Testet: `tests/kartLeverandorValg.test.js`, `tests/gangTur.test.js`, mutanter M1412–M1428, Chromium med hele appen mot det ekte kartet (390 px, lys/mørk, flatt og på skrå). IKKE verifisert: lesbarhet i sollys og fart på mobilnett.
 
 Onboarding: finner — kartet skifter av seg selv når 🚶 åpnes; forstår — gatene er hvite (lyst) eller svarte (mørkt) og navnene store; verdi — du ser hvilken gate du skal inn i uten å zoome.
+
+## 422. Gangtid som tar med bakkene (v1.218.846)
+
+Bestilt: «vurder om vi kan utnytte noe her for bedre gang navigasjon» (Kartverkets 3D-, høyde- og eiendomsdata). Høydene er verdt det: appen regnet all gange som flat, så «gå senest» ble for sent i bratte gater. Nå hentes høydene langs gangruta fra Kartverket, og bakken legges til minuttene ett sted (`walkMinsTo`), så tavla, avgangsdetaljene, Gangruta og «rekker / rekker ikke» sier det samme. Meterne er uendret.
+- **Målt mot den ekte tjenesten** (middels tempo, uten margin): Bergen Fjellsiden 830 m, 106 m opp: 10 → 16 min. Ekeberg 1,9 km: 23 → 30. Oslo drabantby: 12 → 14. Lillehammer: 10 → 12. Setesdal og Oslo sentrum: uendret.
+- **«N m opp»** står i stripa i Gangruta når minst 20 høydemeter gjenstår, og synker mens du går.
+- **Nedover gir aldri kortere tid.** Bratt nedover gir litt lengre.
+- **Bruer og underganger:** høydene gjelder bakken, ikke veien. Søkk og topper smalere enn 120 m regnes derfor ikke med. Bredere (en lang bru, en lang tunnel) kan fortsatt gi feil.
+- **Ukjent er som før:** uten svar, uten målt rute eller mer enn 100 m fra en vei med kjente høyder regnes det flatt.
+- **Spørres sjelden:** en vei vi kjenner spørres ikke om igjen. De åtte siste ligger på telefonen og slettes med profilen. Punktene langs ruta sendes til Kartverket; adressen din ble alt slått opp der.
+
+**Vurdert og lagt bort:** eiendomsgrenser (sier ikke hvor du kan gå), 3D-bygninger (ikke åpne for hele landet), 3D-terreng i 🛣 (tyngre, og åser skjuler ruta).
+
+Testet: `tests/gangStigning.test.js`, `tests/approach.test.js`, mutanter M1429–M1458, Chromium (390 px, lys/mørk). IKKE verifisert: om tiden stemmer med ekte gange; formelen (Tobler) er et gjennomsnitt.
+
+Onboarding: finner — står i stripa etter minuttene; forstår — «106 m opp» forklarer hvorfor 830 m tar 16 min; verdi — du går hjemmefra tidsnok når det er bratt.

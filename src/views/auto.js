@@ -136,7 +136,7 @@ import { logEvent, recentEvents } from '../api/eventLog.js';
 import { loadConsent } from '../api/consent.js';
 import { renderRouteShortcuts, relevanteSnarveier, routeShortcuts, loadFavs } from '../ui/favs.js';
 import { approach } from '../trail.js';
-import { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M, velgHodeStopp, rangeringKlar, AVKLAR_MAKS_MS } from '../besteStopp.js';
+import { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M, velgHodeStopp, stoppDuStårVed, rangeringKlar, AVKLAR_MAKS_MS } from '../besteStopp.js';
 export { CLOSE_M, stopBand, stopWay, stoppRetning, rankStops, pickStop, PICK_MARGIN_M, LIK_AVSTAND_M, PICK_HYSTERESE_MS, PICK_BEDRE_MS, velgHodeStopp } from '../besteStopp.js';   // flyttet (v1.218.482): én «beste stopp»-kjede, lest av alle flater
 
 import { renderAlertsInto, situationTitle, situationBody, sevClass, sevRank,
@@ -1967,10 +1967,11 @@ export function merkelappMedRo(forrige, ny, avstandM, fart) {
 }
 /** Lista sitt valg gjelder så lenge stoppet er innen gangavstand. */
 export const LISTE_HOLD_M = 800;
-/** Står stoppet lista valgte fortsatt i lista, innen LISTE_HOLD_M? Ren. */
+/** Står stoppet lista valgte fortsatt i lista, innen LISTE_HOLD_M — og står du ikke ved et annet (v1.218.849)? Ren. */
 export function listeHolder(id, list) {
   const s = (list || []).find(x => x.id === id);
-  return !!s && Number.isFinite(s.distM) && s.distM <= LISTE_HOLD_M;
+  if (!s || !Number.isFinite(s.distM) || s.distM > LISTE_HOLD_M) return false;
+  return s.distM <= CLOSE_M || !stoppDuStårVed(list);   // to stopp like ved deg: valget står, så overskriften ikke vipper
 }
 /** Topp så mange avganger telles. */
 export const LISTE_TOPP = 5;
@@ -2946,7 +2947,7 @@ function _renderWhere() {
   const påLinja = syn.påLinja;
   // Lista sitt valg holdes (v1.218.243): ellers velger rangeringen straks
   // tilbake, og overskriften vipper. Slippes når du er langt fra det.
-  if (_listeValgt && !listeHolder(_listeValgt, list)) _listeValgt = null;
+  if (_listeValgt && !listeHolder(_listeValgt, list)) { if (_hodeStoppId === _listeValgt) _hodeStoppId = null; _listeValgt = null; }   // også navnet i overskriften, mens de nye avgangene hentes
   const holdt = _stopPinned || (!!_listeValgt && !!_stop && _stop.id === _listeValgt);
   // Foreløpig til avklart: øverste kandidat uten margin, og uten ny henting.
   if (!list.length && !_stop) _avklar = { start: null, ferdig: false, dirsFor: null };
@@ -7179,14 +7180,15 @@ function _tegnAutoTavle(body) {
   const _merkeP = _per([]).per[0];
   [...del.rekker, ...del.ikke].forEach(x => { if (!x || !x.d) return; const id = _visMerke ? retningMerke(x.d, _merkeP) : null; x.retningMerke = id ? _retningTekst(id) : ''; x.retningMerkeId = id && knappValg.includes(id) ? id : ''; });   // flyttet opp (v1.218.773): kartet trenger retningen før kortene tegnes
   const _krit = _ikkeSammeReise && lesOptimalisering() === 'tidligst-framme' ? 'første-du-rekker' : lesOptimalisering();
-  const anb = _reisekort && tilFots ? stabiliserAnbefalt(velgAnbefalt(del.rekker, _krit), del.rekker, _hodeStoppId, _stoppAvRad) : null;   // ro på anbefalingen: kortet og «beste stopp herfra» sier ETT stopp (v1.218.727)
+  const _vedId = (stoppDuStårVed(_stops()) || {}).id || null;
+  const anb = _reisekort && tilFots ? stabiliserAnbefalt(velgAnbefalt(del.rekker, _krit), del.rekker, _hodeStoppId, _stoppAvRad, undefined, _vedId) : null;   // ro på anbefalingen: kortet og «beste stopp herfra» sier ETT stopp (v1.218.727)
   // «BESTE STOPP HERFRA» følger den anbefalte avgangen (v1.218.495): hvilket stopp overskriften navngir bestemmes her, med ro (forrige beholdes til et annet er ≥ 3 min bedre). Leses av overskriften neste tegning.
   if (_reisekort && _stop) {
     const stoppAv = x => (x && x.call && x.call._fra && x.call._fra.id) || _stop.id;
     const ankFra = id => { const ms = del.rekker.filter(x => stoppAv(x) === id && x.ank && Number.isFinite(x.ank.ms)).map(x => x.ank.ms); return ms.length ? Math.min(...ms) : null; };
     const anbS = anb ? { stoppId: stoppAv(anb.rad), ankMs: anb.rad.ank && Number.isFinite(anb.rad.ank.ms) ? anb.rad.ank.ms : null } : null;
     // Overskriften endres først når grunnlaget er avklart (v1.218.525): før det står forrige (eller ankeret, merket «nærmeste stopp · finner beste …»).
-    if (_avklar.ferdig) _hodeStoppId = velgHodeStopp({ ankerId: _stop.id, anbefalt: anbS, forrige: _hodeStoppId ? { stoppId: _hodeStoppId, ankMs: ankFra(_hodeStoppId) } : null });
+    if (_avklar.ferdig) _hodeStoppId = velgHodeStopp({ ankerId: _stop.id, anbefalt: anbS, forrige: _hodeStoppId ? { stoppId: _hodeStoppId, ankMs: ankFra(_hodeStoppId) } : null, vedId: _vedId });
   } else _hodeStoppId = null;
   // KORTETS ANBEFALING TIL KARTET, MED RO (v1.218.558, «Kartet er urolig»). Reprodusert i ekte app med GPS-støy: anbefalingen (og gangtiden den hviler på) svingte mellom verdi og null og mellom to stopp fra sekund til sekund; hver svingning endret kartnøkkelen og alternativstoppet, så symbolene byttet og innrammingen hoppet.
   // Kartet får anbefalingen først når den har holdt (`KART_RO_BYTT_MS` ved bytte, `KART_RO_NULL_MS` når den forsvinner); kortet selv tegnes som før.

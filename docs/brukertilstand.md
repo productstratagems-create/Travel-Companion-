@@ -2853,3 +2853,17 @@ Logikken fantes (`prikkGlid.js`, Kalman-filteret), men var bare koblet til kjør
 Kan ikke verifiseres herfra: hvordan det kjennes på en ekte buss, og hva det koster i batteri og flyt på telefonen.
 
 Onboarding: finner/forstår/verdi — skjer av seg selv i fart, ingenting å lære.
+
+## 425. Stoppet du står ved vinner (v1.218.849)
+
+Rapportert 13:27 ved Blakkens vei: appen sa «Fra Brunas vei · 71 Mortensrud 13:40 · 4 min å gå», mens samme buss 71 gikk fra Blakkens vei 13:39.
+
+Gjenskapt med Enturs avganger: hadde appen først valgt Brunas vei, slapp den aldri, heller ikke etter 48 s ved Blakkens vei. To regler for ro holdt den fast: listevalget (til 800 m unna) og roen på anbefalingen (til et annet stopp er 3 min bedre). Reisesøket hjem spurte fra stoppet i overskriften og bekreftet det samme stoppet.
+
+- Står du innen 100 m av et stopp, slipper begge et stopp appen hadde valgt før. Etter: «Du er ved Blakkens vei · 71 Mortensrud 13:39».
+- Samme buss fra to stopp: raden fra det som er nærmest deg (fantes, nå bundet med test for dette tilfellet).
+- To stopp like ved deg: overskriften vipper ikke. Et stopp du har valgt selv, røres ikke. Et stopp lenger unna anbefales fortsatt når det gir klart tidligere framme.
+
+Observert, ikke endret: i prøven sier kortet «du sitter på 72» til 2–3 min etter at du har gått av og står stille, selv om overskriften alt har riktig stopp.
+
+Onboarding: finner/forstår/verdi — riktig stopp står i overskriften uten at du gjør noe.

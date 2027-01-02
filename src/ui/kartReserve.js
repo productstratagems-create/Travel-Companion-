@@ -4,7 +4,7 @@
  * med 200 + bilde, står kartene på Kartverkets gråtonekart til Stadia virker igjen. Ren kjerne (tilstand + sjekk); DOM og fliser hører hjemme i `map.js`.
  * PROBE: Stadias eksakte svar ved overskredet grense, og at flisene har CORS, kan ikke prøves herfra. Vi leser bare statuskoden; en gyldig 200-flis med feiltekst kan vi ikke skille fra en ekte.
 
- * BRUKEREN VELGER (v1.218.840): kartet er Stadia eller Kartverket (`t.kart`). Sjekken gjelder det valgte, og det andre er reserven. `kartVises()` er det ene svaret på hvilket kart som står nå.
+ * BRUKEREN VELGER (v1.218.840): kartet er Stadia eller Kartverket (`t.kart`). Uten eget valg er det Kartverket (v1.218.841). Sjekken gjelder det valgte, og det andre er reserven. `kartVises()` er det ene svaret på hvilket kart som står nå.
  */
 import { storage } from '../storage.js';
 
@@ -19,8 +19,10 @@ const KART = {
 const _tilstand = { svikter: false, sist: null, grunn: null };
 const _lyttere = new Set();
 let _iFlukt = null;   // kartet det spørres om akkurat nå
-/** Kartet brukeren har valgt. */
-export const kartValg = () => storage.get('t.kart') === 'kartverket' ? 'kartverket' : 'stadia';
+/** Kartet når brukeren ikke har valgt selv (v1.218.841). */
+export const STANDARD_KART = 'kartverket';
+/** Kartet brukeren har valgt, ellers standarden. */
+export const kartValg = () => { const v = storage.get('t.kart'); return KART[v] ? v : STANDARD_KART; };
 /** Viser kartene reserven, fordi det valgte ikke svarer? */
 export const påReserve = () => _tilstand.svikter;
 /** Kartet som vises nå. */
@@ -34,13 +36,14 @@ export function _nullstill() { _tilstand.svikter = false; _tilstand.sist = null;
 export function kartStatus() {
   const valg = kartValg();
   if (påReserve()) return KART[valg].navn + ' svarer ikke nå · viser ' + KART[KART[valg].andre].navn + '.';
-  return valg === 'kartverket' ? 'I Gangruta dreier gatenavnene med kartet.' : '';
+  return valg === 'kartverket' ? 'I Gangruta dreier gatenavnene med kartet. Stadia holder dem rett vei.' : '';
 }
 
 /** Brukeren bytter kart: alle kart bytter med én gang, og det nye sjekkes. */
 export function settKartValg(valg, opts) {
-  if (valg === kartValg()) return null;
-  storage.set('t.kart', valg === 'kartverket' ? 'kartverket' : 'stadia');
+  const før = kartValg();
+  storage.set('t.kart', valg);   // lagres også når det alt var standarden: nå er det ditt valg
+  if (kartValg() === før) return null;
   _tilstand.svikter = false; _tilstand.grunn = null; varsle();
   return sjekkKart(opts);
 }

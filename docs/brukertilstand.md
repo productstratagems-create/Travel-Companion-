@@ -2742,3 +2742,11 @@ Spurt: «Kan vi la bruker styre om det er Stadia eller Kartverkets kart som skal
 Testet: `tests/kartLeverandorValg.test.js`, mutanter M1355–M1368, Chromium mot begge ekte kart (390 px, lys/mørk). IKKE verifisert: hvor raskt Kartverket laster på mobilnett.
 
 Onboarding: finner — under lys/mørk i Innstillinger; forstår — «rolig, hele verden» mot «flere detaljer, bare Norge»; verdi — kartet bytter med én gang.
+
+## 417. Kartverket er standardkartet (v1.218.841)
+
+Bestilt: «sett Kartverkets kart som default», også i Gangruta (valgt framfor å bruke Stadia der). Uten eget valg viser alle kart nå Kartverket, og Stadia er reserven. Stadia velges i Innstillinger og gir lesbare gatenavn mens kartet dreier, og 🛣. Det sies under knappene. Trykker du på kartet som alt er standard, lagres det som ditt valg.
+
+Kjent pris: Kartverket dekker bare Norge, så kartet er tomt over grensen. Testet: uten lagret valg spørres Stadia aldri (rød på gammel kode), mutanter M1369–M1371, Chromium med tom lagring (390 px, lys/mørk). IKKE verifisert: hvor raskt kartet laster på mobilnett.
+
+Onboarding: finner — kartet er der uten at noe må velges; forstår — knappene sier hva som skiller kartene; verdi — bygninger, stier og høydekurver på veien til stoppet.

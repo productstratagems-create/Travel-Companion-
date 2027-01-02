@@ -57,6 +57,7 @@ const synlig = id => !!knapp(id) && !knapp(id).hidden;
 const prikk = () => { const e = document.querySelector('.bruker-prikk') || document.querySelector('.leaflet-bruker-pane .leaflet-marker-icon'); return e; };
 
 beforeEach(async () => {
+  localStorage.setItem('default::t.kart', 'stadia');   // gangkartet finnes bare med Stadia; Kartverket (standard) har egen test
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] }); nå = T0; vi.setSystemTime(nå);
   for (const [k, v] of [['clientWidth', 390], ['clientHeight', 500], ['offsetWidth', 390], ['offsetHeight', 500]]) Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get: () => v });
   Element.prototype.scrollIntoView = () => {};

@@ -437,3 +437,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 351 | 1.218.838 | Kartet følger retningen din i Gangruta (🧭); kjegle og nordnål peker riktig på dreid kart. | Onboarding: finner/forstår/verdi — «til høyre» er til høyre på kartet |
 | 352 | 1.218.839 | Gatenavnene står rett vei når kartet dreier i Gangruta; 🛣 viser ekte gater på skrå. | Onboarding: finner/forstår/verdi — kartet kan sammenlignes med gateskiltet |
 | 353 | 1.218.840 | Velg kart i Innstillinger: Stadia eller Kartverket; reservekartet virker helt innzoomet. | Onboarding: finner/forstår/verdi — kartet bytter med én gang |
+| 354 | 1.218.841 | Kartverket er standardkartet; Stadia velges i Innstillinger. | Onboarding: finner/forstår/verdi — bygninger og stier på veien til stoppet |

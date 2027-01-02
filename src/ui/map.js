@@ -757,11 +757,20 @@ export function prikkStil(ps, manuell = false) {
   return { fyll: grå ? BRUKER_GRÅ : BRUKER_BLÅ, grå, ringM, merk: grå ? ps.label : (ringM ? '±' + Math.round(ringM) + ' m' : '') };
 }
 
-/** Kartstilen for gangkartet (MapLibre, v1.218.839): samme leverandør, tema og nøkkelregel som flisene. null når Stadia ikke vises (Kartverket valgt, eller Stadia nede): Kartverkets kart finnes bare som bilder. */
+/**
+ * Kartstilen for gangkartet (MapLibre): det kartet som vises ellers. `navnRettVei`: bare Stadias vektorkart holder gatenavnene rett når det dreier.
+ * Kartverkets er ferdige bilder (v1.218.842), fra samme adresse som kartet under. Full flisstørrelse også på skarpe skjermer: målt på skrå gir det dobbelt så store gatenavn
+ * og 2,7 MB i stedet for 7,1. Tonene er `.basemap-kartverket` i settings.css regnet om til en rett linje (bundet av test).
+ */
 export function gangkartStil() {
-  if (kartVises() !== 'stadia') return null;
-  const url = 'https://tiles.stadiamaps.com/styles/' + (document.documentElement.getAttribute('data-theme') !== 'light' ? 'alidade_smooth_dark' : 'alidade_smooth') + '.json';
-  return KEY ? url + '?api_key=' + encodeURIComponent(KEY) : url;
+  const mørk = document.documentElement.getAttribute('data-theme') !== 'light';
+  if (kartVises() === 'kartverket') return { navnRettVei: false, stil: {
+    version: 8,
+    sources: { kart: { type: 'raster', tiles: [RESERVE_URL], tileSize: 256, maxzoom: 18 } },
+    layers: [{ id: 'kart', type: 'raster', source: 'kart', paint: { 'raster-brightness-min': mørk ? 0.72 : 0.25, 'raster-brightness-max': mørk ? 0 : 1, 'raster-fade-duration': 0 } }],
+  } };
+  const url = 'https://tiles.stadiamaps.com/styles/' + (mørk ? 'alidade_smooth_dark' : 'alidade_smooth') + '.json';
+  return { navnRettVei: true, stil: KEY ? url + '?api_key=' + encodeURIComponent(KEY) : url };
 }
 /** Prikken din som HTML, samme ikon og stil som `userDot`, for et kart som ikke er Leaflet. `kursSkjerm` er retningen på skjermen. */
 export function brukerPrikk(kursSkjerm, radius = BRUKER_RADIUS) {

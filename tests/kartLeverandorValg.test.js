@@ -58,7 +58,20 @@ it('Kartverket har ingen fliser over trinn 18: på skarpe skjermer spørres det 
   for (const retina of [true, false]) { L.Browser.retina = retina; nyttKart(); const o = grunnlag()[0].options; expect(o.maxNativeZoom + o.zoomOffset).toBe(18); m.remove(); m = null; } L.Browser.retina = før;
 });
 it('grunnkartet ligger alltid under de andre kartlagene', async () => { nyttKart(); await settKartValg('kartverket', { fetchFn: ok }); expect(grunnlag()[0].options.zIndex).toBe(0); });
-it('kart på skrå finnes bare med Stadia', async () => { expect(gangkartStil()).toContain('stadiamaps'); await settKartValg('kartverket', { fetchFn: ok }); expect(gangkartStil()).toBeNull(); });
+describe('stilen for gangkartet', () => {
+  afterEach(() => document.documentElement.removeAttribute('data-theme'));
+  it('Stadia: vektorkart, navnene står rett vei', () => { const g = gangkartStil(); expect(g.stil).toContain('stadiamaps'); expect(g.navnRettVei).toBe(true); });
+  it('Kartverket: samme fliser som kartet under, aldri over trinn 18, og navnene dreier med', async () => {
+    await settKartValg('kartverket', { fetchFn: ok }); const g = gangkartStil(), k = g.stil.sources.kart; expect(g.navnRettVei).toBe(false); expect(k.tiles).toEqual([RESERVE_URL]); expect(k.maxzoom).toBe(18); expect(k.tileSize).toBe(256);
+  });
+  it('samme gråtone som CSS-filteret på kartet under, lyst og mørkt', async () => {
+    await settKartValg('kartverket', { fetchFn: ok }); const css = readFileSync('src/style/settings.css', 'utf8');
+    const lys = css.match(/\n\.basemap-kartverket\{filter:contrast\(([\d.]+)\) brightness\(([\d.]+)\)\}/).slice(1).map(Number), mørk = Number(css.match(/\.basemap-kartverket\{filter:invert\(1\) hue-rotate\(180deg\) brightness\(([\d.]+)\)\}/)[1]);
+    const tone = () => { const p = gangkartStil().stil.layers[0].paint; return x => p['raster-brightness-min'] + (p['raster-brightness-max'] - p['raster-brightness-min']) * x; };
+    document.documentElement.setAttribute('data-theme', 'light'); for (const x of [0, .5, 1]) expect(tone()(x)).toBeCloseTo(Math.min(1, ((x - .5) * lys[0] + .5) * lys[1]), 5);
+    document.documentElement.setAttribute('data-theme', 'dark'); for (const x of [0, .5, 1]) expect(tone()(x)).toBeCloseTo((1 - x) * mørk, 5);
+  });
+});
 it('valget følger profilen, og knappene finnes', () => {
   expect(readFileSync('src/storage.js', 'utf8').split('];')[0]).toContain("'t.kart'");
   const h = readFileSync('index.html', 'utf8').split('id="pref-kart"')[1].split('</div>')[0]; expect([...h.matchAll(/data-val="(\w+)"/g)].map(x => x[1])).toEqual(['kartverket', 'stadia']);

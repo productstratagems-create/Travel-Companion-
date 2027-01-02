@@ -224,13 +224,19 @@ describe('hele gangturen', () => {
       it('kom ingen fliser, vises ikke et tomt kart: kartet under står', async () => { await på('tom'); expect(boks()).toBeNull(); expect(k().fjernet).toBe(true); await østover(); expect(kart.getBearing()).toBeCloseTo(270, 0); });
       it('fingrene når ikke kartet under', async () => { await på(); const f = vi.fn(); kart.getContainer().addEventListener('touchstart', f); boks().dispatchEvent(new Event('touchstart', { bubbles: true })); expect(f).not.toHaveBeenCalled(); });
       it('avslutter du, fjernes det', async () => { await på(); knapp('gang').click(); expect(boks()).toBeNull(); expect(k().fjernet).toBe(true); });
-      it('med Kartverket valgt: 🛣 er borte, og kartet under dreier', async () => {
-        const r = await import('../src/ui/kartReserve.js'); const fetchFn = async () => ({ ok: true, status: 200, headers: { get: () => 'image/png' } }); await r.settKartValg('kartverket', { fetchFn }); await tikk(p(0));
-        try { expect(synlig('gate')).toBe(false); await på(); expect(ml.kart.length).toBe(0); await østover(); expect(kart.getBearing()).toBeCloseTo(270, 0); } finally { await r.settKartValg('stadia', { fetchFn }); }
-        await tikk(p(0, 40)); expect(synlig('gate')).toBe(true);
+      describe('med Kartverket (v1.218.842)', () => {
+        const KV = 'cache.kartverket.no/v1/wmts/1.0.0/topograatone', url = () => k().o.style.sources.kart.tiles[0];
+        beforeEach(async () => { localStorage.setItem('default::t.kart', 'kartverket'); await tikk(p(0)); });
+        it('🛣 er der, og viser det samme kartet på skrå og tilbake', async () => {
+          ml.modus = 'klar'; expect(synlig('gate')).toBe(true); knapp('gate').click(); await lastet(); await tikk(p(0)); expect(url()).toContain(KV); expect(sist().pitch).toBe(55); expect(knapp('gate').title).toBe('Kartet rett ovenfra');
+          await østover(); expect(opp()).toBeCloseTo(90, 0); knapp('gate').click(); expect(sist().pitch).toBe(0);
+        });
+        it('🧭 alene laster ikke kartmotoren: navnene blir ikke rettere av den', async () => { await på(); expect(ml.kart.length).toBe(0); await østover(); expect(kart.getBearing()).toBeCloseTo(270, 0); knapp('gate').click(); await lastet(); expect(ml.kart.length).toBe(1); });
+        it('svikter det, sies det, og kartet under dreier', async () => { ml.modus = 'tom'; knapp('gate').click(); await lastet(); await tikk(p(0)); expect(stripe()).toContain('kartet på skrå kunne ikke lastes'); expect(boks()).toBeNull(); expect(synlig('gate')).toBe(true); });
       });
-      it('er kartleverandøren nede, prøves det ikke', async () => {
-        const r = await import('../src/ui/kartReserve.js'); await r.sjekkKart({ fetchFn: async () => ({ ok: false, status: 429 }) }); await på(); expect(ml.kart.length).toBe(0); r._nullstill();
+      it('er Stadia nede, vises Kartverket på skrå, og 🧭 alene prøver ikke', async () => {
+        const r = await import('../src/ui/kartReserve.js'); await r.sjekkKart({ fetchFn: async () => ({ ok: false, status: 429 }) }); await på(); expect(ml.kart.length).toBe(0);
+        knapp('gate').click(); await lastet(); expect(k().o.style.sources.kart.tiles[0]).toContain('cache.kartverket.no'); r._nullstill();
       });
     });
     it('uten kjent retning står kartet', async () => { knapp('retning').click(); await flush(); await tikk(p(0)); spill(); expect(kart.getBearing()).toBe(0); });

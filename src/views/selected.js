@@ -85,7 +85,7 @@ function _tegnSelFokus() {
 import { renderAlertsInto } from '../ui/alerts.js';
 import { fmtMins, varighetTekst } from '../ui/fmt.js';
 import L from 'leaflet';
-import { BRUKER_BLÅ, createMap, bindMapExpand, fitExpandedMap, drawRoute, drawWalk, userDot, drawLeg, fitPadding, gangkartStil, brukerPrikk } from '../ui/map.js';
+import { BRUKER_BLÅ, createMap, bindMapExpand, fitExpandedMap, drawRoute, drawWalk, userDot, drawLeg, fitPadding, gangkartStil, settGangkart, brukerPrikk } from '../ui/map.js';
 import { tokens } from '../ui/themeTokens.js';
 import { makeVehicleIcon, VEHICLE_MARKER_OPTS } from '../ui/mapIcons.js';
 import { departureVehicle, depLineRef, depMode, SRC_LABEL } from './trainPosition.js';
@@ -438,7 +438,7 @@ let _gk = { kart: null, laster: null, skrå: false }, _gangKompass = null, _gang
 /** Følg meg (v1.218.827): holder deg i bildet (panInside, ikke sentrering: Ro), og zoom etter fart med ro. Brukeren som drar i kartet eier det (kartregler §5) til «Følg meg» trykkes. */
 /** GANGKARTET (v1.218.839, src/ui/gangKart.js): MapLibre oppå kartet mens det dreier, så gatenavnene står rett vei, eller på skrå. Med Kartverkets kart bare på skrå: navnene er en del av bildet, og rett ovenfra gjør kartet under samme nytte uten nedlasting (v1.218.842). Til det er klart, og hvis det svikter, dreier kartet under. */
 async function _gkÅpne() {
-  const { stil, navnRettVei } = gangkartStil(), pos = _gangPos(hvorErDu());
+  const { stil, navnRettVei } = gangkartStil(_selMap), pos = _gangPos(hvorErDu());
   if (_gk.kart || _gk.laster || !_selMap || !pos || !(navnRettVei || _gk.skrå)) return;
   const min = _gk.laster = {}, boks = document.createElement('div');   // `min`: lukkes og åpnes det mens vi laster, gjelder bare den siste
   boks.className = 'sel-gangkart laster'; _selMap.getContainer().appendChild(boks);
@@ -563,6 +563,7 @@ function _gangSlippFølg() { _gangFølg = false; settVerktøy(_selMap, 'følg', 
 function _gangStart() {
   _gangFølg = true; _gangFart = null; _gangStemme = false; _gangKompassMeldt = false;
   nullstillOmruting();
+  settGangkart(_selMap, true);
   leggTilVerktøy(_selMap, 'gate', { ikon: '\u{1F6E3}', tekst: 'Kartet på skrå', påTrykk: _gateSlå });
   leggTilVerktøy(_selMap, 'retning', { ikon: '\u{1F9ED}', tekst: DREI_TEKST, påTrykk: _dreiSlå });
   leggTilVerktøy(_selMap, 'stemme', { ikon: '\u{1F50A}', tekst: 'Stemme av', påTrykk: () => {
@@ -581,6 +582,7 @@ function _gangStart() {
 }
 function _gangSlutt() {
   _gangFotoLukk();
+  if (_selMap) settGangkart(_selMap, false);
   if (_gangFramTimer) { clearTimeout(_gangFramTimer); _gangFramTimer = null; }
   _gangSistSagt = new Set(); _gangSistVibrert = new Set(); _gangRuteSett = null;
   if (typeof speechSynthesis !== 'undefined') { try { speechSynthesis.cancel(); } catch { /* */ } }

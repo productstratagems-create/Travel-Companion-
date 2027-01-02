@@ -10,6 +10,16 @@ import { storage } from '../storage.js';
 
 export const SJEKK_FLIS = 'https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/10/541/276.png';   // z10 over Trondheim
 export const RESERVE_URL = 'https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png';
+/**
+ * KARTET I GANGRUTA (v1.218.845): Norges grunnkart. Hvite gater, lyse bygninger og større gatenavn enn gråtonekartet, så ruta er det tydeligste på
+ * skjermen. Mørkt tema bruker gråtoneutgaven: snur vi fargene på den andre, blir bakken brun. Tegnes på forespørsel (WMS, `no-store`), derfor bare her,
+ * der utsnittet er lite, og derfor aldri i service workeren. `px` er bildets bredde; `opplosning` styrer hvor store navnene er.
+ */
+export const gangkartUrl = (mørk, px) => 'https://wms.geonorge.no/skwms1/wms.norges_grunnkart' + (mørk ? '_graatone' : '')
+  + '?service=WMS&version=1.3.0&request=GetMap&layers=Norges_grunnkart' + (mørk ? '_graatone' : '') + '&styles=&crs=EPSG:3857&format=image/png&transparent=FALSE'
+  + '&width=' + px + '&height=' + px + '&map_resolution=' + (px > GANG_FLIS ? 150 : 90) + '&bbox={bbox}';
+/** Rutene er store (CSS-piksler): gatenavn kuttes ved rutekanten, så færre kanter er bedre. */
+export const GANG_FLIS = 512;
 export const SJEKK_MS = 10 * 60000;
 const KART = {
   stadia: { navn: 'Stadia', flis: SJEKK_FLIS, andre: 'kartverket' },

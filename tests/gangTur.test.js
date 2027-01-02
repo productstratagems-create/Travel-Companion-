@@ -228,8 +228,9 @@ describe('hele gangturen', () => {
       it('fingrene når ikke kartet under', async () => { await på(); const f = vi.fn(); kart.getContainer().addEventListener('touchstart', f); boks().dispatchEvent(new Event('touchstart', { bubbles: true })); expect(f).not.toHaveBeenCalled(); });
       it('avslutter du, fjernes det', async () => { await på(); knapp('gang').click(); expect(boks()).toBeNull(); expect(k().fjernet).toBe(true); });
       describe('med Kartverket (v1.218.842)', () => {
-        const KV = 'cache.kartverket.no/v1/wmts/1.0.0/topograatone', url = () => k().o.style.sources.kart.tiles[0];
-        beforeEach(async () => { localStorage.setItem('default::t.kart', 'kartverket'); await tikk(p(0)); });
+        const KV = 'wms.geonorge.no/skwms1/wms.norges_grunnkart', url = () => k().o.style.sources.kart.tiles[0];
+        beforeEach(async () => { const r = await import('../src/ui/kartReserve.js'); await r.settKartValg('kartverket', { fetchFn: async () => ({ ok: true, status: 200, headers: { get: () => 'image/png' } }) }); await tikk(p(0)); });
+        it('grunnkartet vises mens Gangruta er åpen, og det vanlige kartet er tilbake når den lukkes (v1.218.845)', async () => { const g = () => document.querySelectorAll('.basemap-gang').length; expect(g()).toBe(1); knapp('gang').click(); expect(g()).toBe(0); expect(document.querySelectorAll('.basemap-kartverket').length).toBe(1); knapp('gang').click(); await tikk(p(0)); expect(g()).toBe(1); });
         it('🛣 er der, og viser det samme kartet på skrå og tilbake', async () => {
           ml.modus = 'klar'; expect(synlig('gate')).toBe(true); knapp('gate').click(); await lastet(); await tikk(p(0)); expect(url()).toContain(KV); expect(sist().pitch).toBe(55); expect(knapp('gate').title).toBe('Kartet rett ovenfra');
           await østover(); expect(opp()).toBeCloseTo(90, 0); knapp('gate').click(); expect(sist().pitch).toBe(0);
@@ -239,7 +240,7 @@ describe('hele gangturen', () => {
       });
       it('er Stadia nede, vises Kartverket på skrå, og 🧭 alene prøver ikke', async () => {
         const r = await import('../src/ui/kartReserve.js'); await r.sjekkKart({ fetchFn: async () => ({ ok: false, status: 429 }) }); await på(); expect(ml.kart.length).toBe(0);
-        knapp('gate').click(); await lastet(); expect(k().o.style.sources.kart.tiles[0]).toContain('cache.kartverket.no'); r._nullstill();
+        knapp('gate').click(); await lastet(); expect(k().o.style.sources.kart.tiles[0]).toContain('wms.geonorge.no'); r._nullstill();
       });
     });
     it('uten kjent retning står kartet', async () => { knapp('retning').click(); await flush(); await tikk(p(0)); spill(); expect(kart.getBearing()).toBe(0); });

@@ -1,6 +1,6 @@
 import { retningPåSkjerm } from '../kartDreining.js';
 import L from 'leaflet';
-import { påReserve, kartVises, RESERVE_URL, onKartLeverandør } from './kartReserve.js';
+import { påReserve, kartVises, RESERVE_URL, onKartLeverandør, gangkartUrl, GANG_FLIS } from './kartReserve.js';
 import { corridorStyle } from './korridor.js';
 import { addCompass } from './mapCompass.js';
 import { onThemeChange, tokens } from './themeTokens.js';
@@ -103,6 +103,33 @@ function tileLayer() {
     attribution: ATTRIBUTION,
     className: 'basemap-tiles',
   });
+}
+
+const erMørk = () => document.documentElement.getAttribute('data-theme') !== 'light';
+const gangPx = () => GANG_FLIS * (L.Browser.retina ? 2 : 1);
+/** Kartet i Gangruta (`gangkartUrl`), som ruter i Leaflet. */
+let _GangLag = null;
+const GangLag = () => _GangLag = _GangLag || L.TileLayer.extend({
+  getTileUrl(c) {
+    const b = this._tileCoordsToBounds(c), m = L.CRS.EPSG3857, sv = m.project(b.getSouthWest()), nø = m.project(b.getNorthEast());
+    return this._url.replace('{bbox}', [sv.x, sv.y, nø.x, nø.y].join(','));
+  },
+});
+/**
+ * Gangruta åpnes eller lukkes (v1.218.845). Bare når kartet ellers er Kartverkets: har du valgt Stadia, beholder du det. Kartet under blir stående til
+ * det nye er lastet, og kommer tilbake under det hvis en rute svikter: aldri et tomt kart.
+ */
+export function settGangkart(map, på) { const e = [..._live].find(x => x.map === map); if (e) { e.gang = på; _gangTegn(e); } }
+function _gangTegn(e) {
+  if (e.gangLag) { e.gangLag.off('load').off('tileerror').remove();   // ikke off() alene: da mister Leaflet sin egen opprydding
+    e.gangLag = null; }
+  e.gangSvikt = false;
+  if (e.tiles && !e.map.hasLayer(e.tiles)) e.tiles.addTo(e.map);
+  if (!e.gang || kartVises() !== 'kartverket') return;
+  const lag = e.gangLag = new (GangLag())(gangkartUrl(erMørk(), gangPx()), { tileSize: GANG_FLIS, maxZoom: 20, zIndex: 0, attribution: KARTVERKET_KREDITT, className: 'basemap-tiles basemap-gang' });
+  lag.on('load', () => { if (!e.gangSvikt) e.tiles.remove(); });
+  lag.on('tileerror', () => { e.gangSvikt = true; if (!e.map.hasLayer(e.tiles)) e.tiles.addTo(e.map).bringToBack(); });
+  lag.addTo(e.map);
 }
 
 // Live maps, so a theme change can re-tile them all.
@@ -762,8 +789,14 @@ export function prikkStil(ps, manuell = false) {
  * Kartverkets er ferdige bilder (v1.218.842), fra samme adresse som kartet under. Full flisstørrelse også på skarpe skjermer: målt på skrå gir det dobbelt så store gatenavn
  * og 2,7 MB i stedet for 7,1. Tonene er `.basemap-kartverket` i settings.css regnet om til en rett linje (bundet av test).
  */
-export function gangkartStil() {
-  const mørk = document.documentElement.getAttribute('data-theme') !== 'light';
+export function gangkartStil(map) {
+  const mørk = erMørk(), e = [..._live].find(x => x.map === map);
+  if (kartVises() === 'kartverket' && e && e.gangLag && !e.gangSvikt) return { navnRettVei: false, stil: {
+    version: 8,
+    sources: { kart: { type: 'raster', tiles: [gangkartUrl(mørk, gangPx()).replace('{bbox}', '{bbox-epsg-3857}')], tileSize: GANG_FLIS, maxzoom: 19 } },
+    // Mørkt: samme regnestykke som CSS-filteret `.basemap-gang` (lys = 1,8 · (1 − x)), skrevet med det MapLibre har.
+    layers: [{ id: 'kart', type: 'raster', source: 'kart', paint: { ...(mørk ? { 'raster-contrast': 8 / 9, 'raster-brightness-min': 1, 'raster-brightness-max': 0.8 } : {}), 'raster-fade-duration': 0 } }],
+  } };
   if (kartVises() === 'kartverket') return { navnRettVei: false, stil: {
     version: 8,
     sources: { kart: { type: 'raster', tiles: [RESERVE_URL], tileSize: 256, maxzoom: 18 } },
@@ -783,9 +816,10 @@ export function retileMaps() {
   const url = currentTileUrl(), kart = lagNøkkel();
   _live.forEach(e => {
     if (!e.tiles) return;
-    if (e.kart === kart) { e.tiles.setUrl(url); return; }
+    if (e.kart === kart) { e.tiles.setUrl(url); if (e.gang) _gangTegn(e); return; }
     // Et annet kart er et annet lag: zoomgrense, mørkt filter og kreditering følger med.
     e.kart = kart; e.tiles.remove(); e.tiles = tileLayer().addTo(e.map);
+    if (e.gang) _gangTegn(e);
   });
 }
 onKartLeverandør(retileMaps);

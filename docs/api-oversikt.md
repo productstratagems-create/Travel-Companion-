@@ -17,7 +17,7 @@ Hva appen bruker, og hva den gir. Status per tjeneste ses i Innstillinger → Tj
 | Wikidata, Wikipedia/Commons | severdigheter, omtale, bilder; bilde av stoppet i Gangruta (`src/api/stoppbilder.js`) |
 | Mattilsynet | smilefjes |
 | Miljødirektoratet | friluftsområder |
-| Kartverket (fliser) | topografisk kart (fliser logges ikke) |
+| Kartverket (fliser) | topografisk kart; Norges grunnkart i Gangruta (WMS `wms.geonorge.no`) (fliser logges ikke) |
 | Stadia Maps, OpenRailwayMap | kartfliser (logges ikke) |
 
 Modalen «Takk til tjenestene» (♥ i toppen av Innstillinger, `src/ui/takkTjenester.js`) viser de samme tjenestene med en linje om hva du får. Testen binder listene sammen.

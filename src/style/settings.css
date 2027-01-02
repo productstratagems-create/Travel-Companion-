@@ -1680,6 +1680,7 @@ html.rk-under-åpen .fokus-stripe{display:none!important}
 /* Kartverkets lyse gråtone gjøres mørk i mørkt tema (v1.218.718) */
 /* Dempet (v1.218.840): bygningene er mellomgrå og tok kontrasten fra gangruta og linjefargene */
 .basemap-kartverket{filter:contrast(.6) brightness(1.25)}
+:root:not([data-theme="light"]) .basemap-gang{filter:invert(1) brightness(1.8)}
 :root:not([data-theme="light"]) .basemap-kartverket{filter:invert(1) hue-rotate(180deg) brightness(.72)}
 /* Ved målet, trinn 1 (v1.218.719): dempet halvlinje på avgangsraden */
 .at-ank-steder{margin-left:.4rem;font-size:11px;color:var(--text-soft);white-space:nowrap}

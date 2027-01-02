@@ -2785,3 +2785,19 @@ Påpekt: «Vi har jo brukt / bruker bildet fra wikimedia ifm. Utflukt skjermen v
 Testet: `tests/bildekreditt.test.js`, `tests/stoppbilde.test.js`, `tests/c1/utflukt.test.js`, mutanter M1396–M1411, Chromium (390 px, lys/mørk) med etterlignet svar fra Commons. IKKE verifisert: ekte svar på telefon, og hvor mange av de usette bildene som er gode.
 
 Onboarding: finner — bildet kommer av seg selv de siste 200 m, nå for de fleste togstasjoner; forstår — teksten sier om noen har sett på bildet; verdi — du vet hva du skal se etter også utenfor de store byene.
+
+## 421. Norges grunnkart i Gangruta (v1.218.845)
+
+Bestilt: «Bare lag med det bedre kartet fra Kartverket nå, så ser vi hva vi gjør etter at ny tjeneste er lansert». Mens 🚶 er åpen, er kartet Norges grunnkart: hvite gater, lyse bygninger, grønne parker og større gatenavn. Gjelder også 🧭 og 🛣. Lukkes Gangruta, er gråtonekartet tilbake.
+- **Mørkt tema** bruker gråtoneutgaven med omvendte farger; den fargede ble brun. Tonen er lik rett ovenfra og på skrå, bundet av test.
+- **Aldri tomt:** gråtonekartet ligger under til det nye er lastet, og kommer tilbake under det hvis en rute svikter. 🛣 bruker da gråtonekartet.
+- **Stadia beholdes** når det er valgt.
+- **Ikke lagret på telefonen:** Kartverket ber om det (`no-store`), så service workeren rører det ikke.
+- **Kjent pris:** kartet tegnes på forespørsel og er ikke laget for stor trafikk; derfor bare i Gangruta. Rutene er store (512 px) fordi gatenavn kan kuttes eller stå dobbelt ved rutekanten, og det hender fortsatt.
+- **Ikke med:** laget for fortau og gangveier (`wms.vegnett2`). Det manglet flere gangveier i en drabantby, og en blå strek til strider mot ruta.
+
+**Husk:** 8. januar 2027 sammenlignes kartet med Kartverkets nye tjeneste. Adressen står ett sted: `gangkartUrl`.
+
+Testet: `tests/kartLeverandorValg.test.js`, `tests/gangTur.test.js`, mutanter M1412–M1428, Chromium med hele appen mot det ekte kartet (390 px, lys/mørk, flatt og på skrå). IKKE verifisert: lesbarhet i sollys og fart på mobilnett.
+
+Onboarding: finner — kartet skifter av seg selv når 🚶 åpnes; forstår — gatene er hvite (lyst) eller svarte (mørkt) og navnene store; verdi — du ser hvilken gate du skal inn i uten å zoome.

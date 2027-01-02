@@ -3,9 +3,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import L from 'leaflet';
-import { kartValg, settKartValg, kartStatus, kartVises, påReserve, sjekkKart, onKartLeverandør, _nullstill, RESERVE_URL } from '../src/ui/kartReserve.js';
+import { kartValg, settKartValg, kartStatus, kartVises, påReserve, sjekkKart, onKartLeverandør, _nullstill, RESERVE_URL, gangkartUrl, GANG_FLIS } from '../src/ui/kartReserve.js';
 import { storage } from '../src/storage.js';
-import { createMap, currentTileUrl, gangkartStil, retileMaps } from '../src/ui/map.js';
+import { createMap, currentTileUrl, gangkartStil, settGangkart, retileMaps } from '../src/ui/map.js';
 const svar = status => ({ ok: status === 200, status, headers: { get: () => 'image/png' } });
 const ok = async () => svar(200), nede = async () => svar(500);
 let m = null, el;
@@ -75,4 +75,36 @@ describe('stilen for gangkartet', () => {
 it('valget følger profilen, og knappene finnes', () => {
   expect(readFileSync('src/storage.js', 'utf8').split('];')[0]).toContain("'t.kart'");
   const h = readFileSync('index.html', 'utf8').split('id="pref-kart"')[1].split('</div>')[0]; expect([...h.matchAll(/data-val="(\w+)"/g)].map(x => x[1])).toEqual(['kartverket', 'stadia']);
+});
+
+describe('kartet i Gangruta (v1.218.845): Norges grunnkart', () => {
+  const tema = t => document.documentElement.setAttribute('data-theme', t), gang = () => grunnlag().find(l => /basemap-gang/.test(l.options.className)), vanlig = () => grunnlag().find(l => !/basemap-gang/.test(l.options.className));
+  beforeEach(async () => { tema('light'); await settKartValg('kartverket', { fetchFn: ok }); nyttKart(); });
+  afterEach(() => document.documentElement.removeAttribute('data-theme'));
+  it('åpnet: det vanlige står under til det nye er lastet; lukket: det vanlige igjen', () => {
+    settGangkart(m, true); expect(gang()).toBeTruthy(); expect(vanlig(), 'ikke tomt mens det lastes').toBeTruthy();
+    gang().fire('load'); expect(vanlig()).toBeUndefined(); expect(el.querySelector('.leaflet-control-attribution').innerHTML).toContain('Kartverket');
+    settGangkart(m, false); expect(gang()).toBeUndefined(); expect(vanlig()._url).toBe(RESERVE_URL); expect(grunnlag()).toHaveLength(1);
+  });
+  it('svikter en rute, før eller etter, er det vanlige kartet under, og 🛣 bruker det', () => {
+    settGangkart(m, true); gang().fire('tileerror'); gang().fire('load'); expect(vanlig()).toBeTruthy(); expect(gangkartStil(m).stil.sources.kart.tiles).toEqual([RESERVE_URL]);
+    settGangkart(m, false); settGangkart(m, true); gang().fire('load'); expect(vanlig()).toBeUndefined(); expect(gangkartStil(m).stil.sources.kart.tiles[0]).toContain('norges_grunnkart'); gang().fire('tileerror'); expect(vanlig()).toBeTruthy();
+  });
+  it('har du valgt Stadia, beholder du Stadia; bytter du mens det er åpent, følger kartet med', async () => {
+    settGangkart(m, true); await settKartValg('stadia', { fetchFn: ok }); expect(gang()).toBeUndefined(); expect(vanlig()._url).toContain('stadiamaps'); expect(gangkartStil(m).stil).toContain('stadiamaps');
+    await settKartValg('kartverket', { fetchFn: ok }); expect(gang()).toBeTruthy();
+  });
+  it('mørkt tema: gråtoneutgaven, også når temaet byttes underveis; bare kartet som er åpent får det', () => {
+    settGangkart(m, true); expect(gang()._url).not.toContain('graatone'); tema('dark'); retileMaps(); expect(grunnlag().filter(l => /basemap-gang/.test(l.options.className))).toHaveLength(1); expect(gang()._url).toContain('norges_grunnkart_graatone');
+    const paint = gangkartStil(m).stil.layers[0].paint, css = Number(readFileSync('src/style/settings.css', 'utf8').match(/\.basemap-gang\{filter:invert\(1\) brightness\(([\d.]+)\)\}/)[1]);
+    for (const x of [0.75, 0.9, 1]) { const k = (x - 0.5) / (1 - paint['raster-contrast']) + 0.5; expect(paint['raster-brightness-min'] + (paint['raster-brightness-max'] - paint['raster-brightness-min']) * k, 'samme tone på skrå').toBeCloseTo(css * (1 - x), 5); }
+    settGangkart(m, false); retileMaps(); expect(gang()).toBeUndefined();
+  });
+  it('rutene: riktig utsnitt i meter, og skarpe skjermer får dobbelt så store bilder', () => {
+    const før = L.Browser.retina;
+    for (const [retina, px] of [[false, 512], [true, 1024]]) { L.Browser.retina = retina; settGangkart(m, true); const u = new URL(gang().getTileUrl(Object.assign(L.point(2, 0), { z: 3 }))), b = u.searchParams.get('bbox').split(',').map(Number);
+      expect(u.searchParams.get('width')).toBe(String(px)); expect(b[2] - b[0]).toBeCloseTo(b[3] - b[1], 0); expect(b[0], 'vest: nullmeridianen').toBeCloseTo(0, 0); expect(b[1]).toBeCloseTo(10018754.17, 0); expect(b[3]).toBeCloseTo(20037508.34, 0); expect(gang().options.tileSize).toBe(GANG_FLIS); }
+    L.Browser.retina = før; expect(gangkartUrl(false, 512)).toContain('{bbox}'); expect(gangkartStil(m).stil.sources.kart.tiles[0]).toContain('{bbox-epsg-3857}');
+  });
+  it('lagres aldri i service workeren: Kartverket ber om det', () => expect(readFileSync('public/sw.js', 'utf8')).not.toContain('geonorge'));
 });

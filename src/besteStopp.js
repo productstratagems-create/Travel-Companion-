@@ -275,6 +275,16 @@ function _klarGrunnlag(liste, nå) {
   return false;
 }
 
+/**
+ * STOPPET DU STÅR VED (v1.218.849): det nærmeste innen CLOSE_M, ellers null. Rapportert: appen sendte deg til Brunas vei (4 min å gå) mens du sto ved Blakkens vei, der samme buss 71 går.
+ * To regler for ro holdt på et stopp appen hadde valgt tidligere. Ro er til for støy, ikke for å overprøve hvor du faktisk står. Ren.
+ */
+export function stoppDuStårVed(list) {
+  let best = null;
+  for (const s of list || []) if (s && s.id && Number.isFinite(s.distM) && s.distM <= CLOSE_M && (!best || s.distM < best.distM)) best = s;
+  return best;
+}
+
 /** Så mye tidligere framme et annet stopp må gi for å ta over som «beste stopp herfra» fra det forrige anbefalte (samme tall som bytte-radene og anbefalt-valget). */
 export const ANBEFALT_STOPP_GEVINST_MIN = KOMBI_MIN_GEVINST_MIN;
 /**
@@ -284,10 +294,12 @@ export const ANBEFALT_STOPP_GEVINST_MIN = KOMBI_MIN_GEVINST_MIN;
  * @param ankerId     id til rangert anker-stopp
  * @param anbefalt    { stoppId, ankMs|null } for anbefalt avgang, eller null
  * @param forrige     { stoppId, ankMs|null } det som sto sist: ankomsten nå fra DET stoppet (null/NaN = rekkes ikke)
+ * @param vedId       stoppet du står ved (`stoppDuStårVed`): går den anbefalte avgangen derfra, holdes ikke det forrige
  * @returns id til stoppet overskriften skal navngi
  */
-export function velgHodeStopp({ ankerId, anbefalt, forrige = null }) {
+export function velgHodeStopp({ ankerId, anbefalt, forrige = null, vedId = null }) {
   if (!anbefalt || !anbefalt.stoppId) return ankerId;
+  if (anbefalt.stoppId === vedId) return vedId;
   if (anbefalt.stoppId === ankerId && !(forrige && forrige.stoppId !== ankerId)) return ankerId;
   if (forrige && forrige.stoppId && forrige.stoppId !== anbefalt.stoppId && Number.isFinite(forrige.ankMs) && Number.isFinite(anbefalt.ankMs)
     && anbefalt.ankMs > forrige.ankMs - ANBEFALT_STOPP_GEVINST_MIN * 60_000) return forrige.stoppId;

@@ -93,8 +93,16 @@ står til du velger annet.
 bruker. Blant de første `LISTE_TOPP = 5` avgangene du rekker telles hvert
 stopps andel; et annet stopp må ha minst 2 flere, ha ledet i
 `LISTE_RO_MS = 90 s`, og det må ha gått `LISTE_MIN_MELLOM_MS = 5 min` siden
-forrige bytte. Valget holdes til du er `LISTE_HOLD_M = 800` m unna. Ikke når
-du står ved stoppet.
+forrige bytte. Valget holdes til du er `LISTE_HOLD_M = 800` m unna, eller til
+du står ved et annet stopp (se under). Ikke når du står ved stoppet.
+
+**Stoppet du står ved** (v1.218.849, `stoppDuStårVed` i `src/besteStopp.js`):
+står du innen `CLOSE_M` av et stopp, slipper både valget over og roen på
+anbefalingen (`stabiliserAnbefalt`, `velgHodeStopp`) et annet stopp appen
+hadde valgt før. Reisesøket hjem og jobb spør da fra der du står. Er det valgte
+stoppet også innen `CLOSE_M`, står det, så overskriften ikke vipper mellom to
+nære stopp. Et stopp lenger unna anbefales fortsatt når det gir minst
+`ANBEFALT_STOPP_GEVINST_MIN` min. Et stopp du har valgt selv, røres ikke.
 
 **Med hurtigvalg** (v1.218.274/278): et trykk gir svar straks. For
 «mot sentrum» og målområdene velges påstigningen på reisen som er

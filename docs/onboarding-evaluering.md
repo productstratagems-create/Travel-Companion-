@@ -445,3 +445,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 359 | 1.218.846 | Gangtiden tar med bakkene; Gangruta viser «N m opp». | Onboarding: finner/forstår/verdi — står i stripa, rett etter minuttene det forklarer |
 | 360 | 1.218.847 | Gangruta følger gangveier, og kartet viser deg og neste sving på mer av skjermen. | Onboarding: finner/forstår/verdi — skjer selv når 🚶 åpnes; ✕ fører tilbake |
 | 361 | 1.218.848 | Kartet og prikken glir jevnt med deg om bord, i Underveis, i bil og i Gangruta i fart. | Onboarding: finner/forstår/verdi — skjer av seg selv; drar du i kartet, eier du det som før |
+| 362 | 1.218.849 | Står du ved et stopp, er det det stoppet appen viser, ikke et den valgte tidligere. | Onboarding: finner/forstår/verdi — riktig stopp uten handling; eget valg røres ikke |

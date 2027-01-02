@@ -106,9 +106,10 @@ export const KOMBI_MIN_GEVINST_MIN = GEVINST_SAGT_MIN;
  * stopp enn forrige, og forrige stopp har en avgang du rekker som ikke er `gevinstMin` min senere framme, står kortet på den (overskriften følger kortet). Ukjent ankomst på noen av dem, eller ingen
  * slik avgang: uendret (følger anbefalingen, som før). Ren.
  * @param anb          velgAnbefalt-resultatet (eller null) · @param rekker radene · @param forrigeStoppId stoppet overskriften navnga sist · @param stoppAv rad → stopp-id
+ * @param vedId        stoppet du står ved (v1.218.849): går den anbefalte derfra, holder ikke roen deg på et annet stopp
  */
-export function stabiliserAnbefalt(anb, rekker, forrigeStoppId, stoppAv, gevinstMin = KOMBI_MIN_GEVINST_MIN) {
-  if (!anb || !anb.rad || !forrigeStoppId || stoppAv(anb.rad) === forrigeStoppId) return anb;
+export function stabiliserAnbefalt(anb, rekker, forrigeStoppId, stoppAv, gevinstMin = KOMBI_MIN_GEVINST_MIN, vedId = null) {
+  if (!anb || !anb.rad || !forrigeStoppId || stoppAv(anb.rad) === forrigeStoppId || stoppAv(anb.rad) === vedId) return anb;
   const a = anb.rad.ank && anb.rad.ank.ms;
   if (!Number.isFinite(a)) return anb;
   const fra = (rekker || []).filter(x => _ok(x) && stoppAv(x) === forrigeStoppId && x.ank && Number.isFinite(x.ank.ms));

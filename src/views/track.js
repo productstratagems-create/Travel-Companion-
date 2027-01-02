@@ -50,6 +50,9 @@ import { fmtMins, varighetTekst, makeSuggBtn, esc, venueDetailHtml } from '../ui
 import L from 'leaflet';
 import { tokens, alpha } from '../ui/themeTokens.js';
 import { fetchWalkRoute } from '../api/route.js';
+import { startGlid, GLID_SNAP_M } from '../ui/prikkGlid.js';
+import { ferdMål, ferdPos, holdMidt } from '../ui/ferdGlid.js';
+import { reisekortBunn } from '../ui/reisekort.js';
 import { createMap, bindMapExpand, fitExpandedMap, drawRoute, drawWalk, userDot, drawLeg, drawJourneyPoints, fitPadding, tømLag } from '../ui/map.js';
 import { storage } from '../storage.js';
 import { NAER_FRAMME_MINS, faseFraLegs } from '../reisefase.js';
@@ -111,6 +114,21 @@ let _tMapKey = null;
  * gjøres likt som kartet for Rute-siden.» Valgt: alltid synlig. Grenen som
  * holdt kartet lukket står igjen, foldet bak UNDERVEIS_KART_ALLTID. */
 let _tMapOpen = UNDERVEIS_KART_ALLTID;
+/* GLIDNINGEN UNDERVEIS (v1.218.848): én løkke per kart. Den flytter det som er deg (vognen når den er plassert av din egen GPS, ellers prikken) og holder kartet på deg mens det følger. */
+let _tGlid = null, _tDuGlir = null, _tFølger = false;
+function _tGlidStopp() { if (_tGlid) _tGlid.stopp(); _tGlid = null; _tDuGlir = null; _tFølger = false; }
+function _tGlidStart(du) {
+  if (_tGlid || !_tMap || !du) return;
+  const mål = ferdMål(() => _tRoutePts);
+  _tGlid = startGlid({ start: du, hent: mål, sett: p => {
+    _tDuGlir = p; if (!_tMap) return;
+    if (_tPosSrc === 'gps' && _tVehicleMarker) _tVehicleMarker.setLatLng([p.lat, p.lon]); else if (_tUserMarker) _tUserMarker.flytt([p.lat, p.lon]);
+    if (_tFølger && !_tUserMoved && _tKartFokus === 'steg') { _tProg = true; try { holdMidt(_tMap, p, reisekortBunn()); } finally { _tProg = false; } }
+  } });
+  if (!_tGlid.aktiv) _tGlid.stopp();   // «reduser bevegelse»: per måling, som før
+}
+/** Der du vises: glidd når det glir, ellers målingen. Langt unna (hopp) er målingen riktig. */
+function _tVist(ll) { const f = ll && _tDuGlir && ferdPos(); return f && haver(_tDuGlir.lat, _tDuGlir.lon, f.lat, f.lon) < GLID_SNAP_M ? _tDuGlir : ll; }
 let _tUserMoved = false, _tSisteInput = 0, _tProg = false, _tKartFokus = 'steg';
 export const UNDERVEIS_FORM_KEY = 't.underveisKartForm';
 /** Det Underveis vet om utsnittene: deg, og stoppet du går av på. Ren. */
@@ -163,6 +181,7 @@ function _destroyArrMap() {
 }
 
 function _destroyTrackMap() {
+  _tGlidStopp();
   if (_tMap) { _tMap.remove(); _tMap = null; _tLayer = null; _tVehicleMarker = null; _tUserMarker = null; }
   _tRoutePts = null;
   _tSnapDist = null;
@@ -443,7 +462,8 @@ function _renderTrackMap(now, cs, legs) {
       estimated: pos.src === 'rutetid',
     });
     if (_tVehicleMarker) {
-      _tVehicleMarker.setLatLng([pos.lat, pos.lon]);
+      const v = pos.src === 'gps' ? _tVist(pos) : pos;
+      _tVehicleMarker.setLatLng([v.lat, v.lon]);
       // The heading changes as the train rounds a curve, and live and
       // estimated look different — so the icon is re-set, not just the point.
       if (_tVehIconKey !== _tVehKey(pos)) {
@@ -477,7 +497,7 @@ function _renderTrackMap(now, cs, legs) {
   // a second dot on the same point says there are two things there.
   const userPos = _tPosSrc === 'gps' ? null : hvorErDu().ll;
   if (userPos) {
-    const snapped = snapToCorridor(userPos, _tRoutePts, _tSnapDist) || userPos;
+    const snapped = _tVist(snapToCorridor(userPos, _tRoutePts, _tSnapDist) || userPos);
     if (_tUserMarker) {
       _tUserMarker.setLatLng([snapped.lat, snapped.lon]);
     } else {
@@ -487,6 +507,8 @@ function _renderTrackMap(now, cs, legs) {
     _tUserMarker.remove();
     _tUserMarker = null;
   }
+  { const h = hvorErDu(); if (h.iFart) _tGlidStart(h.gps); else _tGlidStopp(); }   // løkka går bare i fart
+  _tFølger = false;   // avgjøres på nytt under: bare om bord, mens kartet følger deg
   _stegFokus(now, leg, userPos);
 }
 
@@ -517,11 +539,14 @@ function _stegFokus(now, leg, du) {
     if (rr) { _tProg = true; try { ramme(_tMap, rr.pts, rr.maks); } finally { _tProg = false; } }
     return;
   }
+  // Vognen ER deg når den er plassert av din egen GPS: da er `du` tom, og kartet fulgte ikke (v1.218.848).
+  du = _tVist(du || (_tPosSrc === 'gps' ? hvorErDu().gps : null));
   if (steg !== 'ombord' || !du) return;
+  _tFølger = true;
   _tFart = fartMedRo(_tFart, hvorErDu(now).fartMS, now);
-  const pt = _tMap.latLngToContainerPoint([du.lat, du.lon]), sz = _tMap.getSize();
-  const kant = pt.x < sz.x * 0.15 || pt.x > sz.x * 0.85 || pt.y < sz.y * 0.15 || pt.y > sz.y * 0.85;
-  if (_tFart.zoom !== _tMap.getZoom() || kant) { _tProg = true; try { _tMap.setView([du.lat, du.lon], _tFart.zoom, { animate: false }); } finally { _tProg = false; } }
+  const pt = _tMap.latLngToContainerPoint([du.lat, du.lon]), sz = _tMap.getSize(), synlig = sz.y - reisekortBunn();   // kortet dekker nederste del
+  const kant = pt.x < sz.x * 0.15 || pt.x > sz.x * 0.85 || pt.y < synlig * 0.15 || pt.y > synlig * 0.85;
+  if (_tFart.zoom !== _tMap.getZoom() || kant) { _tProg = true; try { _tMap.setView([du.lat, du.lon], _tFart.zoom, { animate: false }); holdMidt(_tMap, du, reisekortBunn()); } finally { _tProg = false; } }
 }
 
 /* Spørsmålet og tallene bor i `src/overganger.js` nå: auto-reise stiller

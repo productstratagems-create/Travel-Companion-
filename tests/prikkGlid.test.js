@@ -88,7 +88,7 @@ describe('kildebinding', () => {
     const m = readFileSync('src/ui/map.js', 'utf8'), a = readFileSync('src/views/auto.js', 'utf8');
     expect(m).toContain('startGlid('); expect(m).toMatch(/opts\.glid/);
     const i = a.indexOf("if (_bilVis === 'bil-rolig') {"), blokk = a.slice(i, a.indexOf('return;', i));
-    expect(blokk).toContain('glid:'); expect(blokk).toContain('glidMål(');
+    expect(blokk).toContain('glid:'); expect(blokk).toContain('ferdMål('); expect(readFileSync('src/ui/ferdGlid.js', 'utf8')).toContain('glidMål(');   // v1.218.848: felles kobling
   });
 });
 

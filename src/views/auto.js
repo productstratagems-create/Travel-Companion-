@@ -59,7 +59,8 @@ import { festLappRydding } from '../ui/lappPlass.js';
 import { avLappTekst } from '../ui/kartSymbol.js';
 import { omrProbe } from '../api/omrProbe.js';
 import { nesteSving, svingTekst, kursNå, SVING_PÅ } from '../gangSteg.js';
-import { glidMål } from '../ui/prikkGlid.js';
+import { GLID_SNAP_M } from '../ui/prikkGlid.js';
+import { ferdMål, ferdPos, holdMidt } from '../ui/ferdGlid.js';
 export { stopsAhead, arriveText };
 import config from '../config.js';
 import { state } from '../state.js';
@@ -4242,7 +4243,11 @@ let _tegning = 0;
 let _keyPos = null, _gangSist = { g: null, a: null };
 const _kartSkjultRå = () => kartSkjult();
 /** FART-ZOOM OM BORD (v1.218.630): som Underveis (`ombordFølg`, kartSteg.js). Brukeren eier kartet når hun har rørt det (kartregler §5). */
-function _ombordFølg(kart, pos) {
+/** Følger kartet deg om bord? Da eier glidningen midtpunktet, og nytt neste stopp rammer ikke inn på nytt (v1.218.848). */
+function _følgerOmbord(kart) { return !!kart && kart.steg === 'ombord' && _ombFokus === 'steg' && !_aUserMoved && !!_ombFart && !!_aMap && !!_aMap._loaded; }   // et nytt kart har ikke noe utsnitt ennå: da rammes det inn først
+function _ombordFølg(kart, råPos) {
+  råPos = råPos && ferdPos();
+  const g = glidVist(), pos = råPos && g && metresBetween(g, råPos) < GLID_SNAP_M ? g : råPos;   // zoomen skifter rundt prikken slik den står
   if (!_aMap || _aUserMoved || !pos) { _ombFart = null; return; }
   const nå = Date.now(), bunn = reisekortBunn() || 0, p = _aMap.latLngToContainerPoint([pos.lat, pos.lon]), sz = _aMap.getSize();
   const duIKant = p.x < sz.x * 0.15 || p.x > sz.x * 0.85 || p.y < sz.y * 0.15 || p.y > sz.y - bunn - sz.y * 0.05;
@@ -4539,11 +4544,11 @@ function _renderMap() {
 
   // KART I BIL-MODUS (v1.218.656): deg + nålene for behovet du valgte (⛽ 🔌 …), ingenting annet. Innrammet bare når settet endres (rKey); kjøreretningen er kjeglen på prikken (userDot, fra sporet). Trykk på en nål → raden i lista utheves.
   if (_bilVis === 'bil-rolig') {   // bekreftet bil, ingen nåler: deg og kjøreretningen, ingenting annet (v1.218.786). Følger deg til du rører kartet.
-    { const c = glidVist() && Math.abs(glidVist().lat - userPos.lat) < 0.0005 ? glidVist() : userPos;   // sentrer på prikken slik den står (glidd), ikke råfiksen
-      if (userPos && !_aUserMoved) _rammer(() => _aMap.setView([c.lat, c.lon], Math.max(_aMap.getZoom(), ZOOM_TRINN.GANG), { animate: false })); }
-    if (userPos) userDot(_aLayer, userPos, { påTrykk: () => _åpneStedPanel(),
-      glid: () => { const h = hvorErDu(), nå = Date.now(); return glidMål({ fiks: h.ll && Number.isFinite(h.alderMs) && !h.valgt ? { lat: h.ll.lat, lon: h.ll.lon, at: nå - h.alderMs } : null, fartMS: h.fartMS, kursGrader: kursNå(state.posTrail), nå }); },   // fiks via hvorErDu (ett sted å lese posisjon)
-      etterFlytt: p => { if (!_aUserMoved && _aMap) _rammer(() => _aMap.setView([p.lat, p.lon], _aMap.getZoom(), { animate: false })); } });   // kartet følger den glidde prikken (v1.218.789)
+    const _bilPos = userPos && ferdPos();
+    { const g = glidVist(), c = g && _bilPos && metresBetween(g, _bilPos) < GLID_SNAP_M ? g : _bilPos;   // sentrer på prikken slik den står (glidd), ikke råfiksen
+      if (c && !_aUserMoved) _rammer(() => { _aMap.setView([c.lat, c.lon], Math.max(_aMap.getZoom(), ZOOM_TRINN.GANG), { animate: false }); holdMidt(_aMap, c, reisekortBunn() || 0); }); }
+    if (_bilPos) userDot(_aLayer, _bilPos, { påTrykk: () => _åpneStedPanel(),
+      glid: ferdMål(), etterFlytt: p => { if (!_aUserMoved && _aMap) _rammer(() => holdMidt(_aMap, p, reisekortBunn() || 0)); } });   // kartet følger den glidde prikken (v1.218.789)
     festLappRydding(_aMap)();
     return;
   }
@@ -4566,7 +4571,7 @@ function _renderMap() {
       _aFitKey = rKey;
       const rr = _ombKart.ramme, rkB = reisekortBunn() || 0;
       const pts2 = rr ? rr.pts : _ombKart.stopp.map(x => [x.lat, x.lon]);
-      if (pts2.length) _rammer(() => _aMap.fitBounds(L.latLngBounds(pts2), { paddingTopLeft: [FIT_PAD, FIT_PAD], paddingBottomRight: [FIT_PAD, FIT_PAD + rkB], animate: false, maxZoom: rr ? rr.maks : FIT_MAKS_ZOOM }));
+      if (pts2.length && !_følgerOmbord(_ombKart)) _rammer(() => _aMap.fitBounds(L.latLngBounds(pts2), { paddingTopLeft: [FIT_PAD, FIT_PAD], paddingBottomRight: [FIT_PAD, FIT_PAD + rkB], animate: false, maxZoom: rr ? rr.maks : FIT_MAKS_ZOOM }));
     }
     const farge = _ombKart.farge || '#2563eb', stoppMedId = _ombKart.stopp.filter(x => x.id);
     // OVERGANGSGRENER (v1.218.629): fra de samme radene som lista, tynnere og UNDER turen din; lapp med linjer, retning og tid.
@@ -4590,7 +4595,9 @@ function _renderMap() {
       .bindTooltip(esc(tekst), { permanent: true, direction: dir, offset: [0, dir === 'top' ? -12 : 12], className: 'map-label lapp-stopp' }).addTo(_aLayer);
     merke(_ombKart.neste, 'neste · ' + _ombKart.neste.name, 'om-neste', 'top');
     if (_ombKart.avstigning && _ombKart.avstigning.id !== _ombKart.neste.id) merke(_ombKart.avstigning, 'av · ' + _ombKart.avstigning.name, 'om-av', 'bottom');
-    if (userPos) userDot(_aLayer, userPos, { påTrykk: () => _åpneStedPanel() });
+    const _turNr = (_tk0 && _tk0.nøkkel) || null;
+    if (userPos) userDot(_aLayer, ferdPos(), { påTrykk: () => _åpneStedPanel(), glid: ferdMål(() => _turNr && journeyShapeCached(_turNr)),
+      etterFlytt: p => { if (_aMap && _følgerOmbord(_ombKart)) _rammer(() => holdMidt(_aMap, p, reisekortBunn() || 0)); } });
     festLappRydding(_aMap)();   // grenelappene taper for stoppet ditt og gangpilla (lappPlass.js: annet = prio 4)
     return;
   }
@@ -5084,7 +5091,7 @@ function _renderMap() {
     _stederKart.steder.forEach(p => L.marker([p.lat, p.lon], { icon: L.divIcon({ className: 'sted-mark', html: '<span class="sted-mark-i">' + emojiFor(p.gruppe) + '</span>', iconSize: [24, 24], iconAnchor: [12, 12] }), keyboard: false, interactive: false })
       .bindTooltip(esc(p.name), { permanent: true, direction: 'bottom', offset: [0, 10], className: 'map-label lapp-sted' }).addTo(_aLayer));
   }
-  if (userPos) userDot(_aLayer, userPos, { påTrykk: () => _åpneStedPanel() });
+  { const h = hvorErDu(), fart = h.iFart; if (userPos) userDot(_aLayer, fart ? ferdPos(h) : userPos, { påTrykk: () => _åpneStedPanel(), glid: fart ? ferdMål() : undefined }); }   // i fart uten kjent tur: prikken glir, kartet står
   // MERKELAPPER SOM KRASJER: den som kommer sist (lavere prioritet), blir et
   // vanlig verktøytips. Stoppet du er ved tegnes først og beholdes. Målt i
   // nettleserprøven: tre faste merkelapper i et 140 px kart overlappet.

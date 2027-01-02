@@ -702,6 +702,8 @@ export function userDot(layer, ll, opts = {}) {
   restil();
   grp.setLatLng = (p) => { ring.setLatLng && ring.setLatLng(p); m.setLatLng && m.setLatLng(p); restil(); return grp; };
   grp.restil = restil;
+  /** Bare flytt (v1.218.848): for hvert bilde i fart; stilen har sitt eget tikk. */
+  grp.flytt = p => { ring.setLatLng && ring.setLatLng(p); m.setLatLng && m.setLatLng(p); return grp; };
   // OGSÅ NÅR INGENTING FLYTTER SEG: en GPS som har tiet kaller aldri
   // setLatLng, og det er nettopp da prikken skal bli grå.
   let tikk = null;

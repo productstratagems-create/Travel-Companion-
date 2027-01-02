@@ -2750,3 +2750,15 @@ Bestilt: «sett Kartverkets kart som default», også i Gangruta (valgt framfor 
 Kjent pris: Kartverket dekker bare Norge, så kartet er tomt over grensen. Testet: uten lagret valg spørres Stadia aldri (rød på gammel kode), mutanter M1369–M1371, Chromium med tom lagring (390 px, lys/mørk). IKKE verifisert: hvor raskt kartet laster på mobilnett.
 
 Onboarding: finner — kartet er der uten at noe må velges; forstår — knappene sier hva som skiller kartene; verdi — bygninger, stier og høydekurver på veien til stoppet.
+
+## 418. Kartverkets kart på skrå (v1.218.842)
+
+Spurt: «Finnes det kart fra Kartverket som kan fungere med skråstilling?» Det gjør det: kartet appen alt bruker. 🛣 var skjult fordi jeg antok at ferdige kartbilder ikke kan skråstilles; det var feil. 🛣 er nå alltid i Gangruta, med begge kart, også når Kartverket er reserve.
+- `gangkartStil()` gir stilen for det kartet som vises ellers, og `navnRettVei`. Med Kartverket åpner 🧭 alene ikke MapLibre (ingen gevinst, 440 kB spart); 🛣 gjør det. Gråtonen er den samme som CSS-filteret, bundet av test. Flisene vises i full størrelse (256), ikke halv som rett ovenfra: dobbelt så store navn, og 2,7 MB i stedet for 7,1 for det første bildet.
+- Kjent pris: gatenavnene er en del av bildet, små langt unna og opp ned når du går sørover. Stadia holder dem rett vei.
+
+**Husk:** Kartverket lanserer ny karttjeneste 7. januar 2027 og vedlikeholder dagens (`/v1/wmts/`) til 13. april 2027 (kilde: cache.kartverket.no). Gråtonekartets adresse står i `RESERVE_URL`, turkartets i `TOPO_URL`; `public/sw.js` mellomlagrer på navnet `topograatone`.
+
+Testet: rød på gammel kode, mutanter M1372–M1379, Chromium med hele appen mot det ekte kartet (390 px, lys/mørk) og den bygde utgaven. IKKE verifisert: flyt og batteri på iPhone.
+
+Onboarding: finner — 🛣 i verktøysøyla når Gangruta er åpen; forstår — kartet legger seg på skrå med en gang; verdi — bygningene foran deg kjennes igjen på kartet.

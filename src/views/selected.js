@@ -433,10 +433,10 @@ function _gangStripeTekst(dep) {
 }
 let _gk = { kart: null, laster: null, skrå: false }, _gangKompass = null, _gangMelding = null, _gangStemme = false, _gangSistSagt = new Set(), _gangFramTimer = null, _gangLukk = { fn: null }, _gangListeÅpen = false, _gangAvvik = null, _gangSistVibrert = new Set(), _gangFølg = true, _gangFart = null, _gangSluppLås = null;
 /** Følg meg (v1.218.827): holder deg i bildet (panInside, ikke sentrering: Ro), og zoom etter fart med ro. Brukeren som drar i kartet eier det (kartregler §5) til «Følg meg» trykkes. */
-/** GANGKARTET (v1.218.839, src/ui/gangKart.js): MapLibre oppå kartet mens det dreier, så gatenavnene står rett vei. Til det er klart, og hvis det svikter, dreier kartet under. */
+/** GANGKARTET (v1.218.839, src/ui/gangKart.js): MapLibre oppå kartet mens det dreier, så gatenavnene står rett vei, eller på skrå. Med Kartverkets kart bare på skrå: navnene er en del av bildet, og rett ovenfra gjør kartet under samme nytte uten nedlasting (v1.218.842). Til det er klart, og hvis det svikter, dreier kartet under. */
 async function _gkÅpne() {
-  const stil = gangkartStil(), pos = _gangPos(hvorErDu());
-  if (_gk.kart || _gk.laster || !_selMap || !stil || !pos) return;
+  const { stil, navnRettVei } = gangkartStil(), pos = _gangPos(hvorErDu());
+  if (_gk.kart || _gk.laster || !_selMap || !pos || !(navnRettVei || _gk.skrå)) return;
   const min = _gk.laster = {}, boks = document.createElement('div');   // `min`: lukkes og åpnes det mens vi laster, gjelder bare den siste
   boks.className = 'sel-gangkart laster'; _selMap.getContainer().appendChild(boks);
   // Kartet under skal ikke merke fingrene dine (ellers drar det seg selv, og henter fliser ingen ser).
@@ -454,8 +454,6 @@ function _gkSviktet() {
   _gk.skrå = false; _gkKnapp(); _gangMelding = { tekst: 'kartet på skrå kunne ikke lastes', til: Date.now() + 6000 };
 }
 function _gkKnapp() { if (_selMap) settVerktøy(_selMap, 'gate', { aktiv: _gk.skrå, tekst: _gk.skrå ? 'Kartet rett ovenfra' : 'Kartet på skrå' }); }
-/** 🛣 vises bare når det finnes et kart å vise på skrå (Stadia); Kartverkets er ferdige bilder. */
-function _gkFinnes() { if (_selMap) settVerktøy(_selMap, 'gate', { skjult: !_gk.kart && !gangkartStil() }); }
 function _gkLukk() {
   const var_ = !!_gk.kart; _gk.laster = null;
   if (_gk.kart) { try { _gk.kart.lukk(); } catch { /* */ } _gk.kart = null; }
@@ -476,7 +474,6 @@ function _gateSlå() {
   _gk.skrå = !_gk.skrå; _gkKnapp();
   if (_gk.kart) { _gk.kart.settSkrå(_gk.skrå); if (_gangFølg) _gk.kart.følg(_dinPlass()); else _gk.kart.vipp(); return; }
   if (!_gk.skrå) return;
-  if (!gangkartStil()) { _gkSviktet(); return; }
   _gangMelding = { tekst: 'laster kartet …', til: Date.now() + 9000 };
   if (_drei.på) _gkÅpne(); else _dreiSlå();
 }
@@ -542,7 +539,7 @@ async function _dreiSlå() {
   _gangKompass = l;
 }
 function _gangFølgTrinn(now) {
-  _gkVis(); if (_gangFør) _gkFinnes();
+  _gkVis();
   if (!_gangFør || !_gangFølg || !_selMap) return;
   const h = hvorErDu();
   if (!h.ll || h.grå) return;
@@ -574,7 +571,7 @@ function _gangStart() {
   } });
   leggTilVerktøy(_selMap, 'følg', { ikon: '\u27A4', tekst: 'Følg meg', påTrykk: () => { _gangFølg = true; settVerktøy(_selMap, 'følg', { skjult: true }); _gangFølgTrinn(Date.now()); } });
   settVerktøy(_selMap, 'følg', { skjult: true });
-  for (const k of ['retning', 'stemme']) settVerktøy(_selMap, k, { skjult: false }); _gkFinnes();   // skjult siden forrige gang (v1.218.837)
+  for (const k of ['gate', 'retning', 'stemme']) settVerktøy(_selMap, k, { skjult: false });   // skjult siden forrige gang (v1.218.837)
   _selMap.on('dragstart', _gangSlippFølg); _selMap.on('nordopp', _dreiAv);
   _selMap.getContainer().addEventListener('touchstart', _dreiToFingre, { passive: true });
   _gangSluppLås = holdVåken();

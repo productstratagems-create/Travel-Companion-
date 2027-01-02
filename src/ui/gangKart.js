@@ -31,7 +31,7 @@ const element = klasse => { const e = document.createElement('div'); e.className
 
 /**
  * @param {HTMLElement} boks
- * @param {{stil:string, pos:{lat,lon}, zoom:number, dreining:number, plass:{x,y}, farger:{gang:string, kant:string}, vedBrukerTar:()=>void, vedSvikt:()=>void}} o
+ * @param {{stil:string|object, pos:{lat,lon}, zoom:number, dreining:number, plass:{x,y}, farger:{gang:string, kant:string}, vedBrukerTar:()=>void, vedSvikt:()=>void}} o
  */
 export async function åpneGangkart(boks, o) {
   let M, kart;

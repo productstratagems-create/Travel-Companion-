@@ -44,9 +44,9 @@ describe('kortets fakta', () => {
     expect(transportEtiketter([{ type: 'kollektiv', kollektiv: { linjer: [{ modus: 'bus' }, { modus: 'rail' }, { modus: 'bus' }] } }, { type: 'gå' }])).toBe('Buss, tog og gange');
     expect(transportEtiketter([{ type: 'kollektiv', kollektiv: { linjer: [{ modus: 'metro' }] } }])).toBe('T-bane'); expect(transportEtiketter([{ type: 'kollektiv', kollektiv: { linjer: [{ modus: 'ukjentmodus' }] } }])).toBe('Kollektiv');
   });
-  it('bilde: bare når motoren har bildeFil, som Commons-adresse med kreditering; ellers null (motiv brukes)', () => {
+  it('bilde: bare når motoren har bildeFil, som filnavn (adresse, fotograf og lisens hentes når det vises, v1.218.844); ellers null (motiv brukes)', () => {
     const p = klone(S.S1.modell.pakker.find(x => x.status.kode === 'GJENNOMFØRBAR')); expect(bygg(p).bilde).toBeNull();
-    p.opplevelser[0].bildeFil = 'Test bilde.jpg'; const b = bygg(p).bilde; expect(b.url).toBe('https://commons.wikimedia.org/wiki/Special:FilePath/Test%20bilde.jpg?width=800'); expect(b.kreditering).toBe('Foto: Wikimedia Commons'); expect(b.side).toBe('https://commons.wikimedia.org/wiki/File:Test_bilde.jpg');
+    p.opplevelser[0].bildeFil = 'Test bilde.jpg'; expect(bygg(p).bilde).toEqual({ fil: 'Test bilde.jpg' });
   });
 });
 

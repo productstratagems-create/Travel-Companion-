@@ -87,11 +87,21 @@ describe('Oppdag', () => {
 });
 
 describe('Bilde og motiv', () => {
-  it('med bilde: foto over motivet med kreditering i detaljer; bildet som ikke lastes faller stille tilbake til motivet', async () => {
+  const B = { url: 'https://x/fjord.jpg', side: 'https://commons.wikimedia.org/wiki/File:Fjord.jpg', fotograf: 'Kari Foto', lisens: 'CC BY 4.0', lisensUrl: 'https://l' }, ro = () => new Promise(r => setTimeout(r, 5));
+  it('med bilde: foto over motivet først når fotograf og lisens er kjent; bildet som ikke lastes faller tilbake til motivet, og krediteringen går med', async () => {
     const S = await lagScenarier(), p = JSON.parse(JSON.stringify(S.S1.modell.pakker.find(x => x.status.kode === 'GJENNOMFØRBAR'))); p.opplevelser[0].bildeFil = 'Fjord.jpg'; const tur = turFra(p, visPakke(p));
-    const { byggBilde } = await import('../../src/views/utflukt/motiv.js'), f = byggBilde(document, tur, { kreditering: true }), img = f.querySelector('img');
-    expect(f.dataset.bilde).toBe('foto'); expect(img.src).toContain('Special:FilePath/Fjord.jpg'); expect(img.getAttribute('alt')).toBe(''); expect(f.querySelector('.uf-kreditering a').getAttribute('href')).toBe('https://commons.wikimedia.org/wiki/File:Fjord.jpg');
-    img.dispatchEvent(new Event('error')); expect(f.querySelector('img')).toBeNull(); expect(f.dataset.bilde).toBe('motiv'); expect(f.querySelector('svg.uf-scene')).toBeTruthy();
+    const { byggBilde } = await import('../../src/views/utflukt/motiv.js'), linjer = []; const f = byggBilde(document, tur, { hent: async fil => fil === 'Fjord.jpg' ? B : null, onKreditt: l => linjer.push(l) });
+    expect(f.dataset.bilde).toBe('motiv'); expect(f.querySelector('img')).toBeNull(); await ro();
+    const img = f.querySelector('img'); expect(f.dataset.bilde).toBe('foto'); expect(img.getAttribute('src')).toBe(B.url); expect(img.getAttribute('alt')).toBe('');
+    expect(linjer[0].textContent).toBe('Foto: Kari Foto · CC BY 4.0'); expect([...linjer[0].querySelectorAll('a')].map(a => a.getAttribute('href'))).toEqual([B.side, 'https://l']);
+    img.dispatchEvent(new Event('error')); expect(f.querySelector('img')).toBeNull(); expect(f.dataset.bilde).toBe('motiv'); expect(f.querySelector('svg.uf-scene')).toBeTruthy(); expect(linjer[1]).toBeNull();
+  });
+  it('en tur lagret før filnavnet fulgte med: bildet finnes fra bildesiden', async () => {
+    const { byggBilde } = await import('../../src/views/utflukt/motiv.js'), spurt = []; byggBilde(document, { bilde: { url: 'u', kreditering: 'Foto: Wikimedia Commons', side: 'https://commons.wikimedia.org/wiki/File:%C3%85s_kirke.jpg' } }, { hent: async f => { spurt.push(f); return B; } }); await ro(); expect(spurt).toEqual(['Ås_kirke.jpg']);
+  });
+  it('uten fotograf eller lisens, eller uten svar: motivet står', async () => {
+    const { byggBilde } = await import('../../src/views/utflukt/motiv.js');
+    for (const hent of [async () => null, async () => { throw new Error('nett'); }]) { const f = byggBilde(document, { bilde: { fil: 'x.jpg' } }, { hent }); await ro(); expect(f.querySelector('img')).toBeNull(); expect(f.dataset.bilde).toBe('motiv'); }
   });
   it('scenen er illustrert per opplevelsestype (ikke et foto): turrute og utfartsområde har ulike scener, og ukjent type gir standardscenen', async () => {
     const { scenenavn } = await import('../../src/views/utflukt/motiv.js'); expect(scenenavn({ typer: ['regional turrute'] })).not.toBe(scenenavn({ typer: ['utfartsområde'] })); expect(scenenavn({ typer: [] })).toBe('standard'); expect(scenenavn({})).toBe('standard');
@@ -600,8 +610,8 @@ describe('Dato og vær på kortene, kreditt som ikke skjuler', () => {
     let ferdig; const s = skjerm({ hentVær: () => new Promise(r => { ferdig = r; }) }); await s.start(); s.åpne(s.tilstand().turer[0].id); $('uf-tilbake').click(); await new Promise(r => setTimeout(r, 0)); ferdig({ temp: 1, precip: 0, råd: 'x' }); await new Promise(r => setTimeout(r, 0)); expect($('uf-vær-detalj')).toBeNull();
   });
   it('fotokreditten står i tekstoverlegget (i flyten, under metaene), ikke oppå bildet', async () => {
-    const s = skjerm({ hentVær: async () => null }); await s.start(); const t = { ...s.tilstand().turer[0], bilde: { url: 'https://x/y.jpg', kreditering: 'Foto: Wikimedia Commons', side: 'https://commons.wikimedia.org/wiki/File:y.jpg' } };
-    byggDetaljer(document, rot, t, {}, { onTilbake() {}, onLagre() {}, onSjekk() {}, onFane() {} }); const k = rot.querySelector('.uf-kreditering'); expect(k).toBeTruthy(); expect(k.closest('.uf-detalj-over')).toBeTruthy(); expect(k.closest('.uf-bilde')).toBeNull();
+    const s = skjerm({ hentVær: async () => null }); await s.start(); const t = { ...s.tilstand().turer[0], bilde: { fil: 'y.jpg' } };
+    byggDetaljer(document, rot, t, {}, { onTilbake() {}, onLagre() {}, onSjekk() {}, onFane() {}, hentKreditt: async () => ({ url: 'https://x/y.jpg', side: 'https://s', fotograf: 'Ola', lisens: 'CC0' }) }); expect(rot.querySelector('.uf-kreditering')).toBeNull(); await new Promise(r => setTimeout(r, 5)); expect(rot.querySelector('.uf-kreditering').textContent).toBe('Foto: Ola · CC0'); const k = rot.querySelector('.uf-kreditering'); expect(k).toBeTruthy(); expect(k.closest('.uf-detalj-over')).toBeTruthy(); expect(k.closest('.uf-bilde')).toBeNull();
     expect(rot.querySelector('.uf-detalj-over .uf-meta').compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); expect(k.querySelector('a').getAttribute('rel')).toBe('noopener noreferrer');
   });
 });

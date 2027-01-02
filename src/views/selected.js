@@ -91,7 +91,7 @@ import { makeVehicleIcon, VEHICLE_MARKER_OPTS } from '../ui/mapIcons.js';
 import { departureVehicle, depLineRef, depMode, SRC_LABEL } from './trainPosition.js';
 import { VEHICLE_NOUN } from '../api/posSource.js';
 import { livePosFeed } from '../api/vehicles.js';
-import { påstigningsId, bildeFor, visBilde } from '../stoppbilde.js';
+import { påstigningsId, bildeFor, bildeTekst, visBilde } from '../stoppbilde.js';
 import { hentStoppbilder, hentStoppbilde } from '../api/stoppbilder.js';
 import { hvorErDu } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
@@ -621,7 +621,7 @@ function _gangFotoTrinn(dep, navn, t, fersk) {
   const bar = document.querySelector('#sel-map-wrap .sel-gang-stripe');
   if (!bar) return;
   const id = påstigningsId(dep, _selDir());
-  if (!_gangFoto || _gangFoto.id !== id) { _gangFotoLukk(); const f = _gangFoto = { id, navn, fil: null, bilde: null, bedt: false, sto: false }; hentStoppbilder().then(l => { if (_gangFoto === f) { f.fil = bildeFor(l, id); bar.classList.toggle('sel-gang-medfoto', !!f.fil); _gangStripeTopp(bar); } }); }
+  if (!_gangFoto || _gangFoto.id !== id) { _gangFotoLukk(); const f = _gangFoto = { id, navn, fil: null, bilde: null, bedt: false, sto: false }; hentStoppbilder().then(l => { if (_gangFoto === f) { const b = bildeFor(l, id); f.fil = b && b.fil; f.sett = !!(b && b.sett); bar.classList.toggle('sel-gang-medfoto', !!f.fil); _gangStripeTopp(bar); } }); }
   const f = _gangFoto, vis = !!f.fil && visBilde({ restM: t.restM, fersk, sto: f.sto });
   if (vis) f.sto = true;
   if (vis && !f.bedt) { f.bedt = true; hentStoppbilde(f.fil).then(b => { if (_gangFoto !== f) return; f.bilde = b; if (!b) { bar.classList.remove('sel-gang-medfoto'); _gangStripeTopp(bar); } else _gangFotoTegn(bar, hvorErDu().ll && !hvorErDu().grå); }); }
@@ -632,7 +632,7 @@ function _gangFotoTegn(bar, vis) {
   if (!f || !f.bilde || !vis) { if (k) k.remove(); return; }
   if (k) return;
   k = document.createElement('button'); k.type = 'button'; k.className = 'sel-gang-foto'; k.setAttribute('aria-label', 'Vis bilde av ' + f.navn + ' stort');
-  k.innerHTML = '<img src="' + esc(f.bilde.url) + '" alt="" referrerpolicy="no-referrer"><span>slik ser det ut</span>';
+  k.innerHTML = '<img src="' + esc(f.bilde.url) + '" alt="" referrerpolicy="no-referrer"><span>' + bildeTekst(f.sett) + '</span>';
   k.addEventListener('click', _gangFotoStor); bar.appendChild(k);
 }
 /** Stort bilde over kartet, under stripa: navigasjonen går videre og står synlig. Trykk hvor som helst lukker. */

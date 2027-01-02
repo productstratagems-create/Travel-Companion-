@@ -176,8 +176,8 @@ export function parseGangHeleVeien(json) {
 export function sammendragUrl(tittel) {
   return 'https://no.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=extracts|info&inprop=url&exintro=1&explaintext=1&redirects=1&titles=' + encodeURIComponent(tittel);
 }
-export function bildeinfoUrl(fil) {
-  return 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl|Credit|DateTimeOriginal&iiurlwidth=500&titles=' + encodeURIComponent('File:' + fil);
+export function bildeinfoUrl(fil, bredde = 500) {
+  return 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl|Credit|DateTimeOriginal&iiurlwidth=' + bredde + '&titles=' + [].concat(fil).map(f => encodeURIComponent('File:' + f)).join('|');
 }
 const _berik = new Map();
 export function _tømBerikelse() { _berik.clear(); }

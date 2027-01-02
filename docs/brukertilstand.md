@@ -2774,3 +2774,14 @@ Bestilt: bilder av stoppesteder fra Wikimedia Commons til navigasjon og gjenkjen
 Testet: hele gangturen i `tests/gangTur.test.js`, `tests/stoppbilde.test.js`, mutanter M1380–M1395, Chromium med hele appen (390 px, lys/mørk; ekte bilde, men etterlignet svar fra Commons). IKKE verifisert: svaret fra Commons på telefon, hvor fort bildet kommer på mobilnett, og om det hjelper når du står der.
 
 Onboarding: finner — bildet kommer av seg selv de siste 200 m; forstår — «slik ser det ut»; verdi — du vet hva du skal se etter, ikke bare hvor du skal gå.
+
+## 420. Stoppbilder for 539 stopp, og fotokreditering i Utflukt (v1.218.844)
+
+Påpekt: «Vi har jo brukt / bruker bildet fra wikimedia ifm. Utflukt skjermen vår.» Stoppbildene krevde at hvert bilde var sett først (11 stopp). Nå vises også bilder ingen har sett på, med en tekst som lover mindre.
+- **To tekster, én definisjon** (`bildeTekst`): «slik ser det ut» for de 11 godkjente, «bilde av stedet» for 528 usette. `stoppbilder.json` skiller `sett` og `usett`.
+- **Usett bare for tog, trikk/bybane, ferge og buss,** og aldri der stoppet også er T-bane eller fly (`kanUsett`): de T-banebildene som ble sett, viste perrongen under bakken. Filnavn som selv sier tunnel, utsikt eller togtype er ute. «nei» i `stoppbilder-vurdert.json` vinner alltid: slik tas et dårlig bilde ut.
+- **Utflukt:** turbildene sto med «Foto: Wikimedia Commons». Nå «Foto: navn · lisens» i detaljene, og uten fotograf og lisens står illustrasjonen, også på kortene. `src/api/bildekreditt.js` samler lista i ett kall. Turer lagret før denne versjonen finner bildet fra bildesiden.
+
+Testet: `tests/bildekreditt.test.js`, `tests/stoppbilde.test.js`, `tests/c1/utflukt.test.js`, mutanter M1396–M1411, Chromium (390 px, lys/mørk) med etterlignet svar fra Commons. IKKE verifisert: ekte svar på telefon, og hvor mange av de usette bildene som er gode.
+
+Onboarding: finner — bildet kommer av seg selv de siste 200 m, nå for de fleste togstasjoner; forstår — teksten sier om noen har sett på bildet; verdi — du vet hva du skal se etter også utenfor de store byene.

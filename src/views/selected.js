@@ -91,6 +91,8 @@ import { makeVehicleIcon, VEHICLE_MARKER_OPTS } from '../ui/mapIcons.js';
 import { departureVehicle, depLineRef, depMode, SRC_LABEL } from './trainPosition.js';
 import { VEHICLE_NOUN } from '../api/posSource.js';
 import { livePosFeed } from '../api/vehicles.js';
+import { påstigningsId, bildeFor, visBilde } from '../stoppbilde.js';
+import { hentStoppbilder, hentStoppbilde } from '../api/stoppbilder.js';
 import { hvorErDu } from '../geo.js';  // ett navn for «hvor du er» (v1.218.428)
 
 function cleanName(s) { return (s || '').replace(/,\s*\S.*$/, '').replace(/\s+T$/i, '').trim(); }
@@ -397,6 +399,7 @@ if (typeof document !== 'undefined') {
 let _selVehMarker = null, _selVehIconKey = null;
 /* GANGVISNINGEN (v1.218.824): kartet stort og zoomet på gangen til stoppet, med stripe. `_gangFør` = formen kartet hadde; ikke huskt (ingen settKartForm). */
 let _gangFør = null, _gangDep = null;
+let _gangFoto = null;   // bilde av stoppet (v1.218.843): {fil, navn, bilde, bedt, sto}
 /* GANGENS EGET LAG (v1.218.837): streken og prikken flyttes uten at kartet bygges om. Før sto prikken der du var da kartet ble tegnet, og en ny rute bygde kartet om og lukket navigasjonen. */
 let _selGangLag = null, _selGangSig = null, _selPrikk = null, _gangMål = null, _gangRuteSett = null, _gangKompassMeldt = false;
 /** Hvor du er mens du navigerer: den rå GPS-en (ro-punktet ligger opptil 30 m bak, og ville sagt «om 60 m» 25 m fra svingen). Et sted du valgte selv går foran. */
@@ -577,6 +580,7 @@ function _gangStart() {
   _gangSluppLås = holdVåken();
 }
 function _gangSlutt() {
+  _gangFotoLukk();
   if (_gangFramTimer) { clearTimeout(_gangFramTimer); _gangFramTimer = null; }
   _gangSistSagt = new Set(); _gangSistVibrert = new Set(); _gangRuteSett = null;
   if (typeof speechSynthesis !== 'undefined') { try { speechSynthesis.cancel(); } catch { /* */ } }
@@ -600,6 +604,7 @@ function _gangStripeHtml(dep) {
     try { navigator.vibrate && navigator.vibrate([100, 80, 100]); } catch { /* */ }
     _gangFramTimer = setTimeout(() => { _gangFramTimer = null; if (_gangFør && _gangLukk.fn) _gangLukk.fn(); }, 10000);
   }
+  _gangFotoTrinn(dep, visStopp(cleanName(namn)), t, !!h.ll && !h.grå);
   const v = varselFor(t, _gangSistVibrert);
   if (v) { _gangSistVibrert.add(v.nøkkel); try { navigator.vibrate && navigator.vibrate(v.mønster); } catch { /* */ } }
   const pil = Number.isFinite(t.pilGrader) ? '<span class="sel-gang-pil" style="transform:rotate(' + t.pilGrader + 'deg)" aria-hidden="true">↑</span>' : '';
@@ -610,6 +615,43 @@ function _gangStripeHtml(dep) {
   const mangler = (t.fase === 'sving' || t.fase === 'gå') && !approachManøvrer() ? ' <span class="sel-gang-dempet">· uten gatenavn</span>' : '';
   const liste = _gangListeHtml();
   return (hoved ? '<div class="sel-gang-hoved' + (t.trinn === 'langt' || t.trinn === 'forvarsel' ? ' sel-gang-forvarsel' : '') + '">' + hoved + '</div>' : '') + '<div class="sel-gang-info">' + esc(info) + mangler + '</div>' + liste;
+}
+/** BILDE AV STOPPET (v1.218.843): plassen holdes av fra lista er lest, så stripa ikke vokser når bildet kommer. */
+function _gangFotoTrinn(dep, navn, t, fersk) {
+  const bar = document.querySelector('#sel-map-wrap .sel-gang-stripe');
+  if (!bar) return;
+  const id = påstigningsId(dep, _selDir());
+  if (!_gangFoto || _gangFoto.id !== id) { _gangFotoLukk(); const f = _gangFoto = { id, navn, fil: null, bilde: null, bedt: false, sto: false }; hentStoppbilder().then(l => { if (_gangFoto === f) { f.fil = bildeFor(l, id); bar.classList.toggle('sel-gang-medfoto', !!f.fil); _gangStripeTopp(bar); } }); }
+  const f = _gangFoto, vis = !!f.fil && visBilde({ restM: t.restM, fersk, sto: f.sto });
+  if (vis) f.sto = true;
+  if (vis && !f.bedt) { f.bedt = true; hentStoppbilde(f.fil).then(b => { if (_gangFoto !== f) return; f.bilde = b; if (!b) { bar.classList.remove('sel-gang-medfoto'); _gangStripeTopp(bar); } else _gangFotoTegn(bar, hvorErDu().ll && !hvorErDu().grå); }); }
+  _gangFotoTegn(bar, vis);
+}
+function _gangFotoTegn(bar, vis) {
+  const f = _gangFoto; let k = bar.querySelector('.sel-gang-foto');
+  if (!f || !f.bilde || !vis) { if (k) k.remove(); return; }
+  if (k) return;
+  k = document.createElement('button'); k.type = 'button'; k.className = 'sel-gang-foto'; k.setAttribute('aria-label', 'Vis bilde av ' + f.navn + ' stort');
+  k.innerHTML = '<img src="' + esc(f.bilde.url) + '" alt="" referrerpolicy="no-referrer"><span>slik ser det ut</span>';
+  k.addEventListener('click', _gangFotoStor); bar.appendChild(k);
+}
+/** Stort bilde over kartet, under stripa: navigasjonen går videre og står synlig. Trykk hvor som helst lukker. */
+function _gangFotoStor() {
+  const wrap = document.getElementById('sel-map-wrap'), f = _gangFoto;
+  if (!wrap || !f || !f.bilde) return;
+  if (wrap.querySelector('.sel-gang-stor')) { _gangFotoStorLukk(); return; }
+  const b = f.bilde, d = document.createElement('div'); d.className = 'sel-gang-stor'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Bilde av ' + f.navn);
+  const lenke = (url, tekst) => url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(tekst) + '</a>' : esc(tekst);
+  d.innerHTML = '<button type="button" class="sel-gang-storlukk" aria-label="Lukk bildet">\u2715</button><img src="' + esc(b.url) + '" alt="' + esc(f.navn) + '" referrerpolicy="no-referrer"><p><b>' + esc(f.navn) + '</b>' + (b.år ? ' · tatt ' + esc(b.år) : '') + '</p><p class="sel-gang-dempet">Foto: ' + esc(b.fotograf) + ' · ' + lenke(b.lisensUrl, b.lisens) + ' · ' + lenke(b.side, 'Wikimedia Commons') + '</p>';
+  d.addEventListener('click', e => { if (!e.target.closest('a')) _gangFotoStorLukk(); });
+  d.addEventListener('keydown', e => { if (e.key === 'Escape') _gangFotoStorLukk(); });
+  wrap.appendChild(d); d.querySelector('button').focus({ preventScroll: true });
+}
+function _gangFotoStorLukk() { const d = document.querySelector('#sel-map-wrap .sel-gang-stor'); if (d) d.remove(); }
+function _gangFotoLukk() {
+  _gangFoto = null; _gangFotoStorLukk();
+  const bar = document.querySelector('#sel-map-wrap .sel-gang-stripe'), k = bar && bar.querySelector('.sel-gang-foto');
+  if (k) k.remove(); if (bar) bar.classList.remove('sel-gang-medfoto');
 }
 /** Meldinger fra stemmeknappen står i infolinja i noen sekunder (ro: ingen toast). */
 function _gangStemmeMelding(tekst) { _gangMelding = { tekst, til: Date.now() + 6000 }; }
@@ -635,7 +677,7 @@ function _gangvisning(på, dep, pad) {
   } else {
     _gangFør = { expanded: mapEl.classList.contains('expanded') }; _gangDep = dep;
     mapEl.classList.add('expanded'); document.documentElement.classList.add('map-open'); fitExpandedMap(mapEl, true);
-    const d = document.createElement('div'); d.className = 'sel-gang-stripe'; d.innerHTML = _gangStripeHtml(dep); d.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('sel-gang-liste')) _gangListeÅpen = e.target.open; }, true); wrap.appendChild(d); _gangStripeTopp(d);
+    const d = document.createElement('div'); d.className = 'sel-gang-stripe'; d.innerHTML = '<div class="sel-gang-inn"></div>'; d.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('sel-gang-liste')) _gangListeÅpen = e.target.open; }, true); wrap.appendChild(d); d.firstChild.innerHTML = _gangStripeHtml(dep); _gangStripeTopp(d);
     settVerktøy(_selMap, 'gang', { aktiv: true, tekst: 'Tilbake fra gangruta' });
     _gangStart();
   }
@@ -664,7 +706,7 @@ function _gangStripeTopp(bar) {
 function _oppdaterGangStripe(dep) {
   const bar = _gangFør && document.querySelector('#sel-map-wrap .sel-gang-stripe');
   if (bar) _gangStripeTopp(bar);
-  if (bar) { const t = _gangStripeHtml(dep); if (bar.innerHTML !== t) bar.innerHTML = t; }   // NB: ikke mens meldingen fra stemmeknappen står (neste tikk tar den)
+  if (bar) { const inn = bar.querySelector('.sel-gang-inn'), t = _gangStripeHtml(dep); if (inn.innerHTML !== t) inn.innerHTML = t; }   // NB: ikke mens meldingen fra stemmeknappen står (neste tikk tar den)
 }
 let _selPåMark = null, _selPåHtml = '';   // PÅ-lappen (v1.218.822): gangtiden oppdateres uten å bygge kartet om
 /** Lappens innhold: linjemerke, «på», stedet, og gangtiden når gangen er det du skal gjøre nå. */

@@ -46,7 +46,7 @@ describe('stripeTopp (v1.218.828: stripa klippet av statuslinja)', () => {
   it('ukjente tall gir margin, aldri NaN', () => { expect(stripeTopp(NaN, NaN)).toBe(10); });
   it('kilde: satt ved åpning og hvert tikk', () => {
     const s = readFileSync('src/views/selected.js', 'utf8');
-    expect(s).toContain('wrap.appendChild(d); _gangStripeTopp(d);');
+    expect(s).toContain('wrap.appendChild(d); d.firstChild.innerHTML = _gangStripeHtml(dep); _gangStripeTopp(d);');
     expect(s).toMatch(/if \(bar\) _gangStripeTopp\(bar\);/);
     expect(s).toContain("getComputedStyle(document.body, '::before').height");
   });

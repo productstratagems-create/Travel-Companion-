@@ -103,6 +103,8 @@ self.addEventListener('fetch', e => {
   // the map useful in a tunnel.
   // Sjekkflisen (?probe=) går alltid til nettet og lagres aldri: den skal måle Stadia akkurat nå, ikke svare fra cachen.
   if (url.searchParams.has('probe')) return;
+  // Kartstilen (gangkartet, v1.218.839) er ingen flis: den kan endre seg, og en gammel stil kan peke på noe som ikke finnes. Nettleserens egen cache (et døgn) holder.
+  if (url.hostname === 'tiles.stadiamaps.com' && /\.json$/.test(url.pathname)) return;
   if (url.hostname === 'tiles.stadiamaps.com' || (url.hostname === 'cache.kartverket.no' && /topograatone/.test(url.pathname))) {
     e.respondWith(cacheFirst(req, TILE_CACHE, trimTiles).catch(() => Response.error()));
     return;

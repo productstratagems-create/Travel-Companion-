@@ -15,6 +15,20 @@ vi.mock('../src/api/walkApproach.js', async (orig) => ({ ...(await orig()), appr
 } }));
 vi.mock('../src/ui/log.js', async (orig) => ({ ...(await orig()), logMsg: () => {} }));
 
+// MapLibre finnes ikke i jsdom (WebGL). En falsk utgave som husker hva den ble bedt om. `ml.modus`: 'klar' | 'tom' (lastet uten en eneste flis) | 'mangler' | 'tier' (laster aldri ferdig).
+const ml = vi.hoisted(() => ({ modus: 'mangler', kart: [], laster: null }));
+vi.mock('maplibre-gl/dist/maplibre-gl-worker.mjs?url', () => ({ default: 'arbeider.js' }));
+vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
+vi.mock('maplibre-gl', () => {
+  class Map_ {
+    constructor(o) { if (ml.modus === 'mangler') throw new Error('ingen WebGL'); Object.assign(this, { o, b: o.bearing, kilder: {}, lag: [], lytt: {}, kamera: [], fjernet: false }); ml.kart.push(this); if (ml.modus === 'klar' || ml.modus === 'tom') Promise.resolve().then(() => { this.fyr('sourcedata', { tile: { state: ml.modus === 'tom' ? 'errored' : 'loaded' } }); this.fyr('load'); }); }
+    on(h, f) { (this.lytt[h] = this.lytt[h] || []).push(f); } once(h, f) { this.on(h, f); } fyr(h, e) { (this.lytt[h] || []).forEach(f => f(e)); }
+    addSource(id) { this.kilder[id] = { data: null, setData(d) { this.data = d; } }; } getSource(id) { return this.kilder[id]; } addLayer(l) { this.lag.push(l); }
+    setPadding() {} getBearing() { return this.b; } jumpTo(k) { this.kamera.push(k); this.b = k.bearing; } easeTo(k) { this.kamera.push(k); } remove() { this.fjernet = true; }
+  }
+  class Marker { constructor(o) { this.el = o.element; } setLngLat(x) { this.x = x; return this; } addTo(k) { k.o.container.appendChild(this.el); return this; } remove() { this.el.remove(); } }
+  return { Map: Map_, Marker, setWorkerUrl: vi.fn() };
+});
 const { state } = await import('../src/state.js');
 const sel = await import('../src/views/selected.js');
 const { resetApproach, approachPoints } = await import('../src/api/approach.js');
@@ -47,7 +61,7 @@ beforeEach(async () => {
   for (const [k, v] of [['clientWidth', 390], ['clientHeight', 500], ['offsetWidth', 390], ['offsetHeight', 500]]) Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get: () => v });
   Element.prototype.scrollIntoView = () => {};
   document.body.innerHTML = '<div id="v-selected"><div id="sel-map-wrap"><div id="sel-map" class="map-mini"></div><button id="sel-map-expand"></button></div></div>';
-  ruter.kall.length = 0; ruter.hold = null; resetApproach();
+  ruter.kall.length = 0; ruter.hold = null; resetApproach(); ml.modus = 'mangler'; ml.kart.length = 0;
   Object.assign(state, { walkFromLL: null, posTrail: [], homeLL: null });
   dep = lagAvgang(); state.sel = dep;
   await tikk(p(0));
@@ -158,6 +172,60 @@ describe('hele gangturen', () => {
       const på = vi.spyOn(window, 'addEventListener'), av = vi.spyOn(window, 'removeEventListener'), ant = m => m.mock.calls.filter(c => String(c[0]).startsWith('deviceorientation')).length;
       knapp('retning').click(); await flush(); knapp('retning').click(); svar('granted'); await flush();
       expect(ant(på)).toBe(2); expect(ant(av)).toBe(2); på.mockRestore(); av.mockRestore();
+    });
+    describe('gangkartet (MapLibre, v1.218.839)', () => {
+      const lastet = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); };
+      const på = async (modus = 'klar') => { ml.modus = modus; knapp('retning').click(); await lastet(); };
+      const k = () => ml.kart.at(-1), sist = () => k().kamera.at(-1), boks = () => document.querySelector('.sel-gangkart');
+      const opp = () => ((k().b % 360) + 360) % 360;
+      it('🧭: dreier i stedet for kartet under; rute, prikk, stopp og lapp er de samme', async () => {
+        await på(); expect(boks().classList.contains('laster')).toBe(false); const før = kart.getBearing();
+        await østover(); expect(opp()).toBeCloseTo(90, 0); expect(kart.getBearing()).toBe(før);
+        expect(sist().center[0]).toBeCloseTo(p(0, 40).lon, 6); expect(sist().center[1]).toBeCloseTo(p(0, 40).lat, 6); expect(sist().padding.top).toBe(220);   // 2 · 360 − 500
+        expect(k().kilder.gang.data.features[0].geometry.coordinates.at(-1)).toEqual([STOPP.lon, STOPP.lat]); expect(boks().querySelector('.gangkart-lapp').textContent).toContain('Stoppet');
+        expect(boks().querySelector('.bruker-kjegle').style.transform).toMatch(/rotate\((0|360)deg\)/);
+        expect(knapp('kompass').querySelector('svg').style.transform).toMatch(/rotate\(27\d/);
+        expect(k().o.style).toBe('https://tiles.stadiamaps.com/styles/alidade_smooth_dark.json'); expect(k().o.zoom).toBe(16);
+      });
+      it('ny rute tegnes i gangkartet', async () => { await på(); const f = JSON.stringify(k().kilder.gang.data); for (const s of [7, 3, 1, 1]) await tikk(p(80, -60), s); expect(JSON.stringify(k().kilder.gang.data)).not.toBe(f); });
+      it('🛣 viser samme kart på skrå og tilbake, og slår på 🧭 når den er av', async () => {
+        ml.modus = 'klar'; knapp('gate').click(); await lastet(); await tikk(p(0)); expect(sist().pitch).toBe(55); expect(knapp('gate').title).toBe('Kartet rett ovenfra'); expect(stripe()).not.toContain('laster');
+        knapp('gate').click(); expect(sist().pitch).toBe(0); expect(ml.kart.length).toBe(1); expect(k().fjernet).toBe(false);
+      });
+      it('kan det ikke lastes, dreier kartet under som før; på skrå sier den fra', async () => {
+        await på('mangler'); expect(boks()).toBeNull(); await østover(); expect(kart.getBearing()).toBeCloseTo(270, 0); expect(stripe()).not.toContain('skrå');
+        knapp('gate').click(); await lastet(); await tikk(p(0, 40)); expect(stripe()).toContain('kartet på skrå kunne ikke lastes'); expect(knapp('gate').title).toBe('Kartet på skrå');
+      });
+      it('svarer ikke kartet innen 8 s, ryddes det, og kartet under står', async () => {
+        await på('tier'); expect(boks().classList.contains('laster')).toBe(true); vi.advanceTimersByTime(8100); await lastet(); expect(boks()).toBeNull(); expect(k().fjernet).toBe(true);
+        await østover(); expect(kart.getBearing()).toBeCloseTo(270, 0);
+      });
+      it('lukker du mens det laster, kommer det ikke tilbake', async () => {
+        await på('tier'); knapp('retning').click(); k().fyr('sourcedata', { tile: { state: 'loaded' } }); k().fyr('load'); await lastet(); expect(boks()).toBeNull(); expect(k().fjernet).toBe(true); await østover(); expect(k().kamera).toEqual([]);
+      });
+      it('kvoten brukt opp underveis: tilbake til kartet under, navigasjonen står', async () => {
+        await på(); k().fyr('error', { error: { status: 404 } }); expect(boks()).not.toBeNull(); k().fyr('error', { error: { status: 429 } }); expect(boks()).toBeNull(); expect(stripe()).not.toBeNull();
+        await østover(); expect(kart.getBearing()).toBeCloseTo(270, 0);
+      });
+      it('drar du i gangkartet, eier du det; våre egne bevegelser teller ikke', async () => {
+        await på(); k().fyr('rotatestart', {}); expect(synlig('følg')).toBe(false); k().fyr('dragstart', { originalEvent: {} }); expect(synlig('følg')).toBe(true);
+        const n = k().kamera.length; await østover(); expect(k().kamera.length).toBe(n); knapp('følg').click(); spill(); expect(opp()).toBeCloseTo(90, 0);
+      });
+      it('🛣 etter at du har dratt, vipper kartet uten å flytte det', async () => { await på(); k().fyr('dragstart', { originalEvent: {} }); knapp('gate').click(); expect(sist()).toEqual({ pitch: 55, duration: 400 }); });
+      it('nekter leverandøren mens det laster, ventes det ikke ut', async () => { await på('tier'); k().fyr('error', { error: { status: 429 } }); await lastet(); expect(boks()).toBeNull(); expect(k().fjernet).toBe(true); });
+      it('står du stille, sendes ikke ringen på nytt', async () => { await på(); await tikk(p(0)); const r = k().kilder.ring, f = vi.spyOn(r, 'setData'); await tikk(p(0)); expect(f).not.toHaveBeenCalled(); await tikk(p(3)); expect(f).toHaveBeenCalled(); });
+      it('står retningen stille, gjør kartet det også', async () => { await på(); await østover(); const n = k().kamera.length; await tikk(p(0, 42)); spill(); k().kamera.slice(n).filter(x => 'bearing' in x).forEach(x => expect(Math.abs(((x.bearing % 360) + 360) % 360 - 90)).toBeLessThan(2)); expect(opp()).toBeCloseTo(90, 0); });
+      it('svikter det på skrå, sies det; på nytt åpner det i den retningen kartet under står', async () => {
+        await på(); knapp('gate').click(); k().fyr('error', { error: { status: 429 } }); await tikk(p(0)); expect(stripe()).toContain('kartet på skrå kunne ikke lastes'); expect(knapp('gate').title).toBe('Kartet på skrå'); await østover();
+        knapp('gate').click(); await lastet(); expect(ml.kart.length).toBe(2); expect(((k().o.bearing % 360) + 360) % 360).toBeCloseTo(90, 0);
+      });
+      it('slår du av 🧭, er 🛣 av også', async () => { await på(); knapp('gate').click(); knapp('retning').click(); expect(knapp('gate').title).toBe('Kartet på skrå'); await på(); expect(sist().pitch).toBe(0); });
+      it('kom ingen fliser, vises ikke et tomt kart: kartet under står', async () => { await på('tom'); expect(boks()).toBeNull(); expect(k().fjernet).toBe(true); await østover(); expect(kart.getBearing()).toBeCloseTo(270, 0); });
+      it('fingrene når ikke kartet under', async () => { await på(); const f = vi.fn(); kart.getContainer().addEventListener('touchstart', f); boks().dispatchEvent(new Event('touchstart', { bubbles: true })); expect(f).not.toHaveBeenCalled(); });
+      it('avslutter du, fjernes det', async () => { await på(); knapp('gang').click(); expect(boks()).toBeNull(); expect(k().fjernet).toBe(true); });
+      it('er kartleverandøren nede, prøves det ikke', async () => {
+        const r = await import('../src/ui/kartReserve.js'); await r.sjekkStadia({ fetchFn: async () => ({ ok: false, status: 429 }) }); await på(); expect(ml.kart.length).toBe(0); r._nullstill();
+      });
     });
     it('uten kjent retning står kartet', async () => { knapp('retning').click(); await flush(); await tikk(p(0)); spill(); expect(kart.getBearing()).toBe(0); });
     it('avslutter du, er nord opp igjen', async () => { knapp('retning').click(); await flush(); await østover(); knapp('gang').click(); expect(kart.getBearing()).toBe(0); });

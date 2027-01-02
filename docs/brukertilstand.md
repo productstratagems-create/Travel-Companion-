@@ -2719,3 +2719,15 @@ Spurt: «Kan maplibre være et alternativ?» Valgt: dreie dagens kart først, og
 Kjent pris: gatenavnene er en del av kartbildet og dreies med. Hjelper dreiingen, men plager gatenavnene, er MapLibre i Gangruta neste steg. Testet: hele turen på det ekte kartet, mutanter M1313–M1329 (fire overlevde først, strammet), Chromium med hele appen (390 px, lys/mørk; ca. 0,4 ms per bilde uten fliser). IKKE verifisert: ekte kartfliser, iPhone-kompass og batteri.
 
 Onboarding: finner — 🧭 i verktøysøyla når Gangruta er åpen; forstår — teksten på knappen og at kartet dreier med én gang; verdi — «til høyre» er til høyre på kartet.
+
+## 415. Lesbare gatenavn når kartet dreier (v1.218.839)
+
+Svart ja på begge etter v1.218.838: dreiingen hjelper, men gatenavnene plager når de dreies med. I Gangruta tegnes kartet nå av MapLibre mens 🧭 er på, og gatenavnene står rett vei. 🛣 heter «Kartet på skrå» og viser samme kart i 55° med ekte gater. Den erstatter 3D-visningen fra v1.218.835 (bånd på tom bakke); `three`, `gateVisning.js` og `gateScene.js` er fjernet og ligger i git-historikken.
+- `src/ui/gangKart.js` lastes først ved 🧭 eller 🛣. Til det er tegnet, og hvis det svikter (ingen WebGL, ikke tegnet innen 8 s, ingen kartfliser kom fram, kvote eller tilgang nektet hos Stadia), dreier kartet under som før. Bare på skrå sies det fra, for rett ovenfra er hjelpen den samme.
+- Gangen er runde perler som på de andre kartene. Målestokken skjules mens gangkartet vises. Drar eller kniper du, eier du kartet til «Følg meg»; 🛣 vipper det da uten å flytte det.
+- Kartstilen mellomlagres ikke av service workeren.
+- Arbeiderfilen til MapLibre kopieres urørt (`?url`). Med Vites omskriving (`?worker`) var kartet tomt, men bare i den bygde utgaven; funnet ved å kjøre den bygde utgaven i nettleser, ikke av testene.
+
+Pris: første gang lastes ca. 440 kB komprimert (3D-visningen var 196 kB). Testet: hele turen med falsk MapLibre, mutanter M1330–M1354 (M1331, M1343 og M1347 overlevde først, strammet), og Chromium med hele appen mot Stadias ekte kart (390 px, lys/mørk, rett og på skrå; nord, øst og sør opp), både under utvikling og bygd. IKKE verifisert: flyt og batteri på iPhone, om Stadia godtar domenet for vektorkartet slik de gjør for flisene, og hvordan det teller mot kvoten.
+
+Onboarding: finner — samme 🧭 og 🛣 i verktøysøyla når Gangruta er åpen; forstår — gatenavnene kan leses mens kartet dreier; verdi — du kan sammenligne kartet med gateskiltet foran deg.

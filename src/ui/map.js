@@ -749,6 +749,18 @@ export function prikkStil(ps, manuell = false) {
   return { fyll: grå ? BRUKER_GRÅ : BRUKER_BLÅ, grå, ringM, merk: grå ? ps.label : (ringM ? '±' + Math.round(ringM) + ' m' : '') };
 }
 
+/** Kartstilen for gangkartet (MapLibre, v1.218.839): samme leverandør, tema og nøkkelregel som flisene. null når Stadia ikke svarer: da står dagens kart på reserven. */
+export function gangkartStil() {
+  if (påReserve()) return null;
+  const url = 'https://tiles.stadiamaps.com/styles/' + (document.documentElement.getAttribute('data-theme') !== 'light' ? 'alidade_smooth_dark' : 'alidade_smooth') + '.json';
+  return KEY ? url + '?api_key=' + encodeURIComponent(KEY) : url;
+}
+/** Prikken din som HTML, samme ikon og stil som `userDot`, for et kart som ikke er Leaflet. `kursSkjerm` er retningen på skjermen. */
+export function brukerPrikk(kursSkjerm, radius = BRUKER_RADIUS) {
+  const manuell = !!hvorErDu().valgt, st = prikkStil(manuell ? null : posState(posNå()), manuell);
+  return { html: prikkIkon(st.fyll, st.grå, radius, manuell ? null : kursSkjerm, !st.grå && !manuell).options.html, ringM: st.ringM || 0 };
+}
+
 /** Swap every live map onto the tile set matching the current theme. */
 export const RESERVE_KREDITT = '© <a href="https://www.kartverket.no/" target="_blank" rel="noopener">Kartverket</a> (reservekart)';
 export function retileMaps() {

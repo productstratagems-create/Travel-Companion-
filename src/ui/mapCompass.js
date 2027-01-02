@@ -21,12 +21,13 @@ export function addCompass(map, mapEl) {
   if (!mapEl) return;
   // Øverst til høyre (v1.218.79), ikke i søylen.
   const btn = leggTilØverst(map, 'kompass', { ikon: _NEEDLE_SVG, tekst: 'Nord opp', påTrykk: () => { if (map.fire) map.fire('nordopp'); map.setBearing(0); } });
-  const update = () => {
-    const bearing = map.getBearing ? map.getBearing() : 0;
+  const vis = bearing => {
     sett(map, 'kompass', { skjult: Math.abs(bearing) < 0.5 });
     const needle = btn.querySelector('svg');
     if (needle) needle.style.transform = 'rotate(' + retningPåSkjerm(0, bearing) + 'deg)';
   };
+  const update = () => vis(map.getBearing ? map.getBearing() : 0);
+  map._visDreining = vis;   // gangkartet ligger oppå og dreier for seg selv (v1.218.839)
   map.on('rotate', update);
   update();
 }

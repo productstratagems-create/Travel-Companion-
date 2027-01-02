@@ -16,9 +16,9 @@ import { belegg, beleggTekst } from '../api/belegg.js';
 import { ensureApproach, approachPoints, approachManøvrer, nullstillOmruting, omrutingGrense } from '../api/approach.js';
 import { navigasjonTilstand, varselFor, avvikSteg, svingListe } from '../gangNavigasjon.js';
 import { taleFor, si, norskStemme } from '../ui/stemme.js';
-import { båndFra, svingMerker, målMerke } from '../gateScene.js';
+import { åpneGangkart } from '../ui/gangKart.js';
 import { lagKompassLytter } from '../ui/kompassLytter.js';
-import { nesteDreining, dinPlass } from '../kartDreining.js';
+import { nesteDreining, dinPlass, retningPåSkjerm } from '../kartDreining.js';
 import { velgKurs, KOMPASS_MAKS_UNØYAKTIGHET } from '../kompass.js';
 import { retningGrader } from '../stoppFakta.js';
 import { fetchJourneyMeta, fetchArrBoard } from '../api/entur.js';
@@ -85,7 +85,7 @@ function _tegnSelFokus() {
 import { renderAlertsInto } from '../ui/alerts.js';
 import { fmtMins, varighetTekst } from '../ui/fmt.js';
 import L from 'leaflet';
-import { createMap, bindMapExpand, fitExpandedMap, drawRoute, drawWalk, userDot, drawLeg, fitPadding } from '../ui/map.js';
+import { BRUKER_BLÅ, createMap, bindMapExpand, fitExpandedMap, drawRoute, drawWalk, userDot, drawLeg, fitPadding, gangkartStil, brukerPrikk } from '../ui/map.js';
 import { tokens } from '../ui/themeTokens.js';
 import { makeVehicleIcon, VEHICLE_MARKER_OPTS } from '../ui/mapIcons.js';
 import { departureVehicle, depLineRef, depMode, SRC_LABEL } from './trainPosition.js';
@@ -398,7 +398,7 @@ let _selVehMarker = null, _selVehIconKey = null;
 /* GANGVISNINGEN (v1.218.824): kartet stort og zoomet på gangen til stoppet, med stripe. `_gangFør` = formen kartet hadde; ikke huskt (ingen settKartForm). */
 let _gangFør = null, _gangDep = null;
 /* GANGENS EGET LAG (v1.218.837): streken og prikken flyttes uten at kartet bygges om. Før sto prikken der du var da kartet ble tegnet, og en ny rute bygde kartet om og lukket navigasjonen. */
-let _selGangLag = null, _selGangSig = null, _selPrikk = null, _gangMål = null, _gangRuteSett = null, _gangKompassMeldt = false, _gateSist = 0;
+let _selGangLag = null, _selGangSig = null, _selPrikk = null, _gangMål = null, _gangRuteSett = null, _gangKompassMeldt = false;
 /** Hvor du er mens du navigerer: den rå GPS-en (ro-punktet ligger opptil 30 m bak, og ville sagt «om 60 m» 25 m fra svingen). Et sted du valgte selv går foran. */
 function _gangPos(h) { return (_gangFør && !h.valgt && h.gps) || h.ll; }
 /** Gangen som vises: i navigasjonen til punktet du navigerer til, fra der du er. */
@@ -431,39 +431,52 @@ function _gangStripeTekst(dep) {
   const ts = påstigningTs(dep), senest = Number.isFinite(ts) && w && Number.isFinite(w.mins) ? clk(ts - w.mins * 60000) : '';
   return gangStripe({ navn: visStopp(cleanName(på)), distM: w && w.dist, mins: w && w.mins, senestTekst: senest, fmtVarighet: varighetTekst, avgått: new Date(dep && dep.expectedDepartureTime).getTime() < Date.now() });
 }
-let _gate = { vis: null, tekst: null, laster: false }, _gangKompass = null, _gangMelding = null, _gangStemme = false, _gangSistSagt = new Set(), _gangFramTimer = null, _gangLukk = { fn: null }, _gangListeÅpen = false, _gangAvvik = null, _gangSistVibrert = new Set(), _gangFølg = true, _gangFart = null, _gangSluppLås = null;
+let _gk = { kart: null, laster: null, skrå: false }, _gangKompass = null, _gangMelding = null, _gangStemme = false, _gangSistSagt = new Set(), _gangFramTimer = null, _gangLukk = { fn: null }, _gangListeÅpen = false, _gangAvvik = null, _gangSistVibrert = new Set(), _gangFølg = true, _gangFart = null, _gangSluppLås = null;
 /** Følg meg (v1.218.827): holder deg i bildet (panInside, ikke sentrering: Ro), og zoom etter fart med ro. Brukeren som drar i kartet eier det (kartregler §5) til «Følg meg» trykkes. */
-/** GATEVISNING (v1.218.835): 3D-scene i stedet for kartet, dreid etter kursen. three.js lastes først ved trykk; feiler det, står kartet. */
-async function _gateSlå() {
-  if (_gate.vis) { _gateLukk(); return; }
-  if (_gate.laster || !_selMap) return;
-  _gate.laster = true; _gangMelding = { tekst: 'laster gatevisning …', til: Date.now() + 8000 };
-  try {
-    const wrap = _selMap.getContainer(), boks = document.createElement('div');
-    boks.className = 'sel-gate'; wrap.appendChild(boks);
-    const { åpneGatevisning } = await import('../ui/gateVisning.js');
-    const v = await åpneGatevisning(boks);
-    if (!v) { boks.remove(); _gangMelding = { tekst: 'gatevisning støttes ikke her · kartet står', til: Date.now() + 6000 }; return; }
-    const tekst = document.createElement('div'); tekst.className = 'sel-gate-tekst'; boks.appendChild(tekst);
-    _gate.vis = v; _gate.tekst = tekst; _gangMelding = null;
-    settVerktøy(_selMap, 'gate', { aktiv: true, tekst: 'Tilbake til kartet' });
-    _gateOppdater();
-  } catch { _gangMelding = { tekst: 'gatevisning kunne ikke lastes · kartet står', til: Date.now() + 6000 }; document.querySelectorAll('.sel-gate').forEach(b => { if (!_gate.vis) b.remove(); }); }
-  finally { _gate.laster = false; }
+/** GANGKARTET (v1.218.839, src/ui/gangKart.js): MapLibre oppå kartet mens det dreier, så gatenavnene står rett vei. Til det er klart, og hvis det svikter, dreier kartet under. */
+async function _gkÅpne() {
+  const stil = gangkartStil(), pos = _gangPos(hvorErDu());
+  if (_gk.kart || _gk.laster || !_selMap || !stil || !pos) return;
+  const min = _gk.laster = {}, boks = document.createElement('div');   // `min`: lukkes og åpnes det mens vi laster, gjelder bare den siste
+  boks.className = 'sel-gangkart laster'; _selMap.getContainer().appendChild(boks);
+  // Kartet under skal ikke merke fingrene dine (ellers drar det seg selv, og henter fliser ingen ser).
+  ['touchstart', 'touchmove', 'pointerdown', 'mousedown', 'wheel', 'dblclick', 'click'].forEach(h => boks.addEventListener(h, e => e.stopPropagation()));
+  const t = tokens(), ink = getComputedStyle(document.documentElement).getPropertyValue('--map-ink').trim() || '#05070d';
+  const kart = await åpneGangkart(boks, { stil, pos, zoom: _selMap.getZoom(), dreining: _selMap.getBearing(), plass: _dinPlass(), farger: { gang: t.accent, kant: ink, du: BRUKER_BLÅ }, vedBrukerTar: _gangSlippFølg, vedSvikt: _gkLukk });
+  if (_gk.laster !== min || !_drei.på || !kart) { if (kart) kart.lukk(); boks.remove(); if (_gk.laster === min) { _gk.laster = null; _gkSviktet(); } return; }
+  _gk.laster = null; _gk.kart = kart; kart.settSkrå(_gk.skrå); _gkVis();
+  kart.drei(_drei.beveger ? _drei.grader : _selMap.getBearing(), _dinPlass()); boks.classList.remove('laster');
+  if (_gk.skrå) _gangMelding = null;
 }
-function _gateLukk() {
-  if (_gate.vis) { try { _gate.vis.lukk(); } catch { /* */ } }
-  document.querySelectorAll('.sel-gate').forEach(b => b.remove());
-  _gate.vis = null; _gate.tekst = null;
-  if (_selMap) settVerktøy(_selMap, 'gate', { aktiv: false, tekst: 'Gatevisning' });
+/** Kartet på skrå finnes bare her; sviktet det, sies det. Rett ovenfra står kartet under, og da er det ingenting å si. */
+function _gkSviktet() {
+  if (!_gk.skrå) return;
+  _gk.skrå = false; _gkKnapp(); _gangMelding = { tekst: 'kartet på skrå kunne ikke lastes', til: Date.now() + 6000 };
 }
-function _gateOppdater() {
-  if (!_gate.vis || !_gangFør) return;
-  const h = hvorErDu(), rute = approachPoints();
-  if (!h.ll || h.grå || !rute) return;
-  const kurs = _gangKurs(h), pos = _gangPos(h); _gateSist = Date.now();
-  _gate.vis.oppdater({ bånd: båndFra(rute, pos, kurs), svinger: svingMerker(rute, approachManøvrer(), pos, kurs), mål: målMerke(rute, pos, kurs) });
-  if (_gate.tekst) _gate.tekst.textContent = Number.isFinite(kurs) ? '' : 'ingen retning ennå · nord er oppover';
+function _gkKnapp() { if (_selMap) settVerktøy(_selMap, 'gate', { aktiv: _gk.skrå, tekst: _gk.skrå ? 'Kartet rett ovenfra' : 'Kartet på skrå' }); }
+function _gkLukk() {
+  const var_ = !!_gk.kart; _gk.laster = null;
+  if (_gk.kart) { try { _gk.kart.lukk(); } catch { /* */ } _gk.kart = null; }
+  document.querySelectorAll('.sel-gangkart').forEach(b => b.remove());
+  if (var_ && _drei.på) _gkSviktet(); else { _gk.skrå = false; _gkKnapp(); }
+  if (_selMap && _selMap._visDreining) _selMap._visDreining(_selMap.getBearing());
+}
+/** Det samme som kartet under viser: gangen, prikken, stoppet og lappen. */
+function _gkVis() {
+  if (!_gk.kart || !_gangFør) return;
+  const h = hvorErDu(), pos = _gangPos(h); if (!pos) return;
+  const kurs = h.grå ? null : _gangKurs(h), prikk = brukerPrikk(Number.isFinite(kurs) ? 0 : null);   // kjeglen dreies for seg, så HTML-en står stille
+  _gk.kart.vis({ pos, rute: _selGå, stopp: _gangMål, lappHtml: _selPåHtml, prikkHtml: prikk.html, ringM: prikk.ringM });
+  _gk.kart.kjegle(Number.isFinite(kurs) ? retningPåSkjerm(kurs, _gk.kart.dreining()) : null);
+}
+/** 🛣: samme kart på skrå. Slår på dreiingen hvis den er av. */
+function _gateSlå() {
+  _gk.skrå = !_gk.skrå; _gkKnapp();
+  if (_gk.kart) { _gk.kart.settSkrå(_gk.skrå); if (_gangFølg) _gk.kart.følg(_dinPlass()); else _gk.kart.vipp(); return; }
+  if (!_gk.skrå) return;
+  if (!gangkartStil()) { _gkSviktet(); return; }
+  _gangMelding = { tekst: 'laster kartet …', til: Date.now() + 9000 };
+  if (_drei.på) _gkÅpne(); else _dreiSlå();
 }
 /** Kursen som gjelder nå (v1.218.834): telefonens kompass når det er slått på og godt nok, ellers gangretningen fra GPS. */
 function _gangKurs(h) {
@@ -477,25 +490,26 @@ function _gangKurs(h) {
 function _gangDreid() {
   if (!_gangFør) return;
   if (_selPrikk) _selPrikk.restil();
-  _dreiStart();
-  if (Date.now() - _gateSist >= 100) _gateOppdater();
+  _gkVis(); _dreiStart();
 }
 /* KARTET FØLGER RETNINGEN DIN (v1.218.838, src/kartDreining.js): 🧭 slår det på. Kursen er `_gangKurs` (kompass, ellers gangretningen). */
 const DREI_TEKST = 'Kartet følger retningen din', FLYTT_PX = 12;
 let _drei = { på: false, beveger: false, bilde: null, grader: 0 };
 /** Hvor langt prikken er fra plassen sin (px). */
+function _dinPlass() { const s = _selMap.getSize(); return dinPlass({ bredde: s.x, høyde: s.y, topp: _gangStripeBunn() }); }
 function _dreiAvstand() {
   const pos = _gangPos(hvorErDu()); if (!pos) return null;
-  const s = _selMap.getSize(), m = dinPlass({ bredde: s.x, høyde: s.y, topp: _gangStripeBunn() });
+  const m = _dinPlass();
   return _selMap.latLngToContainerPoint([pos.lat, pos.lon]).subtract(L.point(m.x, m.y));
 }
 /** Ett skjermbilde: dreier mot kursen med prikken i ro på plassen sin, og fortsetter til kartet er framme. */
 function _dreiBilde() {
   _drei.bilde = null;
   if (!_drei.på || !_gangFør || !_gangFølg || !_selMap) { _drei.beveger = false; return; }
-  const h = hvorErDu(), n = nesteDreining({ dreining: _drei.beveger ? _drei.grader : _selMap.getBearing(), kurs: h.grå ? null : _gangKurs(h), beveger: _drei.beveger });
+  const h = hvorErDu(), n = nesteDreining({ dreining: _drei.beveger ? _drei.grader : _gk.kart ? _gk.kart.dreining() : _selMap.getBearing(), kurs: h.grå ? null : _gangKurs(h), beveger: _drei.beveger });
   const varIGang = _drei.beveger; _drei.beveger = n.beveger; _drei.grader = n.dreining;   // husket her: støtter ikke nettleseren dreiing, skal løkka likevel ende
   if (!n.beveger && !varIGang) return;
+  if (_gk.kart) { _gk.kart.drei(n.dreining, _dinPlass()); _selMap._visDreining(n.dreining); _gkVis(); if (n.beveger) _dreiStart(); return; }
   if (_selMap._panAnim) _selMap._panAnim.stop();
   _selMap.setBearing(n.dreining);
   const d = _dreiAvstand();
@@ -508,6 +522,7 @@ function _dreiStart() { if (_drei.på && _drei.bilde == null) _drei.bilde = requ
 function _dreiAv() {
   if (_drei.bilde != null) cancelAnimationFrame(_drei.bilde);
   const var_ = _drei.på; _drei = { på: false, beveger: false, bilde: null, grader: 0 };
+  _gkLukk();
   if (_gangKompass) { _gangKompass.stopp(); _gangKompass = null; }
   if (_selMap) { settVerktøy(_selMap, 'retning', { aktiv: false, tekst: DREI_TEKST }); if (var_) _selMap.setBearing(0); }
 }
@@ -517,6 +532,7 @@ async function _dreiSlå() {
   if (_drei.på) { _dreiAv(); return; }
   _drei.på = true; _gangFølg = true; settVerktøy(_selMap, 'følg', { skjult: true }); settVerktøy(_selMap, 'retning', { aktiv: true, tekst: 'Nord opp igjen' });
   if (_selMap.getZoom() < ZOOM.GANG) { const p = _gangPos(hvorErDu()); if (p) _selMap.setView([p.lat, p.lon], ZOOM.GANG, { animate: false }); }   // nær nok til å se veien
+  _gkÅpne();
   _gangFølgTrinn(Date.now());
   const l = lagKompassLytter(undefined, undefined, { vedEndring: _gangDreid }), svar = await l.start();
   if (!_gangFør || !_drei.på || _gangKompass) { l.stopp(); return; }   // lukket eller slått av mens telefonen spurte
@@ -524,7 +540,7 @@ async function _dreiSlå() {
   _gangKompass = l;
 }
 function _gangFølgTrinn(now) {
-  _gateOppdater();
+  _gkVis();
   if (!_gangFør || !_gangFølg || !_selMap) return;
   const h = hvorErDu();
   if (!h.ll || h.grå) return;
@@ -533,6 +549,7 @@ function _gangFølgTrinn(now) {
   if (endret && _selMap.getZoom() !== f.zoom && h.iFart) _selMap.setZoom(f.zoom);
   const pad = fitPadding(_selMap.getContainer().clientHeight) + 30;   // regelen, ikke et fast tall (kartregler §3)
   if (_drei.på) {   // egen plassering: `panInside` regner feil på et dreid kart
+    if (_gk.kart) { if (!_drei.beveger) _gk.kart.følg(_dinPlass()); _dreiStart(); return; }
     const d = _dreiAvstand();
     if (!_drei.beveger && d && Math.hypot(d.x, d.y) > FLYTT_PX) _selMap.panBy(d, { animate: true });
     _dreiStart(); return;
@@ -544,7 +561,7 @@ function _gangSlippFølg() { _gangFølg = false; settVerktøy(_selMap, 'følg', 
 function _gangStart() {
   _gangFølg = true; _gangFart = null; _gangStemme = false; _gangKompassMeldt = false;
   nullstillOmruting();
-  leggTilVerktøy(_selMap, 'gate', { ikon: '\u{1F6E3}', tekst: 'Gatevisning', påTrykk: _gateSlå });
+  leggTilVerktøy(_selMap, 'gate', { ikon: '\u{1F6E3}', tekst: 'Kartet på skrå', påTrykk: _gateSlå });
   leggTilVerktøy(_selMap, 'retning', { ikon: '\u{1F9ED}', tekst: DREI_TEKST, påTrykk: _dreiSlå });
   leggTilVerktøy(_selMap, 'stemme', { ikon: '\u{1F50A}', tekst: 'Stemme av', påTrykk: () => {
     if (!_gangStemme && (typeof speechSynthesis === 'undefined' || !norskStemme(speechSynthesis.getVoices()))) { _gangStemmeMelding('ingen norsk stemme på denne enheten'); return; }
@@ -561,7 +578,6 @@ function _gangStart() {
   _gangSluppLås = holdVåken();
 }
 function _gangSlutt() {
-  _gateLukk();
   if (_gangFramTimer) { clearTimeout(_gangFramTimer); _gangFramTimer = null; }
   _gangSistSagt = new Set(); _gangSistVibrert = new Set(); _gangRuteSett = null;
   if (typeof speechSynthesis !== 'undefined') { try { speechSynthesis.cancel(); } catch { /* */ } }

@@ -15,7 +15,7 @@ import fs from 'node:fs';
 
 const drawn = [];
 vi.mock('leaflet', () => ({ default: {
-  map: vi.fn(), tileLayer: () => ({ addTo: () => ({}) }),
+  Browser: {}, map: vi.fn(), tileLayer: () => ({ addTo: () => ({}) }),
   control: { zoom: (o) => ({ addTo: () => drawn.push('zoom@' + o.position) }),
              scale: (o) => ({ addTo: () => drawn.push('scale@' + o.position) }) },
 } }));

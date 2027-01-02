@@ -5,7 +5,7 @@ import { sjekkKart, kartTilstand, påReserve, onKartLeverandør, _nullstill, sta
 import { currentTileUrl, retileMaps } from '../src/ui/map.js';
 import { tjenesteFor } from '../src/api/tjenestelogg.js';
 const svar = (status, type = 'image/png') => ({ ok: status >= 200 && status < 300, status, headers: { get: () => type } });
-beforeEach(() => { _nullstill(); vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] }); vi.setSystemTime(new Date('2026-12-26T23:33:00Z')); });
+beforeEach(() => { localStorage.setItem('default::t.kart', 'stadia'); _nullstill(); vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] }); vi.setSystemTime(new Date('2026-12-26T23:33:00Z')); });
 afterEach(() => vi.useRealTimers());
 describe('kartet svikter aldri hvitt (v1.218.718)', () => {
   it('200 + bilde = Stadia; 429/403/500/feil type/nettfeil/tidsavbrudd = reserve, med grunn', async () => {

@@ -19,6 +19,7 @@ import { TOPO_URL, topoLag, currentTileUrl, drawStopLine, corridorStyle, stopsRe
 beforeEach(() => document.documentElement.removeAttribute('data-theme'));
 
 describe('currentTileUrl', () => {
+  beforeEach(() => localStorage.setItem('default::t.kart', 'stadia'));   // Stadia valgt; standarden er Kartverket (v1.218.841)
   it('uses the light basemap for light themes', () => {
     document.documentElement.setAttribute('data-theme', 'light');
     expect(currentTileUrl()).toContain('/alidade_smooth/');

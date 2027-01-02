@@ -1,22 +1,28 @@
 // @vitest-environment jsdom
-// v1.218.840 — brukeren velger Stadia eller Kartverket; det andre er reserven.
+// v1.218.840 — brukeren velger Stadia eller Kartverket; det andre er reserven. v1.218.841: Kartverket er standard.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import L from 'leaflet';
 import { kartValg, settKartValg, kartStatus, kartVises, påReserve, sjekkKart, onKartLeverandør, _nullstill, RESERVE_URL } from '../src/ui/kartReserve.js';
+import { storage } from '../src/storage.js';
 import { createMap, currentTileUrl, gangkartStil, retileMaps } from '../src/ui/map.js';
 const svar = status => ({ ok: status === 200, status, headers: { get: () => 'image/png' } });
 const ok = async () => svar(200), nede = async () => svar(500);
 let m = null, el;
 const nyttKart = () => { el = document.createElement('div'); document.body.append(el); m = createMap(el); m.setView([63.4, 10.4], 10); return m; };
 const grunnlag = () => { const a = []; m.eachLayer(l => { if (l instanceof L.TileLayer && /basemap-tiles/.test(l.options.className || '')) a.push(l); }); return a; };
-beforeEach(() => { localStorage.clear(); _nullstill(); });
+beforeEach(() => { localStorage.clear(); _nullstill(); storage.set('t.kart', 'stadia'); });
 afterEach(() => { if (m) m.remove(); m = null; document.body.innerHTML = ''; vi.restoreAllMocks(); });
 
 describe('valget', () => {
-  it('Stadia er standard; valget huskes, og en ukjent verdi er Stadia', async () => {
+  it('uten eget valg: Kartverket, og Stadia spørres aldri', async () => {
+    storage.remove('t.kart'); const f = vi.fn(ok); await sjekkKart({ fetchFn: f }); expect(kartValg()).toBe('kartverket'); expect(currentTileUrl()).toBe(RESERVE_URL); f.mock.calls.forEach(c => expect(c[0]).toContain('cache.kartverket.no'));
+    nyttKart(); expect(el.querySelector('.basemap-kartverket')).not.toBeNull(); expect(el.innerHTML).not.toContain('reservekart');
+  });
+  it('trykker du på kartet som alt er standard, er det ditt valg', () => { storage.remove('t.kart'); const f = vi.fn(ok); expect(settKartValg('kartverket', { fetchFn: f })).toBeNull(); expect(storage.get('t.kart')).toBe('kartverket'); expect(f).not.toHaveBeenCalled(); });
+  it('valget huskes, og en ukjent verdi er standarden', async () => {
     expect(kartValg()).toBe('stadia'); await settKartValg('kartverket', { fetchFn: ok }); _nullstill(); expect(kartValg()).toBe('kartverket'); expect(kartVises()).toBe('kartverket');
-    await settKartValg('noe annet', { fetchFn: ok }); expect(kartValg()).toBe('stadia');
+    await settKartValg('stadia', { fetchFn: ok }); expect(kartValg()).toBe('stadia'); await settKartValg('noe annet', { fetchFn: ok }); expect(kartValg()).toBe('kartverket');
   });
   it('bytter kart som står åpne med én gang: ett grunnkart, riktig filter og kreditering', async () => {
     nyttKart(); expect(grunnlag()[0]._url).toContain('stadiamaps'); const p = settKartValg('kartverket', { fetchFn: ok });
@@ -34,7 +40,7 @@ describe('reserven virker begge veier, og det sies', () => {
   it('Kartverket nede: Stadia vises, og valget står', async () => {
     const fn = vi.fn(), av = onKartLeverandør(fn); await settKartValg('kartverket', { fetchFn: nede }); expect(fn).toHaveBeenCalledTimes(2); av();
     expect(kartVises()).toBe('stadia'); expect(kartValg()).toBe('kartverket'); expect(currentTileUrl()).toContain('stadiamaps'); expect(kartStatus()).toBe('Kartverket svarer ikke nå · viser Stadia.');
-    await sjekkKart({ fetchFn: ok }); expect(kartVises()).toBe('kartverket'); expect(kartStatus()).toBe('I Gangruta dreier gatenavnene med kartet.');
+    await sjekkKart({ fetchFn: ok }); expect(kartVises()).toBe('kartverket'); expect(kartStatus()).toBe('I Gangruta dreier gatenavnene med kartet. Stadia holder dem rett vei.');
   });
   it('Stadia nede: Kartverket vises som reserve, også på et kart som åpnes da', async () => {
     await sjekkKart({ fetchFn: nede }); nyttKart(); expect(el.querySelector('.basemap-kartverket')).not.toBeNull(); expect(el.querySelector('.leaflet-control-attribution').innerHTML).toContain('reservekart'); expect(kartStatus()).toBe('Stadia svarer ikke nå · viser Kartverket.');
@@ -55,5 +61,5 @@ it('grunnkartet ligger alltid under de andre kartlagene', async () => { nyttKart
 it('kart på skrå finnes bare med Stadia', async () => { expect(gangkartStil()).toContain('stadiamaps'); await settKartValg('kartverket', { fetchFn: ok }); expect(gangkartStil()).toBeNull(); });
 it('valget følger profilen, og knappene finnes', () => {
   expect(readFileSync('src/storage.js', 'utf8').split('];')[0]).toContain("'t.kart'");
-  const h = readFileSync('index.html', 'utf8').split('id="pref-kart"')[1].split('</div>')[0]; expect([...h.matchAll(/data-val="(\w+)"/g)].map(x => x[1])).toEqual(['stadia', 'kartverket']);
+  const h = readFileSync('index.html', 'utf8').split('id="pref-kart"')[1].split('</div>')[0]; expect([...h.matchAll(/data-val="(\w+)"/g)].map(x => x[1])).toEqual(['kartverket', 'stadia']);
 });

@@ -334,3 +334,6 @@ Mens det dreier, tegnes kartet av MapLibre (`src/ui/gangKart.js`, v1.218.839), s
 ## Gangruta har sitt eget grunnkart (v1.218.845)
 
 Mens 🚶 er åpen, vises Norges grunnkart i stedet for gråtonekartet (`settGangkart`, `gangkartUrl`), flatt og på skrå. Temaet er å finne riktig gate, og da skal gatene og navnene være tydeligst. Det vanlige kartet ligger under til det nye er lastet, og når det svikter. Har brukeren valgt Stadia, er det Stadia også her.
+
+## Gangruta viser deg og neste sving (v1.218.847)
+Utsnittet er deg og neste sving i den frie delen av kartet, ikke hele gangen. Zoomen går fra `ZOOM.GANG` (17) til 18,5 (`GANG_ZOOM`); nærmere er det bare husnumre igjen. Det som dekker kartet måles (`_gangBunn`), aldri antas. Skifter zoomen, er det fordi svingen er halvparten så langt unna eller ikke lenger får plass. Brukeren eier kartet når det er rørt (§5), til «Følg meg».

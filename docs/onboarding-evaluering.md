@@ -443,3 +443,4 @@ Prioritert neste: **F3 → F7 → F6 → F5 → F4** (F4 er størst og krever en
 | 357 | 1.218.844 | Stoppbilder for 539 stopp; fotograf og lisens på turbildene i Utflukt. | Onboarding: finner/forstår/verdi — «bilde av stedet» der ingen har sett på bildet, «slik ser det ut» der noen har |
 | 358 | 1.218.845 | Norges grunnkart i Gangruta: hvite gater og større gatenavn. | Onboarding: finner/forstår/verdi — kartet skifter selv når 🚶 åpnes |
 | 359 | 1.218.846 | Gangtiden tar med bakkene; Gangruta viser «N m opp». | Onboarding: finner/forstår/verdi — står i stripa, rett etter minuttene det forklarer |
+| 360 | 1.218.847 | Gangruta følger gangveier, og kartet viser deg og neste sving på mer av skjermen. | Onboarding: finner/forstår/verdi — skjer selv når 🚶 åpnes; ✕ fører tilbake |

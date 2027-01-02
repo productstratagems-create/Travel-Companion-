@@ -191,6 +191,10 @@ describe('hele gangturen', () => {
         expect(knapp('kompass').querySelector('svg').style.transform).toMatch(/rotate\(27\d/);
         expect(k().o.style).toBe('https://tiles.stadiamaps.com/styles/alidade_smooth_dark.json'); expect(k().o.zoom).toBe(16);
       });
+      it('zoomen følger neste sving, ett trinn under Leaflets (v1.218.847)', async () => {
+        await på(); await østover(); expect(sist().zoom).toBe(16); expect(sist().zoom).toBe(k().o.zoom);   // langt til svingen: 17 her, 16 der
+        for (let m = 0; m <= 185; m += 5) { await tikk(p(m), 4); spill(); } expect(sist().zoom).toBe(17.5); const d = k().kamera.filter(x => 'bearing' in x && 'zoom' in x); expect(d.length).toBeGreaterThan(0); expect(k().kamera.filter(x => 'bearing' in x && !('zoom' in x))).toEqual([]);
+      });
       it('ny rute tegnes i gangkartet', async () => { await på(); const f = JSON.stringify(k().kilder.gang.data); for (const s of [7, 3, 1, 1]) await tikk(p(80, -60), s); expect(JSON.stringify(k().kilder.gang.data)).not.toBe(f); });
       it('🛣 viser samme kart på skrå og tilbake, og slår på 🧭 når den er av', async () => {
         ml.modus = 'klar'; knapp('gate').click(); await lastet(); await tikk(p(0)); expect(sist().pitch).toBe(55); expect(knapp('gate').title).toBe('Kartet rett ovenfra'); expect(stripe()).not.toContain('laster');
@@ -264,6 +268,47 @@ describe('hele gangturen', () => {
     knapp('gang').click(); await tikk(p(0)); dep = lagAvgang('J2'); state.sel = dep; dep.serviceJourney.estimatedCalls.push(kall('Videre', p(5000, 5000), 30)); await tikk(p(0));
     expect(stripe()).toBeNull();
   });
+});
+
+describe('deg og neste sving i bildet, i Reisekort-formen (v1.218.847)', () => {
+  // Telefonens mål: kartet 500 px, kortet dekker fra 250, knapperaden fra 430.
+  const ekte = Element.prototype.getBoundingClientRect; let rk, kart;
+  const boks = (t, b) => ({ top: t, bottom: b, left: 0, right: 390, x: 0, y: t, width: 390, height: b - t });
+  beforeEach(async () => {
+    { const { default: L } = await import('leaflet'); L.Browser.any3d = false; }   // uten animasjon: utsnittet er der med én gang
+    rk = await import('../src/ui/reisekort.js'); sel.destroySelMap(); document.getElementById('v-selected').insertAdjacentHTML('beforeend', '<div id="s-content"></div>'); rk.aktiverReisekort(true, document, 'valgt');
+    Element.prototype.getBoundingClientRect = function () { if (this.id === 'sel-map') return boks(0, 500); if (this.id === 'rk-ark') return document.querySelector('.rk-rad') ? boks(430, 500) : boks(250, 500); if (this.classList.contains('sel-gang-stripe')) return boks(10, 80); return ekte.call(this); };
+    await tikk(p(0)); kart = sel._selKart(); kart.setView([p(0).lat, p(0).lon], 16, { animate: false }); knapp('gang').click(); vi.advanceTimersByTime(400); await tikk(p(0));
+  });
+  afterEach(() => { Element.prototype.getBoundingClientRect = ekte; rk.aktiverReisekort(false, document, 'valgt'); });
+  const påKartet = ll => kart.latLngToContainerPoint([ll.lat, ll.lon]), fri = q => q.y > 80 && q.y < 430 && q.x > 0 && q.x < 390, SVING = p(200);
+  it('nord opp: begge synlige over knapperaden hele veien til svingen, og kartet flyttes få ganger', async () => {
+    const utsnitt = new Set(); for (let m = 5; m <= 195; m += 5) { await tikk(p(m), 4); await new Promise(r => setImmediate(r)); vi.advanceTimersByTime(300); expect(fri(påKartet(p(m))), 'du, ' + m + ' m: ' + påKartet(p(m)).y).toBe(true); if (m >= 100) expect(fri(påKartet(SVING)), 'svingen, ' + m + ' m').toBe(true); utsnitt.add(kart.getZoom() + '/' + kart.getCenter()); }
+    expect(utsnitt.size).toBeLessThanOrEqual(5); expect(kart.getZoom()).toBeGreaterThanOrEqual(18);
+  });
+  it('får ikke svingen plass: du er i bildet, og kartet viser veien mot den, ikke bak deg', async () => {
+    await new Promise(r => setImmediate(r)); vi.advanceTimersByTime(300); const q = påKartet(p(0)); expect(kart.getZoom()).toBe(17); expect(fri(q)).toBe(true); expect(q.y).toBeGreaterThan(300); expect(påKartet(SVING).y).toBeLessThan(80);
+  });
+  it('høy telefon, lang rett strekning: svingen kommer i bildet så snart den får plass', async () => {
+    for (const k of ['clientHeight', 'offsetHeight']) Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get: () => 844 });
+    Element.prototype.getBoundingClientRect = function () { if (this.id === 'sel-map') return boks(0, 844); if (this.id === 'rk-ark') return document.querySelector('.rk-rad') ? boks(774, 844) : boks(394, 844); if (this.classList.contains('sel-gang-stripe')) return boks(10, 74); return ekte.call(this); };
+    sel.destroySelMap(); resetApproach(); await tikk(p(-180)); kart = sel._selKart(); kart.setView([p(-180).lat, p(-180).lon], 16, { animate: false }); knapp('gang').click(); vi.advanceTimersByTime(400); await tikk(p(-180));
+    expect(påKartet(SVING).y, 'for langt unna ennå').toBeLessThan(74); let sett = null;
+    for (let m = -175; m <= 195; m += 5) { await tikk(p(m), 4); const a = påKartet(p(m)), b = påKartet(SVING), inne = q => q.y > 74 && q.y < 774; expect(inne(a), 'du, ' + m).toBe(true); if (inne(b) && sett == null) sett = m; if (sett != null) expect(inne(b), 'svingen, ' + m).toBe(true); }
+    expect(sett).toBeLessThanOrEqual(-55);
+  });
+  it('🧭: du står på plassen din over knapperaden, med svingen i bildet', async () => {
+    const L = (await import('leaflet')).default; L.Browser.any3d = true; const bilder = []; vi.stubGlobal('requestAnimationFrame', f => { bilder.push(f); return 1; }); vi.stubGlobal('DeviceOrientationEvent', undefined);
+    knapp('retning').click(); await flush(); for (let m = 100; m <= 150; m += 5) { await tikk(p(m), 4); while (bilder.length) bilder.shift()(); }
+    expect(fri(påKartet(p(150)))).toBe(true); expect(påKartet(p(150)).y).toBeGreaterThan(300); expect(påKartet(p(150)).y, '72 % av den frie delen, ikke av hele kartet').toBeLessThan(345); expect(fri(påKartet(SVING))).toBe(true); vi.unstubAllGlobals();
+  });
+  it('drar du i kartet, flytter ikke neste sving det', async () => { kart.fire('dragstart'); const c = kart.getCenter(), z = kart.getZoom(); await gåTil([60, 0], [190, 0]); expect(kart.getCenter()).toEqual(c); expect(kart.getZoom()).toBe(z); knapp('følg').click(); expect(fri(påKartet(p(190)))).toBe(true); });
+  it('✕ er der bare i Gangruta, og tar deg tilbake til kortet', async () => {
+    const html = document.documentElement.classList; expect(synlig('avslutt')).toBe(true); expect(html.contains('gang-apen')).toBe(true); expect(document.querySelector('.rk-rad')).not.toBeNull();
+    knapp('avslutt').click(); await tikk(p(0)); expect(stripe()).toBeNull(); expect(synlig('avslutt')).toBe(false); expect(html.contains('gang-apen')).toBe(false); expect(document.querySelector('.rk-rad')).toBeNull();
+    knapp('gang').click(); await tikk(p(0)); expect(synlig('avslutt'), 'andre gang').toBe(true);
+  });
+  it('forlater du skjermen, er menyen tilbake', () => { sel.destroySelMap(); expect(document.documentElement.classList.contains('gang-apen')).toBe(false); expect(document.querySelector('.rk-rad')).toBeNull(); });
 });
 
 describe('bilde av stoppet (v1.218.843)', () => {

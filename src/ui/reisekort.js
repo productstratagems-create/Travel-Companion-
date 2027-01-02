@@ -71,7 +71,16 @@ export function reisekortAktivt() { return !!_akt; }
 export function reisekortDrar() { return typeof document !== 'undefined' && !!document.querySelector('.rk-ark.rk-drar'); }
 const _varsle = n => { try { if (typeof window !== 'undefined') window.dispatchEvent(new Event(n)); } catch { /* */ } };
 /** Kortets høyde i px (for innramming av kartet over det), eller 0 når modusen er av. */
-export function reisekortBunn() { return _akt ? Math.round(_akt.høyde) : 0; }
+export function reisekortBunn() { return _akt ? Math.round(_akt.rad ? _akt.ark.offsetHeight : _akt.høyde) : 0; }
+/**
+ * BARE KNAPPERADEN (v1.218.847): i Gangruta er kartet det viktige. Kortet viser bare REIS og nabo-avgangene (CSS `.rk-rad`); håndtak og overskrift er skjult.
+ * Høyden brukeren har valgt, røres ikke og er tilbake etterpå. Trygt å kalle gjentatt: raden kan bytte høyde.
+ */
+export function settKnapperad(på) {
+  if (!_akt || (!på && !_akt.rad)) return;
+  _akt.rad = !!på; _akt.v.classList.toggle('rk-rad', !!på);
+  _sett(_akt.høyde);
+}
 
 /** Laveste høyde: håndtak + topplinja (beste stopp, gangtid) skal alltid synes. Målt; RK_MIN_PX som gulv. */
 function _min() {
@@ -87,6 +96,7 @@ function _ugyldiggjør(visning) {
 }
 function _sett(h, { lagre = false } = {}) {
   if (!_akt) return;
+  if (_akt.rad) { _akt.v.style.setProperty('--rk-h', _akt.ark.offsetHeight + 'px'); _akt.v.classList.remove('rk-trangt'); return; }   // innholdet bestemmer høyden
   // LAVT KORT: avgjøres av den ØNSKEDE høyden mot en fast andel — før laveste høyde måles, så målingen skjer i riktig oppsett og aldri påvirker avgjørelsen (ingen tilbakekobling).
   _akt.v.classList.toggle('rk-lav', Number.isFinite(h) ? h < Math.max(_vindu() * RK_LAV_ANDEL, RK_LAV_MIN_PX) : false);
   _akt.høyde = klemKortHøyde(h, _vindu(), _min());
@@ -171,7 +181,7 @@ export function aktiverReisekort(på, doc = typeof document !== 'undefined' ? do
     orig.forEach(n => { if (n !== kart) v.appendChild(n); });
   }
   if (ark.parentNode) ark.parentNode.removeChild(ark);
-  v.classList.remove('reisekort', 'rk-trangt', 'rk-lav'); v.style.removeProperty('--rk-h');
+  v.classList.remove('reisekort', 'rk-trangt', 'rk-lav', 'rk-rad'); v.style.removeProperty('--rk-h');
   if (typeof window !== 'undefined') window.removeEventListener('resize', _omDimensjon);
   _akt = null;
   _varsle('rk-endret');

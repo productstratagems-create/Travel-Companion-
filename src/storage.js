@@ -3,7 +3,7 @@ const ALL_KEYS = [
   // Knappebruk (v1.212.0): tellere per knapp og dag, bak samtykket.
   't.knappebruk', 't.bilSvar',
   't.dest', 't.dep', 't.via', 't.walkSpeed', 't.walkBuf', 't.walkFrom',
-  't.weekendMode', 't.theme', 't.dir', 't.jny', 't.favs', 't.plan',
+  't.weekendMode', 't.theme', 't.kart', 't.dir', 't.jny', 't.favs', 't.plan',
   't.calSeq',
   't.lead', 't.modes', 't.recentDests', 't.lastBoard', 't.route', 't.return', 't.returnSkip', 't.alertHid',
   // Both decide which screen the app opens on — t.autoMode directly, and
